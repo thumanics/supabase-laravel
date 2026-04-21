@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/c/laragon/bin/php/php-8.3.17-Win32-vs16-x64/php.exe artisan make:policy MenuPolicy --model=Menu)",
+      "Bash(/c/laragon/bin/php/php-8.3.17-Win32-vs16-x64/php.exe artisan make:policy LanguagePolicy --model=Language)",
+      "Bash(/c/laragon/bin/php/php-8.3.17-Win32-vs16-x64/php.exe:*)",
+      "Bash(rm:*)",
+      "Bash(grep:*)",
+      "Bash(find:*)",
+      "Bash(php artisan test:*)",
+      "Bash(\"c:\\\\laragon\\\\bin\\\\php\\\\php-8.3.17-Win32-vs16-x64\\\\php.exe\" artisan test --filter=ApproveInscriptionTest)",
+      "Bash(C:/laragon/bin/php/php-8.3.17-Win32-vs16-x64/php.exe C:/laragon/www/ecjuemoa/ecjuemoa-project-backend/artisan test --filter=ApproveInscriptionTest)",
+      "Bash(powershell.exe -Command \"& 'c:\\\\laragon\\\\bin\\\\php\\\\php-8.3.17-Win32-vs16-x64\\\\php.exe' 'c:\\\\laragon\\\\www\\\\ecjuemoa\\\\ecjuemoa-project-backend\\\\artisan' test --filter=ApproveInscriptionTest\":*)",
+      "Bash(powershell.exe:*)",
+      "Bash(more:*)",
+      "Bash(C:/laragon/bin/php/php-8.3.17-Win32-vs16-x64/php.exe -r \"require ''C:/laragon/www/ecjuemoa/ecjuemoa-project-backend/vendor/autoload.php''; $app = require_once ''C:/laragon/www/ecjuemoa/ecjuemoa-project-backend/bootstrap/app.php''; $app->make\\(''Illuminate\\\\Contracts\\\\Console\\\\Kernel''\\)->bootstrap\\(\\); $user = App\\\\Models\\\\User::where\\(''email'', ''jean.dupont@example.com''\\)->first\\(\\); if\\($user\\) { echo ''User ID: '' . $user->id . PHP_EOL; echo ''User: '' . $user->first_name . '' '' . $user->last_name . PHP_EOL; echo ''Email verified: '' . \\($user->email_verified_at ?? ''null''\\) . PHP_EOL; echo ''Is blocked: '' . \\($user->is_blocked ? ''true'' : ''false''\\) . PHP_EOL; echo ''Deleted at: '' . \\($user->deleted_at ?? ''null''\\) . PHP_EOL; echo ''Roles: ''; print_r\\($user->getRoleNames\\(\\)->toArray\\(\\)\\); } else { echo ''User not found''; }\")",
+      "Bash(php artisan tinker:*)",
+      "Bash(\"c:\\\\laragon\\\\bin\\\\php\\\\php-8.3.17-Win32-vs16-x64\\\\php.exe\" artisan tinker --execute=\"$user = App\\\\Models\\\\User::withTrashed\\(\\)->where\\(''email'', ''jean.dupont@example.com''\\)->first\\(\\); if\\($user\\) { echo ''User ID: '' . $user->id . PHP_EOL; echo ''User: '' . $user->first_name . '' '' . $user->last_name . PHP_EOL; echo ''Email verified: '' . \\($user->email_verified_at ?? ''null''\\) . PHP_EOL; echo ''Is blocked: '' . \\($user->is_blocked ? ''true'' : ''false''\\) . PHP_EOL; echo ''Deleted at: '' . \\($user->deleted_at ?? ''null''\\) . PHP_EOL; echo ''Roles: ''; print_r\\($user->getRoleNames\\(\\)->toArray\\(\\)\\); } else { echo ''User not found in users table''; }\")"
+    ]
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "laravel-boost"
+  ]
+}

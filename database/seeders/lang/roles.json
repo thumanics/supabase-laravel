@@ -1,0 +1,30 @@
+[
+    {
+        "group": "roles",
+        "key": "list",
+        "text": {
+            "en": "Roles list.",
+            "fr": "Liste des roles.",
+            "pt": "Lista de papel."
+        }
+    },
+    {
+        "group": "roles",
+        "key": "admin",
+
+        "text": {
+            "en": "Administrator",
+            "fr": "Administrateur",
+            "pt": "Administrador"
+        }
+    },
+    {
+        "group": "roles",
+        "key": "user",
+        "text": {
+            "en": "User",
+            "fr": "Utilisateur",
+            "pt": "Usuário"
+        }
+    }
+]

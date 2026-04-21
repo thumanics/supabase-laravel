@@ -1,0 +1,84 @@
+# Version control
+.git
+.gitignore
+.gitattributes
+
+# Development files
+node_modules
+npm-debug.log
+yarn-error.log
+.npm
+.yarn
+
+# Environment files (will be provided via docker-compose)
+.env
+.env.*
+!.env.example
+
+# IDE & Editors
+.idea
+.vscode
+.fleet
+*.swp
+*.swo
+*.sublime-*
+.DS_Store
+Thumbs.db
+
+# Documentation (not needed in container)
+README.md
+CHANGELOG.md
+LICENSE
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+
+# CI/CD files
+.github
+.gitlab-ci.yml
+.travis.yml
+azure-pipelines.yml
+
+# Testing files (comment out if you need tests in dev)
+# tests
+# phpunit.xml
+# .phpunit.result.cache
+# /.phpunit.cache
+
+# Code quality tools config
+.editorconfig
+.styleci.yml
+phpstan.neon
+psalm.xml
+.php-cs-fixer.php
+.php_cs
+pint.json
+
+# Laravel storage & cache (will be generated in container)
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+bootstrap/cache/*
+public/storage
+
+# But keep .gitkeep files
+!.gitkeep
+!**/.gitkeep
+
+# Backup files
+*.bak
+*.backup
+*.tmp
+*~
+
+# Docker files (don't need them inside the image)
+Dockerfile
+*.dockerfile
+docker-compose*.yml
+docker-compose*.yaml
+.dockerignore
+
+# Other build artifacts
+/public/build
+/public/hot
+*.log

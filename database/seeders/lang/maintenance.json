@@ -1,0 +1,11 @@
+[
+    {
+        "group": "maintenance",
+        "key": "unauthorized_user",
+        "text": {
+            "en": "You do not have permission to access this resource.",
+            "fr": "Vous n'avez pas la permission d'accéder à cette ressource.",
+            "pt": "Você não tem permissão para acessar este recurso."
+        }
+    }
+]

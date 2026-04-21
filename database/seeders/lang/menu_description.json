@@ -1,0 +1,11 @@
+[
+    {
+        "group": "menu_description",
+        "key": "recep-act",
+        "text": {
+            "en": "Receive procedural documents",
+            "fr": "Réceptionner des actes de procédure",
+            "pt": "Receber documentos processuais"
+        }
+    }
+]

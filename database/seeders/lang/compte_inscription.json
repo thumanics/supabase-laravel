@@ -1,0 +1,56 @@
+[
+    {
+        "group": "compte_inscription",
+        "key": "list",
+        "text": {
+            "en": "Registration requests list.",
+            "fr": "Liste des demandes d'inscription.",
+            "pt": "Lista de pedidos de registo."
+        }
+    },
+    {
+        "group": "compte_inscription",
+        "key": "show",
+        "text": {
+            "en": "Registration request details retrieved successfully.",
+            "fr": "Détails de la demande d'inscription récupérés avec succès.",
+            "pt": "Detalhes do pedido de registo recuperados com sucesso."
+        }
+    },
+    {
+        "group": "compte_inscription",
+        "key": "not_found",
+        "text": {
+            "en": "Registration request not found.",
+            "fr": "Demande d'inscription non trouvée.",
+            "pt": "Pedido de registo não encontrado."
+        }
+    },
+    {
+        "group": "compte_inscription",
+        "key": "approved",
+        "text": {
+            "en": "Registration approved successfully.",
+            "fr": "Inscription approuvée avec succès.",
+            "pt": "Inscrição aprovada com sucesso."
+        }
+    },
+    {
+        "group": "compte_inscription",
+        "key": "user_already_exists",
+        "text": {
+            "en": "User account already exists. Email verified.",
+            "fr": "Le compte utilisateur existe déjà. Email vérifié.",
+            "pt": "A conta de utilizador já existe. Email verificado."
+        }
+    },
+    {
+        "group": "compte_inscription",
+        "key": "approve_error",
+        "text": {
+            "en": "Error approving registration.",
+            "fr": "Erreur lors de l'approbation de l'inscription.",
+            "pt": "Erro ao aprovar a inscrição."
+        }
+    }
+]
