@@ -1,0 +1,1033 @@
+{
+  "response": {
+    "en-cours": "Operação em andamento…"
+  },
+  "global": {
+    "save": "Salvar",
+    "plus": "Adicionar",
+    "addText": "Adicionar",
+    "cancel": "Cancelar",
+    "back": "Voltar",
+    "update": "Atualizar",
+    "create": "Criar",
+    "title": "resurex",
+    "language": "Inglês",
+    "code": "en",
+    "fr": "Francês",
+    "en": "Inglês",
+    "pt": "Português",
+    "language_name": "Idioma",
+    "rememberme": " Lembrar de mim",
+    "forgotpassword": " Esqueci a senha",
+    "loading": "Por favor, aguarde...",
+    "dashboard": "Painel de controle",
+    "country": "País",
+    "phone": "Telefone",
+    "button-toggle-box": "Em caixa",
+    "button-toggle-full": "Largura completa",
+    "close": "Fechar",
+    "show_dynamic_submit": "Atualizar",
+    "show_dynamic_descrip": "Gerencie suas informações pessoais, avatar e preferências de conta",
+    "show_dynamic_cancel": "Cancelar",
+    "logout": "Terminar sessão",
+    "languages": "Idioma",
+    "lang": {
+      "fr": "Francês",
+      "en": "Inglês",
+      "pt": "Português"
+    },
+    "no_data": "Não {{type}} encontrar.",
+    "no_description": "Nenhuma descrição disponível",
+    "optional": "(Opcional)",
+    "retry": "Tentar novamente",
+    "types": {
+      "users": "Usuário",
+      "users/actifs": "Utilizador ativo",
+      "users/trashed": "Utilizador eliminado",
+      "users/bloques": "Utilizador bloqueado",
+      "compte-inscriptions": "Pedido de registo",
+      "roles": "Função",
+      "permissions": "Permissão",
+      "documents": "Documento",
+      "user-jobs": "Tarefa",
+      "tous_les_menus": "Todos os menus",
+      "tous_les_roles": "Todas as funções",
+      "toutes_les_categories": "Todas as categorias",
+      "menus": "Menus",
+      "category": "Categoria",
+      "stores": "Store"
+    },
+    "expansion": {
+      "Folded": "Ver mais",
+      "Unfolded": "Reduzir"
+    },
+    "backup": {
+      "title": "Sistema de Backup",
+      "submit": "Iniciar backup",
+      "reset": "Reiniciar",
+      "process_title": "Inicializando o processo de backup...",
+      "show_process": "Backup do banco de dados em andamento..."
+    },
+    "chats": {
+      "title": "Chats",
+      "submit": "Novo Chat",
+      "search": "Procurar chat...",
+      "add_contact": "Adicionar Contato",
+      "all_conversation": "Todas as Conversas",
+      "no_chat_matching": " Nenhuma conversa encontrada",
+      "try_message": "digite sua mensagem...",
+      "loading_conversation": "Carregando conversa...",
+      "not_message": "Nenhuma mensagem ainda.",
+      "start_conversation": "Inicie a conversa!",
+      "add_new_discussion": "iniciar um novo debate",
+      "search_user": "Pesquisar usuários...",
+      "Cancel": "Cancelar",
+      "add_attachment": "Adicionar um anexo",
+      "block_message": "Este usuário está suspenso. Você não pode enviar mensagens para este usuário.",
+      "recently_list": "Contatado recentemente",
+      "no_recent_contacts": "Nenhum contato recente"
+    },
+    "filepond": {
+      "label_idle": "Arrastar e largar ou <span class='filepond--label-action'>Browse</span>"
+    }
+  },
+  "dashboard": {
+    "welcome": "Bem-vindo",
+    "subtitle": "Portal eCJ-UEMOA",
+    "online": "Online",
+    "modules": "Módulos",
+    "quick_links": "Acesso Rápido",
+    "quick_links_desc": "Acesse rapidamente seus módulos e funcionalidades",
+    "share_feedback": "Compartilhe Seus Comentários",
+    "feedback_message": "Sinta-se à vontade para compartilhar suas sugestões de melhorias ou relatar quaisquer problemas com a plataforma.",
+    "stats": {
+      "usersInscrits": "Inscritos",
+      "usersActifs": "Contas Ativas",
+      "usersSupprimes": "Excluídos",
+      "usersBloques": "Bloqueados"
+    }
+  },
+  "menu": {
+    "home": "Início",
+    "dashboards": "Painel",
+    "users": "Usuários",
+    "settings": "Configurações",
+    "analytics": "Análises",
+    "roles": "Funções",
+    "permissions": "Permissões",
+    "autorisation": "Autorização",
+    "administration": "Administração",
+    "chat": "Chat",
+    "notifications": "Notificações",
+    "aiscrapping": "Aiscrapping",
+    "logs": "Registro de atividades",
+    "documents": "Documentos",
+    "user-jobs": "Tarefas",
+    "managemenu": "Gestão de Menus",
+    "category": "Categoria",
+    "filter_by_role": "Filtrar por função",
+    "filter_by_category": "Filtrar por categoria",
+    "menus": "Menus",
+    "menu_create": "Novo Menu",
+    "categories": "Categorias",
+    "users/actifs": "Utilizadores Ativos",
+    "users/trashed": "Utilizadores Eliminados",
+    "users/bloques": "Utilizadores Bloqueados",
+    "compte-inscriptions": "Pedidos de Registo",
+    "label": {
+      "name": "Nome do menu",
+      "description": "Descrição",
+      "descriptions": "Descrições multilingues",
+      "description_fr": "Descrição (Francês)",
+      "description_en": "Descrição (Inglês)",
+      "description_pt": "Descrição (Português)",
+      "icon": "Ícone",
+      "color": "Cor",
+      "order": "Ordem",
+      "roles": "Funções",
+      "actions": "Ações",
+      "route": "Rota",
+      "disable": "Desabilitar Menu",
+      "category": "Categoria"
+    },
+    "placeholder": {
+      "name": "Digite o nome do menu",
+      "description": "Digite uma descrição para o menu",
+      "description_fr": "Digite a descrição em francês",
+      "description_en": "Digite a descrição em inglês",
+      "description_pt": "Digite a descrição em português",
+      "icon": "Digite o nome do ícone (ex: mat:home)",
+      "color": "Digite a classe de cor CSS (ex: bg-blue-600)",
+      "route": "Digite o caminho da rota (ex: /index/dashboard)",
+      "category": "Selecione a categoria do menu",
+      "roles": "Selecione as funções que podem acessar este menu"
+    },
+    "validation": {
+      "description_maxlength": "A descrição não pode exceder 200 caracteres",
+      "name_required": "O nome do menu é obrigatório",
+      "name_minlength": "O nome do menu deve ter pelo menos 2 caracteres",
+      "name_maxlength": "O nome do menu não pode exceder 50 caracteres",
+      "icon_required": "O ícone é obrigatório",
+      "icon_minlength": "O nome do ícone deve ter pelo menos 4 caracteres",
+      "icon_maxlength": "O nome do ícone não pode exceder 50 caracteres",
+      "color_required": "A classe de cor é obrigatória",
+      "color_minlength": "A classe de cor deve ter pelo menos 5 caracteres",
+      "color_maxlength": "A classe de cor não pode exceder 30 caracteres",
+      "route_required": "A rota é obrigatória",
+      "route_minlength": "A rota deve ter pelo menos 2 caracteres",
+      "route_maxlength": "A rota não pode exceder 100 caracteres",
+      "category_required": "A categoria é obrigatória",
+      "roles_required": "Pelo menos uma função deve ser selecionada"
+    },
+    "disabled": "Menu desabilitado",
+    "stores": "Stores"
+  },
+  "menu_description": {
+    "home": "Página inicial do painel com uma visão geral das principais estatísticas e informações importantes.",
+    "analytics": "Veja as análises e estatísticas detalhadas da aplicação.",
+    "notifications": "O histórico de notificações enviadas para você está disponível através deste link.",
+    "aiscrapping": "Scrapping de sites web, extração de dados e análise de informações.",
+    "documents": "Os documentos que você enviou estão disponíveis aqui.",
+    "settings": "Gira as configurações da sua conta, preferências e configurações da aplicação.",
+    "logs": "Consulte o histórico completo de atividades e ações realizadas na plataforma para um acompanhamento detalhado.",
+    "users": "Gira os utilizadores da plataforma: criação, modificação, exclusão e atribuição de funções.",
+    "managemenu": "Configure e organize os menus de navegação da aplicação de acordo com as suas necessidades.",
+    "categories": "Crie e gira categorias para organizar e classificar os diferentes elementos da plataforma.",
+    "roles": "Defina e gira as funções dos utilizadores com as suas permissões específicas para controlar o acesso.",
+    "permissions": "Configure as permissões e direitos de acesso para cada funcionalidade da aplicação."
+  },
+
+
+  "labels": {
+    "menu_name": "Nome do menu",
+    "icon": "Ícone",
+    "color": "Cor",
+    "order": "Ordem",
+    "roles": "Funções",
+    "actions": "Ações",
+    "no_data_available": "Nenhum dado disponível"
+  },
+  "login": {
+    "title": "Bem-vindo",
+    "subtile": "Faça login com suas credenciais abaixo.",
+    "submit": "Entrar"
+  },
+  "otp": {
+    "title": "Verificação de OTP",
+    "subtile": "Um código foi enviado por e-mail, por favor verifique sua caixa de entrada.",
+    "time": "Tempo restante",
+    "reessayer": "Tentar novamente em",
+    "message": "Por favor, insira o código OTP de 6 dígitos.",
+    "renvoie": "Reenviar OTP",
+    "submit": "Enviar",
+    "status": {
+      "active": "OTP ativo",
+      "disabled": "OTP inativo"
+    }
+  },
+  "forgot-password": {
+    "title": "Redefinir Senha",
+    "subtile": "Digite seu e-mail para recuperação de senha.",
+    "submit": "Enviar link de recuperação",
+    "success_bloc": {
+      "title": "Verifique seu e-mail para o link de redefinição.",
+      "submit": "Voltar"
+    }
+  },
+  "reset-password": {
+    "title": "Redefinir senha",
+    "subtile": "Modifique sua senha.",
+    "submit": "Atualizar",
+    "resender_bloc": {
+      "title": "Reenviar link de redefinição de senha."
+    }
+  },
+  "form": {
+    "email": {
+      "label": "E-mail",
+      "validation": {
+        "required": "O campo e-mail é obrigatório",
+        "minLength": "O e-mail deve ter pelo menos 8 caracteres",
+        "maxLength": "O e-mail não pode exceder 254 caracteres",
+        "pattern": "Por favor, insira um e-mail válido"
+      }
+    },
+    "password": {
+      "label": "Senha",
+      "validation": {
+        "required": "O campo senha é obrigatório",
+        "minLength": "A senha deve ter pelo menos 8 caracteres",
+        "maxLength": "A senha não pode exceder 8 caracteres",
+        "passwordMismatch": "As senhas não coincidem",
+        "invalidLength": "A senha deve ter exatamente 8 caracteres",
+        "containsLink": "Não pode conter links",
+        "containsEmail": "Contém e-mail",
+        "passwordStrength": "A senha deve conter pelo menos uma letra maiúscula, uma minúscula, um número e um caractere especial.",
+        "sameAsCurrent": "A nova senha deve ser diferente da senha atual"
+      }
+    },
+    "password_confirmation": {
+      "label": "Confirmação de senha",
+      "validation": {
+        "required": "O campo senha é obrigatório",
+        "minLength": "A senha deve ter pelo menos 8 caracteres",
+        "maxLength": "A senha não pode exceder 8 caracteres",
+        "passwordMismatch": "As senhas não coincidem",
+        "invalidLength": "A senha deve ter exatamente 8 caracteres",
+        "containsLink": "Não pode conter links",
+        "containsEmail": "Contém e-mail",
+        "passwordStrength": "A senha deve conter pelo menos uma letra maiúscula, uma minúscula, um número e um caractere especial."
+      }
+    },
+    "current_password": {
+      "label": "Senha atual",
+      "validation": {
+        "required": "O campo senha atual é obrigatório",
+        "minLength": "A senha atual deve ter no mínimo 8 caracteres",
+        "maxLength": "A senha atual não pode exceder 8 caracteres",
+        "invalidLength": "A senha atual deve ter exatamente 8 caracteres",
+        "containsLink": "A senha atual não pode conter links",
+        "containsEmail": "A senha atual não pode conter um endereço de e-mail",
+        "passwordStrength": "A senha atual deve conter pelo menos uma letra maiúscula, uma minúscula, um número e um caractere especial"
+      }
+    },
+    "first_name": {
+      "label": "Nome",
+      "placeholder": "Digite seu nome",
+      "validation": {
+        "required": "O campo nome é obrigatório",
+        "minLength": "O nome deve ter pelo menos 8 caracteres",
+        "maxLength": "O nome não pode exceder 254 caracteres"
+      }
+    },
+    "last_name": {
+      "label": "Sobrenome",
+      "placeholder": "Digite seu sobrenome",
+      "validation": {
+        "required": "O campo sobrenome é obrigatório",
+        "minLength": "O sobrenome deve ter pelo menos 8 caracteres",
+        "maxLength": "O sobrenome não pode exceder 254 caracteres"
+      }
+    },
+    "confirmed": {
+      "label": "Aceitar os termos e condições"
+    },
+    "btn_reset": "Repor",
+    "btn_previous": "Anterior",
+    "btn_next": "Seguinte",
+    "btn_continue": "Continuar",
+    "remember_me": {
+      "label": "Lembrar de mim"
+    },
+    "forgotpasswordurl": {
+      "label": "Esqueceu a senha?"
+    },
+    "roles": {
+      "label": "Nome do cargo",
+      "validation": {
+        "required": "O campo cargo é obrigatório"
+      }
+    },
+    "birthday": {
+      "label": "Data de nascimento",
+      "placeholder": "Selecione uma data",
+      "format": "DD-MM-YYYY",
+      "validation": {
+        "minDate": "A data deve ser posterior a 01/01/1900",
+        "maxDate": "A data não pode ser no futuro"
+      }
+    },
+    "permissions": {
+      "label": "Nome da permissão",
+      "validation": {
+        "required": "O campo permissão é obrigatório"
+      }
+    },
+    "site_name": {
+      "label": "Nome do site",
+      "validation": {
+        "required": "O nome do site é obrigatório",
+        "maxlength": "O nome do site não pode exceder 100 caracteres"
+      }
+    },
+    "site_subtitle": {
+      "label": "Subtítulo do Site",
+      "validation": {
+        "required": "O Subtítulo do Site é obrigatório",
+        "maxlength": "O Subtítulo do Site não pode exceder 100 caracteres"
+      }
+    },
+    "site_web": {
+      "label": "URL do site",
+      "placeholder": "exemplo.com",
+      "validation": {
+        "required": "A URL do site é obrigatória",
+        "pattern": "Por favor insira uma URL válida"
+      }
+    },
+    "site_description": {
+      "label": "Descrição do site",
+      "placeholder": "Digite a descrição do site",
+      "validation": {
+        "maxlength": "A descrição não pode exceder 500 caracteres"
+      }
+    },
+    "site_active": {
+      "label": "Status do site"
+    },
+    "site_logo": {
+      "label": "Logo do site"
+    },
+    "photo": {
+      "label": "Foto de perfil"
+    },
+    "validation": {
+      "required": "O campo é obrigatório"
+    },
+    "expiry_link": "Seu link de verificação expirou. Por favor, insira seu e-mail para receber um novo.",
+    "is_blocked": {
+      "label": "bloqueado"
+    },
+    "otp_enabled": {
+      "label": "Status OTP"
+    }
+  },
+  "register": {
+    "title": "Registrar uma conta",
+    "subtile": "Basta preencher o formulário abaixo",
+    "step": {
+      "label_step1": "Identidade",
+      "label_step2": "Contactos",
+      "label_step3": "Função"
+    },
+    "submit": "Criar Conta",
+    "preview": {
+      "button": "Seguinte"
+    },
+    "identite": {
+      "title": "Forneça sua identidade",
+      "subtitle": "Por favor, insira suas informações pessoais.",
+      "civilite": {
+        "label": "Civilidade",
+        "madame": "Senhora",
+        "monsieur": "Senhor",
+        "validation": {
+          "required": "A civilidade é obrigatória"
+        }
+      },
+      "first_name": {
+        "label": "Primeiro Nome",
+        "placeholder": "Digite seu primeiro nome",
+        "validation": {
+          "required": "O primeiro nome é obrigatório",
+          "minLength": "O primeiro nome deve ter pelo menos 2 caracteres",
+          "maxLength": "O primeiro nome não pode exceder 100 caracteres"
+        }
+      },
+      "last_name": {
+        "label": "Sobrenome",
+        "placeholder": "Digite seu sobrenome",
+        "validation": {
+          "required": "O sobrenome é obrigatório",
+          "minLength": "O sobrenome deve ter pelo menos 2 caracteres",
+          "maxLength": "O sobrenome não pode exceder 100 caracteres"
+        }
+      }
+    },
+    "coordonnees": {
+      "title": "Insira suas informações de contato",
+      "subtitle": "Por favor, insira seus dados de contato.",
+      "address": {
+        "label": "Endereço Completo",
+        "placeholder": "Digite seu endereço completo",
+        "validation": {
+          "required": "O endereço é obrigatório",
+          "minLength": "O endereço deve ter pelo menos 10 caracteres",
+          "maxLength": "O endereço não pode exceder 500 caracteres"
+        }
+      },
+      "email": {
+        "label": "E-mail",
+        "placeholder": "Digite seu endereço de e-mail",
+        "validation": {
+          "required": "O e-mail é obrigatório",
+          "email": "O e-mail deve ser válido",
+          "minLength": "O e-mail deve ter pelo menos 5 caracteres",
+          "maxLength": "O e-mail não pode exceder 254 caracteres"
+        }
+      },
+      "email_confirmation": {
+        "label": "Confirme seu e-mail",
+        "placeholder": "Confirme seu endereço de e-mail",
+        "validation": {
+          "required": "A confirmação do e-mail é obrigatória",
+          "match": "Os endereços de e-mail não correspondem"
+        }
+      },
+      "country": {
+        "label": "País",
+        "placeholder": "Selecione o seu país",
+        "options": {
+          "ci": "Costa do Marfim (++225)",
+          "sn": "Senegal (++221)",
+          "gw": "Guiné-Bissau (++245)",
+          "ne": "Níger (++227)",
+          "bj": "Benin (++229)",
+          "tg": "Togo (++228)",
+          "bf": "Burkina Faso (++226)",
+          "ml": "Mali (++223)"
+        },
+        "validation": {
+          "required": "O país é obrigatório"
+        }
+      },
+      "phone": {
+        "label": "Número de Telefone",
+        "placeholder": "Digite seu número de telefone",
+        "validation": {
+          "required": "O número de telefone é obrigatório",
+          "minLength": "O número de telefone deve ter pelo menos 8 caracteres",
+          "maxLength": "O número de telefone não pode exceder 20 caracteres"
+        }
+      }
+    },
+    "fonction": {
+      "title": "Indique sua função",
+      "subtitle": "Selecione sua função e forneça uma prova.",
+      "role": {
+        "label": "Tipo de Função",
+        "avocat": "Advogado",
+        "agent": "Agente",
+        "procedure_prejudicielle": "Pessoa autorizada (processo prejudicial)",
+        "procedure_consultative": "Pessoa autorizada (processo consultivo)",
+        "validation": {
+          "required": "O tipo de função é obrigatório"
+        }
+      },
+      "professional_title": {
+        "label": "Título Profissional / Qualificação",
+        "placeholder": "Digite seu título profissional ou qualificação",
+        "validation": {
+          "required": "O título profissional é obrigatório",
+          "minLength": "O título profissional deve ter pelo menos 5 caracteres",
+          "maxLength": "O título profissional não pode exceder 500 caracteres"
+        }
+      },
+      "proof_document": {
+        "label": "Prova do seu status (apenas PDF, máx. 3 GB)",
+        "description": "Arraste e solte sua prova em PDF aqui ou navegue",
+        "validation": {
+          "required": "A prova de status é obrigatória",
+          "fileSize": "O arquivo não deve exceder 3 GB",
+          "fileType": "Apenas arquivos PDF são aceitos"
+        }
+      }
+    }
+  },
+  "auth": {
+    "signup": {
+      "title": "Criar conta",
+      "button": "Registar-se"
+    },
+    "signin": {
+      "title": "Connexão",
+      "button": "Iniciar sessão"
+    }
+  },
+  "home": {
+    "title": "Início",
+    "header": "Bem-vindo",
+    "title_bloc": "Lista de usuários",
+    "subtile_bloc": "Lista de usuários do sistema"
+  },
+  "user": {
+    "title": "Usuários",
+    "select": "Usuário",
+    "selected": "selecionado",
+    "search": "Pesquisar …",
+    "mot_cle": "Palavra-chave",
+    "mot_cle_date_debut": "DATA DE INÍCIO",
+    "mot_cle_date_fin": "DATA DE FIM",
+    "filter": "Filtrar colunas",
+    "filter_date": "Filtrar por data",
+    "add-user": "Adicionar utilizador",
+    "stats": {
+      "title": "Estatísticas de Utilizadores",
+      "subtitle": "Visão geral das contas de utilizador",
+      "inscrits": "Pedidos de Registo",
+      "actifs": "Contas Ativas",
+      "supprimes": "Eliminados",
+      "bloques": "Bloqueados"
+    },
+    "label": {
+      "first_name": "Nome próprio",
+      "last_name": "Apelido",
+      "role": "Cargo",
+      "email": "E-mail",
+      "status": "Estatuto",
+      "actions": "Ações",
+      "phone": "Telefone",
+      "birthday": "Data de nascimento",
+      "is_blocked": "Status de Bloqueio",
+      "otp_enabled": "Status OTP",
+      "photo": "Foto",
+      "roles": "Funções",
+      "permissions": "Permissões"
+    },
+    "placeholder": {
+      "first_name": "Digite seu primeiro nome",
+      "last_name": "Digite seu sobrenome",
+      "email": "Digite seu e-mail",
+      "birthday": "Selecione a data de nascimento",
+      "roles": "Selecione as funções",
+      "permissions": "Selecione as permissões"
+    },
+    "validation": {
+      "first_name_required": "O nome próprio é obrigatório",
+      "first_name_minlength": "O nome próprio deve ter pelo menos 4 caracteres",
+      "first_name_maxlength": "O nome próprio não pode exceder 50 caracteres",
+      "last_name_required": "O apelido é obrigatório",
+      "last_name_minlength": "O apelido deve ter pelo menos 4 caracteres",
+      "last_name_maxlength": "O apelido não pode exceder 50 caracteres",
+      "email_required": "O e-mail é obrigatório",
+      "email_minlength": "O e-mail deve ter pelo menos 8 caracteres",
+      "email_maxlength": "O e-mail não pode exceder 254 caracteres",
+      "email_pattern": "Por favor, introduza um endereço de e-mail válido",
+      "roles_required": "É necessária pelo menos uma função",
+      "permissions_required": "É necessária pelo menos uma permissão"
+    },
+    "messages": {
+      "create_success": "Utilizador criado com sucesso!",
+      "update_success": "Utilizador atualizado com sucesso!",
+      "update_error": "Erro ao atualizar. Por favor, tente novamente.",
+      "delete_success": "Utilizador eliminado com sucesso!",
+      "delete_error": "Erro ao eliminar. Por favor, tente novamente.",
+      "unexpected_error": "Ocorreu um erro inesperado.",
+      "already_blocked": "O utilizador já está bloqueado",
+      "not_blocked": "O utilizador não está bloqueado",
+      "block_success": "Utilizador bloqueado com sucesso!",
+      "block_error": "Erro ao bloquear. Por favor, tente novamente.",
+      "unblock_success": "Utilizador desbloqueado com sucesso!",
+      "unblock_error": "Erro ao desbloquear. Por favor, tente novamente.",
+      "toggle_success": "Status do utilizador atualizado com sucesso!",
+      "toggle_error": "Erro ao atualizar o status. Por favor, tente novamente.",
+      "approve_success": "Inscrição aprovada com sucesso!",
+      "approve_error": "Erro ao aprovar. Por favor, tente novamente."
+    },
+    "no_user_matching": "Nenhum utilizador encontrado",
+    "show": "Ver",
+    "modify": "Editar",
+    "delete": "Eliminar",
+    "user_create": "Novo utilizador",
+    "cancel": "Cancelar",
+    "block": "Bloquear",
+    "unblock": "Desbloquear",
+    "block_confirm": "Tem a certeza de que pretende bloquear este utilizador?",
+    "unblock_confirm": "Tem a certeza de que pretende desbloquear este utilizador?",
+    "status": {
+      "online": "Em linha",
+      "offline": "Fora de linha"
+    }
+  },
+  "users/actifs": {
+    "label": {
+      "first_name": "Nome próprio",
+      "last_name": "Apelido",
+      "role": "Cargo",
+      "email": "E-mail",
+      "status": "Estatuto",
+      "photo": "Foto",
+      "actions": "Ações",
+      "roles": "Funções",
+      "permissions": "Permissões",
+      "phone": "Telefone",
+      "birthday": "Data de nascimento",
+      "is_blocked": "Status de Bloqueio",
+      "otp_enabled": "Status OTP"
+    }
+  },
+  "users/trashed": {
+    "label": {
+      "first_name": "Nome próprio",
+      "last_name": "Apelido",
+      "role": "Cargo",
+      "email": "E-mail",
+      "status": "Estatuto",
+      "photo": "Foto",
+      "actions": "Ações",
+      "roles": "Funções",
+      "permissions": "Permissões",
+      "phone": "Telefone",
+      "birthday": "Data de nascimento",
+      "is_blocked": "Status de Bloqueio",
+      "otp_enabled": "Status OTP",
+      "deleted_at": "Eliminado em"
+    }
+  },
+  "users/bloques": {
+    "label": {
+      "first_name": "Nome próprio",
+      "last_name": "Apelido",
+      "role": "Cargo",
+      "email": "E-mail",
+      "status": "Estatuto",
+      "photo": "Foto",
+      "actions": "Ações",
+      "roles": "Funções",
+      "permissions": "Permissões",
+      "phone": "Telefone",
+      "birthday": "Data de nascimento",
+      "is_blocked": "Status de Bloqueio",
+      "otp_enabled": "Status OTP"
+    }
+  },
+  "compte-inscription": {
+    "label": {
+      "photo": "Foto"
+    }
+  },
+  "compte-inscriptions": {
+    "label": {
+      "first_name": "Nome próprio",
+      "last_name": "Apelido",
+      "gender": "Género",
+      "email": "E-mail",
+      "phone": "Telefone",
+      "address": "Endereço",
+      "country": "País",
+      "quality": "Qualidade",
+      "reference": "Referência",
+      "type_compte": "Tipo de conta",
+      "email_verified_at": "E-mail verificado em",
+      "complement_commentaire": "Comentário",
+      "juridiction": "Jurisdição",
+      "created_at": "Criado em",
+      "actions": "Ações",
+      "photo": "Foto"
+    }
+  },
+  "role": {
+    "role_create": "Nova Função",
+    "select": "função",
+    "label": {
+      "name": "Nome da Função",
+      "display_name": "Nome de Exibição",
+      "guard_name": "Nome do Guarda"
+    },
+    "placeholder": {
+      "name": "Digite o nome da função",
+      "display_name": "Digite o nome de exibição",
+      "guard_name": "Digite o nome do guarda"
+    },
+    "validation": {
+      "name": {
+        "required": "O nome da função é obrigatório",
+        "minLength": "O nome da função deve ter pelo menos 4 caracteres",
+        "maxLength": "O nome da função não pode exceder 50 caracteres"
+      },
+      "display_name": {
+        "required": "O nome de exibição é obrigatório",
+        "minLength": "O nome de exibição deve ter pelo menos 4 caracteres",
+        "maxLength": "O nome de exibição não pode exceder 50 caracteres"
+      },
+      "guard_name": {
+        "required": "O nome do guarda é obrigatório",
+        "minLength": "O nome do guarda deve ter pelo menos 3 caracteres",
+        "maxLength": "O nome do guarda não pode exceder 50 caracteres"
+      }
+    }
+  },
+  "permission": {
+    "permission_create": "Nova Permissão",
+    "select": "permissão",
+    "label": {
+      "name": "Nome da Permissão",
+      "guard_name": "Nome do Guarda"
+    },
+    "placeholder": {
+      "name": "Insira o nome da permissão",
+      "guard_name": "Insira o nome do guarda"
+    },
+    "validation": {
+      "name_required": "O nome da permissão é obrigatório",
+      "name_minlength": "O nome da permissão deve ter pelo menos 4 caracteres",
+      "name_maxlength": "O nome da permissão não pode exceder 50 caracteres",
+      "guard_name_required": "O nome do guarda é obrigatório",
+      "guard_name_minlength": "O nome do guarda deve ter pelo menos 4 caracteres",
+      "guard_name_maxlength": "O nome do guarda não pode exceder 50 caracteres"
+    }
+  },
+  "document": {
+    "document_create": "Novo Documento",
+    "select": "documento",
+    "label": {
+      "name": "Nome do Documento",
+      "guard_name": "Nome do Guarda",
+      "description": "Descrição",
+      "files": "Arquivo",
+      "size": "tamanho",
+      "file_count": "Número de arquivos"
+    },
+    "create_update": {
+      "title": "Criar/Atualizar Documento",
+      "submit_button": "Salvar Documento",
+      "create_title": "Gestão de ficheiros",
+      "edit_title": "Gestão de ficheiros"
+    },
+    "edit": {
+      "name": "editar"
+    },
+    "detail": {
+      "title": "Documento detalhado"
+    },
+    "create": {
+      "title": "Novo documento"
+    },
+    "filepond": {
+      "label": "Transferir(pdf, docx, xlsx...)"
+    },
+    "status": {
+      "name": "Início do tratamento...",
+      "en_cours": "em andamento",
+      "tache": "mancha"
+    }
+  },
+  "paginator": {
+    "items_per_page": "Itens por página:",
+    "next_page": "Próxima página",
+    "previous_page": "Página anterior",
+    "first_page": "Primeira página",
+    "last_page": "Última página",
+    "range": "{{start}} - {{end}} de {{length}}"
+  },
+  "file_upload": {
+    "label": {
+      "idle": "Arraste e solte seus {{type}} ou <span class='filepond--label-action'>{{action}}</span>",
+      "action": "procurar"
+    },
+    "validation": {
+      "file_type": "Tipo de arquivo inválido. Apenas arquivos PNG, JPG e JPEG são permitidos.",
+      "duplicate": "O arquivo {{filename}} já foi adicionado.",
+      "size_limit": "Adicionar {{filename}} excederia o limite de {{size}} MB.",
+      "success": "O arquivo {{filename}} foi adicionado com sucesso.",
+      "removed": "O arquivo {{filename}} foi removido."
+    },
+    "file_types": {
+      "photo": "imagens"
+    },
+    "fields": {
+      "photo": "Foto"
+    },
+    "total_size": "Tamanho total",
+    "size_text": "Tamanho total",
+    "size": {
+      "bytes": "{{value}} Bytes",
+      "kb": "{{value}} KB",
+      "mb": "{{value}} MB",
+      "gb": "{{value}} GB",
+      "tb": "{{value}} TB"
+    }
+  },
+  "card": {
+    "language": {
+      "title": "Idioma do sistema",
+      "description": "Selecione o idioma que deseja usar na interface"
+    },
+    "password": {
+      "title": "Segurança da senha",
+      "description": "Aumente a segurança da sua conta atualizando sua senha regularmente"
+    },
+    "backup": {
+      "title": "Backup de dados",
+      "description": "Configure e gerencie backups automáticos para evitar perda de dados",
+      "start": "Iniciar Backup",
+      "reset": "Redefinir Estado do Backup",
+      "status": "Status do Backup",
+      "no_status_backup": "Clique em 'Iniciar Backup' para começar um novo processo.",
+      "backup_process": "Processo de backup iniciado. À espera de conclusão...",
+      "backup_ready": "Pronto para iniciar o backup."
+    },
+    "otp": {
+      "title": "Autenticação em dois fatores (2FA)",
+      "description": "Ative ou desative a verificação em duas etapas para proteger melhor sua conta"
+    },
+    "maintenance": {
+      "title": "Modo de Manutenção",
+      "description": "Ative ou desative o modo de manutenção para bloquear o acesso dos usuários"
+    }
+  },
+  "NOTIFICATION_DETAIL": {
+    "GENERIC_TITLE": "Detalhes da Notificação",
+    "GENERIC_DESCRIPTION": "Informações relacionadas à notificação.",
+    "USER_TITLE": "Detalhes da Notificação do Utilizador",
+    "USER_DESCRIPTION": "Informações sobre a notificação do utilizador.",
+    "SETTINGS_TITLE": "Detalhes da Notificação de Configurações",
+    "SETTINGS_DESCRIPTION": "Informações sobre a notificação de configurações."
+  },
+  "profile": {
+    "my_inbox": "Caixa de receção",
+    "my_inbox_description": "Lista de mensagens",
+    "parameters": "parâmetros",
+    "parameters_description": "Definições da conta",
+    "notifications": "Notificações",
+    "notifications_description": "Lista de notificações"
+  },
+  "table": {
+    "guard_name": "NOME DO GUARDA",
+    "name": "NOME",
+    "actions": "Ações"
+  },
+  "notification_onglet": {
+    "non_lues": "Notificações não lidas",
+    "histories": "Histórico de notificações"
+  },
+  "log": {
+    "title": "Registos de atividade",
+    "description": "DESCRIÇÃO",
+    "event": "EVENT",
+    "causer": "USUARIOS",
+    "created_at": "CRIADO EM"
+  },
+  "notifications": {
+    "title": "notificaçãos",
+    "singular": "Tem uno notificação",
+    "plural": "Tem {{count}} notificaçãos",
+    "new_notification": "Tem {{count}} notificaçãos novas",
+    "no_notifications": "Nenhuma notificação",
+    "see_more": "Ver mais"
+  },
+  "message": {
+    "show": "Nova mensagem de {{name}}"
+  },
+  "dashboard_assistant": {
+    "good_job": "Bom trabalho,",
+    "description": "Completou a sua missão para esta semana.",
+    "tache1": "completar notificações",
+    "tache2": "gerir gráficos",
+    "tache3": "gerir mensagens"
+  },
+  "dashboard_analytic": {
+    "log_activity_label": "Registar atividade (por dia)",
+    "unique_users": "Utilizadores únicos",
+    "online_users": "Utilizadores online",
+    "total_users": "Total de utilizadores (únicos)",
+    "total_roles_permissions": "Total de funções e permissões",
+    "logs_label": "Registos",
+    "log": "logas",
+    "label_role": "Funções",
+    "label_permission": "Permissões"
+  },
+  "common": {
+    "yesterday": "Ontem",
+    "no_data_available": "Nenhum dado disponível."
+  },
+  "menu_action": {
+    "show": "Ver",
+    "edit": "editar",
+    "delete": "apagar",
+    "action": "ação",
+    "block": "bloquear",
+    "unblock": "desbloquear",
+    "download": "Carregando documentos",
+    "approve": "Aprovar inscrição"
+  },
+  "jobMonitor": {
+    "title": "Tarefas em segundo plano",
+    "uploading": "Carregando {{count}} documento(s)",
+    "processing": "Processando...",
+    "multipleUploads": "{{jobCount}} uploads ({{totalFiles}} arquivos)",
+    "completed": "Upload concluído: {{count}} arquivos",
+    "files": "arquivos",
+    "globalProgress": "Progresso Global",
+    "estimatedTime": "Tempo Restante Estimado",
+    "status": {
+      "executing": "Processando",
+      "queued": "Aguardando",
+      "completed": "Concluído",
+      "failed": "Falhou"
+    }
+  },
+  "uploadStatus": {
+    "initializing": "Inicializando...",
+    "waiting": "Aguardando...",
+    "completed": "Concluído",
+    "failed": "Falhou"
+  },
+  "job_status": {
+    "label": {
+      "id": "ID",
+      "job_id": "ID do Trabalho",
+      "type": "Tipo",
+      "queue": "Fila",
+      "status": "Estado",
+      "attempts": "Tentativas",
+      "progress": "Progresso",
+      "file_count": "Número de arquivos",
+      "main_document_id": "ID do documento principal",
+      "input_type": "Tipo de entrada",
+      "created_at": "Criado em",
+      "started_at": "Iniciado em",
+      "finished_at": "Finalizado em",
+      "user_id": "ID do Usuário"
+    },
+    "status": {
+      "queued": "Na fila",
+      "executing": "Em execução",
+      "finished": "Concluído",
+      "failed": "Falhou",
+      "retrying": "Repetindo"
+    }
+  },
+  "categorie": {
+    "label": {
+      "name": "Nome da Categoria",
+      "order": "Ordem de Exibição",
+      "icon": "Ícone",
+      "navigation_type": "Tipo de Navegação",
+      "position_reference": "Referência de Posição",
+      "position_type": "Tipo de Posição"
+    },
+    "position_type": {
+      "before": "Antes",
+      "after": "Depois"
+    },
+    "navigation_type": {
+      "subheading": "Subtítulo",
+      "dropdown": "Menu Suspenso"
+    },
+    "placeholder": {
+      "name": "Insira o nome da categoria",
+      "order": "Insira a ordem de exibição",
+      "icon": "Insira o nome do ícone (ex: mat:folder)"
+    },
+    "validation": {
+      "name_required": "O nome da categoria é obrigatório",
+      "name_minlength": "O nome da categoria deve ter pelo menos 2 caracteres",
+      "name_maxlength": "O nome da categoria não pode exceder 50 caracteres",
+      "navigation_type_required": "O tipo de navegação é obrigatório"
+    },
+    "categorie_create": "Nova Categoria"
+  },
+  "store": {
+    "store_create": "Novo Store",
+    "label": {
+      "name": "Name",
+      "profile": "Profile"
+    },
+    "placeholder": {
+      "name": "Enter name",
+      "profile": "Enter profile"
+    },
+    "validation": {
+      "name_required": "Name is required"
+    }
+  },
+  "deleteDialog": {
+    "title": "Confirmar a exclusão",
+    "message": "Tem certeza de que deseja excluir este {{item}}?",
+    "message_plural": "Tem certeza de que deseja excluir {{count}} {{item}}s?",
+    "undo": "Esta ação não pode ser desfeita.",
+    "cancel": "Cancelar",
+    "delete": "Excluir"
+  }
+}
