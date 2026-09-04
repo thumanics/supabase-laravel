@@ -136,7 +136,20 @@ class Asset extends Model
      */
     public function resolvedCurrency(): ?string
     {
-        return $this->currency ?: $this->portfolio?->currency;
+        if ($this->currency) {
+            return $this->currency;
+        }
+
+        // `portfolio_currency` is a sub-select added by AssetController: reading
+        // it avoids touching the relation, which Orion strips before
+        // serialisation and which would otherwise lazy-load once per row.
+        $fromQuery = $this->getAttribute('portfolio_currency');
+
+        if (is_string($fromQuery) && $fromQuery !== '') {
+            return $fromQuery;
+        }
+
+        return $this->portfolio?->currency;
     }
 
     /**

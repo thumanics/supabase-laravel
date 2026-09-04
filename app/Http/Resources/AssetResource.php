@@ -61,6 +61,10 @@ class AssetResource extends JsonResource
         $asset = $this->resource;
 
         $data = self::payload($asset) + [
+            // Flat parent identity, always present: it comes from a sub-select,
+            // so every row carries it whether or not the relation was requested.
+            'portfolio_name' => $asset->getAttribute('portfolio_name'),
+            'portfolio_slug' => $asset->getAttribute('portfolio_slug'),
             'portfolio' => $this->whenLoaded('portfolio'),
             'country' => $this->whenLoaded('country'),
             'creator' => $this->whenLoaded('creator'),
