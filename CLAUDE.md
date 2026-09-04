@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Angular 17 admin frontend built on the **Vex** dashboard template. Standalone-components app, Tailwind + Angular Material UI, Formly-driven dynamic forms, Laravel Echo + Pusher/Soketi for realtime, `ngx-permissions` for RBAC, `@ngx-translate` (fr / en / pt) for i18n. Talks to a Laravel backend at `http://localhost:8000/api` by default.
 
-The package is named `smart-front` in `package.json` (SMART project, Angular side; the Laravel API lives in the sibling `smart-back` repo). The default route prefix for the authenticated app is `/index`.
+This repository is the **starting template** every project of the group is cloned from; its Laravel counterpart is `ressurex-back-init`. The package is still named `vex` in `package.json` (the Vex dashboard theme it is built on) — a clone renames it. The default route prefix for the authenticated app is `/index`.
 
 ## Commands
 
