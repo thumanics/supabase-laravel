@@ -1,0 +1,35 @@
+<div class="p-6">
+  <div class="flex items-center justify-between" mat-dialog-title>
+    <h2 class="mb-6 text-xl font-medium">{{ titleKey | translate }}</h2>
+    <button
+      class="text-secondary"
+      mat-dialog-close
+      mat-icon-button
+      type="button"
+      [attr.aria-label]="'global.close' | translate">
+      <mat-icon svgIcon="mat:close"></mat-icon>
+    </button>
+  </div>
+
+  <mat-dialog-content>
+    <formly-form
+      [form]="form"
+      [model]="model"
+      [fields]="fields"></formly-form>
+  </mat-dialog-content>
+
+  <div class="mt-6 flex justify-end">
+    <button mat-button mat-dialog-close type="button">
+      {{ 'global.cancel' | translate }}
+    </button>
+    <button
+      class="ml-2"
+      mat-raised-button
+      color="primary"
+      type="button"
+      [disabled]="!form.valid"
+      (click)="submit()">
+      {{ 'global.save' | translate }}
+    </button>
+  </div>
+</div>

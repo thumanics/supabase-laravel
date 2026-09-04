@@ -87,6 +87,24 @@
                     </div>
                 </td>
             </ng-container>
+            <!-- Colonne Badge : valeur d'état rendue en pastille colorée.
+                 Le type existait dans TableColumn sans branche ici, ce qui
+                 produisait un matColumnDef sans en-tête ni cellule — erreur
+                 Material à l'exécution dès qu'une page l'utilisait.
+                 `badgeLabel` traduit la valeur, `badgeClasses` donne la couleur. -->
+            <ng-container *ngIf="column.type === 'badge'">
+                <th *matHeaderCellDef mat-header-cell mat-sort-header [disabled]="!column.sortable" class="uppercase">
+                    {{ column.label | translate }}
+                </th>
+                <td *matCellDef="let row" mat-cell>
+                    <span *ngIf="row[column.property] !== null && row[column.property] !== undefined"
+                        class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
+                        [ngClass]="badgeClasses(column, row)">
+                        {{ badgeLabel(column, row) | translate }}
+                    </span>
+                </td>
+            </ng-container>
+
             <!-- NOUVEAU: Colonne File/Media avec nombre de fichiers -->
             <ng-container *ngIf="column.type === 'file' || column.type === 'icon'">
                 <th *matHeaderCellDef mat-header-cell mat-sort-header [disabled]="!column.sortable" class="uppercase">

@@ -1,7 +1,7 @@
 // src/app/services/generic-api.service.ts
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, catchError, of, throwError } from 'rxjs';
+import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { ResponseGenericApi } from '../interfaces/responseGenericApi';
 
@@ -45,10 +45,51 @@ export class GenericApiService {
     params = this.applyFilters(params, filters);
 
     return this.http.get<ResponseGenericApi<T[]>>(url, { params }).pipe(
+      map((response) => this.withPagination(response)),
       catchError((err) => {
         return throwError(() => err);
       })
     );
+  }
+
+  /**
+   * Orion answers with Laravel's `meta` block, while the shared list
+   * (`GenericResourceListComponent`) reads `pagination`. Without this bridge a
+   * list silently falls back to `total = data.length`: one page, dead paginator,
+   * no error anywhere. Normalising here fixes every Orion-backed screen at once
+   * and leaves endpoints that already send `pagination` untouched.
+   */
+  private withPagination<T>(
+    response: ResponseGenericApi<T> | null
+  ): ResponseGenericApi<T> | null {
+    if (!response || response.pagination) {
+      return response;
+    }
+
+    const meta = (response as { meta?: Record<string, unknown> }).meta;
+
+    if (!meta || typeof meta !== 'object') {
+      return response;
+    }
+
+    const { current_page, per_page, total } = meta as {
+      current_page?: number;
+      per_page?: number;
+      total?: number;
+    };
+
+    if (current_page === undefined && per_page === undefined && total === undefined) {
+      return response;
+    }
+
+    return {
+      ...response,
+      pagination: {
+        current_page: Number(current_page ?? 1),
+        per_page: Number(per_page ?? 0),
+        total: Number(total ?? 0)
+      }
+    } as ResponseGenericApi<T>;
   }
 
   /**
@@ -118,6 +159,7 @@ export class GenericApiService {
     return this.http
       .post<ResponseGenericApi<T[]>>(url, payload, { params })
       .pipe(
+        map((response) => this.withPagination(response)),
         catchError((_err) => {
           return of(null);
         })
@@ -150,6 +192,7 @@ export class GenericApiService {
     params = this.applyFilters(params, filters);
 
     return this.http.get<ResponseGenericApi<T[]>>(url, { params }).pipe(
+      map((response) => this.withPagination(response)),
       catchError((_err) => {
         return of(null);
       })

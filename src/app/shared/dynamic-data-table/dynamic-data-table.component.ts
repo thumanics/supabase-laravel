@@ -580,4 +580,25 @@ export class DynamicDataTableComponent<T> implements OnChanges {
 
     return actionsField?.props?.['actions'] || [];
   }
+
+  /**
+   * Tailwind classes of a `badge` cell. The column carries the mapping, so the
+   * shared table stays ignorant of any screen's domain states.
+   */
+  badgeClasses(column: TableColumn<T>, row: any): string {
+    const value = String(row?.[column.property] ?? '');
+
+    return (
+      column.badgeClasses?.[value] ??
+      'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100'
+    );
+  }
+
+  /** Translation key of a `badge` cell, or the raw value when none is mapped. */
+  badgeLabel(column: TableColumn<T>, row: any): string {
+    const value = String(row?.[column.property] ?? '');
+
+    return column.badgeLabels?.[value] ?? value;
+  }
+
 }

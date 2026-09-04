@@ -1,0 +1,167 @@
+<div class="p-6">
+  <div class="flex items-center justify-between" mat-dialog-title>
+    <h2 class="mb-2 text-xl font-medium">
+      {{ 'assets.import.title' | translate }}
+    </h2>
+    <button
+      class="text-secondary"
+      mat-icon-button
+      type="button"
+      (click)="close()"
+      [attr.aria-label]="'global.close' | translate">
+      <mat-icon svgIcon="mat:close"></mat-icon>
+    </button>
+  </div>
+
+  <p class="mb-4 text-sm text-secondary">
+    {{ 'assets.import.subtitle' | translate: { asset: data.assetName } }}
+  </p>
+
+  <mat-dialog-content class="flex flex-col gap-4">
+    <!-- File picker -->
+    <div>
+      <label
+        class="flex cursor-pointer items-center gap-3 rounded border border-dashed p-4 hover:bg-hover">
+        <mat-icon svgIcon="mat:upload_file"></mat-icon>
+        <span class="flex-1 text-sm">
+          {{ file ? file.name : ('assets.import.pick_file' | translate) }}
+        </span>
+        <input
+          class="hidden"
+          type="file"
+          accept=".csv,.txt,text/csv,text/plain"
+          (change)="onFileSelected($event)" />
+      </label>
+      <p class="mt-1 text-xs text-secondary">
+        {{ 'assets.import.file_hint' | translate }}
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'assets.import.metric' | translate }}</mat-label>
+        <mat-select [(ngModel)]="metric">
+          <mat-option [value]="null">
+            {{ 'assets.import.metric_auto' | translate }}
+          </mat-option>
+          <mat-option *ngFor="let item of metrics" [value]="item">
+            {{ metricLabel(item) | translate }}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'assets.import.unit' | translate }}</mat-label>
+        <input matInput [(ngModel)]="unit" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'assets.import.source' | translate }}</mat-label>
+        <input matInput [(ngModel)]="source" />
+      </mat-form-field>
+    </div>
+
+    <p *ngIf="errorKey" class="m-0 text-sm text-rose-700">
+      {{ errorKey | translate }}
+      <span *ngIf="apiError"> — {{ apiError }}</span>
+    </p>
+
+    <!-- Progress -->
+    <div *ngIf="uploading || polling" class="flex flex-col gap-2">
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+      <p class="m-0 text-sm text-secondary">
+        {{
+          (uploading
+            ? 'assets.import.uploading'
+            : 'assets.import.processing'
+          ) | translate
+        }}
+      </p>
+    </div>
+
+    <!-- Result -->
+    <div *ngIf="row as result" class="rounded border p-4">
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <span class="text-sm font-medium">{{ result.filename }}</span>
+        <span class="text-sm font-semibold">
+          {{ importStatusLabel(result.status) | translate }}
+        </span>
+      </div>
+
+      <dl class="numeric m-0 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+        <div>
+          <dt class="text-xs text-secondary">
+            {{ 'assets.import.rows_total' | translate }}
+          </dt>
+          <dd class="m-0 font-semibold">{{ formatNumber(result.rows_total) }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-secondary">
+            {{ 'assets.import.rows_imported' | translate }}
+          </dt>
+          <dd class="m-0 font-semibold">{{ formatNumber(result.rows_imported) }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-secondary">
+            {{ 'assets.import.rows_updated' | translate }}
+          </dt>
+          <dd class="m-0 font-semibold">{{ formatNumber(result.rows_updated) }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-secondary">
+            {{ 'assets.import.rows_rejected' | translate }}
+          </dt>
+          <dd class="m-0 font-semibold text-rose-700">
+            {{ formatNumber(result.rows_rejected) }}
+          </dd>
+        </div>
+      </dl>
+
+      <div *ngIf="rejectedRows && rejectedRows.length" class="mt-4">
+        <p class="m-0 mb-2 text-sm font-medium text-rose-700">
+          {{ 'assets.import.rejected_title' | translate }}
+        </p>
+        <div class="max-h-56 overflow-auto rounded border">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-app-bar">
+              <tr>
+                <th class="px-3 py-2">{{ 'assets.import.error_line' | translate }}</th>
+                <th class="px-3 py-2">{{ 'assets.import.error_column' | translate }}</th>
+                <th class="px-3 py-2">{{ 'assets.import.error_message' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let error of rejectedRows" class="border-t">
+                <td class="numeric px-3 py-2">{{ error.line ?? '—' }}</td>
+                <td class="px-3 py-2">{{ error.column || '—' }}</td>
+                <td class="px-3 py-2">{{ error.message || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p
+        *ngIf="result.status === 'failed' && !(rejectedRows && rejectedRows.length)"
+        class="mt-3 text-sm text-rose-700">
+        {{ 'assets.import.errors.processing_failed' | translate }}
+      </p>
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="close()">
+      {{ isFinished ? ('global.close' | translate) : ('global.cancel' | translate) }}
+    </button>
+    <button
+      class="ml-2"
+      mat-raised-button
+      color="primary"
+      type="button"
+      [disabled]="!canSubmit"
+      (click)="submit()">
+      <mat-icon svgIcon="mat:cloud_upload"></mat-icon>
+      {{ 'assets.import.submit' | translate }}
+    </button>
+  </mat-dialog-actions>
+</div>

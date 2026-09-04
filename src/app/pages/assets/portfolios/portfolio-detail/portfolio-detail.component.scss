@@ -1,0 +1,19 @@
+.numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The shared resource list ships its own page header and pulls its card up with
+   negative margins. Neutralise both when the list is embedded in this page. */
+.embedded-assets {
+  ::ng-deep vex-page-header {
+    display: none;
+  }
+
+  ::ng-deep vex-page-layout-content {
+    margin-top: 0 !important;
+  }
+
+  ::ng-deep vex-page-layout-content > .card {
+    margin-top: 0 !important;
+  }
+}
