@@ -41,6 +41,7 @@
     "optional": "(Opcional)",
     "retry": "Tentar novamente",
     "types": {
+      "modules": "Módulo",
       "users": "Usuário",
       "users/actifs": "Utilizador ativo",
       "users/trashed": "Utilizador eliminado",
@@ -1035,5 +1036,179 @@
     "undo": "Esta ação não pode ser desfeita.",
     "cancel": "Cancelar",
     "delete": "Excluir"
+  },
+  "modules": {
+    "title": "Módulos",
+    "all_roles": "Todos os perfis",
+    "none": "Nenhuma",
+    "state": {
+      "enabled": "Ativado",
+      "disabled": "Desativado"
+    },
+    "entry": {
+      "title": "Módulos",
+      "subtitle": "Criar e gerir os ecrãs CRUD descritos por dados",
+      "description": "Componha módulos: defina o esquema de campos, as ações disponíveis e os perfis autorizados. Cada módulo ativo aparece no menu e abre em /index/m/{slug}.",
+      "open": "Gerir os módulos"
+    },
+    "steps": {
+      "identity": "Identidade",
+      "fields": "Campos",
+      "actions": "Ações",
+      "preview": "Pré-visualização"
+    },
+    "dialog": {
+      "create_title": "Novo módulo",
+      "edit_title": "Editar o módulo"
+    },
+    "columns": {
+      "label": "Designação",
+      "slug": "Slug",
+      "icon": "Ícone",
+      "color": "Cor",
+      "field_count": "Campos",
+      "roles": "Perfis",
+      "enabled": "Estado"
+    },
+    "label": {
+      "label": "Designação (plural)",
+      "label_singular": "Designação (singular)",
+      "slug": "Slug",
+      "description": "Descrição",
+      "icon": "Ícone",
+      "color": "Cor",
+      "category": "Categoria do menu",
+      "roles": "Perfis autorizados",
+      "menu_order": "Ordem no menu",
+      "page_size": "Elementos por página",
+      "data_source": "Origem dos dados",
+      "resource": "Recurso da API",
+      "is_enabled": "Módulo ativado"
+    },
+    "placeholder": {
+      "label": "Ex.: Contratos",
+      "label_singular": "Ex.: Contrato",
+      "slug": "Ex.: contratos",
+      "description": "Para que serve este módulo?",
+      "category": "Escolher uma categoria",
+      "roles": "Escolher um ou mais perfis",
+      "resource": "Ex.: documents"
+    },
+    "hint": {
+      "slug": "Identificador usado no URL e na API. Minúsculas, dígitos e hífenes.",
+      "slug_locked": "O slug já não pode ser alterado: o URL do módulo e o caminho da API dependem dele.",
+      "roles": "Deixe vazio para autorizar todos os perfis autenticados.",
+      "resource": "Chave do recurso da API existente exposto por este módulo.",
+      "is_enabled": "Um módulo desativado é conservado mas desaparece do menu."
+    },
+    "data_sources": {
+      "managed": "Gerida pelo backend",
+      "resource": "Recurso da API existente"
+    },
+    "fields": {
+      "title": "Esquema dos campos",
+      "hint": "Arraste as linhas para definir a ordem do formulário e da tabela.",
+      "add": "Adicionar um campo",
+      "empty": "Ainda não existe nenhum campo. Adicione um para começar.",
+      "reorder": "Mover",
+      "duplicate": "Duplicar o campo",
+      "remove": "Remover o campo",
+      "label": "Designação",
+      "key": "Chave",
+      "key_hint": "minusculas_e_underscores",
+      "type": "Tipo",
+      "min": "Mínimo",
+      "max": "Máximo",
+      "placeholder": "Texto indicativo",
+      "default_value": "Valor por omissão",
+      "help_text": "Texto de ajuda",
+      "required": "Obrigatório",
+      "unique": "Único",
+      "show_in_table": "Mostrar na tabela",
+      "options": "Opções",
+      "add_option": "Adicionar uma opção",
+      "remove_option": "Remover a opção",
+      "option_value": "Valor",
+      "option_label": "Designação"
+    },
+    "actions": {
+      "create": "Criação",
+      "edit": "Edição",
+      "delete": "Eliminação",
+      "deleteAll": "Eliminação múltipla",
+      "show": "Consulta",
+      "search": "Pesquisa",
+      "export": "Exportação"
+    },
+    "actions_hint": {
+      "create": "Permitir a criação de novos registos.",
+      "edit": "Permitir a edição dos registos.",
+      "delete": "Permitir a eliminação individual.",
+      "deleteAll": "Permitir eliminar vários registos de uma vez.",
+      "show": "Permitir abrir a ficha detalhada.",
+      "search": "Mostrar a barra de pesquisa.",
+      "export": "Permitir exportar os registos."
+    },
+    "actions_step": {
+      "hint": "Escolha as operações propostas aos utilizadores deste módulo."
+    },
+    "actions_row": {
+      "create": "Novo módulo",
+      "duplicate": "Duplicar",
+      "enable": "Ativar",
+      "disable": "Desativar",
+      "open": "Abrir o módulo"
+    },
+    "preview": {
+      "hint": "Pré-visualização só de leitura do formulário gerado pelo esquema atual.",
+      "refresh": "Atualizar a pré-visualização",
+      "empty": "Adicione pelo menos um campo com uma chave para ver a pré-visualização."
+    },
+    "delete": {
+      "title": "Eliminar o módulo",
+      "confirm_one": "Deseja mesmo eliminar este módulo?",
+      "confirm_many": "Deseja mesmo eliminar estes módulos?",
+      "count": "{{count}} módulo(s)",
+      "warning": "Os registos associados também serão perdidos.",
+      "action": "Eliminar"
+    },
+    "validation": {
+      "label_required": "A designação é obrigatória",
+      "label_singular_required": "A designação no singular é obrigatória",
+      "slug_required": "O slug é obrigatório",
+      "slug_pattern": "O slug deve estar em minúsculas, separado por hífenes (ex.: os-meus-contratos)",
+      "field_label_required": "A designação do campo é obrigatória",
+      "field_key_required": "A chave do campo é obrigatória",
+      "field_key_pattern": "A chave deve estar em minúsculas, separada por underscores (ex.: data_assinatura)",
+      "field_key_duplicate": "Esta chave já é usada por outro campo",
+      "fields_required": "O módulo deve conter pelo menos um campo",
+      "options_required": "Este tipo de campo necessita de pelo menos uma opção",
+      "option_value_required": "O valor é obrigatório",
+      "option_label_required": "A designação é obrigatória"
+    },
+    "messages": {
+      "created": "Módulo criado com sucesso",
+      "updated": "Módulo atualizado com sucesso",
+      "deleted": "Módulo eliminado com sucesso",
+      "deleted_many": "Módulos eliminados com sucesso",
+      "enabled": "Módulo ativado",
+      "disabled": "Módulo desativado",
+      "save_error": "Não foi possível guardar o módulo"
+    },
+    "field_types": {
+      "text": "Texto curto",
+      "textarea": "Texto longo",
+      "number": "Número",
+      "boolean": "Caixa de seleção",
+      "date": "Data",
+      "datetime": "Data e hora",
+      "select": "Lista suspensa",
+      "multiselect": "Escolha múltipla",
+      "email": "E-mail",
+      "url": "Ligação web",
+      "phone": "Telefone",
+      "richtext": "Texto formatado",
+      "file": "Ficheiro"
+    }
   }
 }

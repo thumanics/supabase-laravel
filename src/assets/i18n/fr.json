@@ -48,6 +48,7 @@
     "optional": "(Optionnel)",
     "retry": "Réessayer",
     "types": {
+      "modules": "Module",
       "users": "Utilisateur",
       "users/actifs": "Utilisateur actif",
       "users/trashed": "Utilisateur supprimé",
@@ -1045,5 +1046,179 @@
     "undo": "Cette action est irréversible.",
     "cancel": "Annuler",
     "delete": "Supprimer"
+  },
+  "modules": {
+    "title": "Modules",
+    "all_roles": "Tous les rôles",
+    "none": "Aucune",
+    "state": {
+      "enabled": "Activé",
+      "disabled": "Désactivé"
+    },
+    "entry": {
+      "title": "Modules",
+      "subtitle": "Créer et gérer les écrans CRUD décrits par des données",
+      "description": "Composez des modules : définissez leur schéma de champs, les actions disponibles et les rôles autorisés. Chaque module actif apparaît dans le menu et s'ouvre à l'adresse /index/m/{slug}.",
+      "open": "Gérer les modules"
+    },
+    "steps": {
+      "identity": "Identité",
+      "fields": "Champs",
+      "actions": "Actions",
+      "preview": "Aperçu"
+    },
+    "dialog": {
+      "create_title": "Nouveau module",
+      "edit_title": "Modifier le module"
+    },
+    "columns": {
+      "label": "Libellé",
+      "slug": "Slug",
+      "icon": "Icône",
+      "color": "Couleur",
+      "field_count": "Champs",
+      "roles": "Rôles",
+      "enabled": "Statut"
+    },
+    "label": {
+      "label": "Libellé (pluriel)",
+      "label_singular": "Libellé (singulier)",
+      "slug": "Slug",
+      "description": "Description",
+      "icon": "Icône",
+      "color": "Couleur",
+      "category": "Catégorie du menu",
+      "roles": "Rôles autorisés",
+      "menu_order": "Ordre dans le menu",
+      "page_size": "Éléments par page",
+      "data_source": "Source des données",
+      "resource": "Ressource API",
+      "is_enabled": "Module activé"
+    },
+    "placeholder": {
+      "label": "Ex. : Contrats",
+      "label_singular": "Ex. : Contrat",
+      "slug": "Ex. : contrats",
+      "description": "À quoi sert ce module ?",
+      "category": "Choisir une catégorie",
+      "roles": "Choisir un ou plusieurs rôles",
+      "resource": "Ex. : documents"
+    },
+    "hint": {
+      "slug": "Identifiant utilisé dans l'URL et dans l'API. Minuscules, chiffres et tirets.",
+      "slug_locked": "Le slug ne peut plus être modifié : l'URL du module et le chemin de l'API en dépendent.",
+      "roles": "Laisser vide pour autoriser tous les rôles authentifiés.",
+      "resource": "Clé de la ressource API existante exposée par ce module.",
+      "is_enabled": "Un module désactivé reste enregistré mais disparaît du menu."
+    },
+    "data_sources": {
+      "managed": "Gérée par le backend",
+      "resource": "Ressource API existante"
+    },
+    "fields": {
+      "title": "Schéma des champs",
+      "hint": "Glissez les lignes pour définir l’ordre du formulaire et du tableau.",
+      "add": "Ajouter un champ",
+      "empty": "Aucun champ pour le moment. Ajoutez-en un pour commencer.",
+      "reorder": "Déplacer",
+      "duplicate": "Dupliquer le champ",
+      "remove": "Supprimer le champ",
+      "label": "Libellé",
+      "key": "Clé",
+      "key_hint": "minuscules_et_underscores",
+      "type": "Type",
+      "min": "Minimum",
+      "max": "Maximum",
+      "placeholder": "Texte indicatif",
+      "default_value": "Valeur par défaut",
+      "help_text": "Texte d'aide",
+      "required": "Obligatoire",
+      "unique": "Unique",
+      "show_in_table": "Afficher dans le tableau",
+      "options": "Options",
+      "add_option": "Ajouter une option",
+      "remove_option": "Supprimer l'option",
+      "option_value": "Valeur",
+      "option_label": "Libellé"
+    },
+    "actions": {
+      "create": "Création",
+      "edit": "Modification",
+      "delete": "Suppression",
+      "deleteAll": "Suppression multiple",
+      "show": "Consultation",
+      "search": "Recherche",
+      "export": "Export"
+    },
+    "actions_hint": {
+      "create": "Autoriser la création de nouveaux enregistrements.",
+      "edit": "Autoriser la modification des enregistrements.",
+      "delete": "Autoriser la suppression unitaire.",
+      "deleteAll": "Autoriser la suppression de plusieurs enregistrements à la fois.",
+      "show": "Autoriser l’ouverture de la fiche détaillée.",
+      "search": "Afficher la barre de recherche.",
+      "export": "Autoriser l’export des enregistrements."
+    },
+    "actions_step": {
+      "hint": "Choisissez les opérations proposées aux utilisateurs de ce module."
+    },
+    "actions_row": {
+      "create": "Nouveau module",
+      "duplicate": "Dupliquer",
+      "enable": "Activer",
+      "disable": "Désactiver",
+      "open": "Ouvrir le module"
+    },
+    "preview": {
+      "hint": "Aperçu en lecture seule du formulaire généré par le schéma courant.",
+      "refresh": "Actualiser l’aperçu",
+      "empty": "Ajoutez au moins un champ avec une clé pour voir l’aperçu."
+    },
+    "delete": {
+      "title": "Supprimer le module",
+      "confirm_one": "Voulez-vous vraiment supprimer ce module ?",
+      "confirm_many": "Voulez-vous vraiment supprimer ces modules ?",
+      "count": "{{count}} module(s)",
+      "warning": "Les enregistrements associés seront également perdus.",
+      "action": "Supprimer"
+    },
+    "validation": {
+      "label_required": "Le libellé est requis",
+      "label_singular_required": "Le libellé au singulier est requis",
+      "slug_required": "Le slug est requis",
+      "slug_pattern": "Le slug doit être en minuscules, séparé par des tirets (ex. : mes-contrats)",
+      "field_label_required": "Le libellé du champ est requis",
+      "field_key_required": "La clé du champ est requise",
+      "field_key_pattern": "La clé doit être en minuscules, séparée par des underscores (ex. : date_signature)",
+      "field_key_duplicate": "Cette clé est déjà utilisée par un autre champ",
+      "fields_required": "Le module doit contenir au moins un champ",
+      "options_required": "Ce type de champ nécessite au moins une option",
+      "option_value_required": "La valeur est requise",
+      "option_label_required": "Le libellé est requis"
+    },
+    "messages": {
+      "created": "Module créé avec succès",
+      "updated": "Module mis à jour avec succès",
+      "deleted": "Module supprimé avec succès",
+      "deleted_many": "Modules supprimés avec succès",
+      "enabled": "Module activé",
+      "disabled": "Module désactivé",
+      "save_error": "Le module n'a pas pu être enregistré"
+    },
+    "field_types": {
+      "text": "Texte court",
+      "textarea": "Texte long",
+      "number": "Nombre",
+      "boolean": "Case à cocher",
+      "date": "Date",
+      "datetime": "Date et heure",
+      "select": "Liste déroulante",
+      "multiselect": "Liste à choix multiples",
+      "email": "E-mail",
+      "url": "Lien web",
+      "phone": "Téléphone",
+      "richtext": "Texte enrichi",
+      "file": "Fichier"
+    }
   }
 }

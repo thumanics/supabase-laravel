@@ -29,24 +29,13 @@ npm run lint
 ng serve --proxy-config src/proxy.conf.json
 ```
 
-### Module auto-generator (code-gen CLI)
+### Runtime modules (no code generation)
 
-The project ships a bespoke scaffolding system under `src/app/core/auto-generator/` and `scripts/`. Prefer these over hand-writing a new CRUD page:
-
-```bash
-npm run module:generate    # interactive: creates pages/<name>/, model, interface, routes, i18n, and optionally a menu row via the backend API
-npm run module:delete      # removes a module and cleans route imports + i18n + menu row
-npm run module:update      # mutate an existing module's config
-npm run module:toggle-module  # enable/disable a module without deleting it
-npm run module:list        # list registered modules
-npm run module:migrate <name>  # migrate a legacy hand-written module to the config-driven pattern
-npm run module:validate    # ts-node script that validates all ModuleConfigs
-
-# Optional auth for the menu-API step of generate/delete
-npm run token:setup                # guided
-npm run token:extract              # pull a JWT out of a Postman export
-# Or drop a raw JWT at repo root:  .temp-auth-token  (gitignored)
-```
+There is no scaffolding CLI. A CRUD screen that an administrator can create is a
+**runtime module**: its definition lives in the backend `modules` table, an admin
+composes it at `/index/settings/modules`, and the app renders it at `/index/m/:slug`
+without a build. See "Runtime module engine" below. Nothing is generated on disk,
+so there is no npm command to run and no file to commit when a module is added.
 
 `roles` (`src/app/pages/roles/`) is the canonical "reference module" — migrations and new modules should match its shape.
 
@@ -79,15 +68,37 @@ npm run token:extract              # pull a JWT out of a Postman export
 - Realtime: `WebsocketService` wraps Laravel Echo over Pusher protocol, connecting to the Soketi host from `environment.pusher_host`. It exposes `BehaviorSubject`s for online users, notifications, unread counts, active jobs, menu updates, and block-status. Persists job state to `localStorage` under `resurex_active_jobs` / `resurex_jobs_timestamp` with a 30-minute max age.
 - Forms: Formly is used broadly. Custom field types are registered in `src/app/interfaces/ValidationFormly.ts` and implemented under `src/app/formly-components/`. `registerTranslateExtension` (`src/app/config/translate.extension.ts`) wires `@ngx-translate` into Formly labels/validation messages.
 
-### Module auto-generator system
+### Runtime module engine
 
-This is the biggest non-obvious piece of architecture — read before adding CRUD features.
+The biggest non-obvious piece of architecture — read it before adding a CRUD screen,
+because most of them should not be written by hand at all.
 
-- **Config contract**: every feature module exports a `ModuleConfig` (see `src/app/core/auto-generator/interfaces/module-config.interface.ts`). It declares identity, identifier field/type, route + permissions, Formly `form.fields`, toggleable `actions` (create/edit/delete/deleteAll/show/search/export + `custom` actions), a `data` block (`useFormData`, `optimisticUpdate/Delete`, `autoRefresh`, `useGenericApi` or a `customService`, plus `transformBeforeSend`/`transformAfterReceive`), a `table` block, `notifications`, and optional `dialogs` components.
-- **Registry**: `ModuleRegistry` (`core/auto-generator/utils/module-scanner.ts`) is a singleton — modules must call `moduleRegistry.register(CONFIG)` for routes/menus to pick them up. Re-registering the same `moduleName` warns and overwrites.
-- **Route generation**: `createModuleRoutes` builds lazy-loaded route objects from a `ModuleConfig` + `GenericModuleComponent`, so a feature route file becomes a single-line export.
-- **CLI (`scripts/*.js`)**: Node scripts that write the config, component, resolver, routes, model, interface, and i18n entries; they also call the backend menu API (requires a token at `.temp-auth-token` or in localStorage) to create/remove the menu row. `scripts/menu-api-manager.js` is the shared HTTP client for that. On delete, they also strip unused imports from `app.routes.ts`.
-- **FilePond + Spatie Media**: if a config contains a `File` field, the generator sets `useFormData: true` and emits a FilePond Formly control; file fields are auto-excluded from table columns. See `FILE_UPLOAD_SYSTEM.md`.
+- **Contract**: `src/app/core/modules/module.model.ts` mirrors the backend `modules`
+  table field for field (`ModuleDefinition`, `ModuleField`, `ModuleActions`, the slug and
+  field-key patterns, `moduleRecordsResource()`). Change one side, change the other.
+- **Registry**: `ModuleRegistryService` (`core/modules/module-registry.service.ts`) fetches
+  `GET /api/modules-manifest` once per session, caches it with `shareReplay(1)`, exposes
+  `load()`, `reload()`, `getBySlug()`, `snapshot()`, `modules$`/`modules`. It clears itself
+  by subscribing to `AuthService.user$`, so logout needs no wiring. Failure is soft: an
+  error resolves to `[]` and never blocks navigation. The admin UI calls `reload()` after
+  every write so the sidebar updates without a page reload.
+- **Routing**: ONE route, `m/:slug` in `app.routes.ts`, guarded by `moduleGuard` and
+  loading `ModulePageComponent`. The manifest is warmed by `modulesResolver` in the
+  `/index` resolve chain. There is no per-module import, hence no build-time coupling.
+- **Rendering**: `module-field.mapper.ts` turns the schema into Formly fields and table
+  columns; `module-record.mapper.ts` is the ONLY place that translates between the API
+  shape (`{id, data:{…}}`) and the flat rows the shared table and Formly want — it also
+  restricts writes to declared keys, so a stale form cannot smuggle extra columns.
+- **Backend side**: definitions are an Orion resource (`/api/modules`, reads open to any
+  authenticated user, writes admin-only); records live in a generic `module_records` table
+  behind `/api/modules/{slug}/records`, validated from the module schema. Filtering and
+  sorting only ever accept keys the schema declares.
+- **Watch out**: a module slug may not collide with the values the shared table
+  special-cases (`users`, `roles`, `menus`, `documents`, …) — the backend rejects those,
+  see `config/modules.php` `reserved_slugs`.
+
+Hand-write a page only when the screen needs behaviour the engine cannot express
+(custom workflows, bespoke widgets). Then mirror the `roles` module.
 
 ### UI shell
 
@@ -101,9 +112,9 @@ Translation JSON lives at `src/assets/i18n/{en,fr,pt}.json`. The module generato
 
 - **Functional guards only** — class-based guards have been migrated. Use `CanActivateFn` + `inject()`.
 - **`readonly` on injected deps** — the refactoring effort (`REFACTORING_PLAN.md`) has made this the house style for services.
-- **Prefer the auto-generator** over copying an existing CRUD page. If you must hand-roll, mirror the `roles` module.
+- **Prefer a runtime module** over a new hand-written CRUD page. If you must hand-roll, mirror the `roles` module.
 - **TypeScript is strict** (`strict: true`, `strictTemplates: true`, `noPropertyAccessFromIndexSignature: true`). Index access on dynamic objects needs bracket notation with explicit typing.
 - **Path alias**: `@vex/*` → `src/@vex/*`. App code imports from `src/app/...` relatively.
 - **Legacy peer deps required** — `Dockerfile` installs with `--legacy-peer-deps`; do the same locally if `npm install` complains.
 - **Production bundle budget** is 5MB (warn at 4MB) — be deliberate about new heavy dependencies.
-- Most in-repo markdown (`REFACTORING_PLAN.md`, `AUTO-GENERATOR-SUMMARY.md`, `FORMLY_MIGRATION_SUMMARY.md`, `FILE_UPLOAD_SYSTEM.md`, `REGISTER_STEP_VALIDATION.md`, `scripts/*.md`, `src/app/core/auto-generator/*.md`) is in French and is the authoritative source for the auto-generator and refactoring status.
+- Remaining in-repo markdown (`REFACTORING_PLAN.md`, `FORMLY_MIGRATION_SUMMARY.md`, `FILE_UPLOAD_SYSTEM.md`, `REGISTER_STEP_VALIDATION.md`) is in French and documents the refactoring history. The generator documents that used to sit next to them described a CLI that no longer exists and were removed on 2026-09-04.

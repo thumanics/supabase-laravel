@@ -6,6 +6,7 @@ import { AuthService } from 'src/app/services/auth-service';
 import { Authority } from 'src/static-data/authority.constants';
 import { BackupComponent } from '../../backup/backup.component';
 import { OtpStatusComponent } from '../../ui/otp-status/otp-status.component';
+import { ModulesAdminEntryComponent } from '../../modules-admin/modules-admin-entry/modules-admin-entry.component';
 
 export interface SettingsCard {
   icon: string;
@@ -62,6 +63,12 @@ export class SettingsCardsService {
         title: this.translate.instant('card.backup.title'),
         description: this.translate.instant('card.backup.description'),
         component: BackupComponent
+      },
+      {
+        icon: 'widgets',
+        title: this.translate.instant('modules.entry.title'),
+        description: this.translate.instant('modules.entry.subtitle'),
+        component: ModulesAdminEntryComponent
       }
     ];
   }

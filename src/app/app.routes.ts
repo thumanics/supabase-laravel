@@ -1,5 +1,6 @@
-import { STORES_CONFIG } from './pages/stores/stores.config';
-import { moduleEnabledGuard } from 'src/app/guards/module-enabled.guard';
+import { moduleGuard } from 'src/app/guards/module-enabled.guard';
+import { MODULE_ROUTE_PREFIX } from './core/modules/module.model';
+import { modulesResolver } from './core/modules/modules.resolver';
 import { authGuard } from './guards/auth.guard';
 import { otpGuard } from './guards/otp.guard';
 import { menuGuard } from './guards/menu.guard';
@@ -53,7 +54,8 @@ export const appRoutes: VexRoutes = [
     canActivateChild: [menuGuard],
     resolve: {
       settingsData: settingsResolver,
-      menusData: menusResolver
+      menusData: menusResolver,
+      modulesData: modulesResolver
     },
 
     children: [
@@ -212,6 +214,16 @@ export const appRoutes: VexRoutes = [
         loadChildren: () =>
           import('./pages/category-menu/category.route').then(
             (m) => m.categorymenuRoutes
+          )
+      },
+      {
+        // Runtime, database-driven modules. ONE route for every module: the
+        // definition is fetched at runtime, nothing is generated at build time.
+        path: `${MODULE_ROUTE_PREFIX}/:slug`,
+        canActivate: [moduleGuard],
+        loadComponent: () =>
+          import('./core/modules/module-page.component').then(
+            (m) => m.ModulePageComponent
           )
       },
       {

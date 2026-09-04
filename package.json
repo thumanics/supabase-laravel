@@ -11,16 +11,7 @@
     "build": "node --max-old-space-size=8192 ./node_modules/@angular/cli/bin/ng build --configuration production",
     "test": "ng test",
     "lint": "ng lint",
-    "e2e": "ng e2e",
-    "module:generate": "node scripts/generate-module.js",
-    "module:delete": "node scripts/delete-module.js",
-    "module:update": "node scripts/update-module.js",
-    "module:validate": "ts-node src/app/core/auto-generator/scripts/validate-modules.ts",
-    "module:list": "node scripts/list-modules.js",
-    "module:migrate": "node scripts/migrate-module.js",
-    "module:toggle-module": "node scripts/toggle-module.js",
-    "token:setup": "node scripts/setup-token.js",
-    "token:extract": "node scripts/extract-token-from-postman.js"
+    "e2e": "ng e2e"
   },
   "dependencies": {
     "@angular/animations": "^17.0.9",

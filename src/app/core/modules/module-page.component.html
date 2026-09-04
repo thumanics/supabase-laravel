@@ -1,0 +1,15 @@
+<ng-container *ngFor="let vm of views(); trackBy: trackBySlug">
+  <vex-generic-resource-list
+    [type]="vm.slug"
+    [dataService]="vm.dataService"
+    [columns]="vm.columns"
+    [defaultPageSize]="vm.module.pageSize"
+    [customTitle]="vm.module.label"
+    [createButtonTranslationKey]="'global.create'"
+    [disableCreateButton]="!vm.module.actions.create"
+    [disableEdit]="!vm.module.actions.edit"
+    [disableDelete]="!vm.module.actions.delete"
+    [disableSelection]="!vm.selectable"
+    (action)="handleAction($event)">
+  </vex-generic-resource-list>
+</ng-container>
