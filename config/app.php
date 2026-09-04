@@ -27,7 +27,7 @@ return [
     */
 
     'env' => env('APP_ENV', 'production'),
-    'appname' => env('APP_NAME', 'SMART'),
+    'appname' => env('APP_NAME', 'resurex'),
     'url' => env('APP_URL', 'http://localhost:8000'),
     'url_api' => env('APP_URL_API', 'http://localhost:8000/api/'),
     'url_frontend' => env('APP_URL_FRONTEND', 'http://localhost:4200/'),

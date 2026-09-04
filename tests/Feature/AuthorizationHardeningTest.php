@@ -26,9 +26,22 @@ class AuthorizationHardeningTest extends TestCase
         Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'api']);
     }
 
+    /**
+     * The factory randomises `is_blocked`; pin every account the tests rely on
+     * to an active, verified, OTP-free state so the assertions stay deterministic.
+     */
+    private function activeUser(): User
+    {
+        return User::factory()->create([
+            'email_verified_at' => now(),
+            'otp_enabled' => false,
+            'is_blocked' => false,
+        ]);
+    }
+
     private function member(): User
     {
-        $user = User::factory()->create(['email_verified_at' => now(), 'otp_enabled' => false]);
+        $user = $this->activeUser();
         $user->assignRole('user');
 
         return $user;
@@ -36,7 +49,7 @@ class AuthorizationHardeningTest extends TestCase
 
     private function admin(): User
     {
-        $user = User::factory()->create(['email_verified_at' => now(), 'otp_enabled' => false]);
+        $user = $this->activeUser();
         $user->assignRole('admin');
 
         return $user;
