@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Backoffice\DashboardController as BackofficeDashboardController;
-use App\Http\Controllers\Backoffice\DynamicRouteController;
 use App\Http\Controllers\Backoffice\RoleController;
 use App\Http\Controllers\Backoffice\UserController as BackofficeUserController;
 use App\Http\Controllers\ProfileController;
@@ -39,9 +38,8 @@ Route::middleware(['auth', 'verified'])->prefix('backoffice')->name('backoffice.
     Route::resource('users', BackofficeUserController::class);
     Route::resource('roles', RoleController::class);
 
-    // Dynamic Routes Management
-    Route::resource('routes', DynamicRouteController::class);
-    Route::post('routes/{route}/toggle', [DynamicRouteController::class, 'toggle'])->name('routes.toggle');
-    Route::post('routes/clear-cache', [DynamicRouteController::class, 'clearCache'])->name('routes.clear-cache');
+    // The "dynamic routes" generator used to live here. It wrote PHP controller
+    // and model files to disk from request input (security audit, VULN-022) and
+    // is superseded by the runtime `modules` feature exposed on the API
+    // (routes/api.php: Orion::resource('modules', ...) and /modules-manifest).
 });
-

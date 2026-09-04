@@ -1,11 +1,17 @@
 <?php
 
+use App\Providers\AppServiceProvider;
+use App\Providers\AuthServiceProvider;
+use App\Providers\BroadcastServiceProvider;
+use App\Providers\EventServiceProvider;
+use App\Providers\TelescopeServiceProvider;
+use Imtigger\LaravelJobStatus\LaravelJobStatusBusServiceProvider;
+
 return [
-    App\Providers\AppServiceProvider::class,
-    App\Providers\AuthServiceProvider::class,
-    App\Providers\BroadcastServiceProvider::class,
-    App\Providers\DynamicRouteServiceProvider::class,
-    App\Providers\EventServiceProvider::class,
-    App\Providers\TelescopeServiceProvider::class,
-    Imtigger\LaravelJobStatus\LaravelJobStatusBusServiceProvider::class,
+    AppServiceProvider::class,
+    AuthServiceProvider::class,
+    BroadcastServiceProvider::class,
+    EventServiceProvider::class,
+    TelescopeServiceProvider::class,
+    LaravelJobStatusBusServiceProvider::class,
 ];

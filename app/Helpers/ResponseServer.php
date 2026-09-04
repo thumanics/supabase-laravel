@@ -3,8 +3,8 @@
 namespace App\Helpers;
 
 use App\Events\UserNotificationCountUpdated;
-use App\Http\Resources\AppSettingsResource;
 use App\Http\Middleware\ExtendSessionForRememberedUsers;
+use App\Http\Resources\AppSettingsResource;
 use App\Http\Resources\RegisterUserResource;
 use App\Notifications\UserSpecificNotification;
 use Illuminate\Http\JsonResponse;
@@ -33,7 +33,6 @@ class ResponseServer
         $timeExpiration = $extendedSession ? $SESSION_LIFETIME : $SESSION_NORMAL;
         $user->session_user_second = $timeExpiration;
         $user->save();
-
 
         // Override THIS request's session lifetime so the session cookie set by
         // StartSession on terminate (and the cache TTL written to the handler) match
@@ -407,14 +406,21 @@ class ResponseServer
         ], 400); // Vous pouvez ajouter un code HTTP approprié (400 Bad Request par exemple)
     }
 
-    public static function notFoundHttpException($e)
+    /**
+     * Answers a missing route or an unresolved route-model binding.
+     *
+     * Two things were wrong here until 2026-09-04 and both were platform-wide:
+     * no status code was passed, so every "not found" left with HTTP 200 and no
+     * client could tell it apart from a success; and the raw exception message
+     * was echoed back, which for a binding failure names the Eloquent model and
+     * the id that was looked up.
+     */
+    public static function notFoundHttpException($e): JsonResponse
     {
         return response()->json([
             'success' => false,
             'message' => __('query.no_results'),
-            'exception' => $e->getMessage(),
-
-        ]);
+        ], 404);
     }
 
     /**

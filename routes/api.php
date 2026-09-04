@@ -14,6 +14,8 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FileUploadController;
 use App\Http\Controllers\JobStatusController;
 use App\Http\Controllers\ManageMenuController;
+use App\Http\Controllers\ModuleController;
+use App\Http\Controllers\ModuleRecordController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RolesController;
 use App\Http\Controllers\UserCountryController;
@@ -112,6 +114,29 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
     Orion::resource('categories', CategoryController::class);
     Orion::resource('menus', ManageMenuController::class)->middleware('invalidate.menu.cache');
     Route::get('/user-menus', [ManageMenuController::class, 'getMenusForCurrentUser'])->name('menus.user');
+
+    // ---- Runtime, database-driven modules ------------------------------------
+    // Definitions. Deliberately NOT inside the `role:admin` sub-group: reads are
+    // open to every authenticated account (the composer UI and the runtime both
+    // need them) while writes are admin-only, and ModulePolicy already draws
+    // that line.
+    Orion::resource('modules', ModuleController::class)->withSoftDeletes();
+
+    // Manifest consumed by the Angular runtime to build its routes and menu.
+    Route::get('/modules-manifest', [ModuleController::class, 'manifest'])->name('modules.manifest');
+
+    // Records of a `managed` module. Paths and payloads are pinned by the
+    // Angular GenericApiService — do not rename them.
+    Route::prefix('modules/{module:slug}/records')
+        ->controller(ModuleRecordController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('modules.records.index');
+            Route::post('/search', 'search')->name('modules.records.search');
+            Route::post('/', 'store')->name('modules.records.store');
+            Route::get('/{record}', 'show')->where('record', '[0-9]+')->name('modules.records.show');
+            Route::match(['put', 'patch'], '/{record}', 'update')->where('record', '[0-9]+')->name('modules.records.update');
+            Route::delete('/{record}', 'destroy')->where('record', '[0-9]+')->name('modules.records.destroy');
+        });
 
     // ---- Files ---------------------------------------------------------------
     Route::prefix('files')->controller(FileUploadController::class)->middleware('throttle:uploads')->group(function () {
