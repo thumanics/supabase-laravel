@@ -39,45 +39,50 @@ class SimpleBackupJob implements ShouldQueue
 
     public function handle()
     {
+        $previousLocale = App::getLocale();
         $this->setUserLocale();
 
-        Log::info("[SimpleBackupJob ID: {$this->jobIdentifier}] Current backup config 'source.files.include': ".json_encode(config('backup.backup.source.files.include')));
-        Log::info("[SimpleBackupJob ID: {$this->jobIdentifier}] Current backup config 'source.databases': ".json_encode(config('backup.backup.source.databases')));
-        Log::info("[SimpleBackupJob ID: {$this->jobIdentifier}] Current backup config 'destination.disks': ".json_encode(config('backup.backup.destination.disks')));
-        Log::info("[SimpleBackupJob ID: {$this->jobIdentifier}] Starting backup process.");
-        // Marquer qu'un backup est en cours
-        Cache::put(self::CACHE_KEY_JOB_RUNNING_ID, $this->jobIdentifier, now()->addHours(2));
-
-        $status = 'failed'; // Par défaut à échec
-        $message = 'Backup process encountered an unknown issue.';
-        $exitCode = -1;
-
         try {
+            Log::info("[SimpleBackupJob ID: {$this->jobIdentifier}] Current backup config 'source.files.include': ".json_encode(config('backup.backup.source.files.include')));
+            Log::info("[SimpleBackupJob ID: {$this->jobIdentifier}] Current backup config 'source.databases': ".json_encode(config('backup.backup.source.databases')));
+            Log::info("[SimpleBackupJob ID: {$this->jobIdentifier}] Current backup config 'destination.disks': ".json_encode(config('backup.backup.destination.disks')));
+            Log::info("[SimpleBackupJob ID: {$this->jobIdentifier}] Starting backup process.");
+            // Marquer qu'un backup est en cours
+            Cache::put(self::CACHE_KEY_JOB_RUNNING_ID, $this->jobIdentifier, now()->addHours(2));
 
-            $exitCode = Artisan::call('backup:run --quiet');
+            $status = 'failed'; // Par défaut à échec
+            $message = 'Backup process encountered an unknown issue.';
+            $exitCode = -1;
 
-            if ($exitCode === 0) {
-                $status = 'completed';
-                $message = __('backup.status');
+            try {
 
-                Log::info("[SimpleBackupJob ID: {$this->jobIdentifier}] Backup command successful (exit code 0).");
-            } else {
-                $message = "Backup command failed with exit code: {$exitCode}. Check server logs for details from spatie/laravel-backup.";
+                $exitCode = Artisan::call('backup:run --quiet');
+
+                if ($exitCode === 0) {
+                    $status = 'completed';
+                    $message = __('backup.status');
+
+                    Log::info("[SimpleBackupJob ID: {$this->jobIdentifier}] Backup command successful (exit code 0).");
+                } else {
+                    $message = "Backup command failed with exit code: {$exitCode}. Check server logs for details from spatie/laravel-backup.";
+                }
+            } catch (\Throwable $e) {
+                $message = 'Backup process failed due to an exception: '.Str::limit($e->getMessage(), 150);
+                // $status reste 'failed'
+            } finally {
+                // Diffuser le résultat final
+                Log::info("[SimpleBackupJob ID: {$this->jobIdentifier}] Broadcasting final state: S={$status}, M={$message}");
+                broadcast(new BackupCompletedNotification($status, $message, $this->jobIdentifier))->toOthers();
+                // Nettoyer l'indicateur "en cours"
+
+                $this->user->notify(new UserSpecificNotification($this->user, $message));
+
+                event(new UserNotificationCountUpdated($this->user, $this->user->unreadNotifications()->count()));
+
+                Cache::forget(self::CACHE_KEY_JOB_RUNNING_ID);
             }
-        } catch (\Throwable $e) {
-            $message = 'Backup process failed due to an exception: '.Str::limit($e->getMessage(), 150);
-            // $status reste 'failed'
         } finally {
-            // Diffuser le résultat final
-            Log::info("[SimpleBackupJob ID: {$this->jobIdentifier}] Broadcasting final state: S={$status}, M={$message}");
-            broadcast(new BackupCompletedNotification($status, $message, $this->jobIdentifier))->toOthers();
-            // Nettoyer l'indicateur "en cours"
-
-            $this->user->notify(new UserSpecificNotification($this->user, $message));
-
-            event(new UserNotificationCountUpdated($this->user, $this->user->unreadNotifications()->count()));
-
-            Cache::forget(self::CACHE_KEY_JOB_RUNNING_ID);
+            App::setLocale($previousLocale);
         }
     }
 

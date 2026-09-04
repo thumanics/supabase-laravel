@@ -10,6 +10,7 @@ use App\Jobs\ProcessDocumentUploads;
 use App\Models\Document;
 use App\Models\JobStatus;
 use App\Notifications\JobStatusUpdatedNotification;
+use App\Policies\DocumentPolicy;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -18,13 +19,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Orion\Concerns\DisableAuthorization;
 use Orion\Http\Controllers\Controller;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class DocumentController extends Controller
 {
-    use DisableAuthorization;
+    protected $policy = DocumentPolicy::class;
+
     /**
      * Used to store the original locale for restoration.
      *
@@ -208,6 +209,10 @@ class DocumentController extends Controller
             $name = $args[0];
             Log::info($name);
             $originalDocument = $this->model::where('allias_name', $name)->first();
+
+            if (! $originalDocument) {
+                return response()->json(['message' => 'Document not found'], 404);
+            }
 
             if ($request->hasFile('files')) {
                 $files = $request->file('files');
@@ -398,7 +403,7 @@ class DocumentController extends Controller
             $document = $media->model;
             $disk = $request->user()->getFileSystemDefault();
 
-            if (! $document instanceof \App\Models\Document) {
+            if (! $document instanceof Document) {
                 return response()->json(['message' => 'Fichier non trouvé.'], 404);
             }
 
@@ -411,16 +416,14 @@ class DocumentController extends Controller
             try {
                 $file = $request->file('file');
                 $fileName = $file->getClientOriginalName();
+                $oldMedia = $media;
 
-                // 1. Supprimer l'ancien fichier physique
-                $media->delete();
-
-                // 2. Mettre à jour le document
+                // 1. Mettre à jour le document
                 $document->name = $fileName;
                 $document->description = $fileName;
                 $document->save();
 
-                // 3. Ajouter le nouveau fichier
+                // 2. Ajouter le nouveau fichier
                 $newMedia = $document->addMedia($file)
                     ->withCustomProperties([
                         'document_id' => $document->id,
@@ -428,10 +431,12 @@ class DocumentController extends Controller
                     ->usingName($fileName)
                     ->toMediaCollection('attachments', $disk);
 
-                // 4. Forcer la synchronisation avec le stockage SFTP
-                $newMedia->refresh(); // Rafraîchir l'instance média
+                $newMedia->refresh();
 
                 DB::commit();
+
+                // 3. Supprimer l'ancien fichier physique AFTER commit
+                $oldMedia->delete();
 
                 return response()->json([
                     'message' => __('documents.updated'),

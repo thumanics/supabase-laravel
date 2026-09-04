@@ -8,25 +8,27 @@ use App\Http\Requests\UsersRequest;
 use App\Http\Resources\Collections\UsersCollection;
 use App\Http\Resources\UsersResource;
 use App\Jobs\ProcessUserFiles;
-
 use App\Models\Conversation; // Make sure this import is present
 use App\Models\User;
 use App\Notifications\sendEmailNotification;
 use App\Notifications\SendMailAccountApproved;
 use App\Notifications\UserBlockedNotification;
+use App\Policies\UserPolicy;
 use App\Services\NotificationService;
-use Illuminate\Support\Facades\Notification;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Orion\Concerns\DisableAuthorization;
 use Orion\Http\Controllers\Controller;
 
 class UsersController extends Controller
 {
-    use DisableAuthorization;
+    protected $policy = UserPolicy::class;
+
     /**
      * The Eloquent model associated with this controller.
      *
@@ -102,8 +104,6 @@ class UsersController extends Controller
      * - At least one lowercase letter
      * - At least one number
      * - At least one special character
-     *
-     * @return string
      */
     private function generateSecurePassword(): string
     {
@@ -120,7 +120,7 @@ class UsersController extends Controller
         $password .= $specialChars[random_int(0, strlen($specialChars) - 1)];
 
         // Fill the remaining 4 characters with random characters from all categories
-        $allChars = $uppercase . $lowercase . $numbers . $specialChars;
+        $allChars = $uppercase.$lowercase.$numbers.$specialChars;
         for ($i = 0; $i < 4; $i++) {
             $password .= $allChars[random_int(0, strlen($allChars) - 1)];
         }
@@ -135,7 +135,7 @@ class UsersController extends Controller
     /**
      * Endpoint pour obtenir les statistiques des utilisateurs.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function stats()
     {
@@ -168,7 +168,7 @@ class UsersController extends Controller
     /**
      * Endpoint pour obtenir les statistiques des utilisateurs pour le dashboard.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function userStats()
     {
@@ -193,7 +193,7 @@ class UsersController extends Controller
     /**
      * Get all active users (not blocked).
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function actifs()
     {
@@ -228,7 +228,7 @@ class UsersController extends Controller
     /**
      * Get all soft deleted users.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function trashed()
     {
@@ -247,7 +247,7 @@ class UsersController extends Controller
     /**
      * Get all blocked users.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function bloques()
     {
@@ -282,7 +282,7 @@ class UsersController extends Controller
     /**
      * Block a user.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function blockUser(string $slug)
     {
@@ -320,7 +320,7 @@ class UsersController extends Controller
     /**
      * Unblock a user.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function unblockUser(string $slug)
     {
@@ -361,7 +361,7 @@ class UsersController extends Controller
     /**
      * Toggle user block status.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function toggleBlock(string $slug)
     {
@@ -425,7 +425,7 @@ class UsersController extends Controller
 
         // Send email with credentials if password was generated
         if ($generatedPassword) {
-            $userName = $user->first_name . ' ' . $user->last_name;
+            $userName = $user->first_name.' '.$user->last_name;
             $locale = $user->getLocale() ?? app()->getLocale();
 
             Notification::route('mail', $user->email)
@@ -532,12 +532,12 @@ class UsersController extends Controller
                 $user->media->delete(); // Cela d├®clenchera aussi la suppression physique si configur├®
 
                 // Optionnel : Supprimer le r├®pertoire parent s'il est vide
-                $directory = $disk . '/' . $user->media->id;
+                $directory = $disk.'/'.$user->media->id;
                 if (Storage::disk($disk)->exists($directory)) {
                     Storage::disk($disk)->deleteDirectory($directory);
                 }
             } catch (\Exception $e) {
-                \Log::error("Erreur lors de la suppression des m├®dias pour l'utilisateur {$user->id}: " . $e->getMessage());
+                \Log::error("Erreur lors de la suppression des m├®dias pour l'utilisateur {$user->id}: ".$e->getMessage());
             }
         }
         \Log::info("User updated: {$user->id}");
@@ -559,7 +559,7 @@ class UsersController extends Controller
         }
 
         // Charge les utilisateurs avec leurs m├®dias en une seule requ├¬te
-        $users = \App\Models\User::with('media')
+        $users = User::with('media')
             ->whereIn('id', $userIds)
             ->get();
 
@@ -598,12 +598,12 @@ class UsersController extends Controller
             $originalName = $file->getClientOriginalName();
             $fileName = pathinfo($originalName, PATHINFO_FILENAME);
             $fileExtension = $file->getClientOriginalExtension();
-            $storedFileName = $fileName . '_' . time() . '.' . $fileExtension;
+            $storedFileName = $fileName.'_'.time().'.'.$fileExtension;
 
             // stockage des fichiers dans le repertoire TemporaryDirectory
             $disk = config('filesystems.default'); // Utilisez le disque par d├®faut
             $temporaryDirectoryDisk = 'temporaryDirectory';
-            $tempDirectory = $collection . '/' . $user->id;
+            $tempDirectory = $collection.'/'.$user->id;
 
             $finalPath = "{$temporaryDirectoryDisk}/{$tempDirectory}";
             $storage = Storage::disk($disk);
@@ -639,12 +639,13 @@ class UsersController extends Controller
             event(new PartnerBlockStatusUpdated($user, $isBlocked, $conversation));
         }
 
-        Log::info('Notified ' . $conversations->count() . " conversations about user {$user->id} block status change: " . ($isBlocked ? 'blocked' : 'unblocked'));
+        Log::info('Notified '.$conversations->count()." conversations about user {$user->id} block status change: ".($isBlocked ? 'blocked' : 'unblocked'));
     }
+
     /**
      * Get all users with role 'user'.
      *
-     * @return \Illuminate\Http\Resources\Json\AnonymousResourceCollection
+     * @return AnonymousResourceCollection
      */
     public function getRepresentants()
     {

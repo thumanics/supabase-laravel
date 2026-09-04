@@ -9,6 +9,7 @@ use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
 use BenBjurstrom\Otpz\Models\Concerns\HasOtps;
 use BenBjurstrom\Otpz\Models\Concerns\Otpable;
+use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -16,14 +17,14 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\MediaLibrary\HasMedia;
-use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\InteractsWithMedia; // AJOUTER CECI
 use Spatie\Permission\Traits\HasRoles; // AJOUTER CECI
-use Spatie\Sluggable\HasSlug; // AJOUTER CECI
+use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
 class User extends Authenticatable implements HasMedia, MustVerifyEmail, Otpable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasOtps, HasRoles, HasSlug, InteractsWithMedia, Notifiable;
 
     protected $guard_name = 'api';
@@ -213,6 +214,10 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Otpable
     public function getUserToken()
     {
         $personal_access_tokens = DB::table('personal_access_tokens')->where('tokenable_id', $this->id)->first();
+
+        if (! $personal_access_tokens) {
+            return null;
+        }
 
         return $personal_access_tokens->token;
     }

@@ -26,6 +26,8 @@ use Illuminate\Http\Middleware\HandleCors;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 use Orion\Facades\Orion;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 // Routes pour l'admin (non soumises au mode maintenance)
 Route::post('admin/login', [AuthenticateController::class, 'login'])->middleware('isadmin:admin');
@@ -40,6 +42,10 @@ Route::group(['middleware' => ['language', 'user.is.blocked']], function () {
     Route::post('register', [RegisterController::class, 'store']);
     Route::post('login', [AuthenticateController::class, 'login'])->middleware('isadmin:user');
     Route::resource('settings', AppSettingsController::class)->only(['index', 'store']);
+    // Intentionally public: unauthenticated callers get 200 + {status: false} instead
+    // of a 401, because the frontend guards branch on response.status rather than
+    // catching HTTP errors (and 401s were cluttering the browser console).
+    Route::get('/authenticate', [AuthenticateController::class, 'status']);
     Route::get('/users/stats', [UsersController::class, 'stats']);
     Route::get('/users/user-stats', [UsersController::class, 'userStats']);
     Route::get('/users/representants', [UsersController::class, 'getRepresentants']);
@@ -53,8 +59,8 @@ Broadcast::routes(['middleware' => 'auth:sanctum', 'user.is.blocked']);
 
 Route::group(['middleware' => ['user.is.blocked', 'auth:sanctum', 'verified', 'language']], function () {
 
-    Route::get('/roles/count', fn() => response()->json(['count' => \Spatie\Permission\Models\Role::count()]));
-    Route::get('/permissions/count', fn() => response()->json(['count' => \Spatie\Permission\Models\Permission::count()]));
+    Route::get('/roles/count', fn () => response()->json(['count' => Role::count()]));
+    Route::get('/permissions/count', fn () => response()->json(['count' => Permission::count()]));
 
     // User blocking routes
     Route::post('/users/{slug}/block', [UsersController::class, 'blockUser']);
@@ -101,7 +107,6 @@ Route::group(['middleware' => ['user.is.blocked', 'auth:sanctum', 'verified', 'l
 
     // Auth Status & Logout
     Route::get('logout', [AuthenticateController::class, 'logout']);
-    Route::get('/authenticate', [AuthenticateController::class, 'status']);
     // Backup
     Route::prefix('backup')->controller(BackupController::class)->group(function () {
         Route::post('/run', 'run');

@@ -4,9 +4,11 @@ namespace App\Helpers;
 
 use App\Events\UserNotificationCountUpdated;
 use App\Http\Resources\AppSettingsResource;
+use App\Http\Middleware\ExtendSessionForRememberedUsers;
 use App\Http\Resources\RegisterUserResource;
 use App\Notifications\UserSpecificNotification;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Session\CacheBasedSessionHandler;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 
@@ -21,48 +23,76 @@ class ResponseServer
         ], 201);
     }
 
-    public static function loginSucessOTP($user, $request, $remmeber_me, $otpId, $useId): JsonResponse
+    public static function loginSucessOTP($user, $request, $rememberMe, $otpId, $useId): JsonResponse
     {
         $email_verified = $request->user()->hasVerifiedEmail();
-        // Récupérer la durée normale de session dans la base de données de l'utilisateur
-        $SESSION_NORMAL = $user->session_normal; // Durée normale de la session (en minutes)
-        $SESSION_LIFETIME = $user->session_expiration; // Durée prolongée de la session avec Remember Me (7 heures)
+        $SESSION_NORMAL = $user->session_normal;
+        $SESSION_LIFETIME = $user->session_expiration;
 
-        // Définir la durée d'expiration du jeton en fonction de l'option Remember Me
-        $timeExpiration = $request->remember_me ? $SESSION_LIFETIME : $SESSION_NORMAL;
+        $extendedSession = (bool) $rememberMe;
+        $timeExpiration = $extendedSession ? $SESSION_LIFETIME : $SESSION_NORMAL;
         $user->session_user_second = $timeExpiration;
         $user->save();
 
         $token = $user->createToken('auth_token', ['*'], now()->addMinutes($timeExpiration))->plainTextToken;
 
-        // Si nécessaire, définissez la durée de vie de la session (cela affecte les cookies et la session utilisateur)
-        // Config::set('session.lifetime', $timeExpiration);
-        // Création du cookie avec la durée d'expiration conditionnelle
-        if ($remmeber_me) {
-            $cookie = Cookie::make(
-                'jwt',                                  // Nom du cookie
-                $token,                                 // Valeur du cookie (le token)
-                $SESSION_LIFETIME,                      // Durée en minutes avant l'expiration du cookie
-                '/',                                    // Chemin où le cookie est accessible (par défaut à la racine)
-                null,                                   // Domaine (null utilise le domaine actuel)
-                config('session.secure'),               // Si le cookie doit être envoyé uniquement sur HTTPS (true/false)
-                config('session.http_only')             // Si le cookie est HttpOnly (non accessible via JavaScript)
-            );
-        } else {
-            $cookie = Cookie::make(
-                'jwt',                                  // Nom du cookie
-                $token,                                 // Valeur du cookie (le token)
-                $SESSION_NORMAL,                      // Durée en minutes avant l'expiration du cookie
-                '/',                                    // Chemin où le cookie est accessible (par défaut à la racine)
-                null,                                   // Domaine (null utilise le domaine actuel)
-                config('session.secure'),               // Si le cookie doit être envoyé uniquement sur HTTPS (true/false)
-                config('session.http_only')             // Si le cookie est HttpOnly (non accessible via JavaScript)
-            );
+        // Override THIS request's session lifetime so the session cookie set by
+        // StartSession on terminate (and the cache TTL written to the handler) match
+        // the per-user duration — not just for Remember Me but for normal logins too,
+        // which previously inherited the .env default (SESSION_LIFETIME) and silently
+        // downgraded the user to 2-3h regardless of session_normal/session_expiration.
+        // The auth_session_minutes marker cookie below carries the same value into
+        // every subsequent request via ExtendSessionForRememberedUsers, so the session
+        // keeps rolling at the right rate.
+        config(['session.lifetime' => $timeExpiration]);
+
+        if ($request->hasSession()) {
+            $handler = $request->session()->getHandler();
+            if ($handler instanceof CacheBasedSessionHandler) {
+                $minutesProperty = new \ReflectionProperty($handler, 'minutes');
+                $minutesProperty->setAccessible(true);
+                $minutesProperty->setValue($handler, $timeExpiration);
+            }
         }
+
+        // SameSite=Lax (not Strict) so the cookies survive cold-start top-level navigations
+        // from external origins (email links, bookmarks, browser session restore in
+        // Chrome/Firefox/Edge/Safari). Strict drops these on the first request and forces a
+        // re-login on every browser restart. Sanctum's CSRF protection (X-XSRF-TOKEN) already
+        // covers state-changing requests, so Lax gives no CSRF surface for these auth cookies.
+        //
+        // Per-user session lifetime marker, set on every login (with or without Remember Me).
+        // Value is "<minutes>|<hmac>" (see ExtendSessionForRememberedUsers::signMinutes);
+        // the middleware verifies the signature on subsequent requests and applies the
+        // minutes as `session.lifetime` before StartSession runs, then re-queues a
+        // refreshed cookie so the marker rolls with the user's activity. httpOnly so JS
+        // can't read it; the HMAC makes client-side tampering ineffective.
+        $lifetimeMarker = Cookie::make(
+            ExtendSessionForRememberedUsers::MARKER_COOKIE,
+            ExtendSessionForRememberedUsers::signMinutes((int) $timeExpiration),
+            $timeExpiration,
+            '/',
+            null,
+            (bool) config('session.secure'),
+            true,
+            false,
+            'lax'
+        );
+
+        $jwtCookie = Cookie::make(
+            'jwt',
+            $token,
+            $timeExpiration,
+            '/',
+            null,
+            (bool) config('session.secure'),
+            (bool) config('session.http_only'),
+            false,
+            'lax'
+        );
 
         $otpRequired = ! is_null($otpId) && ! is_null($useId);
 
-        // Construire la réponse conditionnellement
         $response = [
             'message' => __('auth.login_success'),
             'otp_required' => $otpRequired,
@@ -73,7 +103,9 @@ class ResponseServer
             $response['user_id'] = $useId;
         }
 
-        return response()->json($response, 200)->cookie($cookie);
+        return response()->json($response, 200)
+            ->cookie($jwtCookie)
+            ->cookie($lifetimeMarker);
     }
 
     public static function loginFailed(): JsonResponse
@@ -112,11 +144,18 @@ class ResponseServer
             $request->user()->save();
             activity()->event('logout')->causedBy($request->user())->log('logged out');
 
+            // Attach forget cookies directly to the response so they work for
+            // Bearer-token clients too (the queued-cookie path only fires inside
+            // the stateful SPA pipeline). The lifetime marker MUST be forgotten or
+            // the next anonymous request keeps extending the session lifetime via
+            // ExtendSessionForRememberedUsers.
             return response()->json([
                 'message' => __('auth.logout_success'),
-            ], 200)->withCookie(cookie()->forget('jwt'));
+            ], 200)
+                ->cookie(Cookie::forget('jwt'))
+                ->cookie(Cookie::forget(ExtendSessionForRememberedUsers::MARKER_COOKIE));
         } catch (\Exception $e) {
-            self::unauthorization();
+            return self::unauthorization();
         }
     }
 
@@ -136,19 +175,23 @@ class ResponseServer
                 'message' => __('auth.logout_success'),
             ], 200)->withCookie(cookie()->forget('jwt'));
         } catch (\Exception $e) {
-            self::unauthorization();
+            return self::unauthorization();
         }
     }
 
-    public static function logoutSucessforUserBlocked($user): JsonRespone
+    public static function logoutSucessforUserBlocked($user): JsonResponse
     {
         try {
             $user->tokens()->delete(); // Revoke all tokens associated with the user
             $user->otp_status_auth = 0;
             $user->save();
             activity()->event('logout')->causedBy($user)->log('logged out');
+
+            return response()->json([
+                'message' => __('auth.logout_success'),
+            ], 200);
         } catch (\Exception $e) {
-            self::unauthorization();
+            return self::unauthorization();
         }
     }
 
@@ -160,7 +203,7 @@ class ResponseServer
         ], 200);
     }
 
-    public static function emailVerifyFailed($email_verified): JsonResponse
+    public static function emailVerifyFailed($email_verified = false): JsonResponse
     {
         return response()->json([
             'message' => __('auth.email_verify_failed'),
@@ -225,7 +268,7 @@ class ResponseServer
     /**
      * Réponse pour un OTP non trouvé.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public static function OtpNotFound()
     {
@@ -238,7 +281,7 @@ class ResponseServer
     /**
      * Réponse pour un nombre excessif de tentatives OTP.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public static function TooManyOtpAttempts()
     {
@@ -253,7 +296,7 @@ class ResponseServer
      * Réponse pour un OTP valide.
      *
      * @param  bool  $userStatus  Le statut de l'utilisateur (true ou false).
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public static function OtpSuccess($userStatus)
     {
@@ -268,7 +311,7 @@ class ResponseServer
      * Réponse pour un OTP invalide.
      *
      * @param  int  $remainingAttempts  Le nombre de tentatives restantes.
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public static function InvalidOtp($remainingAttempts)
     {
@@ -283,7 +326,7 @@ class ResponseServer
      * Réponse pour une limitation de taux (throttling).
      *
      * @param  string  $message  Le message d'erreur.
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public static function OtpThrottleError($message)
     {
@@ -299,9 +342,24 @@ class ResponseServer
     {
         $user = Auth::user();
 
+        // The /authenticate endpoint is intentionally public so unauthenticated
+        // callers get 200 + {status: false} rather than 401 — frontend guards
+        // branch on response.status instead of catching HTTP errors.
+        if (! $user) {
+            return response()->json([
+                'status' => false,
+                'user' => null,
+                'otp_required' => false,
+                'otp_id' => null,
+                'status_otp' => false,
+                'otp_status_auth' => false,
+                'menu' => null,
+            ]);
+        }
+
         return response()->json([
-            'status' => Auth::check(),
-            'user' => Auth::user() ? $user->getUserInfo() : null,
+            'status' => true,
+            'user' => $user->getUserInfo(),
             'otp_required' => $user->getOtpEnabledAttribute(),
             'otp_id' => $user->getUserOtpId(),
             'status_otp' => $user->getUserOtpStatus(),
@@ -314,7 +372,7 @@ class ResponseServer
      * Réponse pour un OTP envoyé avec succès.
      *
      * @param  int  $otpId  L'identifiant de l'OTP généré.
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public static function OtpSentSuccess($otpId)
     {
@@ -329,12 +387,11 @@ class ResponseServer
      * Réponse pour une erreur serveur (500).
      *
      * @param  string  $message  Le message d'erreur (optionnel).
-     * @return \Illuminate\Http\JsonResponse
      */
-    public static function serverError()
+    public static function serverError(string $message = ''): JsonResponse
     {
         return response()->json([
-            'message' => __('auth.server_error'),
+            'message' => $message ?: __('auth.server_error'),
             'success' => false,
             'error_code' => 'SERVER_ERROR', // Code d'erreur personnalisé (optionnel)
         ], 500); // Code HTTP 500 : Internal Server Error

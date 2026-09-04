@@ -2,10 +2,12 @@
 
 namespace App\Mail;
 
+use BenBjurstrom\Otpz\Models\Otp;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\InteractsWithQueue;
@@ -23,7 +25,10 @@ class CustomOtpzMail extends Mailable implements ShouldQueue
      */
     public function __construct(protected Otp $otp, protected string $code)
     {
-        //
+        $user = $this->otp->user;
+        if ($user && $user->exists && method_exists($user, 'getLocale')) {
+            $this->locale($user->getLocale() ?? app()->getLocale());
+        }
     }
 
     /**
@@ -31,12 +36,6 @@ class CustomOtpzMail extends Mailable implements ShouldQueue
      */
     public function envelope(): Envelope
     {
-        $user = $this->otp->user;
-        // Définir la locale pour les traductions
-        if ($user && $user->exists && method_exists($user, 'getLocale')) {
-            app()->setLocale($user->getLocale());
-        }
-
         return new Envelope(
             subject: __('email.otpz_greeting').' '.config('app.name'),
         );
@@ -47,12 +46,7 @@ class CustomOtpzMail extends Mailable implements ShouldQueue
      */
     public function content(): Content
     {
-        $user = $this->otp->user;
         $email = $this->otp->user->email;
-        // Définir la locale pour les traductions
-        if ($user && $user->exists && method_exists($user, 'getLocale')) {
-            app()->setLocale($user->getLocale());
-        }
 
         // Utiliser le template selon la configuration
         $template = config('otpz.template', 'otpz::mail.otpz');
@@ -69,7 +63,7 @@ class CustomOtpzMail extends Mailable implements ShouldQueue
     /**
      * Get the attachments for the message.
      *
-     * @return array<int, \Illuminate\Mail\Mailables\Attachment>
+     * @return array<int, Attachment>
      */
     public function attachments(): array
     {

@@ -22,8 +22,20 @@ class AuthenticateController extends Controller
     {
         $credentials = $request->only(['email', 'password']);
 
-        $remmeber_me = $request->remmeber_me ? true : false;
-        if (Auth::attempt($credentials)) {
+        $rememberMe = (bool) $request->remember_me;
+        // Pass remember_me as 2nd arg so Laravel's auth driver provisions the native
+        // remember_web_<hash> cookie (long-lived, refreshable by the framework on every
+        // request). Even if the laravel_session cookie or session store is wiped (deploy,
+        // server restart, sleep), the user is re-authenticated transparently via this
+        // cookie on the next request — exactly the persistent-login behaviour the user
+        // expects when "Remember Me" is checked.
+        if (Auth::attempt($credentials, $rememberMe)) {
+            // Regenerate session ID after successful auth to prevent session fixation:
+            // the pre-login session ID (potentially planted via cookie injection or a
+            // stale tab) is invalidated and a fresh one is issued before any auth-bearing
+            // data is stored. Canonical step in the Laravel + Sanctum SPA flow.
+            $request->session()->regenerate();
+
             $userId = Auth::id();
             $user = User::find($userId);
 
@@ -32,17 +44,17 @@ class AuthenticateController extends Controller
             if ($request->user()->hasVerifiedEmail()) {
                 if ($user->otp_enabled) {
                     // Générer un OTP pour l'utilisateur
-                    $otp = (new SendUserOtp)->handle($user->email, $remmeber_me);
+                    $otp = (new SendUserOtp)->handle($user->email, $rememberMe);
 
                     $request->session()->regenerateToken();
 
-                    return ResponseServer::loginSucessOTP($user, $request, $remmeber_me, $otp->id, $user->id);
+                    return ResponseServer::loginSucessOTP($user, $request, $rememberMe, $otp->id, $user->id);
                 }
                 // Régénérer le token CSRF
                 $request->session()->regenerateToken();
                 $this->associate($user->id);
 
-                return ResponseServer::loginSucessOTP($user, $request, $remmeber_me, null, null);
+                return ResponseServer::loginSucessOTP($user, $request, $rememberMe, null, null);
             } else {
                 return ResponseServer::emailVerifyFailed(false);
             }
@@ -100,8 +112,11 @@ class AuthenticateController extends Controller
 
     public function resendVerificationEmail(Request $request)
     {
-        $email = $request->only(['email']);
+        $email = $request->input('email');
         $user = User::where('email', $email)->first();
+        if (! $user) {
+            return ResponseServer::UserNotFound();
+        }
         if ($user->hasVerifiedEmail()) {
 
             return ResponseServer::emailVerifySuccess(true);

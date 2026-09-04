@@ -9,6 +9,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class UserSeeder extends Seeder
 {
@@ -18,7 +19,7 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         // Reset cached roles and permissions
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
         // Create roles if they don't exist
         Role::firstOrCreate(['name' => 'user', 'guard_name' => 'api']);
@@ -29,6 +30,14 @@ class UserSeeder extends Seeder
             ['code' => 'fr', 'name' => 'Français', 'flag' => 'https://cdn.jsdelivr.net/npm/country-flag-emoji-json@2.0.0/dist/images/FR.svg'],
             ['code' => 'pt', 'name' => 'Portuguese', 'flag' => 'https://cdn.jsdelivr.net/npm/country-flag-emoji-json@2.0.0/dist/images/PT.svg'],
         ];
+
+        // En production, faker (et donc les factories) n'est pas installé (composer --no-dev).
+        // On crée donc uniquement l'admin, de façon idempotente, sans factory.
+        if (app()->environment('production')) {
+            $this->seedAdminUser($availableLanguages);
+
+            return;
+        }
 
         // Create regular users
         User::factory(150)->create()->each(function ($user) use ($availableLanguages) {
@@ -134,6 +143,58 @@ class UserSeeder extends Seeder
             );
             $adminLanguages[$language->id] = ['is_preferred' => ($index === 0)];
         }
+    }
+
+    /**
+     * Seed (or refresh) the single production admin user without relying on
+     * factories/faker. Idempotent: re-running never creates duplicates.
+     *
+     * @param  array<int, array{code: string, name: string, flag: string}>  $availableLanguages
+     */
+    private function seedAdminUser(array $availableLanguages): void
+    {
+        foreach ($availableLanguages as $languageData) {
+            Language::updateOrCreate(
+                ['code' => $languageData['code']],
+                ['name' => $languageData['name'], 'flag' => $languageData['flag']],
+            );
+        }
+
+        $adminCountry = Country::where('country_code', 'US')->first();
+
+        // firstOrCreate (and not updateOrCreate) so a redeploy never resets a
+        // password that was changed manually after the initial seed.
+        // The password is passed in clear text on purpose: the User model casts
+        // 'password' => 'hashed', so the cast hashes it exactly once. Do NOT
+        // wrap it in Hash::make() here or behaviour becomes version-dependent.
+        $adminUser = User::firstOrCreate(
+            ['email' => config('services.admin.email')],
+            [
+                'first_name' => 'Admin',
+                'last_name' => 'Administrator',
+                'photo' => '',
+                'phone' => $adminCountry?->dial_code.'600000000',
+                'birthday' => '1985-05-15',
+                'password' => config('services.admin.password'),
+                'country_id' => $adminCountry?->id,
+                'is_blocked' => false,
+            ],
+        );
+
+        // email_verified_at is guarded (not in $fillable), so it is silently
+        // dropped by firstOrCreate above. The admin login endpoint rejects
+        // unverified users (emailVerifyFailed), so we must mark it explicitly.
+        if (! $adminUser->hasVerifiedEmail()) {
+            $adminUser->markEmailAsVerified();
+        }
+
+        $adminUser->assignRole('admin');
+        $adminUser->givePermissionTo([
+            'browse_admin_create',
+            'browse_admin_read',
+            'browse_admin_update',
+            'browse_admin_delete',
+        ]);
     }
 
     public function setDefaultLanguages($user): void

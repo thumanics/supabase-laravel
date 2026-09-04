@@ -16,7 +16,7 @@ if (config('app.env') === 'production') {
     return [
         'paths' => ['api/*', 'broadcasting/auth', 'documents/*'],
         'allowed_methods' => ['*'],
-        'allowed_origins' => ['https://app.resurex.org', 'http://app.192.168.1.13.sslip.io'],
+        'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('CORS_ALLOWED_ORIGINS', 'http://localhost:4200'))))),
         'allowed_origins_patterns' => [],
         'allowed_headers' => ['*'],
         'exposed_headers' => [],

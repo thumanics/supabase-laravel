@@ -6,19 +6,19 @@ use App\Http\Requests\PermissionsRequest;
 use App\Http\Resources\Collections\PermissionsCollection;
 use App\Http\Resources\PermissionsResource;
 use App\Models\Permissions;
-use Orion\Concerns\DisableAuthorization;
+use App\Policies\PermissionPolicy;
 use Orion\Http\Controllers\Controller;
 
 class PermissionController extends Controller
 {
-    use DisableAuthorization;
-
     /**
      * The Eloquent model associated with this controller.
      *
      * @var string
      */
     protected $model = Permissions::class;
+
+    protected $policy = PermissionPolicy::class;
 
     /**
      * The resource associated with the model.

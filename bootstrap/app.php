@@ -1,12 +1,25 @@
 <?php
 
 use App\Helpers\ResponseServer;
+use App\Http\Middleware\Authenticate;
+use App\Http\Middleware\CacheResponse;
+use App\Http\Middleware\CheckAdminPassword;
+use App\Http\Middleware\CheckUserIsBlocked;
+use App\Http\Middleware\EnsureEmailIsVerified;
+use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\ExtendSessionForRememberedUsers;
+use App\Http\Middleware\FixLocaleMiddleware;
+use App\Http\Middleware\InvalidateMenuCache;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\HandleCors;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Orion\Exceptions\MaxPaginationLimitExceededException;
+use Spatie\Permission\Middleware\PermissionMiddleware;
+use Spatie\Permission\Middleware\RoleMiddleware;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -19,23 +32,35 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->prepend(HandleCors::class);
         $middleware->statefulApi();
+        // Read the signed `auth_session_minutes` marker BEFORE StartSession so the
+        // session handler is constructed with the per-user lifetime.
+        $middleware->prepend(ExtendSessionForRememberedUsers::class);
+        // The marker is read by ExtendSessionForRememberedUsers BEFORE Sanctum's
+        // stateful pipeline runs EncryptCookies. If it were encrypted the middleware
+        // would see ciphertext, the HMAC check would fail, and the per-user session
+        // lifetime override would silently no-op. Tampering is prevented by the HMAC
+        // signature, not by encryption.
+        $middleware->encryptCookies(except: [
+            'jwt',
+            'auth_session_minutes',
+        ]);
         $middleware->alias([
-            'auth' => \App\Http\Middleware\Authenticate::class,
-            'verified' => \App\Http\Middleware\EnsureEmailIsVerified::class,
-            'localFix' => \App\Http\Middleware\FixLocaleMiddleware::class,
-            'language' => \App\Http\Middleware\SetLocale::class,
-            'cache.response' => \App\Http\Middleware\CacheResponse::class,
-            'invalidate.menu.cache' => \App\Http\Middleware\InvalidateMenuCache::class,
+            'auth' => Authenticate::class,
+            'verified' => EnsureEmailIsVerified::class,
+            'localFix' => FixLocaleMiddleware::class,
+            'language' => SetLocale::class,
+            'cache.response' => CacheResponse::class,
+            'invalidate.menu.cache' => InvalidateMenuCache::class,
             // ... autres alias
-            'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
-            'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
-            'user.is.blocked' => \App\Http\Middleware\CheckUserIsBlocked::class,
-            'isadmin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
-            'admin.password' => \App\Http\Middleware\CheckAdminPassword::class,
+            'role' => RoleMiddleware::class,
+            'permission' => PermissionMiddleware::class,
+            'user.is.blocked' => CheckUserIsBlocked::class,
+            'isadmin' => EnsureUserIsAdmin::class,
+            'admin.password' => CheckAdminPassword::class,
 
         ]);
         $middleware->append(
-            \Illuminate\Session\Middleware\StartSession::class,
+            StartSession::class,
         );
         $middleware->preventRequestForgery(except: [
             'api/*',

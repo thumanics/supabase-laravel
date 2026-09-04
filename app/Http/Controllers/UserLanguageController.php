@@ -4,14 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\LanguageResource;
 use App\Models\User;
+use App\Policies\UserPolicy;
 use Illuminate\Http\Request;
-use Orion\Concerns\DisableAuthorization;
 use Orion\Http\Controllers\RelationController;
 
 class UserLanguageController extends RelationController
 {
-    use DisableAuthorization;
     protected $model = User::class;
+
+    protected $policy = UserPolicy::class;
 
     protected $relation = 'languages';
 

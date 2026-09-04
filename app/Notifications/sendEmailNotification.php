@@ -36,6 +36,7 @@ class sendEmailNotification extends Notification implements ShouldQueue
         $this->code = $code;
         $this->type = $type;
         $this->verificationUrl = $verificationUrl;
+        $this->locale($this->lang);
         $settings = new AppSettings;
         $this->logo = new AppSettingsResource($settings);
     }
@@ -55,9 +56,6 @@ class sendEmailNotification extends Notification implements ShouldQueue
      */
     public function toMail(object $notifiable): MailMessage
     {
-        // Définir la locale pour les traductions
-        app()->setLocale($this->lang);
-
         // Définition des variables selon le type d'email avec traductions
         switch ($this->type) {
             case 'verify_email':

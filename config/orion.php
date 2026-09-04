@@ -6,7 +6,11 @@ return [
         'controllers' => 'App\\Http\\Controllers\\',
     ],
     'auth' => [
-        'guard' => 'api',
+        // MUST be 'sanctum' — if set to 'api', Orion's resolveUser() returns
+        // null and every policy check denies by default, forcing the use of
+        // DisableAuthorization as a workaround (which in turn creates IDOR
+        // holes on resource endpoints). See devtender-back's CLAUDE.md.
+        'guard' => 'sanctum',
     ],
     'specs' => [
         'info' => [

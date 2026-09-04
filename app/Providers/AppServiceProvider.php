@@ -3,9 +3,15 @@
 namespace App\Providers;
 
 use App\Console\Commands\SetupStorageDirectories;
+use App\Models\JobStatus as AppJobStatus;
+use App\Observers\JobStatusObserver;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Imtigger\LaravelJobStatus\JobStatus as ImtiggerJobStatus;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -36,7 +42,33 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Register the JobStatus observer on BOTH the imtigger parent class
+        // and the App\Models\JobStatus subclass. Eloquent model events fire
+        // against the concrete class the instance was queried with — registering
+        // only on the parent would miss updates made via `App\Models\JobStatus::find()`
+        // (e.g. intermediate touch() calls from a job updating another job's row).
         //
+        // Manual registration is required because (a) the `$observers` convention
+        // on EventServiceProvider is a Laravel 9/10 shortcut dropped in 11/12,
+        // and (b) the vendor class can't carry an `#[ObservedBy]` attribute.
+        ImtiggerJobStatus::observe(JobStatusObserver::class);
+        AppJobStatus::observe(JobStatusObserver::class);
+
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Global API rate limit. The framework default (60/min) was too tight for the
+     * dashboard, which fires a burst of parallel requests on first render
+     * (settings, menus, notifications, stats, lists) and tripped 429s in
+     * production. Keyed by user id when authenticated, by IP otherwise.
+     */
+    private function configureRateLimiting(): void
+    {
+        RateLimiter::for('api', function (Request $request) {
+            return Limit::perMinute((int) config('app.api_rate_limit', 120))
+                ->by($request->user()?->id ?: $request->ip());
+        });
     }
 
     /**
@@ -101,7 +133,7 @@ class AppServiceProvider extends ServiceProvider
             Config::set("filesystems.disks.{$diskName}", [
                 'driver' => 'local',
                 'root' => $root,
-                'url' => $config['url'] ? rtrim(env('APP_URL'), '/') . "/storage/{$diskName}" : null,
+                'url' => $config['url'] ? rtrim(config('app.url'), '/')."/storage/{$diskName}" : null,
                 'visibility' => $config['visibility'],
                 'throw' => false,
                 'report' => false,

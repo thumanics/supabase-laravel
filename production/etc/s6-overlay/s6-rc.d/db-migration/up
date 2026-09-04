@@ -6,6 +6,7 @@ cd /var/www/html
 foreground {
     php
     artisan
-    migration
+    migrate
+    --force
 }
 

@@ -6,22 +6,22 @@ use App\Http\Requests\RolesRequest;
 use App\Http\Resources\Collections\RolesCollection;
 use App\Http\Resources\RolesResource;
 use App\Models\Roles;
+use App\Policies\RolePolicy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Orion\Concerns\DisableAuthorization;
 use Orion\Http\Controllers\Controller;
 use Orion\Http\Requests\Request;
 
 class RolesController extends Controller
 {
-    use DisableAuthorization;
-
     /**
      * The Eloquent model associated with this controller.
      *
      * @var string
      */
     protected $model = Roles::class;
+
+    protected $policy = RolePolicy::class;
 
     /**
      * The resource associated with the model.

@@ -28,7 +28,7 @@ trait Trackable
         $this->jobStatusId = $status->id;
     }
 
-    private function getEntity(): ?JobStatus
+    protected function getEntity(): ?JobStatus
     {
         return JobStatus::find($this->jobStatusId);
     }

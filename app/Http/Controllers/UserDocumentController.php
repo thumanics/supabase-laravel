@@ -6,14 +6,15 @@ use App\Http\Requests\DocumentRequest;
 use App\Http\Resources\DocumentCollection;
 use App\Http\Resources\DocumentResource;
 use App\Models\User;
+use App\Policies\UserPolicy;
 use Illuminate\Http\Request;
-use Orion\Concerns\DisableAuthorization;
 use Orion\Http\Controllers\RelationController;
 
 class UserDocumentController extends RelationController
 {
-    use DisableAuthorization;
     protected $model = User::class;
+
+    protected $policy = UserPolicy::class;
 
     protected $relation = 'documents';
 

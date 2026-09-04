@@ -8,18 +8,19 @@ use App\Http\Resources\MenuResource;
 use App\Models\Menu;
 use App\Models\User;
 use App\Notifications\MenuUpdatedNotification;
+use App\Policies\MenuPolicy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Notification;
-use Orion\Concerns\DisableAuthorization;
 use Orion\Http\Controllers\Controller;
 use Orion\Http\Requests\Request;
 
 class ManageMenuController extends Controller
 {
-    use DisableAuthorization;
-
     protected $model = Menu::class;
+
+    protected $policy = MenuPolicy::class;
 
     protected $resource = MenuResource::class;
 
@@ -71,7 +72,7 @@ class ManageMenuController extends Controller
         return ['id', 'name', 'route'];
     }
 
-    protected function buildIndexFetchQuery(Request $request, array $requestedRelations): \Illuminate\Database\Eloquent\Builder
+    protected function buildIndexFetchQuery(Request $request, array $requestedRelations): Builder
     {
         $query = parent::buildIndexFetchQuery($request, $requestedRelations);
 
@@ -87,7 +88,7 @@ class ManageMenuController extends Controller
     /**
      * Build the search query with eager loading and custom filters
      */
-    protected function buildSearchFetchQuery(Request $request, array $requestedRelations): \Illuminate\Database\Eloquent\Builder
+    protected function buildSearchFetchQuery(Request $request, array $requestedRelations): Builder
     {
         $query = parent::buildSearchFetchQuery($request, $requestedRelations);
 
@@ -101,7 +102,7 @@ class ManageMenuController extends Controller
      * Apply custom filters from GET parameters only
      * POST filters (for search endpoint) are handled by Orion via beforeFilterApplied
      */
-    protected function applyCustomFilters(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
+    protected function applyCustomFilters(Builder $query, Request $request): void
     {
         // Filtre par rôle depuis les paramètres GET uniquement (pour les requêtes index)
         // Note: Les filtres POST sont gérés par Orion via beforeFilterApplied
@@ -166,7 +167,7 @@ class ManageMenuController extends Controller
     {
         $allMenus = Menu::with('category')->orderBy('order')->get();
         $currentUserId = auth()->id() ?? 0;
-        $users = User::all();
+        $users = User::cursor();
 
         Notification::send($users, new MenuUpdatedNotification($allMenus, $action, $currentUserId));
     }

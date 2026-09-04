@@ -34,6 +34,21 @@ return [
 
     'lifetime' => (int) env('SESSION_LIFETIME', 120),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Extended Session Lifetime ("Remember Me")
+    |--------------------------------------------------------------------------
+    |
+    | When the ExtendSessionForRememberedUsers middleware sees the
+    | "extended_session" marker cookie (set at login when the user checked
+    | "Remember Me"), it overrides `lifetime` with this value for the request.
+    | Default: 25200 minutes (17.5 days), aligned with the
+    | users.session_expiration column default.
+    |
+    */
+
+    'extended_lifetime' => (int) env('SESSION_EXTENDED_LIFETIME', 25200),
+
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
     /*

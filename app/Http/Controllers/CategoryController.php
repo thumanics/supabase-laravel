@@ -6,14 +6,15 @@ use App\Http\Requests\CategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Http\Resources\Collections\CategoryCollection;
 use App\Models\Category;
+use App\Policies\CategoryPolicy;
 use Illuminate\Database\Eloquent\Model;
-use Orion\Concerns\DisableAuthorization;
 use Orion\Http\Controllers\Controller;
 use Orion\Http\Requests\Request;
 
 class CategoryController extends Controller
 {
-    use DisableAuthorization;
+    protected $policy = CategoryPolicy::class;
+
     /**
      * The Eloquent model associated with this controller.
      *

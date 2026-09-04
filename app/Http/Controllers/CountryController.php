@@ -6,15 +6,17 @@ use App\Http\Requests\CountryRequest;
 use App\Http\Resources\Collections\CountryCollection;
 use App\Http\Resources\CountryResource;
 use App\Models\Country;
-use Orion\Concerns\DisableAuthorization;
+use App\Policies\CountryPolicy;
 use Orion\Concerns\DisablePagination;
 use Orion\Http\Controllers\Controller;
 
 class CountryController extends Controller
 {
-    use DisableAuthorization, DisablePagination;
+    use DisablePagination;
 
     protected $model = Country::class;
+
+    protected $policy = CountryPolicy::class;
 
     protected $resource = CountryResource::class;
 
