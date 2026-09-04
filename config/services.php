@@ -37,7 +37,8 @@ return [
 
     'admin' => [
         'email' => env('ADMIN_EMAIL', 'admin@admin.com'),
-        'password' => env('ADMIN_PASSWORD', 'P@sser12'),
+        // No default on purpose: the production seeder refuses to run without it.
+        'password' => env('ADMIN_PASSWORD'),
     ],
 
 ];

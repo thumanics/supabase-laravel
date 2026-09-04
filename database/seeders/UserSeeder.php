@@ -9,6 +9,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
+use RuntimeException;
 use Spatie\Permission\PermissionRegistrar;
 
 class UserSeeder extends Seeder
@@ -153,6 +154,11 @@ class UserSeeder extends Seeder
      */
     private function seedAdminUser(array $availableLanguages): void
     {
+        $adminPassword = (string) config('services.admin.password');
+        if ($adminPassword === '') {
+            throw new RuntimeException('ADMIN_PASSWORD must be set to seed the production admin user.');
+        }
+
         foreach ($availableLanguages as $languageData) {
             Language::updateOrCreate(
                 ['code' => $languageData['code']],
@@ -175,7 +181,7 @@ class UserSeeder extends Seeder
                 'photo' => '',
                 'phone' => $adminCountry?->dial_code.'600000000',
                 'birthday' => '1985-05-15',
-                'password' => config('services.admin.password'),
+                'password' => $adminPassword,
                 'country_id' => $adminCountry?->id,
                 'is_blocked' => false,
             ],
