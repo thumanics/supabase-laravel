@@ -114,7 +114,9 @@ export class MediaCardComponent {
   }
 
   downloadFile() {
-    const fileUrl = `${environment.apiUrl}/documents/${this.file.id}/${this.file.file_name}`;
+    // `url` is the ownership-checked route (documents.serve) built by the backend from
+    // the document SLUG; numeric ids are no longer accepted there.
+    const fileUrl = this.file.url;
 
     this.http
       .get(fileUrl, {

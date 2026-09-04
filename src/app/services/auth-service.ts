@@ -163,7 +163,8 @@ export class AuthService implements OnDestroy {
   logout(isBlocked: boolean = false): Observable<any> {
     // Sauvegarder l'URL actuelle pour redirection après reconnexion
     saveReturnUrl(this.router.url);
-    return this.http.get(`${this.apiUrl}/logout`).pipe(
+    // POST: a state-changing request must never be a GET (CSRF via top-level navigation).
+    return this.http.post(`${this.apiUrl}/logout`, {}).pipe(
       tap(() => {
         if (this.user) {
           const userId = this.user.id;
