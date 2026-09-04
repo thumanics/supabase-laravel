@@ -70,17 +70,14 @@ export class LanguageService {
       case 'fr': {
         registerLocaleData(localeFrench);
         return 'fr';
-        break;
       }
       case 'en': {
         registerLocaleData(localeEnglish);
         return 'en';
-        break;
       }
       case 'pt': {
         registerLocaleData(localeEnglish);
         return 'pt';
-        break;
       }
     }
   }

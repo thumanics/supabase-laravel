@@ -19,6 +19,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { NgFor, NgForOf } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { Utils } from 'src/app/classes/Utils';
+import { environment } from 'src/environments/environment';
 
 FilePond.registerPlugin(
   FilePondPluginFileValidateType,
@@ -48,12 +49,13 @@ export class DocumentFilePondTypeComponent
 
   pondFiles: File[] = [];
   pondOptionsConfig: FilePondOptions = FilepondOptionsConfig;
-  maxTotalSize: number = 10 * 1024 * 1024; // 10 MB
+  // Harmonisé avec la config globale (environment.max_file_size, en bytes)
+  maxTotalSize: number = environment.max_file_size;
   fileFields: any[] = []; // Ajouté pour le *ngFor
 
   constructor(
-    private translate: TranslateService,
-    private snackbar: MatSnackBar
+    private readonly translate: TranslateService,
+    private readonly snackbar: MatSnackBar
   ) {
     super();
     this.fileFields = [

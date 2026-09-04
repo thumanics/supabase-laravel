@@ -1,5 +1,5 @@
 import { NgIf } from '@angular/common';
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -59,7 +59,7 @@ import { forkJoin } from 'rxjs';
     MatMomentDateModule,
   ]
 })
-export class UserCreateUpdateComponent implements OnInit {
+export class UserCreateUpdateComponent implements OnInit, OnDestroy {
   imageView: string | File | null = null;
   private _cachedImageUrl: string | null = null;
   private _lastPhotoRef: File | string | null = null;
@@ -274,6 +274,13 @@ export class UserCreateUpdateComponent implements OnInit {
       this.dialogRef.close(user);
     }
   }
+  ngOnDestroy() {
+    if (this.tempImageUrl) {
+      URL.revokeObjectURL(this.tempImageUrl);
+    }
+    this.clearImageCache();
+  }
+
   cancel() {
     this.dialogRef.close(null);
   }

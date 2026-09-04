@@ -119,9 +119,15 @@
                             </mat-slide-toggle>
                         </ng-container>
 
-                        <!-- Pour les autres cas, garder l'icône -->
+                        <!-- is_active : sémantique "actif", donc true = vert/check, false = rouge/block -->
+                        <ng-container *ngIf="column.property === 'is_active'">
+                            <mat-icon [class]="row[column.property] ? 'text-green-600' : 'text-red-600'"
+                                [svgIcon]="row[column.property] ? 'mat:check_circle' : 'mat:block'"></mat-icon>
+                        </ng-container>
+
+                        <!-- Pour les autres cas (disable, etc.), garder l'icône inversée -->
                         <!-- Note: Pour 'disable', 0 = actif (vert), 1 = désactivé (rouge) -->
-                        <ng-container *ngIf="!(type === 'users' && column.property === 'is_blocked')">
+                        <ng-container *ngIf="!(type === 'users' && column.property === 'is_blocked') && column.property !== 'is_active'">
                             <mat-icon [class]="row[column.property] ? 'text-red-600' : 'text-green-600'"
                                 [svgIcon]="row[column.property] ? 'mat:block' : 'mat:check_circle'"></mat-icon>
                         </ng-container>
@@ -155,7 +161,7 @@
                                         <mat-icon svgIcon="mat:remove_red_eye" class="mr-2"></mat-icon>
                                         {{ 'menu_action.show' | translate }}
                                     </button>
-                                    <button *ngIf="selection" mat-menu-item (click)="emitAction('delete', row)" [disabled]="isLoading">
+                                    <button *ngIf="selection && !disableDelete" mat-menu-item (click)="emitAction('delete', row)" [disabled]="isLoading">
                                         <mat-icon svgIcon="mat:delete" class="mr-2 text-red-600"></mat-icon>
                                         {{ 'menu_action.delete' | translate }}
                                     </button>
@@ -202,7 +208,34 @@
                                     {{ 'menu_action.approve' | translate }}
                                 </button>
 
-                                <button *ngIf="selection" mat-menu-item (click)="emitAction('delete', row)" [disabled]="isLoading">
+                                <button *ngIf="selection && !disableDelete" mat-menu-item (click)="emitAction('delete', row)" [disabled]="isLoading">
+                                    <mat-icon svgIcon="mat:delete" class="mr-2 text-red-600"></mat-icon>
+                                    {{ 'menu_action.delete' | translate }}
+                                </button>
+                            </mat-menu>
+                        </ng-container>
+
+                        <!-- Template pour scraping_settings : ajoute l'action "Test" -->
+                        <ng-container *ngIf="type === 'scraping_settings'">
+                            <!-- Bouton Hamburger -->
+                            <button mat-icon-button [matMenuTriggerFor]="menuActions"
+                                [matTooltip]="'menu_action.action' | translate">
+                                <mat-icon svgIcon="mat:more_vert"></mat-icon>
+                            </button>
+
+                            <!-- Menu déroulant -->
+                            <mat-menu #menuActions="matMenu">
+                                <button mat-menu-item (click)="emitAction('test', row)" [disabled]="isLoading">
+                                    <mat-icon svgIcon="mat:play_circle_outline" class="mr-2 text-blue-600"></mat-icon>
+                                    {{ 'menu_action.test' | translate }}
+                                </button>
+
+                                <button *ngIf="!disableEdit" mat-menu-item (click)="emitAction('edit', row)" [disabled]="isLoading">
+                                    <mat-icon svgIcon="mat:edit" class="mr-2"></mat-icon>
+                                    {{ 'menu_action.edit' | translate }}
+                                </button>
+
+                                <button *ngIf="selection && !disableDelete" mat-menu-item (click)="emitAction('delete', row)" [disabled]="isLoading">
                                     <mat-icon svgIcon="mat:delete" class="mr-2 text-red-600"></mat-icon>
                                     {{ 'menu_action.delete' | translate }}
                                 </button>
@@ -210,7 +243,7 @@
                         </ng-container>
 
                         <!-- Template par défaut pour les autres types -->
-                        <ng-container *ngIf="type !== 'documents' && type !== 'menus' && type !== 'categories' && type !== 'compte-inscriptions'">
+                        <ng-container *ngIf="type !== 'documents' && type !== 'menus' && type !== 'categories' && type !== 'compte-inscriptions' && type !== 'scraping_settings'">
                             <!-- Bouton Hamburger -->
                             <button mat-icon-button [matMenuTriggerFor]="menuActions"
                                 [matTooltip]="'menu_action.action' | translate">
@@ -229,7 +262,7 @@
                                     {{ 'menu_action.edit' | translate }}
                                 </button>
 
-                                <button *ngIf="selection" mat-menu-item (click)="emitAction('delete', row)" [disabled]="isLoading">
+                                <button *ngIf="selection && !disableDelete" mat-menu-item (click)="emitAction('delete', row)" [disabled]="isLoading">
                                     <mat-icon svgIcon="mat:delete" class="mr-2 text-red-600"></mat-icon>
                                     {{ 'menu_action.delete' | translate }}
                                 </button>

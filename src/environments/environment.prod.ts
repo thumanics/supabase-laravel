@@ -10,6 +10,7 @@ export const environment = {
   pusher_port_prod: 443,
   pusher_schemeWS: "ws",
   pusher_schemeWSS: "wss",
+  pusher_force_tls: false, // true when Soketi sits behind TLS (wss:// on 443)
   cluster: "mt1",
 
   // Pagination par défaut

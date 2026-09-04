@@ -89,6 +89,9 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
   @Input() disableCreateButton: boolean = false;
   @Input() disableSelection: boolean = false;
   @Input() disableEdit: boolean = false;
+  @Input() disableDelete: boolean = false;
+  /** Override the default page size (env default = 5). */
+  @Input() defaultPageSize?: number;
   @Input() customTitle?: string; // Titre personnalisé optionnel
   @Input() externalFilters: {
     [key: string]: string | number | boolean | null;
@@ -137,7 +140,11 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
   ) {}
 
   ngOnInit() {
-    this.translate.onLangChange.subscribe(() => {
+    if (this.defaultPageSize && this.defaultPageSize > 0) {
+      this.pagination.per_page = this.defaultPageSize;
+    }
+
+    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.setNoDataMessage();
     });
     this.setNoDataMessage();
@@ -194,7 +201,12 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
     this.isLoading.set(true);
     this.pagination.current_page = event.pageIndex + 1;
     this.pagination.per_page = event.pageSize;
-    this.refreshData$.next();
+    // Re-run through searchTerm$ — NOT refreshData$. When a filter or search
+    // term is active, fetchData() runs the search() branch which ignores
+    // refreshData$, so paging on a filtered tab (e.g. ?filter=synced) never
+    // reloaded. searchTerm$ re-evaluates whichever branch is active using the
+    // page/per_page just set above. (Same reasoning as refresh().)
+    this.searchTerm$.next(this.searchTerm ?? '');
   }
 
   triggerCreateAction(): void {
@@ -356,13 +368,13 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
 
   public refresh() {
     this.isLoading.set(true);
-    // Si on est en mode recherche, relancer la recherche avec le terme actuel
-    if (this.searchTerm) {
-      this.searchTerm$.next(this.searchTerm);
-    } else {
-      // Sinon, relancer le rafraîchissement normal
-      this.refreshData$.next();
-    }
+    // Toujours repasser par searchTerm$ : c'est lui qui ré-évalue la branche
+    // active de fetchData() (search() quand un terme OU des filtres sont
+    // présents, getAll() sinon). Pousser sur refreshData$ ne fonctionne QUE
+    // dans la branche getAll ; avec un filtre actif sans terme (ex.
+    // ?filter=pending) la branche search() ignore refreshData$, le fetch ne
+    // part jamais et isLoading reste bloqué à true (spinner infini).
+    this.searchTerm$.next(this.searchTerm ?? '');
   }
 
   public clearSelection() {

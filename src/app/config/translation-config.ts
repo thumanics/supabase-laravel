@@ -7,6 +7,15 @@ export const translationNotFoundMessage = 'translation-not-found';
 export class MissingTranslationHandlerImpl implements MissingTranslationHandler {
   handle(params: MissingTranslationHandlerParams): string {
     const key = params.key;
+
+    // If the "key" is actually a literal display string (no dot namespace OR
+    // already wrapped as translation-not-found), return it as-is. This avoids
+    // double-wrapping when a pre-translated label is piped through `| translate`
+    // a second time at render time.
+    if (!key.includes('.') || key.startsWith(`${translationNotFoundMessage}[`)) {
+      return key;
+    }
+
     return `${translationNotFoundMessage}[${key}]`;
   }
 }

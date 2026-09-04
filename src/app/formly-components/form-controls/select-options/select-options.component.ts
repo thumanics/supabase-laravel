@@ -19,8 +19,7 @@ import { AuthService } from 'src/app/services/auth-service';
 import { NgxMatIntlTelInputComponent } from 'ngx-mat-intl-tel-input';
 import { AsyncPipe, NgFor, NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { CountryDataService } from 'src/app/services/CountryDataService';
-import { filter } from 'rxjs';
+import { BehaviorSubject, filter } from 'rxjs';
 
 interface ValidationMessages {
   phone?: string;
@@ -68,16 +67,27 @@ export class SelectOptionsComponent extends FieldType<FieldTypeConfig> implement
   // Codes des pays membres de l'UEMOA
   private readonly UEMOA_COUNTRIES = ['BJ', 'BF', 'CI', 'GW', 'ML', 'NE', 'SN', 'TG'];
 
+  private readonly countriesSource = new BehaviorSubject<Country[]>([]);
+
   constructor(
-    private authservice: AuthService,
-    private cdr: ChangeDetectorRef,
-    private countryDataService: CountryDataService,
+    private readonly authservice: AuthService,
+    private readonly cdr: ChangeDetectorRef,
   ) {
     super();
   }
 
+  private loadCountries(): void {
+    this.authservice.getAllCountry().subscribe({
+      next: (response) => {
+        this.countriesSource.next(response.data as Country[]);
+      },
+      error: (error) => console.error('Failed to load countries', error)
+    });
+  }
+
 ngOnInit() {
- this.countryDataService.countries$.pipe(
+  this.loadCountries();
+  this.countriesSource.asObservable().pipe(
       filter(countries => !!countries)
     ).subscribe(countries => {
       // Filtrer les pays de l'UEMOA si l'option est activée

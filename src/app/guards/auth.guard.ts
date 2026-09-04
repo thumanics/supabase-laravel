@@ -35,10 +35,27 @@ function shouldSaveUrl(url: string): boolean {
 }
 
 /**
+ * Validate that a redirect URL is a safe, strictly internal path.
+ * Blocks open-redirect vectors: protocol-relative URLs (//evil.com),
+ * backslash tricks (/\evil.com), and embedded schemes (javascript:...).
+ */
+function isSafeRedirectUrl(url: string | null): url is string {
+  if (!url) return false;
+  if (!url.startsWith('/')) return false;
+  if (url.startsWith('//')) return false;
+  if (url.startsWith('/\\')) return false;
+  if (url.includes(':')) return false;
+  return true;
+}
+
+/**
  * Save the return URL for redirect after login
  */
 export function saveReturnUrl(url: string): void {
   if (!shouldSaveUrl(url)) {
+    return;
+  }
+  if (!isSafeRedirectUrl(url)) {
     return;
   }
   localStorage.setItem(RETURN_URL_KEY, url);
@@ -50,6 +67,9 @@ export function saveReturnUrl(url: string): void {
 export function getAndClearRedirectUrl(): string | null {
   const url = localStorage.getItem(RETURN_URL_KEY);
   localStorage.removeItem(RETURN_URL_KEY);
+  if (!isSafeRedirectUrl(url)) {
+    return null;
+  }
   return url;
 }
 

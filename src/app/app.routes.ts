@@ -95,6 +95,10 @@ export const appRoutes: VexRoutes = [
       },
       {
         path: 'document',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
+        },
         children: documentRoutes
       },
       {
@@ -106,6 +110,10 @@ export const appRoutes: VexRoutes = [
       },
       {
         path: 'jobs',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
+        },
         loadComponent: () =>
           import('./pages/job-status/job-status.component').then(
             (m) => m.JobStatusComponent
@@ -113,6 +121,10 @@ export const appRoutes: VexRoutes = [
       },
       {
         path: 'log',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
+        },
         loadComponent: () =>
           import('./pages/activity-logs/activity-logs.component').then(
             (m) => m.ActivityLogsComponent
@@ -134,11 +146,19 @@ export const appRoutes: VexRoutes = [
       },
       {
         path: 'notifications',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
+        },
         loadChildren: () =>
           import('./pages/manage-notifications/notifications.routes')
       },
       {
         path: 'aiscrapping',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
+        },
         loadComponent: () =>
           import('./pages/ai-scrapping/ai-scrapping.component').then(
             (m) => m.AiScrappingComponent
@@ -146,11 +166,19 @@ export const appRoutes: VexRoutes = [
       },
       {
         path: 'role',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
+        },
         loadComponent: () =>
           import('./pages/roles/roles.component').then((m) => m.RolesComponent)
       },
       {
         path: 'permission',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
+        },
         loadComponent: () =>
           import('./pages/permissions/permissions.component').then(
             (m) => m.PermissionsComponent
@@ -158,10 +186,18 @@ export const appRoutes: VexRoutes = [
       },
       {
         path: 'settings',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
+        },
         loadChildren: () => import('./pages/settings/settings-routes')
       },
       {
         path: 'managemenu',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
+        },
         loadChildren: () =>
           import('./pages/managemenu/managemenu.routes').then(
             (m) => m.managemenuRoutes
@@ -169,6 +205,10 @@ export const appRoutes: VexRoutes = [
       },
       {
         path: 'category',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
+        },
         loadChildren: () =>
           import('./pages/category-menu/category.route').then(
             (m) => m.categorymenuRoutes

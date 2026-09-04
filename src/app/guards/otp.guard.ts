@@ -6,18 +6,23 @@ import { catchError, map, of } from 'rxjs';
 export const otpGuard: CanActivateFn = (next: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
     const authService = inject(AuthService);
     const router = inject(Router);
-    
+
     return authService.authenticate().pipe(
         map(response => {
           authService.response = response;
-          if ((response.otp_required == true && response.status_otp == true) || 
+
+          // Si l'utilisateur n'est pas authentifié du tout, renvoyer vers /login
+          if (response.status === false) {
+            router.navigate(['/login']);
+            return false;
+          }
+
+          if ((response.otp_required == true && response.status_otp == true) ||
           (response.otp_required == true && response.otp_status_auth == true)
         ) {
               router.navigate(['index']);
               return false;
-            }             
-            // Si l'utilisateur n'est pas authentifié
-            // router.navigate(['/login']);
+            }
             return true;
         }),
         catchError(error => {

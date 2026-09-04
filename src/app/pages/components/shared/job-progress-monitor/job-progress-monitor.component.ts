@@ -4,11 +4,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatCardModule } from '@angular/material/card';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { interval, Observable, Subject, Subscription } from 'rxjs';
-import { startWith, switchMap, takeUntil, tap } from 'rxjs/operators';
-import { GenericApiService } from 'src/app/services/generic-api.service';
+import { Observable, Subscription } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { DocumentService } from 'src/app/pages/document/document.service';
 import { JobStatus } from 'src/app/interfaces/JobStatus';
 import { WebsocketService } from 'src/app/services/websocket.service';
 
@@ -169,7 +166,16 @@ export class JobProgressMonitorComponent implements OnInit, OnDestroy {
     const baseName = documentId
       ? `Document #${documentId}`
       : `Document ${index + 1}`;
-    return `${baseName} (${fileCount} fichiers)`;
+    return `${baseName} (${fileCount} ${this.translate.instant('jobMonitor.files')})`;
+  }
+
+  /**
+   * Secondary line under the compact title: `{count} files`, translated. The
+   * template used to hardcode the French "fichiers" label.
+   */
+  getCompactJobSubtitle(job: JobStatus): string {
+    const fileCount = job.input?.file_count || 0;
+    return `${fileCount} ${this.translate.instant('jobMonitor.files')}`;
   }
 
   getGlobalProgress(jobs: JobStatus[]): number {

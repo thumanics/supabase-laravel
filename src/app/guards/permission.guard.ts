@@ -6,6 +6,7 @@ import {
   RouterStateSnapshot
 } from '@angular/router';
 import { NgxPermissionsService } from 'ngx-permissions';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../services/auth-service';
 
 export const permissionGuard: CanActivateFn = async (
@@ -17,6 +18,11 @@ export const permissionGuard: CanActivateFn = async (
   const authService = inject(AuthService);
 
   const requiredPermissions = next.data['permissions'];
+
+  // Ensure user is loaded (handles hard refresh / deep links)
+  if (!authService.user) {
+    await firstValueFrom(authService.authenticate()).catch(() => null);
+  }
 
   // Load user permissions first
   loadPermissions(permissionService, authService);

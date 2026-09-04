@@ -241,14 +241,23 @@ export class UsersComponent implements OnInit {
         if (result && result.model) {
           const formData = this.formDataBuilder.createUserFormData(result.model);
 
-          this.genericApi.create<User>(this.type, formData).subscribe((res) => {
-            if (res) {
+          this.genericApi.create<User>(this.type, formData).subscribe({
+            next: (res) => {
+              if (res) {
+                this.snackbar.open(
+                  res.message ?? this.translate.instant('user.messages.create_success'),
+                  'OK',
+                  { duration: SNACKBAR_DURATION }
+                );
+                this.resourceList.refresh();
+              }
+            },
+            error: (err) => {
               this.snackbar.open(
-                res.message ?? this.translate.instant('user.messages.create_success'),
+                err.error?.message ?? this.translate.instant('user.messages.create_error'),
                 'OK',
                 { duration: SNACKBAR_DURATION }
               );
-              this.resourceList.refresh();
             }
           });
         }
@@ -279,8 +288,10 @@ export class UsersComponent implements OnInit {
             ...updatedCustomer.model
           } as User;
 
+          let optimisticBlobUrl: string | null = null;
           if (updatedCustomer.model.photo instanceof File) {
-            optimisticUser.photo = URL.createObjectURL(updatedCustomer.model.photo);
+            optimisticBlobUrl = URL.createObjectURL(updatedCustomer.model.photo);
+            optimisticUser.photo = optimisticBlobUrl;
           }
           if (updatedCustomer.model.birthday) {
             optimisticUser.birthday = this.formDataBuilder.formatDateForLaravel(
@@ -311,6 +322,9 @@ export class UsersComponent implements OnInit {
                     { duration: SNACKBAR_DURATION }
                   );
                 } else {
+                  if (optimisticBlobUrl) {
+                    URL.revokeObjectURL(optimisticBlobUrl);
+                  }
                   const currentData = [...this.resourceList.data];
                   currentData[userIndex] = originalUser;
                   this.resourceList.data = currentData;
@@ -320,6 +334,9 @@ export class UsersComponent implements OnInit {
                 }
               },
               error: (err) => {
+                if (optimisticBlobUrl) {
+                  URL.revokeObjectURL(optimisticBlobUrl);
+                }
                 const currentData = [...this.resourceList.data];
                 currentData[userIndex] = originalUser;
                 this.resourceList.data = currentData;
@@ -377,10 +394,20 @@ export class UsersComponent implements OnInit {
         if (confirmed) {
           const slugs = users.map((user) => user.slug);
 
-          this.genericApi.deleteAll(this.type, slugs).subscribe((res) => {
-            if (res) {
-              this.snackbar.open(res.message ?? '', 'OK', { duration: SNACKBAR_DURATION });
+          this.genericApi.deleteAll(this.type, slugs).subscribe({
+            next: (res) => {
+              if (res) {
+                this.snackbar.open(res.message ?? '', 'OK', { duration: SNACKBAR_DURATION });
+                this.resourceList.refresh();
+              }
+            },
+            error: (err) => {
               this.resourceList.refresh();
+              this.snackbar.open(
+                err.error?.message ?? this.translate.instant('user.messages.delete_error'),
+                'OK',
+                { duration: SNACKBAR_DURATION }
+              );
             }
           });
         }

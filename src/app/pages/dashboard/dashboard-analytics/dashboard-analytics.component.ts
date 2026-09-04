@@ -2,8 +2,7 @@ import {
   AfterViewInit,
   Component,
   computed,
-  DestroyRef,
-  inject,
+  OnDestroy,
   OnInit,
   signal,
   ViewChild
@@ -65,7 +64,7 @@ import {
     TranslateModule
   ]
 })
-export class DashboardAnalyticsComponent implements OnInit, AfterViewInit {
+export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
   logs: Log[] = [];
   dataSource: MatTableDataSource<Log> = new MatTableDataSource<Log>();
   searchCtrl = new UntypedFormControl();
@@ -109,7 +108,6 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit {
   @ViewChild(MatPaginator) paginator?: MatPaginator;
   @ViewChild(MatSort) sort?: MatSort;
 
-  private readonly destroyRef = inject(DestroyRef);
   private destroy$ = new Subject<void>();
 
   isLoading = signal(false);
@@ -246,12 +244,8 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit {
   }
 
   translateLabelTooltip(){
-    this.translate.get('menu.users').subscribe((label) => {
-      this.translatedUsersLabel = label;
-    });
-    this.translate.get('dashboard_analytic.log').subscribe((label) => {
-      this.translatedLogsLabel = label;
-    });
+    this.translatedUsersLabel = this.translate.instant('menu.users');
+    this.translatedLogsLabel = this.translate.instant('dashboard_analytic.log');
   }
   onPageChange(event: PageEvent) {
     this.pagination.current_page = event.pageIndex + 1;

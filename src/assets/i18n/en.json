@@ -111,8 +111,6 @@
     "modules": "Modules",
     "quick_links": "Quick Access",
     "quick_links_desc": "Quickly access your modules and features",
-    "share_feedback": "Share Your Feedback",
-    "feedback_message": "Feel free to share your suggestions for improvements or report any issues with the platform.",
     "stats": {
       "totalActes": "Total Acts",
       "actesEnCours": "Filed Acts",
@@ -870,6 +868,14 @@
     }
   },
   "card": {
+    "profile": {
+      "title": "Profile",
+      "description": "Manage your personal information, avatar and account preferences"
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "Configure application settings and customize your experience"
+    },
     "language": {
       "title": "System Language",
       "description": "Select the language you want to use in the interface"

@@ -5,6 +5,7 @@ import {
   DestroyRef,
   inject,
   Input,
+  OnDestroy,
   OnInit,
   signal,
   ViewChild
@@ -76,7 +77,7 @@ import { stagger40ms } from '@vex/animations/stagger.animation';
   styleUrl: './activity-logs.component.scss',
   providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
 })
-export class ActivityLogsComponent implements OnInit, AfterViewInit {
+export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
   logs: Log[] = [];
   dataSource: MatTableDataSource<Log> = new MatTableDataSource<Log>();
   searchCtrl = new UntypedFormControl();

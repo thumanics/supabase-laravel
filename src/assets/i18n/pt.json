@@ -98,8 +98,6 @@
     "modules": "Módulos",
     "quick_links": "Acesso Rápido",
     "quick_links_desc": "Acesse rapidamente seus módulos e funcionalidades",
-    "share_feedback": "Compartilhe Seus Comentários",
-    "feedback_message": "Sinta-se à vontade para compartilhar suas sugestões de melhorias ou relatar quaisquer problemas com a plataforma.",
     "stats": {
       "usersInscrits": "Inscritos",
       "usersActifs": "Contas Ativas",
@@ -829,6 +827,14 @@
     }
   },
   "card": {
+    "profile": {
+      "title": "Perfil",
+      "description": "Gerencie suas informações pessoais, avatar e preferências de conta"
+    },
+    "settings": {
+      "title": "Configurações",
+      "description": "Configure as definições do aplicativo e personalize sua experiência"
+    },
     "language": {
       "title": "Idioma do sistema",
       "description": "Selecione o idioma que deseja usar na interface"

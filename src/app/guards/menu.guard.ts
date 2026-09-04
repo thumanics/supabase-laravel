@@ -45,7 +45,9 @@ export const menuGuard: CanActivateFn = (
     }),
     catchError((error) => {
       console.error('❌ MenuGuard - Error loading menus:', error);
-      return of(true); // Allow access on error
+      // Fail-closed: redirige vers le dashboard plutôt que d'accorder l'accès
+      router.navigate(['/index']);
+      return of(false);
     })
   );
 };

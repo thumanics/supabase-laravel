@@ -13,7 +13,7 @@
     <div class="card overflow-auto" [class.-mt-16]="activeJobsCount === 0">
         <!-- Barre de recherche et header -->
         <div class="bg-app-bar px-6 h-16 border-b sticky left-0 flex items-center">
-            <div *ngIf="!(type === 'roles' || type === 'permissions') && !disableSelection">
+            <div *ngIf="!(type === 'roles' || type === 'permissions') && !disableSelection && !disableDelete">
                 <div *ngIf="selection.hasValue() && !isLoading()" class="mr-4 pr-4 border-r flex-none">
                     <button (click)="triggerDeletAction()" mat-icon-button
                         [matTooltip]="'menu_action.delete' | translate" type="button">
@@ -54,7 +54,7 @@
         <!-- NOTRE COMPOSANT DE TABLE DYNAMIQUE -->
         <vex-dynamic-data-table [type]="type" [data]="data" [columns]="columns || []"
             [dynamicFormlyFields]="formlyFields" [pagination]="pagination" [isLoading]="isLoading()"
-            [selection]="disableSelection ? undefined : selection" [noDataMessage]="noDataMessage" [externalFilters]="externalFilters" [disableEdit]="disableEdit" (pageChange)="onPageChange($event)"
+            [selection]="disableSelection ? undefined : selection" [noDataMessage]="noDataMessage" [externalFilters]="externalFilters" [disableEdit]="disableEdit" [disableDelete]="disableDelete" (pageChange)="onPageChange($event)"
             (action)="handleAction($event)">
         </vex-dynamic-data-table>
 

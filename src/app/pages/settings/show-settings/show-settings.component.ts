@@ -31,8 +31,8 @@ import { finalize, map, Observable, Subject } from 'rxjs';
 import { UsersService } from '../../users/users.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SharedModule } from 'src/app/shared/shared.module';
-import { AutoTranslateService } from 'src/app/services/AutoTranslateService';
 import { FormUtilsService } from 'src/app/services/FormUtilsService';
+import { SettingsCardsService } from '../services/settings-cards.service';
 import { Roles } from 'src/app/interfaces/Roles';
 import { Permissions } from 'src/app/interfaces/Permissions';
 import { LanguageService } from 'src/app/services/language.service';
@@ -45,8 +45,6 @@ import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { Authority } from 'src/static-data/authority.constants';
-import { SettingsAdminComponent } from '../settings-admin/settings-admin.component';
-import { SettingsUserComponent } from '../settings-user/settings-user.component';
 
 @Component({
   selector: 'vex-show-settings',
@@ -68,9 +66,7 @@ import { SettingsUserComponent } from '../settings-user/settings-user.component'
     VexBreadcrumbsComponent,
     TranslateModule,
     MatExpansionModule,
-    VexSecondaryToolbarComponent,
-    SettingsAdminComponent,
-    SettingsUserComponent
+    VexSecondaryToolbarComponent
   ]
 })
 export class ShowSettingsComponent implements OnInit {
@@ -84,10 +80,6 @@ export class ShowSettingsComponent implements OnInit {
   permissions: Permissions[] = [];
   users: User[] = [];
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
-
-  // Composants de filtrage
-  settingsAdminComponent = new SettingsAdminComponent(this.authService, this.translate);
-  settingsUserComponent = new SettingsUserComponent(this.authService, this.translate);
 
   cards: Array<{
     icon: string;
@@ -105,16 +97,15 @@ export class ShowSettingsComponent implements OnInit {
   }> = [];
 
   constructor(
-    private setting_service: SettingsService,
-    private authService: AuthService,
-    private userService: UsersService,
-    private snackbar: MatSnackBar,
-    private translate: TranslateService,
-    private autoTranslate: AutoTranslateService,
-    private formUtils: FormUtilsService,
-    private languaservice: LanguageService,
-    private activatedRoute: ActivatedRoute,
-    private languageService: LanguageService
+    private readonly setting_service: SettingsService,
+    private readonly authService: AuthService,
+    private readonly userService: UsersService,
+    private readonly snackbar: MatSnackBar,
+    private readonly translate: TranslateService,
+    private readonly formUtils: FormUtilsService,
+    private readonly activatedRoute: ActivatedRoute,
+    private readonly languageService: LanguageService,
+    private readonly settingsCards: SettingsCardsService
   ) {}
   initLang() {
     this.translate
@@ -128,17 +119,15 @@ export class ShowSettingsComponent implements OnInit {
         'card.otp.title',
         'card.otp.description',
         'card.maintenance.title',
-        'card.maintenance.description'
+        'card.maintenance.description',
+        'card.profile.title',
+        'card.profile.description',
+        'card.settings.title',
+        'card.settings.description'
       ])
       .subscribe(() => {
-        // Récupération des cartes utilisateur
-        const userCards = this.settingsUserComponent.getAllUserCards();
-
-        // Récupération des cartes admin
-        const adminCards = this.settingsAdminComponent.getAllAdminCards();
-
         // Toutes les cartes disponibles
-        this.cards = [...userCards, ...adminCards];
+        this.cards = this.settingsCards.getAllCards();
 
         // Filtrage des cartes selon le rôle
         this.filterCardsByRole();
@@ -149,21 +138,7 @@ export class ShowSettingsComponent implements OnInit {
    * Filtre les cartes selon le rôle de l'utilisateur connecté
    */
   filterCardsByRole() {
-    this.filteredCards = [];
-
-    // Passer toutes les cartes aux composants de filtrage
-    this.settingsUserComponent.allCards = this.cards;
-    this.settingsAdminComponent.allCards = this.cards;
-
-    if (this.isAdmin()) {
-      // L'admin voit les cartes utilisateur + les cartes admin
-      const userCards = this.settingsUserComponent.getUserCards();
-      const adminCards = this.settingsAdminComponent.getAdminCards();
-      this.filteredCards = [...userCards, ...adminCards];
-    } else if (this.isUser()) {
-      // L'utilisateur voit uniquement les cartes utilisateur
-      this.filteredCards = this.settingsUserComponent.getUserCards();
-    }
+    this.filteredCards = this.settingsCards.getCardsForCurrentUser();
   }
 
   isAdmin(): boolean {
@@ -184,9 +159,10 @@ export class ShowSettingsComponent implements OnInit {
     this.initData();
     this.createCards();
 
-    this.translate.onLangChange.subscribe(() => {
+    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.InformationCard = [];
       this.createCards();
+      this.initLang();
     });
   }
 
@@ -248,7 +224,7 @@ export class ShowSettingsComponent implements OnInit {
 
     // Crée les cartes avec les données mises à jour
     const profileSettings: ShowCardInformation = createCardInfo(
-      this.autoTranslate,
+      this.translate,
       {
         ...profileSettingsCardInformation,
         model: this.userModel,
@@ -257,7 +233,7 @@ export class ShowSettingsComponent implements OnInit {
     );
 
     const appSettings: ShowCardInformation = createCardInfo(
-      this.autoTranslate,
+      this.translate,
       {
         ...appSettingsCardInformation,
         model: this.settingModel,

@@ -78,6 +78,7 @@ export class ForgotPasswordComponent implements OnInit {
 
     this.authService.forgotPassword(this.forgotModel).subscribe({
       next: (response) => {
+        this.isLoading = false;
         this.showMessage(response.message);
         this.formMessage = true;
         this.sucess = true;

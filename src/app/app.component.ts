@@ -3,7 +3,7 @@ import { Router, RouterOutlet } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { BnNgIdleService } from 'bn-ng-idle';
-import { catchError, map, Observable, of, Subscription } from 'rxjs';
+import { catchError, distinctUntilChanged, map, Observable, of, Subscription } from 'rxjs';
 import {
   VexColorScheme,
   VexConfigName
@@ -21,6 +21,11 @@ import { JobProgressMonitorComponent } from './pages/components/shared/job-progr
 })
 export class AppComponent implements OnInit, OnDestroy {
   private subscriptions: Subscription[] = [];
+  private idleSub?: Subscription;
+  // Durée courante du timer d'inactivité (en secondes) conservée pour pouvoir
+  // ré-armer le timer au réveil de l'OS sans dépendre du userEmitter.
+  private lastIdleSeconds = 0;
+  private visibilityHandler?: () => void;
 
   constructor(
     private readonly configService: VexConfigService,
@@ -41,22 +46,92 @@ export class AppComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscriptions.forEach((sub) => sub.unsubscribe());
+    if (this.idleSub) {
+      this.idleSub.unsubscribe();
+    }
+    if (this.visibilityHandler) {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+    }
   }
 
   private manageSession(): void {
-    const sessionSub = this.getUserSessionTimeout().subscribe((seconds) => {
-      if (seconds) {
-        const idleSub = this.bnIdle
-          .startWatching(seconds)
-          .subscribe((isTimedOut: boolean) => {
-            if (isTimedOut) {
-              this.logout();
-              idleSub.unsubscribe();
-              sessionSub.unsubscribe();
-            }
-          });
+    // session_user_second is misnamed: the backend stores it IN MINUTES (default
+    // 10800 min = 7.5d normal, 25200 min = 17.5d with Remember Me). bn-ng-idle
+    // expects SECONDS, so we multiply by 60.
+    //
+    // Without distinctUntilChanged each re-emission of the user value (re-login,
+    // role switch, mega-menu refresh) would call startWatching again and leak
+    // an orphan timer$ inside bn-ng-idle (each call replaces this.timer$ without
+    // unsubscribing the previous one). Orphan timers are never reset by mouse/
+    // keyboard activity (only the latest this.timer$ is reset in resetTimer),
+    // so the FIRST timer would fire at exactly the session duration and log out
+    // the user despite continuous activity. distinctUntilChanged + a stopTimer
+    // call before each restart guarantees a single armed timer at any moment.
+    const sessionSub = this.getUserSessionTimeout()
+      .pipe(distinctUntilChanged())
+      .subscribe((minutes) => {
+        if (!minutes) {
+          return;
+        }
+        this.armIdleTimer(minutes * 60);
+      });
 
-        this.subscriptions.push(sessionSub, idleSub);
+    this.subscriptions.push(sessionSub);
+
+    // OS sleep resilience: pending setTimeout callbacks DO NOT advance while
+    // Chromium's scheduler is frozen (laptop suspend, hibernate). On wake-up,
+    // every overdue callback fires in a burst — for our multi-hour idle timer
+    // that meant a logout on the first wake even though the user wasn't truly
+    // idle. Listen to visibilitychange and re-arm the timer with the current
+    // clock whenever the tab returns to visible; the stale callback is then
+    // neutralised by armIdleTimer's stopTimer guard.
+    this.visibilityHandler = () => {
+      if (document.visibilityState === 'visible' && this.lastIdleSeconds > 0) {
+        this.armIdleTimer(this.lastIdleSeconds);
+      }
+    };
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+  }
+
+  private armIdleTimer(seconds: number): void {
+    this.lastIdleSeconds = seconds;
+
+    // Stop any previously-armed idle timer so we never leak a stale one when
+    // the user value re-emits (re-login, role switch) or when the tab returns
+    // from background.
+    if (this.idleSub) {
+      this.idleSub.unsubscribe();
+      this.idleSub = undefined;
+    }
+    try {
+      this.bnIdle.stopTimer();
+    } catch {
+      // First call: bn-ng-idle hasn't started yet, stopTimer would throw.
+    }
+
+    this.idleSub = this.bnIdle.startWatching(seconds).subscribe((isTimedOut: boolean) => {
+      if (isTimedOut) {
+        this.handleIdleTimeout();
+      }
+    });
+  }
+
+  // When bn-ng-idle's expired$ fires we DO NOT log out blindly. The timer may
+  // have fired on a false positive after OS sleep (late setTimeout callbacks
+  // bursting on wake). Consult the backend, source of truth: as long as it
+  // considers the session valid, re-arm and the user continues. Otherwise
+  // perform the actual logout.
+  private handleIdleTimeout(): void {
+    this.authService.authenticate().subscribe({
+      next: (response) => {
+        if (response?.status) {
+          this.armIdleTimer(this.lastIdleSeconds);
+        } else {
+          this.logout();
+        }
+      },
+      error: () => {
+        this.logout();
       }
     });
   }
@@ -133,6 +208,9 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private logout(): void {
+    // Prevent the visibilitychange listener from re-arming a timer after a
+    // forced/voluntary logout.
+    this.lastIdleSeconds = 0;
     this.authService.logout().subscribe({
       next: (response) => {
         this.showMessage(response.message);

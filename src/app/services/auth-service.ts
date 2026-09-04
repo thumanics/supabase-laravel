@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { BehaviorSubject, map, Observable, Subscription, tap } from 'rxjs';
 import { Router } from '@angular/router';
@@ -12,8 +12,6 @@ import { credentialsFormForgot } from '../interfaces/Credentials-form-forgot';
 import { ParamsPassword } from '../interfaces/Params-password';
 import { credentialsFormOtp } from '../interfaces/Credentials-form-otp';
 import { NavigationLoaderService } from '../core/navigation/navigation-loader.service';
-import { RoleCreateUpdateModel } from '../models/role.model';
-import { Roles } from '../interfaces/Roles';
 import { VexConfigService } from '@vex/config/vex-config.service';
 import { Menu } from '../interfaces/Menu';
 import { WebsocketService } from './websocket.service';
@@ -23,7 +21,7 @@ import { saveReturnUrl } from '../guards/auth.guard';
 @Injectable({
   providedIn: 'root'
 })
-export class AuthService implements OnDestroy {
+export class AuthService {
   private apiUrl = environment.apiUrl;
   private _user: User | null = null;
   private _response: ResponseGlobalServer | null = null;
@@ -68,60 +66,6 @@ export class AuthService implements OnDestroy {
     return this.http.get(`${this.apiUrl}/csrf-cookie`, {
       withCredentials: true
     });
-  }
-
-  getAllRole(
-    page: number = 1,
-    perPage: number = 5
-  ): Observable<ResponseGlobalServer> {
-    const params = new HttpParams()
-      .set('page', page.toString())
-      .set('per_page', perPage.toString());
-    return this.http.get<ResponseGlobalServer>(`${this.apiUrl}/roles`, {
-      params
-    });
-  }
-
-  searchRoles(searchTerm: string): Observable<ResponseGlobalServer> {
-    const payload = {
-      search: {
-        value: searchTerm ? searchTerm.trim() : ''
-      }
-    };
-    return this.http.post<ResponseGlobalServer>(
-      `${this.apiUrl}/roles/search`,
-      payload
-    );
-  }
-
-  createRole(payload: RoleCreateUpdateModel): Observable<Roles> {
-    return this.http
-      .post<ResponseGlobalServer>(`${this.apiUrl}/roles`, payload)
-      .pipe(
-        map((response) => {
-          if (Array.isArray(response.data) && response.data.length > 0) {
-            const role = response.data[0] as Roles;
-            return role;
-          }
-          throw new Error('Invalid response data');
-        })
-      );
-  }
-
-  updateRole(
-    roleId: number,
-    roleData: RoleCreateUpdateModel
-  ): Observable<ResponseGlobalServer> {
-    return this.http.put<ResponseGlobalServer>(
-      `${this.apiUrl}/roles/${roleId}`,
-      roleData
-    );
-  }
-
-  deleteRole(roleId: number): Observable<ResponseGlobalServer> {
-    return this.http.delete<ResponseGlobalServer>(
-      `${this.apiUrl}/roles/${roleId}`
-    );
   }
 
   register(userData: User): Observable<ResponseGlobalServer> {
@@ -347,17 +291,5 @@ export class AuthService implements OnDestroy {
 
   canAccessApplication(): boolean {
     return this.user !== null && !this.isUserBlocked();
-  }
-
-  ngOnDestroy(): void {
-    if (this.user) {
-      const userId = this.user.id;
-      if (typeof userId === 'number') {
-        this.websocketService.disconnectListeners(userId);
-      }
-    }
-    if (this.blockStatusSubscription) {
-      this.blockStatusSubscription.unsubscribe();
-    }
   }
 }

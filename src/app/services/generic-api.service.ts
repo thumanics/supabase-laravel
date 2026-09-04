@@ -35,15 +35,18 @@ export class GenericApiService {
     filters: { [key: string]: any } = {}
   ): Observable<ResponseGenericApi<T[]> | null> {
     const url = `${this.apiUrl}/${resourcePath}`;
+    // `per_page` is kept for legacy endpoints; `limit` is the Orion convention
+    // used by Orion-powered resources (consultancy_listings, scraping_sessions, ...).
     let params = new HttpParams()
       .set('page', page.toString())
-      .set('per_page', perPage.toString());
+      .set('per_page', perPage.toString())
+      .set('limit', perPage.toString());
 
     params = this.applyFilters(params, filters);
 
     return this.http.get<ResponseGenericApi<T[]>>(url, { params }).pipe(
-      catchError((_err) => {
-        return of(null);
+      catchError((err) => {
+        return throwError(() => err);
       })
     );
   }
@@ -56,8 +59,8 @@ export class GenericApiService {
     const params = new HttpParams();
 
     return this.http.get<ResponseGenericApi<T[]>>(url, { params }).pipe(
-      catchError((_err) => {
-        return of(null);
+      catchError((err) => {
+        return throwError(() => err);
       })
     );
   }
@@ -69,9 +72,19 @@ export class GenericApiService {
   search<T>(
     resourcePath: string,
     term: string,
-    filters: { [key: string]: any } = {}
+    filters: { [key: string]: any } = {},
+    page: number = 1,
+    perPage: number = 15
   ): Observable<ResponseGenericApi<T[]> | null> {
     const url = `${this.apiUrl}/${resourcePath}/search`;
+
+    // Orion paginates POST /search through the query string (?page=&limit=) —
+    // the search term + filters travel in the body. Omitting these (the old
+    // behaviour) made every filtered tab stick on page 1 at the controller's
+    // default limit, so pagination was dead and the page size was wrong.
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('limit', perPage.toString());
 
     // Build Orion-compatible filters array
     const orionFilters: Array<{ field: string; operator: string; value: any }> = [];
@@ -103,7 +116,7 @@ export class GenericApiService {
     }
 
     return this.http
-      .post<ResponseGenericApi<T[]>>(url, payload)
+      .post<ResponseGenericApi<T[]>>(url, payload, { params })
       .pipe(
         catchError((_err) => {
           return of(null);
@@ -125,7 +138,8 @@ export class GenericApiService {
     const url = `${this.apiUrl}/${resourcePath}`;
     let params = new HttpParams()
       .set('page', page.toString())
-      .set('per_page', perPage.toString());
+      .set('per_page', perPage.toString())
+      .set('limit', perPage.toString());
 
     // Add search term if provided
     if (term && term.trim()) {
@@ -246,8 +260,8 @@ export class GenericApiService {
   getAllSimple<T>(resourcePath: string): Observable<T | null> {
     const url = `${this.apiUrl}/${resourcePath}`;
     return this.http.get<T>(url).pipe(
-      catchError((_err) => {
-        return of(null);
+      catchError((err) => {
+        return throwError(() => err);
       })
     );
   }
@@ -276,6 +290,20 @@ export class GenericApiService {
     const url = `${this.apiUrl}/${resourcePath}/${slug}`;
     return this.http
       .put<ResponseGenericApi<T>>(url, data)
+      .pipe(catchError((err) => throwError(() => err)));
+  }
+
+  /**
+   * Partially update a resource with JSON payload (PATCH)
+   */
+  patchJson<T>(
+    resourcePath: string,
+    slug: string,
+    data: object
+  ): Observable<ResponseGenericApi<T>> {
+    const url = `${this.apiUrl}/${resourcePath}/${slug}`;
+    return this.http
+      .patch<ResponseGenericApi<T>>(url, data)
       .pipe(catchError((err) => throwError(() => err)));
   }
 

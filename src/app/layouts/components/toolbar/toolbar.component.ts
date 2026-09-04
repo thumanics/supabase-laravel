@@ -4,6 +4,7 @@ import {
   ElementRef,
   HostBinding,
   inject,
+  OnDestroy,
   OnInit
 } from '@angular/core';
 import { VexLayoutService } from '@vex/services/vex-layout.service';
@@ -53,7 +54,7 @@ import { User } from 'src/app/interfaces/User';
     ChangeLanguagueComponent
   ]
 })
-export class ToolbarComponent implements OnInit {
+export class ToolbarComponent implements OnInit, OnDestroy {
   @HostBinding('class.shadow-b')
   showShadow: boolean = false;
 
@@ -92,6 +93,7 @@ export class ToolbarComponent implements OnInit {
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
   
   user: User | null = null;
+  private privateChannelName: string | null = null;
    public unreadnotificationcount$ = this.websocketService.unreadCountNotificationSubject;
 
   recent_unread_list?: Notifications[] = [];
@@ -164,6 +166,7 @@ export class ToolbarComponent implements OnInit {
   getUserNtofication() {
     this.user = this.authService.user;
     const channelName = `user.${this.user?.id}`;
+    this.privateChannelName = channelName;
     const eventName = '.new.user.notification';
 
     this.recent_unread_list = (this.user?.recent_unread_list as Notifications[]);
@@ -184,5 +187,11 @@ export class ToolbarComponent implements OnInit {
         this.websocketService.addNotificationToList(notifications);
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    if (this.privateChannelName) {
+      this.websocketService.leaveChannel(this.privateChannelName);
+    }
   }
 }

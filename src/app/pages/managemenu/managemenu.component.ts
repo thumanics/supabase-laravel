@@ -24,12 +24,15 @@ import { Subscription } from 'rxjs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   Component,
+  DestroyRef,
   OnDestroy,
   OnInit,
   ViewChild,
   ChangeDetectorRef,
-  NgZone
+  NgZone,
+  inject
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Utils } from 'src/app/classes/Utils';
 import { Link } from '@vex/interfaces/link.interface';
 import { TranslateService } from '@ngx-translate/core';
@@ -72,6 +75,7 @@ export class ManagemenuComponent implements OnInit, OnDestroy {
   private routeSub!: Subscription;
   private menuUpdateSub!: Subscription;
   private isFirstLoad = true;
+  private readonly destroyRef = inject(DestroyRef);
 
   get currentRole(): string | null {
     return this.route.snapshot.queryParamMap.get('role');
@@ -83,14 +87,14 @@ export class ManagemenuComponent implements OnInit, OnDestroy {
   }
 
   constructor(
-    private genericApi: GenericApiService,
-    private route: ActivatedRoute,
-    private router: Router,
-    private snackbar: MatSnackBar,
-    private translate: TranslateService,
-    private cdr: ChangeDetectorRef,
-    private menuRealtimeService: MenuRealtimeService,
-    private zone: NgZone
+    private readonly genericApi: GenericApiService,
+    private readonly route: ActivatedRoute,
+    private readonly router: Router,
+    private readonly snackbar: MatSnackBar,
+    private readonly translate: TranslateService,
+    private readonly cdr: ChangeDetectorRef,
+    private readonly menuRealtimeService: MenuRealtimeService,
+    private readonly zone: NgZone
   ) {
     this.dataService = Utils.createDataService<Menu>(
       this.type,
@@ -103,9 +107,11 @@ export class ManagemenuComponent implements OnInit, OnDestroy {
     this.loadRequiredData();
     this.setupRouteListener();
 
-    this.translate.onLangChange.subscribe(() => {
-      this.setupFiltersFormly();
-    });
+    this.translate.onLangChange
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.setupFiltersFormly();
+      });
 
     this.initMenuUpdatesListener();
   }
@@ -277,12 +283,18 @@ export class ManagemenuComponent implements OnInit, OnDestroy {
           if (this.resourceList) {
             this.resourceList.refresh();
 
-            const actionMessage =
-              data.action === 'created'
-                ? 'Menu créé'
-                : data.action === 'deleted'
-                  ? 'Menu supprimé'
-                  : 'Menu mis à jour';
+            let actionMessage: string;
+            switch (data.action) {
+              case 'created':
+                actionMessage = 'Menu créé';
+                break;
+              case 'deleted':
+                actionMessage = 'Menu supprimé';
+                break;
+              default:
+                actionMessage = 'Menu mis à jour';
+                break;
+            }
             this.showMessage(`${actionMessage} par l'administrateur`);
           }
         });

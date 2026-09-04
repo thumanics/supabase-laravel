@@ -59,6 +59,16 @@ export class WebsocketService {
   private readonly JOB_VERIFICATION_TIMEOUT = 10000;
   private readonly MAX_JOB_AGE_MS = 30 * 60 * 1000;
 
+  // Un job actif (queued/executing) dont `updated_at` ne bouge plus pendant ce
+  // délai est considéré orphelin : le job s'est terminé côté serveur mais
+  // l'event WebSocket terminal n'a pas atteint ce client (ou c'est une entrée
+  // localStorage fantôme restaurée). Un vrai job émet une progression
+  // régulière, donc 3 min sans update = mort. Sans cette purge,
+  // le popup « Document N — En attente 0% » reste affiché indéfiniment.
+  private readonly STALE_JOB_MS = 3 * 60 * 1000;
+  private readonly PRUNE_INTERVAL_MS = 30 * 1000;
+  private pruneTimer: ReturnType<typeof setInterval> | null = null;
+
   constructor(
     private readonly zone: NgZone,
     private readonly http: HttpClient
@@ -67,36 +77,31 @@ export class WebsocketService {
       broadcaster: 'pusher',
       key: environment.pusher_app_key,
       wsHost: environment.pusher_host,
-      wsPort: environment.pusher_port_dev,
-      forceTLS: false,
+      wsPort: environment.production
+        ? environment.pusher_port_prod
+        : environment.pusher_port_dev,
+      wssPort: environment.pusher_port_prod,
+      forceTLS: environment.pusher_force_tls,
       disableStats: true,
-      enabledTransports: ['ws', 'wss'],
+      enabledTransports: environment.pusher_force_tls ? ['wss'] : ['ws', 'wss'],
       cluster: environment.cluster,
       authorizer: (channel: any, options: any) => {
         return {
           authorize: (socketId: string, callback: Function) => {
-            const xhr = new XMLHttpRequest();
-            xhr.open('POST', `${environment.apiUrl}/broadcasting/auth`, true);
-            xhr.setRequestHeader('Content-Type', 'application/json');
-            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-            xhr.withCredentials = true;
-
-            xhr.onreadystatechange = function () {
-              if (xhr.readyState === 4) {
-                if (xhr.status === 200) {
-                  callback(null, JSON.parse(xhr.responseText));
-                } else {
-                  callback(new Error(xhr.statusText), null);
-                }
-              }
-            };
-
-            xhr.send(
-              JSON.stringify({
-                socket_id: socketId,
-                channel_name: channel.name
-              })
-            );
+            // Utilise HttpClient pour passer par les interceptors (JwtInterceptor : CSRF + headers + withCredentials)
+            this.http
+              .post(
+                `${environment.apiUrl}/broadcasting/auth`,
+                {
+                  socket_id: socketId,
+                  channel_name: channel.name
+                },
+                { withCredentials: true }
+              )
+              .subscribe({
+                next: (data) => callback(null, data),
+                error: (err) => callback(err, null)
+              });
           }
         };
       }
@@ -109,12 +114,78 @@ export class WebsocketService {
     this.initBlockStatusListener(userId);
     this.listenForJobStatusUpdates(userId);
     this.initMenuUpdates(userId);
+    this.startJobPruneTimer();
   }
 
   disconnectListeners(userId: number): void {
     this.echo.leave(this.presenceChannelName);
     this.echo.leave(`App.Models.User.${userId}`);
     this.echo.leave('menus');
+    if (this.pruneTimer !== null) {
+      clearInterval(this.pruneTimer);
+      this.pruneTimer = null;
+    }
+  }
+
+  /**
+   * Purge périodique des jobs orphelins. Indispensable car la complétion d'un
+   * job est sinon détectée UNIQUEMENT par diff entre deux events WebSocket
+   * consécutifs : si l'event terminal n'arrive jamais (job fini côté serveur,
+   * broadcast manqué, ou entrée localStorage fantôme), le job resterait
+   * « actif » à vie. Ce timer retire déterministiquement les jobs stale même
+   * en l'absence de tout nouvel event.
+   */
+  private startJobPruneTimer(): void {
+    if (this.pruneTimer !== null) {
+      return;
+    }
+    this.zone.runOutsideAngular(() => {
+      this.pruneTimer = setInterval(() => {
+        const current = this._activeJobs.getValue();
+        if (current.length === 0) {
+          return;
+        }
+        const pruned = this.pruneStaleJobs(current);
+        if (pruned.length !== current.length) {
+          this.zone.run(() => {
+            this._activeJobs.next(pruned);
+            if (pruned.length === 0) {
+              this.clearJobsStorage();
+            } else {
+              this.saveJobsToStorage(pruned);
+            }
+          });
+        }
+      }, this.PRUNE_INTERVAL_MS);
+    });
+  }
+
+  /**
+   * Garde uniquement les jobs réellement en cours : statut queued/executing,
+   * non terminés/échoués, et dont `updated_at` a bougé dans la fenêtre
+   * STALE_JOB_MS. Tout le reste est un orphelin à masquer.
+   */
+  private pruneStaleJobs(jobs: JobStatus[]): JobStatus[] {
+    const now = Date.now();
+
+    return (jobs || []).filter((job) => {
+      if (!job) {
+        return false;
+      }
+      if (job.is_finished || job.is_failed) {
+        return false;
+      }
+      if (job.status !== 'queued' && job.status !== 'executing') {
+        return false;
+      }
+      // `updated_at` figé au-delà du seuil → job mort/orphelin.
+      const ts = Date.parse(job.updated_at || job.created_at || '');
+      if (!isNaN(ts) && now - ts > this.STALE_JOB_MS) {
+        return false;
+      }
+
+      return true;
+    });
   }
 
   listenPrivateWebsocket(
@@ -314,25 +385,9 @@ export class WebsocketService {
     this.echo
       .private(channelName)
       .listen(`.${eventName}`, (event: { active_jobs: JobStatus[] }) => {
-        const timestamp = new Date().toLocaleTimeString();
         this.zone.run(() => {
           const previousJobs = this._activeJobs.getValue();
           const newActiveJobs: JobStatus[] = event.active_jobs || [];
-
-          newActiveJobs.forEach((job) => {
-            const prevJob = previousJobs.find((pj) => pj.id === job.id);
-
-            if (!prevJob) {
-            } else if (prevJob.status !== job.status) {
-            } else if (prevJob.progress_now !== job.progress_now) {
-              const prevPercent = Math.round(
-                (prevJob.progress_now / prevJob.progress_max) * 100
-              );
-              const newPercent = Math.round(
-                (job.progress_now / job.progress_max) * 100
-              );
-            }
-          });
 
           previousJobs.forEach((prevJob) => {
             const isStillActive = newActiveJobs.some(
@@ -347,19 +402,19 @@ export class WebsocketService {
             }
           });
 
-          const filteredActiveJobs = newActiveJobs
-            .filter(
-              (job) => job.status === 'queued' || job.status === 'executing'
-            )
-            .sort(
-              (a, b) =>
-                new Date(b.created_at || '').getTime() -
-                new Date(a.created_at || '').getTime()
-            );
+          const filteredActiveJobs = this.pruneStaleJobs(newActiveJobs).sort(
+            (a, b) =>
+              new Date(b.created_at || '').getTime() -
+              new Date(a.created_at || '').getTime()
+          );
 
           this._activeJobs.next(filteredActiveJobs);
 
-          this.saveJobsToStorage(filteredActiveJobs);
+          if (filteredActiveJobs.length === 0) {
+            this.clearJobsStorage();
+          } else {
+            this.saveJobsToStorage(filteredActiveJobs);
+          }
         });
       });
   }
@@ -393,9 +448,10 @@ export class WebsocketService {
 
       const jobs: JobStatus[] = JSON.parse(storedJobs);
 
-      const activeJobs = jobs.filter(
-        (job) => job.status === 'queued' || job.status === 'executing'
-      );
+      // Ne restaure que les jobs réellement en cours (pas les orphelins stale
+      // d'une session précédente — sinon le popup « En attente » revient à
+      // chaque rechargement alors que le travail est terminé).
+      const activeJobs = this.pruneStaleJobs(jobs);
 
       if (activeJobs.length > 0) {
         this._activeJobs.next(activeJobs);
@@ -403,6 +459,8 @@ export class WebsocketService {
         setTimeout(() => {
           this.verifyStoredJobs();
         }, this.JOB_VERIFICATION_DELAY);
+      } else {
+        this.clearJobsStorage();
       }
     } catch (error) {
       this.clearJobsStorage();

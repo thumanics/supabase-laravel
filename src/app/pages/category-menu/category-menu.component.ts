@@ -71,14 +71,19 @@ export class CategoryMenuComponent implements OnInit {
         if (result && result.model) {
           this.genericApi
             .create<Category>(this.type, this.createFormData(result.model))
-            .subscribe((res) => {
-              if (res) {
-                this.snackbar.open(
-                  res.message ?? 'Category created successfully!',
-                  'OK',
-                  { duration: 3000 }
-                );
-                this.resourceList.refresh();
+            .subscribe({
+              next: (res) => {
+                if (res) {
+                  this.snackbar.open(
+                    res.message ?? 'Category created successfully!',
+                    'OK',
+                    { duration: 3000 }
+                  );
+                  this.resourceList.refresh();
+                }
+              },
+              error: (err) => {
+                this.showMessage(err.error?.message || '');
               }
             });
         }

@@ -237,6 +237,7 @@ export class OtpComponent implements OnInit, OnDestroy {
   }
 
   private lockInputs(lockTime: number): void {
+    this.clearTimer();
     this.res = true;
     this.isInputDisabled = true;
     this.timeLeft = lockTime;

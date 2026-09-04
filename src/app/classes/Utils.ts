@@ -38,7 +38,7 @@ export class Utils {
       search: (term: string, filters = {}, page = 1, perPage = 15) =>
         useGetSearch
           ? genericApi.searchViaGet<Tmodel>(type, term, page, perPage, filters)
-          : genericApi.search<Tmodel>(type, term, filters)
+          : genericApi.search<Tmodel>(type, term, filters, page, perPage)
     };
   }
 

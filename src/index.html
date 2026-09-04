@@ -5,7 +5,16 @@
   <title>AI-SCRAPPING</title>
   <base href="/" />
   <meta content="width=device-width, initial-scale=1" name="viewport" />
-  <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: https: http: blob:;">
+  <!--
+    Content-Security-Policy :
+    - 'unsafe-inline' et 'unsafe-eval' sont requis par Angular en mode dev (JIT, HMR).
+    - 'frame-ancestors' n'est PAS listee ici : le navigateur l'ignore quand elle
+      est livree via <meta> (warning console). Elle est servie via header HTTP
+      par nginx en production (voir nginx/nginx.conf).
+    - En production, toute la CSP devrait etre servie via headers HTTP
+      (plus strict, permet notamment l'usage de nonces).
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.pusher.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: http: blob:; connect-src 'self' http://localhost:8000 https: wss: ws:; base-uri 'self';">
   <link rel="icon" type="image/png" href="assets/img/logo/logo.png">
   <link href="assets/img/logo/logo.png" rel="icon" type="image/png" />
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
@@ -285,5 +294,5 @@
 
 <vex-root></vex-root>
 </body>
-<script src="https://js.pusher.com/8.3.0/pusher.min.js"></script>
+<script src="https://js.pusher.com/8.3.0/pusher.min.js" integrity="sha384-T37j4Ac0U4W1aMVEknvQby9bK0zSeQZWs6c0Qg3GBHK6A/619YoHCqwt6WAkyZ3U" crossorigin="anonymous"></script>
 </html>

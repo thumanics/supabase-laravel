@@ -85,7 +85,8 @@ export class AllNotificationsComponent implements OnInit, OnDestroy {
   });
 
   private destroy$ = new Subject<void>();
-  
+  private websocketChannelName: string | null = null;
+
   unreadCount: number = 0;
   isLoading: boolean = false;
 
@@ -148,6 +149,9 @@ export class AllNotificationsComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
+    if (this.websocketChannelName) {
+      this.websocketService.leaveChannel(this.websocketChannelName);
+    }
   }
 
   onPageChange(event: PageEvent) {
@@ -181,10 +185,11 @@ export class AllNotificationsComponent implements OnInit, OnDestroy {
   private setupWebSocket() {
     const userId = this.authService.user?.id;
     if (userId) {
+      this.websocketChannelName = `user.${userId}`;
       this.websocketService.listenPrivateWebsocket(
         '.new.user.notification',
-        `user.${userId}`,
-        () => this.refreshData() // On rafraîchit les données actuelles
+        this.websocketChannelName,
+        () => this.refreshData()
       );
 
       this.websocketService.unreadCountNotification$

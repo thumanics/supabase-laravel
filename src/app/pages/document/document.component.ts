@@ -1,4 +1,5 @@
-import { Component, OnInit, ViewChild, signal } from '@angular/core'; // Added OnInit
+import { Component, DestroyRef, OnInit, ViewChild, inject, signal } from '@angular/core'; // Added OnInit
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { GenericResourceListComponent } from 'src/app/shared/generic-resource-list/generic-resource-list.component';
@@ -34,15 +35,17 @@ export class DocumentComponent implements OnInit {
   resourceList!: GenericResourceListComponent<Document>;
   formlyFields: FormlyFieldConfig[] = [];
 
+  private readonly destroyRef = inject(DestroyRef);
+
   constructor(
-    private genericApi: GenericApiService,
-    private snackbar: MatSnackBar,
-    private translate: TranslateService,
-    private router: Router,
-    private dialog: MatDialog,
-    private websocketService: WebsocketService,
-    private uploadStatusService: UploadStatusService,
-    private documentService: DocumentService
+    private readonly genericApi: GenericApiService,
+    private readonly snackbar: MatSnackBar,
+    private readonly translate: TranslateService,
+    private readonly router: Router,
+    private readonly dialog: MatDialog,
+    private readonly websocketService: WebsocketService,
+    private readonly uploadStatusService: UploadStatusService,
+    private readonly documentService: DocumentService
   ) {
     this.dataService = Utils.createDataService<Document>(
       this.type,
@@ -53,46 +56,52 @@ export class DocumentComponent implements OnInit {
     );
 
     // Synchroniser les jobs WebSocket avec le service d'upload
-    this.websocketService.activeJobs$.subscribe((jobs) => {
-      const currentTime = Date.now();
+    this.websocketService.activeJobs$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((jobs) => {
+        const currentTime = Date.now();
 
-      jobs.forEach((job) => {
-        if (job.input?.type === 'document' && job.input?.main_document_id) {
-          const progress = (job.progress_now / job.progress_max) * 100;
-          const docId = `doc-${job.input.main_document_id}`;
+        jobs.forEach((job) => {
+          if (job.input?.type === 'document' && job.input?.main_document_id) {
+            const progress = (job.progress_now / job.progress_max) * 100;
+            const docId = `doc-${job.input.main_document_id}`;
 
-          // Si c'est un nouveau job, démarrer le tracking
-          if (!this.uploadStatusService.isUploadInProgress(docId)) {
-            this.uploadStatusService.startUpload(
-              docId,
-              job.input.main_document_id
-            );
+            // Si c'est un nouveau job, démarrer le tracking
+            if (!this.uploadStatusService.isUploadInProgress(docId)) {
+              this.uploadStatusService.startUpload(
+                docId,
+                job.input.main_document_id
+              );
+            }
+
+            // Mettre à jour le progrès
+            this.uploadStatusService.updateProgress(docId, progress, job.id);
           }
-
-          // Mettre à jour le progrès
-          this.uploadStatusService.updateProgress(docId, progress, job.id);
-        }
+        });
       });
-    });
 
     // Écouter les jobs terminés
-    this.websocketService.jobFinished$.subscribe((finishedJob) => {
-      if (finishedJob.input?.main_document_id) {
-        this.uploadStatusService.completeUpload(
-          `doc-${finishedJob.input.main_document_id}`
-        );
-      }
-    });
+    this.websocketService.jobFinished$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((finishedJob) => {
+        if (finishedJob.input?.main_document_id) {
+          this.uploadStatusService.completeUpload(
+            `doc-${finishedJob.input.main_document_id}`
+          );
+        }
+      });
 
     // Écouter les nouveaux documents créés pour actualiser la liste
-    this.documentService.documentCreated$.subscribe((newDocument) => {
-      // Actualiser la liste après un petit délai pour voir le preloader
-      setTimeout(() => {
-        if (this.resourceList) {
-          this.resourceList.refresh();
-        }
-      }, 500);
-    });
+    this.documentService.documentCreated$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((newDocument) => {
+        // Actualiser la liste après un petit délai pour voir le preloader
+        setTimeout(() => {
+          if (this.resourceList) {
+            this.resourceList.refresh();
+          }
+        }, 500);
+      });
   }
 
   ngOnInit(): void {
@@ -182,12 +191,17 @@ export class DocumentComponent implements OnInit {
           this.resourceList.isLoading.set(true);
           this.genericApi
             .deleteAll(this.type, slugs)
-            .pipe(finalize(() => this.resourceList.refresh()))
-            .subscribe((res) => {
-              if (res) {
-                this.showMessage(res.message);
-                this.isLoading.set(false);
+            .subscribe({
+              next: (res) => {
+                if (res) {
+                  this.showMessage(res.message);
+                }
+                this.resourceList.isLoading.set(false);
                 this.resourceList.refresh();
+              },
+              error: (err) => {
+                this.resourceList.isLoading.set(false);
+                this.showMessage(err.error?.message);
               }
             });
         }

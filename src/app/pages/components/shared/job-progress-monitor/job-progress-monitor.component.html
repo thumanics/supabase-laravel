@@ -13,7 +13,8 @@
         </span>
       </div>
       <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full font-medium">
-        {{ activeJobs.length }} {{ activeJobs.length > 1 ? 'jobs' : 'job' }}
+        {{ activeJobs.length }}
+        {{ (activeJobs.length > 1 ? 'jobMonitor.jobs_plural' : 'jobMonitor.jobs_singular') | translate }}
       </span>
     </div>
 
@@ -37,8 +38,8 @@
             <p class="text-xs font-medium text-gray-700 truncate">
               {{ getCompactJobTitle(job, i) }}
             </p>
-            <p class="text-xs text-gray-500">
-              {{ job.input?.file_count || 0 }} fichiers
+            <p class="text-xs text-gray-500 truncate">
+              {{ getCompactJobSubtitle(job) }}
             </p>
           </div>
         </div>

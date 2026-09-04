@@ -50,7 +50,7 @@ export class BackupService {
 
   public readonly uiState$: Observable<UiBackupState> = this.uiStateSubject.asObservable();
 
-  constructor(private http: HttpClient, private tranlate: TranslateService) {}
+  constructor(private readonly http: HttpClient, private readonly translate: TranslateService) {}
 
   runBackup(): Observable<BackupDispatchResponse> {
     return this.http.post<BackupDispatchResponse>(`${this.apiUrl}/run`, {}).pipe(
@@ -58,7 +58,7 @@ export class BackupService {
         if (response.status === 'dispatched') {
           this.updateUiState({
             status: 'dispatched',
-            message: response.message || this.tranlate.instant('card.backup.backup_process'),
+            message: response.message || this.translate.instant('card.backup.backup_process'),
             backup_identifier: response.backup_identifier
           });
         } else if (response.status === 'already_running') {

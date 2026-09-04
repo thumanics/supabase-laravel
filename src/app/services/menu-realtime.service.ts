@@ -1,5 +1,5 @@
 import { Injectable, NgZone } from '@angular/core';
-import { Subject, Observable, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Subject, Subscription, Observable, debounceTime, distinctUntilChanged } from 'rxjs';
 import { Menu } from '../interfaces/Menu';
 import { WebsocketService } from './websocket.service';
 import { AuthService } from './auth-service';
@@ -19,6 +19,7 @@ export class MenuRealtimeService {
   );
 
   private lastUpdateTime = 0;
+  private wsSubscription: Subscription | null = null;
 
   constructor(
     private websocketService: WebsocketService,
@@ -30,7 +31,7 @@ export class MenuRealtimeService {
   }
 
   private initMenuUpdatesListener(): void {
-    this.websocketService.listenForMenuUpdates().subscribe({
+    this.wsSubscription = this.websocketService.listenForMenuUpdates().subscribe({
       next: (data) => {
         const now = Date.now();
         if (now - this.lastUpdateTime < 1000) {
@@ -56,5 +57,12 @@ export class MenuRealtimeService {
 
   public getMenuUpdates(): Observable<{ menus: Menu[]; action: string }> {
     return this.menuUpdated$;
+  }
+
+  public destroy(): void {
+    if (this.wsSubscription) {
+      this.wsSubscription.unsubscribe();
+      this.wsSubscription = null;
+    }
   }
 }

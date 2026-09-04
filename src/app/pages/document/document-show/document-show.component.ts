@@ -1,4 +1,5 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -61,6 +62,7 @@ export class DocumentShowComponent implements OnInit {
   isLoading = signal(true);
   isGlobalUpdating = signal(false);
   name: string | null = null;
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private activatedRoute: ActivatedRoute,
@@ -74,14 +76,15 @@ export class DocumentShowComponent implements OnInit {
     this.getParamsRouter();
   }
   getParamsRouter() {
-    this.activatedRoute.paramMap.subscribe((params) => {
-      this.name = params.get('slug') + '';
+    this.activatedRoute.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const slug = params.get('slug');
+      if (!slug) {
+        this.router.navigate(['index/document']);
+        return;
+      }
+      this.name = slug;
       this.loadDocument(this.name);
     });
-
-    if (!this.name) {
-      this.router.navigate(['index/document']);
-    }
   }
   loadDocument(slug: string): void {
     this.isLoading.set(true);
@@ -90,11 +93,9 @@ export class DocumentShowComponent implements OnInit {
         let response = res.data as Document;
         if (response) {
           if (response.files_info.length > 0) {
-            this.isGlobalUpdating.set(true);
             this.document.set(response);
           } else {
-            this.isGlobalUpdating.set(false);
-            this.document.update;
+            this.document.set(null);
             this.back();
           }
         }
@@ -183,7 +184,6 @@ export class DocumentShowComponent implements OnInit {
     if (this.name) {
       this.isGlobalUpdating.set(true);
       this.loadDocument(this.name);
-      this.isGlobalUpdating.set(false);
     }
   }
 

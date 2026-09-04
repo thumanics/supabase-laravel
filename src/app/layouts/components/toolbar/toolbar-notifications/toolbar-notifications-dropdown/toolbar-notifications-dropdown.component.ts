@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DateTime } from 'luxon';
 import { trackById } from '@vex/utils/track-by';
 import { Router, RouterLink } from '@angular/router';
@@ -37,12 +38,14 @@ export class ToolbarNotificationsDropdownComponent implements OnInit {
   public unreadnotificationcount$ =
     this.websocketService.unreadCountNotificationSubject;
 
+  private readonly destroyRef = inject(DestroyRef);
+
   constructor(
-    private websocketService: WebsocketService,
+    private readonly websocketService: WebsocketService,
     // Injectez la référence au popover dans lequel ce composant est affiché
-    private popoverRef: VexPopoverRef<ToolbarNotificationsDropdownComponent>,
-    private router: Router,
-    private notificationDisplayService: NotificationDisplayService
+    private readonly popoverRef: VexPopoverRef<ToolbarNotificationsDropdownComponent>,
+    private readonly router: Router,
+    private readonly notificationDisplayService: NotificationDisplayService
   ) {}
 
   ngOnInit() {
@@ -50,9 +53,11 @@ export class ToolbarNotificationsDropdownComponent implements OnInit {
   }
 
   public getNotification() {
-    this.websocketService.notificationsSub$.subscribe((notifications) => {
-      this.notifications = notifications;
-    });
+    this.websocketService.notificationsSub$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((notifications) => {
+        this.notifications = notifications;
+      });
   }
   onNotificationClick(notification: Notifications) {
     if (notification.data.notification_type === 'chat') {

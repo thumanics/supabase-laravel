@@ -1,8 +1,9 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, Input, OnInit } from '@angular/core';
 import { NavigationService } from '../../../core/navigation/navigation.service';
 import { VexLayoutService } from '@vex/services/vex-layout.service';
 import { VexConfigService } from '@vex/config/vex-config.service';
 import { map, startWith, switchMap } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationItem } from '../../../core/navigation/navigation-item.interface';
 import { VexPopoverService } from '@vex/components/vex-popover/vex-popover.service';
 import { Observable, of } from 'rxjs';
@@ -63,6 +64,8 @@ export class SidenavComponent implements OnInit {
 
   notificationCount$ = this.websocketService.unreadCountNotificationSubject;
 
+  private readonly destroyRef = inject(DestroyRef);
+
   constructor(
     private navigationService: NavigationService,
     private layoutService: VexLayoutService,
@@ -95,7 +98,7 @@ export class SidenavComponent implements OnInit {
 
   private watchForBadgeUpdates() {
     // Écouter les changements des badges en temps réel pour les mises à jour dynamiques
-    this.notificationCount$.subscribe(() => {
+    this.notificationCount$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.updateNavigationWithBadges();
     });
   }
@@ -107,7 +110,7 @@ export class SidenavComponent implements OnInit {
     this.layoutService.collapseOpenSidenav();
   }
   getSettingInfo() {
-    this.setting_service.settings$.subscribe((data) => {
+    this.setting_service.settings$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
       this.settings = data;
     });
   }
@@ -136,7 +139,7 @@ export class SidenavComponent implements OnInit {
   }
 
   private watchForMenuUpdates(): void {
-    this.menuRealtimeService.getMenuUpdates().subscribe({
+    this.menuRealtimeService.getMenuUpdates().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         // MenuRealtimeService gère déjà la mise à jour des menus
         // Pas besoin de recharger ici pour éviter les boucles

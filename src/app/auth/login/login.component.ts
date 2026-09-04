@@ -103,8 +103,7 @@ export class LoginComponent implements OnInit {
   getAdminAuthority(): void {
     // Vérifier si c'est un login admin via les données de la route
       this.isAdminLogin = this.router.url.includes('/admin/login');
-    console.log(this.isAdminLogin);
-    
+
     this.loginfields = loginFormForlyFields.map((field) => {
       if (this.isAdminLogin && field.fieldGroupClassName) {
         const newField = { ...field };
@@ -142,20 +141,15 @@ export class LoginComponent implements OnInit {
         this.showMessage(response.message);
 
         if (response.otp_required) {
+          this.isLoading.set(false);
           this.router.navigate(['otp']);
-        } else {
-          // Charger les settings avant de rediriger
-          this.settingsService.getSettings().subscribe({
-            next: (settings) => {
-              this.settingsService.setting = settings;
-              this.redirectAfterLogin();
-            },
-            error: () => {
-              // Même en cas d'erreur de chargement des settings, rediriger
-              this.redirectAfterLogin();
-            }
-          });
+          return;
         }
+
+        // Le SettingsResolver de /index rechargera les settings — pas de double appel ici.
+        // On garde isLoading = true pendant la navigation (guards + resolvers) pour que
+        // le spinner reste affiché jusqu'à l'apparition du layout.
+        this.redirectAfterLogin();
       },
       error: (error: HttpErrorResponse) => {
         this.isLoading.set(false);
@@ -172,11 +166,15 @@ export class LoginComponent implements OnInit {
   }
 
   redirectAfterLogin(): void {
-    this.isLoading.set(true);
-    // Récupérer l'URL sauvegardée ou utiliser 'index' par défaut
     const redirectUrl = getAndClearRedirectUrl();
     const targetUrl = redirectUrl || 'index';
-    this.router.navigateByUrl(targetUrl);
+    this.router.navigateByUrl(targetUrl).then((navigated) => {
+      // Reset uniquement si la navigation a été rejetée (guard return false, etc.)
+      // pour ne pas laisser l'utilisateur bloqué sur un spinner.
+      if (!navigated) {
+        this.isLoading.set(false);
+      }
+    });
   }
 
   private sendLoginWithAdmin(): void {
@@ -186,7 +184,6 @@ export class LoginComponent implements OnInit {
       .pipe(switchMap(() => this.adminAuthService.login(this.loginModel)))
       .subscribe({
         next: (response) => {
-          this.isLoading.set(false);
           this.snackbar.open(response.message!, 'Fermer', { duration: 3000 });
           this.redirectAfterLogin();
         },

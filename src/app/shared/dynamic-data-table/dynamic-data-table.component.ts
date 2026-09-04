@@ -76,6 +76,7 @@ export class DynamicDataTableComponent<T> implements OnChanges {
   @Input() selection?: SelectionModel<T>; // Optionnel, pour les tables avec sélection
   @Input() noDataMessage: string = 'Aucune donnée disponible.';
   @Input() disableEdit: boolean = false;
+  @Input() disableDelete: boolean = false;
 
   // --- OUTPUTS ---
   @Output() pageChange = new EventEmitter<PageEvent>();

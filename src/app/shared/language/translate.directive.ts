@@ -19,8 +19,8 @@ export default class TranslateDirective implements OnChanges, OnInit, OnDestroy 
   private readonly directiveDestroyed = new Subject();
 
   constructor(
-    private el: ElementRef,
-    private translateService: TranslateService,
+    private readonly el: ElementRef,
+    private readonly translateService: TranslateService,
   ) {}
 
   ngOnInit(): void {
@@ -47,7 +47,7 @@ export default class TranslateDirective implements OnChanges, OnInit, OnDestroy 
       .pipe(takeUntil(this.directiveDestroyed))
       .subscribe({
         next: value => {
-          this.el.nativeElement.innerHTML = value;
+          this.el.nativeElement.textContent = value;
         },
         error: () => `${translationNotFoundMessage}[${this.rxTranslate}]`,
       });

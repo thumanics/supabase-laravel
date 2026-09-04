@@ -1,7 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, SecurityContext } from '@angular/core';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
 import { CommonModule } from '@angular/common';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { DomSanitizer } from '@angular/platform-browser';
 
 @Component({
   selector: 'formly-custom-html-type',
@@ -13,12 +13,12 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
   styles: []
 })
 export class CustomHtmlTypeComponent extends FieldType<FieldTypeConfig> {
-  constructor(private sanitizer: DomSanitizer) {
+  constructor(private readonly sanitizer: DomSanitizer) {
     super();
   }
 
-  getSafeHtml(): SafeHtml {
-    const content = this.props['content'] || '';
-    return this.sanitizer.bypassSecurityTrustHtml(content);
+  getSafeHtml(): string {
+    const content = (this.props['content'] as string | undefined) ?? '';
+    return this.sanitizer.sanitize(SecurityContext.HTML, content) ?? '';
   }
 }

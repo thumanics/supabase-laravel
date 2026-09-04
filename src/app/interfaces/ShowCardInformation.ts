@@ -1,7 +1,7 @@
 import { FormlyFieldConfig } from '@ngx-formly/core';
+import { TranslateService } from '@ngx-translate/core';
 import { UserModel } from '../models/user.model';
 import { SettingModel } from './setting';
-import { AutoTranslateService } from '../services/AutoTranslateService';
 import { UserCreateUpdateModel } from './User';
 import { LanguageModel } from '../models/language.model';
 import { CountryModel } from '../models/country.model';
@@ -42,18 +42,18 @@ export interface ShowCardInformation {
 
 
   export const profileSettingsCardInformation: ShowCardInformation = {
-    title: 'Profil',
+    title: 'card.profile.title',
     icon: 'person',
-    description: 'Gérez vos informations personnelles, votre avatar et vos préférences de compte',
+    description: 'card.profile.description',
     type: 'user',
     model: userModelCard,
     form: [],
 };
 
 export const appSettingsCardInformation: ShowCardInformation = {
-    title: 'Settings',
+    title: 'card.settings.title',
     icon: 'settings',
-    description: 'Configurez les paramètres de l\'application et personnalisez votre expérience',
+    description: 'card.settings.description',
     type: 'setting',
     model: settingModelCard,
     form: []
@@ -61,15 +61,15 @@ export const appSettingsCardInformation: ShowCardInformation = {
 
 
 
-// Dans votre fichier d'interface
+// `title` and `description` on the passed config are expected to be i18n keys.
 export function createCardInfo(
-  autoTranslate: AutoTranslateService,
+  translate: TranslateService,
   config: ShowCardInformation
 ): ShowCardInformation {
   return {
     ...config,
-    title: autoTranslate.translateText(config.title),
-    description: autoTranslate.translateText(config.description)
+    title: translate.instant(config.title),
+    description: translate.instant(config.description)
   };
 }
 

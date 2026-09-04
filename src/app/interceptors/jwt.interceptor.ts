@@ -5,7 +5,7 @@ import {
   HttpEvent
 } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, switchMap } from 'rxjs';
+import { Observable, switchMap, shareReplay, catchError, throwError } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { AuthService } from '../services/auth-service';
 import { LanguageService } from '../services/language.service';
@@ -15,7 +15,7 @@ import { LanguageService } from '../services/language.service';
 })
 export class JwtInterceptor implements HttpInterceptor {
   private readonly apiUrl = environment.apiUrl;
-  private csrfInitialized = false;
+  private csrfToken$: Observable<any> | null = null;
 
   constructor(
     private readonly authService: AuthService,
@@ -26,17 +26,20 @@ export class JwtInterceptor implements HttpInterceptor {
     request: HttpRequest<any>,
     next: HttpHandler
   ): Observable<HttpEvent<any>> {
-    if (!this.csrfInitialized) {
-      return this.fetchCsrfToken().pipe(
+    if (!this.csrfToken$) {
+      this.csrfToken$ = this.authService.getCsrfToken().pipe(
+        shareReplay(1),
+        catchError((err) => {
+          // Reset pour permettre un retry à la prochaine requête
+          this.csrfToken$ = null;
+          return throwError(() => err);
+        })
+      );
+      return this.csrfToken$.pipe(
         switchMap(() => this.handleRequestWithCsrf(request, next))
       );
     }
     return this.handleRequestWithCsrf(request, next);
-  }
-
-  private fetchCsrfToken(): Observable<any> {
-    this.csrfInitialized = true;
-    return this.authService.getCsrfToken();
   }
 
   private handleRequestWithCsrf(
