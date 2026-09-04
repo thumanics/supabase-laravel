@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AppSettingsController;
+use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AssetMetricController;
 use App\Http\Controllers\Auth\AuthenticateController;
 use App\Http\Controllers\Auth\EmailVerifyController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
@@ -14,9 +16,11 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FileUploadController;
 use App\Http\Controllers\JobStatusController;
 use App\Http\Controllers\ManageMenuController;
+use App\Http\Controllers\MetricImportController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\ModuleRecordController;
 use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\RolesController;
 use App\Http\Controllers\UserCountryController;
 use App\Http\Controllers\UserLanguageController;
@@ -114,6 +118,29 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
     Orion::resource('categories', CategoryController::class);
     Orion::resource('menus', ManageMenuController::class)->middleware('invalidate.menu.cache');
     Route::get('/user-menus', [ManageMenuController::class, 'getMenusForCurrentUser'])->name('menus.user');
+
+    // ---- Infrastructure assets (lot 1)
+    // The aggregate endpoint is declared BEFORE the Orion resource: Orion's
+    // `{portfolio}` routes are registered first otherwise and swallow the
+    // trailing segment.
+    Route::get('/portfolios/{portfolio:slug}/overview', [PortfolioController::class, 'overview'])
+        ->name('portfolios.overview');
+    Orion::resource('portfolios', PortfolioController::class)->withSoftDeletes();
+    Orion::resource('assets', AssetController::class)->withSoftDeletes();
+    // ---- end lot 1
+
+    // ---- Asset measurements (lot 2)
+    // Both custom endpoints are declared BEFORE the Orion resources: Orion
+    // registers `{asset_metric}` / `{metric_import}` routes that would
+    // otherwise swallow the trailing segments.
+    Route::get('/assets/{asset}/metrics/series', [AssetMetricController::class, 'series'])
+        ->name('assets.metrics.series');
+    Route::post('/assets/{asset}/metrics/import', [MetricImportController::class, 'import'])
+        ->middleware('throttle:uploads')
+        ->name('assets.metrics.import');
+    Orion::resource('asset-metrics', AssetMetricController::class);
+    Orion::resource('metric-imports', MetricImportController::class);
+    // ---- end lot 2
 
     // ---- Runtime, database-driven modules ------------------------------------
     // Definitions. Deliberately NOT inside the `role:admin` sub-group: reads are
