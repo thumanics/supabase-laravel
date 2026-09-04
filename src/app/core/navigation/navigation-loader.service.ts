@@ -8,6 +8,7 @@ import {
 } from './navigation-item.interface';
 import { BehaviorSubject, Observable, of, map } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
+import { translationNotFoundMessage } from 'src/app/config/translation-config';
 import { Menu } from 'src/app/interfaces/Menu';
 import { Category } from 'src/app/interfaces/Category';
 import { GenericApiService } from 'src/app/services/generic-api.service';
@@ -23,6 +24,15 @@ export class NavigationLoaderService {
 
   get items$(): Observable<NavigationItem[]> {
     return this._items.asObservable();
+  }
+
+  /**
+   * A menu whose key is missing from the i18n files must fall back to its raw
+   * name instead of showing the MissingTranslationHandler marker
+   * ("translation-not-found[menu.xxx]") in the sidenav.
+   */
+  private hasTranslation(translated: string, key: string): boolean {
+    return translated !== key && !translated.startsWith(translationNotFoundMessage);
   }
 
   /**
@@ -259,7 +269,7 @@ export class NavigationLoaderService {
           const translationKey = `menu.${menu.slug || menu.name.toLowerCase()}`;
           const translatedLabel = this.translate.instant(translationKey);
           const finalLabel =
-            translatedLabel !== translationKey ? translatedLabel : menu.name;
+            this.hasTranslation(translatedLabel, translationKey) ? translatedLabel : menu.name;
 
           const menuItem: NavigationLink = {
             type: 'link',
@@ -288,7 +298,7 @@ export class NavigationLoaderService {
           const translationKey = `menu.${menu.slug || menu.name.toLowerCase()}`;
           const translatedLabel = this.translate.instant(translationKey);
           const finalLabel =
-            translatedLabel !== translationKey ? translatedLabel : menu.name;
+            this.hasTranslation(translatedLabel, translationKey) ? translatedLabel : menu.name;
 
           let menuItem: NavigationLink = {
             type: 'link',
