@@ -34,22 +34,25 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Otpable
      *
      * @var list<string>
      */
+    /**
+     * Security-sensitive columns are deliberately NOT mass assignable and must be
+     * set explicitly by trusted code paths: `role` (roles go through Spatie),
+     * `is_blocked` (UsersController::blockUser), `otp_enabled` / `otp_status_auth`
+     * (OtpController), `session_user_second` (ResponseServer at login). Orion
+     * fills models from the raw request, so anything listed here can be written
+     * by whoever passes the policy.
+     */
     protected $fillable = [
         'uuid',
         'last_name',
         'first_name',
-        'role',
         'photo',
         'email',
         'confirmed',
-        'is_blocked',
         'password',
-        'otp_enabled',
-        'otp_status_auth',
-        'birthday', // Ajout du champ birthday,
+        'birthday',
         'phone',
         'slug',
-        'session_user_second',
     ];
 
     /**

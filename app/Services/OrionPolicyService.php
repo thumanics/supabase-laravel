@@ -4,77 +4,68 @@ namespace App\Services;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
+/**
+ * Shared authorization rules for the Orion-managed reference resources
+ * (roles, permissions, menus, categories, countries, languages).
+ *
+ * Reads are open to any authenticated account; every mutation is reserved to
+ * administrators. Before 2026-09-04 every method returned `$user !== null`,
+ * which let any logged-in account create roles, delete menus or rewrite
+ * permissions (see the security audit, VULN-001).
+ */
 class OrionPolicyService
 {
-    /**
-     * Determine if the user can view any resources.
-     */
+    public const ADMIN_ROLE = 'admin';
+
+    public static function isAdmin(?Authenticatable $user): bool
+    {
+        return $user !== null
+            && method_exists($user, 'hasRole')
+            && $user->hasRole(self::ADMIN_ROLE);
+    }
+
     public static function viewAny(?Authenticatable $user): bool
     {
         return $user !== null;
     }
 
-    /**
-     * Determine if the user can view the resource.
-     */
     public static function view(?Authenticatable $user, $resource): bool
     {
         return $user !== null;
     }
 
-    /**
-     * Determine if the user can create resources.
-     */
     public static function create(?Authenticatable $user): bool
     {
-        return $user !== null;
+        return self::isAdmin($user);
     }
 
-    /**
-     * Determine if the user can update the resource.
-     */
     public static function update(?Authenticatable $user, $resource): bool
     {
-        return $user !== null;
+        return self::isAdmin($user);
     }
 
-    /**
-     * Determine if the user can delete the resource.
-     */
     public static function delete(?Authenticatable $user, $resource): bool
     {
-        return $user !== null;
+        return self::isAdmin($user);
     }
 
-    /**
-     * Determine if the user can restore the resource.
-     */
     public static function restore(?Authenticatable $user, $resource): bool
     {
-        return $user !== null;
+        return self::isAdmin($user);
     }
 
-    /**
-     * Determine if the user can permanently delete the resource.
-     */
     public static function forceDelete(?Authenticatable $user, $resource): bool
     {
-        return $user !== null;
+        return self::isAdmin($user);
     }
 
-    /**
-     * Determine if the user can run search.
-     */
     public static function search(?Authenticatable $user): bool
     {
         return $user !== null;
     }
 
-    /**
-     * Determine if the user can run batch operations.
-     */
     public static function batch(?Authenticatable $user): bool
     {
-        return $user !== null;
+        return self::isAdmin($user);
     }
 }

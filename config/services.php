@@ -36,8 +36,9 @@ return [
     ],
 
     'admin' => [
-        'email' => env('ADMIN_EMAIL', 'admin@admin.com'),
-        // No default on purpose: the production seeder refuses to run without it.
+        // No defaults on purpose: the production seeder refuses to run without them,
+        // so no deployment ends up with a guessable admin identity.
+        'email' => env('ADMIN_EMAIL'),
         'password' => env('ADMIN_PASSWORD'),
     ],
 

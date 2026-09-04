@@ -41,14 +41,14 @@ return [
                 'scheme' => env('PUSHER_SCHEME', 'https'),
                 'encrypted' => true,
                 'useTLS' => env('PUSHER_SCHEME', 'https') === 'https',
-                'verify_peer' => false,
-                'verify_peer_name' => false,
-                'timeout' => 60,  // Increase connection timeout,
-                // Ajoutez cette option pour éviter les problèmes de connexion
-                'curl_options' => [
-                    CURLOPT_SSL_VERIFYHOST => 0,
-                    CURLOPT_SSL_VERIFYPEER => 0,
-                ],
+                // TLS verification stays ON. Channel authorisations and broadcast
+                // payloads travel on this connection; disabling verification let
+                // anyone on the path impersonate the Soketi host. Use a valid
+                // certificate on the Soketi endpoint (or plain http on a trusted
+                // private network via PUSHER_SCHEME=http) instead of turning it off.
+                'verify_peer' => true,
+                'verify_peer_name' => true,
+                'timeout' => 60,
             ],
             'client_options' => [
                 // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html

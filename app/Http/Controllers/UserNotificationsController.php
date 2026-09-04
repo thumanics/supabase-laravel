@@ -4,15 +4,26 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\Collections\NotificationCollection;
 use App\Http\Resources\NotificationResource;
-use App\Notifications\UserSpecificNotification; // Si vous utilisez des API Resources
+use App\Models\User;
 use App\Services\NotificationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class UserNotificationsController extends Controller
 {
+    /**
+     * Query scoped to the notifications that belong to the authenticated user only.
+     */
+    protected function ownNotifications(User $user): Builder
+    {
+        return DatabaseNotification::query()
+            ->where('notifiable_type', User::class)
+            ->where('notifiable_id', $user->id);
+    }
+
     /**
      * Récupère les notifications de l'utilisateur (pour affichage initial ou complet).
      * CECI EST UN ENDPOINT API HTTP, PAS POUR WEBSOCKET.
@@ -35,45 +46,26 @@ class UserNotificationsController extends Controller
     }
 
     /**
-     * Exemple d'action qui génère une nouvelle notification pour l'utilisateur courant.
-     * (Cela pourrait être dans un autre contrôleur/service, selon votre logique métier)
-     */
-    public function triggerNewNotification(Request $request)
-    {
-        $user = Auth::user();
-
-        $messageContent = __('notifications.show');
-
-        // Utiliser le service pour envoyer la nouvelle notification
-        // Ceci va la stocker en BDD ET la diffuser via WebSocket
-        NotificationService::sendNewNotification($messageContent);
-
-        $currentUnreadCount = DatabaseNotification::where('notifiable_id', 51)
-            ->whereNull('read_at')
-            ->count();
-
-        return response()->json([
-            'unreadnotificationcount' => $currentUnreadCount, // Le compte après l'envoi
-        ]);
-    }
-
-    /**
-     * Marquer des notifications comme lues.
+     * Marquer des notifications comme lues (uniquement celles de l'utilisateur connecté).
      */
     public function markAsRead(Request $request)
     {
-        $user = Auth::user();
+        /** @var User $user */
+        $user = $request->user();
         $notificationIds = $request->query('notification_id'); // Récupérer les IDs depuis l'URL
 
         // Convertir en tableau si c'est une chaîne unique
         $notificationIds = is_string($notificationIds) ? [$notificationIds] : $notificationIds;
+        $notificationIds = is_array($notificationIds) ? array_values(array_filter($notificationIds, 'is_string')) : [];
+
+        $query = $this->ownNotifications($user)->whereNull('read_at');
 
         if (! empty($notificationIds)) {
-            DatabaseNotification::where('type', UserSpecificNotification::class)->whereIn('id', $notificationIds)->update(['read_at' => now()]);
-        } else {
-            // Option: marquer toutes comme lues si aucun ID n'est fourni
-            DatabaseNotification::where('type', UserSpecificNotification::class)->update(['read_at' => now()]);
+            $query->whereIn('id', $notificationIds);
         }
+
+        // Sans ID fourni : marquer toutes les notifications non lues DE L'UTILISATEUR comme lues
+        $query->update(['read_at' => now()]);
 
         // Après avoir marqué comme lu, diffuser le nouveau compte
         NotificationService::broadcastUnreadCount($user);
@@ -90,31 +82,35 @@ class UserNotificationsController extends Controller
     public function markAsReadChat(Request $request, $chatId)
     {
         try {
-            // Récupérer le message/chat
-
-            $userId = Auth::user()->id;
-            $user = Auth::user();
-
-            // $chatId = "0197abbf-7907-71f6-a7d1-8bf62c466d49";
+            /** @var User $user */
+            $user = $request->user();
 
             // Récupérer les IDs des notifications avant de les marquer comme lues
-            $notificationsToUpdate = DatabaseNotification::where('notifiable_id', $userId)
+            $notificationsToUpdate = $this->ownNotifications($user)
                 ->whereNull('read_at')
                 ->whereJsonContains('data->notification_type', 'chat')
                 ->whereJsonContains('data->model_type', $chatId)
                 ->pluck('id')
                 ->toArray();
 
-            // Marquer comme lues
-            $updatedCount = DatabaseNotification::whereIn('id', $notificationsToUpdate)
-                ->update(['read_at' => now()]);
+            // Marquer comme lues (toujours dans le périmètre de l'utilisateur)
+            if (! empty($notificationsToUpdate)) {
+                $this->ownNotifications($user)
+                    ->whereIn('id', $notificationsToUpdate)
+                    ->update(['read_at' => now()]);
+            }
 
             return $this->getDataNotification($user);
         } catch (\Exception $e) {
+            Log::error('Erreur lors de la mise à jour des notifications de chat', [
+                'user_id' => $request->user()?->id,
+                'chat_id' => $chatId,
+                'error' => $e->getMessage(),
+            ]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors de la mise à jour des notifications.',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -123,12 +119,12 @@ class UserNotificationsController extends Controller
     {
         try {
             // Comptage sécurisé des notifications non lues
-            $currentUnreadCount = DatabaseNotification::where('notifiable_id', $user->id)
+            $currentUnreadCount = $this->ownNotifications($user)
                 ->whereNull('read_at')
                 ->count();
 
-            // Récupération des 3 dernières notifications non lues
-            $recentUnread = DatabaseNotification::where('notifiable_id', $user->id)
+            // Récupération des dernières notifications non lues
+            $recentUnread = $this->ownNotifications($user)
                 ->whereNull('read_at')
                 ->latest()
                 ->take(5)
@@ -152,6 +148,11 @@ class UserNotificationsController extends Controller
                 'recent_unread_list' => $formatted,
             ];
         } catch (\Exception $e) {
+            Log::error('Erreur lors de la récupération des notifications', [
+                'user_id' => $user->id ?? null,
+                'error' => $e->getMessage(),
+            ]);
+
             return [
                 'unreadnotificationcount' => 0,
                 'recent_unread_list' => [],
@@ -180,22 +181,16 @@ class UserNotificationsController extends Controller
     }
 
     /**
-     * Marquer toutes les notifications venant d'autres utilisateurs comme lues.
-     */
-    /**
-     * Marquer toutes les notifications venant d'autres utilisateurs comme lues. OTHER
+     * Marquer toutes les notifications reçues par l'utilisateur connecté comme lues.
      */
     public function markReceivedNotificationsAsRead(Request $request)
     {
-        $user = Auth::user();
+        /** @var User $user */
+        $user = $request->user();
 
-        // Marquer comme lues les notifications :
-        // - Où l'utilisateur connecté EST LE DESTINATAIRE
-        // - Et qui ont été ENVOYÉES PAR D'AUTRES UTILISATEURS (notifiable_id != user->id)
-        $updated = DB::table('notifications')
+        // Uniquement les notifications dont l'utilisateur connecté EST LE DESTINATAIRE
+        $updated = $this->ownNotifications($user)
             ->whereNull('read_at')
-            ->where('notifiable_type', 'App\Models\User') // Adaptez au modèle cible
-            ->where('notifiable_id', '!=', $user->id) // Exclut les notifications envoyées par l'utilisateur
             ->update(['read_at' => now()]);
 
         return response()->json([

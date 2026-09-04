@@ -159,6 +159,11 @@ class UserSeeder extends Seeder
             throw new RuntimeException('ADMIN_PASSWORD must be set to seed the production admin user.');
         }
 
+        $adminEmail = (string) config('services.admin.email');
+        if ($adminEmail === '' || ! filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
+            throw new RuntimeException('ADMIN_EMAIL must be set to a valid address to seed the production admin user.');
+        }
+
         foreach ($availableLanguages as $languageData) {
             Language::updateOrCreate(
                 ['code' => $languageData['code']],

@@ -34,7 +34,6 @@ class ResponseServer
         $user->session_user_second = $timeExpiration;
         $user->save();
 
-        $token = $user->createToken('auth_token', ['*'], now()->addMinutes($timeExpiration))->plainTextToken;
 
         // Override THIS request's session lifetime so the session cookie set by
         // StartSession on terminate (and the cache TTL written to the handler) match
@@ -79,18 +78,6 @@ class ResponseServer
             'lax'
         );
 
-        $jwtCookie = Cookie::make(
-            'jwt',
-            $token,
-            $timeExpiration,
-            '/',
-            null,
-            (bool) config('session.secure'),
-            (bool) config('session.http_only'),
-            false,
-            'lax'
-        );
-
         $otpRequired = ! is_null($otpId) && ! is_null($useId);
 
         $response = [
@@ -104,7 +91,6 @@ class ResponseServer
         }
 
         return response()->json($response, 200)
-            ->cookie($jwtCookie)
             ->cookie($lifetimeMarker);
     }
 
@@ -119,7 +105,7 @@ class ResponseServer
     {
         return response()->json([
             'message' => __('auth.unauthorized'),
-        ], 400);
+        ], 401);
     }
 
     public static function unauthorizationsignatureRequest(): JsonResponse
@@ -134,11 +120,10 @@ class ResponseServer
     public static function logoutSucess($request): JsonResponse
     {
         try {
-            // Invalider la session
-            $request->session()->invalidate();
-
-            // Régénérer le token CSRF
-            $request->session()->regenerateToken();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
             $request->user()->tokens()->delete(); // Revoke all tokens associated with the user
             $request->user()->otp_status_auth = 0;
             $request->user()->save();

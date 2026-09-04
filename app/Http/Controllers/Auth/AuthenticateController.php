@@ -10,6 +10,7 @@ use App\Http\Requests\LoginUserRequest;
 use App\Http\Resources\LanguageResource;
 use App\Models\Language;
 use App\Models\User;
+use BenBjurstrom\Otpz\Exceptions\OtpThrottleException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -17,81 +18,103 @@ class AuthenticateController extends Controller
 {
     /**
      * Handle an authentication attempt.
+     *
+     * Order of checks after the credentials are accepted:
+     *  1. role expected by the route (`expected_role` default: user / admin), same
+     *     failure response as a wrong password so nothing about the account leaks;
+     *  2. email verified, otherwise the guard is logged out again;
+     *  3. second factor: for OTP-enabled accounts the per-login flag
+     *     `otp_status_auth` is reset and a code is sent; every protected route stays
+     *     closed by EnsureOtpIsVerified until OtpController::verifyOtp succeeds.
      */
     public function login(LoginUserRequest $request)
     {
         $credentials = $request->only(['email', 'password']);
+        $rememberMe = (bool) $request->boolean('remember_me');
 
-        $rememberMe = (bool) $request->remember_me;
-        // Pass remember_me as 2nd arg so Laravel's auth driver provisions the native
-        // remember_web_<hash> cookie (long-lived, refreshable by the framework on every
-        // request). Even if the laravel_session cookie or session store is wiped (deploy,
-        // server restart, sleep), the user is re-authenticated transparently via this
-        // cookie on the next request — exactly the persistent-login behaviour the user
-        // expects when "Remember Me" is checked.
-        if (Auth::attempt($credentials, $rememberMe)) {
-            // Regenerate session ID after successful auth to prevent session fixation:
-            // the pre-login session ID (potentially planted via cookie injection or a
-            // stale tab) is invalidated and a fresh one is issued before any auth-bearing
-            // data is stored. Canonical step in the Laravel + Sanctum SPA flow.
-            $request->session()->regenerate();
-
-            $userId = Auth::id();
-            $user = User::find($userId);
-
-            activity()->event('login')->causedBy($user)->log('logged in');
-
-            if ($request->user()->hasVerifiedEmail()) {
-                if ($user->otp_enabled) {
-                    // Générer un OTP pour l'utilisateur
-                    $otp = (new SendUserOtp)->handle($user->email, $rememberMe);
-
-                    $request->session()->regenerateToken();
-
-                    return ResponseServer::loginSucessOTP($user, $request, $rememberMe, $otp->id, $user->id);
-                }
-                // Régénérer le token CSRF
-                $request->session()->regenerateToken();
-                $this->associate($user->id);
-
-                return ResponseServer::loginSucessOTP($user, $request, $rememberMe, null, null);
-            } else {
-                return ResponseServer::emailVerifyFailed(false);
-            }
+        // remember_me as 2nd arg provisions Laravel's native long-lived remember
+        // cookie, so a wiped session store does not force a re-login.
+        if (! Auth::attempt($credentials, $rememberMe)) {
+            return ResponseServer::loginFailed();
         }
 
-        return ResponseServer::loginFailed();
+        /** @var User $user */
+        $user = Auth::user();
+
+        $expectedRole = $request->route('expected_role');
+        if (is_string($expectedRole) && $expectedRole !== '' && ! $user->hasRole($expectedRole)) {
+            $this->abandonLogin($request);
+
+            return ResponseServer::loginFailed();
+        }
+
+        if (! $user->hasVerifiedEmail()) {
+            $this->abandonLogin($request);
+
+            return ResponseServer::emailVerifyFailed(false);
+        }
+
+        // Session fixation guard: a fresh session id before any auth-bearing data.
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+            $request->session()->regenerateToken();
+        }
+
+        activity()->event('login')->causedBy($user)->log('logged in');
+
+        if ($user->getOtpEnabledAttribute()) {
+            // A new login always requires a new code, whatever happened last time.
+            $user->forceFill(['otp_status_auth' => 0])->save();
+
+            try {
+                $otp = (new SendUserOtp)->handle($user->email, $rememberMe);
+            } catch (OtpThrottleException $e) {
+                return ResponseServer::OtpThrottleError($e->getMessage());
+            }
+
+            return ResponseServer::loginSucessOTP($user, $request, $rememberMe, $otp->id, $user->id);
+        }
+
+        $this->associate($user->id);
+
+        return ResponseServer::loginSucessOTP($user, $request, $rememberMe, null, null);
+    }
+
+    /**
+     * Undo Auth::attempt() when a post-credential check fails, so no session
+     * survives a refused login.
+     */
+    private function abandonLogin(Request $request): void
+    {
+        Auth::guard()->logout();
+
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
     }
 
     public function associate($userId)
     {
-
         /** @var User $user */
         $user = User::findOrFail($userId);
         $getAppLanguage = app()->getLocale();
         $newLanguageId = Language::where('code', $getAppLanguage)->value('id');
 
-        // Check for existing association
         if ($user->languages()->where('languages.id', $newLanguageId)->exists()) {
-            // $userlanguage = new LanguageResource($user->languages()->find($newLanguageId));
             $userlanguage = new LanguageResource($user->languages()->first());
 
-            // Return without changes if already associated
             return response()->json([
                 'message' => __('language.already_associated'),
                 'language' => $userlanguage->code,
             ], 200);
         }
 
-        // Dissociate all existing languages
         $user->languages()->detach();
-
-        // Associate the new language
         $user->languages()->attach($newLanguageId, [
-            'is_preferred' => true, // Set the new language as preferred
+            'is_preferred' => true,
         ]);
 
-        // Return the newly associated language
         return response()->json([
             'message' => __('language.message'),
         ], 200);
@@ -110,19 +133,19 @@ class AuthenticateController extends Controller
         return ResponseServer::status();
     }
 
+    /**
+     * Always answers the same way: whether the address exists, is already
+     * verified or receives a new link must not be observable (VULN-016).
+     */
     public function resendVerificationEmail(Request $request)
     {
-        $email = $request->input('email');
-        $user = User::where('email', $email)->first();
-        if (! $user) {
-            return ResponseServer::UserNotFound();
-        }
-        if ($user->hasVerifiedEmail()) {
+        $request->validate(['email' => 'required|email']);
 
-            return ResponseServer::emailVerifySuccess(true);
-        }
+        $user = User::where('email', $request->input('email'))->first();
 
-        GenerateLinkController::sendEmailVerify($user, 'fr');
+        if ($user && ! $user->hasVerifiedEmail()) {
+            GenerateLinkController::sendEmailVerify($user, app()->getLocale());
+        }
 
         return ResponseServer::ResenderemailVerifySuccess(true);
     }

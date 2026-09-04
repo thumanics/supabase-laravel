@@ -4,14 +4,23 @@ namespace App\Http\Controllers;
 
 use App\Jobs\SimpleBackupJob; // Notre nouveau Job
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class BackupController extends Controller
 {
+    /**
+     * Defensive admin gate (the route-level middleware is the primary gate).
+     */
+    protected function assertAdmin(Request $request): void
+    {
+        abort_unless($request->user()?->hasRole('admin'), 403);
+    }
+
     public function run(Request $request)
     {
+        $this->assertAdmin($request);
+
         // Vérification simple pour éviter de lancer plusieurs jobs si le précédent n'est pas encore marqué comme terminé
         // (le SimpleBackupJob::CACHE_KEY_JOB_RUNNING_ID est nettoyé dans le finally ou failed() du job)
         if (Cache::has(SimpleBackupJob::CACHE_KEY_JOB_RUNNING_ID)) {
@@ -25,12 +34,9 @@ class BackupController extends Controller
         }
 
         try {
-            $user = Auth::user();
+            $user = $request->user();
             $job = new SimpleBackupJob($user); // Crée une instance pour obtenir jobIdentifier si besoin
             Log::info('BackupController@run: Dispatching SimpleBackupJob with ID: '.$job->jobIdentifier);
-
-            // Optionnel: mettre un indicateur que le dispatch a eu lieu, le job le remplacera.
-            // Cache::put(SimpleBackupJob::CACHE_KEY_JOB_RUNNING_ID, $job->jobIdentifier, now()->addMinutes(5)); // TTL court
 
             dispatch($job); // Dispatche le job
 
@@ -41,9 +47,11 @@ class BackupController extends Controller
                 'backup_identifier' => $job->jobIdentifier, // Si le client veut le suivre (optionnel)
             ]);
         } catch (\Exception $e) {
-            Log::error('BackupController@run: Exception during job dispatch: '.$e->getMessage());
+            Log::error('BackupController@run: Exception during job dispatch: '.$e->getMessage(), [
+                'user_id' => $user->id ?? null,
+            ]);
 
-            return response()->json(['message' => 'Failed to dispatch backup job: '.$e->getMessage()], 500);
+            return response()->json(['message' => 'Failed to dispatch backup job.'], 500);
         }
     }
 
@@ -51,6 +59,8 @@ class BackupController extends Controller
     // Utile si l'utilisateur recharge la page.
     public function getStatus(Request $request)
     {
+        $this->assertAdmin($request);
+
         $runningJobId = Cache::get(SimpleBackupJob::CACHE_KEY_JOB_RUNNING_ID);
         if ($runningJobId) {
             return response()->json([

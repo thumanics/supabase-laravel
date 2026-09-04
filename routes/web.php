@@ -45,4 +45,3 @@ Route::middleware(['auth', 'verified'])->prefix('backoffice')->name('backoffice.
     Route::post('routes/clear-cache', [DynamicRouteController::class, 'clearCache'])->name('routes.clear-cache');
 });
 
-require __DIR__.'/auth.php';

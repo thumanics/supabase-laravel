@@ -4,57 +4,39 @@ namespace App\Services;
 
 use App\Models\User;
 use Carbon\Carbon;
-use DB;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class ForgotPasswordUserService
 {
-    public function validateEmail($email)
+    public function validateEmail($email): bool
     {
-        return (bool) User::where('email', $email)->first();
+        return User::where('email', $email)->exists();
     }
 
-    public function getUser($email)
+    public function getUser($email): ?User
     {
-        $user = User::where('email', $email)->first();
-
-        return $user;
+        return User::where('email', $email)->first();
     }
 
-    public function createToken($email)
+    /**
+     * Issue a fresh single-use token. Only its hash is stored, and any previous
+     * token for the address is invalidated: the former implementation kept the
+     * plain token in the table and handed the same one back on every request
+     * (security audit, VULN-012).
+     */
+    public function createToken($email): string
     {
-        $oldToken = DB::table('password_reset_tokens')->where('email', $email)->first();
+        $token = Str::random(64);
 
-        if ($oldToken) {
-            return $oldToken->token;
-        }
-
-        $token = Str::random(60);
-        $this->saveToken($token, $email);
-
-        return $token;
-    }
-
-    public function saveToken($token, $email)
-    {
+        DB::table('password_reset_tokens')->where('email', $email)->delete();
         DB::table('password_reset_tokens')->insert([
             'email' => $email,
-            'token' => $token,
+            'token' => Hash::make($token),
             'created_at' => Carbon::now(),
         ]);
-    }
 
-    public function isTokenExpired($email, $token)
-    {
-        $tokenData = DB::table('password_reset_tokens')
-            ->where('email', $email)
-            ->where('token', $token)
-            ->first();
-
-        if (! $tokenData) {
-            return true; // Aucun token trouvé, considéré comme expiré
-        }
-
-        return Carbon::parse($tokenData->created_at)->addHours(3)->isPast();
+        return $token;
     }
 }

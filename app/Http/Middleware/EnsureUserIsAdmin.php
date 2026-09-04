@@ -2,28 +2,29 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Role gate for already-authenticated requests.
+ *
+ * The pre-authentication branch that looked the submitted email up and answered
+ * 403 when the account existed with another role was removed on 2026-09-04: it let
+ * anyone enumerate which addresses are admins (security audit, VULN-016). The
+ * role expected at login is now enforced AFTER the credentials are checked, in
+ * AuthenticateController::login, with the same response as a wrong password.
+ */
 class EnsureUserIsAdmin
 {
     public function handle(Request $request, Closure $next, ...$requiredRoles): Response
-{
-    // Si aucun rôle n'a été fourni, définir un rôle par défaut
-    if (empty($requiredRoles)) {
-        $requiredRoles = ['admin'];
-    }
+    {
+        if (empty($requiredRoles)) {
+            $requiredRoles = ['admin'];
+        }
 
-    // Si l'utilisateur est authentifié
-    if (Auth::check()) {
-        $user = Auth::user();
-
-        // Vérification multiple
-        if (! $user->hasAnyRole($requiredRoles)) {
-            Auth::logout();
+        if (Auth::check() && ! Auth::user()->hasAnyRole($requiredRoles)) {
             return response()->json([
                 'message' => __('maintenance.unauthorized_user'),
             ], 403);
@@ -31,20 +32,4 @@ class EnsureUserIsAdmin
 
         return $next($request);
     }
-
-    // Avant authentification → vérifier par email
-    $email = $request->input('email');
-    if ($email) {
-        $user = User::where('email', $email)->first();
-
-        if ($user && ! $user->hasAnyRole($requiredRoles)) {
-            return response()->json([
-                'message' => __('maintenance.unauthorized_user'),
-            ], 403);
-        }
-    }
-
-    return $next($request);
-}
-
 }

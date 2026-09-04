@@ -3,9 +3,9 @@
 use App\Helpers\ResponseServer;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\CacheResponse;
-use App\Http\Middleware\CheckAdminPassword;
 use App\Http\Middleware\CheckUserIsBlocked;
 use App\Http\Middleware\EnsureEmailIsVerified;
+use App\Http\Middleware\EnsureOtpIsVerified;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\ExtendSessionForRememberedUsers;
 use App\Http\Middleware\FixLocaleMiddleware;
@@ -16,7 +16,6 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\HandleCors;
 use Illuminate\Http\Request;
-use Illuminate\Session\Middleware\StartSession;
 use Orion\Exceptions\MaxPaginationLimitExceededException;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
@@ -31,40 +30,50 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->prepend(HandleCors::class);
+
+        // Sanctum SPA mode: requests whose Origin/Referer is one of the
+        // SANCTUM_STATEFUL_DOMAINS get the full session pipeline (encrypt cookies,
+        // start session, CSRF check). Everything else is stateless and must carry
+        // a Bearer token. No global StartSession: appending it used to open a
+        // Redis session for every anonymous hit and made the cookie usable from
+        // any origin, which is what turned the API into a CSRF target.
         $middleware->statefulApi();
+
+        // Attach the `api` limiter (AppServiceProvider::configureRateLimiting) to
+        // the api group. Without this call the limiter is never consulted.
+        $middleware->throttleApi();
+
         // Read the signed `auth_session_minutes` marker BEFORE StartSession so the
         // session handler is constructed with the per-user lifetime.
         $middleware->prepend(ExtendSessionForRememberedUsers::class);
+
         // The marker is read by ExtendSessionForRememberedUsers BEFORE Sanctum's
         // stateful pipeline runs EncryptCookies. If it were encrypted the middleware
         // would see ciphertext, the HMAC check would fail, and the per-user session
         // lifetime override would silently no-op. Tampering is prevented by the HMAC
         // signature, not by encryption.
         $middleware->encryptCookies(except: [
-            'jwt',
             'auth_session_minutes',
         ]);
+
         $middleware->alias([
             'auth' => Authenticate::class,
             'verified' => EnsureEmailIsVerified::class,
+            'otp.verified' => EnsureOtpIsVerified::class,
             'localFix' => FixLocaleMiddleware::class,
             'language' => SetLocale::class,
             'cache.response' => CacheResponse::class,
             'invalidate.menu.cache' => InvalidateMenuCache::class,
-            // ... autres alias
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'user.is.blocked' => CheckUserIsBlocked::class,
             'isadmin' => EnsureUserIsAdmin::class,
-            'admin.password' => CheckAdminPassword::class,
+        ]);
 
-        ]);
-        $middleware->append(
-            StartSession::class,
-        );
-        $middleware->preventRequestForgery(except: [
-            'api/*',
-        ]);
+        // CSRF stays enforced on the API: the Angular front primes /sanctum/csrf-cookie
+        // and sends X-XSRF-TOKEN on every request (JwtInterceptor), and Sanctum only
+        // runs the check on stateful (cookie-authenticated) requests. Bearer-token
+        // clients are unaffected.
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->renderable(function (MaxPaginationLimitExceededException $e, Request $request) {

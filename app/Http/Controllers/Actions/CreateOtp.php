@@ -88,7 +88,7 @@ class CreateOtp
             $numeric = config('otpz.otp.numeric', true);
 
             // Toujours générer un OTP numérique de 5 chiffres
-            $code = (string) mt_rand(10 ** ($length - 1), 10 ** $length - 1);
+            $code = (string) random_int(10 ** ($length - 1), 10 ** $length - 1);
 
             // Invalider les OTPs actifs existants
             $user->otps()

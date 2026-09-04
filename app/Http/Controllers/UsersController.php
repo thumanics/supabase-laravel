@@ -393,6 +393,11 @@ class UsersController extends Controller
      * @param  Request  $request
      * @param  User  $user
      */
+    private function callerIsAdmin($request): bool
+    {
+        return (bool) $request->user()?->hasRole('admin');
+    }
+
     protected function afterStore($request, $user)
     {
         $generatedPassword = null;
@@ -408,14 +413,16 @@ class UsersController extends Controller
         $user->email_verified_at = now();
         $user->save();
 
-        if ($request->has('roles')) {
+        // Only administrators may grant roles/permissions (UserPolicy already limits
+        // `create` to admins; this is defence in depth for the update path below).
+        if ($this->callerIsAdmin($request) && $request->has('roles')) {
             $roles = is_array($request->roles) ? $request->roles : explode(',', $request->roles);
             $user->syncRoles($roles);
         } else {
-            // R├┤le par d├®faut
+            // Rôle par défaut
             $user->assignRole('user');
         }
-        if ($request->has('permissions')) {
+        if ($this->callerIsAdmin($request) && $request->has('permissions')) {
             $permissions = is_array($request->permissions)
                 ? $request->permissions
                 : explode(',', $request->permissions);
@@ -457,13 +464,14 @@ class UsersController extends Controller
             $user->save();
         }
 
-        // Gestion des r├┤les et permissions...
-        if ($request->has('roles')) {
+        // Roles and permissions: a user may update their own profile (UserPolicy),
+        // but never their own privileges. Silently ignored for non-admin callers.
+        if ($this->callerIsAdmin($request) && $request->has('roles')) {
             $roles = is_array($request->roles) ? $request->roles : explode(',', $request->roles);
             $user->syncRoles($roles);
         }
 
-        if ($request->has('permissions')) {
+        if ($this->callerIsAdmin($request) && $request->has('permissions')) {
             $permissions = is_array($request->permissions)
                 ? $request->permissions
                 : explode(',', $request->permissions);

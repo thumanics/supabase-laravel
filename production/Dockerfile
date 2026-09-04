@@ -77,12 +77,9 @@ RUN --mount=type=cache,target=/var/cache/apk \
     apk upgrade && \
     apk add --no-cache \
     postgresql${POSTGRES_VERSION}-client \
-    openssh-client \
     git \
-    git-lfs \
     jq \
-    lsof \
-    vim
+    lsof
 
 # Configure shell aliases
 # **IMPROVEMENT:** Using >> /etc/profile.d/aliases.sh is cleaner for Alpine/Linux setups

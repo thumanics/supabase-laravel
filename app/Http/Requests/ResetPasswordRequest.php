@@ -34,7 +34,7 @@ class ResetPasswordRequest extends FormRequest
         // Cas 1: Réinitialisation après oubli (avec token)
         if ($this->isPasswordReset()) {
             $rules['token'] = 'required|string';
-            $rules['email'] = 'required|email|exists:users,email';
+            $rules['email'] = 'required|email';
             $rules['expires'] = 'required';
         }
         // Cas 2: Changement de mot de passe (avec current_password)

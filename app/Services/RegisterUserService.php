@@ -18,7 +18,7 @@ class RegisterUserService
             'last_name' => $data['last_name'],
             'first_name' => $data['first_name'],
             'email' => $data['email'],
-            'confirmed' => $data['confirmed'],
+            'confirmed' => (bool) ($data['confirmed'] ?? true),
             'password' => Hash::make($data['password']),
         ]);
 

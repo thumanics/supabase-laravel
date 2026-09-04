@@ -5,77 +5,65 @@ namespace App\Policies;
 use App\Models\User;
 use App\Services\OrionPolicyService;
 
+/**
+ * Accounts are administrator-managed. A user may read and update their own
+ * record only; listing, creating, deleting and batch operations require the
+ * admin role. Sensitive columns (roles, permissions, is_blocked, ...) are
+ * additionally guarded in UsersController and by User::$fillable.
+ */
 class UserPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
     public function viewAny(?User $user): bool
     {
-        return OrionPolicyService::viewAny($user);
+        return OrionPolicyService::isAdmin($user);
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
     public function view(?User $user, User $model): bool
     {
-        return OrionPolicyService::view($user, $model);
+        return $this->isSelfOrAdmin($user, $model);
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
     public function create(?User $user): bool
     {
-        return OrionPolicyService::create($user);
+        return OrionPolicyService::isAdmin($user);
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
     public function update(?User $user, User $model): bool
     {
-        return OrionPolicyService::update($user, $model);
+        return $this->isSelfOrAdmin($user, $model);
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
     public function delete(?User $user, User $model): bool
     {
-        return OrionPolicyService::delete($user, $model);
+        return OrionPolicyService::isAdmin($user) && $user->id !== $model->id;
     }
 
-    /**
-     * Determine whether the user can restore the model.
-     */
     public function restore(?User $user, User $model): bool
     {
-        return OrionPolicyService::restore($user, $model);
+        return OrionPolicyService::isAdmin($user);
     }
 
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
     public function forceDelete(?User $user, User $model): bool
     {
-        return OrionPolicyService::forceDelete($user, $model);
+        return OrionPolicyService::isAdmin($user) && $user->id !== $model->id;
     }
 
-    /**
-     * Determine whether the user can run search.
-     */
     public function search(?User $user): bool
     {
-        return OrionPolicyService::search($user);
+        return OrionPolicyService::isAdmin($user);
     }
 
-    /**
-     * Determine whether the user can run batch operations.
-     */
     public function batch(?User $user): bool
     {
-        return OrionPolicyService::batch($user);
+        return OrionPolicyService::isAdmin($user);
+    }
+
+    private function isSelfOrAdmin(?User $user, User $model): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        return $user->id === $model->id || OrionPolicyService::isAdmin($user);
     }
 }

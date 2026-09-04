@@ -65,10 +65,38 @@ class AppServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
+        // Applied to every /api route through `$middleware->throttleApi()` in
+        // bootstrap/app.php. Defining the limiter alone does nothing.
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute((int) config('app.api_rate_limit', 120))
                 ->by($request->user()?->id ?: $request->ip());
         });
+
+        // Credential-guessing surfaces: keyed by the submitted email AND the IP so
+        // one address cannot spray many accounts and one account cannot be locked
+        // out from many addresses beyond the per-IP budget.
+        $byEmailAndIp = fn (Request $request) => strtolower((string) $request->input('email')).'|'.$request->ip();
+
+        RateLimiter::for('login', fn (Request $request) => [
+            Limit::perMinute(5)->by($byEmailAndIp($request)),
+            Limit::perMinute(30)->by($request->ip()),
+        ]);
+
+        RateLimiter::for('password-reset', fn (Request $request) => [
+            Limit::perMinute(3)->by($byEmailAndIp($request)),
+            Limit::perMinute(15)->by($request->ip()),
+        ]);
+
+        RateLimiter::for('register', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
+        // OTP codes are 5 digits with a 3-attempt cap per code; the limiter caps
+        // the number of codes an address can request/verify per minute.
+        RateLimiter::for('otp', fn (Request $request) => [
+            Limit::perMinute(5)->by(($request->user()?->id ?: 'guest').'|'.$request->ip()),
+            Limit::perMinute(20)->by($request->ip()),
+        ]);
+
+        RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
     }
 
     /**

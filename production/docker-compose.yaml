@@ -105,13 +105,6 @@ services:
       AUTORUN_LARAVEL_MIGRATION_TIMEOUT: '30'
       RESET_FLAGS: '${RESET_FLAGS:-false}'
 
-      # --- PERMISSIONS ---
-      PERMISSIONS_READ: 'true'
-      PERMISSIONS_WRITE: 'true'
-      PERMISSIONS_UPLOAD: 'true'
-      PERMISSIONS_DELETE: 'true'
-      PERMISSIONS_CREATE: 'true'
-
     # Healthcheck
     healthcheck:
       test: ["CMD-SHELL", "php-fpm-healthcheck || exit 1"]
@@ -120,22 +113,11 @@ services:
       retries: 3
       start_period: 10s
 
-  filegator:
-    image: filegator/filegator
-    container_name: filegator
-    restart: unless-stopped
-    ports:
-      - "8086:8080"
-    volumes:
-      - storage_data:/var/www/filegator/repository
-    environment:
-      PERMISSIONS_READ: '${PERMISSIONS_READ:-true}'
-      PERMISSIONS_WRITE: '${PERMISSIONS_WRITE:-true}'
-      PERMISSIONS_UPLOAD: '${PERMISSIONS_UPLOAD:-true}'
-      PERMISSIONS_DELETE: '${PERMISSIONS_DELETE:-true}'
-      PERMISSIONS_CREATE: '${PERMISSIONS_CREATE:-true}'
-    networks:
-      - dockploynetwoork
+  # FileGator was removed on 2026-09-04 (security audit, VULN-005): it exposed
+  # the whole Laravel storage volume on 0.0.0.0:8086 with the image's default
+  # admin/admin123 credentials and write access, which allowed reading private
+  # documents and dropping executable PHP under public/storage. Browse the
+  # volume with `docker exec` or a VPN-only tool instead.
 
 # Définition du réseau
 networks:

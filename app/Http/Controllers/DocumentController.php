@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Orion\Http\Controllers\Controller;
@@ -61,9 +62,34 @@ class DocumentController extends Controller
         return ['name', 'description', 'allias_name'];
     }
 
+    /**
+     * Base query restricted to the documents owned by the authenticated user.
+     * Every custom action in this controller MUST go through this scope so that
+     * a document can never be read, replaced or deleted by someone else.
+     */
+    protected function ownedDocuments(Request $request): Builder
+    {
+        return $this->model::query()->where('user_id', $request->user()->id);
+    }
+
+    /**
+     * Ensure the given document belongs to the authenticated user (via DocumentPolicy).
+     * Throws ModelNotFoundException so that a foreign document is indistinguishable
+     * from a missing one (no existence leak).
+     */
+    protected function assertOwnedDocument(Request $request, ?Document $document, string $ability): Document
+    {
+        if (! $document || Gate::forUser($request->user())->denies($ability, $document)) {
+            throw (new ModelNotFoundException)->setModel(Document::class);
+        }
+
+        return $document;
+    }
+
     protected function buildIndexFetchQuery(Request $request, array $requestedRelations): Builder
     {
         $query = parent::buildIndexFetchQuery($request, $requestedRelations);
+        $query->where('documents.user_id', $request->user()->id);
 
         // Get the first document ID for each alias_name (assuming you want MIN, not MAX)
         $firstIds = DB::table('documents')
@@ -82,7 +108,9 @@ class DocumentController extends Controller
     public function show(Request $request, ...$args)
     {
         $allias_name = $args[0];
-        $documents = $this->model::where('allias_name', $allias_name)->get();
+        $documents = $this->ownedDocuments($request)
+            ->where('allias_name', $allias_name)
+            ->get();
 
         return $this->getFileInfos($documents);
     }
@@ -207,18 +235,22 @@ class DocumentController extends Controller
     {
         try {
             $name = $args[0];
-            Log::info($name);
-            $originalDocument = $this->model::where('allias_name', $name)->first();
+            $originalDocument = $this->ownedDocuments($request)
+                ->where('allias_name', $name)
+                ->first();
 
             if (! $originalDocument) {
                 return response()->json(['message' => 'Document not found'], 404);
             }
+
+            $this->assertOwnedDocument($request, $originalDocument, 'update');
 
             if ($request->hasFile('files')) {
                 $files = $request->file('files');
 
                 // Étape 1 : Cloner le document sans le slug
                 $newDocument = $originalDocument->replicate(['slug']);
+                $newDocument->user_id = $request->user()->id;
                 $newDocument->save();
 
                 // Étape 4 : Attacher les fichiers au nouveau document
@@ -240,8 +272,6 @@ class DocumentController extends Controller
                     // Étape 3 : Sauvegarder le nouveau document
                     $newDocument->save();
 
-                    Log::info('Nom du fichier uploadé : '.$documentName);
-
                     $newDocument->addMedia($file)
                         ->withCustomProperties([
                             'document_id' => $newDocument->id,
@@ -253,10 +283,16 @@ class DocumentController extends Controller
                 'message' => __('documents.created'),
                 'data' => new $this->resource($newDocument ?? $originalDocument),
             ], 200);
+        } catch (ModelNotFoundException $e) {
+            return response()->json(['message' => 'Document not found'], 404);
         } catch (\Exception $e) {
+            Log::error('Erreur lors de la mise à jour du document', [
+                'user_id' => $request->user()?->id,
+                'error' => $e->getMessage(),
+            ]);
+
             return response()->json([
                 'message' => 'Erreur lors de la mise à jour du document.',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -269,9 +305,9 @@ class DocumentController extends Controller
             DB::beginTransaction();
 
             if (is_numeric($mediaIdentifier)) {
-                $this->deleteByMediaId($mediaIdentifier);
+                $this->deleteByMediaId($request, (int) $mediaIdentifier);
             } else {
-                $this->deleteBySlug($mediaIdentifier);
+                $this->deleteBySlug($request, (string) $mediaIdentifier);
             }
 
             DB::commit();
@@ -295,34 +331,48 @@ class DocumentController extends Controller
             ], 404);
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Erreur lors de la suppression du document', [
+                'user_id' => $request->user()?->id,
+                'identifier' => $args[0] ?? null,
+                'error' => $e->getMessage(),
+            ]);
 
             return response()->json([
                 'message' => 'Erreur lors de la suppression du document',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Supprime un document par son ID de média
+     * Supprime un document par son ID de média (le média doit appartenir
+     * à un document de l'utilisateur connecté).
      */
-    private function deleteByMediaId(int $mediaId): void
+    private function deleteByMediaId(Request $request, int $mediaId): void
     {
         $media = Media::findOrFail($mediaId);
-        $docId = $media->getCustomProperty('document_id');
-        $document = $this->model::where('id', $docId)->firstOrFail();
+        $document = $media->model;
+
+        if (! $document instanceof Document) {
+            throw (new ModelNotFoundException)->setModel(Document::class);
+        }
+
+        $this->assertOwnedDocument($request, $document, 'delete');
 
         $media->delete();
         $document->delete();
     }
 
     /**
-     * Supprime tous les documents ayant le même alias_name
+     * Supprime tous les documents de l'utilisateur ayant le même alias_name
      */
-    private function deleteBySlug(string $slug): void
+    private function deleteBySlug(Request $request, string $slug): void
     {
-        $document = $this->model::where('slug', $slug)->firstOrFail();
-        $documentsWithAlias = $this->model::where('allias_name', $document->allias_name)->get();
+        $document = $this->ownedDocuments($request)->where('slug', $slug)->firstOrFail();
+        $this->assertOwnedDocument($request, $document, 'delete');
+
+        $documentsWithAlias = $this->ownedDocuments($request)
+            ->where('allias_name', $document->allias_name)
+            ->get();
 
         foreach ($documentsWithAlias as $doc) {
             $this->deleteDocumentWithMedia($doc);
@@ -352,7 +402,7 @@ class DocumentController extends Controller
      */
     private function getUpdatedDocumentsList($request)
     {
-        $documents = $this->model::where('user_id', $request->user()->id)->get();
+        $documents = $this->ownedDocuments($request)->get();
 
         return $this->getFileInfos($documents);
     }
@@ -361,7 +411,7 @@ class DocumentController extends Controller
     {
         $slugs = $request->input('resources', []);
 
-        if (empty($slugs)) {
+        if (empty($slugs) || ! is_array($slugs)) {
             return response()->json(['message' => 'Aucun document à supprimer.'], 400);
         }
 
@@ -369,10 +419,12 @@ class DocumentController extends Controller
 
         try {
             foreach ($slugs as $slug) {
-                $document = $this->model::where('slug', $slug)->first();
+                $document = $this->ownedDocuments($request)->where('slug', $slug)->first();
 
-                if ($document) {
-                    $documentsWithAlias = $this->model::where('allias_name', $document->allias_name)->get();
+                if ($document && Gate::forUser($request->user())->allows('delete', $document)) {
+                    $documentsWithAlias = $this->ownedDocuments($request)
+                        ->where('allias_name', $document->allias_name)
+                        ->get();
 
                     foreach ($documentsWithAlias as $doc) {
                         $this->deleteDocumentWithMedia($doc);
@@ -388,11 +440,13 @@ class DocumentController extends Controller
         } catch (\Throwable $e) {
             DB::rollBack();
 
-            Log::error('Erreur suppression en lot', ['error' => $e->getMessage()]);
+            Log::error('Erreur suppression en lot', [
+                'user_id' => $request->user()?->id,
+                'error' => $e->getMessage(),
+            ]);
 
             return response()->json([
                 'message' => 'Erreur lors de la suppression des documents.',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -403,7 +457,8 @@ class DocumentController extends Controller
             $document = $media->model;
             $disk = $request->user()->getFileSystemDefault();
 
-            if (! $document instanceof Document) {
+            // Le média doit être rattaché à un document appartenant à l'utilisateur connecté.
+            if (! $document instanceof Document || Gate::forUser($request->user())->denies('update', $document)) {
                 return response()->json(['message' => 'Fichier non trouvé.'], 404);
             }
 
@@ -445,19 +500,25 @@ class DocumentController extends Controller
             } catch (\Exception $e) {
                 DB::rollBack();
                 Log::error('Erreur lors du remplacement du fichier', [
+                    'user_id' => $request->user()?->id,
+                    'media_id' => $media->id,
                     'error' => $e->getMessage(),
                     'trace' => $e->getTraceAsString(),
                 ]);
 
                 return response()->json([
                     'message' => 'Erreur lors du remplacement du fichier.',
-                    'error' => $e->getMessage(),
                 ], 500);
             }
         } catch (\Exception $e) {
+            Log::error('Erreur lors de la mise à jour du fichier', [
+                'user_id' => $request->user()?->id,
+                'media_id' => $media->id,
+                'error' => $e->getMessage(),
+            ]);
+
             return response()->json([
                 'message' => 'Erreur lors de la mise à jour du fichier.',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -465,10 +526,12 @@ class DocumentController extends Controller
     public function serveFile(Request $request, $documentIdentifier, $filename)
     {
         try {
-            // Retrouver le document par son slug ou son ID
-            $document = Document::where('slug', $documentIdentifier)
-                ->orWhere('id', $documentIdentifier)
+            // Retrouver le document par son slug uniquement, parmi ceux de l'utilisateur connecté
+            $document = $this->ownedDocuments($request)
+                ->where('slug', (string) $documentIdentifier)
                 ->firstOrFail();
+
+            $this->assertOwnedDocument($request, $document, 'view');
 
             // Retrouver le média spécifique attaché à ce document par son nom de fichier
             $media = $document->getMedia('attachments')
@@ -477,22 +540,23 @@ class DocumentController extends Controller
 
             // Si le média n'est pas trouvé dans la base de données, renvoyer une erreur 404
             if (! $media) {
-                abort(404, 'File not found in database');
+                abort(404, 'Unable to serve file.');
             }
 
             // Générer la réponse de base à partir de l'objet Media
             $response = $media->toResponse($request);
 
+            // CORS est géré par le middleware HandleCors (config/cors.php) : pas d'en-tête wildcard ici.
             $response->headers->add([
                 'Content-Type' => $media->mime_type,
                 'Content-Disposition' => 'inline; filename="'.$media->file_name.'"',
                 'X-Content-Type-Options' => 'nosniff',
-                'Access-Control-Allow-Origin' => '*',
             ]);
 
             return $response;
         } catch (\Exception $e) {
             Log::error('File serving error', [
+                'user_id' => $request->user()?->id,
                 'error' => $e->getMessage(),
                 'document' => $documentIdentifier,
                 'filename' => $filename,

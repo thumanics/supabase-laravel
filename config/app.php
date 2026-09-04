@@ -27,8 +27,8 @@ return [
     */
 
     'env' => env('APP_ENV', 'production'),
-    'appname' => env('APP_NAME', 'resurex'),
-    'url' => env('APP_URL', 'http://localhost:8000/'),
+    'appname' => env('APP_NAME', 'SMART'),
+    'url' => env('APP_URL', 'http://localhost:8000'),
     'url_api' => env('APP_URL_API', 'http://localhost:8000/api/'),
     'url_frontend' => env('APP_URL_FRONTEND', 'http://localhost:4200/'),
     'frontend_path' => env('FRONTEND_PATH', dirname(__DIR__, 2) . '/resurex-frontend'),
@@ -38,7 +38,6 @@ return [
     'max_pagination' => env('MAX_PAGINATION', 20),
     'disk' => env('MEDIA_DISK', 'public'),
     'media' => env('MEDIA_MAX_SIZE', 3145728), // 3 GB en kilobytes
-    'admin_password' => env('APP_ADMIN_PASSWORD', 'admin123'),
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
@@ -60,10 +59,9 @@ return [
     | This URL is used by the console to properly generate URLs when using
     | the Artisan command line tool. You should set this to the root of
     | the application so that it's available within Artisan commands.
+    | (Defined once, above, next to the other URL keys.)
     |
     */
-
-    'url' => env('APP_URL', 'http://localhost'),
 
 
 

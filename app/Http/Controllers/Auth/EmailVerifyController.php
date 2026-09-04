@@ -10,30 +10,30 @@ use Illuminate\Support\Str;
 
 class EmailVerifyController extends Controller
 {
+    /**
+     * The signature is checked BEFORE any lookup: answering "already verified"
+     * to an unsigned request told anyone which ids/uuids exist (VULN-023).
+     */
     public function verify(Request $request, $id, $hash, $uuid)
     {
+        if (! $request->hasValidSignature()) {
+            return ResponseServer::unauthorizationsignatureRequest();
+        }
+
         $user = User::where('uuid', $uuid)->first() ?: User::where('id', $id)->first();
 
         if (! $user) {
             return ResponseServer::UserNotFound();
         }
 
-        // Vérifier si l'email est déjà vérifié AVANT de valider la signature
         if ($user->hasVerifiedEmail()) {
             return ResponseServer::emailVerifyExist(true);
         }
 
-        // Maintenant valider la signature seulement si l'email n'est pas vérifié
-        if (! $request->hasValidSignature()) {
-            return ResponseServer::unauthorizationsignatureRequest();
-        }
-
-        // Si on arrive ici, l'email n'est pas vérifié et la signature est valide
         $user->uuid = (string) Str::uuid();
         $user->markEmailAsVerified();
         $user->save();
 
-        // event(new Verified($user));
         return ResponseServer::emailVerifySuccess(true);
     }
 }

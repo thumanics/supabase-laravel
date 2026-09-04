@@ -26,6 +26,11 @@ return [
                 'exclude' => [
                     base_path('vendor'),
                     base_path('node_modules'),
+                    // Secrets are not backed up: an archive that holds the
+                    // application key and database credentials is a liability
+                    // wherever it lands. Restore them from the secret store.
+                    base_path('.env'),
+                    base_path('storage/logs'),
                 ],
 
                 /*
@@ -150,8 +155,11 @@ return [
             /*
              * The disk names on which the backups will be stored.
              */
+            // Never the application's default disk: when that is `public`, the
+            // archive (full source + database dump) becomes downloadable under
+            // /storage/<app>-backup/<timestamp>.zip. Always a private disk.
             'disks' => [
-                env('FILESYSTEM_DISK', 'local'),
+                env('BACKUP_DISK', 'local'),
             ],
         ],
 
