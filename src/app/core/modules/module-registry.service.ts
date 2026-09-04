@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, map, shareReplay, tap } from 'rxjs/operators';
 
+import { clearModuleLabels, setModuleLabels } from './module-labels.store';
 import { GenericApiService } from 'src/app/services/generic-api.service';
 import { AuthService } from 'src/app/services/auth-service';
 import {
@@ -107,6 +108,7 @@ export class ModuleRegistryService {
   /** Forgets everything. Called on logout. */
   clear(): void {
     this.request$ = null;
+    clearModuleLabels();
     if (this._modules.value.length > 0) {
       this.publish([]);
     }
@@ -115,6 +117,25 @@ export class ModuleRegistryService {
   private publish(modules: ModuleDefinition[]): void {
     this._modules.next(modules);
     this.modules.set(modules);
+    this.registerLabels(modules);
+  }
+
+  /**
+   * Publishes the labels for `menu.<slug>` and `global.types.<slug>`.
+   *
+   * They go into a plain store read by MissingTranslationHandlerImpl rather than
+   * into TranslateService: a merged translation is wiped by the next
+   * `translate.use()` reload, and a flat "menu.x" key is shadowed by the
+   * existing `menu` object. See module-labels.store.ts.
+   */
+  private registerLabels(modules: ModuleDefinition[]): void {
+    setModuleLabels(
+      modules.map((module) => ({
+        slug: module.slug,
+        label: module.label,
+        labelSingular: module.labelSingular
+      }))
+    );
   }
 
   /**

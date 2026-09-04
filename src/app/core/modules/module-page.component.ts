@@ -168,19 +168,11 @@ export class ModulePageComponent implements OnInit {
   }
 
   private registerLabels(module: ModuleDefinition | undefined): void {
-    if (!module) {
-      return;
-    }
-    const lang = this.translate.currentLang || this.translate.getDefaultLang();
-    if (!lang) {
-      return;
-    }
-    this.translate.set(
-      `global.types.${module.slug}`,
-      module.labelSingular || module.label,
-      lang
-    );
-    this.translate.set(`menu.${module.slug}`, module.label, lang);
+    // Labels are published centrally by ModuleRegistryService into the label
+    // store that MissingTranslationHandlerImpl reads, so there is nothing to do
+    // per page. Kept as a no-op hook: a module opened through a stale manifest
+    // still resolves, because the guard reloads the registry before activation.
+    void module;
   }
 
   private openRecordDialog(
