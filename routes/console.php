@@ -16,12 +16,3 @@ Artisan::command('inspire', function () {
 // Schedule::command('app:create-user')->{config('scheduling.create_user', 'everyMinute')}();
 // Schedule::job(new ProcessSendEmailToAllUsers)->{config('scheduling.send_email_to_all_users', 'everyMinute')}();
 Schedule::command('telescope:prune --hours=48')->daily();
-
-// Lot 3: the nightly alert pass. The frequency is config-driven like the
-// examples above (config/scheduling.php, `daily` unless overridden), and
-// `withoutOverlapping()` keeps a long pass on a large fund from being started
-// twice — the evaluator is idempotent, but two concurrent passes would race on
-// the same rows for nothing.
-Schedule::command('assets:evaluate-alerts')
-    ->{config('scheduling.evaluate_asset_alerts', 'daily')}()
-    ->withoutOverlapping();
