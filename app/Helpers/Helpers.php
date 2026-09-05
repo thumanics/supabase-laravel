@@ -17,8 +17,9 @@ class Helpers
 
             // Check if the directory exists
             if (! $storage->exists($directory)) {
-                // Create an empty file in the directory to ensure it exists
-                // (MinIO doesn't support creating empty directories directly)
+                // Create an empty file in the directory to ensure it exists.
+                // Object stores have no real directories, only key prefixes,
+                // so a placeholder object is what makes the prefix appear.
                 $storage->put($directory.'/.gitkeep', '');
                 Log::info("Directory created: {$directory}");
 
@@ -181,7 +182,6 @@ class Helpers
         return '';
     }
 
-
     public static function showLogo()
     {
         $path = 'uploads/compagnylogo/logo.png';
@@ -194,5 +194,4 @@ class Helpers
         // Utilisation de asset() pour générer le lien complet correctement
         return asset('assets/img/app/logo.png');
     }
-
 }

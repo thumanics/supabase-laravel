@@ -30,7 +30,7 @@ class FileResource extends JsonResource
             return $this->resource->getUrl();
         }
 
-        // Pour S3, MinIO et autres drivers cloud, utiliser getTemporaryUrl()
+        // Pour S3 et les autres drivers cloud, utiliser getTemporaryUrl()
         try {
             return $this->resource->getTemporaryUrl(
                 now()->addMinutes(config('media-library.temporary_url_ttl', 5))
@@ -39,8 +39,9 @@ class FileResource extends JsonResource
             Log::warning('Temporary URL not supported, falling back to getUrl()', [
                 'file' => $this->file_name,
                 'disk' => $disk,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return $this->resource->getUrl();
         }
     }
