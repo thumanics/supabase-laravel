@@ -1,0 +1,38 @@
+[
+    {
+        "group": "asset_alerts",
+        "key": "list",
+        "text": {
+            "en": "Alerts list.",
+            "fr": "Liste des alertes.",
+            "pt": "Lista dos alertas."
+        }
+    },
+    {
+        "group": "asset_alerts",
+        "key": "show",
+        "text": {
+            "en": "Alert details.",
+            "fr": "Détails de l'alerte.",
+            "pt": "Detalhes do alerta."
+        }
+    },
+    {
+        "group": "asset_alerts",
+        "key": "acknowledged",
+        "text": {
+            "en": "Alert acknowledged. It stays open until it is resolved.",
+            "fr": "Alerte prise en charge. Elle reste ouverte jusqu'à sa résolution.",
+            "pt": "Alerta assumido. Permanece aberto até ser resolvido."
+        }
+    },
+    {
+        "group": "asset_alerts",
+        "key": "resolved",
+        "text": {
+            "en": "Alert resolved. It will be raised again if the problem persists.",
+            "fr": "Alerte résolue. Elle sera levée à nouveau si le problème persiste.",
+            "pt": "Alerta resolvido. Será levantado de novo se o problema persistir."
+        }
+    }
+]

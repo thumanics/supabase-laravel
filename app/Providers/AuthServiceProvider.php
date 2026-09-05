@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Asset;
+use App\Models\AssetAlert;
 use App\Models\AssetMetric;
 use App\Models\Category;
 use App\Models\Country;
@@ -14,8 +15,10 @@ use App\Models\MetricImport;
 use App\Models\Module;
 use App\Models\Permissions;
 use App\Models\Portfolio;
+use App\Models\PortfolioReport;
 use App\Models\Roles;
 use App\Models\User;
+use App\Policies\AssetAlertPolicy;
 use App\Policies\AssetMetricPolicy;
 use App\Policies\AssetPolicy;
 use App\Policies\CategoryPolicy;
@@ -28,6 +31,7 @@ use App\Policies\MetricImportPolicy;
 use App\Policies\ModulePolicy;
 use App\Policies\PermissionPolicy;
 use App\Policies\PortfolioPolicy;
+use App\Policies\PortfolioReportPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
@@ -48,7 +52,9 @@ class AuthServiceProvider extends ServiceProvider
         Portfolio::class => PortfolioPolicy::class,
         Asset::class => AssetPolicy::class,
         AssetMetric::class => AssetMetricPolicy::class,
+        AssetAlert::class => AssetAlertPolicy::class,
         MetricImport::class => MetricImportPolicy::class,
+        PortfolioReport::class => PortfolioReportPolicy::class,
     ];
 
     public function register(): void

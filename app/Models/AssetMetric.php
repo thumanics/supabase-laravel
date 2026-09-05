@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\PlainDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -37,7 +39,11 @@ class AssetMetric extends Model
     {
         return [
             'asset_id' => 'integer',
-            'measured_on' => 'date',
+            // A calendar day, written as `Y-m-d` on every engine. See the cast:
+            // the built-in `date` cast writes `Y-m-d H:i:s`, which MySQL
+            // truncates and SQLite keeps, and that difference silently broke
+            // range queries and the unique key under the test driver.
+            'measured_on' => PlainDate::class,
             'value' => 'decimal:4',
             'metric_import_id' => 'integer',
             'created_by' => 'integer',
@@ -126,6 +132,20 @@ class AssetMetric extends Model
         }
 
         return (string) ($asset->currency ?? 'currency');
+    }
+
+    /**
+     * The latest day a measurement may be dated, as `Y-m-d`.
+     *
+     * Enforced by the manual-entry request AND by the CSV importer, from this
+     * one place: a date a spreadsheet is refused for must be refused when it is
+     * typed by hand too. See `assets.max_future_days` for why the bound exists.
+     */
+    public static function latestAcceptableDate(): string
+    {
+        $tolerance = max(0, (int) config('assets.max_future_days', 1));
+
+        return CarbonImmutable::now()->startOfDay()->addDays($tolerance)->format('Y-m-d');
     }
 
     public function resolvedUnit(): ?string

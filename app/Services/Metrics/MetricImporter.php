@@ -165,6 +165,17 @@ class MetricImporter
             return null;
         }
 
+        // A measurement records something that already happened. A mistyped year
+        // is the common case, and an undetected one silences that asset's
+        // `missing_data` alert for as long as the wrong date stays in the future.
+        $latest = AssetMetric::latestAcceptableDate();
+
+        if ($measuredOn > $latest) {
+            $this->reject($line, 'measured_on', "Date [{$measuredOn}] is in the future (latest accepted: {$latest}); check the year.");
+
+            return null;
+        }
+
         $value = MetricValueParser::number($row['value'] ?? null);
 
         if ($value === null) {

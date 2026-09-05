@@ -1,0 +1,47 @@
+[
+    {
+        "group": "assets",
+        "key": "list",
+        "text": {
+            "en": "Assets list.",
+            "fr": "Liste des actifs.",
+            "pt": "Lista dos ativos."
+        }
+    },
+    {
+        "group": "assets",
+        "key": "show",
+        "text": {
+            "en": "Asset details.",
+            "fr": "Détails de l'actif.",
+            "pt": "Detalhes do ativo."
+        }
+    },
+    {
+        "group": "assets",
+        "key": "created",
+        "text": {
+            "en": "Asset created successfully.",
+            "fr": "Actif créé avec succès.",
+            "pt": "Ativo criado com sucesso."
+        }
+    },
+    {
+        "group": "assets",
+        "key": "updated",
+        "text": {
+            "en": "Asset updated successfully.",
+            "fr": "Actif mis à jour avec succès.",
+            "pt": "Ativo atualizado com sucesso."
+        }
+    },
+    {
+        "group": "assets",
+        "key": "deleted",
+        "text": {
+            "en": "Asset deleted successfully.",
+            "fr": "Actif supprimé avec succès.",
+            "pt": "Ativo eliminado com sucesso."
+        }
+    }
+]

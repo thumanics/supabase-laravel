@@ -1,0 +1,29 @@
+[
+    {
+        "group": "metric_imports",
+        "key": "list",
+        "text": {
+            "en": "Imports list.",
+            "fr": "Liste des imports.",
+            "pt": "Lista das importações."
+        }
+    },
+    {
+        "group": "metric_imports",
+        "key": "show",
+        "text": {
+            "en": "Import details.",
+            "fr": "Détails de l'import.",
+            "pt": "Detalhes da importação."
+        }
+    },
+    {
+        "group": "metric_imports",
+        "key": "deleted",
+        "text": {
+            "en": "Import deleted successfully.",
+            "fr": "Import supprimé avec succès.",
+            "pt": "Importação eliminada com sucesso."
+        }
+    }
+]

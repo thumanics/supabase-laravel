@@ -24,6 +24,9 @@ class DatabaseSeeder extends Seeder
 
                 PreferenceTableSeeder::class,
                 MenuDescriptionSeeder::class,
+                // After MenuSeeder, which truncates `menus`: AssetsMenuSeeder
+                // upserts on top of it and must not be undone by it.
+                AssetsMenuSeeder::class,
             ]);
 
             $this->command->info('DatabaseSeeder a terminé avec succès.');
@@ -42,6 +45,9 @@ class DatabaseSeeder extends Seeder
 
                 PreferenceTableSeeder::class,
                 MenuDescriptionSeeder::class,
+                // After MenuSeeder, which truncates `menus`: AssetsMenuSeeder
+                // upserts on top of it and must not be undone by it.
+                AssetsMenuSeeder::class,
             ]);
 
             $this->command->info('DatabaseSeeder a terminé avec succès.');

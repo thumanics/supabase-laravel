@@ -1,0 +1,47 @@
+[
+    {
+        "group": "modules",
+        "key": "list",
+        "text": {
+            "en": "Modules list.",
+            "fr": "Liste des modules.",
+            "pt": "Lista dos módulos."
+        }
+    },
+    {
+        "group": "modules",
+        "key": "show",
+        "text": {
+            "en": "Module details.",
+            "fr": "Détails du module.",
+            "pt": "Detalhes do módulo."
+        }
+    },
+    {
+        "group": "modules",
+        "key": "created",
+        "text": {
+            "en": "Module created successfully.",
+            "fr": "Module créé avec succès.",
+            "pt": "Módulo criado com sucesso."
+        }
+    },
+    {
+        "group": "modules",
+        "key": "updated",
+        "text": {
+            "en": "Module updated successfully.",
+            "fr": "Module mis à jour avec succès.",
+            "pt": "Módulo atualizado com sucesso."
+        }
+    },
+    {
+        "group": "modules",
+        "key": "deleted",
+        "text": {
+            "en": "Module deleted successfully.",
+            "fr": "Module supprimé avec succès.",
+            "pt": "Módulo eliminado com sucesso."
+        }
+    }
+]

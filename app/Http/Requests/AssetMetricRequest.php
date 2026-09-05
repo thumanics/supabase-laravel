@@ -24,7 +24,7 @@ class AssetMetricRequest extends Request
         return [
             'asset_id' => ['required', 'integer', 'exists:assets,id'],
             'metric' => ['required', 'string', Rule::in(AssetMetric::availableMetrics())],
-            'measured_on' => ['required', 'date'],
+            'measured_on' => ['required', 'date', 'before_or_equal:'.AssetMetric::latestAcceptableDate()],
             'value' => ['required', 'numeric'],
             'unit' => ['nullable', 'string', 'max:50'],
             'source' => ['nullable', 'string', Rule::in((array) config('assets.sources', []))],
@@ -39,7 +39,7 @@ class AssetMetricRequest extends Request
         return [
             'asset_id' => ['sometimes', 'required', 'integer', 'exists:assets,id'],
             'metric' => ['sometimes', 'required', 'string', Rule::in(AssetMetric::availableMetrics())],
-            'measured_on' => ['sometimes', 'required', 'date'],
+            'measured_on' => ['sometimes', 'required', 'date', 'before_or_equal:'.AssetMetric::latestAcceptableDate()],
             'value' => ['sometimes', 'required', 'numeric'],
             'unit' => ['nullable', 'string', 'max:50'],
             'source' => ['sometimes', 'required', 'string', Rule::in((array) config('assets.sources', []))],
@@ -55,6 +55,7 @@ class AssetMetricRequest extends Request
             'metric.in' => 'Unknown metric. Declare it in config/assets.php first.',
             'source.in' => 'Unknown source.',
             'value.numeric' => 'The measured value must be a number.',
+            'measured_on.before_or_equal' => 'A measurement cannot be dated in the future: check the year.',
         ];
     }
 

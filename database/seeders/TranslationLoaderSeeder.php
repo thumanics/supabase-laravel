@@ -34,15 +34,25 @@ class TranslationLoaderSeeder extends Seeder
             // Parcourir les données JSON pour créer les entrées
             foreach ($data as $value) {
                 try {
-                    LanguageLine::create([
-                        'group' => $value->group,
-                        'key' => $value->key,
-                        'text' => [
-                            'en' => $value->text->en ?? null,
-                            'fr' => $value->text->fr ?? null,
-                            'pt' => $value->text->pt ?? null,
+                    // updateOrCreate, not create: `(group, key)` is the natural
+                    // identity of a line, and `create` made re-running the
+                    // seeder throw on every line already present — so a
+                    // corrected wording could never be applied, and adding one
+                    // new file meant wading through hundreds of duplicate-key
+                    // errors to see whether it had worked.
+                    LanguageLine::updateOrCreate(
+                        [
+                            'group' => $value->group,
+                            'key' => $value->key,
                         ],
-                    ]);
+                        [
+                            'text' => [
+                                'en' => $value->text->en ?? null,
+                                'fr' => $value->text->fr ?? null,
+                                'pt' => $value->text->pt ?? null,
+                            ],
+                        ]
+                    );
                 } catch (\Exception $e) {
                     $this->command->error("Erreur lors de l'insertion de la traduction: ".$e->getMessage());
                     $this->command->error('Fichier: '.basename($file).', Group: '.($value->group ?? 'null').', Key: '.($value->key ?? 'null'));
