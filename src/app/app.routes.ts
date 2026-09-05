@@ -206,25 +206,6 @@ export const appRoutes: VexRoutes = [
           )
       },
       {
-        // SMART assets domain: fund portfolios, the physical assets they
-        // finance, and the measurements their operators report.
-        path: 'portfolios',
-        loadChildren: () =>
-          import('./pages/assets/assets.routes').then((m) => m.portfoliosRoutes)
-      },
-      {
-        path: 'assets',
-        loadChildren: () =>
-          import('./pages/assets/assets.routes').then((m) => m.assetsRoutes)
-      },
-      {
-        // Alerts span every portfolio, so they sit at the top level rather
-        // than under one.
-        path: 'alerts',
-        loadChildren: () =>
-          import('./pages/assets/assets.routes').then((m) => m.alertsRoutes)
-      },
-      {
         path: 'category',
         canActivate: [permissionGuard],
         data: {

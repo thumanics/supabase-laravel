@@ -382,7 +382,23 @@ export class GenericApiService {
         } else if (key === FILTER_KEY_CATEGORY_ID) {
           params = params.set(FILTER_KEY_CATEGORY_ID, filters[key]);
         } else {
-          // Laravel Orion expects filters in array notation for GET requests:
+          // CAREFUL — this notation only works on SOME endpoints.
+          //
+          // Laravel Orion applies `filters` ONLY on `POST /{resource}/search`.
+          // On the plain `GET /{resource}` index it accepts these parameters
+          // and silently ignores them: the request answers 200 with the whole
+          // unfiltered page. Verified against the live API — `GET /users` and
+          // `GET /users?filters[0][field]=is_blocked...` both return the same
+          // 20 rows, while `POST /users/search` with that filter returns 14.
+          // So for an Orion resource, `search()` above is the working path and
+          // `getAll()` is not.
+          //
+          // It is left as-is because a custom controller reading
+          // `$request->input('filters')` — `ModuleRecordController` is one —
+          // does receive them from the query string, and the runtime module
+          // engine depends on exactly that. Fixing this blindly for every
+          // caller would break the modules.
+          //
           // filters[0][field]=ges_type_acte_id&filters[0][operator]==&filters[0][value]=1
           params = params.set(`filters[${filterIndex}][field]`, key);
           params = params.set(`filters[${filterIndex}][operator]`, '=');
