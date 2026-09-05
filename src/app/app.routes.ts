@@ -218,6 +218,13 @@ export const appRoutes: VexRoutes = [
           import('./pages/assets/assets.routes').then((m) => m.assetsRoutes)
       },
       {
+        // Alerts span every portfolio, so they sit at the top level rather
+        // than under one.
+        path: 'alerts',
+        loadChildren: () =>
+          import('./pages/assets/assets.routes').then((m) => m.alertsRoutes)
+      },
+      {
         path: 'category',
         canActivate: [permissionGuard],
         data: {

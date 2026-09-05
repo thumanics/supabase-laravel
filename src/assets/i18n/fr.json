@@ -188,9 +188,11 @@
     "managemenu": "Gestion des menus",
     "categories": "Catégories",
     "roles": "Rôles",
-    "permissions": "Permissions"
+    "permissions": "Permissions",
+    "portfolios": "Portefeuilles",
+    "assets": "Actifs",
+    "alerts": "Alertes"
   },
-
   "menu_description": {
     "home": "Page d'accueil du tableau de bord avec un aperçu des statistiques clés et des informations importantes.",
     "analytics": "Consultez les analyses et statistiques détaillées de l'application.",
@@ -205,8 +207,6 @@
     "roles": "Définissez et gérez les rôles utilisateurs avec leurs permissions spécifiques pour contrôler les accès.",
     "permissions": "Configurez les permissions et droits d'accès pour chaque fonctionnalité de l'application."
   },
-
-
   "labels": {
     "menu_name": "Nom du menu",
     "icon": "Icône",
@@ -1441,6 +1441,148 @@
         "file_required": "Sélectionnez d'abord un fichier.",
         "upload_failed": "L'import n'a pas pu être lancé.",
         "processing_failed": "L'import a échoué. Vérifiez le format du fichier."
+      }
+    },
+    "performance": {
+      "title": "Performance du portefeuille",
+      "subtitle": "Réalisé contre attendu, par période et par actif.",
+      "back": "Retour au portefeuille",
+      "metric": "Indicateur",
+      "granularity": "Granularité",
+      "granularities": {
+        "day": "Jour",
+        "month": "Mois"
+      },
+      "from": "Du",
+      "to": "Au",
+      "apply": "Appliquer",
+      "realised": "Réalisé",
+      "expected": "Attendu",
+      "achievement_rate": "Taux d'atteinte",
+      "chart_title": "Évolution sur la période",
+      "assets_title": "Détail par actif",
+      "alerts_open": "Alertes non prises en charge",
+      "alerts_critical": "Critiques",
+      "alerts_warning": "Avertissements",
+      "columns": {
+        "asset": "Actif",
+        "status": "État",
+        "realised": "Réalisé",
+        "expected": "Attendu",
+        "achievement": "Taux d'atteinte",
+        "severity": "Alerte",
+        "last_measured": "Dernière mesure"
+      },
+      "no_alert": "Aucune",
+      "no_data": "Aucune mesure sur cette période.",
+      "no_assets": "Ce portefeuille ne contient aucun actif.",
+      "load_failed": "La performance n'a pas pu être chargée.",
+      "silent_days": "Silencieux depuis {{days}} j"
+    },
+    "alerts": {
+      "title": "Alertes",
+      "subtitle": "Les actifs qui décrochent, et ceux qui ne reportent plus.",
+      "types": {
+        "underperformance": "Sous-performance",
+        "missing_data": "Données manquantes"
+      },
+      "severities": {
+        "warning": "Avertissement",
+        "critical": "Critique"
+      },
+      "statuses": {
+        "open": "Ouverte",
+        "acknowledged": "Prise en charge",
+        "resolved": "Résolue"
+      },
+      "columns": {
+        "asset": "Actif",
+        "portfolio": "Portefeuille",
+        "type": "Type",
+        "metric": "Indicateur",
+        "severity": "Gravité",
+        "status": "État",
+        "achievement": "Taux d'atteinte",
+        "window": "Fenêtre",
+        "raised_at": "Levée le",
+        "actions": "Actions"
+      },
+      "filters": {
+        "severity": "Gravité",
+        "status": "État",
+        "type": "Type",
+        "all": "Toutes"
+      },
+      "acknowledge": "Prendre en charge",
+      "resolve": "Résoudre",
+      "acknowledged_ok": "Alerte prise en charge.",
+      "resolved_ok": "Alerte résolue.",
+      "action_failed": "L'action n'a pas pu être enregistrée.",
+      "confirm_resolve_title": "Résoudre l'alerte",
+      "confirm_resolve": "L'alerte sera fermée. Elle sera levée à nouveau si le problème persiste à la prochaine évaluation.",
+      "acknowledged_note": "Prise en charge ne veut pas dire résolue : l'alerte reste ouverte.",
+      "realised_vs_expected": "{{realised}} sur {{expected}} attendu",
+      "days_covered": "{{days}} j couverts",
+      "last_measured": "Dernière mesure",
+      "never": "Jamais",
+      "empty": "Aucune alerte. Tous les actifs suivis reportent et tiennent leurs objectifs.",
+      "load_failed": "Les alertes n'ont pas pu être chargées.",
+      "silent_days": "Sans mesure depuis {{days}} j",
+      "silent_since": "Silencieux depuis le {{date}}",
+      "never_reported": "Cet actif n'a jamais transmis de mesure."
+    },
+    "reports": {
+      "title": "Rapports investisseurs",
+      "subtitle": "Un document daté, figé à sa génération, sur une période terminée.",
+      "generate_button": "Générer un rapport",
+      "periods": {
+        "month": "Mensuel",
+        "quarter": "Trimestriel",
+        "year": "Annuel",
+        "custom": "Période libre"
+      },
+      "statuses": {
+        "pending": "En attente",
+        "processing": "En cours",
+        "completed": "Terminé",
+        "failed": "Échoué"
+      },
+      "columns": {
+        "title": "Rapport",
+        "period": "Période",
+        "range": "Couverture",
+        "status": "État",
+        "size": "Taille",
+        "generated_at": "Généré le",
+        "actions": "Actions"
+      },
+      "download": "Télécharger",
+      "dialog": {
+        "title": "Générer un rapport",
+        "subtitle": "Le rapport couvre la dernière période terminée, jamais celle en cours.",
+        "period": "Période",
+        "reference_date": "Date de référence",
+        "reference_hint": "Le rapport couvrira la période complète qui précède cette date. Vide = aujourd'hui.",
+        "period_start": "Début",
+        "period_end": "Fin",
+        "report_title": "Titre",
+        "title_hint": "Laisser vide pour un titre automatique.",
+        "submit": "Générer",
+        "cancel": "Annuler"
+      },
+      "queued": "Rapport en cours de génération.",
+      "generation_failed": "Le rapport n'a pas pu être lancé.",
+      "download_failed": "Le téléchargement a échoué.",
+      "pending_hint": "Génération en cours, la liste se met à jour toute seule.",
+      "failed_hint": "La génération a échoué :",
+      "empty": "Aucun rapport pour ce portefeuille.",
+      "load_failed": "Les rapports n'ont pas pu être chargés.",
+      "quality": {
+        "title": "Qualité des données",
+        "assets_reporting": "Actifs qui reportent",
+        "assets_silent": "Actifs silencieux",
+        "measurements": "Mesures",
+        "last_import": "Dernier import"
       }
     }
   }

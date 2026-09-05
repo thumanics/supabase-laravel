@@ -1,0 +1,139 @@
+<div class="p-6">
+  <div class="flex items-start justify-between" mat-dialog-title>
+    <div>
+      <h2 class="mb-1 text-xl font-medium">
+        {{ "assets.reports.dialog.title" | translate }}
+      </h2>
+      <p class="m-0 text-sm text-secondary">{{ data.portfolioName }}</p>
+    </div>
+    <button
+      class="text-secondary"
+      mat-icon-button
+      type="button"
+      (click)="cancel()"
+      [attr.aria-label]="'global.close' | translate">
+      <mat-icon svgIcon="mat:close"></mat-icon>
+    </button>
+  </div>
+
+  <!-- The server always reports on the last COMPLETE period, never the one in
+       progress. Saying so up front avoids a 422 the user would not understand. -->
+  <p class="mb-4 text-sm text-secondary">
+    {{ "assets.reports.dialog.subtitle" | translate }}
+  </p>
+
+  <mat-dialog-content class="flex flex-col gap-4">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ "assets.reports.dialog.period" | translate }}</mat-label>
+      <mat-select [(ngModel)]="period" (selectionChange)="onPeriodChange()">
+        <mat-option *ngFor="let item of periods" [value]="item">
+          {{ reportPeriodLabel(item) | translate }}
+        </mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <!-- Month / quarter / year: one anchor date, the server derives the range. -->
+    <div *ngIf="!isCustom">
+      <mat-form-field
+        appearance="outline"
+        subscriptSizing="dynamic"
+        class="w-full">
+        <mat-label>
+          {{ "assets.reports.dialog.reference_date" | translate }}
+        </mat-label>
+        <input
+          matInput
+          [matDatepicker]="referencePicker"
+          [max]="today"
+          [(ngModel)]="referenceDate" />
+        <mat-datepicker-toggle
+          matIconSuffix
+          [for]="referencePicker"></mat-datepicker-toggle>
+        <mat-datepicker #referencePicker></mat-datepicker>
+      </mat-form-field>
+      <p class="mt-1 text-xs text-secondary">
+        {{ "assets.reports.dialog.reference_hint" | translate }}
+      </p>
+    </div>
+
+    <!-- Custom: both bounds are required and the end can never precede the start. -->
+    <div *ngIf="isCustom" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>
+          {{ "assets.reports.dialog.period_start" | translate }}
+        </mat-label>
+        <input
+          matInput
+          required
+          [matDatepicker]="startPicker"
+          [max]="periodEnd"
+          [(ngModel)]="periodStart" />
+        <mat-datepicker-toggle
+          matIconSuffix
+          [for]="startPicker"></mat-datepicker-toggle>
+        <mat-datepicker #startPicker></mat-datepicker>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{
+          "assets.reports.dialog.period_end" | translate
+        }}</mat-label>
+        <input
+          matInput
+          required
+          [matDatepicker]="endPicker"
+          [min]="periodStart"
+          [(ngModel)]="periodEnd" />
+        <mat-datepicker-toggle
+          matIconSuffix
+          [for]="endPicker"></mat-datepicker-toggle>
+        <mat-datepicker #endPicker></mat-datepicker>
+      </mat-form-field>
+
+      <p
+        *ngIf="missingCustomRange"
+        class="m-0 text-xs text-rose-700 sm:col-span-2">
+        {{ "assets.validation.required" | translate }}
+      </p>
+    </div>
+
+    <div>
+      <mat-form-field
+        appearance="outline"
+        subscriptSizing="dynamic"
+        class="w-full">
+        <mat-label>
+          {{ "assets.reports.dialog.report_title" | translate }}
+        </mat-label>
+        <input matInput [(ngModel)]="title" />
+      </mat-form-field>
+      <p class="mt-1 text-xs text-secondary">
+        {{ "assets.reports.dialog.title_hint" | translate }}
+      </p>
+    </div>
+
+    <!-- A 422 is shown verbatim: the server refuses a period still running or a
+         portfolio without assets, and only its own wording explains which. -->
+    <p *ngIf="apiError" class="m-0 text-sm text-rose-700">{{ apiError }}</p>
+
+    <mat-progress-bar
+      *ngIf="submitting"
+      mode="indeterminate"></mat-progress-bar>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="cancel()">
+      {{ "assets.reports.dialog.cancel" | translate }}
+    </button>
+    <button
+      class="ml-2"
+      mat-raised-button
+      color="primary"
+      type="button"
+      [disabled]="!canSubmit"
+      (click)="submit()">
+      <mat-icon svgIcon="mat:description"></mat-icon>
+      {{ "assets.reports.dialog.submit" | translate }}
+    </button>
+  </mat-dialog-actions>
+</div>

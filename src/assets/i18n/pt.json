@@ -181,7 +181,10 @@
       "roles_required": "Pelo menos uma função deve ser selecionada"
     },
     "disabled": "Menu desabilitado",
-    "stores": "Stores"
+    "stores": "Stores",
+    "portfolios": "Carteiras",
+    "assets": "Ativos",
+    "alerts": "Alertas"
   },
   "menu_description": {
     "home": "Página inicial do painel com uma visão geral das principais estatísticas e informações importantes.",
@@ -197,8 +200,6 @@
     "roles": "Defina e gira as funções dos utilizadores com as suas permissões específicas para controlar o acesso.",
     "permissions": "Configure as permissões e direitos de acesso para cada funcionalidade da aplicação."
   },
-
-
   "labels": {
     "menu_name": "Nome do menu",
     "icon": "Ícone",
@@ -1431,6 +1432,148 @@
         "file_required": "Escolha primeiro um ficheiro.",
         "upload_failed": "Não foi possível iniciar a importação.",
         "processing_failed": "A importação falhou. Verifique o formato do ficheiro."
+      }
+    },
+    "performance": {
+      "title": "Desempenho da carteira",
+      "subtitle": "Realizado face ao esperado, por período e por ativo.",
+      "back": "Voltar à carteira",
+      "metric": "Indicador",
+      "granularity": "Granularidade",
+      "granularities": {
+        "day": "Dia",
+        "month": "Mês"
+      },
+      "from": "De",
+      "to": "Até",
+      "apply": "Aplicar",
+      "realised": "Realizado",
+      "expected": "Esperado",
+      "achievement_rate": "Taxa de cumprimento",
+      "chart_title": "Evolução no período",
+      "assets_title": "Detalhe por ativo",
+      "alerts_open": "Alertas por assumir",
+      "alerts_critical": "Críticos",
+      "alerts_warning": "Avisos",
+      "columns": {
+        "asset": "Ativo",
+        "status": "Estado",
+        "realised": "Realizado",
+        "expected": "Esperado",
+        "achievement": "Taxa de cumprimento",
+        "severity": "Alerta",
+        "last_measured": "Última medição"
+      },
+      "no_alert": "Nenhum",
+      "no_data": "Sem medições neste período.",
+      "no_assets": "Esta carteira não tem ativos.",
+      "load_failed": "Não foi possível carregar o desempenho.",
+      "silent_days": "Em silêncio há {{days}} dias"
+    },
+    "alerts": {
+      "title": "Alertas",
+      "subtitle": "Os ativos que ficam aquém e os que deixaram de reportar.",
+      "types": {
+        "underperformance": "Desempenho insuficiente",
+        "missing_data": "Dados em falta"
+      },
+      "severities": {
+        "warning": "Aviso",
+        "critical": "Crítico"
+      },
+      "statuses": {
+        "open": "Aberto",
+        "acknowledged": "Assumido",
+        "resolved": "Resolvido"
+      },
+      "columns": {
+        "asset": "Ativo",
+        "portfolio": "Carteira",
+        "type": "Tipo",
+        "metric": "Indicador",
+        "severity": "Gravidade",
+        "status": "Estado",
+        "achievement": "Taxa de cumprimento",
+        "window": "Janela",
+        "raised_at": "Levantado em",
+        "actions": "Ações"
+      },
+      "filters": {
+        "severity": "Gravidade",
+        "status": "Estado",
+        "type": "Tipo",
+        "all": "Todos"
+      },
+      "acknowledge": "Assumir",
+      "resolve": "Resolver",
+      "acknowledged_ok": "Alerta assumido.",
+      "resolved_ok": "Alerta resolvido.",
+      "action_failed": "Não foi possível guardar a ação.",
+      "confirm_resolve_title": "Resolver o alerta",
+      "confirm_resolve": "O alerta será fechado. Será levantado de novo se o problema persistir na próxima avaliação.",
+      "acknowledged_note": "Assumido não é resolvido: o alerta continua aberto.",
+      "realised_vs_expected": "{{realised}} de {{expected}} esperado",
+      "days_covered": "{{days}} dias cobertos",
+      "last_measured": "Última medição",
+      "never": "Nunca",
+      "empty": "Sem alertas. Todos os ativos acompanhados reportam e cumprem o objetivo.",
+      "load_failed": "Não foi possível carregar os alertas.",
+      "silent_days": "Sem medição há {{days}} dias",
+      "silent_since": "Em silêncio desde {{date}}",
+      "never_reported": "Este ativo nunca reportou uma medição."
+    },
+    "reports": {
+      "title": "Relatórios para investidores",
+      "subtitle": "Um documento datado, fixado na geração, sobre um período terminado.",
+      "generate_button": "Gerar relatório",
+      "periods": {
+        "month": "Mensal",
+        "quarter": "Trimestral",
+        "year": "Anual",
+        "custom": "Período livre"
+      },
+      "statuses": {
+        "pending": "Pendente",
+        "processing": "Em curso",
+        "completed": "Concluído",
+        "failed": "Falhou"
+      },
+      "columns": {
+        "title": "Relatório",
+        "period": "Período",
+        "range": "Cobertura",
+        "status": "Estado",
+        "size": "Tamanho",
+        "generated_at": "Gerado em",
+        "actions": "Ações"
+      },
+      "download": "Descarregar",
+      "dialog": {
+        "title": "Gerar um relatório",
+        "subtitle": "O relatório cobre o último período terminado, nunca o que está em curso.",
+        "period": "Período",
+        "reference_date": "Data de referência",
+        "reference_hint": "O relatório cobre o período completo anterior a esta data. Vazio = hoje.",
+        "period_start": "Início",
+        "period_end": "Fim",
+        "report_title": "Título",
+        "title_hint": "Deixe vazio para um título automático.",
+        "submit": "Gerar",
+        "cancel": "Cancelar"
+      },
+      "queued": "O relatório está a ser gerado.",
+      "generation_failed": "Não foi possível iniciar o relatório.",
+      "download_failed": "A transferência falhou.",
+      "pending_hint": "Geração em curso, a lista atualiza-se sozinha.",
+      "failed_hint": "A geração falhou:",
+      "empty": "Sem relatórios para esta carteira.",
+      "load_failed": "Não foi possível carregar os relatórios.",
+      "quality": {
+        "title": "Qualidade dos dados",
+        "assets_reporting": "Ativos que reportam",
+        "assets_silent": "Ativos em silêncio",
+        "measurements": "Medições",
+        "last_import": "Último import"
       }
     }
   }

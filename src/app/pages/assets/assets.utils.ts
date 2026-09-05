@@ -44,7 +44,11 @@ export function toNumberOrNull(value: unknown): number | null {
 
 /** `120 MWh` — the resolved capacity of an asset, or an em dash. */
 export function capacityLabel(asset: Asset | null | undefined): string {
-  if (!asset || asset.capacity_value === null || asset.capacity_value === undefined) {
+  if (
+    !asset ||
+    asset.capacity_value === null ||
+    asset.capacity_value === undefined
+  ) {
     return '—';
   }
   const unit = asset.capacity_unit ? ` ${asset.capacity_unit}` : '';
@@ -88,5 +92,73 @@ export function breakdownEntries(
 export function defaultRange(): { from: Date; to: Date } {
   const to = new Date();
   const from = new Date(to.getFullYear(), to.getMonth() - 11, 1);
+  return { from, to };
+}
+
+/** `32,2 ko` — the weight of a generated report. */
+export function formatFileSize(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined || Number.isNaN(bytes)) {
+    return '—';
+  }
+  if (bytes < 1024) {
+    return `${bytes} o`;
+  }
+  const units = ['ko', 'Mo', 'Go'];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  return `${formatNumber(Math.round(value * 10) / 10)} ${units[unit]}`;
+}
+
+/** `2026-03-31` -> `31/03/2026`. Never reformats what it cannot parse. */
+export function formatDay(value: string | null | undefined): string {
+  if (!value) {
+    return '—';
+  }
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
+}
+
+/** Whole days between a `Y-m-d` day and today, or null when unparsable. */
+export function daysSince(value: string | null | undefined): number | null {
+  if (!value) {
+    return null;
+  }
+  const then = new Date(`${value.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(then.getTime())) {
+    return null;
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((today.getTime() - then.getTime()) / 86400000);
+}
+
+/**
+ * Hands a downloaded blob to the user.
+ *
+ * The report file sits on a private disk behind an authorised route, so it
+ * cannot be reached with a plain `<a href>`: the browser sends no session and
+ * gets a 401. It is fetched through HttpClient and released here, and the
+ * object URL is revoked so the blob is not held for the life of the tab.
+ */
+export function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  // Give the browser a tick to start the download before dropping the blob.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** The default range of the performance screen: the last 6 full months. */
+export function defaultPerformanceRange(): { from: Date; to: Date } {
+  const to = new Date();
+  const from = new Date(to.getFullYear(), to.getMonth() - 5, 1);
   return { from, to };
 }

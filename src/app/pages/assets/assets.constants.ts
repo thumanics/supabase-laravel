@@ -159,3 +159,143 @@ export function achievementClass(rate: number | null | undefined): string {
 
 /** Apex series colours: realised (accent-free blue-green) vs expected (grey). */
 export const SERIES_COLORS = ['#0ea5e9', '#94a3b8'];
+
+// ---------------------------------------------------------------- lot 3 --
+
+export const ALERT_TYPES = ['underperformance', 'missing_data'] as const;
+export type AlertType = (typeof ALERT_TYPES)[number];
+
+export const ALERT_SEVERITIES = ['warning', 'critical'] as const;
+export type AlertSeverity = (typeof ALERT_SEVERITIES)[number];
+
+export const ALERT_STATUSES = ['open', 'acknowledged', 'resolved'] as const;
+export type AlertStatus = (typeof ALERT_STATUSES)[number];
+
+export function alertTypeLabel(type: string | null | undefined): string {
+  return type ? `${I18N_NS}.alerts.types.${type}` : '';
+}
+
+export function alertSeverityLabel(
+  severity: string | null | undefined
+): string {
+  return severity ? `${I18N_NS}.alerts.severities.${severity}` : '';
+}
+
+export function alertStatusLabel(status: string | null | undefined): string {
+  return status ? `${I18N_NS}.alerts.statuses.${status}` : '';
+}
+
+/**
+ * Severity is the same semantic scale as the achievement rate, so it reuses
+ * those colours: an operator must not have to learn two palettes for the same
+ * idea. Deliberately distinct from the app accent.
+ */
+const SEVERITY_CLASSES: Record<string, string> = {
+  critical: 'bg-rose-100 text-rose-800 border border-rose-300',
+  warning: 'bg-amber-100 text-amber-800 border border-amber-300'
+};
+
+export function severityChipClass(severity: string | null | undefined): string {
+  return (
+    (severity && SEVERITY_CLASSES[severity]) ||
+    'bg-gray-100 text-gray-500 border border-gray-300'
+  );
+}
+
+/**
+ * An acknowledged alert is still open — somebody has taken it, nobody has
+ * fixed it. The colouring says exactly that: muted, not green.
+ */
+const ALERT_STATUS_CLASSES: Record<string, string> = {
+  open: 'bg-rose-100 text-rose-800 border border-rose-300',
+  acknowledged: 'bg-sky-100 text-sky-800 border border-sky-300',
+  resolved: 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+};
+
+export function alertStatusChipClass(
+  status: string | null | undefined
+): string {
+  return (
+    (status && ALERT_STATUS_CLASSES[status]) ||
+    'bg-gray-100 text-gray-500 border border-gray-300'
+  );
+}
+
+export function severityBadgeClasses(): Record<string, string> {
+  return Object.fromEntries(
+    ALERT_SEVERITIES.map((s) => [s, severityChipClass(s)])
+  );
+}
+
+export function severityBadgeLabels(): Record<string, string> {
+  return Object.fromEntries(
+    ALERT_SEVERITIES.map((s) => [s, alertSeverityLabel(s)])
+  );
+}
+
+export function alertStatusBadgeClasses(): Record<string, string> {
+  return Object.fromEntries(
+    ALERT_STATUSES.map((s) => [s, alertStatusChipClass(s)])
+  );
+}
+
+export function alertStatusBadgeLabels(): Record<string, string> {
+  return Object.fromEntries(
+    ALERT_STATUSES.map((s) => [s, alertStatusLabel(s)])
+  );
+}
+
+// ---------------------------------------------------------------- lot 4 --
+
+export const REPORT_PERIODS = ['month', 'quarter', 'year', 'custom'] as const;
+export type ReportPeriod = (typeof REPORT_PERIODS)[number];
+
+export const REPORT_STATUSES = [
+  'pending',
+  'processing',
+  'completed',
+  'failed'
+] as const;
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+
+export function reportPeriodLabel(period: string | null | undefined): string {
+  return period ? `${I18N_NS}.reports.periods.${period}` : '';
+}
+
+export function reportStatusLabel(status: string | null | undefined): string {
+  return status ? `${I18N_NS}.reports.statuses.${status}` : '';
+}
+
+/** Same scale as an import: pending/processing neutral, completed good, failed bad. */
+const REPORT_STATUS_CLASSES: Record<string, string> = {
+  pending: 'bg-slate-100 text-slate-700 border border-slate-300',
+  processing: 'bg-sky-100 text-sky-800 border border-sky-300',
+  completed: 'bg-emerald-100 text-emerald-800 border border-emerald-300',
+  failed: 'bg-rose-100 text-rose-800 border border-rose-300'
+};
+
+export function reportStatusChipClass(
+  status: string | null | undefined
+): string {
+  return (
+    (status && REPORT_STATUS_CLASSES[status]) ||
+    'bg-gray-100 text-gray-500 border border-gray-300'
+  );
+}
+
+export function reportStatusBadgeClasses(): Record<string, string> {
+  return Object.fromEntries(
+    REPORT_STATUSES.map((s) => [s, reportStatusChipClass(s)])
+  );
+}
+
+export function reportStatusBadgeLabels(): Record<string, string> {
+  return Object.fromEntries(
+    REPORT_STATUSES.map((s) => [s, reportStatusLabel(s)])
+  );
+}
+
+/** A report only stops changing once it is completed or failed. */
+export function reportIsSettled(status: string | null | undefined): boolean {
+  return status === 'completed' || status === 'failed';
+}

@@ -147,7 +147,7 @@
     "filter_by_category": "Filter by category",
     "menus": "Menus",
     "menu_create": "New Menu",
-    "disabled": "Disabled",
+    "disabled": "Menu disabled",
     "open": "Open",
     "categories": "Categories",
     "users/actifs": "Active Users",
@@ -199,7 +199,6 @@
       "category_required": "Category is required",
       "roles_required": "At least one role must be selected"
     },
-    "disabled": "Menu disabled",
     "module-managers": "Module Managers",
     "stores": "Stores",
     "gestion-actes": "Submit an act",
@@ -210,7 +209,10 @@
     "sign-act": "Serve procedural acts",
     "sign-list": "List of served procedural acts",
     "registres": "Registres",
-    "significations": "List of served procedural acts"
+    "significations": "List of served procedural acts",
+    "portfolios": "Portfolios",
+    "assets": "Assets",
+    "alerts": "Alerts"
   },
   "menu_description": {
     "home": "Dashboard homepage with an overview of key statistics and important information.",
@@ -235,9 +237,6 @@
     "sign-act": "Serve procedural acts",
     "sign-list": "List of served procedural acts"
   },
-
-
-
   "labels": {
     "menu_name": "Menu name",
     "icon": "Icon",
@@ -349,7 +348,6 @@
         "maxLength": "last name cannot exceed 254 characters"
       }
     },
-
     "confirmed": {
       "label": "Accept terms and conditions"
     },
@@ -1178,22 +1176,58 @@
     "assignCaseNumber": {
       "title": "PROCEDURE ACT",
       "stepper": {
-        "caseNumber": "Case Number",
-        "emailAndConfirm": "Email and Confirmation"
+        "caseNumber": "Case Number & Comment",
+        "emailAndConfirm": "Send confirmation email",
+        "done": "Done"
       },
       "summary": {
-        "representantEmail": "Representative Email"
+        "object": "Subject:",
+        "depositor": "Depositor:",
+        "notificationEmail": "Representant Email:",
+        "representantEmail": "Representant:"
       },
       "form": {
-        "emailMessage": "Email Message"
+        "caseNumber": "Case Number",
+        "caseNumberPlaceholder": "Ex: AVDCSDE123",
+        "caseNumberError": "Case number is required",
+        "internalComment": "Comment",
+        "internalCommentPlaceholder": "Note visible to the clerk's office...",
+        "emailMessage": "Notification Email Message",
+        "emailMessageHint": "This message will be sent to the depositor.",
+        "attachmentTitle": "Attachment",
+        "attachmentHint": "The PDF file will be attached to the notification email.",
+        "attachmentLabel": "Drag & drop the attachment here or <span class='filepond--label-action'>browse</span>",
+        "totalSize": "Total size",
+        "selectedFiles": "Selected files",
+        "noFileSelected": "No file selected",
+        "password": "Your Password",
+        "passwordError": "Password is required"
+      },
+      "alert": {
+        "confirmIdentity": "Please confirm your identity to validate this modification."
+      },
+      "buttons": {
+        "next": "Next",
+        "back": "Back",
+        "validateAndSend": "Submit",
+        "returnToList": "Return to List",
+        "uploading": "Uploading..."
+      },
+      "confirmDialog": {
+        "title": "Confirm Assignment",
+        "message": "Do you really want to assign this case number and send the notification?",
+        "yes": "confirm",
+        "no": "cancel"
       },
       "messages": {
-        "loadError": "Error loading the act",
+        "loadError": "Unable to load the act",
+        "validationError": "Error during validation",
+        "success": "The act has been validated and the email sent successfully.",
+        "defaultEmailBody": "Your file has been validated and the case number has been assigned.",
         "emailNotAvailable": "Email not available",
-        "validationError": "Validation error",
-        "numAffaireRequired": "Case number is required",
-        "numAffaireExists": "This case number already exists",
-        "validationCheckError": "Error checking case number"
+        "numAffaireRequired": "The case number is required",
+        "numAffaireExists": "This case number is already in use. Please choose another one.",
+        "validationCheckError": "Error checking the uniqueness of the case number"
       },
       "close": "Close"
     },
@@ -1398,64 +1432,6 @@
     "filter": {
       "typeActe": "Act Type",
       "allTypes": "All types"
-    },
-    "assignCaseNumber": {
-      "title": "PROCEDURE ACT",
-      "stepper": {
-        "caseNumber": "Case Number & Comment",
-        "emailAndConfirm": "Send confirmation email",
-        "done": "Done"
-      },
-      "summary": {
-        "object": "Subject:",
-        "depositor": "Depositor:",
-        "notificationEmail": "Representant Email:",
-        "representantEmail": "Representant:"
-      },
-      "form": {
-        "caseNumber": "Case Number",
-        "caseNumberPlaceholder": "Ex: AVDCSDE123",
-        "caseNumberError": "Case number is required",
-        "internalComment": "Comment",
-        "internalCommentPlaceholder": "Note visible to the clerk's office...",
-        "emailMessage": "Notification Email Message",
-        "emailMessageHint": "This message will be sent to the depositor.",
-        "attachmentTitle": "Attachment",
-        "attachmentHint": "The PDF file will be attached to the notification email.",
-        "attachmentLabel": "Drag & drop the attachment here or <span class='filepond--label-action'>browse</span>",
-        "totalSize": "Total size",
-        "selectedFiles": "Selected files",
-        "noFileSelected": "No file selected",
-        "password": "Your Password",
-        "passwordError": "Password is required"
-      },
-      "alert": {
-        "confirmIdentity": "Please confirm your identity to validate this modification."
-      },
-      "buttons": {
-        "next": "Next",
-        "back": "Back",
-        "validateAndSend": "Submit",
-        "returnToList": "Return to List",
-        "uploading": "Uploading..."
-      },
-      "confirmDialog": {
-        "title": "Confirm Assignment",
-        "message": "Do you really want to assign this case number and send the notification?",
-        "yes": "confirm",
-        "no": "cancel"
-      },
-      "messages": {
-        "loadError": "Unable to load the act",
-        "validationError": "Error during validation",
-        "success": "The act has been validated and the email sent successfully.",
-        "defaultEmailBody": "Your file has been validated and the case number has been assigned.",
-        "emailNotAvailable": "Email not available",
-        "numAffaireRequired": "The case number is required",
-        "numAffaireExists": "This case number is already in use. Please choose another one.",
-        "validationCheckError": "Error checking the uniqueness of the case number"
-      },
-      "close": "Close"
     },
     "receptionActes": {
       "documentsLabel": "Procedural Documents",
@@ -1979,6 +1955,148 @@
         "file_required": "Pick a file first.",
         "upload_failed": "The import could not be started.",
         "processing_failed": "The import failed. Check the file format."
+      }
+    },
+    "performance": {
+      "title": "Portfolio performance",
+      "subtitle": "Realised against expected, per period and per asset.",
+      "back": "Back to portfolio",
+      "metric": "Metric",
+      "granularity": "Granularity",
+      "granularities": {
+        "day": "Day",
+        "month": "Month"
+      },
+      "from": "From",
+      "to": "To",
+      "apply": "Apply",
+      "realised": "Realised",
+      "expected": "Expected",
+      "achievement_rate": "Achievement rate",
+      "chart_title": "Trend over the period",
+      "assets_title": "Breakdown by asset",
+      "alerts_open": "Unattended alerts",
+      "alerts_critical": "Critical",
+      "alerts_warning": "Warnings",
+      "columns": {
+        "asset": "Asset",
+        "status": "Status",
+        "realised": "Realised",
+        "expected": "Expected",
+        "achievement": "Achievement rate",
+        "severity": "Alert",
+        "last_measured": "Last measurement"
+      },
+      "no_alert": "None",
+      "no_data": "No measurement over this period.",
+      "no_assets": "This portfolio holds no asset.",
+      "load_failed": "Performance could not be loaded.",
+      "silent_days": "Silent for {{days}} days"
+    },
+    "alerts": {
+      "title": "Alerts",
+      "subtitle": "The assets falling behind, and the ones that stopped reporting.",
+      "types": {
+        "underperformance": "Underperformance",
+        "missing_data": "Missing data"
+      },
+      "severities": {
+        "warning": "Warning",
+        "critical": "Critical"
+      },
+      "statuses": {
+        "open": "Open",
+        "acknowledged": "Acknowledged",
+        "resolved": "Resolved"
+      },
+      "columns": {
+        "asset": "Asset",
+        "portfolio": "Portfolio",
+        "type": "Type",
+        "metric": "Metric",
+        "severity": "Severity",
+        "status": "Status",
+        "achievement": "Achievement rate",
+        "window": "Window",
+        "raised_at": "Raised on",
+        "actions": "Actions"
+      },
+      "filters": {
+        "severity": "Severity",
+        "status": "Status",
+        "type": "Type",
+        "all": "All"
+      },
+      "acknowledge": "Acknowledge",
+      "resolve": "Resolve",
+      "acknowledged_ok": "Alert acknowledged.",
+      "resolved_ok": "Alert resolved.",
+      "action_failed": "The action could not be saved.",
+      "confirm_resolve_title": "Resolve the alert",
+      "confirm_resolve": "The alert will be closed. It is raised again if the problem is still there at the next evaluation.",
+      "acknowledged_note": "Acknowledged is not resolved: the alert stays open.",
+      "realised_vs_expected": "{{realised}} of {{expected}} expected",
+      "days_covered": "{{days}} days covered",
+      "last_measured": "Last measurement",
+      "never": "Never",
+      "empty": "No alert. Every tracked asset reports and meets its target.",
+      "load_failed": "Alerts could not be loaded.",
+      "silent_days": "No measurement for {{days}} days",
+      "silent_since": "Silent since {{date}}",
+      "never_reported": "This asset has never reported a measurement."
+    },
+    "reports": {
+      "title": "Investor reports",
+      "subtitle": "A dated document, frozen when generated, over a period that is over.",
+      "generate_button": "Generate a report",
+      "periods": {
+        "month": "Monthly",
+        "quarter": "Quarterly",
+        "year": "Yearly",
+        "custom": "Custom range"
+      },
+      "statuses": {
+        "pending": "Pending",
+        "processing": "Processing",
+        "completed": "Completed",
+        "failed": "Failed"
+      },
+      "columns": {
+        "title": "Report",
+        "period": "Period",
+        "range": "Coverage",
+        "status": "Status",
+        "size": "Size",
+        "generated_at": "Generated on",
+        "actions": "Actions"
+      },
+      "download": "Download",
+      "dialog": {
+        "title": "Generate a report",
+        "subtitle": "The report covers the last complete period, never the one in progress.",
+        "period": "Period",
+        "reference_date": "Reference date",
+        "reference_hint": "The report covers the complete period preceding this date. Empty = today.",
+        "period_start": "Start",
+        "period_end": "End",
+        "report_title": "Title",
+        "title_hint": "Leave empty for an automatic title.",
+        "submit": "Generate",
+        "cancel": "Cancel"
+      },
+      "queued": "Report is being generated.",
+      "generation_failed": "The report could not be started.",
+      "download_failed": "The download failed.",
+      "pending_hint": "Generation in progress, the list refreshes on its own.",
+      "failed_hint": "Generation failed:",
+      "empty": "No report for this portfolio.",
+      "load_failed": "Reports could not be loaded.",
+      "quality": {
+        "title": "Data quality",
+        "assets_reporting": "Reporting assets",
+        "assets_silent": "Silent assets",
+        "measurements": "Measurements",
+        "last_import": "Last import"
       }
     }
   }
