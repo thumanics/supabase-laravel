@@ -1,7 +1,7 @@
 services:
   backend:
     container_name: humanics-backend
-    image: ghcr.io/thumanics/ecjuemoa-project-backend:latest
+    image: ghcr.io/thumanics/ressurex-back-init:latest
     pull_policy: always
     restart: unless-stopped
     
