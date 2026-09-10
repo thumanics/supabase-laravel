@@ -245,7 +245,11 @@ export class ShowSettingsComponent implements OnInit {
 
     this.InformationCard = [];
     if (profileSettings.model) this.InformationCard.push(profileSettings);
-    if (appSettings.model) this.InformationCard.push(appSettings);
+    // `POST /settings` is admin-only on the API, so regular users never see
+    // the application-settings card.
+    if (appSettings.model && this.isAdmin()) {
+      this.InformationCard.push(appSettings);
+    }
   }
 
   /**

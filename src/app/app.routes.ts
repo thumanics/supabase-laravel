@@ -187,11 +187,10 @@ export const appRoutes: VexRoutes = [
           )
       },
       {
+        // Open to every authenticated user: the `menus` row lists it for the
+        // roles user AND admin, and ShowSettingsComponent filters its cards by
+        // role itself. The admin-only child (`modules`) carries its own guard.
         path: 'settings',
-        canActivate: [permissionGuard],
-        data: {
-          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
-        },
         loadChildren: () => import('./pages/settings/settings-routes')
       },
       {
