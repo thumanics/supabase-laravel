@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { UntypedFormControl } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -82,6 +82,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   private menuUpdateSub!: Subscription;
   public ADMIN = 'admin';
+
+  // The tagline under the welcome title is the site subtitle the admin sets
+  // in the application settings, the same one the login screen shows. It used
+  // to be a translation key frozen to the original project's branding.
+  readonly siteSubtitle$ = inject(AuthService).site_subtitle$;
 
   get isAdmin(): boolean {
     return this.rolesUser.includes(this.ADMIN);

@@ -34,7 +34,7 @@
             <span class="text-blue-300">{{ user?.first_name || 'Utilisateur' }}</span>
           </h1>
           <p class="text-blue-200/60 text-base lg:text-lg">
-            {{ 'dashboard.subtitle' | translate }}
+            {{ siteSubtitle$ | async }}
           </p>
         </div>
       </div>
