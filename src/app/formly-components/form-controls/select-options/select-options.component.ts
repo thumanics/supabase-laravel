@@ -64,9 +64,6 @@ export class SelectOptionsComponent extends FieldType<FieldTypeConfig> implement
   onlyCountries: string[] = [];
   allCountries: Country[] = [];
 
-  // Codes des pays membres de l'UEMOA
-  private readonly UEMOA_COUNTRIES = ['BJ', 'BF', 'CI', 'GW', 'ML', 'NE', 'SN', 'TG'];
-
   private readonly countriesSource = new BehaviorSubject<Country[]>([]);
 
   constructor(
@@ -90,14 +87,7 @@ ngOnInit() {
   this.countriesSource.asObservable().pipe(
       filter(countries => !!countries)
     ).subscribe(countries => {
-      // Filtrer les pays de l'UEMOA si l'option est activée
-      if (this.field.props?.['filterUEMOA']) {
-        this.allCountries = countries.filter(country =>
-          country.country_code && this.UEMOA_COUNTRIES.includes(country.country_code.toUpperCase())
-        );
-      } else {
-        this.allCountries = countries;
-      }
+      this.allCountries = countries;
 
       this.filteredCountries = [...this.allCountries];
       this.countriesAsRecords = this.getCountriesAsRecords();

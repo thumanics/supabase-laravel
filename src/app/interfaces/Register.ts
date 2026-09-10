@@ -190,8 +190,7 @@ export const coordonneesFormlyFields: FormlyFieldConfig[] = [
           label: 'register.coordonnees.country.label',
           translate: true,
           required: true,
-          icon: 'location_on',
-          filterUEMOA: true
+          icon: 'location_on'
         },
         validation: {
           messages: {
