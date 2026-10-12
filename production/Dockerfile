@@ -1,7 +1,14 @@
 # Versions
 # https://hub.docker.com/r/serversideup/php/tags?name=8.4-fpm-nginx-alpine
 # **CORRECTION/UPDATE:** The ARG should be set before the first FROM command
-ARG SERVERSIDEUP_PHP_VERSION=8.3-fpm-nginx-alpine
+# VERSION ÉPINGLÉE (2026-10-12) : l'étiquette flottante `8.3-fpm-nginx-alpine`
+# est passée à la v5.0.0, qui exige les bundles s6 dans
+# /etc/s6-overlay/user-bundles.d. Notre bundle `user`, déclaré dans s6-rc.d,
+# n'y est plus accepté : rc.init échoue (« can't create
+# /etc/s6-overlay/s6-rc.d/user/type: Permission denied ») et aucun service ne
+# démarre. C'est ce qui a mis DevTender hors ligne le 2026-10-11/12. Ne passer
+# à la v5 qu'après migration des bundles.
+ARG SERVERSIDEUP_PHP_VERSION=8.3-fpm-nginx-alpine-v4.5.1
 
 # Add user/group
 ARG USER_ID=9999
