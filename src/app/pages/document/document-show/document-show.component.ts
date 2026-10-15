@@ -30,7 +30,7 @@ FilePond.registerPlugin(
 import { MatDialog } from '@angular/material/dialog';
 import { DocumentAddFileModalComponent } from '../document-add-file-modal/document-add-file-modal.component';
 import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner/loading-spinner.component';
-import { TranslationModule } from 'src/app/shared/language/translation.module';
+import { TranslateModule } from '@ngx-translate/core';
 import { ConfirmationDialogComponent } from '../../file/confirm-dialog/confirmation-dialog.component';
 
 @Component({
@@ -45,7 +45,7 @@ import { ConfirmationDialogComponent } from '../../file/confirm-dialog/confirmat
     ReactiveFormsModule,
     FormlyModule,
     LoadingSpinnerComponent,
-    TranslationModule
+    TranslateModule
   ],
   animations: [
     scaleIn400ms,

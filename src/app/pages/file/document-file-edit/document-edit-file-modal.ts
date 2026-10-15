@@ -10,7 +10,7 @@ import {
   DocumentFileInfo,
   FileCreateUpdateModel
 } from 'src/app/interfaces/Document';
-import { TranslationModule } from 'src/app/shared/language/translation.module';
+import { TranslateModule } from '@ngx-translate/core';
 import { FormlyMatInputModule } from '@ngx-formly/material/input';
 import { MatDialogModule } from '@angular/material/dialog';
 import { getFileFields } from 'src/app/models/document.model';
@@ -27,7 +27,7 @@ import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner
     FormlyModule,
     FormlyMatInputModule,
     MatButtonModule,
-    TranslationModule,
+    TranslateModule,
     MatDialogModule,
     MatIconModule,
     LoadingSpinnerComponent

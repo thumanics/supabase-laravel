@@ -7,14 +7,14 @@ import {
 } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslationModule } from 'src/app/shared/language/translation.module';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-confirm-block-dialog',
   standalone: true,
   imports: [
     MatDialogModule,
-    TranslationModule,
+    TranslateModule,
     MatDividerModule,
     MatIconModule,
     MatButtonModule 

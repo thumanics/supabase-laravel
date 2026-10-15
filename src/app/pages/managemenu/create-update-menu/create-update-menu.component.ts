@@ -1,4 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { Menu, getMenuFormlyFields } from 'src/app/interfaces/Menu';
@@ -34,6 +35,7 @@ import { ResponseGenericApi } from 'src/app/interfaces/responseGenericApi';
   styleUrls: ['./create-update-menu.component.scss']
 })
 export class CreateUpdateMenuComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private translate = inject(TranslateService);
@@ -77,6 +79,10 @@ export class CreateUpdateMenuComponent implements OnInit {
     }
 
     this.initForm();
+    // Labels come from translate.instant(): rebuild them on a language change.
+    this.translate.onLangChange
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.initForm());
 
     if (this.menuSlug) {
       this.loadMenu();

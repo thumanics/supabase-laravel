@@ -1,8 +1,7 @@
 import { ModuleWithProviders, NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateDirective } from './language';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { TranslationModule } from './language/translation.module';
+import { TranslateModule } from '@ngx-translate/core';
 import { GenericApiService } from '../services/generic-api.service';
 
 /**
@@ -11,9 +10,12 @@ import { GenericApiService } from '../services/generic-api.service';
 @NgModule({
   declarations: [],
   imports: [TranslateDirective, TranslateModule],
+  // Not TranslationModule: it carries TranslateModule.forRoot(), and every
+  // standalone component importing SharedModule then got its OWN, still
+  // empty TranslateService (translate.instant() -> translation-not-found on
+  // a cold load). The root one is provided once in app.config.ts.
   exports: [
     CommonModule,
-    TranslationModule,
     TranslateDirective,
     TranslateModule
   ]
@@ -23,9 +25,7 @@ export class SharedModule {
     return {
       ngModule: SharedModule,
       providers: [
-        GenericApiService,
-        // Services globaux
-        { provide: TranslateService, useClass: TranslateService }
+        GenericApiService
       ]
     };
   }
