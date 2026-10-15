@@ -1015,14 +1015,14 @@
     "show": "New message from {{name}}"
   },
   "dashboard_assistant": {
-    "good_job": "Good Job,",
-    "description": "You've finished all of your tasks for this week.",
-    "tache1": "finish notifications",
-    "tache2": "manage charts",
-    "tache3": "manage messages"
+    "greeting": "Hello,",
+    "description": "Platform activity indicators: activity log, user accounts, roles and permissions.",
+    "link_logs": "View the activity log",
+    "link_users": "Manage users",
+    "link_roles": "Manage roles and permissions"
   },
   "dashboard_analytic": {
-    "log_activity_label": "Log Activity (per day)",
+    "log_activity_label": "Log activity (per day)",
     "unique_users": "Unique Users",
     "online_users": "Online Users",
     "total_users": "Total Users (Unique)",

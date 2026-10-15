@@ -9,12 +9,6 @@ import {
   VexChartComponent
 } from '@vex/components/vex-chart/vex-chart.component';
 import { defaultChartOptions } from '@vex/utils/default-chart-options';
-import {
-  MatBottomSheet,
-  MatBottomSheetModule
-} from '@angular/material/bottom-sheet';
-import { ShareBottomSheetComponent } from '../../share-bottom-sheet/share-bottom-sheet.component';
-import { scaleInOutAnimation } from '@vex/animations/scale-in-out.animation';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { NgClass, NgIf } from '@angular/common';
@@ -23,15 +17,13 @@ import { NgClass, NgIf } from '@angular/common';
   selector: 'vex-widget-quick-line-chart',
   templateUrl: './widget-quick-line-chart.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: [scaleInOutAnimation],
   standalone: true,
   imports: [
     NgClass,
     MatIconModule,
     VexChartComponent,
     NgIf,
-    MatButtonModule,
-    MatBottomSheetModule
+    MatButtonModule
   ]
 })
 export class WidgetQuickLineChartComponent implements OnInit {
@@ -47,13 +39,5 @@ export class WidgetQuickLineChartComponent implements OnInit {
   });
   @Input() series: ApexNonAxisChartSeries | ApexAxisChartSeries = [];
 
-  showButton: boolean = false;
-
-  constructor(private _bottomSheet: MatBottomSheet) {}
-
   ngOnInit() {}
-
-  openSheet() {
-    this._bottomSheet.open(ShareBottomSheetComponent);
-  }
 }

@@ -6,24 +6,25 @@
   </div>
 
   <div class="p-6 text-on-primary-600 flex-auto">
-    <h2 class="headline m-0">{{ 'dashboard_assistant.good_job' | translate }} {{ user?.first_name }} {{ user?.last_name }}!</h2>
-    <p class="caption m-0 opacity-50">
+    <h2 class="headline m-0">{{ 'dashboard_assistant.greeting' | translate }} {{ user?.first_name }} {{ user?.last_name }}</h2>
+    <p class="caption m-0 opacity-75">
       {{ 'dashboard_assistant.description' | translate }}
     </p>
 
-    <div class="mt-4 flex items-center">
-      <mat-icon class="mr-2" svgIcon="mat:check_circle"></mat-icon>
-      <span class="body-2 cursor-pointer">{{ 'dashboard_assistant.tache1' | translate }}</span>
-    </div>
+    <!-- Shortcuts to the pages these indicators come from. -->
+    <a routerLink="/index/log" class="mt-4 flex items-center text-on-primary-600 no-underline">
+      <mat-icon class="mr-2" svgIcon="mat:arrow_forward"></mat-icon>
+      <span class="body-2">{{ 'dashboard_assistant.link_logs' | translate }}</span>
+    </a>
 
-    <div class="mt-1 flex items-center">
-      <mat-icon class="mr-2" svgIcon="mat:check_circle"></mat-icon>
-      <span class="body-2 cursor-pointer">{{ 'dashboard_assistant.tache2' | translate }}</span>
-    </div>
+    <a routerLink="/index/users" class="mt-1 flex items-center text-on-primary-600 no-underline">
+      <mat-icon class="mr-2" svgIcon="mat:arrow_forward"></mat-icon>
+      <span class="body-2">{{ 'dashboard_assistant.link_users' | translate }}</span>
+    </a>
 
-    <div class="mt-1 flex items-center">
-      <mat-icon class="mr-2" svgIcon="mat:check_circle"></mat-icon>
-      <span class="body-2 cursor-pointer">{{ 'dashboard_assistant.tache3' | translate }}</span>
-    </div>
+    <a routerLink="/index/role" class="mt-1 flex items-center text-on-primary-600 no-underline">
+      <mat-icon class="mr-2" svgIcon="mat:arrow_forward"></mat-icon>
+      <span class="body-2">{{ 'dashboard_assistant.link_roles' | translate }}</span>
+    </a>
   </div>
 </div>

@@ -1,6 +1,4 @@
 <div
-  (mouseenter)="showButton = true"
-  (mouseleave)="showButton = false"
   class="card p-6 relative hover:shadow-lg transition duration-200 ease-out-swift flex flex-col items-center">
   <div
     [ngClass]="iconClass"
@@ -11,7 +9,9 @@
   <h2 class="display-2 font-bold mt-4 mb-2">{{ value }}</h2>
   <h3 class="subheading-2 font-medium text-secondary m-0">{{ label }}</h3>
 
+  <!-- Trend shown only when a change is given (the analytics cards have none). -->
   <h4
+    *ngIf="change !== undefined && change !== null"
     [class.text-green-600]="change > 0"
     [class.text-red-600]="change <= 0"
     class="subheading-1 font-medium mt-4 mb-0 flex items-center">
@@ -36,14 +36,4 @@
     <mat-icon class="icon-sm" svgIcon="mat:help"></mat-icon>
   </button>
 
-  <button
-    (click)="openSheet()"
-    *ngIf="showButton"
-    @scaleInOut
-    class="absolute -top-3 -right-3 bg-foreground shadow-xl"
-    color="primary"
-    mat-icon-button
-    type="button">
-    <mat-icon svgIcon="mat:share"></mat-icon>
-  </button>
 </div>

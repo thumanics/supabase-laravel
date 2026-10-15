@@ -985,14 +985,14 @@
     "show": "Nouveau message de {{name}}"
   },
   "dashboard_assistant": {
-    "good_job": "Beau travail,",
-    "description": "Vous avez accompli votre mission pour cette semaine.",
-    "tache1": "Terminer les notifications",
-    "tache2": "Gérer les graphiques",
-    "tache3": "Gérer les messages"
+    "greeting": "Bonjour,",
+    "description": "Indicateurs d'activité de la plateforme : journal d'activités, comptes utilisateurs, rôles et permissions.",
+    "link_logs": "Consulter le journal d'activités",
+    "link_users": "Gérer les utilisateurs",
+    "link_roles": "Gérer les rôles et permissions"
   },
   "dashboard_analytic": {
-    "log_activity_label": "Activité des Logs (par jour)",
+    "log_activity_label": "Activité du journal (par jour)",
     "unique_users": "Utilisateurs uniques",
     "online_users": "Utilisateurs en Ligne",
     "total_users": "Total Utilisateurs (Uniques)",

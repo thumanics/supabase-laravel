@@ -972,14 +972,14 @@
     "show": "Nova mensagem de {{name}}"
   },
   "dashboard_assistant": {
-    "good_job": "Bom trabalho,",
-    "description": "Completou a sua missão para esta semana.",
-    "tache1": "completar notificações",
-    "tache2": "gerir gráficos",
-    "tache3": "gerir mensagens"
+    "greeting": "Olá,",
+    "description": "Indicadores de atividade da plataforma: registo de atividades, contas de utilizadores, funções e permissões.",
+    "link_logs": "Consultar o registo de atividades",
+    "link_users": "Gerir os utilizadores",
+    "link_roles": "Gerir funções e permissões"
   },
   "dashboard_analytic": {
-    "log_activity_label": "Registar atividade (por dia)",
+    "log_activity_label": "Atividade do registo (por dia)",
     "unique_users": "Utilizadores únicos",
     "online_users": "Utilizadores online",
     "total_users": "Total de utilizadores (únicos)",

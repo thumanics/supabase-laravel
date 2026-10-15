@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { User } from 'src/app/interfaces/User';
 import { AuthService } from 'src/app/services/auth-service';
@@ -10,7 +10,7 @@ import { AuthService } from 'src/app/services/auth-service';
   templateUrl: './widget-assistant.component.html',
   styleUrls: ['./widget-assistant.component.scss'],
   standalone: true,
-  imports: [MatIconModule, TranslateModule]
+  imports: [MatIconModule, TranslateModule, RouterLink]
 })
 export class WidgetAssistantComponent implements OnInit {
 
