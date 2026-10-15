@@ -1,33 +1,43 @@
-<div *ngIf="LoadingForm()" class="bg-pattern w-full h-full flex flex-col items-center justify-center">
-  <div [@fadeInUp] class="card overflow-hidden w-full max-w-md">
-    <div class="p-6 pb-0 flex flex-col items-center justify-center" *ngIf="!isLoading">
-      <div class="fill-current text-center">
-        <img class="w-16" src="assets/img/logo/logo.png" />
+<ng-container *ngIf="!showUserResendForm; else userResend">
+  <div class="bg-pattern w-full h-full flex flex-col items-center justify-center">
+    <div [@fadeInUp] class="card overflow-hidden w-full max-w-md">
+      <div class="p-6 pb-0 flex flex-col items-center justify-center">
+        <img class="w-16" src="assets/img/logo/logo.png" alt="Logo" />
       </div>
-      <!-- <h2 class="title m-0">Notification For your E-mail verification</h2> -->
-    </div>
 
-    <div class="text-center mt-4 space-y-4">
-      <ng-container *ngIf="isLoading; else emailVerifyFailed">
-        <div class="p-4 flex items-center justify-center">
-          <mat-progress-spinner mode="indeterminate" color="primary"></mat-progress-spinner>
-        </div>
-      </ng-container>
-      <ng-template #emailVerifyFailed>
-        <h4 class="body-2 text-lg font-light m-0">
-          {{ mailmessage }}
-        </h4>
-      </ng-template>
-    </div>
-    <div class="p-6 flex flex-col" *ngIf="!isLoading">
-      <button (click)="back()" color="primary" mat-raised-button>
-        {{"form.btn_next" | translate}}
-      </button>
+      <div class="p-6 text-center space-y-4" role="status" aria-live="polite">
+        <ng-container *ngIf="state() === 'loading'; else result">
+          <div class="flex items-center justify-center p-4">
+            <mat-progress-spinner mode="indeterminate" color="primary" diameter="48"></mat-progress-spinner>
+          </div>
+          <p class="body-2 m-0">{{ 'email_verify.loading' | translate }}</p>
+        </ng-container>
+
+        <ng-template #result>
+          <div class="mx-auto w-16 h-16 rounded-full flex items-center justify-center"
+            [class.bg-green-100]="isSuccess" [class.text-green-700]="isSuccess"
+            [class.bg-red-100]="!isSuccess" [class.text-red-700]="!isSuccess">
+            <mat-icon class="icon-3xl" [svgIcon]="isSuccess ? 'mat:check_circle' : (state() === 'expired' ? 'mat:schedule' : 'mat:error')"></mat-icon>
+          </div>
+
+          <h2 class="title m-0">{{ 'email_verify.' + state() + '.title' | translate }}</h2>
+          <p class="body-2 m-0">{{ textKey | translate }}</p>
+          <p *ngIf="serverMessage() && state() === 'error'" class="body-2 text-secondary m-0">{{ serverMessage() }}</p>
+        </ng-template>
+      </div>
+
+      <div class="px-6 pb-6 flex flex-col gap-2" *ngIf="state() !== 'loading'">
+        <button *ngIf="isSuccess && !isInscription" (click)="goToLogin()" color="primary" mat-raised-button type="button">
+          {{ 'email_verify.go_login' | translate }}
+        </button>
+        <button (click)="goHome()" color="primary" mat-stroked-button type="button">
+          {{ 'email_verify.go_home' | translate }}
+        </button>
+      </div>
     </div>
   </div>
-</div>
-
-<ng-container *ngIf="!LoadingForm()">
-  <vex-email-not-verify-expiry>
-  </vex-email-not-verify-expiry>
 </ng-container>
+
+<ng-template #userResend>
+  <vex-email-not-verify-expiry></vex-email-not-verify-expiry>
+</ng-template>

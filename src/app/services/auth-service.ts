@@ -83,13 +83,29 @@ export class AuthService {
   }
 
   emailverify(paramsData: ParamsEmailVerify): Observable<ResponseGlobalServer> {
+    const id = encodeURIComponent(paramsData.id);
+    const hash = encodeURIComponent(paramsData.hash);
+
+    // Lien d'une demande d'inscription : le hash est un HMAC (id, email,
+    // expires) vérifié côté API ; seul `expires` est transmis en query.
+    if (paramsData.email) {
+      const params = new HttpParams().set('expires', paramsData.expires);
+      const email = encodeURIComponent(paramsData.email);
+      return this.http.get<ResponseGlobalServer>(
+        `${this.apiUrl}/email/verify/inscription/${id}/${hash}/${email}`,
+        { params }
+      );
+    }
+
+    // Lien de vérification d'un compte utilisateur (URL signée Laravel).
     const params = new HttpParams()
       .set('expires', paramsData.expires)
       .set('signature', paramsData.signature);
-
-    const url = `${this.apiUrl}/email/verify/${paramsData.id}/${paramsData.hash}/${paramsData.uuid}`;
-
-    return this.http.get<ResponseGlobalServer>(url, { params });
+    const uuid = encodeURIComponent(paramsData.uuid);
+    return this.http.get<ResponseGlobalServer>(
+      `${this.apiUrl}/email/verify/${id}/${hash}/${uuid}`,
+      { params }
+    );
   }
 
   login(credentials: credentialsFormLogin): Observable<ResponseGlobalServer> {
