@@ -12,11 +12,30 @@
     | To learn more: https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS
     |
     */
+/*
+| Production origins come from CORS_ALLOWED_ORIGINS (comma-separated). An empty
+| value (what docker compose passes for an unset `${VAR}`) falls back to
+| APP_URL_FRONTEND, then to the default, instead of allowing no origin at all
+| (which blocked every browser call). Trailing slashes are dropped: browsers
+| send the Origin header without one, and the match is exact.
+*/
+$corsOrigins = static function (string $default): array {
+    $configured = trim((string) env('CORS_ALLOWED_ORIGINS', ''));
+    if ($configured === '') {
+        $configured = trim((string) env('APP_URL_FRONTEND', '')) ?: $default;
+    }
+
+    return array_values(array_filter(array_map(
+        static fn (string $origin): string => rtrim(trim($origin), '/'),
+        explode(',', $configured)
+    )));
+};
+
 if (config('app.env') === 'production') {
     return [
         'paths' => ['api/*', 'broadcasting/auth', 'documents/*'],
         'allowed_methods' => ['*'],
-        'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('CORS_ALLOWED_ORIGINS', 'http://localhost:4200'))))),
+        'allowed_origins' => $corsOrigins('http://localhost:4200'),
         'allowed_origins_patterns' => [],
         'allowed_headers' => ['*'],
         'exposed_headers' => [],
