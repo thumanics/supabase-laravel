@@ -17,15 +17,22 @@ services:
     # Variables d'environnement : aucune valeur figée, tout vient du .env (ou de
     # l'orchestrateur Coolify/Dokploy) ; les valeurs par défaut ci-dessous sont
     # celles qui étaient auparavant écrites en dur.
+    # `:?requise` fait échouer le déploiement (en nommant la variable) quand une
+    # variable indispensable est absente : sans cela Compose transmet une chaîne
+    # vide, qui écrase les valeurs par défaut de l'image et de Laravel, et le
+    # conteneur démarre cassé. Les variables qui peuvent légitimement être
+    # vides (REDIS_PASSWORD, MAIL_USERNAME/PASSWORD, CORS_ALLOWED_ORIGINS,
+    # SESSION_DOMAIN, ADMIN_* après le premier seeding, QUEUE_WORKER_LOG_PATH)
+    # restent facultatives.
     environment:
       # --- APPLICATION ---
       APP_NAME: '${APP_NAME:-humanics}'
       APP_ENV: '${APP_ENV:-production}'
       APP_DEBUG: '${APP_DEBUG:-false}'
-      APP_KEY: '${APP_KEY}'
-      APP_URL: '${APP_URL}'
-      APP_URL_FRONTEND: '${APP_URL_FRONTEND}'
-      APP_URL_API: '${APP_URL_API}'
+      APP_KEY: '${APP_KEY:?requise}'
+      APP_URL: '${APP_URL:?requise}'
+      APP_URL_FRONTEND: '${APP_URL_FRONTEND:?requise}'
+      APP_URL_API: '${APP_URL_API:?requise}'
       APP_LOGO: '${APP_LOGO:-logo.png}'
 
       # --- PHP & PERFORMANCE ---
@@ -41,11 +48,11 @@ services:
 
       # --- DATABASE ---
       DB_CONNECTION: '${DB_CONNECTION:-mysql}'
-      DB_HOST: '${DB_HOST}'
+      DB_HOST: '${DB_HOST:?requise}'
       DB_PORT: '${DB_PORT:-3306}'
-      DB_DATABASE: '${DB_DATABASE}'
-      DB_USERNAME: '${DB_USERNAME}'
-      DB_PASSWORD: '${DB_PASSWORD}'
+      DB_DATABASE: '${DB_DATABASE:?requise}'
+      DB_USERNAME: '${DB_USERNAME:?requise}'
+      DB_PASSWORD: '${DB_PASSWORD:?requise}'
 
       # --- REDIS & CACHE ---
       CACHE_DRIVER: '${CACHE_DRIVER:-redis}'
@@ -53,24 +60,24 @@ services:
       SESSION_STORE: '${SESSION_STORE:-redis}'
       QUEUE_CONNECTION: '${QUEUE_CONNECTION:-redis}'
       REDIS_CLIENT: '${REDIS_CLIENT:-predis}'
-      REDIS_HOST: '${REDIS_HOST}'
+      REDIS_HOST: '${REDIS_HOST:?requise}'
       REDIS_PASSWORD: '${REDIS_PASSWORD}'
       REDIS_PORT: '${REDIS_PORT:-6379}'
       MEMCACHED_HOST: '${MEMCACHED_HOST:-127.0.0.1}'
 
       # --- MAIL ---
       MAIL_MAILER: '${MAIL_MAILER:-smtp}'
-      MAIL_HOST: '${MAIL_HOST}'
+      MAIL_HOST: '${MAIL_HOST:?requise}'
       MAIL_PORT: '${MAIL_PORT:-587}'
       MAIL_USERNAME: '${MAIL_USERNAME}'
       MAIL_PASSWORD: '${MAIL_PASSWORD}'
       MAIL_ENCRYPTION: '${MAIL_ENCRYPTION:-null}'
-      MAIL_FROM_ADDRESS: '${MAIL_FROM_ADDRESS}'
+      MAIL_FROM_ADDRESS: '${MAIL_FROM_ADDRESS:?requise}'
       MAIL_FROM_NAME: '${MAIL_FROM_NAME:-humanics}'
 
 
       # --- SECURITY & SESSION ---
-      SANCTUM_STATEFUL_DOMAINS: '${SANCTUM_STATEFUL_DOMAINS}'
+      SANCTUM_STATEFUL_DOMAINS: '${SANCTUM_STATEFUL_DOMAINS:?requise}'
       SESSION_DOMAIN: '${SESSION_DOMAIN}'
       SESSION_SECURE_COOKIE: '${SESSION_SECURE_COOKIE:-true}'
       SSL_MODE: '${SSL_MODE:-mixed}'
@@ -87,18 +94,18 @@ services:
       # --- BROADCASTING (Pusher) ---
       BROADCAST_DRIVER: '${BROADCAST_DRIVER:-pusher}'
       BROADCAST_CONNECTION: '${BROADCAST_CONNECTION:-pusher}'
-      PUSHER_APP_ID: '${PUSHER_APP_ID}'
-      PUSHER_APP_KEY: '${PUSHER_APP_KEY}'
-      PUSHER_APP_SECRET: '${PUSHER_APP_SECRET}'
-      PUSHER_HOST: '${PUSHER_HOST}'
+      PUSHER_APP_ID: '${PUSHER_APP_ID:?requise}'
+      PUSHER_APP_KEY: '${PUSHER_APP_KEY:?requise}'
+      PUSHER_APP_SECRET: '${PUSHER_APP_SECRET:?requise}'
+      PUSHER_HOST: '${PUSHER_HOST:?requise}'
       PUSHER_PORT: '${PUSHER_PORT:-443}'
       PUSHER_SCHEME: '${PUSHER_SCHEME:-https}'
       PUSHER_APP_CLUSTER: '${PUSHER_APP_CLUSTER:-mt1}'
 
       # --- VITE ---
-      VITE_APP_NAME: '${APP_NAME}'
-      VITE_PUSHER_APP_KEY: '${PUSHER_APP_KEY}'
-      VITE_PUSHER_HOST: '${PUSHER_HOST}'
+      VITE_APP_NAME: '${APP_NAME:-humanics}'
+      VITE_PUSHER_APP_KEY: '${PUSHER_APP_KEY:?requise}'
+      VITE_PUSHER_HOST: '${PUSHER_HOST:?requise}'
       VITE_PUSHER_PORT: '${PUSHER_PORT:-443}'
       VITE_PUSHER_SCHEME: '${PUSHER_SCHEME:-https}'
       VITE_PUSHER_APP_CLUSTER: '${PUSHER_APP_CLUSTER:-mt1}'
