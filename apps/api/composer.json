@@ -5,6 +5,12 @@
     "description": "The skeleton application for the Laravel framework.",
     "keywords": ["laravel", "framework"],
     "license": "MIT",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../../packages/*"
+        }
+    ],
     "require": {
         "php": "^8.3",
         "barryvdh/laravel-dompdf": "^3.1",
@@ -26,6 +32,7 @@
         "spatie/laravel-sluggable": "^3.7",
         "spatie/laravel-translation-loader": "^2.8",
         "spatie/temporary-directory": "^2.3",
+        "supabase-laravel/rest": "*@dev",
         "tailflow/laravel-orion": "^2.23"
     },
     "require-dev": {
