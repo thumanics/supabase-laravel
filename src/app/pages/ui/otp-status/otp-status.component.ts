@@ -40,7 +40,9 @@ export class OtpStatusComponent implements OnInit {
     ) {}
 
     getResponseInfo() {
-    this.status = this.authService.response?.otp_required;
+    // The account's own flag (always loaded by /authenticate); the guards'
+    // last answer is only kept in memory and is missing after a reload.
+    this.status = this.authService.user?.otp_enabled ?? this.authService.response?.otp_required;
   }
    ngOnInit() {
     this.getResponseInfo();
@@ -74,6 +76,9 @@ export class OtpStatusComponent implements OnInit {
     this.authService.UpdateOtp({ otp_enabled: newStatus }).subscribe({
       next: (response) => {
         this.status = newStatus;
+        if (this.authService.user) {
+          this.authService.user.otp_enabled = newStatus;
+        }
         this.isLoading = false;
         this.showMessage(response.message);
         
