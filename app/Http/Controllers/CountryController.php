@@ -39,9 +39,14 @@ class CountryController extends Controller
         return ['country_code', 'country_name'];
     }
 
+    /**
+     * No relation may be included: countries are reference data open to every
+     * account, and including `users` handed any caller the full user directory
+     * (e-mail, phone, roles, notifications...).
+     */
     public function includes(): array
     {
-        return ['users']; // Si vous avez une relation avec les utilisateurs
+        return [];
     }
 
     public function sortableBy(): array

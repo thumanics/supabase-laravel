@@ -18,10 +18,7 @@ class CountryResource extends JsonResource
             'dial_code' => $this->dial_code,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
-
-            'users' => $this->whenLoaded('users', function () {
-                return UsersResource::collection($this->users);
-            }),
+            // Never serialise `users` here: countries are shared reference data.
         ];
     }
 }
