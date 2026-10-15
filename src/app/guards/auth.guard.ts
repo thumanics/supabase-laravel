@@ -149,8 +149,7 @@ export const authGuard: CanActivateFn = (
 
       return true;
     }),
-    catchError((error) => {
-      console.error("Erreur d'authentification:", error);
+    catchError(() => {
       // Sauvegarder l'URL complète pour redirection après connexion
       const fullUrl = window.location.pathname + window.location.search;
       saveReturnUrl(fullUrl);

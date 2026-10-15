@@ -25,9 +25,7 @@ export const otpGuard: CanActivateFn = (next: ActivatedRouteSnapshot, state: Rou
             }
             return true;
         }),
-        catchError(error => {
-            // En cas d'erreur (comme une erreur HTTP 401), rediriger vers login
-            console.error('Erreur d\'authentification:', error);
+        catchError(() => {
             router.navigate(['/login']);
             return of(false);
         })

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { BehaviorSubject, map, Observable, Subscription, tap } from 'rxjs';
+import { BehaviorSubject, map, Observable, shareReplay, Subscription, tap } from 'rxjs';
 import { Router } from '@angular/router';
 import { environment } from 'src/environments/environment';
 import { User } from '../interfaces/User';
@@ -37,6 +37,9 @@ export class AuthService {
 
   private _userSubject = new BehaviorSubject<User | null>(null);
   public user$: Observable<User | null> = this._userSubject.asObservable();
+
+  /** Requête /authenticate en cours : partagée entre tous les guards de la même navigation. */
+  private _authenticateInFlight: Observable<ResponseGlobalServer> | null = null;
 
   public site_description$: Observable<string> = this.configService.select(
     (config) => config.sidenav.description
@@ -146,7 +149,14 @@ export class AuthService {
   }
 
   authenticate(): Observable<ResponseGlobalServer> {
-    return this.http
+    // Plusieurs guards (authGuard, noAuthGuard, maintenanceGuard…) peuvent appeler
+    // authenticate() lors de la même navigation. On partage la même requête HTTP
+    // pendant 1 seconde pour éviter les doublons de 401 dans la console.
+    if (this._authenticateInFlight) {
+      return this._authenticateInFlight;
+    }
+
+    this._authenticateInFlight = this.http
       .get<ResponseGlobalServer>(`${this.apiUrl}/authenticate`)
       .pipe(
         tap((response) => {
@@ -157,8 +167,14 @@ export class AuthService {
               this.websocketService.initListeners(userId);
             }
           }
-        })
+        }),
+        shareReplay(1)
       );
+
+    // Libérer le cache après la navigation (1 s suffit pour couvrir tous les guards)
+    setTimeout(() => { this._authenticateInFlight = null; }, 1000);
+
+    return this._authenticateInFlight;
   }
 
   public initBlockStatusCheck(): void {
