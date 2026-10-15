@@ -1,0 +1,50 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use SupabaseLaravel\Auth\Http\Controllers\AdminFactorController;
+use SupabaseLaravel\Auth\Http\Controllers\ExternalProviderController;
+use SupabaseLaravel\Auth\Http\Controllers\FactorController;
+use SupabaseLaravel\Auth\Http\Controllers\JwksController;
+use SupabaseLaravel\Auth\Http\Controllers\MagicLinkController;
+use SupabaseLaravel\Auth\Http\Controllers\ReauthenticateController;
+use SupabaseLaravel\Auth\Http\Controllers\RecoveryCodeController;
+use SupabaseLaravel\Auth\Http\Controllers\SessionController;
+use SupabaseLaravel\Auth\Http\Controllers\TokenController;
+use SupabaseLaravel\Auth\Http\Controllers\UserController;
+
+Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
+    ->middleware(config('supabase-auth.routes.middleware', ['api']))
+    ->name('supabase-auth.')
+    ->group(function () {
+        // ---- Public -----------------------------------------------------------
+        Route::get('/.well-known/jwks.json', JwksController::class)->name('jwks');
+        Route::post('/token', TokenController::class)->middleware('throttle:supabase-auth.token')->name('token');
+        Route::post('/magiclink', [MagicLinkController::class, 'send'])->middleware('throttle:supabase-auth.magiclink')->name('magiclink');
+        Route::post('/verify', [MagicLinkController::class, 'verify'])->middleware('throttle:supabase-auth.token')->name('verify');
+        Route::get('/authorize', [ExternalProviderController::class, 'authorize'])->name('authorize');
+        Route::get('/callback/{provider}', [ExternalProviderController::class, 'callback'])->name('callback');
+
+        // ---- Authenticated (cookie session or Bearer JWT), aal1 allowed --------
+        Route::middleware(config('supabase-auth.routes.auth_middleware', ['auth:sanctum']))->group(function () {
+            Route::get('/user', UserController::class)->name('user');
+
+            Route::get('/sessions', [SessionController::class, 'index'])->name('sessions.index');
+            Route::delete('/sessions/{id}', [SessionController::class, 'destroy'])->name('sessions.destroy');
+            Route::post('/logout', [SessionController::class, 'logout'])->name('logout');
+
+            Route::get('/factors', [FactorController::class, 'index'])->name('factors.index');
+            Route::post('/factors', [FactorController::class, 'store'])->middleware('throttle:supabase-auth.mfa')->name('factors.store');
+            Route::post('/factors/{factor}/challenge', [FactorController::class, 'challenge'])->middleware('throttle:supabase-auth.mfa')->name('factors.challenge');
+            Route::post('/factors/{factor}/verify', [FactorController::class, 'verify'])->middleware('throttle:supabase-auth.mfa')->name('factors.verify');
+            Route::delete('/factors/{factor}', [FactorController::class, 'destroy'])->middleware('auth.aal2')->name('factors.destroy');
+
+            Route::post('/recovery-codes', [RecoveryCodeController::class, 'store'])->middleware(['auth.aal2', 'auth.reauth'])->name('recovery-codes.store');
+            Route::post('/recovery-codes/verify', [RecoveryCodeController::class, 'verify'])->middleware('throttle:supabase-auth.mfa')->name('recovery-codes.verify');
+
+            Route::post('/reauthenticate', ReauthenticateController::class)->middleware('throttle:supabase-auth.mfa')->name('reauthenticate');
+
+            Route::delete('/admin/users/{user}/factors', [AdminFactorController::class, 'reset'])
+                ->middleware(array_merge(['auth.reauth'], (array) config('supabase-auth.routes.admin_middleware', [])))
+                ->name('admin.factors.reset');
+        });
+    });
