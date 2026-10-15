@@ -30,7 +30,9 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'birthday' => fake()->date(), // Ajout du champ birthday
             'email_verified_at' => now(),
-            'is_blocked' => fake()->boolean(10), // 10% chance d'être bloqué
+            // Never random: a blocked account is refused by the whole API, so a
+            // random 10% made unrelated tests flaky. Use ->blocked() instead.
+            'is_blocked' => false,
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
