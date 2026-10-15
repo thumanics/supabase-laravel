@@ -1,3 +1,36 @@
 # supabase-laravel
 
-Socle réutilisable Laravel + Angular + PostgreSQL, inspiré de Supabase.
+Socle réutilisable Laravel + Angular + PostgreSQL, qui reprend la conception de
+Supabase (RLS, auth, temps réel, stockage) en Laravel et Angular.
+
+| Dossier | Contenu |
+| --- | --- |
+| `apps/api` | API Laravel (issue de ressurex-back-init) |
+| `apps/web` | Front Angular (issu de ressurex-front-init) |
+| `packages/` | Briques Laravel réutilisables (à partir de la phase 2) |
+| `docker-compose.yml` | Services de dev : PostgreSQL 17 + pgvector, Redis, MinIO, Mailpit, Soketi |
+
+## Démarrer en local
+
+```bash
+docker compose up -d
+
+cd apps/api
+cp .env.example .env
+composer install
+php artisan key:generate
+php artisan migrate --seed
+php artisan serve
+
+cd ../web
+npm install --legacy-peer-deps
+npm start
+```
+
+- Mailpit : http://localhost:8025
+- Console MinIO : http://localhost:9001 (minio / minio-secret)
+
+## Tests
+
+`php artisan test` dans `apps/api` utilise la base `app_test` du PostgreSQL local
+(créer la base une fois : `docker compose exec postgres createdb -U postgres app_test`).

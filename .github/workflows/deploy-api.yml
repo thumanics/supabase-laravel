@@ -1,9 +1,9 @@
-name: Build and Deploy Docker Image
+name: Deploy api
 
 on:
-  push:
-    branches: ["main"]
-
+  # Manual until the monorepo image names and the deploy target are chosen.
+  workflow_dispatch:
+  
 permissions:
   contents: read
   packages: write
@@ -28,13 +28,15 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GH_TOKEN }}
+          # The workflow-scoped token is enough to push to this repository's GHCR
+          # namespace (permissions.packages: write above); no personal PAT needed.
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract metadata for Docker
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ghcr.io/${{ github.repository }}-api
           tags: |
             type=raw,value=latest
             type=sha,format=long
@@ -45,8 +47,8 @@ jobs:
       - name: Build and Push Docker Image
         uses: docker/build-push-action@v5
         with:
-          context: .
-          file: ./Dockerfile
+          context: apps/api
+          file: ./apps/api/production/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -83,3 +85,4 @@ jobs:
             echo "Note: This will not fail the deployment as the image was successfully pushed"
           fi
         timeout-minutes: 2
+
