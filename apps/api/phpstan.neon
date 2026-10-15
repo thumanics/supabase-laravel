@@ -1,0 +1,12 @@
+# Static analysis of the application code (app/), at a moderate level with a
+# baseline: existing debt is frozen in phpstan-baseline.neon, new code must
+# not add to it. The reusable packages are analysed separately, at level 8,
+# by phpstan-packages.neon. Run both with `composer analyse`.
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - app/

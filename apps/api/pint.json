@@ -1,0 +1,12 @@
+{
+    "preset": "laravel",
+    "exclude": [
+        "bootstrap/cache",
+        "production",
+        "public",
+        "storage"
+    ],
+    "notName": [
+        "*.blade.php"
+    ]
+}

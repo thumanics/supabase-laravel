@@ -37,6 +37,83 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan test
 
+  phpstan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, pgsql, redis, gd, zip, bcmath
+          coverage: none
+      - uses: actions/cache@v4
+        with:
+          path: apps/api/vendor
+          key: composer-${{ hashFiles('apps/api/composer.lock') }}
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      # Larastan could not be locked from the sandbox (repo.packagist.org is
+      # unreachable there). Until composer.lock carries it, install it on the
+      # runner; once it is locked this step is a no-op.
+      - name: Ensure Larastan is installed
+        run: |
+          if ! composer show larastan/larastan >/dev/null 2>&1; then
+            composer require --dev larastan/larastan:^3.0 --no-interaction --no-progress
+          fi
+      - run: cp .env.example .env && php artisan key:generate
+      # Level 8 on ../../packages/*/src (skipped while there is none), level 5
+      # plus phpstan-baseline.neon on app/.
+      - run: composer analyse
+
+  pint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - uses: actions/cache@v4
+        with:
+          path: apps/api/vendor
+          key: composer-${{ hashFiles('apps/api/composer.lock') }}
+      - run: composer install --no-interaction --prefer-dist --no-progress
+        working-directory: apps/api
+      # Style is enforced on packages/ and on the PHP files this change adds or
+      # modifies, never on the whole legacy app (no mass reformatting).
+      - name: Pint on packages/ and on the changed PHP files
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          targets=()
+          if [ -d packages ]; then
+            targets+=("packages")
+          fi
+          if [ -n "${BASE_SHA}" ] && ! [[ "${BASE_SHA}" =~ ^0+$ ]]; then
+            while IFS= read -r file; do
+              targets+=("${file}")
+            done < <(git diff --name-only --diff-filter=ACMR "${BASE_SHA}" HEAD -- 'apps/api/*.php' \
+              | grep -v -e '^apps/api/vendor/' -e '\.blade\.php$' || true)
+          fi
+          if [ "${#targets[@]}" -eq 0 ]; then
+            echo "No packages/ and no changed PHP file: nothing to check."
+            exit 0
+          fi
+          cd apps/api
+          paths=()
+          for target in "${targets[@]}"; do
+            paths+=("../../${target}")
+          done
+          vendor/bin/pint --test --config pint.json "${paths[@]}"
+
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 20
