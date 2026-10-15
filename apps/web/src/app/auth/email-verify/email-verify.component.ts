@@ -23,7 +23,6 @@ export type EmailVerifyState =
 /**
  * Landing page of the e-mail verification links.
  *
- * - /email/verify/inscription/:id/:hash/:email?expires=…  (registration request)
  * - /email/verify/:id/:hash/:uuid?expires=…&signature=…    (user account)
  *
  * The page calls the API and renders a translated success / error card instead
@@ -49,8 +48,6 @@ export class EmailVerifyComponent implements OnInit {
   readonly state = signal<EmailVerifyState>('loading');
   /** Server message (already localised through Accept-Language). */
   readonly serverMessage = signal<string>('');
-  /** Registration-request link (vs. user account link). */
-  isInscription = false;
 
   constructor(
     private readonly router: Router,
@@ -60,7 +57,6 @@ export class EmailVerifyComponent implements OnInit {
 
   ngOnInit(): void {
     const params = this.getParameterUrl(this.activatedRoute);
-    this.isInscription = !!params.email;
 
     if (!params.id || !params.hash || !params.expires) {
       this.state.set('invalid');
@@ -84,16 +80,16 @@ export class EmailVerifyComponent implements OnInit {
     return this.state() === 'verified' || this.state() === 'already_verified';
   }
 
-  /** Registration requests and user accounts get different explanations. */
+  /** Successful verifications use the account-specific explanation. */
   get textKey(): string {
     const state = this.state();
-    const accountVariant = !this.isInscription && (state === 'verified' || state === 'already_verified');
+    const accountVariant = state === 'verified' || state === 'already_verified';
     return `email_verify.${state}.${accountVariant ? 'text_account' : 'text'}`;
   }
 
   /** User-account links that expired keep the historical "resend" form. */
   get showUserResendForm(): boolean {
-    return !this.isInscription && (this.state() === 'expired' || this.state() === 'invalid');
+    return this.state() === 'expired' || this.state() === 'invalid';
   }
 
   goToLogin(): void {
@@ -113,7 +109,7 @@ export class EmailVerifyComponent implements OnInit {
       return 'invalid';
     }
     // Legacy user-account route answers 400 + "link expired" on a bad signature.
-    if (!this.isInscription && error.status === 400 && error.error?.valide) {
+    if (error.status === 400 && error.error?.valide) {
       return 'expired';
     }
     return 'error';
@@ -126,7 +122,6 @@ export class EmailVerifyComponent implements OnInit {
       id: paramMap.get('id') || '',
       hash: paramMap.get('hash') || '',
       uuid: paramMap.get('uuid') || '',
-      email: paramMap.get('email') || '',
       expires: queryParamMap.get('expires') || '',
       signature: queryParamMap.get('signature') || ''
     };

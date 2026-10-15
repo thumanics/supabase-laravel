@@ -32,7 +32,6 @@ export interface UserStats {
   actifs: number;
   supprimes: number;
   bloques: number;
-  demandes_inscription?: number;
 }
 
 @Component({

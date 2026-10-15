@@ -27,8 +27,7 @@ import {
   CustomHtmlTypeComponent,
   // Repeater Components
   FormlyRepeatCustomFieldComponent,
-  FormlyRepeatDocumentComponent,
-  RepresentativesSelectComponent
+  FormlyRepeatDocumentComponent
 } from '../formly-components';
 
 import { SelectOptionsComponent } from '../formly-components/form-controls/select-options/select-options.component';
@@ -123,11 +122,6 @@ export const ValidationFormly = {
     {
       name: 'custom-html',
       component: CustomHtmlTypeComponent
-    },
-
-    {
-      name: 'representatives-select',
-      component: RepresentativesSelectComponent
     }
   ],
   wrappers: [

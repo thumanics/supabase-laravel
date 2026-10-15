@@ -54,13 +54,6 @@ const authRoute: VexRoutes = [
           )
       },
       {
-        path: 'email/verify/inscription/:id/:hash/:email',
-        loadComponent: () =>
-          import('./email-verify/email-verify.component').then(
-            (m) => m.EmailVerifyComponent
-          )
-      },
-      {
         path: 'not-found-auth',
         loadComponent: () =>
           import('./errors/error-404/error-404.component').then(

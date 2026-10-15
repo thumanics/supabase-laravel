@@ -14,7 +14,6 @@ export interface UserDashboardStats {
   actifs: number;
   supprimes: number;
   bloques: number;
-  demandes_inscription?: number;
 }
 
 @Injectable({

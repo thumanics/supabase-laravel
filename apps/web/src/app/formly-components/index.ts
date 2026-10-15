@@ -27,8 +27,6 @@ export * from './form-controls/select-options/select-options.component';
 export { FormlyButtonTypeComponent } from './form-controls/button-type/button-type.component';
 export { CustomHtmlTypeComponent } from './form-controls/custom-html-type/custom-html-type.component';
 
-export { RepresentativesSelectComponent } from './form-controls/representatives-select/representatives-select.component';
-
 // Repeater Components
 export { FormlyRepeatCustomFieldComponent } from './repeaters/formly-repeat-custom-field/formly-repeat-custom-field.component';
 export { FormlyRepeatDocumentComponent } from './repeaters/formly-repeat-document/formly-repeat-document.component';

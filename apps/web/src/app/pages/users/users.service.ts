@@ -70,14 +70,4 @@ export class UsersService {
       payload
     );
   }
-
-  /**
-   * Fetches the list of representatives.
-   * @returns An Observable containing the response from the server.
-   */
-  getRepresentants(): Observable<ResponseGlobalServer> {
-    return this.http.get<ResponseGlobalServer>(
-      `${this.apiUrl}/users/representants`
-    );
-  }
 }

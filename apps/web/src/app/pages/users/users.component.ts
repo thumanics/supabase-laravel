@@ -18,20 +18,18 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { UserCreateUpdateModel, UserUpdateModel } from 'src/app/interfaces/User';
 import { Utils } from 'src/app/classes/Utils';
 import { ConfirmBlockDialogComponent } from './confirm-block-dialog/confirm-block-dialog.component';
-import { ConfirmApproveDialogComponent } from './confirm-approve-dialog/confirm-approve-dialog.component';
 import { FormDataBuilderService } from 'src/app/services/form-data-builder.service';
 
 // Constants
 const SNACKBAR_DURATION = 3000;
 
 export interface UserStats {
-  inscrits: number;
   actifs: number;
   supprimes: number;
   bloques: number;
 }
 
-export type UserTabType = 'inscrits' | 'actifs' | 'supprimes' | 'bloques';
+export type UserTabType = 'actifs' | 'supprimes' | 'bloques';
 
 export interface UserTab {
   id: UserTabType;
@@ -54,7 +52,6 @@ export class UsersComponent implements OnInit {
 
   // User Statistics
   userStats: UserStats = {
-    inscrits: 0,
     actifs: 0,
     supprimes: 0,
     bloques: 0
@@ -67,7 +64,6 @@ export class UsersComponent implements OnInit {
   externalFilters: { [key: string]: string | number | boolean | null } = {};
 
   tabs: UserTab[] = [
-    { id: 'inscrits', icon: 'mat:person_add', labelKey: 'user.stats.inscrits', colorClass: 'inscrits' },
     { id: 'actifs', icon: 'mat:verified_user', labelKey: 'user.stats.actifs', colorClass: 'actifs' },
     { id: 'supprimes', icon: 'mat:person_remove', labelKey: 'user.stats.supprimes', colorClass: 'supprimes' },
     { id: 'bloques', icon: 'mat:block', labelKey: 'user.stats.bloques', colorClass: 'bloques' }
@@ -132,7 +128,6 @@ export class UsersComponent implements OnInit {
 
     // Map tab to specific endpoint
     const endpointMap: Record<UserTabType, string> = {
-      inscrits: 'compte-inscriptions',
       actifs: 'users/actifs',
       supprimes: 'users/trashed',
       bloques: 'users/bloques'
@@ -192,62 +187,7 @@ export class UsersComponent implements OnInit {
           this.confirmToggleBlockUser(event.row);
         }
         break;
-      case 'approve':
-        if (event.row) {
-          this.confirmApproveInscription(event.row);
-        }
-        break;
     }
-  }
-
-  /**
-   * Ask for confirmation before approving: approval creates the account and
-   * e-mails the credentials, it must not happen on a single click.
-   */
-  confirmApproveInscription(inscription: User): void {
-    const name = [inscription.first_name, inscription.last_name].filter(Boolean).join(' ');
-    this.dialog
-      .open(ConfirmApproveDialogComponent, {
-        data: { name, email: inscription.email ?? '' },
-        width: '480px',
-        disableClose: true
-      })
-      .afterClosed()
-      .subscribe((confirmed) => {
-        if (confirmed === true) {
-          this.approveInscription(inscription);
-        }
-      });
-  }
-
-  /**
-   * Approve an inscription and create a user account
-   */
-  approveInscription(inscription: User): void {
-    // Utilise l'id de l'inscription (CompteInscription)
-    const inscriptionId = inscription.id;
-
-    this.genericApi.post<{ success: boolean; message?: string; data?: { user: User } }>(`compte-inscriptions/${inscriptionId}/approve`, {}).subscribe({
-      next: (res) => {
-        if (res && res.success) {
-          this.snackbar.open(
-            res.message ?? this.translate.instant('user.messages.approve_success'),
-            'OK',
-            { duration: SNACKBAR_DURATION }
-          );
-          // Refresh stats and switch to 'actifs' tab to show the new user
-          this.loadUserStatistics();
-          this.selectTab('actifs');
-        }
-      },
-      error: (err) => {
-        this.snackbar.open(
-          err.error?.message ?? this.translate.instant('user.messages.approve_error'),
-          'OK',
-          { duration: SNACKBAR_DURATION }
-        );
-      }
-    });
   }
 
   openCreateUserDialog() {

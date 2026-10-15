@@ -27,7 +27,7 @@
       </div>
 
       <div class="px-6 pb-6 flex flex-col gap-2" *ngIf="state() !== 'loading'">
-        <button *ngIf="isSuccess && !isInscription" (click)="goToLogin()" color="primary" mat-raised-button type="button">
+        <button *ngIf="isSuccess" (click)="goToLogin()" color="primary" mat-raised-button type="button">
           {{ 'email_verify.go_login' | translate }}
         </button>
         <button (click)="goHome()" color="primary" mat-stroked-button type="button">
