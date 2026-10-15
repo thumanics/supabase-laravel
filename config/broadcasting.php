@@ -41,17 +41,18 @@ return [
                 'scheme' => env('PUSHER_SCHEME', 'https'),
                 'encrypted' => true,
                 'useTLS' => env('PUSHER_SCHEME', 'https') === 'https',
-                // TLS verification stays ON. Channel authorisations and broadcast
-                // payloads travel on this connection; disabling verification let
-                // anyone on the path impersonate the Soketi host. Use a valid
-                // certificate on the Soketi endpoint (or plain http on a trusted
-                // private network via PUSHER_SCHEME=http) instead of turning it off.
-                'verify_peer' => true,
-                'verify_peer_name' => true,
+                // The former verify_peer/verify_peer_name entries were ignored by
+                // pusher-php-server 7, which sends through the Guzzle client
+                // configured below: TLS verification is set there, explicitly.
                 'timeout' => 60,
             ],
             'client_options' => [
                 // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
+                // TLS certificate verification of the Soketi/Pusher server stays
+                // ON: channel authorisations and broadcast payloads travel on
+                // this connection. Only a Soketi behind a self-signed certificate
+                // needs PUSHER_VERIFY_TLS=false (plain http is not affected).
+                'verify' => (bool) env('PUSHER_VERIFY_TLS', true),
             ],
         ],
 

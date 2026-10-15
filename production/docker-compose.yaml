@@ -101,6 +101,9 @@ services:
       PUSHER_PORT: '${PUSHER_PORT:-443}'
       PUSHER_SCHEME: '${PUSHER_SCHEME:-https}'
       PUSHER_APP_CLUSTER: '${PUSHER_APP_CLUSTER:-mt1}'
+      # TLS certificate check of the Soketi/Pusher server (only a self-signed
+      # https Soketi needs false).
+      PUSHER_VERIFY_TLS: '${PUSHER_VERIFY_TLS:-true}'
 
       # --- VITE ---
       VITE_APP_NAME: '${APP_NAME:-humanics}'
