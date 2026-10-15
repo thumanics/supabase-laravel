@@ -369,6 +369,12 @@ class UsersController extends Controller
         $user->toggleBlock();
         $user->notify(new UserBlockedNotification($user, $user->isBlocked()));
 
+        // Same effect as blockUser(): a user blocked from the list toggle loses
+        // its API tokens / OTP state immediately.
+        if ($user->isBlocked()) {
+            ResponseServer::logoutSucessforUserBlocked($user);
+        }
+
         $type = $user->isBlocked() ? 'account_blocked' : 'unaccount_blocked';
         $user->notify(new sendEmailNotification($type, $user, config('app.url_frontend'), $user->getLocale()));
 

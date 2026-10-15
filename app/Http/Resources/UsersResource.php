@@ -54,12 +54,15 @@ class UsersResource extends JsonResource
         // Si c'est POST, PATCH ou DELETE
         elseif ($request->isMethod('post') || $request->isMethod('put') || $request->isMethod('patch') || $request->isMethod('delete')) {
             if (strpos($request->getPathInfo(), 'search') === false) {
-                $messageContent = $this->successMessage($request);
-
                 // Exclure les actions de blocage/déblocage des notifications automatiques
-                $isBlockAction = strpos($request->getPathInfo(), '/block') !== false ||
-                    strpos($request->getPathInfo(), '/unblock') !== false ||
-                    strpos($request->getPathInfo(), '/toggle-block') !== false;
+                // (anchored on the route suffix so a slug starting with "block" is not caught)
+                $isBlockAction = preg_match('#/users/[^/]+/(block|unblock|toggle-block)/?$#', $request->getPathInfo()) === 1;
+
+                // A block/unblock is a POST too: it must not be reported (nor
+                // logged in the activity log) as "User created successfully."
+                $messageContent = $isBlockAction
+                    ? ($this->is_blocked ? __('user.blocked') : __('user.unblocked'))
+                    : $this->successMessage($request);
 
                 if (! $isBlockAction) {
                     NotificationService::sendNewNotification($messageContent);
@@ -67,7 +70,7 @@ class UsersResource extends JsonResource
                 activity()->event($request->method())->causedBy($this->clone)->log($messageContent);
 
                 return [
-                    'message' => $this->successMessage($request),
+                    'message' => $messageContent,
                     'data' => $data,
                 ];
             }

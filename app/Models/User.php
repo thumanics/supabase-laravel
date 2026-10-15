@@ -288,14 +288,18 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Otpable
         return $menus;
     }
 
+    /**
+     * `is_blocked` is deliberately not mass assignable: update() silently
+     * dropped it, so blocking / unblocking never changed anything.
+     */
     public function blockUser(): bool
     {
-        return $this->update(['is_blocked' => true]);
+        return $this->forceFill(['is_blocked' => true])->save();
     }
 
     public function unblockUser(): bool
     {
-        return $this->update(['is_blocked' => false]);
+        return $this->forceFill(['is_blocked' => false])->save();
     }
 
     public function isBlocked(): bool
@@ -305,7 +309,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Otpable
 
     public function toggleBlock(): bool
     {
-        return $this->update(['is_blocked' => ! $this->is_blocked]);
+        return $this->forceFill(['is_blocked' => ! $this->is_blocked])->save();
     }
 
     public function getFileSystemDefault(): string
