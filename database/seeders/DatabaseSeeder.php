@@ -30,6 +30,10 @@ class DatabaseSeeder extends Seeder
         }
 
         if (app()->environment('production')) {
+            // Fail BEFORE any seeding when ADMIN_EMAIL / ADMIN_PASSWORD are
+            // missing: never a half-seeded production database.
+            UserSeeder::assertAdminCredentialsConfigured();
+
             $this->call([
                 TranslationLoaderSeeder::class,
                 RoleSeeder::class,

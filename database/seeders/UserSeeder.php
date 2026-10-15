@@ -147,15 +147,15 @@ class UserSeeder extends Seeder
     }
 
     /**
-     * Seed (or refresh) the single production admin user without relying on
-     * factories/faker. Idempotent: re-running never creates duplicates.
+     * Fails loudly when the production admin identity is not configured.
+     * DatabaseSeeder calls it BEFORE any other seeder so a production database
+     * is never left half-seeded (translations, roles... but no admin).
      *
-     * @param  array<int, array{code: string, name: string, flag: string}>  $availableLanguages
+     * @throws RuntimeException
      */
-    private function seedAdminUser(array $availableLanguages): void
+    public static function assertAdminCredentialsConfigured(): void
     {
-        $adminPassword = (string) config('services.admin.password');
-        if ($adminPassword === '') {
+        if ((string) config('services.admin.password') === '') {
             throw new RuntimeException('ADMIN_PASSWORD must be set to seed the production admin user.');
         }
 
@@ -163,6 +163,19 @@ class UserSeeder extends Seeder
         if ($adminEmail === '' || ! filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
             throw new RuntimeException('ADMIN_EMAIL must be set to a valid address to seed the production admin user.');
         }
+    }
+
+    /**
+     * Seed (or refresh) the single production admin user without relying on
+     * factories/faker. Idempotent: re-running never creates duplicates.
+     *
+     * @param  array<int, array{code: string, name: string, flag: string}>  $availableLanguages
+     */
+    private function seedAdminUser(array $availableLanguages): void
+    {
+        self::assertAdminCredentialsConfigured();
+
+        $adminPassword = (string) config('services.admin.password');
 
         foreach ($availableLanguages as $languageData) {
             Language::updateOrCreate(
