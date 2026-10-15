@@ -57,8 +57,15 @@ export class OtpComponent implements OnInit, OnDestroy {
     codeOtp: ['']
   });
 
+  /**
+   * Number of digits of the e-mailed code. Must match the API setting
+   * otpz.otp.length (backend config/otpz.php, OTP_LENGTH, default 5); the
+   * on-screen instruction is derived from this value.
+   */
+  static readonly OTP_LENGTH = 5;
+
   readonly otpOptions: NgxOtpInputComponentOptions = {
-    otpLength: 5,
+    otpLength: OtpComponent.OTP_LENGTH,
     inputMode: 'numeric'
   };
 

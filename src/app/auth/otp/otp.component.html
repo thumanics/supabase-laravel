@@ -21,8 +21,8 @@
           <div *ngIf="res" class="timer">
           <span rxTranslate="otp.reessayer"> Réessayer dans </span>   {{ minutes }}:{{ seconds | number:'2.0' }}
           </div>
-          <div *ngIf="!isOtpComplete && timeLeft > 0" class="info-message" rxTranslate="otp.message">
-            Veuillez saisir les 6 chiffres de l'OTP.
+          <div *ngIf="!isOtpComplete && timeLeft > 0" class="info-message">
+            {{ 'otp.message' | translate: { length: otpOptions.otpLength } }}
           </div>
           <div *ngIf="timeLeft === 0" class="flex items-center justify-between">
               <button mat-raised-button (click)="resendOtp($event)" color="primary" rxTranslate="otp.renvoie">Renvoyer l'OTP</button>
