@@ -80,9 +80,12 @@ RUN docker-php-serversideup-set-id www-data $USER_ID:$GROUP_ID && \
     docker-php-serversideup-set-file-permissions --owner $USER_ID:$GROUP_ID --service nginx
 
 # Install system dependencies
+# mysql-client fournit mysqldump, requis par `backup:run` (spatie/laravel-backup,
+# déclenché par SimpleBackupJob) : la base de production est MySQL.
 RUN --mount=type=cache,target=/var/cache/apk \
     apk upgrade && \
     apk add --no-cache \
+    mysql-client \
     postgresql${POSTGRES_VERSION}-client \
     git \
     jq \
@@ -99,9 +102,6 @@ RUN echo "alias ll='ls -al'" > /etc/profile.d/aliases.sh && \
 COPY production/etc/php/conf.d/zzz-custom-php.ini /usr/local/etc/php/conf.d/zzz-custom-php.ini
 ENV PHP_OPCACHE_ENABLE=1
 
-# Configure entrypoint
-COPY --chmod=755 production/entrypoint.d/ /etc/entrypoint.d
-
 # Copy Composer dependencies from Stage 1
 COPY --from=base --chown=www-data:www-data /var/www/html/vendor ./vendor
 
@@ -115,6 +115,9 @@ COPY --chown=www-data:www-data public ./public
 COPY --chown=www-data:www-data routes ./routes
 COPY --chown=www-data:www-data storage ./storage
 COPY --chown=www-data:www-data resources/ ./resources/
+# Traductions fr/en/pt (auth, validation, mots de passe) : sans ce dossier,
+# l'API renvoie les messages bruts ou en anglais en production.
+COPY --chown=www-data:www-data lang ./lang
 COPY --chown=www-data:www-data artisan artisan
 
 
