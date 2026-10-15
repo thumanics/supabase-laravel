@@ -209,17 +209,12 @@ export const userFormlyFields: FormlyFieldConfig[] = [
         props: {
           label: 'user.label.permissions',
           placeholder: 'user.placeholder.permissions',
-          required: true,
+          // Optional: the API does not require any (`sometimes`) and access is
+          // driven by the role. Requiring one kept the create button
+          // disabled for an administrator who only chose the role.
+          required: false,
           multiple: true,
           options: []
-        },
-        validators: {
-          validation: [Validators.required]
-        },
-        validation: {
-          messages: {
-            required: 'user.validation.permissions_required'
-          }
         }
       }
     ]
@@ -430,19 +425,12 @@ export function getUserFormlyFields(
           type: 'select',
           props: {
             label: translate.instant('form.permissions.label'),
-            required: true,
+            // Optional: the API does not require any (`sometimes`) and access
+            // is driven by the role. Requiring one kept the create button
+            // disabled for an administrator who had only chosen the role.
+            required: false,
             multiple: true,
             options: [] // Will be populated dynamically
-          },
-          validators: {
-            validation: [Validators.required]
-          },
-          validation: {
-            messages: {
-              required: translate.instant(
-                'form.permissions.validation.required'
-              )
-            }
           }
         }
       ]
