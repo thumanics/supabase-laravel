@@ -74,6 +74,9 @@ services:
       MAIL_ENCRYPTION: '${MAIL_ENCRYPTION:-null}'
       MAIL_FROM_ADDRESS: '${MAIL_FROM_ADDRESS:?requise}'
       MAIL_FROM_NAME: '${MAIL_FROM_NAME:-humanics}'
+      # Destinataire des rapports de sauvegarde (succès/échec). Facultative :
+      # vide => MAIL_FROM_ADDRESS.
+      BACKUP_NOTIFICATION_EMAIL: '${BACKUP_NOTIFICATION_EMAIL:-}'
 
 
       # --- SECURITY & SESSION ---

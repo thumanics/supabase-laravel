@@ -1,0 +1,7 @@
+#!/bin/sh
+
+# Dedicated worker for the long-running backups (SimpleBackupJob::QUEUE): a
+# backup can take many minutes and must not hold up the default worker that
+# sends the e-mails and notifications. One try, up to one hour per backup.
+cd /var/www/html
+exec php artisan queue:work redis --queue=backups --timeout=3600 --sleep=10 --tries=1 --memory=512

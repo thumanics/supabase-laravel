@@ -63,15 +63,14 @@
         }
     },
     {
-    "group": "language",
-    "key": "already_associated",
-    "text": {
-        "en": "Preferred language is already associated successfully",
-        "fr": "La langue préférée est déjà associée avec succès",
-        "pt": "O idioma preferencial já está associado com sucesso"
-    }
+        "group": "language",
+        "key": "already_associated",
+        "text": {
+            "en": "Preferred language is already associated successfully",
+            "fr": "La langue préférée est déjà associée avec succès",
+            "pt": "O idioma preferencial já está associado com sucesso"
+        }
     },
-
     {
         "group": "language",
         "key": "English",
@@ -133,6 +132,42 @@
             "en": "All menus",
             "fr": "Tous les menus",
             "pt": "Todos os menus"
+        }
+    },
+    {
+        "group": "backup",
+        "key": "idle",
+        "text": {
+            "en": "No backup is currently in progress.",
+            "fr": "Aucune sauvegarde n'est en cours.",
+            "pt": "Nenhuma cópia de segurança está em curso."
+        }
+    },
+    {
+        "group": "backup",
+        "key": "running",
+        "text": {
+            "en": "A backup is in progress.",
+            "fr": "Une sauvegarde est en cours.",
+            "pt": "Uma cópia de segurança está em curso."
+        }
+    },
+    {
+        "group": "backup",
+        "key": "already_running",
+        "text": {
+            "en": "A backup is already in progress. Please wait until it finishes.",
+            "fr": "Une sauvegarde est déjà en cours. Veuillez patienter jusqu'à la fin.",
+            "pt": "Já está em curso uma cópia de segurança. Aguarde até que termine."
+        }
+    },
+    {
+        "group": "backup",
+        "key": "failed",
+        "text": {
+            "en": "The backup failed. Please check the server logs.",
+            "fr": "La sauvegarde a échoué. Veuillez consulter les journaux du serveur.",
+            "pt": "A cópia de segurança falhou. Consulte os registos do servidor."
         }
     }
 ]

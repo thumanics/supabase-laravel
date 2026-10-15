@@ -26,6 +26,16 @@ return [
                 'exclude' => [
                     base_path('vendor'),
                     base_path('node_modules'),
+                    base_path('.git'),
+                    // Derived and transient files: caches, compiled views,
+                    // sessions, previous archives and the backup scratch dir.
+                    storage_path('framework'),
+                    storage_path('app/private/'.env('APP_NAME', 'laravel-backup').'-backup'),
+                    storage_path('app/backup-temp'),
+                    // Upload chunks and assembled-but-unconfirmed uploads
+                    // (config/uploads.php), legacy public temp uploads.
+                    storage_path('app/private/temporaryDirectory'),
+                    storage_path('app/public/temp'),
                     // Secrets are not backed up: an archive that holds the
                     // application key and database credentials is a liability
                     // wherever it lands. Restore them from the secret store.
@@ -219,7 +229,8 @@ return [
         'notifiable' => \Spatie\Backup\Notifications\Notifiable::class,
 
         'mail' => [
-            'to' => 'your@example.com',
+            // Who receives the backup reports (success, failure, health).
+            'to' => env('BACKUP_NOTIFICATION_EMAIL') ?: env('MAIL_FROM_ADDRESS', 'hello@example.com'),
 
             'from' => [
                 'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),

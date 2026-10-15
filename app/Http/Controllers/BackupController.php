@@ -28,7 +28,7 @@ class BackupController extends Controller
             Log::warning('BackupController@run: Attempt to run new backup while a job (ID: '.$runningJobId.') is marked as running.');
 
             return response()->json([
-                'message' => 'A backup process is already in progress (Job ID: '.$runningJobId.'). Please wait.',
+                'message' => __('backup.already_running'),
                 'status' => 'already_running', // Un statut client pour indiquer cela
             ], 409); // Conflict
         }
@@ -65,13 +65,13 @@ class BackupController extends Controller
         if ($runningJobId) {
             return response()->json([
                 'status' => 'running',
-                'message' => 'A backup process (Job ID: '.$runningJobId.') is currently in progress.',
+                'message' => __('backup.running'),
                 'backup_identifier' => $runningJobId,
             ]);
         } else {
             return response()->json([
                 'status' => 'idle',
-                'message' => 'No backup process is currently active.',
+                'message' => __('backup.idle'),
             ]);
         }
     }

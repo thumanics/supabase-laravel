@@ -31,10 +31,20 @@ class SimpleBackupJob implements ShouldQueue
 
     const CACHE_KEY_JOB_RUNNING_ID = 'simple_backup_running_job_id';
 
+    /**
+     * A backup can run for many minutes: it has its own queue, consumed by a
+     * dedicated worker (s6 service "queue-backups" in production,
+     * `php artisan queue:work --queue=backups --timeout=3600 --tries=1` locally),
+     * so the default worker (600 s timeout) keeps sending the e-mails and
+     * notifications and never kills a long backup.
+     */
+    const QUEUE = 'backups';
+
     public function __construct(User $user)
     {
         $this->jobIdentifier = (string) Str::uuid();
         $this->user = $user;
+        $this->onQueue(self::QUEUE);
     }
 
     public function handle()
@@ -64,10 +74,13 @@ class SimpleBackupJob implements ShouldQueue
 
                     Log::info("[SimpleBackupJob ID: {$this->jobIdentifier}] Backup command successful (exit code 0).");
                 } else {
-                    $message = "Backup command failed with exit code: {$exitCode}. Check server logs for details from spatie/laravel-backup.";
+                    Log::error("[SimpleBackupJob ID: {$this->jobIdentifier}] Backup command failed with exit code {$exitCode}.");
+                    $message = __('backup.failed');
                 }
             } catch (\Throwable $e) {
-                $message = 'Backup process failed due to an exception: '.Str::limit($e->getMessage(), 150);
+                // Details stay in the server log, never in the broadcast/notification.
+                Log::error("[SimpleBackupJob ID: {$this->jobIdentifier}] Backup failed: ".$e->getMessage());
+                $message = __('backup.failed');
                 // $status reste 'failed'
             } finally {
                 // Diffuser le résultat final
@@ -95,7 +108,8 @@ class SimpleBackupJob implements ShouldQueue
 
     public function failed(\Throwable $exception)
     {
-        $message = 'Backup job failed permanently: '.Str::limit($exception->getMessage(), 150);
+        Log::error("[SimpleBackupJob ID: {$this->jobIdentifier}] Backup job failed permanently: ".$exception->getMessage());
+        $message = __('backup.failed');
         broadcast(new BackupCompletedNotification('failed', $message, $this->jobIdentifier))->toOthers();
         Cache::forget(self::CACHE_KEY_JOB_RUNNING_ID);
     }
