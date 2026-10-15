@@ -933,7 +933,43 @@
     "description": "DESCRIPTION",
     "event": "ÉVÉNEMENT",
     "causer": "UTILISATEUR",
-    "created_at": "CRÉÉ LE"
+    "created_at": "CRÉÉ LE",
+    "subtitle": "Historique des actions effectuées sur la plateforme",
+    "apply": "Appliquer",
+    "invalid_start_date": "Date de début invalide",
+    "invalid_end_date": "Date de fin invalide",
+    "load_error": "Le journal d'activités n'a pas pu être chargé.",
+    "events": {
+      "created": "Création",
+      "updated": "Modification",
+      "deleted": "Suppression",
+      "restored": "Restauration",
+      "login": "Connexion",
+      "logout": "Déconnexion",
+      "POST": "Action",
+      "PUT": "Modification",
+      "PATCH": "Modification",
+      "DELETE": "Suppression",
+      "GET": "Consultation"
+    },
+    "actions": {
+      "created": "Création",
+      "updated": "Modification",
+      "deleted": "Suppression",
+      "restored": "Restauration",
+      "logged_in": "Connexion",
+      "logged_out": "Déconnexion",
+      "login": "Connexion",
+      "logout": "Déconnexion"
+    },
+    "subjects": {
+      "User": "utilisateur",
+      "CompteInscription": "demande d'inscription",
+      "Role": "rôle",
+      "Permission": "permission",
+      "Menu": "menu",
+      "Category": "catégorie"
+    }
   },
   "notifications": {
     "title": "Notifications",

@@ -48,7 +48,7 @@ import {
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
 import { CustomPaginatorIntl } from 'src/app/services/CustomPaginatorIntl';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { stagger40ms } from '@vex/animations/stagger.animation';
@@ -91,7 +91,6 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   @ViewChild(MatPaginator) paginator?: MatPaginator;
   @ViewChild(MatSort) sort?: MatSort;
-  title: string | undefined = '';
   layoutCtrl = new UntypedFormControl('fullwidth');
   private readonly destroyRef = inject(DestroyRef);
   private destroy$ = new Subject<void>();
@@ -144,12 +143,17 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   constructor(
     private dashboardService: DashboardService,
-    private snackbar: MatSnackBar
+    private snackbar: MatSnackBar,
+    private translate: TranslateService
   ) {}
 
   ngOnInit() {
     this.fetchData(this.defaulPage);
     this.search();
+    // The event/description labels are computed: recompute them on a language switch.
+    this.translate.onLangChange
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.tableData.set(this.logs.map((log) => this.toDisplayRow(log))));
   }
   ngOnDestroy() {
     this.destroy$.next();
@@ -205,10 +209,13 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
         next: (response: ResponseGlobalServer) => {
           this.updateDataSource(response);
           this.isLoading.set(false);
-          this.title = response.message;
         },
         error: () => {
-          this.snackbar.open('Error loading logs', 'Close', { duration: 3000 });
+          this.snackbar.open(
+            this.translate.instant('log.load_error'),
+            this.translate.instant('global.close'),
+            { duration: 3000 }
+          );
           this.isLoading.set(false);
         }
       });
@@ -217,10 +224,60 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
   private updateDataSource(response: ResponseGlobalServer) {
     this.logs = (response.data as Log[]) || [];
     this.dataSource.data = this.logs;
-    this.tableData.set(this.logs);
+    this.tableData.set(this.logs.map((log) => this.toDisplayRow(log)));
     if (response.pagination) {
       this.pagination = response.pagination;
     }
+  }
+
+  /**
+   * spatie/activitylog stores codes ("created", "updated", "logged in", "login",
+   * "POST"...): they are shown as translated labels (log.events / log.actions),
+   * the model they apply to in parentheses. Sentences written by the app
+   * ("L'administrateur ... a modifié le rôle ...") are kept; an unknown code is made
+   * readable ("password_reset" -> "Password reset").
+   */
+  private toDisplayRow(log: Log & { subject_type?: string | null }): Log {
+    const description = this.actionLabel(log.description);
+    const subject = this.subjectLabel(log.subject_type);
+    return {
+      ...log,
+      description:
+        description !== log.description && subject
+          ? `${description} (${subject})`
+          : description,
+      event: log.event ? this.codeLabel('log.events', log.event) : '—'
+    };
+  }
+
+  private actionLabel(description: string | null | undefined): string {
+    if (!description) {
+      return '—';
+    }
+    return this.codeLabel('log.actions', description);
+  }
+
+  private subjectLabel(subjectType: string | null | undefined): string {
+    if (!subjectType) {
+      return '';
+    }
+    const model = subjectType.split('\\').pop() || subjectType;
+    return this.codeLabel('log.subjects', model);
+  }
+
+  /** Translation of a code, or the code made readable; free text is returned unchanged. */
+  private codeLabel(prefix: string, code: string): string {
+    const isCode = /^[A-Za-z][A-Za-z_.\- ]{0,40}$/.test(code) && !/[.!?]$/.test(code);
+    if (!isCode) {
+      return code;
+    }
+    const key = `${prefix}.${code.trim().replace(/[\s.\-]+/g, '_')}`;
+    const translated = this.translate.instant(key);
+    if (translated !== key) {
+      return translated;
+    }
+    const readable = code.replace(/[_.\-]+/g, ' ').trim();
+    return readable.charAt(0).toUpperCase() + readable.slice(1);
   }
 
   ngAfterViewInit() {

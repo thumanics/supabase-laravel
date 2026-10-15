@@ -963,7 +963,43 @@
     "description": "DESCRIPTION",
     "event": "EVENT",
     "causer": "UTILISATEUR",
-    "created_at": "CREATED AT"
+    "created_at": "CREATED AT",
+    "subtitle": "History of the actions performed on the platform",
+    "apply": "Apply",
+    "invalid_start_date": "Invalid start date",
+    "invalid_end_date": "Invalid end date",
+    "load_error": "The activity log could not be loaded.",
+    "events": {
+      "created": "Creation",
+      "updated": "Update",
+      "deleted": "Deletion",
+      "restored": "Restoration",
+      "login": "Login",
+      "logout": "Logout",
+      "POST": "Action",
+      "PUT": "Update",
+      "PATCH": "Update",
+      "DELETE": "Deletion",
+      "GET": "Consultation"
+    },
+    "actions": {
+      "created": "Creation",
+      "updated": "Update",
+      "deleted": "Deletion",
+      "restored": "Restoration",
+      "logged_in": "Login",
+      "logged_out": "Logout",
+      "login": "Login",
+      "logout": "Logout"
+    },
+    "subjects": {
+      "User": "user",
+      "CompteInscription": "registration request",
+      "Role": "role",
+      "Permission": "permission",
+      "Menu": "menu",
+      "Category": "category"
+    }
   },
   "notifications": {
     "title": "Notifications",

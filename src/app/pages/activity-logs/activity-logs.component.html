@@ -1,11 +1,11 @@
 <vex-page-header
-  [title]="title"
-  [breadcrumbs]="['Dashboard', 'Activity-Logs']"
+  [title]="'menu.logs' | translate"
+  [breadcrumbs]="[{ label: ('menu.dashboards' | translate), link: '/index' }, ('menu.logs' | translate)]"
   [layoutControl]="layoutCtrl">
 </vex-page-header>
 
 <div class="border-1 -mt-14 px-6 py-1 flex items-center">
-  <h2 class="m-0 title flex-auto">{{"log.description" | translate}}</h2>
+  <h2 class="m-0 title flex-auto">{{ "log.subtitle" | translate }}</h2>
   <div class="mt-8 ml-2 flex justify-between items-center">
     <mat-form-field appearance="outline" class="w-1/3 mr-2">
       <mat-label>{{ "user.search" | translate }}</mat-label>
@@ -31,16 +31,16 @@
       <mat-date-range-picker #picker>
         <mat-date-range-picker-actions>
           <button mat-button matDateRangePickerCancel class="flex mr-4">
-            Cancel
+            {{ 'global.cancel' | translate }}
           </button>
-          <button mat-raised-button matDateRangePickerApply>Apply</button>
+          <button mat-raised-button matDateRangePickerApply>{{ 'log.apply' | translate }}</button>
         </mat-date-range-picker-actions>
       </mat-date-range-picker>
       @if (rangeGroup.controls.start.hasError("matStartDateInvalid")) {
-        <mat-error>Invalid start date</mat-error>
+        <mat-error>{{ 'log.invalid_start_date' | translate }}</mat-error>
       }
       @if (rangeGroup.controls.end.hasError("matEndDateInvalid")) {
-        <mat-error>Invalid end date</mat-error>
+        <mat-error>{{ 'log.invalid_end_date' | translate }}</mat-error>
       }
     </mat-form-field>
   </div>

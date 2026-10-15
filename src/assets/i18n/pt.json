@@ -920,7 +920,43 @@
     "description": "DESCRIÇÃO",
     "event": "EVENT",
     "causer": "USUARIOS",
-    "created_at": "CRIADO EM"
+    "created_at": "CRIADO EM",
+    "subtitle": "Histórico das ações efetuadas na plataforma",
+    "apply": "Aplicar",
+    "invalid_start_date": "Data de início inválida",
+    "invalid_end_date": "Data de fim inválida",
+    "load_error": "Não foi possível carregar o registo de atividades.",
+    "events": {
+      "created": "Criação",
+      "updated": "Modificação",
+      "deleted": "Eliminação",
+      "restored": "Restauração",
+      "login": "Início de sessão",
+      "logout": "Fim de sessão",
+      "POST": "Ação",
+      "PUT": "Modificação",
+      "PATCH": "Modificação",
+      "DELETE": "Eliminação",
+      "GET": "Consulta"
+    },
+    "actions": {
+      "created": "Criação",
+      "updated": "Modificação",
+      "deleted": "Eliminação",
+      "restored": "Restauração",
+      "logged_in": "Início de sessão",
+      "logged_out": "Fim de sessão",
+      "login": "Início de sessão",
+      "logout": "Fim de sessão"
+    },
+    "subjects": {
+      "User": "utilizador",
+      "CompteInscription": "pedido de inscrição",
+      "Role": "função",
+      "Permission": "permissão",
+      "Menu": "menu",
+      "Category": "categoria"
+    }
   },
   "notifications": {
     "title": "Notificações",
