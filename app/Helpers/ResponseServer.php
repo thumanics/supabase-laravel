@@ -202,6 +202,18 @@ class ResponseServer
         ], 200);
     }
 
+    /**
+     * Forgot password: the link was SENT (or would have been, for an unknown
+     * address); ResetSuccess() said "Password reset successfully" although
+     * nothing had been reset.
+     */
+    public static function resetLinkSent(): JsonResponse
+    {
+        return response()->json([
+            'message' => __('auth.reset_link_sent'),
+        ], 200);
+    }
+
     public static function UserNotFound(): JsonResponse
     {
         return response()->json([

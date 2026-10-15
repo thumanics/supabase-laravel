@@ -25,4 +25,15 @@ return [
     'email_verify_failed' => 'Falha na verificação do email. O link pode ter expirado ou é inválido.',
     'account_inscription_success' => 'Solicitação de registro enviada com sucesso! Verifique seu email para ativar sua conta.',
 
+    // Forgot password: same answer whether or not the account exists
+    'reset_link_sent' => 'Se existir uma conta para este endereço, acabou de lhe ser enviado um link de redefinição da palavra-passe.',
+
+    // :status of auth.otp_toggle
+    'otp_status_enabled' => 'ativada',
+    'otp_status_disabled' => 'desativada',
+
+    // In-app notification sent to the user whose account is (un)blocked
+    'account_blocked_notice' => 'A sua conta foi bloqueada.',
+    'account_unblocked_notice' => 'A sua conta foi desbloqueada.',
+
 ];

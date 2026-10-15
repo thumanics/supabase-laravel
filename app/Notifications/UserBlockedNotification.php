@@ -50,10 +50,19 @@ class UserBlockedNotification extends Notification implements ShouldQueue
         return [
             'user_id' => $this->user->id,
             'is_blocked' => $this->isBlocked,
-            'message' => $this->isBlocked ? 'Your account has been blocked.' : 'Your account has been unblocked.',
+            'message' => $this->message(),
             'notification_type' => 'user_block_status',
             'model_type' => 'user_block_status',
         ];
+    }
+
+    /**
+     * Message in the blocked user's own language (it used to be hard-coded
+     * English for everybody).
+     */
+    private function message(): string
+    {
+        return trans($this->isBlocked ? 'auth.account_blocked_notice' : 'auth.account_unblocked_notice', [], $this->user->getLocale());
     }
 
     /**
@@ -67,7 +76,7 @@ class UserBlockedNotification extends Notification implements ShouldQueue
         return new BroadcastMessage([
             'user_id' => $this->user->id,
             'is_blocked' => $this->isBlocked,
-            'message' => $this->isBlocked ? 'Your account has been blocked.' : 'Your account has been unblocked.',
+            'message' => $this->message(),
             'notification_type' => 'user_block_status',
             'model_type' => 'user_block_status',
         ]);

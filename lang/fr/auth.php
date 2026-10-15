@@ -25,4 +25,15 @@ return [
     'email_verify_failed' => 'La vérification de l\'email a échoué. Le lien a peut-être expiré ou est invalide.',
     'account_inscription_success' => 'Demande d\'inscription soumise avec succès ! Veuillez vérifier votre email pour activer votre compte.',
 
+    // Forgot password: same answer whether or not the account exists
+    'reset_link_sent' => 'Si un compte existe pour cette adresse, un lien de réinitialisation du mot de passe vient de lui être envoyé.',
+
+    // :status of auth.otp_toggle
+    'otp_status_enabled' => 'activée',
+    'otp_status_disabled' => 'désactivée',
+
+    // In-app notification sent to the user whose account is (un)blocked
+    'account_blocked_notice' => 'Votre compte a été bloqué.',
+    'account_unblocked_notice' => 'Votre compte a été débloqué.',
+
 ];

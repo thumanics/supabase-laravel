@@ -108,7 +108,9 @@ class OtpController extends Controller
             // current session out; the next login will require a code.
             $user->forceFill(['otp_status_auth' => 1])->save();
 
-            $status = $enabled ? 'activée' : 'désactivée';
+            // Translated status word (the French one was injected into every
+            // language: "Two-factor authentication has been activée...").
+            $status = __($enabled ? 'auth.otp_status_enabled' : 'auth.otp_status_disabled');
 
             return ResponseServer::successEnabled(__('auth.otp_toggle', ['status' => $status]));
         } catch (\Throwable $e) {

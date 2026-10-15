@@ -33,7 +33,7 @@ class ForgotPasswordController extends Controller
             GenerateLinkController::sendResetPasswordEmailVerify(app()->getLocale(), $user, $token);
         }
 
-        return ResponseServer::ResetSuccess();
+        return ResponseServer::resetLinkSent();
     }
 
     public function reset(ResetPasswordRequest $request)

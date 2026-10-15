@@ -25,4 +25,15 @@ return [
     'email_verify_failed' => 'Email verification failed. The link may have expired or is invalid.',
     'account_inscription_success' => 'Registration request submitted successfully! Please check your email to verify your account.',
 
+    // Forgot password: same answer whether or not the account exists
+    'reset_link_sent' => 'If an account exists for this address, a password reset link has just been sent to it.',
+
+    // :status of auth.otp_toggle
+    'otp_status_enabled' => 'enabled',
+    'otp_status_disabled' => 'disabled',
+
+    // In-app notification sent to the user whose account is (un)blocked
+    'account_blocked_notice' => 'Your account has been blocked.',
+    'account_unblocked_notice' => 'Your account has been unblocked.',
+
 ];
