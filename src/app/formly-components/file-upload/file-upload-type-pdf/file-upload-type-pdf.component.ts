@@ -42,6 +42,15 @@ export class FileUploadTypePDFComponent extends FieldType<FieldTypeConfig> {
     { key: 'photo', label: 'Images' },
   ];
   maxTotalSize = environment.max_file_size;
+
+  /**
+   * Limit actually enforced for this field (props.maxSize, else the global
+   * default). The size indicator must display this value, not the global
+   * default, otherwise it announces a different limit than the one applied.
+   */
+  get effectiveMaxSize(): number {
+    return this.props['maxSize'] || this.maxTotalSize;
+  }
   requiredFields: string[] = []; // Liste des champs requis
 
   selectedFiles: { [key: string]: File[] } = {
@@ -125,7 +134,7 @@ export class FileUploadTypePDFComponent extends FieldType<FieldTypeConfig> {
       ['.pdf'];
 
     // Get max size from props or use default
-    const maxSize = this.props['maxSize'] || this.maxTotalSize;
+    const maxSize = this.effectiveMaxSize;
 
     if (!this.selectedFiles[fieldKey]) {
       this.selectedFiles[fieldKey] = [];
