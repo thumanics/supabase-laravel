@@ -1,0 +1,35 @@
+{
+    "name": "supabase-laravel/auth",
+    "description": "Supabase-style authentication for Laravel: device sessions (aal1/aal2), MFA factors (TOTP, e-mail OTP, recovery codes), ES256 access tokens with rotating refresh tokens, JWKS, HIBP checks, reauthentication and an auth audit log.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "supabase", "auth", "mfa", "jwt", "jwks", "sessions"],
+    "require": {
+        "php": "^8.3",
+        "ext-openssl": "*",
+        "illuminate/auth": "^12.0|^13.0",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/routing": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "laravel/sanctum": "^4.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "SupabaseLaravel\\Auth\\": "src/",
+            "SupabaseLaravel\\Auth\\Database\\Factories\\": "database/factories/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "SupabaseLaravel\\Auth\\AuthServiceProvider"
+            ],
+            "aliases": {
+                "AuthSessions": "SupabaseLaravel\\Auth\\Facades\\AuthSessions"
+            }
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

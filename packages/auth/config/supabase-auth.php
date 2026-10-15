@@ -1,0 +1,163 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Routes
+    |--------------------------------------------------------------------------
+    | Every endpoint of the package lives under `prefix` (Supabase: /auth/v1)
+    | and runs inside the `api` middleware group, so the Sanctum stateful
+    | pipeline (cookie + CSRF) and the global `api` limiter apply.
+    */
+    'routes' => [
+        'enabled' => env('AUTH_ROUTES_ENABLED', true),
+        'prefix' => 'auth/v1',
+        'middleware' => ['api'],
+        // Guard of the authenticated endpoints: cookie session, Bearer ES256
+        // JWT (supabase-jwt guard) or Sanctum personal token.
+        'auth_middleware' => ['auth:sanctum'],
+        // Middleware guarding the /auth/v1/admin/* endpoints (with auth.reauth).
+        'admin_middleware' => ['role:admin'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Device sessions (auth_sessions)
+    |--------------------------------------------------------------------------
+    | One row per login (browser session or token client). A session is
+    | refused once idle for `idle_timeout_minutes` or older than
+    | `max_lifetime_minutes` (null disables the limit). `last_seen_at` is only
+    | rewritten when older than `touch_interval_seconds`.
+    */
+    'sessions' => [
+        'idle_timeout_minutes' => env('AUTH_SESSION_IDLE_MINUTES', 10080),
+        'max_lifetime_minutes' => env('AUTH_SESSION_MAX_MINUTES', 43200),
+        'touch_interval_seconds' => 60,
+        // Browser logins: use the per-user lifetime (users.session_normal /
+        // session_expiration) as the idle timeout, like the Laravel session.
+        'idle_from_user_lifetime' => true,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Access / refresh tokens (non-browser clients)
+    |--------------------------------------------------------------------------
+    */
+    'jwt' => [
+        'issuer' => env('AUTH_JWT_ISSUER', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/auth/v1'),
+        'audience' => env('AUTH_JWT_AUDIENCE', 'authenticated'),
+        'ttl_seconds' => (int) env('AUTH_JWT_TTL', 3600),
+        // Claim `sub`: the user primary key (`id`) or the `uuid` column.
+        'subject' => env('AUTH_JWT_SUBJECT', 'id'),
+        'leeway_seconds' => 5,
+        // Generate the first signing key on demand when none exists.
+        'auto_generate_key' => true,
+    ],
+
+    'refresh' => [
+        'ttl_minutes' => (int) env('AUTH_REFRESH_TTL_MINUTES', 43200),
+        // A rotated token presented again inside this window is a retry
+        // (flaky network); outside it the whole session is revoked.
+        'reuse_interval_seconds' => (int) env('AUTH_REFRESH_REUSE_INTERVAL', 10),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | MFA
+    |--------------------------------------------------------------------------
+    */
+    'mfa' => [
+        'totp' => [
+            'issuer' => env('AUTH_TOTP_ISSUER', env('APP_NAME', 'Laravel')),
+            'digits' => 6,
+            'period' => 30,
+            'window' => 1,
+            'max_unverified_factors' => 5,
+        ],
+        'challenge_ttl_seconds' => 300,
+        'recovery_codes' => [
+            'count' => 8,
+            'length' => 10,
+        ],
+        'email_factor_enabled' => true,
+        'email' => [
+            // Class with handle(string $email): Otp sending the e-mail code;
+            // null = the application's SendUserOtp when it exists, else otpz.
+            'sender' => null,
+        ],
+        // Sessions of accounts with a verified factor (or the legacy e-mail
+        // OTP setting) are reported as `auth.mfa_required` and stay behind
+        // the application's second-factor gate until they reach aal2.
+        'enforce_for_verified_factors' => true,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Reauthentication for sensitive actions
+    |--------------------------------------------------------------------------
+    | `auth.reauth[:minutes]` accepts a session whose password (or second
+    | factor) was verified within this many minutes.
+    */
+    'reauth' => [
+        'window_minutes' => (int) env('AUTH_REAUTH_WINDOW_MINUTES', 5),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Have I Been Pwned (k-anonymity)
+    |--------------------------------------------------------------------------
+    */
+    'hibp' => [
+        'enabled' => (bool) env('AUTH_HIBP_ENABLED', true),
+        'endpoint' => 'https://api.pwnedpasswords.com/range/',
+        'timeout_seconds' => 3,
+        // When the service is unreachable: refuse the password (true) or
+        // accept it and log (false).
+        'fail_closed' => false,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Audit log
+    |--------------------------------------------------------------------------
+    */
+    'audit' => [
+        'enabled' => true,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Magic links
+    |--------------------------------------------------------------------------
+    */
+    'magic_link' => [
+        'enabled' => (bool) env('AUTH_MAGIC_LINK_ENABLED', true),
+        'ttl_minutes' => 15,
+        // Front-end page that reads the token and calls POST /auth/v1/verify.
+        'redirect' => env('AUTH_MAGIC_LINK_REDIRECT', rtrim((string) env('FRONTEND_URL', 'http://localhost:4200'), '/').'/auth/magic-link'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | External providers (Socialite) — extension point
+    |--------------------------------------------------------------------------
+    | Providers are only exposed when laravel/socialite is installed and the
+    | provider is listed here with its credentials in config/services.php.
+    */
+    'external' => [
+        'providers' => array_values(array_filter(explode(',', (string) env('AUTH_EXTERNAL_PROVIDERS', '')))),
+        'redirect' => env('AUTH_EXTERNAL_REDIRECT', rtrim((string) env('FRONTEND_URL', 'http://localhost:4200'), '/').'/auth/callback'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | WebAuthn (passkeys) — extension point
+    |--------------------------------------------------------------------------
+    | Bind an implementation of SupabaseLaravel\Auth\Contracts\WebAuthnFactor
+    | in the container to enable the `webauthn` factor type.
+    */
+    'webauthn' => [
+        'enabled' => (bool) env('AUTH_WEBAUTHN_ENABLED', false),
+    ],
+];
