@@ -45,6 +45,10 @@ class PreferenceTableSeeder extends Seeder
                 ->first();
 
             if ($existingPreference) {
+                // Keep values changed from the settings screen in production.
+                if (app()->environment('production')) {
+                    continue;
+                }
                 // Si elle existe déjà, mettre à jour la valeur
                 DB::table('preferences')
                     ->where('category', $preference['category'])
