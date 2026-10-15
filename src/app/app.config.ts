@@ -1,4 +1,5 @@
 import {
+  APP_INITIALIZER,
   ApplicationConfig,
   importProvidersFrom,
   LOCALE_ID
@@ -33,6 +34,7 @@ import { NgxPermissionsModule } from 'ngx-permissions';
 import { TranslateService } from '@ngx-translate/core';
 import { TranslationModule } from './shared/language/translation.module';
 import { registerTranslateExtension } from './config/translate.extension';
+import { waitForTranslationsFactory } from './config/translation-initializer';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { SharedModule } from './shared/shared.module';
@@ -78,6 +80,14 @@ export const appConfig: ApplicationConfig = {
     provideAnimations(),
     provideHttpClient(withInterceptorsFromDi()),
     httpInterceptorProviders,
+    // Load the active i18n file before the first route renders, so that
+    // translate.instant() works on a cold load (direct URL / refresh).
+    {
+      provide: APP_INITIALIZER,
+      multi: true,
+      useFactory: waitForTranslationsFactory,
+      deps: [TranslateService]
+    },
     {
       provide: FORMLY_CONFIG,
       multi: true,
