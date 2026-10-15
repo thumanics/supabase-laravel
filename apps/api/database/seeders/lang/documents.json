@@ -1,0 +1,74 @@
+[
+    {
+        "group": "documents",
+        "key": "list",
+        "text": {
+            "en": "Documents list.",
+            "fr": "Liste des Documents.",
+            "pt": "Lista de Documentos."
+        }
+    },
+    {
+        "group": "documents",
+        "key": "show",
+        "text": {
+            "en": "document details retrieved successfully.",
+            "fr": "Détails du document récupérés avec succès.",
+            "pt": "Detalhes do Documento recuperados com sucesso."
+        }
+    },
+    {
+        "group": "documents",
+        "key": "created",
+        "text": {
+            "en": "document created successfully.",
+            "fr": "document créé avec succès.",
+            "pt": "Documento criado com sucesso."
+        }
+    },
+    {
+        "group": "documents",
+        "key": "updated",
+        "text": {
+            "en": "Document updated successfully.",
+            "fr": "Utilisateur mis à jour avec succès.",
+            "pt": "Documento atualizado com sucesso."
+        }
+    },
+    {
+        "group": "documents",
+        "key": "deleted",
+        "text": {
+            "en": "document deleted successfully.",
+            "fr": "document supprimé avec succès.",
+            "pt": "Documento excluído com sucesso."
+        }
+    },
+    {
+        "group": "documents",
+        "key": "not_found",
+        "text": {
+            "en": "documents not found.",
+            "fr": "Utilisateur non trouvé.",
+            "pt": "Documentos não encontrado."
+        }
+    },
+    {
+        "group": "documents",
+        "key": "processing_started",
+        "text": {
+            "en": "Uploading...",
+            "fr": "Telechargement en cours...",
+            "pt": "Transferir começado..."
+        }
+    },
+    {
+        "group": "documents",
+        "key": "processing_succes",
+        "text": {
+            "en": "All files processed successfully",
+            "fr": "Tous les fichiers ont été traités avec succès",
+            "pt": "Todos os arquivos processados com sucesso"
+        }
+    }
+]

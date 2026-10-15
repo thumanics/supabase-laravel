@@ -1,0 +1,39 @@
+[
+    {
+        "group": "app_settings",
+        "key": "site_description",
+        "text": {
+            "en": "Request the creation of an account to access your space.",
+            "fr": "Demandez la création d'un compte pour accéder à votre espace.",
+            "pt": "Solicite a criação de uma conta para acessar seu espaço."
+        }
+    },
+    {
+        "group": "app_settings",
+        "key": "site_information",
+        "text": {
+            "en": "AI-Scrapping is a platform designed for data scraping from websites. It provides a user-friendly interface to easily configure scraping tasks to collect data for analysis, research, or automation purposes.",
+            "fr": "AI-Scrapping est une plateforme concue pour le scraping de données à partir de sites web. Elle offre une interface conviviale pour extraire facilement configurer des tâches de scraping pour collecter des données à des fins d'analyse, de recherche ou d'automatisation.",
+            "pt": "AI-Scrapping é uma plataforma projetada para coleta de dados de sites web. Ela oferece uma interface amigável para configurar facilmente tarefas de scraping para coletar dados para fins de análise, pesquisa ou automação."
+        }
+    },
+    {
+        "group": "app_settings",
+        "key": "site_name",
+        "text": {
+            "en": "Site Name",
+            "fr": "Nom du Site",
+            "pt": "Nome do Site"
+        }
+    },
+    {
+        "group": "app_settings",
+        "key": "site_subtitle",
+        "text": {
+            "en": "Your trusted partner for innovative solutions",
+            "fr": "Votre partenaire de confiance pour des solutions innovantes",
+            "pt": "Seu parceiro de confiança para soluções inovadoras"
+        }
+    }
+
+]

@@ -1,0 +1,137 @@
+[
+    {
+        "group": "user",
+        "key": "list",
+        "text": {
+            "en": "Users list.",
+            "fr": "Liste des utilisateurs.",
+            "pt": "Lista de usuários."
+        }
+    },
+    {
+        "group": "user",
+        "key": "show",
+        "text": {
+            "en": "User details retrieved successfully.",
+            "fr": "Détails de l'utilisateur récupérés avec succès.",
+            "pt": "Detalhes do usuário recuperados com sucesso."
+        }
+    },
+    {
+        "group": "user",
+        "key": "created",
+        "text": {
+            "en": "User created successfully.",
+            "fr": "Utilisateur créé avec succès.",
+            "pt": "Usuário criado com sucesso."
+        }
+    },
+    {
+        "group": "user",
+        "key": "updated",
+        "text": {
+            "en": "User updated successfully.",
+            "fr": "Utilisateur mis à jour avec succès.",
+            "pt": "Usuário atualizado com sucesso."
+        }
+    },
+    {
+        "group": "user",
+        "key": "deleted",
+        "text": {
+            "en": "User deleted successfully.",
+            "fr": "Utilisateur supprimé avec succès.",
+            "pt": "Usuário excluído com sucesso."
+        }
+    },
+    {
+        "group": "user",
+        "key": "not_found",
+        "text": {
+            "en": "User not found.",
+            "fr": "Utilisateur non trouvé.",
+            "pt": "Usuário não encontrado."
+        }
+    },
+    {
+        "group": "user",
+        "key": "blocked",
+        "text": {
+            "en": "User blocked successfully.",
+            "fr": "Utilisateur bloqué avec succès.",
+            "pt": "Usuário bloqueado com sucesso."
+        }
+    },
+    {
+        "group": "user",
+        "key": "unblocked",
+        "text": {
+            "en": "User unblocked successfully.",
+            "fr": "Utilisateur débloqué avec succès.",
+            "pt": "Usuário desbloqueado com sucesso."
+        }
+    },
+    {
+        "group": "user",
+        "key": "already_blocked",
+        "text": {
+            "en": "User is already blocked.",
+            "fr": "L'utilisateur est déjà bloqué.",
+            "pt": "O usuário já está bloqueado."
+        }
+    },
+    {
+        "group": "user",
+        "key": "not_blocked",
+        "text": {
+            "en": "User is not blocked.",
+            "fr": "L'utilisateur n'est pas bloqué.",
+            "pt": "O usuário não está bloqueado."
+        }
+    },
+    {
+        "group": "user",
+        "key": "message_blocked",
+        "text": {
+            "en": "Your account has been suspended. Please contact support.",
+            "fr": "Votre compte a été suspendu. Veuillez contacter le support.",
+            "pt": "Sua conta foi suspensa. Por favor, contate o suporte."
+        }
+    },
+    {
+        "group": "user",
+        "key": "active_users",
+        "text": {
+            "en": "Active users retrieved successfully.",
+            "fr": "Utilisateurs actifs récupérés avec succès.",
+            "pt": "Usuários ativos recuperados com sucesso."
+        }
+    },
+    {
+        "group": "user",
+        "key": "deleted_users",
+        "text": {
+            "en": "Deleted users retrieved successfully.",
+            "fr": "Utilisateurs supprimés récupérés avec succès.",
+            "pt": "Usuários excluídos recuperados com sucesso."
+        }
+    },
+    {
+        "group": "user",
+        "key": "blocked_users",
+        "text": {
+            "en": "Blocked users retrieved successfully.",
+            "fr": "Utilisateurs bloqués récupérés avec succès.",
+            "pt": "Usuários bloqueados recuperados com sucesso."
+        }
+    },
+    {
+        "group": "user",
+        "key": "created_mail_failed",
+        "text": {
+            "en": "The user was created, but the e-mail with their credentials could not be sent. Give them their access another way or reset their password.",
+            "fr": "L'utilisateur a été créé, mais l'e-mail contenant ses identifiants n'a pas pu être envoyé. Transmettez-lui ses accès autrement ou réinitialisez son mot de passe.",
+            "pt": "O utilizador foi criado, mas o e-mail com as suas credenciais não pôde ser enviado. Transmita-lhe o acesso de outra forma ou redefina a sua palavra-passe."
+        }
+    }
+]

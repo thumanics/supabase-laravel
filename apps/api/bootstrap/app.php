@@ -1,0 +1,96 @@
+<?php
+
+use App\Helpers\ResponseServer;
+use App\Http\Middleware\Authenticate;
+use App\Http\Middleware\CacheResponse;
+use App\Http\Middleware\CheckUserIsBlocked;
+use App\Http\Middleware\EnsureEmailIsVerified;
+use App\Http\Middleware\EnsureOtpIsVerified;
+use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\ExtendSessionForRememberedUsers;
+use App\Http\Middleware\FixLocaleMiddleware;
+use App\Http\Middleware\InvalidateMenuCache;
+use App\Http\Middleware\SetLocale;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\HandleCors;
+use Illuminate\Http\Request;
+use Orion\Exceptions\MaxPaginationLimitExceededException;
+use Spatie\Permission\Middleware\PermissionMiddleware;
+use Spatie\Permission\Middleware\RoleMiddleware;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware) {
+        $middleware->prepend(HandleCors::class);
+
+        // Sanctum SPA mode: requests whose Origin/Referer is one of the
+        // SANCTUM_STATEFUL_DOMAINS get the full session pipeline (encrypt cookies,
+        // start session, CSRF check). Everything else is stateless and must carry
+        // a Bearer token. No global StartSession: appending it used to open a
+        // Redis session for every anonymous hit and made the cookie usable from
+        // any origin, which is what turned the API into a CSRF target.
+        $middleware->statefulApi();
+
+        // Attach the `api` limiter (AppServiceProvider::configureRateLimiting) to
+        // the api group. Without this call the limiter is never consulted.
+        $middleware->throttleApi();
+
+        // Read the signed `auth_session_minutes` marker BEFORE StartSession so the
+        // session handler is constructed with the per-user lifetime.
+        $middleware->prepend(ExtendSessionForRememberedUsers::class);
+
+        // The marker is read by ExtendSessionForRememberedUsers BEFORE Sanctum's
+        // stateful pipeline runs EncryptCookies. If it were encrypted the middleware
+        // would see ciphertext, the HMAC check would fail, and the per-user session
+        // lifetime override would silently no-op. Tampering is prevented by the HMAC
+        // signature, not by encryption.
+        $middleware->encryptCookies(except: [
+            'auth_session_minutes',
+        ]);
+
+        $middleware->alias([
+            'auth' => Authenticate::class,
+            'verified' => EnsureEmailIsVerified::class,
+            'otp.verified' => EnsureOtpIsVerified::class,
+            'localFix' => FixLocaleMiddleware::class,
+            'language' => SetLocale::class,
+            'cache.response' => CacheResponse::class,
+            'invalidate.menu.cache' => InvalidateMenuCache::class,
+            'role' => RoleMiddleware::class,
+            'permission' => PermissionMiddleware::class,
+            'user.is.blocked' => CheckUserIsBlocked::class,
+            'isadmin' => EnsureUserIsAdmin::class,
+        ]);
+
+        // CSRF stays enforced on the API: the Angular front primes /sanctum/csrf-cookie
+        // and sends X-XSRF-TOKEN on every request (JwtInterceptor), and Sanctum only
+        // runs the check on stateful (cookie-authenticated) requests. Bearer-token
+        // clients are unaffected.
+    })
+    ->withExceptions(function (Exceptions $exceptions) {
+        // There is no server-side login page (no `login` route): always answer
+        // 401 JSON instead of redirecting to the undefined route, which turned
+        // into a 500 for non-JSON requests.
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            return ResponseServer::unauthorization();
+        });
+
+        $exceptions->renderable(function (MaxPaginationLimitExceededException $e, Request $request) {
+            $limitExceeded = $request->input('limit');
+
+            return ResponseServer::handleMaxPaginationLimitExceededException($limitExceeded);
+        });
+
+        $exceptions->renderable(function (NotFoundHttpException $e, Request $request) {
+            return ResponseServer::notFoundHttpException($e);
+        });
+    })->create();

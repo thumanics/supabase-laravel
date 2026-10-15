@@ -1,0 +1,56 @@
+[
+    {
+        "group": "registres",
+        "key": "list",
+        "text": {
+            "en": "registres list.",
+            "fr": "registrements list.",
+            "pt": "registros de lista."
+        }
+    },
+    {
+        "group": "registres",
+        "key": "show",
+        "text": {
+            "en": "registres details retrieved successfully.",
+            "fr": "Registres de détails récupérés avec succès.",
+            "pt": "registros de detalhes recuperados com sucesso."
+        }
+    },
+    {
+        "group": "registres",
+        "key": "created",
+        "text": {
+            "en": "registres created successfully.",
+            "fr": "registres créés avec succès.",
+            "pt": "registros criados com sucesso."
+        }
+    },
+    {
+        "group": "registres",
+        "key": "updated",
+        "text": {
+            "en": "registres updated successfully.",
+            "fr": "Registres mis à jour avec succès.",
+            "pt": "registros atualizados com sucesso."
+        }
+    },
+    {
+        "group": "registres",
+        "key": "deleted",
+        "text": {
+            "en": "registres deleted successfully.",
+            "fr": "Registres supprimés avec succès.",
+            "pt": "registros deletados com sucesso."
+        }
+    },
+    {
+        "group": "registres",
+        "key": "not_found",
+        "text": {
+            "en": "registres not found.",
+            "fr": "Registres non trouvés.",
+            "pt": "registros não encontrados."
+        }
+    }
+]
