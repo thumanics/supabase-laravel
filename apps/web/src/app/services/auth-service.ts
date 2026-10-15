@@ -217,23 +217,7 @@ export class AuthService {
     );
   }
 
-  validateToken(token: string, email: string) {
-    return this.http.post(`${this.apiUrl}/validate-reset-token`, {
-      token,
-      email
-    });
-  }
-
   resetPassword(credentials: ParamsPassword): Observable<ResponseGlobalServer> {
-    return this.http.post<ResponseGlobalServer>(
-      `${this.apiUrl}/reset-password`,
-      credentials
-    );
-  }
-
-  changePassword(
-    credentials: ParamsPassword
-  ): Observable<ResponseGlobalServer> {
     return this.http.post<ResponseGlobalServer>(
       `${this.apiUrl}/reset-password`,
       credentials
