@@ -32,7 +32,7 @@
                 <mat-form-field *ngIf="filterOptions && filterOptions.items && filterOptions.items.length > 0" appearance="outline" class="filter-select" subscriptSizing="dynamic">
                     <mat-select [(ngModel)]="selectedFilterValue" (selectionChange)="onFilterChange($event.value)"
                         [placeholder]="filterOptions.placeholder | translate">
-                        <mat-option [value]="null">{{ 'gestionActes.filter.allTypes' | translate }}</mat-option>
+                        <mat-option [value]="null">{{ 'common.all_types' | translate }}</mat-option>
                         <mat-option *ngFor="let item of filterOptions.items" [value]="item[filterOptions.valueKey]">
                             {{ item[filterOptions.labelKey] }}
                         </mat-option>
@@ -62,7 +62,7 @@
         <div *ngIf="!isLoading() && data.length === 0 && hasActiveFilters()" class="flex justify-center pb-6 -mt-4">
             <button mat-raised-button color="primary" (click)="resetFilters()">
                 <mat-icon svgIcon="mat:refresh"></mat-icon>
-                {{ 'gestionActes.actions.resetFilters' | translate }}
+                {{ 'common.reset_filters' | translate }}
             </button>
         </div>
     </div>

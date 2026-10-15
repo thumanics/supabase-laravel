@@ -111,10 +111,9 @@ Translation JSON lives at `src/assets/i18n/{en,fr,pt}.json`. The module generato
 ## Conventions worth knowing
 
 - **Functional guards only** — class-based guards have been migrated. Use `CanActivateFn` + `inject()`.
-- **`readonly` on injected deps** — the refactoring effort (`REFACTORING_PLAN.md`) has made this the house style for services.
+- **`readonly` on injected deps** — house style for services.
 - **Prefer a runtime module** over a new hand-written CRUD page. If you must hand-roll, mirror the `roles` module.
 - **TypeScript is strict** (`strict: true`, `strictTemplates: true`, `noPropertyAccessFromIndexSignature: true`). Index access on dynamic objects needs bracket notation with explicit typing.
 - **Path alias**: `@vex/*` → `src/@vex/*`. App code imports from `src/app/...` relatively.
 - **Legacy peer deps required** — `Dockerfile` installs with `--legacy-peer-deps`; do the same locally if `npm install` complains.
 - **Production bundle budget** is 5MB (warn at 4MB) — be deliberate about new heavy dependencies.
-- Remaining in-repo markdown (`REFACTORING_PLAN.md`, `FORMLY_MIGRATION_SUMMARY.md`, `FILE_UPLOAD_SYSTEM.md`, `REGISTER_STEP_VALIDATION.md`) is in French and documents the refactoring history. The generator documents that used to sit next to them described a CLI that no longer exists and were removed on 2026-09-04.

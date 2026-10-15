@@ -11,8 +11,8 @@ const isAllowed = (type: string): boolean => {
   return !DISALLOWED_FILE_EXTENSIONS.some(ext => lower.endsWith(ext));
 };
 
-const safeImageTypes = environment.extensions_image.filter(isAllowed);
-const safeFileTypes = environment.extensions_files.filter(isAllowed);
+export const SAFE_IMAGE_TYPES: string[] = environment.extensions_image.filter(isAllowed);
+export const SAFE_FILE_TYPES: string[] = environment.extensions_files.filter(isAllowed);
 
 export const  FilepondOptionsConfig: FilePondOptions ={
     credits: false,
@@ -41,7 +41,7 @@ export const  FilepondOptionsConfig: FilePondOptions ={
       labelButtonProcessItem: "Téléverser",
       allowImageExifOrientation: true,
       allowImagePreview: true,
-      acceptedFileTypes: [...safeImageTypes, ...safeFileTypes],
+      acceptedFileTypes: [...SAFE_IMAGE_TYPES, ...SAFE_FILE_TYPES],
       imagePreviewMaxHeight: 150, // Taille de prévisualisation
       labelIdle: '',
 };

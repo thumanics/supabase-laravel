@@ -156,17 +156,6 @@ export const appRoutes: VexRoutes = [
           import('./pages/manage-notifications/notifications.routes')
       },
       {
-        path: 'aiscrapping',
-        canActivate: [permissionGuard],
-        data: {
-          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
-        },
-        loadComponent: () =>
-          import('./pages/ai-scrapping/ai-scrapping.component').then(
-            (m) => m.AiScrappingComponent
-          )
-      },
-      {
         path: 'role',
         canActivate: [permissionGuard],
         data: {

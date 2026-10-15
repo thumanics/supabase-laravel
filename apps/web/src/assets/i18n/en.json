@@ -53,14 +53,11 @@
     "optional": "(Optional)",
     "retry": "Retry",
     "types": {
-      "portfolios": "Portfolio",
-      "assets": "Asset",
       "modules": "Module",
       "users": "User",
       "users/actifs": "Active user",
       "users/trashed": "Deleted user",
       "users/bloques": "Blocked user",
-      "compte-inscriptions": "Registration request",
       "roles": "Role",
       "permissions": "Permission",
       "documents": "Documents",
@@ -71,7 +68,6 @@
       "menus": "Menus",
       "category": "Category",
       "module-managers": "Module Manager",
-      "stores": "Store",
       "registres": "Registre",
       "gestion-actes": "Act",
       "recep-act": "Receive procedural documents",
@@ -88,25 +84,6 @@
       "reset": "reset",
       "process_title": "Initializing backup process...",
       "show_process": "Database backup in progress..."
-    },
-    "chats": {
-      "title": "Chats",
-      "submit": "New Chat",
-      "search": "Search chat ...",
-      "add_contact": "Add Contact",
-      "all_conversation": "All Conversation",
-      "no_chat_matching": " No chat found",
-      "try_message": "type your message ...",
-      "loading_conversation": "Loading conversation...",
-      "not_message": "No messages yet.",
-      "start_conversation": "Start the conversation!",
-      "add_new_discussion": "start a new discussion",
-      "search_user": "Search users...",
-      "Cancel": "Cancel",
-      "add_attachment": "Add Attachment",
-      "block_message": "This user is suspended. You cannot send messages to this user.",
-      "recently_list": "Recently contacted",
-      "no_recent_contacts": "No recent contacts"
     },
     "filepond": {
       "label_idle": "Drag & drop or <span class='filepond--label-action'>Browse</span>"
@@ -140,7 +117,6 @@
     "permissions": "Permissions",
     "autorisation": "Authorization",
     "administration": "Administration",
-    "chat": "Chat",
     "notifications": "Notifications",
     "aiscrapping": "Aiscrapping",
     "logs": "Activity Logs",
@@ -158,7 +134,6 @@
     "users/actifs": "Active Users",
     "users/trashed": "Deleted Users",
     "users/bloques": "Blocked Users",
-    "compte-inscriptions": "Registration Requests",
     "label": {
       "name": "Menu name",
       "description": "Description",
@@ -205,7 +180,6 @@
       "roles_required": "At least one role must be selected"
     },
     "module-managers": "Module Managers",
-    "stores": "Stores",
     "gestion-actes": "Submit an act",
     "doc-supplementaires": "Submit additional documents",
     "history-depot": "Consult the history of deposits.",
@@ -431,7 +405,9 @@
       "label": "Profile Picture"
     },
     "validation": {
-      "required": " the field is required"
+      "required": " the field is required",
+      "email_match": "Email addresses do not match",
+      "required_true": "This box must be checked."
     },
     "expiry_link": "Your verification link has expired. Please enter your email to receive a new one."
   },
@@ -446,125 +422,6 @@
     "submit": "Create Account",
     "preview": {
       "button": "Next"
-    },
-    "identite": {
-      "title": "Provide your identity",
-      "subtitle": "Please enter your personal information.",
-      "civilite": {
-        "label": "Civility",
-        "madame": "Madam",
-        "monsieur": "Sir",
-        "validation": {
-          "required": "Civility is required"
-        }
-      },
-      "first_name": {
-        "label": "First Name",
-        "placeholder": "Enter your first name",
-        "validation": {
-          "required": "First name is required",
-          "minLength": "First name must be at least 2 characters",
-          "maxLength": "First name cannot exceed 100 characters"
-        }
-      },
-      "last_name": {
-        "label": "Last Name",
-        "placeholder": "Enter your last name",
-        "validation": {
-          "required": "Last name is required",
-          "minLength": "Last name must be at least 2 characters",
-          "maxLength": "Last name cannot exceed 100 characters"
-        }
-      }
-    },
-    "coordonnees": {
-      "title": "Enter your contact information",
-      "subtitle": "Please enter your contact details.",
-      "address": {
-        "label": "Full Address",
-        "placeholder": "Enter your full address",
-        "validation": {
-          "required": "Address is required",
-          "minLength": "Address must be at least 10 characters",
-          "maxLength": "Address cannot exceed 500 characters"
-        }
-      },
-      "email": {
-        "label": "Email",
-        "placeholder": "Enter your email address",
-        "validation": {
-          "required": "Email is required",
-          "email": "Email must be valid",
-          "minLength": "Email must be at least 5 characters",
-          "maxLength": "Email cannot exceed 254 characters"
-        }
-      },
-      "email_confirmation": {
-        "label": "Confirm your email",
-        "placeholder": "Confirm your email address",
-        "validation": {
-          "required": "Email confirmation is required",
-          "match": "Email addresses do not match"
-        }
-      },
-      "country": {
-        "label": "Country",
-        "placeholder": "Select your country",
-        "options": {
-          "ci": "Ivory Coast (++225)",
-          "sn": "Senegal (++221)",
-          "gw": "Guinea-Bissau (++245)",
-          "ne": "Niger (++227)",
-          "bj": "Benin (++229)",
-          "tg": "Togo (++228)",
-          "bf": "Burkina Faso (++226)",
-          "ml": "Mali (++223)"
-        },
-        "validation": {
-          "required": "Country is required"
-        }
-      },
-      "phone": {
-        "label": "Phone Number",
-        "placeholder": "Enter your phone number",
-        "validation": {
-          "required": "Phone number is required",
-          "minLength": "Phone number must be at least 8 characters",
-          "maxLength": "Phone number cannot exceed 20 characters"
-        }
-      }
-    },
-    "fonction": {
-      "title": "Indicate your function",
-      "subtitle": "Select your function and provide proof.",
-      "role": {
-        "label": "Function Type",
-        "avocat": "Lawyer",
-        "agent": "Agent",
-        "procedure_prejudicielle": "Authorized person (preliminary ruling procedure)",
-        "procedure_consultative": "Authorized person (advisory procedure)",
-        "validation": {
-          "required": "Function type is required"
-        }
-      },
-      "professional_title": {
-        "label": "Professional Title / Qualification",
-        "placeholder": "Enter your professional title or qualification",
-        "validation": {
-          "required": "Professional title is required",
-          "minLength": "Professional title must be at least 5 characters",
-          "maxLength": "Professional title cannot exceed 255 characters"
-        }
-      },
-      "proof_document": {
-        "label": "Proof of your status (PDF only, max 3 GB)",
-        "description": "Drag and drop your PDF proof here or browse",
-        "validation": {
-          "required": "Proof of status is required",
-          "fileSize": "File must not exceed 3 GB",
-          "fileType": "Only PDF files are accepted"
-        }
-      }
     },
     "errors": {
       "title": "Your request could not be sent. Please correct the following:",
@@ -600,7 +457,6 @@
     "stats": {
       "title": "User Statistics",
       "subtitle": "Overview of user accounts",
-      "inscrits": "Registration Requests",
       "actifs": "Active Accounts",
       "supprimes": "Deleted",
       "bloques": "Blocked"
@@ -656,9 +512,7 @@
       "unblock_success": "User unblocked successfully!",
       "unblock_error": "Error unblocking user. Please try again.",
       "toggle_success": "User status updated successfully!",
-      "toggle_error": "Error updating user status. Please try again.",
-      "approve_success": "Registration approved successfully!",
-      "approve_error": "Error approving registration. Please try again."
+      "toggle_error": "Error updating user status. Please try again."
     },
     "no_user_matching": "No matching users found",
     "show": "Show",
@@ -676,27 +530,10 @@
     },
     "create_button": "Create user",
     "update_button": "Update user",
-    "approve_confirm": {
-      "title": "Approve the registration request",
-      "message": "Do you want to approve the request of {{name}} ({{email}})?",
-      "consequence": "A user account will be created and the login credentials will be e-mailed to the applicant.",
-      "confirm": "Approve"
-    },
     "details": {
-      "email": "E-mail",
-      "phone": "Phone",
-      "address": "Address",
-      "country": "Country",
-      "function": "Function",
-      "professional_title": "Professional title",
-      "reference": "Reference",
-      "requested_at": "Request date",
       "no_roles": "No roles",
       "no_permissions": "No permissions",
-      "close": "Close",
-      "status_pending": "Awaiting e-mail verification",
-      "status_email_verified": "E-mail verified — awaiting approval",
-      "status_approved": "Approved"
+      "close": "Close"
     }
   },
   "users/actifs": {
@@ -749,32 +586,6 @@
       "birthday": "Birthday",
       "is_blocked": "Block Status",
       "otp_enabled": "OTP Status"
-    }
-  },
-  "compte-inscription": {
-    "label": {
-      "photo": "Photo"
-    }
-  },
-  "compte-inscriptions": {
-    "label": {
-      "first_name": "First Name",
-      "last_name": "Last Name",
-      "gender": "Gender",
-      "email": "Email",
-      "phone": "Phone",
-      "address": "Address",
-      "country": "Country",
-      "quality": "Quality",
-      "reference": "Reference",
-      "type_compte": "Account Type",
-      "confirmed": "Confirmed",
-      "email_verified_at": "Email Verified At",
-      "complement_commentaire": "Comment",
-      "juridiction": "Jurisdiction",
-      "created_at": "Created At",
-      "actions": "Actions",
-      "photo": "Photo"
     }
   },
   "role": {
@@ -854,9 +665,6 @@
     "create": {
       "title": "New document"
     },
-    "filepond": {
-      "label": "Upload(pdf, docx, xlsx...)"
-    },
     "status": {
       "name": "Starting treatment...",
       "en_cours": "ongoing",
@@ -873,31 +681,10 @@
     "range": "{{start}} – {{end}} of {{length}}"
   },
   "file_upload": {
-    "label": {
-      "idle": "Drag & drop your {{type}} or <span class='filepond--label-action'>{{action}}</span>",
-      "action": "browse"
-    },
     "validation": {
-      "file_type": "Invalid file type. Only PNG, JPG, and JPEG files are allowed.",
+      "file_type": "File type not allowed.",
       "duplicate": "File {{filename}} is already added.",
-      "size_limit": "Adding {{filename}} would exceed the {{size}} MB limit.",
-      "success": "File {{filename}} was successfully added.",
-      "removed": "File {{filename}} has been removed."
-    },
-    "file_types": {
-      "photo": "images"
-    },
-    "fields": {
-      "photo": "Photo"
-    },
-    "total_size": "Total size",
-    "size_text": "Total size",
-    "size": {
-      "bytes": "{{value}} Bytes",
-      "kb": "{{value}} KB",
-      "mb": "{{value}} MB",
-      "gb": "{{value}} GB",
-      "tb": "{{value}} TB"
+      "size_limit": "Adding {{filename}} would exceed the {{size}} MB limit."
     }
   },
   "card": {
@@ -1035,7 +822,9 @@
   },
   "common": {
     "yesterday": "Yesterday",
-    "no_data_available": "No data available."
+    "no_data_available": "No data available.",
+    "all_types": "All types",
+    "reset_filters": "Reset filters"
   },
   "menu_action": {
     "show": "Show",
@@ -1045,8 +834,7 @@
     "action": "Action",
     "block": "Block",
     "unblock": "Unblock",
-    "download": "Download all files",
-    "approve": "Approve registration"
+    "download": "Download all files"
   },
   "jobMonitor": {
     "title": "Background Tasks",
@@ -1125,415 +913,6 @@
     },
     "categorie_create": "New Category"
   },
-  "module-manager": {
-    "module-manager_create": "New Module Manager",
-    "label": {
-      "name": "Name",
-      "displayName": "DisplayName",
-      "displayNameSingular": "DisplayNameSingular",
-      "resourceType": "ResourceType",
-      "enabled": "Enabled",
-      "devMode": "DevMode"
-    },
-    "placeholder": {
-      "name": "Enter name",
-      "displayName": "Enter displayName",
-      "displayNameSingular": "Enter displayNameSingular",
-      "resourceType": "Enter resourceType",
-      "enabled": "Enter enabled",
-      "devMode": "Enter devMode"
-    },
-    "validation": {
-      "name_required": "Name is required",
-      "displayName_required": "DisplayName is required",
-      "displayNameSingular_required": "DisplayNameSingular is required",
-      "resourceType_required": "ResourceType is required"
-    }
-  },
-  "MODULE_MANAGER": {
-    "CREATE_TITLE": "Generate New Module",
-    "UPDATE_TITLE": "Update Module",
-    "TABS": {
-      "BASIC_INFO": "Basic Info",
-      "FIELDS": "Fields",
-      "SUMMARY": "Summary"
-    },
-    "FIELDS": {
-      "TITLE": "Module Fields",
-      "ADD_FIELD": "Add Field"
-    },
-    "SUMMARY": {
-      "TITLE": "Module Configuration Summary"
-    },
-    "NAVIGATION": {
-      "NEXT": "Next",
-      "PREVIOUS": "Previous"
-    },
-    "ACTIONS": {
-      "CANCEL": "Cancel",
-      "GENERATE": "Generate Module",
-      "UPDATE": "Update Module"
-    }
-  },
-  "store": {
-    "store_create": "New Store",
-    "label": {
-      "name": "Name",
-      "profile": "Profile"
-    },
-    "placeholder": {
-      "name": "Enter name",
-      "profile": "Enter profile"
-    },
-    "validation": {
-      "name_required": "Name is required"
-    }
-  },
-  "registre": {
-    "registre_create": "New Registre",
-    "deposer_acte": "Submit a deed",
-    "no_data": "No registre found",
-    "select": "registre(s) selected",
-    "detail": {
-      "title": "Registre Details"
-    },
-    "label": {
-      "name": "Name",
-      "description": "Description"
-    },
-    "placeholder": {
-      "name": "Enter name",
-      "description": "Enter description"
-    },
-    "validation": {
-      "name_required": "Name is required",
-      "name_max_length": "Name cannot exceed 30 characters",
-      "description_max_length": "Description cannot exceed 255 characters"
-    }
-  },
-  "gestionActes": {
-    "title": "Submit an Act",
-    "listTitle": "History of Procedural Acts",
-    "nouveau_registre": "New Register",
-    "titleSingular": "ACT PROCEDURAL DETAIL",
-    "noData": "No act found.",
-    "table": {
-      "numAffaire": "Case Number.",
-      "objet": "Subject of the Document",
-      "type": "Type of Procedural act",
-      "partieDepose": "Requesting Party(ies)",
-      "partieReception": "Defendant Party(ies)",
-      "dateDepot": "Date filed",
-      "statut": "Act Status",
-      "actions": "Actions",
-      "deposant": "Deposant",
-      "representantPartieRequerante": "Representative of Requesting Party(ies)"
-    },
-    "actions": {
-      "create": "File a new act",
-      "signifier": "Serve parties now",
-      "view": "View details",
-      "edit": "Edit",
-      "delete": "Delete",
-      "downloadPdf": "Download PDF",
-      "downloadFiles": "Download all files",
-      "addSupplementaryDocs": "Add Supplementary Document(s)",
-      "print": "Print",
-      "resetFilters": "Reset filters"
-    },
-    "assignCaseNumber": {
-      "title": "PROCEDURE ACT",
-      "stepper": {
-        "caseNumber": "Case Number & Comment",
-        "emailAndConfirm": "Send confirmation email",
-        "done": "Done"
-      },
-      "summary": {
-        "object": "Subject:",
-        "depositor": "Depositor:",
-        "notificationEmail": "Representant Email:",
-        "representantEmail": "Representant:"
-      },
-      "form": {
-        "caseNumber": "Case Number",
-        "caseNumberPlaceholder": "Ex: AVDCSDE123",
-        "caseNumberError": "Case number is required",
-        "internalComment": "Comment",
-        "internalCommentPlaceholder": "Note visible to the clerk's office...",
-        "emailMessage": "Notification Email Message",
-        "emailMessageHint": "This message will be sent to the depositor.",
-        "attachmentTitle": "Attachment",
-        "attachmentHint": "The PDF file will be attached to the notification email.",
-        "attachmentLabel": "Drag & drop the attachment here or <span class='filepond--label-action'>browse</span>",
-        "totalSize": "Total size",
-        "selectedFiles": "Selected files",
-        "noFileSelected": "No file selected",
-        "password": "Your Password",
-        "passwordError": "Password is required"
-      },
-      "alert": {
-        "confirmIdentity": "Please confirm your identity to validate this modification."
-      },
-      "buttons": {
-        "next": "Next",
-        "back": "Back",
-        "validateAndSend": "Submit",
-        "returnToList": "Return to List",
-        "uploading": "Uploading..."
-      },
-      "confirmDialog": {
-        "title": "Confirm Assignment",
-        "message": "Do you really want to assign this case number and send the notification?",
-        "yes": "confirm",
-        "no": "cancel"
-      },
-      "messages": {
-        "loadError": "Unable to load the act",
-        "validationError": "Error during validation",
-        "success": "The act has been validated and the email sent successfully.",
-        "defaultEmailBody": "Your file has been validated and the case number has been assigned.",
-        "emailNotAvailable": "Email not available",
-        "numAffaireRequired": "The case number is required",
-        "numAffaireExists": "This case number is already in use. Please choose another one.",
-        "validationCheckError": "Error checking the uniqueness of the case number"
-      },
-      "close": "Close"
-    },
-    "filters": {
-      "typeActe": "Act type",
-      "allTypes": "All types"
-    },
-    "messages": {
-      "loadingError": "Error loading acts",
-      "searchError": "Error during search",
-      "deleteConfirm": "Are you sure you want to delete the act \"{{reference}}\"",
-      "deleteSuccess": "Act deleted successfully!",
-      "deleteError": "Error during deletion",
-      "downloadPdfError": "Error downloading PDF",
-      "downloadFilesError": "Error downloading files",
-      "preparingDownload": "Preparing download...",
-      "downloading": "Downloading...",
-      "downloadSuccess": "Files downloaded successfully!",
-      "createSuccess": "Act created successfully!",
-      "createError": "Error creating the act.",
-      "updateSuccess": "Act updated successfully!",
-      "updateError": "Error updating the act.",
-      "deleteAllSuccess": "Acts deleted successfully!",
-      "na": "N/A"
-    },
-    "createUpdate": {
-      "titleCreate": "SUBMIT ACT",
-      "titleUpdate": "Edit Act",
-      "backButton": "Back",
-      "steps": {
-        "basicInfo": "Identification of the Act",
-        "files": "File Upload",
-        "summary": "Summary",
-        "success": "Finish"
-      },
-      "baniere_step2": {
-        "title": "File Selection",
-        "description": "Please submit your files in PDF format (.pdf). The maximum file size is 30 MB per file. Transfer times depend on your Internet connection speed and the size of the files being uploaded. As a reminder, you may only attach the documents mentioned in the request. It is not possible to submit more than 50 attached files."
-      },
-      "confirmation": {
-        "saveMail": "Save",
-        "yes": "Yes",
-        "no": "No",
-        "saveMailHint": "You can immediately save the confirmation of this submission by selecting YES. A copy of the confirmation will be sent to your email.",
-        "password": "Password",
-        "passwordPlaceholder": "Enter your password",
-        "passwordRequired": "The password is required to confirm the filing of the document.",
-        "passwordHint": "Click the eye icon to enable/disable visibility."
-      },
-      "basicInfo": {
-        "title": "Act Identification",
-        "type": "type of Procedural Document",
-        "typeRequired": "Act type is required",
-        "object": "Subject of the Document",
-        "objectPlaceholder": "Describe the subject of the act...",
-        "objectRequired": "Subject is required",
-        "objectMinLength": "The subject must be at least 10 characters long",
-        "partieDepose": "Party on whose behalf the document is filed",
-        "partieDeposeHint": "Select one or more filing parties",
-        "partieDeposeRequired": "At least one filing party is required",
-        "partieReception": "Party against whom the document is filed",
-        "partieReceptionHint": "Select one or more receiving parties",
-        "partieReceptionRequired": "At least one receiving party is required",
-        "searchPlaceholder": "Search...",
-        "closeButton": "Close",
-        "noResults": "No results found"
-      },
-      "files": {
-        "title": "Upload Documents",
-        "documentsTitle": "Documents:",
-        "subtitle": "Only PDF files are accepted.",
-        "selectedType": "Selected type: {{type}}",
-        "noTypeSelected": "Please first select an act type in the previous step.",
-        "mainDocument": "(Main - Required)",
-        "optionalDocument": "(Optional)",
-        "totalSize": "Total size:",
-        "dropzone": "Drag and drop your {{collectionLabel}} PDFs here",
-        "browse": "browse",
-        "uploading": "Uploading: {{progress}}%",
-        "validation": {
-          "atLeastOne": "Please upload at least one document for {{type}}"
-        },
-        "duplicateFile": "The file \"{{fileName}}\" already exists in this collection"
-      },
-      "summary": {
-        "title": "This deposition is confirmed",
-        "title1": "Deposed act",
-        "subtitle1": "Click on filename to open and preview the document",
-        "type": "Act Type",
-        "object": "Subject",
-        "partieDepose": "Filing Party(ies)",
-        "partieReception": "Receiving Party(ies)",
-        "documentsTitle": "Documents of procedural",
-        "fileCount": "({{count}} file(s))",
-        "fileCountBadge": "{{count}} file(s)",
-        "files": "file(s)",
-        "preview": "Preview",
-        "noDocuments": "No documents uploaded",
-        "confirmationTitle": "Confirmation",
-        "confirmEmail": "I wish to receive a confirmation email after submission",
-        "confirmSubmit": "I confirm that the information provided is accurate"
-      },
-      "buttons": {
-        "cancel": "Cancel",
-        "next": "Next",
-        "previous": "Previous",
-        "submit": "Submit Act",
-        "update": "Update",
-        "goToList": "Finish",
-        "uploading": "Uploading",
-        "saving": "Saving..."
-      },
-      "messages": {
-        "loadError": "Error loading the act",
-        "invalidPdf": "Only PDF files are accepted",
-        "uploadError": "Error during upload",
-        "uploadSuccess": "{{count}} file(s) uploaded successfully",
-        "fillBasicInfo": "Please fill in all basic information",
-        "uploadAtLeastOne": "Please upload at least one document",
-        "createSuccess": "Act created successfully!",
-        "createError": "Error during creation",
-        "updateSuccess": "Act updated successfully!",
-        "updateError": "Error during update",
-        "documentsAddedSuccess": "Supplementary documents added successfully",
-        "documentsAddError": "Error adding documents",
-        "submitting": "Submitting, please wait..."
-      },
-      "addRegistre": {
-        "title": "Add Register",
-        "button": "Add Register",
-        "success": "Register added successfully!",
-        "error": "Error adding register",
-        "added": "Register added successfully!"
-      },
-      "editRegistre": {
-        "title": "Edit Register",
-        "success": "Register edited successfully!",
-        "error": "Error editing register"
-      }
-    },
-    "documents": {
-      "requete": "Request",
-      "memoireDefense": "Statement of Defense",
-      "memoireReplique": "Reply Brief",
-      "memoireDuplique": "Rejoinder Brief",
-      "demandePrejudicielle": "Preliminary Ruling Request",
-      "demandeAvis": "Advisory Opinion Request",
-      "observations": "Observations",
-      "annexes": "Annexes",
-      "lettreAccompagnement": "Cover Letter",
-      "autres": "Other documents",
-      "receptionActes": "Act Reception",
-      "documentSupplementaire": "Supplementary Document",
-      "suppDocumentFormels": "Supplementary Formal Document",
-      "regularisation": "Regularization",
-      "regularisations": "Regularizations",
-      "documents": "Documents",
-      "documentsSupp": "Supplementary Documents",
-      "autresSupplementaires": "Other Supplementary Documents",
-      "receptionAttachments": "Email Attachments"
-    },
-    "addDocs": {
-      "description": "Add supplementary documents for act {{ref}}",
-      "caseDetails": "Case Details",
-      "partiesRequerantes": "Requesting Parties",
-      "partiesAdverses": "Adverse Parties",
-      "buttons": {
-        "finish": "Finish"
-      }
-    },
-    "supplementaryDocs": {
-      "title": "Supplementary Document(s)",
-      "subtitle": "Documents added after initial submission (regularizations, additional documents, etc.)",
-      "confirmDialog": {
-        "title": "Confirm Documents Addition",
-        "message": "Do you really want to confirm the addition of these supplementary documents to the act?",
-        "yes": "Submit",
-        "no": "Cancel"
-      }
-    },
-    "receptionAttachments": {
-      "title": "Reception Email Attachments",
-      "subtitle": "Documents attached when assigning the case number"
-    },
-    "statuts": {
-      "depose": "Submitted",
-      "valide": "Validated",
-      "recu": "Received",
-      "inconnu": "Unknown"
-    },
-    "confirmSubmission": {
-      "title": "Confirmation",
-      "message": "Are you sure you want to submit this act?",
-      "no": "Cancel",
-      "yes": "Submit"
-    },
-    "successStep": {
-      "messageGref": "NOTIFICATION EMAIL SENT TO A GREFE.",
-      "messageRep": "A CONFIRMATION EMAIL HAS BEEN SENT TO THE DEPOSITOR.",
-      "goToList": "Finish"
-    },
-    "filter": {
-      "typeActe": "Act Type",
-      "allTypes": "All types"
-    },
-    "receptionActes": {
-      "documentsLabel": "Procedural Documents",
-      "title": "Receive Procedural Acts",
-      "columns": {
-        "caseNumber": "CASE",
-        "date": "AVAILABLE SINCE",
-        "status": "STATUS",
-        "remark": "REMARK",
-        "validation": "VALIDATION",
-        "details": "DETAILS"
-      },
-      "actions": {
-        "assignAndValidate": "Edit case number"
-      },
-      "deposantInfo": {
-        "title": "Depositor",
-        "name": "Full name",
-        "email": "Email",
-        "phone": "Phone"
-      }
-    }
-  },
-  "recep-act": {
-    "label": {
-      "num_affaire": "Case Number",
-      "object": "Subject of the Act",
-      "type_acte": "Type of Procedural Act",
-      "partie_depose": "Party on whose behalf the document is filed",
-      "partie_reception": "Party against whom the document is filed",
-      "date_depot": "Date Filed",
-      "statut": "Status"
-    }
-  },
   "deleteDialog": {
     "title": "Confirm Deletion",
     "message": "Are you sure you want to delete this {{item}}?",
@@ -1541,95 +920,6 @@
     "undo": "This action cannot be undone.",
     "cancel": "Cancel",
     "delete": "Delete"
-  },
-  "signification": {
-    "create": {
-      "title": "SERVE AN ACT",
-      "acteInfo": "Act Information",
-      "success": "Service of process completed successfully",
-      "error": "Error creating the service. Please try again.",
-      "submitButton": "Serve Now",
-      "step1": {
-        "title": "ACT IDENTIFICATION",
-        "label": "ACT IDENTIFICATION",
-        "indiceLabel": "Act Index",
-        "indicePlaceholder": "Enter the act index",
-        "indiceDescription": "The index will be concatenated with the act number.",
-        "indiceRequired": "The index is required.",
-        "defendersLabel": "Defendants' Representatives",
-        "defenders": "Targeted Parties",
-        "defendersPlaceholder": "Select representatives",
-        "searchPlaceholder": "Search...",
-        "defendersRequired": "Please select at least one representative"
-      },
-      "step2": {
-        "title": "FILE SUBMISSION",
-        "label": "FILE SUBMISSION",
-        "filesTitle": "Attachments",
-        "filesDesc": "Please attach the served documents",
-        "documentsLabel": "Attachments",
-        "filesRequired": "Please attach the served documents",
-        "filesCount": "Number of files",
-        "emailsLabel": "Third party(ies) representative",
-        "emailsPlaceholder": "example@mail.com; other@mail.com",
-        "emailsHint": "Emails must be valid and separated by semicolons (;). Ex: email1@example.com; email2@example.com",
-        "emailsRequired": "Please enter at least one email address",
-        "invalidEmails": "Invalid format. Each email must be valid, separated by a semicolon (;), and unique",
-        "transmitLabel": "Transmit service by email to third parties",
-        "transmitRequired": "You must check this box to confirm the transmission",
-        "checkboxHint": "You must check at least the first two boxes."
-      },
-      "step3": {
-        "label": "SUMMARY",
-        "acteInfoTitle": "Document information",
-        "defendersTitle": "Selected defendants",
-        "documentsTitle": "Uploaded documents",
-        "filesCount": "Number of files",
-        "transmissionTitle": "Email transmission"
-      }
-    },
-    "list": {
-      "columns": {
-        "caseNumber": "Case Number",
-        "indice": "Index",
-        "requerent": "Applicant",
-        "defenders": "Defendants",
-        "userTiers": "Third-party emails",
-        "createdAt": "Created at",
-        "actions": "Actions"
-      }
-    },
-    "actions": {
-      "view": "View",
-      "viewActe": "View the act",
-      "download": "Download"
-    },
-    "messages": {
-      "preparingDownload": "Preparing download...",
-      "downloading": "Downloading...",
-      "downloadSuccess": "Download completed",
-      "downloadError": "Download error",
-      "noActeAvailable": "No act associated with this service"
-    },
-    "show": {
-      "title": "Service Details",
-      "detailsTitle": "Service Information",
-      "documentsTitle": "Served Documents",
-      "documentsSubtitle": "List of files attached to this service",
-      "attachedFiles": "Attached Files",
-      "significationFiles": "Service Documents",
-      "files": "file(s)",
-      "preview": "Preview",
-      "noDocuments": "No documents attached",
-      "loadError": "Error loading service details",
-      "previewError": "Error previewing file"
-    },
-    "confirmDialog": {
-      "title": "Confirm Signification",
-      "message": "Do you really want to serve this act to the selected parties?",
-      "yes": "Submit",
-      "no": "Cancel"
-    }
   },
   "modules": {
     "title": "Modules",

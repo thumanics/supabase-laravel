@@ -11,26 +11,19 @@ import {
   EmailformlyTypeComponent,
   ForgotPasswordFormlyTypeComponent,
   PasswordformlyTypeComponent,
-  // File Upload Components
-  FileUploadTypeImageComponent,
-  FileUploadTypePDFComponent,
-  ChatFilePondTypeComponent,
-  DocumentFilePondTypeComponent,
-  FormlyFieldFilepondComponent,
+  // File Upload Component
+  FormlyFieldFileComponent,
   // Form Controls Components
-  FileUploadFormlyComponent,
   DatepickerFormlyComponent,
   DateRangePickerFormlyComponent,
   MaterialIconSelectComponent,
   FormlySlideToggleComponent,
   TailwindColorSelectComponent,
   FormlyButtonTypeComponent,
-  ChatInputTypeComponent,
   CustomHtmlTypeComponent,
   // Repeater Components
   FormlyRepeatCustomFieldComponent,
-  FormlyRepeatDocumentComponent,
-  RepresentativesSelectComponent
+  FormlyRepeatDocumentComponent
 } from '../formly-components';
 
 import { SelectOptionsComponent } from '../formly-components/form-controls/select-options/select-options.component';
@@ -63,16 +56,10 @@ export const ValidationFormly = {
       component: ForgotPasswordFormlyTypeComponent
     },
     {
-      name: 'fileimage',
-      component: FileUploadTypeImageComponent
-    },
-    {
+      // The single, generic upload field (FilePond). See its props in
+      // formly-components/file-upload/formly-field-file.component.ts.
       name: 'file',
-      component: FileUploadTypePDFComponent
-    },
-    {
-      name: 'file-upload',
-      component: FileUploadFormlyComponent
+      component: FormlyFieldFileComponent
     },
     {
       name: 'selecte',
@@ -85,22 +72,6 @@ export const ValidationFormly = {
     {
       name: 'daterange',
       component: DateRangePickerFormlyComponent
-    },
-    {
-      name: 'chat-file-pond',
-      component: ChatFilePondTypeComponent
-    },
-    {
-      name: 'chat-input-type',
-      component: ChatInputTypeComponent
-    },
-    {
-      name: 'document-file-pond',
-      component: DocumentFilePondTypeComponent
-    },
-    {
-      name: 'filepond',
-      component: FormlyFieldFilepondComponent
     },
     {
       name: 'button',
@@ -133,11 +104,6 @@ export const ValidationFormly = {
     {
       name: 'custom-html',
       component: CustomHtmlTypeComponent
-    },
-
-    {
-      name: 'representatives-select',
-      component: RepresentativesSelectComponent
     }
   ],
   wrappers: [
@@ -192,7 +158,7 @@ export const ValidationFormly = {
     },
     {
       name: 'emailMatch',
-      message: 'register.coordonnees.email_confirmation.validation.match'
+      message: 'form.validation.email_match'
     },
     {
       name: 'invalidLength',
@@ -209,7 +175,7 @@ export const ValidationFormly = {
     },
     {
       name: 'requiredTrue',
-      message: 'register.instruction.accept_conditions.validation.required'
+      message: 'form.validation.required_true'
     },
     // Server-side validation message set with control.setErrors({ backend: msg })
     { name: 'backend', message: (error: unknown) => String(error) }

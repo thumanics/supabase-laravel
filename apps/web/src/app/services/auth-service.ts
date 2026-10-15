@@ -15,7 +15,6 @@ import { NavigationLoaderService } from '../core/navigation/navigation-loader.se
 import { VexConfigService } from '@vex/config/vex-config.service';
 import { Menu } from '../interfaces/Menu';
 import { WebsocketService } from './websocket.service';
-import { RegisterUserModel } from '../interfaces/Register';
 import { clearRedirectUrl } from '../guards/auth.guard';
 
 @Injectable({
@@ -78,27 +77,9 @@ export class AuthService {
     );
   }
 
-  signup(userData: RegisterUserModel | FormData): Observable<ResponseGlobalServer> {
-    return this.http.post<ResponseGlobalServer>(
-      `${this.apiUrl}/compte-inscription`,
-      userData
-    );
-  }
-
   emailverify(paramsData: ParamsEmailVerify): Observable<ResponseGlobalServer> {
     const id = encodeURIComponent(paramsData.id);
     const hash = encodeURIComponent(paramsData.hash);
-
-    // Lien d'une demande d'inscription : le hash est un HMAC (id, email,
-    // expires) vérifié côté API ; seul `expires` est transmis en query.
-    if (paramsData.email) {
-      const params = new HttpParams().set('expires', paramsData.expires);
-      const email = encodeURIComponent(paramsData.email);
-      return this.http.get<ResponseGlobalServer>(
-        `${this.apiUrl}/email/verify/inscription/${id}/${hash}/${email}`,
-        { params }
-      );
-    }
 
     // Lien de vérification d'un compte utilisateur (URL signée Laravel).
     const params = new HttpParams()
@@ -236,23 +217,7 @@ export class AuthService {
     );
   }
 
-  validateToken(token: string, email: string) {
-    return this.http.post(`${this.apiUrl}/validate-reset-token`, {
-      token,
-      email
-    });
-  }
-
   resetPassword(credentials: ParamsPassword): Observable<ResponseGlobalServer> {
-    return this.http.post<ResponseGlobalServer>(
-      `${this.apiUrl}/reset-password`,
-      credentials
-    );
-  }
-
-  changePassword(
-    credentials: ParamsPassword
-  ): Observable<ResponseGlobalServer> {
     return this.http.post<ResponseGlobalServer>(
       `${this.apiUrl}/reset-password`,
       credentials

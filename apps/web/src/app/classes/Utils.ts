@@ -1,10 +1,10 @@
-import { User } from '@ngneat/falso';
+import { User } from '../interfaces/User';
+import { Permissions } from '../interfaces/Permissions';
 import { Logs } from '../interfaces/Activity-logs';
 import { Role } from '../models/role.model';
 import { GenericApiService } from '../services/generic-api.service';
 import { Document } from '../interfaces/Document';
 import { Menu } from '../interfaces/Menu';
-import { map } from 'rxjs/operators';
 
 export class Utils {
   constructor() {}
@@ -39,81 +39,6 @@ export class Utils {
         useGetSearch
           ? genericApi.searchViaGet<Tmodel>(type, term, page, perPage, filters)
           : genericApi.search<Tmodel>(type, term, filters, page, perPage)
-    };
-  }
-
-  /**
-   * Create a data service from a mock service
-   * Used for development mode with local JSON data
-   */
-  static createDataServiceFromMock<Tmodel = any>(mockService: any) {
-    return {
-      getAll: (page = 1, perPage = 5, filters = {}) => {
-        // Transform mock getAll() to match the expected API response format
-        return mockService.getAll().pipe(
-          map((data: Tmodel[]) => ({
-            data,
-            message: 'Mock data loaded',
-            pagination: {
-              current_page: page,
-              per_page: perPage,
-              total: data.length
-            }
-          }))
-        );
-      },
-      search: (term: string, filters = {}) => {
-        // Transform mock getAll() to match the expected API response format
-        return mockService.getAll().pipe(
-          map((data: Tmodel[]) => {
-            // Filter data by search term
-            const filteredData = data.filter((item: any) =>
-              Object.values(item).some(value =>
-                String(value).toLowerCase().includes(term.toLowerCase())
-              )
-            );
-            return {
-              data: filteredData,
-              message: 'Mock search results',
-              pagination: {
-                current_page: 1,
-                per_page: filteredData.length,
-                total: filteredData.length
-              }
-            };
-          })
-        );
-      },
-      create: (data: Partial<Tmodel>) => {
-        return mockService.create(data).pipe(
-          map((item: Tmodel) => ({
-            data: item,
-            message: 'Item created successfully'
-          }))
-        );
-      },
-      update: (id: any, data: Partial<Tmodel>) => {
-        return mockService.update(id, data).pipe(
-          map((item: Tmodel) => ({
-            data: item,
-            message: 'Item updated successfully'
-          }))
-        );
-      },
-      delete: (id: any) => {
-        return mockService.delete(id).pipe(
-          map(() => ({
-            message: 'Item deleted successfully'
-          }))
-        );
-      },
-      deleteMultiple: (ids: any[]) => {
-        return mockService.deleteMultiple(ids).pipe(
-          map(() => ({
-            message: 'Items deleted successfully'
-          }))
-        );
-      }
     };
   }
 }

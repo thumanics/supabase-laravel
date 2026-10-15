@@ -210,62 +210,8 @@
 
 
 
-                        <!-- Template pour compte-inscriptions (demandes d'inscription) -->
-                        <ng-container *ngIf="type === 'compte-inscriptions'">
-                            <!-- Bouton Hamburger -->
-                            <button mat-icon-button [matMenuTriggerFor]="menuActions"
-                                [matTooltip]="'menu_action.action' | translate">
-                                <mat-icon svgIcon="mat:more_vert"></mat-icon>
-                            </button>
-
-                            <!-- Menu déroulant -->
-                            <mat-menu #menuActions="matMenu">
-                                <button mat-menu-item (click)="emitAction('show', row)" [disabled]="isLoading">
-                                    <mat-icon svgIcon="mat:remove_red_eye" class="mr-2"></mat-icon>
-                                    {{ 'menu_action.show' | translate }}
-                                </button>
-
-                                <button mat-menu-item (click)="emitAction('approve', row)" [disabled]="isLoading || row.confirmed">
-                                    <mat-icon svgIcon="mat:check_circle" class="mr-2 text-green-600"></mat-icon>
-                                    {{ 'menu_action.approve' | translate }}
-                                </button>
-
-                                <button *ngIf="selection && !disableDelete" mat-menu-item (click)="emitAction('delete', row)" [disabled]="isLoading">
-                                    <mat-icon svgIcon="mat:delete" class="mr-2 text-red-600"></mat-icon>
-                                    {{ 'menu_action.delete' | translate }}
-                                </button>
-                            </mat-menu>
-                        </ng-container>
-
-                        <!-- Template pour scraping_settings : ajoute l'action "Test" -->
-                        <ng-container *ngIf="type === 'scraping_settings'">
-                            <!-- Bouton Hamburger -->
-                            <button mat-icon-button [matMenuTriggerFor]="menuActions"
-                                [matTooltip]="'menu_action.action' | translate">
-                                <mat-icon svgIcon="mat:more_vert"></mat-icon>
-                            </button>
-
-                            <!-- Menu déroulant -->
-                            <mat-menu #menuActions="matMenu">
-                                <button mat-menu-item (click)="emitAction('test', row)" [disabled]="isLoading">
-                                    <mat-icon svgIcon="mat:play_circle_outline" class="mr-2 text-blue-600"></mat-icon>
-                                    {{ 'menu_action.test' | translate }}
-                                </button>
-
-                                <button *ngIf="!disableEdit" mat-menu-item (click)="emitAction('edit', row)" [disabled]="isLoading">
-                                    <mat-icon svgIcon="mat:edit" class="mr-2"></mat-icon>
-                                    {{ 'menu_action.edit' | translate }}
-                                </button>
-
-                                <button *ngIf="selection && !disableDelete" mat-menu-item (click)="emitAction('delete', row)" [disabled]="isLoading">
-                                    <mat-icon svgIcon="mat:delete" class="mr-2 text-red-600"></mat-icon>
-                                    {{ 'menu_action.delete' | translate }}
-                                </button>
-                            </mat-menu>
-                        </ng-container>
-
                         <!-- Template par défaut pour les autres types -->
-                        <ng-container *ngIf="type !== 'documents' && type !== 'menus' && type !== 'categories' && type !== 'compte-inscriptions' && type !== 'scraping_settings'">
+                        <ng-container *ngIf="type !== 'documents' && type !== 'menus' && type !== 'categories'">
                             <!-- Bouton Hamburger -->
                             <button mat-icon-button [matMenuTriggerFor]="menuActions"
                                 [matTooltip]="'menu_action.action' | translate">

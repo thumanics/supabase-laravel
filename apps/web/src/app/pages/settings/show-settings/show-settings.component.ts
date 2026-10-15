@@ -25,7 +25,7 @@ import {
 import { ShowDynamicCardComponent } from '../../show-dynamic-card/show-dynamic-card.component';
 import { FormlyModule } from '@ngx-formly/core';
 import { AuthService } from 'src/app/services/auth-service';
-import { getUserFormlyFields, UserModel } from 'src/app/models/user.model';
+import { getUserFormlyFields, User, UserModel } from 'src/app/models/user.model';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { finalize, map, Observable, Subject } from 'rxjs';
 import { UsersService } from '../../users/users.service';
@@ -40,7 +40,6 @@ import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
 import { CardWithIconActionComponent } from '../../ui/card-with-icon-action/card-with-icon-action.component';
 import { VexBreadcrumbsComponent } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
 import { VexSecondaryToolbarComponent } from '@vex/components/vex-secondary-toolbar/vex-secondary-toolbar.component';
-import { User } from '@ngneat/falso';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatExpansionModule } from '@angular/material/expansion';

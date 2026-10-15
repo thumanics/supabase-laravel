@@ -1,6 +1,5 @@
 import { environment } from 'src/environments/environment';
 import { Logs } from './Activity-logs';
-import { Chat } from './Chat';
 import { Notifications } from './Notifications';
 import { Roles } from './Roles';
 import { User } from './User';
@@ -13,7 +12,7 @@ export interface PaginatedResponse<T> {
 }
 
 export interface ResponseGlobalServer {
-  data?: User | User[] |  Roles | Roles[] | Logs | Logs[] | Setting | Chat[] | null;
+  data?: User | User[] |  Roles | Roles[] | Logs | Logs[] | Setting | null;
   message?: string;
   mailmessage?: string;
   status?: boolean;

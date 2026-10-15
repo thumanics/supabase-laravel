@@ -1,121 +1,86 @@
 # Formly Components
 
-Ce répertoire contient tous les composants Formly personnalisés de l'application, organisés par catégorie.
+Ce répertoire contient les types de champs Formly génériques de l'application, organisés par catégorie.
 
 ## Structure
 
 ```
 formly-components/
-├── auth/                           # Composants d'authentification
-│   ├── emailformly-type/          # Champ email personnalisé
-│   ├── passwordformly-type/       # Champ mot de passe personnalisé
-│   └── forgot-password-formly-type/ # Champ URL pour mot de passe oublié
+├── auth/                           # Champs des écrans d'authentification
+│   ├── emailformly-type/           # Champ email
+│   ├── passwordformly-type/        # Champ mot de passe
+│   └── forgot-password-formly-type/ # Champ enregistré sous le type `url`
 │
-├── file-upload/                   # Composants de téléchargement de fichiers
-│   ├── file-upload-type-image/    # Upload d'images
-│   ├── file-upload-type-pdf/      # Upload de PDFs
-│   ├── formly-field/              # Composants FilePond
-│   │   ├── chat-file-pond-type.component.ts
-│   │   └── document-file-pond-type.component.ts
-│   └── formly-field-filepond.ts   # Composant FilePond de base
+├── file-upload/
+│   └── formly-field-file.component.ts # Unique champ d'upload (FilePond), type `file`
 │
-├── form-controls/                 # Contrôles de formulaire
-│   ├── button-type/               # Bouton personnalisé
-│   ├── chat-input-type/           # Champ de saisie pour chat
-│   ├── date-range-picker-formly/  # Sélecteur de plage de dates
-│   ├── formly-icon-select/        # Sélecteur d'icônes Material
-│   ├── formly-slide-toggle/       # Toggle switch
+├── form-controls/                  # Contrôles de formulaire
+│   ├── button-type/                # Bouton (type `button-type`)
+│   ├── custom-html-type/           # HTML assaini
+│   ├── date-range-picker-formly/   # Plage de dates
+│   ├── datepicker-formly/          # Date
+│   ├── formly-icon-select/         # Sélecteur d'icônes Material
+│   ├── formly-slide-toggle/        # Interrupteur
 │   ├── formly-tailwind-color-select/ # Sélecteur de couleurs Tailwind
-│   └── select-options/            # Sélecteur d'options personnalisé
+│   ├── info-box-type/              # Encadré d'information
+│   ├── quill-editor-type/          # Éditeur riche
+│   └── select-options/             # Sélecteur avec recherche / téléphone
 │
-├── repeaters/                     # Composants répétables
-│   ├── formly-repeat-custom-field/ # Répéteur de champs personnalisés
-│   └── formly-repeat-document/    # Répéteur de documents
+├── repeaters/                      # Répéteurs
+│   ├── formly-repeat-custom-field/
+│   └── formly-repeat-document/
 │
-├── index.ts                       # Export centralisé de tous les composants
-└── README.md                      # Ce fichier
-
+├── wrappers/custom-wrapper/
+├── index.ts                        # Export centralisé
+└── README.md
 ```
 
-## Utilisation
+Tous les types sont enregistrés dans `src/app/interfaces/ValidationFormly.ts`.
 
-### Import direct depuis l'index
+## Ajouter un type
 
-```typescript
-import {
-  EmailformlyTypeComponent,
-  PasswordformlyTypeComponent,
-  FileUploadTypeImageComponent,
-  // ... autres composants
-} from '@app/formly-components';
-```
+1. Créer le composant dans la catégorie appropriée.
+2. L'exporter dans `index.ts`.
+3. L'enregistrer dans `ValidationFormly.ts`.
 
-### Configuration Formly
-
-Tous ces composants sont automatiquement enregistrés dans `ValidationFormly`
-(fichier: `src/app/interfaces/ValidationFormly.ts`).
-
-### Ajouter un nouveau composant Formly
-
-1. Créer le composant dans la catégorie appropriée
-2. Exporter le composant dans `index.ts`
-3. L'enregistrer dans `ValidationFormly.ts`
-
-## Types Formly disponibles
+## Types disponibles
 
 | Type | Composant | Description |
 |------|-----------|-------------|
-| `email` | EmailformlyTypeComponent | Champ email avec validation |
-| `password` | PasswordformlyTypeComponent | Champ mot de passe avec validation |
+| `email` | EmailformlyTypeComponent | Champ email |
+| `password` | PasswordformlyTypeComponent | Champ mot de passe |
 | `url` | ForgotPasswordFormlyTypeComponent | Champ URL |
-| `fileimage` | FileUploadTypeImageComponent | Upload d'images |
-| `file` | FileUploadTypePDFComponent | Upload de PDFs |
-| `chat-file-pond` | ChatFilePondTypeComponent | Upload de fichiers pour chat |
-| `document-file-pond` | DocumentFilePondTypeComponent | Upload de documents |
-| `filepond` | FormlyFieldFilepondComponent | FilePond générique |
-| `button` | FormlyButtonTypeComponent | Bouton dans le formulaire |
-| `chat-input-type` | ChatInputTypeComponent | Saisie pour chat |
+| `file` | FormlyFieldFileComponent | Upload de fichier(s) avec FilePond |
+| `selecte` | SelectOptionsComponent | Sélecteur d'options avec recherche |
+| `datepick` | DatepickerFormlyComponent | Date |
 | `daterange` | DateRangePickerFormlyComponent | Plage de dates |
+| `button` | ButtonTypeComponent (`shared/button-type`) | Bouton d'action du formulaire |
+| `button-type` | FormlyButtonTypeComponent | Bouton |
 | `material-icon-select` | MaterialIconSelectComponent | Sélecteur d'icônes |
-| `slide-toggle` | FormlySlideToggleComponent | Toggle switch |
 | `tailwind-color-select` | TailwindColorSelectComponent | Sélecteur de couleurs |
-| `selecte` | SelectOptionsComponent | Sélecteur d'options |
-| `repeat` | FormlyRepeatDocumentComponent | Répéteur de documents |
-| `custom-field` | FormlyRepeatCustomFieldComponent | Répéteur de champs personnalisés |
+| `slide-toggle` | FormlySlideToggleComponent | Interrupteur |
+| `quill-editor` | QuillEditorTypeComponent | Éditeur riche |
+| `info-box` | InfoBoxTypeComponent | Encadré d'information |
+| `custom-html` | CustomHtmlTypeComponent | HTML assaini |
+| `repeat` | FormlyRepeatDocumentComponent | Répéteur |
+| `custom-field` | FormlyRepeatCustomFieldComponent | Répéteur de champs |
 
-## Conventions de nommage
+## Le champ `file`
 
-- **Composants d'auth** : `{nom}formly-type`
-- **Composants de contrôle** : `formly-{nom}` ou `{nom}-formly`
-- **Composants de fichiers** : `file-upload-type-{type}` ou `{context}-file-pond-type`
-- **Composants répétables** : `formly-repeat-{nom}`
+La valeur du contrôle est un `File` (ou `null`), ou un `File[]` avec `multiple: true`.
+Les fichiers sont envoyés en multipart avec l'entité (`FormDataBuilderService`).
 
+| Prop | Rôle |
+|------|------|
+| `multiple` | Autorise plusieurs fichiers (dédoublonnage nom + taille) |
+| `image` | Limite aux images sûres (SVG exclu) |
+| `accept` / `acceptedFileTypes` | Types MIME acceptés (images + documents par défaut) |
+| `maxFileSize` | Taille totale maximale en octets (non vérifiée si absente) |
+| `labelIdle` | Texte de la zone de dépôt |
+| `maxWidth` | Largeur maximale CSS |
+| `onChange` | Rappel appelé avec la nouvelle valeur |
 
-
-partie 1: continue ✅
-
-losrsque le systeme supprime un module pour la route il doit nettoyer correctement en enlevant l'importation
-
-partie 2: 
-le systeme doit permettre de faire des mises a jour :
-
-1- nom module ( ne permet pas d'accents)
-
-2- les champs( ne permet pas d'accents)
-
-3 - la traduction dans les fichier en,fr,pt json 
-
-4- du menu en s'appuyant sur le l'API du menu managment avec le service generic-api-service->createJson() pour la creation et la mise a jour;
-
-partie 2.1
-
-1 - toutes les fonctionnalites du modules doit etre presenter dans le menu du profil admin de la plateforme ansi que sur le backend ressurex-backend en utilisant orion (inspire toi de rolesController)
-
-partie 3:
-
-1- le systeme doit permettre desactiver un module  la route du composant cible ne doit plus etre accessible et doit etre redirriger vers la route /not-found ✅
-
-Partie de menu management
-
-4- Dans menu-management  lorsque le menu d'un composant est disable la route du composant cible ne doit plus etre accessible et doit etre rediriger vers la route /not-found
-
+```ts
+{ key: 'photo', type: 'file', props: { label: 'Photo', image: true, maxFileSize: environment.max_file_size } }
+{ key: 'files', type: 'file', props: { multiple: true, accept: environment.extensions_files } }
+```

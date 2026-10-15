@@ -33,7 +33,6 @@ const GUEST_ENDPOINTS = [
   '/validate-reset-token',
   '/email/verification-resend',
   '/register',
-  '/compte-inscription',
   '/csrf-cookie'
 ];
 

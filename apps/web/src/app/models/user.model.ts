@@ -5,6 +5,7 @@ import { Roles } from '../interfaces/Roles';
 import { Permissions } from '../interfaces/Permissions';
 
 import { TranslateService } from '@ngx-translate/core';
+import { environment } from 'src/environments/environment';
 import { Language } from './language.model';
 import { Country } from './country.model';
 
@@ -237,10 +238,12 @@ export const userFormlyFields: FormlyFieldConfig[] = [
   },
   {
     key: 'photo',
-    type: 'fileimage',
+    type: 'file',
     props: {
       label: 'user.label.photo',
-      required: false
+      required: false,
+      image: true,
+      maxFileSize: environment.max_file_size
     }
   }
 ];
@@ -458,11 +461,12 @@ export function getUserFormlyFields(
     // Photo de profil
     {
       key: 'photo',
-      type: 'fileimage',
+      type: 'file',
       props: {
         label: translate.instant('form.photo.label'),
         required: false,
-        icon: 'photo_camera'
+        image: true,
+        maxFileSize: environment.max_file_size
       }
     }
   ];

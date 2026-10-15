@@ -25,11 +25,11 @@ export function getDocumentCreationFormlyFields(
     },
     {
       key: 'files',
-      type: 'document-file-pond', // Votre composant personnalisé pour l'upload
+      type: 'file',
       props: {
-        label: translate.instant('document.label.files'), // Nouvelle clé de traduction si besoin
+        label: translate.instant('document.label.files'),
         required: true,
-        multiple: true, // C'est la clé !
+        multiple: true,
         maxWidth: '100%',
         acceptedFileTypes: environment.extensions_files
       }
@@ -78,7 +78,7 @@ export function getFieldAddNewFile(
   return [
     {
       key: 'files',
-      type: 'document-file-pond',
+      type: 'file',
       props: {
         label: translate.instant('document.label.files'),
         placeholder: translate.instant('document.label.files'),
@@ -114,7 +114,7 @@ export function getFileFields(
   return [
     {
       key: 'file',
-      type: 'filepond',
+      type: 'file',
       props: {
         labelIdle: translate.instant('global.filepond.label_idle'),
         acceptedFileTypes: environment.extensions_files,
