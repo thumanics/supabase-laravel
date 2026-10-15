@@ -32,10 +32,15 @@ RUN docker-php-serversideup-set-id www-data $USER_ID:$GROUP_ID && \
 
 WORKDIR /var/www/html
 COPY --chown=www-data:www-data composer.json composer.lock ./
+# Monorepo packages (composer path repository ../../packages/* = /var/packages),
+# passed as an extra build context: --build-context packages=packages
+COPY --from=packages --chown=www-data:www-data . /var/packages/
 # Ensure we use the correct user for running composer
 USER www-data
+# COMPOSER_MIRROR_PATH_REPOS: copy the packages into vendor/ instead of
+# symlinking them, so the final stage only needs vendor/.
 RUN --mount=type=cache,target=/tmp/cache \
-    COMPOSER_CACHE_DIR=/tmp/cache composer install \
+    COMPOSER_MIRROR_PATH_REPOS=1 COMPOSER_CACHE_DIR=/tmp/cache composer install \
     --no-dev \
     --no-interaction \
     --no-scripts \

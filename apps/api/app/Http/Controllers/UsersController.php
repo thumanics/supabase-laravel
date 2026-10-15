@@ -96,6 +96,14 @@ class UsersController extends Controller
     }
 
     /**
+     * Relations that may be embedded (`include=` on /api, `select=roles(name)` on /rest/v1).
+     */
+    public function includes(): array
+    {
+        return ['roles', 'permissions', 'country'];
+    }
+
+    /**
      * Generate a secure password that meets the validation requirements:
      * - Exactly 8 characters
      * - At least one uppercase letter

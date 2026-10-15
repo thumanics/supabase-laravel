@@ -49,6 +49,8 @@ jobs:
         with:
           context: apps/api
           file: ./apps/api/production/Dockerfile
+          build-contexts: |
+            packages=packages
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

@@ -1,0 +1,85 @@
+<?php
+
+namespace SupabaseLaravel\Rest;
+
+use Illuminate\Routing\Router;
+use Illuminate\Support\ServiceProvider;
+use SupabaseLaravel\Rest\Exceptions\ErrorTranslator;
+use SupabaseLaravel\Rest\Http\Controllers\RestController;
+use SupabaseLaravel\Rest\Http\Middleware\FormatRestErrors;
+use SupabaseLaravel\Rest\Http\Middleware\OptionalAuthentication;
+use SupabaseLaravel\Rest\Orion\GatewayFactory;
+use SupabaseLaravel\Rest\Registry\ResourceRegistry;
+use SupabaseLaravel\Rest\Support\SchemaInspector;
+
+class RestServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->mergeConfigFrom(__DIR__.'/../config/rest.php', 'rest');
+
+        $this->app->singleton(ResourceRegistry::class, fn (): ResourceRegistry => new ResourceRegistry(
+            (array) config('rest.resources', []),
+        ));
+        $this->app->singleton(SchemaInspector::class);
+        $this->app->singleton(ErrorTranslator::class);
+        $this->app->scoped(GatewayFactory::class);
+    }
+
+    public function boot(Router $router): void
+    {
+        $this->publishes([
+            __DIR__.'/../config/rest.php' => config_path('rest.php'),
+        ], 'rest-config');
+
+        $router->aliasMiddleware('rest.errors', FormatRestErrors::class);
+        $router->aliasMiddleware('rest.optional-auth', OptionalAuthentication::class);
+
+        if (config('rest.enabled') && ! $this->app->routesAreCached()) {
+            $this->registerRoutes($router);
+        }
+    }
+
+    /**
+     * Public tables get their own routes (registered first, constrained to
+     * their names) so they can skip authentication; every other name goes
+     * through the authenticated routes and answers 404 when not exposed.
+     */
+    private function registerRoutes(Router $router): void
+    {
+        $publicTables = $this->app->make(ResourceRegistry::class)->publicTables();
+        $rls = (array) config('rest.rls_middleware', []);
+
+        $router->group([
+            'prefix' => config('rest.prefix', 'rest/v1'),
+            'middleware' => (array) config('rest.middleware', []),
+            'as' => 'rest.',
+        ], function (Router $router) use ($publicTables, $rls): void {
+            if ($publicTables !== []) {
+                $router->group([
+                    'middleware' => [...(array) config('rest.public_middleware', []), ...$rls],
+                    'as' => 'public.',
+                ], function (Router $router) use ($publicTables): void {
+                    $pattern = implode('|', array_map(fn (string $table): string => preg_quote($table, '/'), $publicTables));
+                    $this->tableRoutes($router, 'publicTable', $pattern);
+                });
+            }
+
+            $router->group([
+                'middleware' => [...(array) config('rest.auth_middleware', []), ...$rls],
+            ], function (Router $router): void {
+                $this->tableRoutes($router, 'table', '[A-Za-z_][A-Za-z0-9_]*');
+            });
+        });
+    }
+
+    private function tableRoutes(Router $router, string $parameter, string $pattern): void
+    {
+        $uri = '{'.$parameter.'}';
+
+        $router->get($uri, [RestController::class, 'read'])->where($parameter, $pattern)->name('read');
+        $router->post($uri, [RestController::class, 'insert'])->where($parameter, $pattern)->name('insert');
+        $router->patch($uri, [RestController::class, 'update'])->where($parameter, $pattern)->name('update');
+        $router->delete($uri, [RestController::class, 'delete'])->where($parameter, $pattern)->name('delete');
+    }
+}

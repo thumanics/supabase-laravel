@@ -75,6 +75,14 @@ class RolesController extends Controller
         return ['display_name', 'guard_name', 'created_at'];
     }
 
+    /**
+     * Relations that may be embedded (`include=` on /api, `select=permissions(name)` on /rest/v1).
+     */
+    public function includes(): array
+    {
+        return ['permissions'];
+    }
+
     public function filterableBy(): array
     {
         // Utile si vous voulez filtrer par garde un jour. Par exemple: ?filter[guard_name]=web

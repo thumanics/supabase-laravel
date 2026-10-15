@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "067619cec75847a378f401274e61635b",
+    "content-hash": "580b5fe2ed6b21ebe67c35901ed11568",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -8478,6 +8478,50 @@
             "time": "2024-10-20T05:08:20+00:00"
         },
         {
+            "name": "supabase-laravel/rest",
+            "version": "dev-feat/rest-api",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/rest",
+                "reference": "03559b8de5301668251e9ce428ae4d900a294059"
+            },
+            "require": {
+                "illuminate/database": "^12.0|^13.0",
+                "illuminate/http": "^12.0|^13.0",
+                "illuminate/routing": "^12.0|^13.0",
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.3",
+                "tailflow/laravel-orion": "^2.23"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "SupabaseLaravel\\Rest\\RestServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "SupabaseLaravel\\Rest\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Supabase-style Data API (PostgREST syntax, /rest/v1/{table}) for Laravel, powered by Orion controllers.",
+            "keywords": [
+                "laravel",
+                "orion",
+                "postgrest",
+                "rest",
+                "supabase"
+            ],
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "symfony/clock",
             "version": "v7.4.8",
             "source": {
@@ -12575,12 +12619,14 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": [],
+    "stability-flags": {
+        "supabase-laravel/rest": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
         "php": "^8.3"
     },
-    "platform-dev": [],
-    "plugin-api-version": "2.3.0"
+    "platform-dev": {},
+    "plugin-api-version": "2.6.0"
 }

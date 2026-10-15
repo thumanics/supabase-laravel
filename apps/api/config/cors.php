@@ -33,24 +33,26 @@ $corsOrigins = static function (string $default): array {
 
 if (config('app.env') === 'production') {
     return [
-        'paths' => ['api/*', 'broadcasting/auth', 'documents/*'],
+        'paths' => ['api/*', 'rest/*', 'broadcasting/auth', 'documents/*'],
         'allowed_methods' => ['*'],
         'allowed_origins' => $corsOrigins('http://localhost:4200'),
         'allowed_origins_patterns' => [],
         'allowed_headers' => ['*'],
-        'exposed_headers' => [],
+        // Data API: row count of `Prefer: count=exact` (supabase-js / DataClient).
+        'exposed_headers' => ['Content-Range'],
         'max_age' => 0,
         'supports_credentials' => true,
     ];
 }
 
 return [
-    'paths' => ['api/*', 'broadcasting/auth', 'documents/*', 'storage/*'],
+    'paths' => ['api/*', 'rest/*', 'broadcasting/auth', 'documents/*', 'storage/*'],
     'allowed_methods' => ['*'],
     'allowed_origins' => ['http://localhost:4200', 'http://127.0.0.1:4200', 'http://192.168.1.13'],
     'allowed_origins_patterns' => [],
     'allowed_headers' => ['*'],
-    'exposed_headers' => [],
+    // Data API: row count of `Prefer: count=exact` (supabase-js / DataClient).
+    'exposed_headers' => ['Content-Range'],
     'max_age' => 86400,
     'supports_credentials' => true,
 ];
