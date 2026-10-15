@@ -3,11 +3,16 @@
     "en-cours": "Operation in progress…"
   },
   "access_denied": {
-    "title": "Maintenance",
+    "title": "Access denied",
+    "message": "You do not have the permissions required to access this page.",
+    "hint": "If you believe this is an error, please contact an administrator.",
+    "back_to_dashboard": "Back to dashboard"
+  },
+  "user_blocked": {
+    "title": "Account suspended",
     "message": "Your account has been temporarily suspended by an administrator. You cannot access the application at this time.",
     "contact_admin": "If you believe this is an error, please contact an administrator.",
-    "logout": "Logout",
-    "back_to_login": "Back to Login"
+    "logout": "Logout"
   },
   "global": {
     "save": "Save",

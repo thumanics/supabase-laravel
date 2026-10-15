@@ -3,11 +3,16 @@
     "en-cours": "Operation en cours…"
   },
   "access_denied": {
-    "title": "Maintenance",
+    "title": "Accès refusé",
+    "message": "Vous n'avez pas les droits nécessaires pour accéder à cette page.",
+    "hint": "Si vous pensez qu'il s'agit d'une erreur, contactez un administrateur.",
+    "back_to_dashboard": "Retour au tableau de bord"
+  },
+  "user_blocked": {
+    "title": "Compte suspendu",
     "message": "Votre compte a été temporairement suspendu par un administrateur. Vous ne pouvez pas accéder à l'application pour le moment.",
     "contact_admin": "Si vous pensez que c'est une erreur, veuillez contacter un administrateur.",
-    "logout": "Se déconnecter",
-    "back_to_login": "Retour à la connexion"
+    "logout": "Se déconnecter"
   },
   "global": {
     "save": "Enregistrer",

@@ -1,8 +1,8 @@
 <div class="min-h-screen flex items-center justify-center px-4 bg-cover bg-center bg-pattern">
-    <div *ngIf="!loading" class="card shadow-xl text-center w-full max-w-sm overflow-hidden">
+    <div class="card shadow-xl text-center w-full max-w-sm overflow-hidden">
         <!-- Header avec icône -->
         <div class="p-6 flex flex-col items-center">
-            <mat-icon class="text-red-500 text-8xl mb-4" svgIcon="mat:block">
+            <mat-icon class="text-red-500 text-8xl mb-4" svgIcon="mat:lock">
             </mat-icon>
         </div>
 
@@ -12,21 +12,18 @@
         </h1>
 
         <!-- Message -->
-        <h3 class="title mt-3 mb-0">
+        <h3 class="title mt-3 mb-0 px-6">
             {{ 'access_denied.message' | translate }}
         </h3>
 
         <div class="bg-app-bar p-6 flex flex-col mt-6">
             <p class="mt-0 mb-4 font-medium">
-                {{ 'access_denied.contact_admin' | translate }}
+                {{ 'access_denied.hint' | translate }}
             </p>
 
-            <button (click)="logout()" color="primary" mat-raised-button type="button">
-                {{ 'access_denied.logout' | translate }}
-            </button>
+            <a [routerLink]="['/index']" color="primary" mat-raised-button>
+                {{ 'access_denied.back_to_dashboard' | translate }}
+            </a>
         </div>
-    </div>
-    <div>
-        <vex-loading-spinner *ngIf="loading"></vex-loading-spinner>
     </div>
 </div>

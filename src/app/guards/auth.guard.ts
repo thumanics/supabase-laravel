@@ -115,7 +115,7 @@ export const authGuard: CanActivateFn = (
     map((response) => {
       // Vérifier si l'utilisateur est bloqué
       if (authService.isUserBlocked() && state.url !== '/user-blocked') {
-        router.navigate(['/access-denied']);
+        router.navigate(['/user-blocked']);
         return false;
       }
 

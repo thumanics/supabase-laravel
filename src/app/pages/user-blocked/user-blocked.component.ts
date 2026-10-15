@@ -2,9 +2,16 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
+import { AuthService } from 'src/app/services/auth-service';
+import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner/loading-spinner.component';
 
+/**
+ * Page « Compte suspendu ». La session peut encore être ouverte (authGuard
+ * redirige ici un compte bloqué) : le bouton ferme la session avant de revenir
+ * à la connexion, sinon /login renverrait aussitôt vers l'application.
+ */
 @Component({
   selector: 'vex-user-blocked',
   standalone: true,
@@ -13,9 +20,33 @@ import { TranslateModule } from '@ngx-translate/core';
     MatButtonModule,
     MatIconModule,
     RouterModule,
-    TranslateModule
+    TranslateModule,
+    LoadingSpinnerComponent
   ],
   templateUrl: './user-blocked.component.html',
   styleUrl: './user-blocked.component.scss'
 })
-export class UserBlockedComponent {}
+export class UserBlockedComponent {
+  loading = false;
+
+  constructor(
+    private readonly authService: AuthService,
+    private readonly router: Router
+  ) {}
+
+  logout(): void {
+    this.loading = true;
+
+    this.authService.logout(true).subscribe({
+      next: () => this.router.navigate(['/login']),
+      error: () => {
+        // Session déjà fermée (401) : on revient simplement à la connexion.
+        this.loading = false;
+        this.router.navigate(['/login']);
+      },
+      complete: () => {
+        this.loading = false;
+      }
+    });
+  }
+}

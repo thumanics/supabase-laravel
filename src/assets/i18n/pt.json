@@ -1278,5 +1278,17 @@
     "sent": "Foi enviado um novo link de verificação para o seu endereço de e-mail.",
     "error": "Não foi possível enviar o link de verificação. Tente novamente.",
     "close": "Fechar"
+  },
+  "access_denied": {
+    "title": "Acesso negado",
+    "message": "Não tem as permissões necessárias para aceder a esta página.",
+    "hint": "Se achar que se trata de um erro, contacte um administrador.",
+    "back_to_dashboard": "Voltar ao painel"
+  },
+  "user_blocked": {
+    "title": "Conta suspensa",
+    "message": "A sua conta foi temporariamente suspensa por um administrador. Não pode aceder à aplicação neste momento.",
+    "contact_admin": "Se achar que se trata de um erro, entre em contacto com um administrador.",
+    "logout": "Desligar"
   }
 }
