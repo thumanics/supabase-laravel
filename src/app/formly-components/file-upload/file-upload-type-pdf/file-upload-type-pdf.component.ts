@@ -197,7 +197,12 @@ export class FileUploadTypePDFComponent extends FieldType<FieldTypeConfig> {
 
   pondHandleRemoveFile(event: any, fieldKey: string) {
     const removedFile = event.file.file;
-    if (removedFile) {
+    // A file refused on add (size, type, duplicate) was never selected: do not
+    // replace the explanation of the refusal by a "file removed" message.
+    const wasSelected = !!removedFile && (this.selectedFiles[fieldKey] || []).some(
+      (file) => this.isSameFile(file, removedFile)
+    );
+    if (removedFile && wasSelected) {
       this.selectedFiles[fieldKey] = this.selectedFiles[fieldKey].filter(
         file => !this.isSameFile(file, removedFile)
       );
