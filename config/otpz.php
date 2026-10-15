@@ -14,6 +14,14 @@ return [
 
     'expiration' => 5, // Minutes
 
+    // Code format used by App\Http\Controllers\Actions\CreateOtp (which
+    // already read these keys with these defaults). The SPA's OTP screen must
+    // show the same number of boxes: change both together.
+    'otp' => [
+        'length' => 5,
+        'numeric' => true,
+    ],
+
     'limits' => [
         ['limit' => 1, 'minutes' => 1],
         ['limit' => 3, 'minutes' => 5],

@@ -79,12 +79,16 @@ class sendEmailNotification extends Notification implements ShouldQueue
                 $textBtn = __('email.account_blocked_button');
                 break;
             case 'account_unblocked':
+            case 'unaccount_blocked': // type sent by UsersController on unblock: it fell
+                // through to "default" -> generic subject.
                 $title = __('email.account_unblocked_title');
                 $text = __('email.account_unblocked_text');
                 $textBtn = __('email.account_unblocked_button');
                 break;
             case 'otpz':
-                $title = __('email.otpz_greeting');
+                // The greeting alone ("Se connecter à") made a truncated subject:
+                // append the application name.
+                $title = trim(__('email.otpz_greeting').' '.config('app.name'));
                 $text = __('email.otpz_copy', ['email' => $this->user->email]);
                 $textBtn = __('email.default_button');
                 break;
