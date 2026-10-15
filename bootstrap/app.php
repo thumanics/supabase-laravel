@@ -11,6 +11,7 @@ use App\Http\Middleware\ExtendSessionForRememberedUsers;
 use App\Http\Middleware\FixLocaleMiddleware;
 use App\Http\Middleware\InvalidateMenuCache;
 use App\Http\Middleware\SetLocale;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -76,6 +77,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // clients are unaffected.
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        // There is no server-side login page (no `login` route): always answer
+        // 401 JSON instead of redirecting to the undefined route, which turned
+        // into a 500 for non-JSON requests.
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            return ResponseServer::unauthorization();
+        });
+
         $exceptions->renderable(function (MaxPaginationLimitExceededException $e, Request $request) {
             $limitExceeded = $request->input('limit');
 

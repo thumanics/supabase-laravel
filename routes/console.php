@@ -12,9 +12,7 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Schedule::command('app:create-user')->everyMinute();
 // Schedule::job(new ProcessSendEmailToAllUsers)->everyMinute();
-// Schedule::command('app:create-user')->{config('scheduling.create_user', 'everyMinute')}();
 // Schedule::job(new ProcessSendEmailToAllUsers)->{config('scheduling.send_email_to_all_users', 'everyMinute')}();
 // Telescope is not auto-discovered (composer.json dont-discover) and is only
 // registered locally: in production the command does not exist and the daily
