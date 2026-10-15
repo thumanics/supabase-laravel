@@ -39,7 +39,7 @@
         (click)="save()"
         color="primary"
         mat-flat-button>
-        <span class="capitalize">{{ mode }} <span rxTranslate="user.select"> user </span></span>
+        <span>{{ (isCreateMode() ? 'user.create_button' : 'user.update_button') | translate }}</span>
       </button>
     </mat-dialog-actions>
 

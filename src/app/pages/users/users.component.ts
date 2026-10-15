@@ -498,10 +498,16 @@ export class UsersComponent implements OnInit {
         if (res && res.success) {
           this.updateUserBlockStatus(user, newBlockStatus);
           this.snackbar.open(
-            res.message ?? this.translate.instant('user.messages.toggle_success'),
+            this.translate.instant(
+              newBlockStatus ? 'user.messages.block_success' : 'user.messages.unblock_success'
+            ),
             'OK',
             { duration: SNACKBAR_DURATION }
           );
+          // The user leaves the "actifs" / "bloqués" tab it was listed in:
+          // refresh the counters and the current list.
+          this.loadUserStatistics();
+          this.resourceList?.refresh();
         }
       },
       error: (err) => {
@@ -523,17 +529,10 @@ export class UsersComponent implements OnInit {
       })
       .afterClosed()
       .subscribe((confirmed) => {
-        if (confirmed) {
-          this.toggleBlockUser(user); // ta logique actuelle
-        } else {
-          // Si l'utilisateur annule, on remet le toggle dans son état initial
-          const index = this.resourceList.data.findIndex(
-            (u) => u.slug === user.slug
-          );
-          if (index !== -1) {
-            this.resourceList.data[index].is_blocked = user.is_blocked;
-            this.resourceList.data = [...this.resourceList.data];
-          }
+        // Only an explicit confirmation blocks/unblocks; the switch itself is
+        // driven by the data, so cancelling leaves it unchanged.
+        if (confirmed === true) {
+          this.toggleBlockUser(user);
         }
       });
   }

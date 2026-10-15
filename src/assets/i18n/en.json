@@ -661,7 +661,9 @@
     "status": {
       "online": "Online",
       "offline": "Offline"
-    }
+    },
+    "create_button": "Create user",
+    "update_button": "Update user"
   },
   "users/actifs": {
     "label": {

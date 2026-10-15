@@ -129,9 +129,13 @@
                 <td *matCellDef="let row" mat-cell>
                     <div class="flex items-center justify-center">
                         <!-- Si c'est pour le blocage d'utilisateurs, utiliser slide toggle -->
-                        <ng-container *ngIf="type === 'users' && column.property === 'is_blocked'">
+                        <!-- The switch only reflects the data: it is reset at once and flips when
+                             the API confirms (after the confirmation dialog). -->
+                        <ng-container *ngIf="isBlockToggleColumn(column.property)">
                             <mat-slide-toggle [checked]="row[column.property]"
-                                (change)="emitAction('toggle-block', row)" [disabled]="isLoading"
+                                (change)="$event.source.checked = !!row[column.property]; emitAction('toggle-block', row)"
+                                [disabled]="isLoading"
+                                [attr.aria-label]="(row[column.property] ? 'menu_action.unblock' : 'menu_action.block') | translate"
                                 [matTooltip]="(row[column.property] ? 'menu_action.unblock' : 'menu_action.block') | translate"
                                 [color]="row[column.property] ? 'default' : 'primary'">
                             </mat-slide-toggle>
@@ -145,7 +149,7 @@
 
                         <!-- Pour les autres cas (disable, etc.), garder l'icône inversée -->
                         <!-- Note: Pour 'disable', 0 = actif (vert), 1 = désactivé (rouge) -->
-                        <ng-container *ngIf="!(type === 'users' && column.property === 'is_blocked') && column.property !== 'is_active'">
+                        <ng-container *ngIf="!isBlockToggleColumn(column.property) && column.property !== 'is_active'">
                             <mat-icon [class]="row[column.property] ? 'text-red-600' : 'text-green-600'"
                                 [svgIcon]="row[column.property] ? 'mat:block' : 'mat:check_circle'"></mat-icon>
                         </ng-container>

@@ -582,6 +582,18 @@ export class DynamicDataTableComponent<T> implements OnChanges {
   }
 
   /**
+   * The users page lists its tabs through 'users/actifs' and 'users/bloques'
+   * (not 'users'), so the block switch must be matched on those types too;
+   * deleted users ('users/trashed') keep the read-only icon.
+   */
+  isBlockToggleColumn(property: string | number | symbol): boolean {
+    return (
+      property === 'is_blocked' &&
+      ['users', 'users/actifs', 'users/bloques'].includes(this.type)
+    );
+  }
+
+  /**
    * Tailwind classes of a `badge` cell. The column carries the mapping, so the
    * shared table stays ignorant of any screen's domain states.
    */

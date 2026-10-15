@@ -632,7 +632,9 @@
     "status": {
       "online": "En ligne",
       "offline": "Hors ligne"
-    }
+    },
+    "create_button": "Créer l'utilisateur",
+    "update_button": "Mettre à jour l'utilisateur"
   },
   "users/actifs": {
     "label": {

@@ -625,7 +625,9 @@
     "status": {
       "online": "Em linha",
       "offline": "Fora de linha"
-    }
+    },
+    "create_button": "Criar utilizador",
+    "update_button": "Atualizar utilizador"
   },
   "users/actifs": {
     "label": {
@@ -931,13 +933,14 @@
   },
   "menu_action": {
     "show": "Ver",
-    "edit": "editar",
-    "delete": "apagar",
-    "action": "ação",
-    "block": "bloquear",
-    "unblock": "desbloquear",
+    "edit": "Editar",
+    "delete": "Apagar",
+    "action": "Ação",
+    "block": "Bloquear",
+    "unblock": "Desbloquear",
     "download": "Carregando documentos",
-    "approve": "Aprovar inscrição"
+    "approve": "Aprovar inscrição",
+    "create": "Criar"
   },
   "jobMonitor": {
     "title": "Tarefas em segundo plano",

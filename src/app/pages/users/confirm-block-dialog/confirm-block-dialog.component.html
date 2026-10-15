@@ -15,17 +15,17 @@
     <mat-dialog-content class="flex flex-col items-start justify-start space-y-2">
         <p class="text-lg text-red-500 font-medium">
             {{ data.isBlocked
-            ? ('user.block_confirm' | translate)
-            : ('user.unblock_confirm' | translate) }}
+            ? ('user.unblock_confirm' | translate)
+            : ('user.block_confirm' | translate) }}
         </p>
     </mat-dialog-content>
 
     <!-- Actions -->
     <mat-dialog-actions align="end" class="space-x-2">
-        <button mat-stroked-button mat-dialog-close="false" color="default" type="button">
+        <button mat-stroked-button [mat-dialog-close]="false" color="default" type="button">
             {{ 'user.cancel' | translate }}
         </button>
-        <button mat-flat-button color="primary" type="submit" [mat-dialog-close]="true">
+        <button mat-flat-button color="primary" type="button" [mat-dialog-close]="true">
             {{ data.isBlocked ? ('user.unblock' | translate) : ('user.block' | translate) }}
         </button>
     </mat-dialog-actions>
