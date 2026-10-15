@@ -72,6 +72,14 @@ class ManageMenuController extends Controller
         return ['id', 'name', 'route'];
     }
 
+    /**
+     * Relations that may be embedded (`include=` on /api, `select=category(name)` on /rest/v1).
+     */
+    public function includes(): array
+    {
+        return ['category'];
+    }
+
     protected function buildIndexFetchQuery(Request $request, array $requestedRelations): Builder
     {
         $query = parent::buildIndexFetchQuery($request, $requestedRelations);

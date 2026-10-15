@@ -77,6 +77,14 @@ class CategoryController extends Controller
         return ['name', 'created_at'];
     }
 
+    /**
+     * Relations that may be embedded (`include=` on /api, `select=menus(name)` on /rest/v1).
+     */
+    public function includes(): array
+    {
+        return ['menus'];
+    }
+
     public function filterableBy(): array
     {
         return ['name'];
