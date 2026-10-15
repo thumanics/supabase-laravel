@@ -53,14 +53,11 @@
     "optional": "(Optionnel)",
     "retry": "Réessayer",
     "types": {
-      "portfolios": "Portefeuille",
-      "assets": "Actif",
       "modules": "Module",
       "users": "Utilisateur",
       "users/actifs": "Utilisateur actif",
       "users/trashed": "Utilisateur supprimé",
       "users/bloques": "Utilisateur bloqué",
-      "compte-inscriptions": "Demande d'inscription",
       "roles": "Rôle",
       "permissions": "Permission",
       "documents": "Documents",
@@ -69,27 +66,7 @@
       "tous_les_roles": "Tous les rôles",
       "toutes_les_categories": "Toutes les catégories",
       "menus": "Menus",
-      "category": "Catégorie",
-      "stores": "Store"
-    },
-    "chats": {
-      "title": "Chats",
-      "submit": "Nouveau Chat",
-      "search": "Rechercher un chat...",
-      "add_contact": "Ajouter un Contact",
-      "all_conversation": "Toutes les Conversations",
-      "no_chat_matching": " Aucune conversation trouvée",
-      "try_message": "tapez votre message...",
-      "loading_conversation": "Chargement de la conversation...",
-      "not_message": "Aucun message pour l'instant.",
-      "start_conversation": "Commencez la conversation !",
-      "add_new_discussion": "commencer une nouvelle discussion",
-      "search_user": "Rechercher des utilisateurs...",
-      "Cancel": "Annuler",
-      "add_attachment": "Ajouter une pièce jointe",
-      "block_message": "Cet utilisateur est suspendu. Vous ne pouvez pas envoyer de messages à cet utilisateur.",
-      "recently_list": "Contacté récemment",
-      "no_recent_contacts": "Aucun contact récent"
+      "category": "Catégorie"
     },
     "expansion": {
       "Folded": "Voir plus",
@@ -124,7 +101,6 @@
     "dashboards": "Tableau de bord",
     "autorisation": "Autorisation",
     "administration": "Administration",
-    "chat": "Chat",
     "user-jobs": "Tâches",
     "filter_by_role": "Filtrer par rôle",
     "filter_by_category": "Filtrer par catégorie",
@@ -132,11 +108,9 @@
     "menu_create": "Nouveau Menu",
     "disabled": "Désactivé",
     "open": "Ouvrir",
-    "stores": "Stores",
     "users/actifs": "Utilisateurs Actifs",
     "users/trashed": "Utilisateurs Supprimés",
     "users/bloques": "Utilisateurs Bloqués",
-    "compte-inscriptions": "Demandes d'inscription",
     "label": {
       "name": "Nom du menu",
       "description": "Description",
@@ -401,7 +375,9 @@
       "label": "Photo de profil"
     },
     "validation": {
-      "required": "Le champ est obligatoire"
+      "required": "Le champ est obligatoire",
+      "email_match": "Les adresses e-mail ne correspondent pas",
+      "required_true": "Cette case doit être cochée."
     },
     "expiry_link": "Votre lien de vérification a expiré. Veuillez saisir votre email pour en recevoir un nouveau."
   },
@@ -416,125 +392,6 @@
     "submit": "Créer un compte",
     "preview": {
       "button": "Suivant"
-    },
-    "identite": {
-      "title": "Renseignez votre identité",
-      "subtitle": "Veuillez saisir vos informations personnelles.",
-      "civilite": {
-        "label": "Civilité",
-        "madame": "Madame",
-        "monsieur": "Monsieur",
-        "validation": {
-          "required": "La civilité est requise"
-        }
-      },
-      "first_name": {
-        "label": "Prénom",
-        "placeholder": "Entrez votre prénom",
-        "validation": {
-          "required": "Le prénom est requis",
-          "minLength": "Le prénom doit contenir au moins 2 caractères",
-          "maxLength": "Le prénom ne peut pas dépasser 100 caractères"
-        }
-      },
-      "last_name": {
-        "label": "Nom de famille",
-        "placeholder": "Entrez votre nom de famille",
-        "validation": {
-          "required": "Le nom de famille est requis",
-          "minLength": "Le nom de famille doit contenir au moins 2 caractères",
-          "maxLength": "Le nom de famille ne peut pas dépasser 100 caractères"
-        }
-      }
-    },
-    "coordonnees": {
-      "title": "Insérez vos coordonnées",
-      "subtitle": "Veuillez saisir vos coordonnées.",
-      "address": {
-        "label": "Adresse complète",
-        "placeholder": "Entrez votre adresse complète",
-        "validation": {
-          "required": "L'adresse est requise",
-          "minLength": "L'adresse doit contenir au moins 10 caractères",
-          "maxLength": "L'adresse ne peut pas dépasser 500 caractères"
-        }
-      },
-      "email": {
-        "label": "E-mail",
-        "placeholder": "Entrez votre adresse e-mail",
-        "validation": {
-          "required": "L'e-mail est requis",
-          "email": "L'e-mail doit être valide",
-          "minLength": "L'e-mail doit contenir au moins 5 caractères",
-          "maxLength": "L'e-mail ne peut pas dépasser 254 caractères"
-        }
-      },
-      "email_confirmation": {
-        "label": "Confirmer votre e-mail",
-        "placeholder": "Confirmez votre adresse e-mail",
-        "validation": {
-          "required": "La confirmation de l'e-mail est requise",
-          "match": "Les adresses e-mail ne correspondent pas"
-        }
-      },
-      "country": {
-        "label": "Pays",
-        "placeholder": "Sélectionnez votre pays",
-        "options": {
-          "ci": "Côte d'Ivoire (++225)",
-          "sn": "Sénégal (++221)",
-          "gw": "Guinée-Bissau (++245)",
-          "ne": "Niger (++227)",
-          "bj": "Bénin (++229)",
-          "tg": "Togo (++228)",
-          "bf": "Burkina Faso (++226)",
-          "ml": "Mali (++223)"
-        },
-        "validation": {
-          "required": "Le pays est requis"
-        }
-      },
-      "phone": {
-        "label": "Numéro de téléphone",
-        "placeholder": "Entrez votre numéro de téléphone",
-        "validation": {
-          "required": "Le numéro de téléphone est requis",
-          "minLength": "Le numéro de téléphone doit contenir au moins 8 caractères",
-          "maxLength": "Le numéro de téléphone ne peut pas dépasser 20 caractères"
-        }
-      }
-    },
-    "fonction": {
-      "title": "Indiquez votre fonction",
-      "subtitle": "Sélectionnez votre fonction et fournissez une preuve.",
-      "role": {
-        "label": "Type de fonction",
-        "avocat": "Avocat",
-        "agent": "Agent",
-        "procedure_prejudicielle": "Personne habilitée (procédure préjudicielle)",
-        "procedure_consultative": "Personne habilitée (procédure consultative)",
-        "validation": {
-          "required": "Le type de fonction est requis"
-        }
-      },
-      "professional_title": {
-        "label": "Titre professionnel / Qualification",
-        "placeholder": "Entrez votre titre professionnel ou qualification",
-        "validation": {
-          "required": "Le titre professionnel est requis",
-          "minLength": "Le titre professionnel doit contenir au moins 5 caractères",
-          "maxLength": "Le titre professionnel ne peut pas dépasser 255 caractères"
-        }
-      },
-      "proof_document": {
-        "label": "Preuve de votre statut (PDF uniquement)",
-        "description": "Glissez-déposez vos preuves PDF ici ou parcourez",
-        "validation": {
-          "required": "La preuve de statut est requise",
-          "fileSize": "Le fichier ne doit pas dépasser 3 Go",
-          "fileType": "Seuls les fichiers PDF sont acceptés"
-        }
-      }
     },
     "errors": {
       "title": "Votre demande n'a pas pu être envoyée. Veuillez corriger les points suivants :",
@@ -571,7 +428,6 @@
     "stats": {
       "title": "Statistiques des Utilisateurs",
       "subtitle": "Vue d'ensemble des comptes utilisateurs",
-      "inscrits": "Demandes d'inscription",
       "actifs": "Comptes Actifs",
       "supprimes": "Supprimés",
       "bloques": "Bloqués"
@@ -627,9 +483,7 @@
       "unblock_success": "Utilisateur débloqué avec succès !",
       "unblock_error": "Erreur lors du déblocage. Veuillez réessayer.",
       "toggle_success": "Statut de l'utilisateur mis à jour avec succès !",
-      "toggle_error": "Erreur lors de la mise à jour du statut. Veuillez réessayer.",
-      "approve_success": "Inscription approuvée avec succès !",
-      "approve_error": "Erreur lors de l'approbation. Veuillez réessayer."
+      "toggle_error": "Erreur lors de la mise à jour du statut. Veuillez réessayer."
     },
     "no_user_matching": "Aucun utilisateur correspondant",
     "show": "Voir",
@@ -647,27 +501,10 @@
     },
     "create_button": "Créer l'utilisateur",
     "update_button": "Mettre à jour l'utilisateur",
-    "approve_confirm": {
-      "title": "Approuver la demande d'inscription",
-      "message": "Voulez-vous approuver la demande de {{name}} ({{email}}) ?",
-      "consequence": "Un compte utilisateur sera créé et ses identifiants de connexion lui seront envoyés par e-mail.",
-      "confirm": "Approuver"
-    },
     "details": {
-      "email": "E-mail",
-      "phone": "Téléphone",
-      "address": "Adresse",
-      "country": "Pays",
-      "function": "Fonction",
-      "professional_title": "Titre professionnel",
-      "reference": "Référence",
-      "requested_at": "Date de la demande",
       "no_roles": "Aucun rôle",
       "no_permissions": "Aucune permission",
-      "close": "Fermer",
-      "status_pending": "En attente de vérification de l'e-mail",
-      "status_email_verified": "E-mail vérifié — en attente d'approbation",
-      "status_approved": "Approuvée"
+      "close": "Fermer"
     }
   },
   "users/actifs": {
@@ -720,32 +557,6 @@
       "birthday": "Date de naissance",
       "is_blocked": "Statut Blocage",
       "otp_enabled": "Statut OTP"
-    }
-  },
-  "compte-inscription": {
-    "label": {
-      "photo": "Photo"
-    }
-  },
-  "compte-inscriptions": {
-    "label": {
-      "first_name": "Prénom",
-      "last_name": "Nom",
-      "gender": "Genre",
-      "email": "Email",
-      "phone": "Téléphone",
-      "address": "Adresse",
-      "country": "Pays",
-      "quality": "Qualité",
-      "reference": "Référence",
-      "type_compte": "Type de compte",
-      "confirmed": "Confirmé",
-      "email_verified_at": "Email vérifié le",
-      "complement_commentaire": "Commentaire",
-      "juridiction": "Juridiction",
-      "created_at": "Créé le",
-      "actions": "Actions",
-      "photo": "Photo"
     }
   },
   "role": {
@@ -825,9 +636,6 @@
     "create": {
       "title": "Nouveau document"
     },
-    "filepond": {
-      "label": "Télécharger (pdf, docx, xlsx...)"
-    },
     "status": {
       "name": "Démarrage du traitement...",
       "en_cours": "en cours",
@@ -843,31 +651,10 @@
     "range": "{{start}} - {{end}} sur {{length}}"
   },
   "file_upload": {
-    "label": {
-      "idle": "Glissez-déposez vos {{type}} ou <span class='filepond--label-action'>{{action}}</span>",
-      "action": "parcourir"
-    },
     "validation": {
-      "file_type": "Type de fichier invalide. Seuls les fichiers PNG, JPG et JPEG sont autorisés.",
+      "file_type": "Type de fichier non autorisé.",
       "duplicate": "Le fichier {{filename}} est déjà ajouté.",
-      "size_limit": "L'ajout de {{filename}} dépasserait la limite de {{size}} Mo.",
-      "success": "Le fichier {{filename}} a été ajouté avec succès.",
-      "removed": "Le fichier {{filename}} a été supprimé."
-    },
-    "file_types": {
-      "photo": "images"
-    },
-    "fields": {
-      "photo": "Photo"
-    },
-    "total_size": "Taille totale",
-    "size_text": "Taille total",
-    "size": {
-      "bytes": "{{value}} octets",
-      "kb": "{{value}} Ko",
-      "mb": "{{value}} Mo",
-      "gb": "{{value}} Go",
-      "tb": "{{value}} To"
+      "size_limit": "L'ajout de {{filename}} dépasserait la limite de {{size}} Mo."
     }
   },
   "card": {
@@ -1005,7 +792,9 @@
   },
   "common": {
     "yesterday": "Hier",
-    "no_data_available": "Aucune donnée disponible."
+    "no_data_available": "Aucune donnée disponible.",
+    "all_types": "Tous les types",
+    "reset_filters": "Réinitialiser les filtres"
   },
   "menu_action": {
     "show": "Voir",
@@ -1015,8 +804,7 @@
     "action": "Action",
     "block": "Bloquer",
     "unblock": "Débloquer",
-    "download": "Télécharger tous les fichiers",
-    "approve": "Approuver l'inscription"
+    "download": "Télécharger tous les fichiers"
   },
   "jobMonitor": {
     "title": "Tâches en arrière-plan",
@@ -1094,20 +882,6 @@
       "navigation_type_required": "Le type de navigation est obligatoire"
     },
     "category_create": "Nouvelle Catégorie"
-  },
-  "store": {
-    "store_create": "Nouveau Store",
-    "label": {
-      "name": "Name",
-      "profile": "Profile"
-    },
-    "placeholder": {
-      "name": "Enter name",
-      "profile": "Enter profile"
-    },
-    "validation": {
-      "name_required": "Name is required"
-    }
   },
   "deleteDialog": {
     "title": "Confirmer la suppression",

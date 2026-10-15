@@ -158,7 +158,7 @@ export const ValidationFormly = {
     },
     {
       name: 'emailMatch',
-      message: 'register.coordonnees.email_confirmation.validation.match'
+      message: 'form.validation.email_match'
     },
     {
       name: 'invalidLength',
@@ -175,7 +175,7 @@ export const ValidationFormly = {
     },
     {
       name: 'requiredTrue',
-      message: 'register.instruction.accept_conditions.validation.required'
+      message: 'form.validation.required_true'
     },
     // Server-side validation message set with control.setErrors({ backend: msg })
     { name: 'backend', message: (error: unknown) => String(error) }
