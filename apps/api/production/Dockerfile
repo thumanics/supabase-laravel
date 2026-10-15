@@ -13,10 +13,8 @@ ARG SERVERSIDEUP_PHP_VERSION=8.3-fpm-nginx-alpine-v4.5.1
 # Add user/group
 ARG USER_ID=9999
 ARG GROUP_ID=9999
-# **NOTE:** POSTGRES_VERSION is not defined, assuming it's an environment variable
-# provided during the build or relies on a default in the base image.
-# If not defined, the `apk add` will likely fail. You should define it here.
-# ARG POSTGRES_VERSION=16 # Example
+# pg_dump doit avoir la même version majeure que le serveur PostgreSQL.
+ARG POSTGRES_VERSION=17
 
 # =================================================================
 # Stage 1: Composer dependencies (builder)
@@ -57,6 +55,7 @@ FROM serversideup/php:${SERVERSIDEUP_PHP_VERSION}
 ARG USER_ID
 ARG GROUP_ID
 ARG TARGETPLATFORM
+ARG POSTGRES_VERSION
 
 WORKDIR /var/www/html
 
@@ -64,8 +63,8 @@ USER root
 
 # Installer extensions PHP requises
 RUN install-php-extensions \
-    pdo_mysql \
-    mysqli \
+    pdo_pgsql \
+    pgsql \
     mbstring \
     xml \
     zip \
@@ -80,12 +79,11 @@ RUN docker-php-serversideup-set-id www-data $USER_ID:$GROUP_ID && \
     docker-php-serversideup-set-file-permissions --owner $USER_ID:$GROUP_ID --service nginx
 
 # Install system dependencies
-# mysql-client fournit mysqldump, requis par `backup:run` (spatie/laravel-backup,
-# déclenché par SimpleBackupJob) : la base de production est MySQL.
+# postgresql-client fournit pg_dump, requis par `backup:run` (spatie/laravel-backup,
+# déclenché par SimpleBackupJob) : la base de production est PostgreSQL.
 RUN --mount=type=cache,target=/var/cache/apk \
     apk upgrade && \
     apk add --no-cache \
-    mysql-client \
     postgresql${POSTGRES_VERSION}-client \
     git \
     jq \

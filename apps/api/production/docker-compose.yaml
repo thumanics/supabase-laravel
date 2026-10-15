@@ -47,9 +47,9 @@ services:
       PHP_FPM_LISTEN: '${PHP_FPM_LISTEN:-0.0.0.0:9000}'
 
       # --- DATABASE ---
-      DB_CONNECTION: '${DB_CONNECTION:-mysql}'
+      DB_CONNECTION: '${DB_CONNECTION:-pgsql}'
       DB_HOST: '${DB_HOST:?requise}'
-      DB_PORT: '${DB_PORT:-3306}'
+      DB_PORT: '${DB_PORT:-5432}'
       DB_DATABASE: '${DB_DATABASE:?requise}'
       DB_USERNAME: '${DB_USERNAME:?requise}'
       DB_PASSWORD: '${DB_PASSWORD:?requise}'
