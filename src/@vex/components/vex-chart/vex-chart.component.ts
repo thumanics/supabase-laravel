@@ -5,6 +5,7 @@ import {
   Input,
   NgZone,
   OnChanges,
+  OnDestroy,
   OnInit,
   SimpleChanges,
   ViewChild
@@ -43,12 +44,14 @@ export interface ApexOptions {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true
 })
-export class VexChartComponent implements OnInit, OnChanges {
+export class VexChartComponent implements OnInit, OnChanges, OnDestroy {
   @Input() options: ApexOptions = {};
   @Input() series: ApexAxisChartSeries | ApexNonAxisChartSeries = [];
   @Input() autoUpdateSeries = true;
   public chart?: ApexCharts;
   @ViewChild('chart', { static: true }) private chartElement?: ElementRef;
+
+  private destroyed = false;
 
   constructor(private ngZone: NgZone) {}
 
@@ -58,8 +61,22 @@ export class VexChartComponent implements OnInit, OnChanges {
     });
   }
 
+  /**
+   * The chart was never destroyed with the component: ApexCharts kept its
+   * window-resize listener and redrew charts detached from the page (after
+   * leaving the analytics page), logging "translate(NaN, 0)" errors.
+   */
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.chart?.destroy();
+    this.chart = undefined;
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     asapScheduler.schedule(() => {
+      if (this.destroyed) {
+        return;
+      }
       if (
         this.autoUpdateSeries &&
         Object.keys(changes).filter((c) => c !== 'series').length === 0
@@ -77,6 +94,9 @@ export class VexChartComponent implements OnInit, OnChanges {
   }
 
   private _createElement() {
+    if (this.destroyed) {
+      return;
+    }
     if (this.series) {
       this.options.series = this.series;
     }
