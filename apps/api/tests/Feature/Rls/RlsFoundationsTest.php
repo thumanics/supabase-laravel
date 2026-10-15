@@ -71,7 +71,11 @@ class RlsFoundationsTest extends TestCase
         $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'authenticated' && $g->table_name === 'personal_access_tokens' && $g->privilege_type === 'UPDATE'));
         $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'anon' && $g->table_name === 'permissions' && $g->privilege_type === 'SELECT'));
         $this->assertFalse($grants->contains(fn ($g) => $g->grantee === 'anon' && $g->table_name === 'permissions' && $g->privilege_type === 'INSERT'));
-        $this->assertFalse($grants->contains(fn ($g) => $g->table_name === 'users'), 'users is not exposed unless the app asks for it');
+        $this->assertSame(
+            in_array('users', config('rls.grants.exposed'), true),
+            $grants->contains(fn ($g) => $g->table_name === 'users'),
+            'users is granted only when the app exposes it',
+        );
         $this->assertFalse($grants->contains(fn ($g) => $g->table_name === 'documents'));
 
         $this->assertTrue(DB::selectOne("select has_table_privilege('service_role', 'documents', 'select') as ok")->ok);

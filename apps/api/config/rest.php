@@ -34,7 +34,7 @@ return [
     'public_middleware' => ['rest.optional-auth:sanctum', 'user.is.blocked', 'otp.verified', 'language'],
 
     // Row Level Security, phase 4: add the `rls` middleware of packages/rls here.
-    'rls_middleware' => [],
+    'rls_middleware' => ['rls'],
 
     'max_rows' => 1000,
 
