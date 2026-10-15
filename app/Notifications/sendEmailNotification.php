@@ -131,8 +131,14 @@ class sendEmailNotification extends Notification implements ShouldQueue
             ];
         }
 
+        // "<app> - <title>" like the template e-mails: the block/unblock,
+        // verification and reminder mails had a bare subject. No double prefix
+        // when the title already names the application (OTP, account created).
+        $appName = (string) config('app.name');
+        $subject = $appName !== '' && ! str_contains($title, $appName) ? $appName.' - '.$title : $title;
+
         return (new MailMessage)
-            ->subject($title)
+            ->subject($subject)
             ->from($from_address)
             ->view('emails.email', $parameter);
     }
