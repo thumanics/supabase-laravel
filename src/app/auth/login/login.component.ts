@@ -30,7 +30,7 @@ import { getAndClearRedirectUrl, isReturnUrlAllowed } from 'src/app/guards/auth.
 import { GenericApiService } from 'src/app/services/generic-api.service';
 import { Menu } from 'src/app/interfaces/Menu';
 import { credentialsFormLogin } from 'src/app/interfaces/Credentials-form-login';
-import { loginFormForlyFields } from 'src/app/interfaces/User';
+import { loginFormFormlyFields } from 'src/app/interfaces/User';
 import { Setting } from 'src/app/interfaces/setting';
 import { EmailNotVerifiedComponent } from '../email-not-verified/email-not-verified.component';
 import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
@@ -107,7 +107,7 @@ export class LoginComponent implements OnInit {
     // Vérifier si c'est un login admin via les données de la route
       this.isAdminLogin = this.router.url.includes('/admin/login');
 
-    this.loginfields = loginFormForlyFields.map((field) => {
+    this.loginfields = loginFormFormlyFields().map((field) => {
       if (this.isAdminLogin && field.fieldGroupClassName) {
         const newField = { ...field };
         if (newField.fieldGroup) {

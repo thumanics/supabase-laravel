@@ -297,85 +297,93 @@ export const confirmFormForlyFields: FormlyFieldConfig[] = [
     }
   }
 ];
-export const loginFormForlyFields: FormlyFieldConfig[] = [
-  {
-    key: 'email',
-    type: 'email',
-    props: {
+/**
+ * Login form fields, built afresh for every login form: Formly attaches the
+ * form controls (and their touched state) to these objects, so a shared
+ * constant made the next login form, after a logout, show "required" errors
+ * on its still-empty fields.
+ */
+export function loginFormFormlyFields(): FormlyFieldConfig[] {
+  return [
+    {
+      key: 'email',
       type: 'email',
-      label: 'form.email.label',
-      placeholder: 'Enter your email',
-      required: true,
-      translate: true,
-      minLength: 8,
-      maxLength: 254
-      // Pattern corrigé ci-dessous
-    },
-    validation: {
-      messages: {
-        required: 'form.email.validation.required',
-        minLength: 'form.email.validation.minLength',
-        maxLength: 'form.email.validation.maxLength',
-        pattern: 'form.email.validation.pattern'
+      props: {
+        type: 'email',
+        label: 'form.email.label',
+        placeholder: 'Enter your email',
+        required: true,
+        translate: true,
+        minLength: 8,
+        maxLength: 254
+        // Pattern corrigé ci-dessous
+      },
+      validation: {
+        messages: {
+          required: 'form.email.validation.required',
+          minLength: 'form.email.validation.minLength',
+          maxLength: 'form.email.validation.maxLength',
+          pattern: 'form.email.validation.pattern'
+        }
+      },
+      validators: {
+        validation: [
+          Validators.pattern('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,4}$')
+        ]
       }
     },
-    validators: {
-      validation: [
-        Validators.pattern('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,4}$')
+    {
+      key: 'password',
+      type: 'password',
+      props: {
+        label: 'form.password.label',
+        required: true,
+        translate: true,
+        minLength: 8,
+        maxLength: 8
+      },
+      validators: {
+        validation: ['passwordStrength']
+      },
+      validation: {
+        messages: {
+          required: 'form.password.validation.required',
+          minLength: 'form.password.validation.minLength',
+          maxLength: 'form.password.validation.maxLength',
+          invalidLength: 'form.password.validation.invalidLength',
+          containsLink: 'form.password.validation.containsLink',
+          containsEmail: 'form.password.validation.containsEmail',
+          passwordStrength: 'form.password.validation.passwordStrength'
+        }
+      }
+    },
+    {
+      fieldGroupClassName: 'flex items-center justify-between',
+      fieldGroup: [
+        {
+          key: 'remember_me',
+          type: 'checkbox',
+          props: {
+            translate: true,
+            label: 'form.remember_me.label'
+          },
+          wrappers: []
+        },
+        {
+          key: 'forgotpasswordurl',
+          type: 'url',
+          props: {
+            label: 'form.forgotpasswordurl.label',
+            type: 'url',
+            translate: true,
+            required: false
+          },
+          wrappers: []
+        }
       ]
     }
-  },
-  {
-    key: 'password',
-    type: 'password',
-    props: {
-      label: 'form.password.label',
-      required: true,
-      translate: true,
-      minLength: 8,
-      maxLength: 8
-    },
-    validators: {
-      validation: ['passwordStrength']
-    },
-    validation: {
-      messages: {
-        required: 'form.password.validation.required',
-        minLength: 'form.password.validation.minLength',
-        maxLength: 'form.password.validation.maxLength',
-        invalidLength: 'form.password.validation.invalidLength',
-        containsLink: 'form.password.validation.containsLink',
-        containsEmail: 'form.password.validation.containsEmail',
-        passwordStrength: 'form.password.validation.passwordStrength'
-      }
-    }
-  },
-  {
-    fieldGroupClassName: 'flex items-center justify-between',
-    fieldGroup: [
-      {
-        key: 'remember_me',
-        type: 'checkbox',
-        props: {
-          translate: true,
-          label: 'form.remember_me.label'
-        },
-        wrappers: []
-      },
-      {
-        key: 'forgotpasswordurl',
-        type: 'url',
-        props: {
-          label: 'form.forgotpasswordurl.label',
-          type: 'url',
-          translate: true,
-          required: false
-        },
-        wrappers: []
-      }
-    ]
-  }
-];
+  ];
+}
 export const forgotFormFomlyfields: FormlyFieldConfig[] = [
   {
     key: 'email',
