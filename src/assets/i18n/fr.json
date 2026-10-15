@@ -218,11 +218,11 @@
     "submit": "Se Connecter"
   },
   "otp": {
-    "title": "Code OTP verification",
-    "subtile": " Un code est envoye par mail, veuillez verifier votre mail .",
+    "title": "Vérification du code OTP",
+    "subtile": "Un code vous a été envoyé par e-mail, veuillez consulter votre boîte de réception.",
     "time": "Temps restant",
     "reessayer": "Réessayer dans",
-    "message": "Veuillez saisir les 6 chiffres de l'OTP.",
+    "message": "Veuillez saisir les {{length}} chiffres du code OTP.",
     "renvoie": "Renvoyer l'OTP",
     "submit": "Envoyer",
     "status": {
@@ -515,7 +515,7 @@
         "validation": {
           "required": "Le titre professionnel est requis",
           "minLength": "Le titre professionnel doit contenir au moins 5 caractères",
-          "maxLength": "Le titre professionnel ne peut pas dépasser 500 caractères"
+          "maxLength": "Le titre professionnel ne peut pas dépasser 255 caractères"
         }
       },
       "proof_document": {
@@ -527,6 +527,10 @@
           "fileType": "Seuls les fichiers PDF sont acceptés"
         }
       }
+    },
+    "errors": {
+      "title": "Votre demande n'a pas pu être envoyée. Veuillez corriger les points suivants :",
+      "generic": "Une erreur est survenue lors de l'envoi de votre demande. Veuillez réessayer."
     }
   },
   "auth": {
@@ -634,7 +638,29 @@
       "offline": "Hors ligne"
     },
     "create_button": "Créer l'utilisateur",
-    "update_button": "Mettre à jour l'utilisateur"
+    "update_button": "Mettre à jour l'utilisateur",
+    "approve_confirm": {
+      "title": "Approuver la demande d'inscription",
+      "message": "Voulez-vous approuver la demande de {{name}} ({{email}}) ?",
+      "consequence": "Un compte utilisateur sera créé et ses identifiants de connexion lui seront envoyés par e-mail.",
+      "confirm": "Approuver"
+    },
+    "details": {
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "address": "Adresse",
+      "country": "Pays",
+      "function": "Fonction",
+      "professional_title": "Titre professionnel",
+      "reference": "Référence",
+      "requested_at": "Date de la demande",
+      "no_roles": "Aucun rôle",
+      "no_permissions": "Aucune permission",
+      "close": "Fermer",
+      "status_pending": "En attente de vérification de l'e-mail",
+      "status_email_verified": "E-mail vérifié — en attente d'approbation",
+      "status_approved": "Approuvée"
+    }
   },
   "users/actifs": {
     "label": {
@@ -1222,5 +1248,43 @@
       "richtext": "Texte enrichi",
       "file": "Fichier"
     }
+  },
+  "email_verify": {
+    "loading": "Vérification de votre adresse e-mail en cours…",
+    "go_login": "Se connecter",
+    "go_home": "Retour à l'accueil",
+    "verified": {
+      "title": "Adresse e-mail vérifiée",
+      "text": "Merci ! Votre demande d'inscription a bien été confirmée. Le formulaire de demande vous a été envoyé par e-mail ; un administrateur va examiner votre demande et vous recevrez vos identifiants de connexion par e-mail après validation.",
+      "text_account": "Votre adresse e-mail a été vérifiée. Vous pouvez maintenant vous connecter."
+    },
+    "already_verified": {
+      "title": "Adresse e-mail déjà vérifiée",
+      "text": "Cette adresse e-mail a déjà été vérifiée. Votre demande est en cours de traitement par un administrateur.",
+      "text_account": "Cette adresse e-mail a déjà été vérifiée. Vous pouvez vous connecter."
+    },
+    "expired": {
+      "title": "Lien expiré",
+      "text": "Ce lien de vérification a expiré. Un nouveau lien vient de vous être envoyé par e-mail."
+    },
+    "invalid": {
+      "title": "Lien invalide",
+      "text": "Ce lien de vérification est invalide ou incomplet. Utilisez le lien reçu par e-mail sans le modifier."
+    },
+    "error": {
+      "title": "Vérification impossible",
+      "text": "La vérification de votre adresse e-mail n'a pas pu aboutir."
+    }
+  },
+  "email_resend": {
+    "button": "Renvoyer le lien de vérification",
+    "back": "Retour",
+    "expired_message": "Votre lien de vérification a expiré. Saisissez votre adresse e-mail pour en recevoir un nouveau.",
+    "email_label": "Adresse e-mail",
+    "email_required": "L'adresse e-mail est obligatoire",
+    "email_invalid": "Veuillez saisir une adresse e-mail valide",
+    "sent": "Un nouveau lien de vérification a été envoyé à votre adresse e-mail.",
+    "error": "L'envoi du lien de vérification a échoué. Veuillez réessayer.",
+    "close": "Fermer"
   }
 }

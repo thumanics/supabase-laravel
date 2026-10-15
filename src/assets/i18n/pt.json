@@ -215,7 +215,7 @@
     "subtile": "Um código foi enviado por e-mail, por favor verifique sua caixa de entrada.",
     "time": "Tempo restante",
     "reessayer": "Tentar novamente em",
-    "message": "Por favor, insira o código OTP de 6 dígitos.",
+    "message": "Por favor, insira o código OTP de {{length}} dígitos.",
     "renvoie": "Reenviar OTP",
     "submit": "Enviar",
     "status": {
@@ -508,7 +508,7 @@
         "validation": {
           "required": "O título profissional é obrigatório",
           "minLength": "O título profissional deve ter pelo menos 5 caracteres",
-          "maxLength": "O título profissional não pode exceder 500 caracteres"
+          "maxLength": "O título profissional não pode exceder 255 caracteres"
         }
       },
       "proof_document": {
@@ -520,6 +520,10 @@
           "fileType": "Apenas arquivos PDF são aceitos"
         }
       }
+    },
+    "errors": {
+      "title": "O seu pedido não pôde ser enviado. Corrija os seguintes pontos:",
+      "generic": "Ocorreu um erro ao enviar o seu pedido. Tente novamente."
     }
   },
   "auth": {
@@ -627,7 +631,29 @@
       "offline": "Fora de linha"
     },
     "create_button": "Criar utilizador",
-    "update_button": "Atualizar utilizador"
+    "update_button": "Atualizar utilizador",
+    "approve_confirm": {
+      "title": "Aprovar o pedido de inscrição",
+      "message": "Deseja aprovar o pedido de {{name}} ({{email}})?",
+      "consequence": "Será criada uma conta de utilizador e as credenciais de acesso serão enviadas por e-mail ao requerente.",
+      "confirm": "Aprovar"
+    },
+    "details": {
+      "email": "E-mail",
+      "phone": "Telefone",
+      "address": "Endereço",
+      "country": "País",
+      "function": "Função",
+      "professional_title": "Título profissional",
+      "reference": "Referência",
+      "requested_at": "Data do pedido",
+      "no_roles": "Nenhuma função",
+      "no_permissions": "Nenhuma permissão",
+      "close": "Fechar",
+      "status_pending": "Aguardando verificação do e-mail",
+      "status_email_verified": "E-mail verificado — aguardando aprovação",
+      "status_approved": "Aprovado"
+    }
   },
   "users/actifs": {
     "label": {
@@ -1214,5 +1240,43 @@
       "richtext": "Texto formatado",
       "file": "Ficheiro"
     }
+  },
+  "email_verify": {
+    "loading": "A verificar o seu endereço de e-mail…",
+    "go_login": "Entrar",
+    "go_home": "Voltar ao início",
+    "verified": {
+      "title": "Endereço de e-mail verificado",
+      "text": "Obrigado! O seu pedido de inscrição foi confirmado. O formulário do pedido foi-lhe enviado por e-mail; um administrador irá analisar o seu pedido e receberá as suas credenciais de acesso por e-mail após a validação.",
+      "text_account": "O seu endereço de e-mail foi verificado. Já pode entrar."
+    },
+    "already_verified": {
+      "title": "Endereço de e-mail já verificado",
+      "text": "Este endereço de e-mail já foi verificado. O seu pedido está a ser tratado por um administrador.",
+      "text_account": "Este endereço de e-mail já foi verificado. Pode entrar."
+    },
+    "expired": {
+      "title": "Link expirado",
+      "text": "Este link de verificação expirou. Acabou de lhe ser enviado um novo link por e-mail."
+    },
+    "invalid": {
+      "title": "Link inválido",
+      "text": "Este link de verificação é inválido ou incompleto. Utilize o link recebido por e-mail sem o modificar."
+    },
+    "error": {
+      "title": "Verificação impossível",
+      "text": "Não foi possível verificar o seu endereço de e-mail."
+    }
+  },
+  "email_resend": {
+    "button": "Reenviar o link de verificação",
+    "back": "Voltar",
+    "expired_message": "O seu link de verificação expirou. Introduza o seu endereço de e-mail para receber um novo.",
+    "email_label": "Endereço de e-mail",
+    "email_required": "O endereço de e-mail é obrigatório",
+    "email_invalid": "Introduza um endereço de e-mail válido",
+    "sent": "Foi enviado um novo link de verificação para o seu endereço de e-mail.",
+    "error": "Não foi possível enviar o link de verificação. Tente novamente.",
+    "close": "Fechar"
   }
 }

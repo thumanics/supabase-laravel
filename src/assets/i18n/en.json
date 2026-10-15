@@ -252,7 +252,7 @@
     "subtile": "A code has been sent by email, please check your mailbox.",
     "time": "Time remaining",
     "reessayer": "Retry in",
-    "message": "Please enter the 6-digit OTP code.",
+    "message": "Please enter the {{length}}-digit OTP code.",
     "renvoie": "Resend OTP",
     "submit": "Submit",
     "status": {
@@ -545,7 +545,7 @@
         "validation": {
           "required": "Professional title is required",
           "minLength": "Professional title must be at least 5 characters",
-          "maxLength": "Professional title cannot exceed 500 characters"
+          "maxLength": "Professional title cannot exceed 255 characters"
         }
       },
       "proof_document": {
@@ -557,6 +557,10 @@
           "fileType": "Only PDF files are accepted"
         }
       }
+    },
+    "errors": {
+      "title": "Your request could not be sent. Please correct the following:",
+      "generic": "An error occurred while sending your request. Please try again."
     }
   },
   "auth": {
@@ -663,7 +667,29 @@
       "offline": "Offline"
     },
     "create_button": "Create user",
-    "update_button": "Update user"
+    "update_button": "Update user",
+    "approve_confirm": {
+      "title": "Approve the registration request",
+      "message": "Do you want to approve the request of {{name}} ({{email}})?",
+      "consequence": "A user account will be created and the login credentials will be e-mailed to the applicant.",
+      "confirm": "Approve"
+    },
+    "details": {
+      "email": "E-mail",
+      "phone": "Phone",
+      "address": "Address",
+      "country": "Country",
+      "function": "Function",
+      "professional_title": "Professional title",
+      "reference": "Reference",
+      "requested_at": "Request date",
+      "no_roles": "No roles",
+      "no_permissions": "No permissions",
+      "close": "Close",
+      "status_pending": "Awaiting e-mail verification",
+      "status_email_verified": "E-mail verified — awaiting approval",
+      "status_approved": "Approved"
+    }
   },
   "users/actifs": {
     "label": {
@@ -1736,5 +1762,43 @@
       "richtext": "Rich text",
       "file": "File"
     }
+  },
+  "email_verify": {
+    "loading": "Verifying your e-mail address…",
+    "go_login": "Sign in",
+    "go_home": "Back to home",
+    "verified": {
+      "title": "E-mail address verified",
+      "text": "Thank you! Your registration request has been confirmed. The request form has been e-mailed to you; an administrator will review your request and you will receive your login credentials by e-mail once it is approved.",
+      "text_account": "Your e-mail address has been verified. You can now sign in."
+    },
+    "already_verified": {
+      "title": "E-mail address already verified",
+      "text": "This e-mail address has already been verified. Your request is being processed by an administrator.",
+      "text_account": "This e-mail address has already been verified. You can sign in."
+    },
+    "expired": {
+      "title": "Link expired",
+      "text": "This verification link has expired. A new link has just been e-mailed to you."
+    },
+    "invalid": {
+      "title": "Invalid link",
+      "text": "This verification link is invalid or incomplete. Use the link received by e-mail without modifying it."
+    },
+    "error": {
+      "title": "Verification failed",
+      "text": "Your e-mail address could not be verified."
+    }
+  },
+  "email_resend": {
+    "button": "Resend the verification link",
+    "back": "Back",
+    "expired_message": "Your verification link has expired. Enter your e-mail address to receive a new one.",
+    "email_label": "E-mail address",
+    "email_required": "E-mail address is required",
+    "email_invalid": "Please enter a valid e-mail address",
+    "sent": "A new verification link has been sent to your e-mail address.",
+    "error": "The verification link could not be sent. Please try again.",
+    "close": "Close"
   }
 }
