@@ -23,7 +23,7 @@ cp .env.example .env
 composer install
 php artisan key:generate
 php artisan migrate --seed
-php artisan supabase-auth:keys generate   # clé de signature des JWT
+php artisan supabase-auth:keys rotate     # première clé de signature des JWT
 php artisan serve
 
 cd ../web
