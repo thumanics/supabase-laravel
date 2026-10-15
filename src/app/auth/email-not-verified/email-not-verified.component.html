@@ -1,3 +1,6 @@
+<!-- Only shown when the API answered "e-mail not verified" (it used to be
+     rendered permanently under the login / forgot-password forms). -->
+<ng-container *ngIf="LoadingForm">
 <div class="w-full h-full bg-pattern flex flex-col items-center justify-center">
   <div @fadeInUp class="card overflow-hidden w-full max-w-md">
     <div class="flex flex-col items-center">
@@ -18,7 +21,7 @@
             (click)="resend()" 
             color="primary" 
             mat-raised-button>
-            <span class="uppercase">Resend link email verification</span>
+            <span class="uppercase">{{ 'email_resend.button' | translate }}</span>
           </button>
            </ng-container>
            <ng-template #loadingTemplate>
@@ -29,10 +32,11 @@
             (click)="refresh()" 
             color="primary" 
             mat-raised-button>
-            Come back
+            {{ 'email_resend.back' | translate }}
           </button>
         </div>
       </div>
     </div>
   </div>
 </div>
+</ng-container>

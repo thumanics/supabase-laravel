@@ -6,8 +6,8 @@
       </div>
 
       <div class="text-center mt-4">
-        <h4 class="title m-0" [ngClass]="{ 'text-red-500': !isSuccess() }" rxTranslate="form.expiry_link">
-          {{ message() }}
+        <h4 class="title m-0" [ngClass]="{ 'text-red-500': !isSuccess() }">
+          {{ message() || ('email_resend.expired_message' | translate) }}
         </h4>
 
         <div class="p-6 flex flex-col">
@@ -16,19 +16,19 @@
             <!-- Email Input Form (only when not success) -->
             <form *ngIf="!isSuccess()" [formGroup]="emailForm" (ngSubmit)="resendVerification()" class="mb-4">
               <mat-form-field appearance="outline" class="w-full">
-                <mat-label>Email Address</mat-label>
+                <mat-label>{{ 'email_resend.email_label' | translate }}</mat-label>
                 <input
                   matInput
                   type="email"
                   formControlName="email"
                   placeholder="your.email@example.com"
                   autocomplete="email">
-                <mat-icon matPrefix>mail</mat-icon>
+                <mat-icon matPrefix svgIcon="mat:mail"></mat-icon>
                 <mat-error *ngIf="emailControl.hasError('required')">
-                  Email is required
+                  {{ 'email_resend.email_required' | translate }}
                 </mat-error>
                 <mat-error *ngIf="emailControl.hasError('email')">
-                  Please enter a valid email address
+                  {{ 'email_resend.email_invalid' | translate }}
                 </mat-error>
               </mat-form-field>
 
@@ -38,7 +38,7 @@
                 color="primary"
                 mat-raised-button
                 class="w-full">
-                <span class="uppercase">Resend link email verification</span>
+                <span class="uppercase">{{ 'email_resend.button' | translate }}</span>
               </button>
             </form>
 
@@ -53,7 +53,7 @@
             (click)="goToLogin()"
             color="primary"
             mat-raised-button>
-            Come back
+            {{ 'email_resend.back' | translate }}
           </button>
         </div>
       </div>

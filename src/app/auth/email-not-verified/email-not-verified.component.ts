@@ -9,6 +9,7 @@ import { MatStepperModule } from '@angular/material/stepper';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
 import { credentialsFormForgot } from 'src/app/interfaces/Credentials-form-forgot';
+import { TranslateModule } from '@ngx-translate/core';
 import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
 
 @Component({
@@ -26,7 +27,8 @@ import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-s
     NgClass,
     MatStepperModule,
     MatProgressSpinnerModule,
-    LoadingSpinnerComponent
+    LoadingSpinnerComponent,
+    TranslateModule
   ]
 })
 export class EmailNotVerifiedComponent implements OnInit {

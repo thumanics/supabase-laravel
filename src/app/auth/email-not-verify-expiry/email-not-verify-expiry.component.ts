@@ -13,7 +13,7 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
 import { credentialsFormForgot } from 'src/app/interfaces/Credentials-form-forgot';
 import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-email-not-verify-expiry',
@@ -40,7 +40,8 @@ export class EmailNotVerifyExpiryComponent {
   // Component state signals
   readonly isLoading = signal<boolean>(false);
   readonly isSuccess = signal<boolean>(false);
-  readonly message = signal<string>('Your verification link has expired. Please enter your email to receive a new one.');
+  /** Empty = default translated "link expired" text (email_resend.expired_message). */
+  readonly message = signal<string>('');
 
   // Form
   emailForm = new FormGroup({
@@ -51,6 +52,7 @@ export class EmailNotVerifyExpiryComponent {
   private readonly authService = inject(AuthService);
   private readonly snackbar = inject(MatSnackBar);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   get emailControl(): FormControl {
     return this.emailForm.get('email') as FormControl;
@@ -58,10 +60,10 @@ export class EmailNotVerifyExpiryComponent {
 
   get emailError(): string {
     if (this.emailControl.hasError('required')) {
-      return 'Email is required';
+      return this.translate.instant('email_resend.email_required');
     }
     if (this.emailControl.hasError('email')) {
-      return 'Please enter a valid email address';
+      return this.translate.instant('email_resend.email_invalid');
     }
     return '';
   }
@@ -85,15 +87,16 @@ export class EmailNotVerifyExpiryComponent {
         console.log('Response from resendVerification:', response);
         this.isLoading.set(false);
         this.isSuccess.set(true);
-        this.message.set(response.message || 'A new verification link has been sent to your email address.');
-        this.showMessage(response.message || 'Verification email sent successfully!');
+        const sent = response.message || this.translate.instant('email_resend.sent');
+        this.message.set(sent);
+        this.showMessage(sent);
 
         // Désactiver le formulaire après l'envoi réussi
         this.emailForm.disable();
       },
       error: (error: HttpErrorResponse) => {
         this.isLoading.set(false);
-        const errorMessage = error.error?.message || 'Failed to send verification email. Please try again.';
+        const errorMessage = error.error?.message || this.translate.instant('email_resend.error');
         this.showMessage(errorMessage, true);
       }
     });
@@ -108,7 +111,7 @@ export class EmailNotVerifyExpiryComponent {
   }
 
   private showMessage(message: string, isError: boolean = false): void {
-    this.snackbar.open(message, 'Close', {
+    this.snackbar.open(message, this.translate.instant('email_resend.close'), {
       duration: isError ? 10000 : 5000,
       panelClass: isError ? ['error-snackbar'] : []
     });
