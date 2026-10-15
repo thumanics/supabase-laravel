@@ -53,3 +53,6 @@ Thumbs.db
 
 # Playwright MCP browser logs
 /.playwright-mcp/
+
+# Local secret notes (SMTP, credentials) - never commit
+/.secret-*
