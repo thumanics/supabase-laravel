@@ -938,7 +938,9 @@
     "plural": "You have {{count}} notifications",
     "new_notification": "You have {{count}} new notifications",
     "no_notifications": "No notifications",
-    "see_more": "View all"
+    "see_more": "View all",
+    "new_notification_one": "You have one new notification",
+    "no_new_notification": "No new notifications"
   },
   "message": {
     "show": "New message from {{name}}"

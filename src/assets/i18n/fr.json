@@ -904,21 +904,23 @@
   },
   "notifications": {
     "title": "Notifications",
-    "singular": "Tu as une notification",
-    "plural": "Tu as {{count}} notifications",
-    "new_notification": "Tu as {{count}} notifications",
+    "singular": "Vous avez une notification",
+    "plural": "Vous avez {{count}} notifications",
+    "new_notification": "Vous avez {{count}} nouvelles notifications",
     "no_notifications": "Aucune notification",
-    "see_more": "Voir plus"
+    "see_more": "Voir plus",
+    "new_notification_one": "Vous avez une nouvelle notification",
+    "no_new_notification": "Aucune nouvelle notification"
   },
   "message": {
     "show": "Nouveau message de {{name}}"
   },
   "dashboard_assistant": {
     "good_job": "Beau travail,",
-    "description": "Tu as remplis ta mission pour cette semaine.",
-    "tache1": "terminer les notifications",
-    "tache2": "Gerer les charts",
-    "tache3": "Gerer les messages"
+    "description": "Vous avez accompli votre mission pour cette semaine.",
+    "tache1": "Terminer les notifications",
+    "tache2": "Gérer les graphiques",
+    "tache3": "Gérer les messages"
   },
   "dashboard_analytic": {
     "log_activity_label": "Activité des Logs (par jour)",

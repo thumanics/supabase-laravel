@@ -895,12 +895,14 @@
     "created_at": "CRIADO EM"
   },
   "notifications": {
-    "title": "notificaçãos",
-    "singular": "Tem uno notificação",
-    "plural": "Tem {{count}} notificaçãos",
-    "new_notification": "Tem {{count}} notificaçãos novas",
+    "title": "Notificações",
+    "singular": "Tem uma notificação",
+    "plural": "Tem {{count}} notificações",
+    "new_notification": "Tem {{count}} notificações novas",
     "no_notifications": "Nenhuma notificação",
-    "see_more": "Ver mais"
+    "see_more": "Ver mais",
+    "new_notification_one": "Tem uma notificação nova",
+    "no_new_notification": "Nenhuma notificação nova"
   },
   "message": {
     "show": "Nova mensagem de {{name}}"

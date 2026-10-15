@@ -3,7 +3,11 @@
     <div>
       <div class="dropdown-heading">{{'notifications.title' | translate}}</div>
       <div class="dropdown-subheading">
-        {{'notifications.new_notification' | translate:{count: (unreadnotificationcount$ | async) &#125; }}
+        <ng-container *ngIf="{ count: (unreadnotificationcount$ | async) || 0 } as unread">
+          {{ unread.count === 0 ? ('notifications.no_new_notification' | translate)
+            : unread.count === 1 ? ('notifications.new_notification_one' | translate)
+            : ('notifications.new_notification' | translate:{count: unread.count}) }}
+        </ng-container>
       </div>
     </div>
 
