@@ -156,7 +156,11 @@ ngOnInit() {
     this.userCountry = country;
     this.countryCtrl.setValue(country, { emitEvent: false });
     if (!this.formControl.value) {
-      this.formControl.setValue(country, { emitEvent: false });
+      // Must emit: Formly copies a control value into the model only on
+      // valueChanges. With emitEvent:false the pre-selected country was shown
+      // but never reached the model, so a user who kept the default country
+      // submitted an empty value (e.g. 422 "selected_country" on /register).
+      this.formControl.setValue(country);
     }
   }
 

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ViewChild } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AsyncPipe, NgFor, NgIf } from '@angular/common';
@@ -7,12 +7,13 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
-import { MatStepperModule } from '@angular/material/stepper';
+import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { FormlyMatFormFieldModule } from '@ngx-formly/material/form-field';
 import { FormlyMatInputModule } from '@ngx-formly/material/input';
 import { FormlyMatCheckboxModule } from '@ngx-formly/material/checkbox';
+import { TranslateService } from '@ngx-translate/core';
 import { map, Observable, shareReplay } from 'rxjs';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { stagger80ms } from '@vex/animations/stagger.animation';
@@ -29,7 +30,6 @@ import {
   User
 } from 'src/app/interfaces/User';
 import { SharedModule } from 'src/app/shared/shared.module';
-import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
 
 @Component({
   selector: 'vex-register',
@@ -51,7 +51,6 @@ import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-s
     MatProgressSpinnerModule,
     FormlyModule,
     AsyncPipe,
-    LoadingSpinnerComponent,
     SharedModule
   ]
 })
@@ -79,15 +78,19 @@ export class RegisterComponent {
 
   user: User | null = null;
   isLoading = false;
-  errorMessage: User[] = [];
+  /** Messages d'erreur renvoyés par l'API lors de la soumission finale. */
+  errorMessages: string[] = [];
   sucess = false;
   mailmessage: string | undefined = '';
   isSmallScreen$: Observable<boolean>;
 
+  @ViewChild('stepper') stepper?: MatStepper;
+
   constructor(
     private readonly snackbar: MatSnackBar,
     public readonly authService: AuthService,
-    private readonly breakpointObserver: BreakpointObserver
+    private readonly breakpointObserver: BreakpointObserver,
+    private readonly translateService: TranslateService
   ) {
     this.isSmallScreen$ = this.breakpointObserver
       .observe(['(max-width: 767.98px)'])
@@ -108,6 +111,7 @@ export class RegisterComponent {
     };
 
     this.isLoading = true;
+    this.errorMessages = [];
     this.authService.register(this.user).subscribe({
       next: (response) => {
         this.isLoading = false;
@@ -117,16 +121,53 @@ export class RegisterComponent {
       },
       error: (error: HttpErrorResponse) => {
         this.isLoading = false;
-        this.errorMessage = [];
         this.processError(error);
       }
     });
   }
 
+  /**
+   * Affiche TOUTES les erreurs serveur : liste en tête de formulaire, erreur
+   * posée sur le champ concerné, et retour à la première étape fautive (le
+   * stepper n'est plus détruit pendant l'envoi, les saisies sont conservées).
+   */
   private processError(response: HttpErrorResponse): void {
-    this.errorMessage = [];
-    if (response.status === 400 || response.status === 422) {
-      this.errorMessage.push(response.error.errors);
+    this.errorMessages = [];
+    const errors: Record<string, string[] | string> | undefined = response.error?.errors;
+
+    if (!errors || typeof errors !== 'object') {
+      this.errorMessages = [
+        response.error?.message || this.translateService.instant('register.errors.generic')
+      ];
+      return;
+    }
+
+    const stepGroups = [
+      this.accountFormGroup,
+      this.PasswordFormGroup,
+      this.confirmFormGroup
+    ];
+    let firstStep = Number.POSITIVE_INFINITY;
+
+    Object.entries(errors).forEach(([apiField, raw]) => {
+      const messages = Array.isArray(raw) ? raw : [raw];
+      messages.filter(Boolean).forEach((msg) => this.errorMessages.push(String(msg)));
+
+      const field = apiField.split('.')[0];
+      const step = stepGroups.findIndex((group) => !!group.get(field));
+      if (step === -1) {
+        return;
+      }
+      firstStep = Math.min(firstStep, step);
+      const control = stepGroups[step].get(field);
+      if (control && messages.length) {
+        control.setErrors({ backend: String(messages[0]) });
+        control.markAsTouched();
+      }
+    });
+
+    if (Number.isFinite(firstStep) && this.stepper) {
+      this.stepper.selectedIndex = firstStep;
     }
   }
 

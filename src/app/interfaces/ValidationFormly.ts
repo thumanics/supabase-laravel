@@ -210,6 +210,8 @@ export const ValidationFormly = {
     {
       name: 'requiredTrue',
       message: 'register.instruction.accept_conditions.validation.required'
-    }
+    },
+    // Server-side validation message set with control.setErrors({ backend: msg })
+    { name: 'backend', message: (error: unknown) => String(error) }
   ]
 };

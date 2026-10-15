@@ -21,7 +21,9 @@
         <ng-container>
           <div @stagger class="container">
             <ng-container *ngIf="!sucess ; else failed">
-              <ng-container *ngIf="!isLoading; else loadingSpinner">
+              <!-- The stepper stays mounted while submitting: destroying it
+                   (former *ngIf="!isLoading") sent the user back to step 1. -->
+              <ng-container>
                 <div @fadeInUp class="overflow-hidden">
                   <h2 class="title mb-4 flex flex-col sm:flex-row sm:items-center">
                     <span class="flex flex-col">
@@ -29,10 +31,12 @@
                         fill out the form below</span>
                     </span>
                   </h2>
-                  <div class="text-center p-2 sm:p-4" *ngFor="let error of errorMessage">
-                    <div *ngIf="error && error.email" class="text-red-500 text-lg font-medium">
-                      {{ error.email[0] }}
-                    </div>
+                  <div *ngIf="errorMessages.length" role="alert"
+                    class="mb-4 p-4 rounded border border-red-300 bg-red-50 text-red-700">
+                    <p class="font-medium m-0 mb-2">{{ 'register.errors.title' | translate }}</p>
+                    <ul class="list-disc pl-5 m-0">
+                      <li *ngFor="let msg of errorMessages">{{ msg }}</li>
+                    </ul>
                   </div>
                   <mat-horizontal-stepper #stepper="matHorizontalStepper" [linear]="true"
                     [orientation]="(isSmallScreen$ | async) ? 'vertical' : 'horizontal'">
@@ -118,11 +122,6 @@
                   </mat-horizontal-stepper>
                 </div>
               </ng-container>
-              <ng-template #loadingSpinner>
-                <div class="flex items-center justify-center min-h-[300px]">
-                  <vex-loading-spinner></vex-loading-spinner>
-                </div>
-              </ng-template>
             </ng-container>
             <ng-template class="subheading-1" #failed>
               <div class="flex flex-col items-center p-4">

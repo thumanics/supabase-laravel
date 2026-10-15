@@ -13,7 +13,8 @@ export interface CoordonneesModel {
   address: string;
   email: string;
   email_confirmation: string;
-  country: string;
+  /** The `selecte` field stores the whole Country object ({ country_code, ... }). */
+  country: string | { country_code?: string } | null;
   phone: string;
 }
 
@@ -260,7 +261,8 @@ export const fonctionFormlyFields: FormlyFieldConfig[] = [
       required: true,
       rows: 3,
       minLength: 5,
-      maxLength: 500
+      // Aligned with the API rule complement_commentaire max:255
+      maxLength: 255
     },
     validation: {
       messages: {
