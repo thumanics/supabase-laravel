@@ -8,6 +8,7 @@ import { inject } from '@angular/core';
 import { map, catchError } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { AuthService } from '../services/auth-service';
+import { Menu } from '../interfaces/Menu';
 
 // Key for storing return URL in localStorage (persists between sessions)
 const RETURN_URL_KEY = 'returnUrl';
@@ -78,6 +79,29 @@ export function getAndClearRedirectUrl(): string | null {
  */
 export function clearRedirectUrl(): void {
   localStorage.removeItem(RETURN_URL_KEY);
+}
+
+/**
+ * A remembered return URL may have been saved by ANOTHER account on this
+ * browser (session expired, then someone else logs in). Only follow it when it
+ * targets the app home or a page reachable through one of the logged-in user's
+ * own (enabled) menus; otherwise the caller falls back to the user's home.
+ */
+export function isReturnUrlAllowed(url: string | null, menus: Menu[] | null | undefined): boolean {
+  if (!url || !url.startsWith('/index')) {
+    return false;
+  }
+  const path = url.split('?')[0].split('#')[0].replace(/\/+$/, '');
+  if (path === '/index') {
+    return true;
+  }
+  return (menus || []).some((menu) => {
+    if (!menu?.route || menu.disable === 0) {
+      return false;
+    }
+    const route = '/index/' + menu.route.replace(/^\/+/, '').replace(/^index\//, '').replace(/\/+$/, '');
+    return path === route || path.startsWith(route + '/');
+  });
 }
 
 export const authGuard: CanActivateFn = (

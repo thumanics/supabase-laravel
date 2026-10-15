@@ -26,7 +26,9 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
 import { AdminAuthService } from 'src/app/services/admin-auth.service';
 import { SettingsService } from 'src/app/services/settings.service';
-import { getAndClearRedirectUrl } from 'src/app/guards/auth.guard';
+import { getAndClearRedirectUrl, isReturnUrlAllowed } from 'src/app/guards/auth.guard';
+import { GenericApiService } from 'src/app/services/generic-api.service';
+import { Menu } from 'src/app/interfaces/Menu';
 import { credentialsFormLogin } from 'src/app/interfaces/Credentials-form-login';
 import { loginFormForlyFields } from 'src/app/interfaces/User';
 import { Setting } from 'src/app/interfaces/setting';
@@ -71,6 +73,7 @@ export class LoginComponent implements OnInit {
   private readonly settingsService = inject(SettingsService);
   public readonly authService = inject(AuthService);
   private readonly adminAuthService = inject(AdminAuthService);
+  private readonly genericApi = inject(GenericApiService);
 
   // Signals pour l'état du composant
   readonly inputType = signal<string>('password');
@@ -166,8 +169,23 @@ export class LoginComponent implements OnInit {
   }
 
   redirectAfterLogin(): void {
+    // URL sauvegardée (session expirée) ou page d'accueil par défaut. L'URL
+    // n'est suivie que si le rôle du compte connecté y a accès (menus).
     const redirectUrl = getAndClearRedirectUrl();
-    const targetUrl = redirectUrl || 'index';
+    if (!redirectUrl) {
+      this.navigateAfterLogin('/index');
+      return;
+    }
+    this.genericApi.getAlls<Menu>('user-menus').subscribe({
+      next: (response) => {
+        const menus = (response?.data as Menu[] | undefined) ?? [];
+        this.navigateAfterLogin(isReturnUrlAllowed(redirectUrl, menus) ? redirectUrl : '/index');
+      },
+      error: () => this.navigateAfterLogin('/index')
+    });
+  }
+
+  private navigateAfterLogin(targetUrl: string): void {
     this.router.navigateByUrl(targetUrl).then((navigated) => {
       // Reset uniquement si la navigation a été rejetée (guard return false, etc.)
       // pour ne pas laisser l'utilisateur bloqué sur un spinner.

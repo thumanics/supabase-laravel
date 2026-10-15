@@ -16,7 +16,7 @@ import { VexConfigService } from '@vex/config/vex-config.service';
 import { Menu } from '../interfaces/Menu';
 import { WebsocketService } from './websocket.service';
 import { RegisterUserModel } from '../interfaces/Register';
-import { saveReturnUrl } from '../guards/auth.guard';
+import { clearRedirectUrl } from '../guards/auth.guard';
 
 @Injectable({
   providedIn: 'root'
@@ -121,8 +121,10 @@ export class AuthService {
   }
 
   logout(isBlocked: boolean = false): Observable<any> {
-    // Sauvegarder l'URL actuelle pour redirection après reconnexion
-    saveReturnUrl(this.router.url);
+    // Déconnexion volontaire : on oublie l'URL de retour. La conserver faisait
+    // atterrir le compte suivant (autre rôle) sur la page de l'utilisateur
+    // précédent. L'URL n'est mémorisée que par authGuard (session expirée).
+    clearRedirectUrl();
     // POST: a state-changing request must never be a GET (CSRF via top-level navigation).
     return this.http.post(`${this.apiUrl}/logout`, {}).pipe(
       tap(() => {
