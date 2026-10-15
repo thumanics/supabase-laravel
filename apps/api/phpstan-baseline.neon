@@ -1,2 +1,1357 @@
 parameters:
-	ignoreErrors: []
+	ignoreErrors:
+		-
+			message: '#^Access to an undefined property App\\Models\\Message\:\:\$file_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Events/NewMessageSent.php
+
+		-
+			message: '#^Call to static method find\(\) on an unknown class App\\Models\\Role\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Helpers/Helpers.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Helpers/Helpers.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Helpers/ResponseServer.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$siteActive$#'
+			identifier: parameter.notFound
+			count: 2
+			path: app/Helpers/ResponseServer.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$siteDescription$#'
+			identifier: parameter.notFound
+			count: 2
+			path: app/Helpers/ResponseServer.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$siteLogoPath$#'
+			identifier: parameter.notFound
+			count: 2
+			path: app/Helpers/ResponseServer.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$siteName$#'
+			identifier: parameter.notFound
+			count: 2
+			path: app/Helpers/ResponseServer.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Helpers/ResponseServer.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<BenBjurstrom\\Otpz\\Models\\Otp\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, ''DESC'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Actions/AttemptOtp.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\ActivityLogController\:\:index\(\) should return Illuminate\\Http\\JsonResponse but returns App\\Http\\Resources\\ActivityLogCollection\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/ActivityLogController.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LanguageResource\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Conversation\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Conversation\>\:\:\$participants\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''from'' \(''from'', ''from''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''id'' \(''id'', ''id''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''message'' \(''message'', ''message''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Relation ''participants'' is not found in App\\Models\\Conversation model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LanguageResource\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Auth/AuthenticateController.php
+
+		-
+			message: '#^Parameter \#1 \$otpId of static method App\\Helpers\\ResponseServer\:\:OtpSentSuccess\(\) expects int, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Auth/OtpController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/CategoryController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/CountryController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$allias_name\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:addMedia\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:getMedia\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Call to an undefined static method Orion\\Http\\Controllers\\Controller\:\:buildDestroyQuery\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Call to function is_numeric\(\) with array\<int, mixed\> will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Cannot cast array\<int, mixed\> to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\DocumentController\:\:destroy\(\) should return Orion\\Http\\Resources\\Resource but returns Illuminate\\Http\\JsonResponse\.$#'
+			identifier: return.type
+			count: 3
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\DocumentController\:\:update\(\) should return Orion\\Http\\Resources\\Resource but returns Illuminate\\Http\\JsonResponse\.$#'
+			identifier: return.type
+			count: 4
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$length$#'
+			identifier: parameter.notFound
+			count: 1
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Parameter \#2 \$document of method App\\Http\\Controllers\\DocumentController\:\:assertOwnedDocument\(\) expects App\\Models\\Document\|null, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 3
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Return type \(Illuminate\\Http\\JsonResponse\) of method App\\Http\\Controllers\\DocumentController\:\:batchDestroy\(\) should be compatible with return type \(Orion\\Http\\Resources\\CollectionResource\) of method Orion\\Http\\Controllers\\Controller\:\:batchDestroy\(\)$#'
+			identifier: method.childReturnType
+			count: 1
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Variable \$document on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Http/Controllers/DocumentController.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/FileUploadController.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$email$#'
+			identifier: parameter.notFound
+			count: 1
+			path: app/Http/Controllers/GenerateLinkController.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$password$#'
+			identifier: parameter.notFound
+			count: 1
+			path: app/Http/Controllers/GenerateLinkController.php
+
+		-
+			message: '#^Parameter \#1 \$string of function sha1 expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/GenerateLinkController.php
+
+		-
+			message: '#^Call to an undefined static method Orion\\Http\\Controllers\\Controller\:\:buildSearchFetchQuery\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Http/Controllers/ManageMenuController.php
+
+		-
+			message: '#^Relation ''category'' is not found in App\\Models\\Menu model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/ManageMenuController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:orderByData\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/ModuleRecordController.php
+
+		-
+			message: '#^Property App\\Models\\ModuleRecord\:\:\$data \(string\) does not accept array\<string, mixed\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Http/Controllers/ModuleRecordController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/UserDocumentController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:addMedia\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Controllers/UserDocumentController.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LanguageResource\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/UserLanguageController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\UserLanguageController\:\:associate\(\) should return Orion\\Http\\Resources\\Resource but returns Illuminate\\Http\\JsonResponse\.$#'
+			identifier: return.type
+			count: 2
+			path: app/Http/Controllers/UserLanguageController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email_verified_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$first_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$last_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$password\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$remember_token\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Access to an undefined property Spatie\\MediaLibrary\\MediaCollections\\Models\\Collections\\MediaCollection\<int, Spatie\\MediaLibrary\\MediaCollections\\Models\\Media\>\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Access to property \$country_id on an unknown class App\\Http\\Controllers\\Request\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Access to property \$permissions on an unknown class App\\Http\\Controllers\\Request\.$#'
+			identifier: class.notFound
+			count: 3
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Access to property \$roles on an unknown class App\\Http\\Controllers\\Request\.$#'
+			identifier: class.notFound
+			count: 3
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:assignRole\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:getLocale\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:notify\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:syncPermissions\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:syncRoles\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Call to an undefined method Spatie\\MediaLibrary\\MediaCollections\\Models\\Collections\\MediaCollection\<int, Spatie\\MediaLibrary\\MediaCollections\\Models\\Media\>\:\:delete\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Call to method has\(\) on an unknown class App\\Http\\Controllers\\Request\.$#'
+			identifier: class.notFound
+			count: 3
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Call to method input\(\) on an unknown class App\\Http\\Controllers\\Request\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Call to method user\(\) on an unknown class App\\Http\\Controllers\\Request\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 2
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$user$#'
+			identifier: parameter.notFound
+			count: 2
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Parameter \#1 \$request of method App\\Http\\Controllers\\UsersController\:\:callerIsAdmin\(\) expects App\\Http\\Controllers\\Request, Orion\\Http\\Requests\\Request given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Parameter \#2 \$user of class App\\Notifications\\sendEmailNotification constructor expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Parameter \$request of method App\\Http\\Controllers\\UsersController\:\:afterUpdate\(\) has invalid type App\\Http\\Controllers\\Request\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Parameter \$request of method App\\Http\\Controllers\\UsersController\:\:beforeBatchDestroy\(\) has invalid type App\\Http\\Controllers\\Request\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Parameter \$request of method App\\Http\\Controllers\\UsersController\:\:beforeDestroy\(\) has invalid type App\\Http\\Controllers\\Request\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Parameter \$request of method App\\Http\\Controllers\\UsersController\:\:callerIsAdmin\(\) has invalid type App\\Http\\Controllers\\Request\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Relation ''participants'' is not found in App\\Models\\Conversation model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
+			message: '#^Instanceof between App\\Models\\User and Illuminate\\Contracts\\Auth\\MustVerifyEmail will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Http/Middleware/EnsureEmailIsVerified.php
+
+		-
+			message: '#^Call to an undefined static method Illuminate\\Support\\Facades\\Cache\:\:getRedis\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Http/Middleware/InvalidateMenuCache.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''max'' \(''max'', ''max''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: app/Http/Requests/UsersRequest.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ActivityLogCollection\:\:currentPage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ActivityLogCollection\:\:firstItem\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ActivityLogCollection\:\:lastItem\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ActivityLogCollection\:\:lastPage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ActivityLogCollection\:\:perPage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ActivityLogCollection\:\:total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogCollection.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ActivityLogResource\:\:\$causer\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ActivityLogResource\:\:\$causer_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ActivityLogResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ActivityLogResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ActivityLogResource\:\:\$event\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ActivityLogResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ActivityLogResource\:\:\$log_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ActivityLogResource\:\:\$properties\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ActivityLogResource\:\:\$subject_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ActivityLogResource\:\:\$subject_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ActivityLogResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ActivityLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AppSettingsResource\:\:\$accept_terms\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AppSettingsResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AppSettingsResource\:\:\$site_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AppSettingsResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AppSettingsResource\:\:\$site_logo\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AppSettingsResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AppSettingsResource\:\:\$site_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AppSettingsResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AppSettingsResource\:\:\$site_subtitle\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AppSettingsResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AppSettingsResource\:\:\$site_web\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AppSettingsResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CategoryResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CategoryResource\:\:\$icon\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CategoryResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CategoryResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CategoryResource\:\:\$navigation_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CategoryResource\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CategoryResource\:\:\$position_reference_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CategoryResource\:\:\$position_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CategoryResource\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CategoryResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\Collections\\NotificationCollection\:\:currentPage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/Collections/NotificationCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\Collections\\NotificationCollection\:\:lastPage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/Collections/NotificationCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\Collections\\NotificationCollection\:\:perPage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/Collections/NotificationCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\Collections\\NotificationCollection\:\:total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/Collections/NotificationCollection.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CountryResource\:\:\$country_code\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/CountryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CountryResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CountryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CountryResource\:\:\$dial_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CountryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CountryResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CountryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CountryResource\:\:\$image_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CountryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CountryResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CountryResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\DocumentCollection\:\:currentPage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/DocumentCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\DocumentCollection\:\:firstItem\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/DocumentCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\DocumentCollection\:\:lastItem\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/DocumentCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\DocumentCollection\:\:lastPage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/DocumentCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\DocumentCollection\:\:perPage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/DocumentCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\DocumentCollection\:\:total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/DocumentCollection.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$allias_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\FileResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/FileResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\FileResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/FileResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\FileResource\:\:getCustomProperty\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/FileResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\HistoryDepositResource\:\:\$action\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/HistoryDepositResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\HistoryDepositResource\:\:\$action_details\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/HistoryDepositResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\HistoryDepositResource\:\:\$date_depot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/HistoryDepositResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\HistoryDepositResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/HistoryDepositResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\HistoryDepositResource\:\:\$num_affaire\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/HistoryDepositResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\HistoryDepositResource\:\:\$ref_dossier\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/HistoryDepositResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\HistoryDepositResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/HistoryDepositResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LanguageResource\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LanguageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LanguageResource\:\:\$flag\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LanguageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LanguageResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LanguageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LanguageResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LanguageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$category_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MenuResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$clone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MenuResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MenuResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MenuResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MenuResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$disable\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MenuResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$icon\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MenuResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MenuResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MenuResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$route\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MenuResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MenuResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MenuResource.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{\}\|array\{string\}\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Http/Resources/ModuleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/NotificationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$data\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/NotificationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/NotificationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$read_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/NotificationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/NotificationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionsResource\:\:\$guard_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PermissionsResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionsResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PermissionsResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionsResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/PermissionsResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ProductCollection\:\:currentPage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ProductCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ProductCollection\:\:lastPage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ProductCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ProductCollection\:\:perPage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ProductCollection.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ProductCollection\:\:total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ProductCollection.php
+
+		-
+			message: '#^Class App\\Http\\Resources\\ProductResource not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Http/Resources/ProductCollection.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RegisterUserResource\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RegisterUserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RegisterUserResource\:\:\$first_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RegisterUserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RegisterUserResource\:\:\$last_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RegisterUserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RolesResource\:\:\$display_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RolesResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RolesResource\:\:\$guard_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RolesResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RolesResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RolesResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RolesResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RolesResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$birthday\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$clone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$confirmed\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$email_verified_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$first_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$is_blocked\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$last_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$otp_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$permissions\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$photo\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$roles\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$session_user_second\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\UsersResource\:\:getAllLanguagesFormatted\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\UsersResource\:\:getCountriesWithUsers\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\UsersResource\:\:getPreferredLanguageUser\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\UsersResource\:\:unreadNotifications\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Resources/UsersResource.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: app/Jobs/ProcessUserFiles.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Jobs/ProcessUserFiles.php
+
+		-
+			message: '#^Call to an undefined method Spatie\\MediaLibrary\\MediaCollections\\MediaCollection\:\:useDirectory\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/AppSettingsMedia.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:enabled\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Module.php
+
+		-
+			message: '#^Offset ''order'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Models/Module.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{\}\) to function array_values is empty, call has no effect\.$#'
+			identifier: arrayValues.empty
+			count: 1
+			path: app/Models/Module.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{\}\|array\{0\?\: non\-falsy\-string\}\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Models/Module.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{\}\|array\{string\}\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Models/Module.php
+
+		-
+			message: '#^Property App\\Models\\Module\:\:\$fields \(string\) does not accept array\<int, array\<string, mixed\>\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Models/Module.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$country\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Cannot access property \$code on array\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Models/User.php
+
+		-
+			message: '#^Class App\\Models\\Language referenced with incorrect case\: App\\Models\\language\.$#'
+			identifier: class.nameCase
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Query\\Builder\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, ''DESC'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Return type \(Illuminate\\Broadcasting\\PrivateChannel\) of method App\\Notifications\\JobStatusUpdatedNotification\:\:broadcastOn\(\) should be compatible with return type \(array\) of method Illuminate\\Notifications\\Notification\:\:broadcastOn\(\)$#'
+			identifier: method.childReturnType
+			count: 1
+			path: app/Notifications/JobStatusUpdatedNotification.php
+
+		-
+			message: '#^Return type \(Illuminate\\Broadcasting\\Channel\) of method App\\Notifications\\MenuUpdatedNotification\:\:broadcastOn\(\) should be compatible with return type \(array\) of method Illuminate\\Notifications\\Notification\:\:broadcastOn\(\)$#'
+			identifier: method.childReturnType
+			count: 1
+			path: app/Notifications/MenuUpdatedNotification.php
+
+		-
+			message: '#^Call to static method getByTempIdAndLocale\(\) on an unknown class App\\Models\\EmailTempDetail\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Notifications/SendRegistrationConfirmation.php
+
+		-
+			message: '#^Return type \(Illuminate\\Broadcasting\\PrivateChannel\) of method App\\Notifications\\UserSpecificNotification\:\:broadcastOn\(\) should be compatible with return type \(array\) of method Illuminate\\Notifications\\Notification\:\:broadcastOn\(\)$#'
+			identifier: method.childReturnType
+			count: 1
+			path: app/Notifications/UserSpecificNotification.php
+
+		-
+			message: '#^Offset ''user_id'' on string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Observers/JobStatusObserver.php
+
+		-
+			message: '#^Offset mixed on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Class App\\Models\\EmailTempDetail not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Providers/AuthServiceProvider.php
+
+		-
+			message: '#^Class App\\Policies\\EmailTempDetailPolicy not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Providers/AuthServiceProvider.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{\}\|array\{0\?\: non\-falsy\-string\}\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Services/Modules/ModuleMenuSynchronizer.php
+
+		-
+			message: '#^Instanceof between Laravel\\Sanctum\\PersonalAccessToken and Laravel\\Sanctum\\PersonalAccessToken will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Services/SecondFactorSession.php
