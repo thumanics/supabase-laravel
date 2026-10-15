@@ -19,8 +19,8 @@ return new class extends Migration
             $table->string('route')->unique();
             $table->json('roles');
             $table->string('slug')->unique()->nullable();
-            $table->boolean('disable')->default(false);
-            $table->text('description')->nullable();
+            $table->tinyInteger('disable')->default(1);
+            $table->json('description')->nullable();
             $table->timestamps();
         });
     }

@@ -33,7 +33,11 @@ class InitSeedingTest extends TestCase
         // in-memory database.
         $this->database = $this->storage.DIRECTORY_SEPARATOR.'init.sqlite';
         touch($this->database);
-        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => $this->database]);
+        config([
+            'database.default' => 'sqlite',
+            'database.connections.sqlite.database' => $this->database,
+            'telescope.storage.database.connection' => 'sqlite',
+        ]);
         DB::purge('sqlite');
         $this->artisan('migrate', ['--force' => true]);
 

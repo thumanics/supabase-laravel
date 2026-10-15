@@ -25,3 +25,5 @@ yarn-error.log
 rr
 .rr.yaml
 /storage/logs/
+
+!.env.example
