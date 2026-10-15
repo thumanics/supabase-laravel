@@ -103,7 +103,7 @@ export class BackupComponent implements OnInit, OnDestroy {
     // isLoading deviendra true via l'abonnement à uiState$
     this.backupService.updateUiState({
         status: 'dispatched',
-        message: 'Dispatching backup job...'
+        message: this.translateService.instant('card.backup.backup_process')
     });
 
     this.backupService.runBackup().subscribe({
