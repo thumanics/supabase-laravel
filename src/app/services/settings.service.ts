@@ -66,11 +66,12 @@ export class SettingsService {
      formData.append('site_subtitle', setting.site_subtitle);
 
     // Ajoutez le fichier image si présent
-    if (setting.site_logo instanceof File) {
+    const actualLogo = Array.isArray(setting.site_logo) ? setting.site_logo[0] : setting.site_logo;
+    if (actualLogo instanceof File) {
       formData.append(
         'site_logo',
-        setting.site_logo,
-        setting.site_logo.name
+        actualLogo,
+        actualLogo.name
       );
     } else if (
       typeof setting.site_logo === 'string' &&

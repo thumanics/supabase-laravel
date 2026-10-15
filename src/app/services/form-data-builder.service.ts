@@ -91,8 +91,9 @@ export class FormDataBuilderService {
     this.appendRolesData(formData, user.roles);
     this.appendPermissionsData(formData, user.permissions);
 
-    if (user.photo instanceof File) {
-      formData.append('photo', user.photo);
+    const actualPhoto = Array.isArray(user.photo) ? user.photo[0] : user.photo;
+    if (actualPhoto instanceof File) {
+      formData.append('photo', actualPhoto);
     }
 
     return formData;

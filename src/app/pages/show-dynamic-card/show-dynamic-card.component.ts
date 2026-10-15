@@ -210,8 +210,9 @@ export class ShowDynamicCardComponent implements OnDestroy {
     }
 
     if (!this._cachedImageUrls[cardId]) {
-      if (photoValue instanceof File) {
-        this._cachedImageUrls[cardId] = URL.createObjectURL(photoValue);
+      const actualPhoto = Array.isArray(photoValue) ? photoValue[0] : photoValue;
+      if (actualPhoto instanceof File) {
+        this._cachedImageUrls[cardId] = URL.createObjectURL(actualPhoto);
       } else if (typeof photoValue === 'string' && photoValue) {
         this._cachedImageUrls[cardId] = photoValue;
       } else {

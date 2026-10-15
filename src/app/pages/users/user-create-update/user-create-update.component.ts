@@ -183,27 +183,29 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
    * @param fileInput - L'élément input de type file ou l'événement de changement
    * @returns Promise avec l'URL temporaire de l'image
    */
-  getLocalImagePath(photo: File | string | null): string {
+  getLocalImagePath(photo: any): string {
     // Si la photo est null ou undefined, retourner une image par défaut
     if (!photo) {
       return 'assets/img/avatars/default-user.png';
     }
 
+    const actualPhoto = Array.isArray(photo) ? photo[0] : photo;
+
     // Si c'est une instance de File, créer une URL temporaire
-    if (photo instanceof File) {
+    if (actualPhoto instanceof File) {
       // Si une URL temporaire existe déjà pour ce fichier, la révoquer
       if (this.tempImageUrl) {
         URL.revokeObjectURL(this.tempImageUrl);
       }
 
       // Créer et stocker la nouvelle URL temporaire
-      this.tempImageUrl = URL.createObjectURL(photo);
+      this.tempImageUrl = URL.createObjectURL(actualPhoto);
 
       return this.tempImageUrl;
     }
 
     // Si c'est déjà une chaîne (URL), la retourner directement
-    return photo;
+    return typeof photo === 'string' ? photo : 'assets/img/avatars/default-user.png';
   }
   get imageUrl(): string {
     // Si la photo a changé, on nettoie l'ancien cache
@@ -213,8 +215,9 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
     }
 
     if (!this._cachedImageUrl) {
-      if (this.model.photo instanceof File) {
-        this._cachedImageUrl = URL.createObjectURL(this.model.photo);
+      const actualPhoto = Array.isArray(this.model.photo) ? this.model.photo[0] : this.model.photo;
+      if (actualPhoto instanceof File) {
+        this._cachedImageUrl = URL.createObjectURL(actualPhoto);
       } else if (typeof this.model.photo === 'string' && this.model.photo) {
         this._cachedImageUrl = this.model.photo;
       } else {
@@ -241,8 +244,10 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
   }
   createCustomer() {
     // Si nécessaire, assurez-vous que la photo est bien traitée
-    if (this.model.photo instanceof File) {
-      this.getLocalImagePath(this.model.photo);
+    const actualPhoto = Array.isArray(this.model.photo) ? this.model.photo[0] : this.model.photo;
+    if (actualPhoto instanceof File) {
+      this.model.photo = actualPhoto;
+      this.getLocalImagePath(actualPhoto);
     }
     const user: UserCreateModel = {
       tempUrl: this.tempImageUrl ?? '',
@@ -260,8 +265,10 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
     }
 
     // Si nécessaire, assurez-vous que la photo est bien traitée
-    if (this.model.photo instanceof File) {
-      this.getLocalImagePath(this.model.photo);
+    const actualPhoto = Array.isArray(this.model.photo) ? this.model.photo[0] : this.model.photo;
+    if (actualPhoto instanceof File) {
+      this.model.photo = actualPhoto;
+      this.getLocalImagePath(actualPhoto);
     }
     let defaultsUser = this.defaults as UpdateData;
 

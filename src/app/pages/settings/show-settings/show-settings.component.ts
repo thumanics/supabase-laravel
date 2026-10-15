@@ -434,8 +434,9 @@ export class ShowSettingsComponent implements OnInit {
       }
     }
 
-    if (user.photo instanceof File) {
-      formData.append('photo', user.photo);
+    const actualPhoto = Array.isArray(user.photo) ? user.photo[0] : user.photo;
+    if (actualPhoto instanceof File) {
+      formData.append('photo', actualPhoto);
     }
     //  Gestion des rôles et permissions si nécessaire
     if (user.roles && Array.isArray(user.roles)) {
