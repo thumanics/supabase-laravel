@@ -50,3 +50,6 @@ Thumbs.db
 
 # Token temporaire pour les scripts
 .temp-auth-token
+
+# Playwright MCP browser logs
+/.playwright-mcp/
