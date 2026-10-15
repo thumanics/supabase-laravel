@@ -11,6 +11,7 @@ use App\Http\Resources\LanguageResource;
 use App\Models\Language;
 use App\Models\User;
 use App\Services\SecondFactorSession;
+use App\Services\SessionLogin;
 use BenBjurstrom\Otpz\Exceptions\OtpThrottleException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -62,8 +63,11 @@ class AuthenticateController extends Controller
             $request->session()->regenerateToken();
         }
         // regenerate() keeps the session data: a new login always starts with
-        // the second factor not validated.
+        // the second factor not validated, and without the password stamp of a
+        // previous account (see SessionLogin: it made the first request after
+        // the login 401).
         SecondFactorSession::reset($request);
+        SessionLogin::forgetPreviousLogin($request);
 
         activity()->event('login')->causedBy($user)->log('logged in');
 

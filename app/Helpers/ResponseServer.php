@@ -8,6 +8,7 @@ use App\Http\Resources\AppSettingsResource;
 use App\Http\Resources\RegisterUserResource;
 use App\Notifications\UserSpecificNotification;
 use App\Services\SecondFactorSession;
+use App\Services\SessionLogin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Session\CacheBasedSessionHandler;
 use Illuminate\Support\Facades\Auth;
@@ -122,14 +123,26 @@ class ResponseServer
     public static function logoutSucess($request): JsonResponse
     {
         try {
+            // Capture the user BEFORE logging the guard out / invalidating the
+            // session: $request->user() may no longer resolve it afterwards.
+            $user = $request->user();
+
+            // Log the session guard out (and drop its "remember me" cookie)
+            // BEFORE invalidating the session: otherwise the remember cookie
+            // logged the user straight back in, and Sanctum's
+            // AuthenticateSession stamped this user's password hash into the
+            // fresh session, so the next account logging in from this browser
+            // got a 401 on its first request.
+            SessionLogin::endOnThisDevice();
+
             if ($request->hasSession()) {
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
             }
-            $request->user()->tokens()->delete(); // Revoke all tokens associated with the user
-            $request->user()->otp_status_auth = 0;
-            $request->user()->save();
-            activity()->event('logout')->causedBy($request->user())->log('logged out');
+            $user->tokens()->delete(); // Revoke all tokens associated with the user
+            $user->otp_status_auth = 0;
+            $user->save();
+            activity()->event('logout')->causedBy($user)->log('logged out');
 
             // Attach forget cookies directly to the response so they work for
             // Bearer-token clients too (the queued-cookie path only fires inside
@@ -149,14 +162,17 @@ class ResponseServer
     public static function logoutAdminSucess($request): JsonResponse
     {
         try {
-            // Invalider la session
-            $request->session()->invalidate();
+            $user = $request->user();
+            // See logoutSucess: the session guard first.
+            SessionLogin::endOnThisDevice();
 
-            // Régénérer le token CSRF
-            $request->session()->regenerateToken();
-            $request->user()->tokens()->delete(); // Revoke all tokens associated with the user
-            $request->user()->save();
-            activity()->event('logout')->causedBy($request->user())->log('logged out');
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+            $user->tokens()->delete(); // Revoke all tokens associated with the user
+            $user->save();
+            activity()->event('logout')->causedBy($user)->log('logged out');
 
             return response()->json([
                 'message' => __('auth.logout_success'),
