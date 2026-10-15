@@ -65,7 +65,9 @@ class BlockedUserSessionTest extends TestCase
         $user = $this->member();
         $user->blockUser();
 
-        $this->postJson('/api/login', ['email' => $user->email, 'password' => 'password'])->assertStatus(403);
+        $this->postJson('/api/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertStatus(403)
+            ->assertJson(['is_blocked' => true]);
         $this->assertGuest('api');
     }
 

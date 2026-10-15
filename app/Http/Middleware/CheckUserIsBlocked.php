@@ -18,7 +18,7 @@ class CheckUserIsBlocked
      *   session is destroyed, so blocking takes effect immediately instead of only
      *   at the next login (security audit, VULN-008).
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -48,6 +48,7 @@ class CheckUserIsBlocked
     {
         return response()->json([
             'message' => __('user.message_blocked'),
+            'is_blocked' => true,
         ], 403);
     }
 }
