@@ -89,8 +89,10 @@
         class="vex-sidenav-user__image flex-none"
         src="../../../../assets/img/avatars/1.jpg" />
       <div class="vex-sidenav-user__content flex-auto">
-        <div class="vex-sidenav-user__title">David Smith</div>
-        <div class="vex-sidenav-user__subtitle">Product Manager</div>
+        @if (user$ | async; as user) {
+          <div class="vex-sidenav-user__title">{{ user.first_name }} {{ user.last_name }}</div>
+          <div class="vex-sidenav-user__subtitle">{{ user.email }}</div>
+        }
       </div>
       <mat-icon
         class="vex-sidenav-user__dropdown-icon flex-none"

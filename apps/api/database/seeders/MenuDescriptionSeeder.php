@@ -29,11 +29,6 @@ class MenuDescriptionSeeder extends Seeder
                 'en' => 'The history of the notifications addressed to you is available via this link.',
                 'pt' => 'O histórico das notificações que lhe foram enviadas está disponível através deste link.',
             ],
-            'aiscrapping' => [
-                'fr' => 'Scrapping des sites web, extraction des données et analyse des informations.',
-                'en' => 'Scrapping of websites, data extraction and information analysis.',
-                'pt' => 'Scrapping de sites web, extração de dados e análise de informações.',
-            ],
             'documents' => [
                 'fr' => 'Les documents que vous avez déposés sont disponibles ici.',
                 'en' => 'The documents you have uploaded are available here.',

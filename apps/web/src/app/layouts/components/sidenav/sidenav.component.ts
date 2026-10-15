@@ -64,6 +64,8 @@ export class SidenavComponent implements OnInit {
 
   notificationCount$ = this.websocketService.unreadCountNotificationSubject;
 
+  user$ = this.authService.user$;
+
   private readonly destroyRef = inject(DestroyRef);
 
   constructor(
