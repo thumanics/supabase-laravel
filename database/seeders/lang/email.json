@@ -313,5 +313,32 @@
             "fr": "Aucun document joint.",
             "pt": "Nenhum documento anexado."
         }
+    },
+    {
+        "group": "email",
+        "key": "account_created_title",
+        "text": {
+            "en": "Your :app account has been created",
+            "fr": "Votre compte :app a été créé",
+            "pt": "A sua conta :app foi criada"
+        }
+    },
+    {
+        "group": "email",
+        "key": "account_created_text",
+        "text": {
+            "en": "An administrator created an account for you on :app with this e-mail address. Sign in with the temporary password below, then change it from your profile.",
+            "fr": "Un administrateur vous a créé un compte sur :app avec cette adresse e-mail. Connectez-vous avec le mot de passe temporaire ci-dessous, puis modifiez-le depuis votre profil.",
+            "pt": "Um administrador criou uma conta para si em :app com este endereço de e-mail. Inicie sessão com a palavra-passe temporária abaixo e altere-a no seu perfil."
+        }
+    },
+    {
+        "group": "email",
+        "key": "account_created_button",
+        "text": {
+            "en": "Sign in",
+            "fr": "Se connecter",
+            "pt": "Iniciar sessão"
+        }
     }
 ]

@@ -11,7 +11,6 @@ use App\Jobs\ProcessUserFiles;
 use App\Models\Conversation; // Make sure this import is present
 use App\Models\User;
 use App\Notifications\sendEmailNotification;
-use App\Notifications\SendMailAccountApproved;
 use App\Notifications\UserBlockedNotification;
 use App\Policies\UserPolicy;
 use App\Services\NotificationService;
@@ -20,7 +19,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Orion\Http\Controllers\Controller;
@@ -441,8 +439,29 @@ class UsersController extends Controller
             $userName = $user->first_name.' '.$user->last_name;
             $locale = $user->getLocale() ?? app()->getLocale();
 
-            Notification::route('mail', $user->email)
-                ->notify(new SendMailAccountApproved($userName, $user->email, $generatedPassword, $locale));
+            // The user is created: a mail failure (queue/SMTP down, sender domain
+            // not authenticated...) must not turn the creation into a 500. The
+            // administrator is told the credentials did not leave instead.
+            try {
+                $user->notify(new sendEmailNotification(
+                    'account_created',
+                    $user,
+                    rtrim((string) config('app.url_frontend'), '/').'/login',
+                    $locale,
+                    $generatedPassword,
+                ));
+            } catch (\Throwable $e) {
+                Log::error('New user created but the credentials mail could not be sent', [
+                    'user_id' => $user->id,
+                    'error' => $e->getMessage(),
+                ]);
+
+                return response()->json([
+                    'message' => __('user.created_mail_failed'),
+                    'mail_sent' => false,
+                    'data' => new UsersResource($user->fresh()),
+                ], 201);
+            }
 
             Log::info('New user created with generated password, email sent', [
                 'user_id' => $user->id,

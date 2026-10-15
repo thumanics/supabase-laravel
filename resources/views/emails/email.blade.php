@@ -116,10 +116,14 @@
                                     {{-- Affichage du code OTP --}}
                                     <div class="bg-zinc-100 border-zinc-300" style="border-radius: 1rem; border: 1px solid rgb(212 212 216 / 1); background-color: rgb(244 244 245 / 1); padding: 2rem; text-align: center">
                                         <div style="font-size: 2.5rem; font-weight: bold; color: #1F2937; letter-spacing: 0.25rem; margin-bottom: 1rem; font-family: 'Courier New', monospace;">
-                                            {{ str_replace('-', '', $code) }}
+                                            {{ ($rawCode ?? false) ? $code : str_replace('-', '', $code) }}
                                         </div>
                                     </div>
-                                    @else
+                                    @endif
+                                    @if(! $code || ($rawCode ?? false))
+                                    @if($code)
+                                    <div role="separator" style="line-height: 24px">&zwj;</div>
+                                    @endif
                                     {{-- Affichage du bouton --}}
                                     <div class="bg-zinc-100 border-zinc-300" style="border-radius: 1rem; border: 1px solid rgb(212 212 216 / 1); background-color: rgb(244 244 245 / 1); padding: 1rem; text-align: center">
                                         <a href="{{ $url }}" class="btn"

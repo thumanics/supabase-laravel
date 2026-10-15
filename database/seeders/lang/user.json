@@ -124,5 +124,14 @@
             "fr": "Utilisateurs bloqués récupérés avec succès.",
             "pt": "Usuários bloqueados recuperados com sucesso."
         }
+    },
+    {
+        "group": "user",
+        "key": "created_mail_failed",
+        "text": {
+            "en": "The user was created, but the e-mail with their credentials could not be sent. Give them their access another way or reset their password.",
+            "fr": "L'utilisateur a été créé, mais l'e-mail contenant ses identifiants n'a pas pu être envoyé. Transmettez-lui ses accès autrement ou réinitialisez son mot de passe.",
+            "pt": "O utilizador foi criado, mas o e-mail com as suas credenciais não pôde ser enviado. Transmita-lhe o acesso de outra forma ou redefina a sua palavra-passe."
+        }
     }
 ]

@@ -85,6 +85,13 @@ class sendEmailNotification extends Notification implements ShouldQueue
                 $text = __('email.account_unblocked_text');
                 $textBtn = __('email.account_unblocked_button');
                 break;
+            case 'account_created':
+                // Account created by an administrator: the generated password
+                // travels as the "code" block of the mail.
+                $title = __('email.account_created_title', ['app' => config('app.name')]);
+                $text = __('email.account_created_text', ['app' => config('app.name')]);
+                $textBtn = __('email.account_created_button');
+                break;
             case 'otpz':
                 // The greeting alone ("Se connecter à") made a truncated subject:
                 // append the application name.
@@ -107,6 +114,9 @@ class sendEmailNotification extends Notification implements ShouldQueue
                 'title' => $title,
                 'text' => $text,
                 'code' => $this->code,
+                // A password is shown verbatim (the OTP block strips dashes)
+                // and followed by the login button.
+                'rawCode' => $this->type === 'account_created',
                 'textBtn' => $textBtn,
                 'logo' => $this->logo->site_logo ?? config('app.url_frontend').'assets/img/logo/logo.svg',
             ];
