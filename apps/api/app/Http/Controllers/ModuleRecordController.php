@@ -21,11 +21,11 @@ use Illuminate\Pagination\LengthAwarePaginator;
 class ModuleRecordController extends Controller
 {
     /**
-     * Filter operators the search endpoint accepts, mapped to SQL comparisons.
+     * Range/inequality operators the search endpoint accepts, mapped to jsonb
+     * comparisons. Equality (`=`, `eq`, `in`) is a containment test instead,
+     * see ModuleRecord::scopeWhereDataEquals.
      */
-    private const OPERATORS = [
-        '=' => '=',
-        'eq' => '=',
+    private const COMPARISONS = [
         '!=' => '!=',
         'ne' => '!=',
         '>' => '>',
@@ -36,9 +36,11 @@ class ModuleRecordController extends Controller
         'lt' => '<',
         '<=' => '<=',
         'lte' => '<=',
-        'like' => 'like',
-        'contains' => 'like',
     ];
+
+    private const EQUALITY = ['=', 'eq'];
+
+    private const LIKE = ['like', 'contains'];
 
     public function __construct(private readonly ModuleRecordValidator $validator) {}
 
@@ -287,7 +289,7 @@ class ModuleRecordController extends Controller
         $direction = strtolower((string) $request->input('direction', 'asc')) === 'desc' ? 'desc' : 'asc';
 
         if (is_string($sort) && in_array($sort, $module->fieldKeys(), true)) {
-            $query->orderBy('data->'.$sort, $direction);
+            $query->orderByData($sort, $direction);
 
             return;
         }
@@ -351,14 +353,14 @@ class ModuleRecordController extends Controller
             $path = 'data->'.$field;
 
             if (in_array($operator, ['in', 'not in'], true)) {
-                $values = array_values(array_filter((array) $value, static fn ($item) => ! is_array($item)));
+                $values = array_values(array_filter((array) $value, static fn ($item) => ! is_array($item) && $item !== null));
 
                 if ($values === []) {
                     continue;
                 }
 
                 $operator === 'in'
-                    ? $query->whereIn($path, $values)
+                    ? $query->whereDataIn($field, $values)
                     : $query->whereNotIn($path, $values);
 
                 continue;
@@ -366,7 +368,9 @@ class ModuleRecordController extends Controller
 
             if ($type === 'multiselect') {
                 // A multiselect stores a json array: membership, not comparison.
-                $query->whereJsonContains($path, $value);
+                if ($value !== null) {
+                    $query->whereDataHas($field, $value);
+                }
 
                 continue;
             }
@@ -379,17 +383,38 @@ class ModuleRecordController extends Controller
                 continue;
             }
 
-            if (! array_key_exists($operator, self::OPERATORS) || is_array($value)) {
+            if (is_array($value)) {
                 continue;
             }
 
-            $sqlOperator = self::OPERATORS[$operator];
+            if (in_array($operator, self::EQUALITY, true)) {
+                $query->whereDataEquals($field, $value);
 
-            $query->where(
-                $path,
-                $sqlOperator,
-                $sqlOperator === 'like' ? '%'.$value.'%' : $value
-            );
+                continue;
+            }
+
+            if (in_array($operator, self::LIKE, true)) {
+                $query->where($path, 'like', '%'.$value.'%');
+
+                continue;
+            }
+
+            if (array_key_exists($operator, self::COMPARISONS)) {
+                $query->whereDataCompares($field, self::COMPARISONS[$operator], $this->typedValue($value, $type));
+            }
         }
+    }
+
+    /**
+     * The json type a scalar filter value is compared as, after the field type,
+     * so `amount > "9"` compares numbers and `reference > 9` compares text.
+     */
+    private function typedValue(mixed $value, string $type): mixed
+    {
+        return match (true) {
+            $type === 'number' && is_numeric($value) => $value + 0,
+            $type === 'boolean' => filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $value,
+            default => is_bool($value) ? ($value ? 'true' : 'false') : (string) $value,
+        };
     }
 }

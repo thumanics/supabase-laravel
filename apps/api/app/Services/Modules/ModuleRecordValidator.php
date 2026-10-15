@@ -249,7 +249,7 @@ class ModuleRecordValidator
 
             $query = ModuleRecord::query()
                 ->where('module_id', $module->id)
-                ->where('data->'.$key, $value);
+                ->whereDataEquals($key, $value);
 
             if ($existing !== null) {
                 $query->where('id', '!=', $existing->id);

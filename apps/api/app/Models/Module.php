@@ -59,16 +59,25 @@ class Module extends Model
         'is_enabled' => true,
     ];
 
-    protected $casts = [
-        'fields' => 'array',
-        'actions' => 'array',
-        'roles' => 'array',
-        'is_enabled' => 'boolean',
-        'menu_order' => 'integer',
-        'page_size' => 'integer',
-        'category_id' => 'integer',
-        'created_by' => 'integer',
-    ];
+    /**
+     * `fields`, `actions` and `roles` are jsonb columns (see
+     * 2026_10_16_090000_convert_module_json_columns_to_jsonb).
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'fields' => 'array',
+            'actions' => 'array',
+            'roles' => 'array',
+            'is_enabled' => 'boolean',
+            'menu_order' => 'integer',
+            'page_size' => 'integer',
+            'category_id' => 'integer',
+            'created_by' => 'integer',
+        ];
+    }
 
     protected static function booted(): void
     {
@@ -130,6 +139,8 @@ class Module extends Model
     /**
      * Modules a given account may open: enabled, and either open to every
      * authenticated role (empty `roles`) or explicitly listing one of theirs.
+     *
+     * Each role is matched with the jsonb containment `roles @> '["role"]'`.
      */
     public function scopeVisibleTo(Builder $query, $user): Builder
     {
@@ -139,7 +150,7 @@ class Module extends Model
             $inner->whereJsonLength('roles', 0);
 
             foreach ($roles as $role) {
-                $inner->orWhereJsonContains('roles', $role);
+                $inner->orWhereJsonContains('roles', [$role]);
             }
         });
     }
