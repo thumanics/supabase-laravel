@@ -4,7 +4,6 @@ import {
   ElementRef,
   HostBinding,
   inject,
-  OnDestroy,
   OnInit
 } from '@angular/core';
 import { VexLayoutService } from '@vex/services/vex-layout.service';
@@ -30,8 +29,9 @@ import { ChangeLanguagueComponent } from 'src/app/shared/change-languague/change
 import { Notifications } from 'src/app/interfaces/Notifications';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { AuthService } from 'src/app/services/auth-service';
-import { ResponseGlobalServer } from 'src/app/interfaces/Response-globalServer';
 import { User } from 'src/app/interfaces/User';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-toolbar',
@@ -54,7 +54,7 @@ import { User } from 'src/app/interfaces/User';
     ChangeLanguagueComponent
   ]
 })
-export class ToolbarComponent implements OnInit, OnDestroy {
+export class ToolbarComponent implements OnInit {
   @HostBinding('class.shadow-b')
   showShadow: boolean = false;
 
@@ -93,7 +93,6 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
   
   user: User | null = null;
-  private privateChannelName: string | null = null;
    public unreadnotificationcount$ = this.websocketService.unreadCountNotificationSubject;
 
   recent_unread_list?: Notifications[] = [];
@@ -106,6 +105,8 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     private readonly router: Router,
     private websocketService: WebsocketService,
     private authService: AuthService,
+    private readonly snackbar: MatSnackBar,
+    private readonly translate: TranslateService,
   ) {}
 
   ngOnInit() {
@@ -165,9 +166,6 @@ export class ToolbarComponent implements OnInit, OnDestroy {
 
   getUserNtofication() {
     this.user = this.authService.user;
-    const channelName = `user.${this.user?.id}`;
-    this.privateChannelName = channelName;
-    const eventName = '.new.user.notification';
 
     this.recent_unread_list = (this.user?.recent_unread_list as Notifications[]);
     this.websocketService.addNotificationToList(this.recent_unread_list);
@@ -177,21 +175,18 @@ export class ToolbarComponent implements OnInit, OnDestroy {
       this.websocketService.unreadCountNotificationSubject.next(this.user.unreadnotificationcount);
     }
 
-    this.websocketService.listenPrivateWebsocket(eventName, channelName, (data: ResponseGlobalServer) => {
-
-      let notifications: Notifications[] = [];
-      if (data) {
-        this.websocketService.unreadCountNotificationSubject.next(data.unreadnotificationcount as number);
-        notifications = (data.recent_unread_list as Notifications[]);
-
-        this.websocketService.addNotificationToList(notifications);
-      }
-    });
-  }
-
-  ngOnDestroy(): void {
-    if (this.privateChannelName) {
-      this.websocketService.leaveChannel(this.privateChannelName);
-    }
+    // Le compteur et la liste de la cloche sont mis à jour par WebsocketService
+    // (canal privé user.{id}, quitté à la déconnexion) ; ici on signale
+    // seulement l'arrivée en direct.
+    this.websocketService.newNotification$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ recent_unread_list }) => {
+        const message =
+          recent_unread_list?.[0]?.data?.message ||
+          this.translate.instant('notifications.new_notification_one');
+        this.snackbar.open(message, this.translate.instant('global.close'), {
+          duration: 6000
+        });
+      });
   }
 }

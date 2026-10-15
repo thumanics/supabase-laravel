@@ -53,6 +53,16 @@ export class WebsocketService {
   private readonly _blockStatusUpdate = new Subject<{ is_blocked: boolean }>();
   readonly blockStatusUpdate$ = this._blockStatusUpdate.asObservable();
 
+  /** Émis à chaque notification reçue en temps réel (canal privé user.{id}). */
+  private readonly _newNotification = new Subject<{
+    unreadnotificationcount: number;
+    recent_unread_list: Notifications[];
+  }>();
+  readonly newNotification$ = this._newNotification.asObservable();
+
+  /** Utilisateur pour lequel les canaux sont actuellement écoutés. */
+  private listenersUserId: number | null = null;
+
   private readonly STORAGE_KEY = 'resurex_active_jobs';
   private readonly JOB_TIMESTAMP_KEY = 'resurex_jobs_timestamp';
   private readonly JOB_VERIFICATION_DELAY = 3000;
@@ -73,14 +83,16 @@ export class WebsocketService {
     private readonly zone: NgZone,
     private readonly http: HttpClient
   ) {
+    const { host, port } = WebsocketService.splitHost(environment.pusher_host);
     this.echo = new Echo({
       broadcaster: 'pusher',
       key: environment.pusher_app_key,
-      wsHost: environment.pusher_host,
-      wsPort: environment.production
+      wsHost: host,
+      wsPort: port ?? (environment.production
         ? environment.pusher_port_prod
-        : environment.pusher_port_dev,
-      wssPort: environment.pusher_port_prod,
+        : environment.pusher_port_dev),
+      // Utilisé quand la page est servie en https (pusher-js bascule en wss).
+      wssPort: port ?? environment.pusher_port_prod,
       forceTLS: environment.pusher_force_tls,
       disableStats: true,
       enabledTransports: environment.pusher_force_tls ? ['wss'] : ['ws', 'wss'],
@@ -108,23 +120,81 @@ export class WebsocketService {
     });
   }
 
+  /**
+   * pusher-js construit l'URL `ws://{wsHost}:{wsPort}` : un hôte qui contient
+   * déjà le port (« 192.168.1.13:6001 ») donne une URL invalide et la connexion
+   * reste « unavailable ». On accepte donc les deux formes.
+   */
+  private static splitHost(raw: string): { host: string; port?: number } {
+    const match = /^(?:wss?:\/\/)?([^/:]+)(?::(\d+))?\/?$/.exec((raw || '').trim());
+    if (!match) {
+      return { host: raw };
+    }
+    return { host: match[1], port: match[2] ? Number(match[2]) : undefined };
+  }
+
+  /**
+   * Abonne l'utilisateur à ses canaux temps réel. authenticate() est appelé à
+   * chaque navigation protégée : sans garde, chaque appel empilait un nouveau
+   * handler sur les mêmes canaux.
+   */
   initListeners(userId: number): void {
+    if (this.listenersUserId === userId) {
+      return;
+    }
+    if (this.listenersUserId !== null) {
+      this.disconnectListeners(this.listenersUserId);
+    }
+    this.listenersUserId = userId;
+
     this.joinOnlineUsersChannel();
     this.restoreJobsFromStorage();
     this.initBlockStatusListener(userId);
     this.listenForJobStatusUpdates(userId);
     this.initMenuUpdates(userId);
+    this.listenForUserNotifications(userId);
     this.startJobPruneTimer();
   }
 
   disconnectListeners(userId: number): void {
     this.echo.leave(this.presenceChannelName);
     this.echo.leave(`App.Models.User.${userId}`);
+    this.echo.leave(`user.${userId}`);
     this.echo.leave('menus');
+    if (this.listenersUserId === userId) {
+      this.listenersUserId = null;
+    }
     if (this.pruneTimer !== null) {
       clearInterval(this.pruneTimer);
       this.pruneTimer = null;
     }
+  }
+
+  /**
+   * Notifications applicatives (diffusées sur private-user.{id} sous le nom
+   * « new.user.notification ») : met à jour le compteur et la liste de la
+   * cloche, puis prévient les abonnés.
+   */
+  private listenForUserNotifications(userId: number): void {
+    this.echo
+      .private(`user.${userId}`)
+      .listen(
+        '.new.user.notification',
+        (data: { unreadnotificationcount?: number; recent_unread_list?: Notifications[] }) => {
+          this.zone.run(() => {
+            if (!data) {
+              return;
+            }
+            const payload = {
+              unreadnotificationcount: Number(data.unreadnotificationcount ?? 0),
+              recent_unread_list: data.recent_unread_list ?? []
+            };
+            this.unreadCountNotificationSubject.next(payload.unreadnotificationcount);
+            this.notificationsSubject.next(payload.recent_unread_list);
+            this._newNotification.next(payload);
+          });
+        }
+      );
   }
 
   /**
