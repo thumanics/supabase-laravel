@@ -10,14 +10,10 @@ export { EmailformlyTypeComponent } from './auth/emailformly-type/emailformly-ty
 export { ForgotPasswordFormlyTypeComponent } from './auth/forgot-password-formly-type/forgot-password-formly-type.component';
 export { PasswordformlyTypeComponent } from './auth/passwordformly-type/passwordformly-type.component';
 
-// File Upload Components
-export { FileUploadTypeImageComponent } from './file-upload/file-upload-type-image/file-upload-type-image.component';
-export { FileUploadTypePDFComponent } from './file-upload/file-upload-type-pdf/file-upload-type-pdf.component';
-export { DocumentFilePondTypeComponent } from './file-upload/formly-field/document-file-pond-type.component';
-export { FormlyFieldFilepondComponent } from './file-upload/formly-field-filepond';
+// File Upload Component (the only upload field type: 'file')
+export { FormlyFieldFileComponent } from './file-upload/formly-field-file.component';
 
 // Form Controls Components
-export { FileUploadFormlyComponent } from './form-controls/file-upload-formly/file-upload-formly.component';
 export { DatepickerFormlyComponent } from './form-controls/datepicker-formly/datepicker-formly.component';
 export { DateRangePickerFormlyComponent } from './form-controls/date-range-picker-formly/date-range-picker-formly.component';
 export { MaterialIconSelectComponent } from './form-controls/formly-icon-select/material-icon-select.component';

@@ -26,7 +26,7 @@ import { ModuleField, ModuleFieldOption, ModuleFieldType } from './module.model'
  * | url             | input          | type: 'url'                    |
  * | phone           | input          | type: 'tel'                    |
  * | richtext        | quill-editor   | -                              |
- * | file            | filepond       | -                              |
+ * | file            | file           | -                              |
  */
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -63,7 +63,7 @@ function formlyTypeFor(field: ModuleField): FormlyTypeSpec {
     case 'richtext':
       return { type: 'quill-editor' };
     case 'file':
-      return { type: 'filepond' };
+      return { type: 'file' };
     case 'text':
     default:
       return { type: 'input', props: { type: 'text' } };

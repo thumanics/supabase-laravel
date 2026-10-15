@@ -37,7 +37,7 @@ describe('ModuleFieldMapper', () => {
         url: 'input',
         phone: 'input',
         richtext: 'quill-editor',
-        file: 'filepond'
+        file: 'file'
       };
 
       Object.entries(expected).forEach(([moduleType, formlyType]) => {

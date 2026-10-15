@@ -11,13 +11,9 @@ import {
   EmailformlyTypeComponent,
   ForgotPasswordFormlyTypeComponent,
   PasswordformlyTypeComponent,
-  // File Upload Components
-  FileUploadTypeImageComponent,
-  FileUploadTypePDFComponent,
-  DocumentFilePondTypeComponent,
-  FormlyFieldFilepondComponent,
+  // File Upload Component
+  FormlyFieldFileComponent,
   // Form Controls Components
-  FileUploadFormlyComponent,
   DatepickerFormlyComponent,
   DateRangePickerFormlyComponent,
   MaterialIconSelectComponent,
@@ -60,16 +56,10 @@ export const ValidationFormly = {
       component: ForgotPasswordFormlyTypeComponent
     },
     {
-      name: 'fileimage',
-      component: FileUploadTypeImageComponent
-    },
-    {
+      // The single, generic upload field (FilePond). See its props in
+      // formly-components/file-upload/formly-field-file.component.ts.
       name: 'file',
-      component: FileUploadTypePDFComponent
-    },
-    {
-      name: 'file-upload',
-      component: FileUploadFormlyComponent
+      component: FormlyFieldFileComponent
     },
     {
       name: 'selecte',
@@ -82,14 +72,6 @@ export const ValidationFormly = {
     {
       name: 'daterange',
       component: DateRangePickerFormlyComponent
-    },
-    {
-      name: 'document-file-pond',
-      component: DocumentFilePondTypeComponent
-    },
-    {
-      name: 'filepond',
-      component: FormlyFieldFilepondComponent
     },
     {
       name: 'button',

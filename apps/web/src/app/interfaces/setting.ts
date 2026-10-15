@@ -1,6 +1,7 @@
 import { Validators } from "@angular/forms";
 import { FormlyFieldConfig } from "@ngx-formly/core";
 import { TranslateService } from "@ngx-translate/core";
+import { environment } from "src/environments/environment";
 
 export interface Setting {
     site_name: string;
@@ -140,11 +141,12 @@ export interface Setting {
         fieldGroup: [
           {
             key: 'site_logo',
-            type: 'fileimage',
+            type: 'file',
             props: {
               label: translate.instant('form.site_logo.label'),
               required: false,
-              accept: 'image/*',
+              image: true,
+              maxFileSize: environment.max_file_size,
             },
           }
         ]
