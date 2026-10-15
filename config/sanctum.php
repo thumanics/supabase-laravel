@@ -13,7 +13,13 @@ return [
     |
     */
 
-    'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', 'localhost,localhost:3000,localhost:4200,127.0.0.1,127.0.0.1:8000,::1')),
+    // An empty SANCTUM_STATEFUL_DOMAINS (what docker compose passes for an unset
+    // variable) falls back to the defaults instead of producing [''], which
+    // disabled stateful SPA authentication. Entries are trimmed.
+    'stateful' => array_values(array_filter(array_map('trim', explode(',',
+        (string) env('SANCTUM_STATEFUL_DOMAINS', '')
+            ?: 'localhost,localhost:3000,localhost:4200,127.0.0.1,127.0.0.1:8000,::1'
+    )))),
 
     /*
     |--------------------------------------------------------------------------
