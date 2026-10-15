@@ -18,6 +18,25 @@
       {{ defaults.first_name }} {{ defaults.last_name }}
     </h1>
   </div>
+  <div class="text-start space-y-2" mat-dialog-content *ngIf="inscription as req; else accountDetails">
+    <div class="flex items-start gap-2">
+      <mat-icon class="icon-xl text-primary-400" svgIcon="mat:info"></mat-icon>
+      <span class="inline-flex items-center rounded-full bg-primary-100 text-primary-500 px-3 py-1 text-sm font-semibold">
+        {{ inscriptionStatusKey(req) | translate }}
+      </span>
+    </div>
+    <dl class="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1 text-sm">
+      <dt class="font-semibold text-gray-600">{{ 'user.details.email' | translate }}</dt><dd class="m-0">{{ defaults.email }}</dd>
+      <dt class="font-semibold text-gray-600">{{ 'user.details.phone' | translate }}</dt><dd class="m-0">{{ req.phone || '-' }}</dd>
+      <dt class="font-semibold text-gray-600">{{ 'user.details.address' | translate }}</dt><dd class="m-0">{{ req.address || '-' }}</dd>
+      <dt class="font-semibold text-gray-600">{{ 'user.details.country' | translate }}</dt><dd class="m-0">{{ req.country || '-' }}</dd>
+      <dt class="font-semibold text-gray-600">{{ 'user.details.function' | translate }}</dt><dd class="m-0">{{ qualityKey(req.quality) | translate }}</dd>
+      <dt class="font-semibold text-gray-600">{{ 'user.details.professional_title' | translate }}</dt><dd class="m-0">{{ req.complement_commentaire || '-' }}</dd>
+      <dt class="font-semibold text-gray-600">{{ 'user.details.reference' | translate }}</dt><dd class="m-0">{{ req.reference }}</dd>
+      <dt class="font-semibold text-gray-600">{{ 'user.details.requested_at' | translate }}</dt><dd class="m-0">{{ req.created_at }}</dd>
+    </dl>
+  </div>
+  <ng-template #accountDetails>
   <div class="text-start space-y-2" mat-dialog-content>
     <div class="flex items-start gap-2 text-primary-400">
       <mat-icon class="icon-xl" svgIcon="mat:person"></mat-icon>
@@ -28,7 +47,7 @@
         </span>
       </ng-container>
       <ng-container *ngIf="!defaults.roles || defaults.roles.length === 0">
-        <span class="text-gray-400 italic">No roles</span>
+        <span class="text-gray-400 italic">{{ 'user.details.no_roles' | translate }}</span>
       </ng-container>
     </div>
     <div class="flex items-start gap-2 text-primary-400">
@@ -42,7 +61,7 @@
       </ng-container>
       <ng-container
         *ngIf="!defaults.permissions || defaults.permissions.length === 0">
-        <span class="text-gray-400 italic">No permissions</span>
+        <span class="text-gray-400 italic">{{ 'user.details.no_permissions' | translate }}</span>
       </ng-container>
     </div>
     <div class="flex items-start gap-2 text-primary-500">
@@ -52,6 +71,7 @@
       >
     </div>
   </div>
+  </ng-template>
 
   <mat-divider class="text-border"></mat-divider>
 
@@ -59,7 +79,7 @@
 
   <mat-dialog-actions align="end">
     <button mat-button mat-dialog-close type="button">
-      <span class="text-lg font-medium">close</span>
+      <span class="text-lg font-medium">{{ 'user.details.close' | translate }}</span>
     </button>
   </mat-dialog-actions>
 </div>

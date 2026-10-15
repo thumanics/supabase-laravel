@@ -18,6 +18,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { UserCreateUpdateModel, UserUpdateModel } from 'src/app/interfaces/User';
 import { Utils } from 'src/app/classes/Utils';
 import { ConfirmBlockDialogComponent } from './confirm-block-dialog/confirm-block-dialog.component';
+import { ConfirmApproveDialogComponent } from './confirm-approve-dialog/confirm-approve-dialog.component';
 import { FormDataBuilderService } from 'src/app/services/form-data-builder.service';
 
 // Constants
@@ -193,10 +194,30 @@ export class UsersComponent implements OnInit {
         break;
       case 'approve':
         if (event.row) {
-          this.approveInscription(event.row);
+          this.confirmApproveInscription(event.row);
         }
         break;
     }
+  }
+
+  /**
+   * Ask for confirmation before approving: approval creates the account and
+   * e-mails the credentials, it must not happen on a single click.
+   */
+  confirmApproveInscription(inscription: User): void {
+    const name = [inscription.first_name, inscription.last_name].filter(Boolean).join(' ');
+    this.dialog
+      .open(ConfirmApproveDialogComponent, {
+        data: { name, email: inscription.email ?? '' },
+        width: '480px',
+        disableClose: true
+      })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (confirmed === true) {
+          this.approveInscription(inscription);
+        }
+      });
   }
 
   /**

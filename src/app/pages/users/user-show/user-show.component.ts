@@ -13,6 +13,21 @@ import { MatMenuModule } from '@angular/material/menu';
 import { Permissions } from 'src/app/interfaces/Permissions';
 import { Roles } from 'src/app/interfaces/Roles';
 import { User } from 'src/app/interfaces/User';
+import { TranslateModule } from '@ngx-translate/core';
+
+/** Fields of a registration request (compte-inscriptions API resource). */
+interface InscriptionDetails {
+  phone?: string;
+  address?: string;
+  country?: string;
+  quality?: number | string;
+  reference?: string;
+  type_compte?: number;
+  confirmed?: boolean;
+  email_verified_at?: string | null;
+  complement_commentaire?: string | null;
+  created_at?: string;
+}
 
 @Component({
   selector: 'vex-user-show',
@@ -25,7 +40,8 @@ import { User } from 'src/app/interfaces/User';
     MatIconModule,
     MatMenuModule,
     MatDialogModule,
-    MatDividerModule
+    MatDividerModule,
+    TranslateModule
   ]
 })
 export class UserShowComponent {
@@ -65,6 +81,33 @@ export class UserShowComponent {
       URL.revokeObjectURL(this._cachedImageUrl);
     }
     this._cachedImageUrl = null;
+  }
+
+  /**
+   * The same dialog shows rows of the "registration requests" tab: those are
+   * not accounts (no roles/permissions) but requests with contact details.
+   */
+  get inscription(): InscriptionDetails | null {
+    const data = this.defaults as unknown as InscriptionDetails;
+    return data && data.reference !== undefined && data.type_compte !== undefined ? data : null;
+  }
+
+  /** quality (1..4) -> translation key of the function chosen at registration. */
+  qualityKey(quality: number | string | undefined): string {
+    const keys: Record<string, string> = {
+      '1': 'register.fonction.role.avocat',
+      '2': 'register.fonction.role.agent',
+      '3': 'register.fonction.role.procedure_prejudicielle',
+      '4': 'register.fonction.role.procedure_consultative'
+    };
+    return keys[String(quality)] ?? '-';
+  }
+
+  inscriptionStatusKey(details: InscriptionDetails): string {
+    if (details.confirmed) {
+      return 'user.details.status_approved';
+    }
+    return details.email_verified_at ? 'user.details.status_email_verified' : 'user.details.status_pending';
   }
 
   cancel() {
