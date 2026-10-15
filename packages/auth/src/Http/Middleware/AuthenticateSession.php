@@ -1,0 +1,129 @@
+<?php
+
+namespace SupabaseLaravel\Auth\Http\Middleware;
+
+use Closure;
+use Illuminate\Auth\SessionGuard;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Http\Request;
+use SupabaseLaravel\Auth\Models\AuthSession;
+use SupabaseLaravel\Auth\Services\AuditLogger;
+use SupabaseLaravel\Auth\Services\MfaService;
+use SupabaseLaravel\Auth\Services\SessionManager;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Runs in the `api` group, after Sanctum's stateful pipeline and before the
+ * route middleware. For an authenticated request it loads the auth_sessions
+ * row, refuses it when revoked / idle too long / past its maximum lifetime
+ * (401, the credential is dropped), records the activity and exposes
+ * `auth.session_id` / `auth.aal` on the request (team contract).
+ *
+ * Anonymous requests pass through untouched.
+ */
+class AuthenticateSession
+{
+    public function __construct(
+        private readonly AuthFactory $auth,
+        private readonly SessionManager $sessions,
+        private readonly AuditLogger $audit,
+        private readonly MfaService $mfa,
+    ) {}
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $this->auth->guard('sanctum')->user();
+
+        if ($user === null) {
+            return $next($request);
+        }
+
+        $request->attributes->set('auth.mfa_required', $this->mfaRequired($user));
+
+        $session = $this->sessions->resolve($request);
+
+        if ($session === null) {
+            if ($request->hasSession() && $request->session()->isStarted()) {
+                // Authenticated browser without a row (store wiped, test
+                // actingAs...): open one so the device is listed and governed.
+                $session = $this->sessions->start($request, $user, [
+                    'kind' => AuthSession::KIND_BROWSER,
+                    'idle_minutes' => $this->sessions->idleMinutesFor($user, false),
+                ]);
+            } else {
+                $request->attributes->set(SessionManager::ATTRIBUTE_AAL, AuthSession::AAL1);
+
+                return $next($request);
+            }
+        }
+
+        if ((int) $session->user_id !== (int) $user->getAuthIdentifier() || ! $session->isUsable()) {
+            return $this->reject($request, $session);
+        }
+
+        $this->sessions->touch($session);
+        $this->sessions->bind($request, $session);
+        $this->syncSessionHash($request, $session);
+
+        return $next($request);
+    }
+
+    /**
+     * The account owns a verified factor (or the legacy e-mail OTP setting):
+     * its sessions must reach aal2 before the application opens up.
+     */
+    private function mfaRequired(Authenticatable $user): bool
+    {
+        if (method_exists($user, 'getOtpEnabledAttribute') && $user->getOtpEnabledAttribute()) {
+            return true;
+        }
+
+        return config('supabase-auth.mfa.enforce_for_verified_factors', true)
+            && $this->mfa->hasVerifiedFactor($user);
+    }
+
+    /**
+     * The row is created before the login regenerates the session id: keep
+     * the hash in line with the id the browser actually uses.
+     */
+    private function syncSessionHash(Request $request, AuthSession $session): void
+    {
+        if ($session->kind !== AuthSession::KIND_BROWSER || ! $request->hasSession()) {
+            return;
+        }
+
+        $hash = hash('sha256', $request->session()->getId());
+        if ($session->session_hash !== $hash) {
+            $session->forceFill(['session_hash' => $hash])->save();
+        }
+    }
+
+    private function reject(Request $request, AuthSession $session): Response
+    {
+        if (! $session->isRevoked()) {
+            $this->sessions->revoke($session, 'expired');
+            $this->audit->log(AuditLogger::SESSION_EXPIRED, null, $session->id, [], $request);
+        }
+
+        foreach ((array) config('sanctum.guard', []) as $name) {
+            $guard = $this->auth->guard($name);
+            if ($guard instanceof SessionGuard && $guard->check()) {
+                $guard->logoutCurrentDevice();
+            }
+        }
+
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        $this->auth->forgetGuards();
+        $this->sessions->forget($request);
+
+        return response()->json([
+            'message' => __('auth.unauthorized'),
+            'session_expired' => true,
+        ], 401);
+    }
+}

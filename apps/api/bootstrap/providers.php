@@ -8,6 +8,7 @@ use App\Providers\TelescopeServiceProvider;
 use Imtigger\LaravelJobStatus\LaravelJobStatusBusServiceProvider;
 use SupabaseLaravel\Rls\RlsServiceProvider;
 use SupabaseLaravel\Storage\StorageServiceProvider;
+use SupabaseLaravel\Auth\AuthServiceProvider as SupabaseAuthServiceProvider;
 
 return [
     AppServiceProvider::class,
@@ -18,4 +19,5 @@ return [
     LaravelJobStatusBusServiceProvider::class,
     RlsServiceProvider::class,
     StorageServiceProvider::class,
+    SupabaseAuthServiceProvider::class,
 ];

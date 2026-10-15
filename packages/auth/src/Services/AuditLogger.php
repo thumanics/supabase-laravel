@@ -1,0 +1,92 @@
+<?php
+
+namespace SupabaseLaravel\Auth\Services;
+
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Request;
+use SupabaseLaravel\Auth\Models\AuditLog;
+
+/**
+ * Append-only journal of the authentication events (login, logout, MFA,
+ * tokens, reuse detection...). Rows are written synchronously: an audit
+ * entry that silently went missing would defeat its purpose.
+ */
+class AuditLogger
+{
+    public const LOGIN = 'login';
+
+    public const LOGIN_FAILED = 'login_failed';
+
+    public const LOGOUT = 'logout';
+
+    public const SESSION_REVOKED = 'session_revoked';
+
+    public const SESSION_EXPIRED = 'session_expired';
+
+    public const MFA_ENROLLED = 'mfa_enrolled';
+
+    public const MFA_CHALLENGE = 'mfa_challenge';
+
+    public const MFA_VERIFIED = 'mfa_verified';
+
+    public const MFA_FAILED = 'mfa_failed';
+
+    public const MFA_UNENROLLED = 'mfa_unenrolled';
+
+    public const MFA_RESET = 'mfa_reset';
+
+    public const RECOVERY_CODES_GENERATED = 'recovery_codes_generated';
+
+    public const RECOVERY_CODE_USED = 'recovery_code_used';
+
+    public const TOKEN_ISSUED = 'token_issued';
+
+    public const TOKEN_REFRESHED = 'token_refreshed';
+
+    public const TOKEN_REUSE_DETECTED = 'token_reuse_detected';
+
+    public const REAUTHENTICATED = 'reauthenticated';
+
+    public const PASSWORD_RESET = 'password_reset';
+
+    public const MAGIC_LINK_SENT = 'magic_link_sent';
+
+    public const MAGIC_LINK_USED = 'magic_link_used';
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    public function log(
+        string $event,
+        ?Authenticatable $user = null,
+        ?string $sessionId = null,
+        array $payload = [],
+        ?Request $request = null,
+    ): ?AuditLog {
+        if (! config('supabase-auth.audit.enabled', true)) {
+            return null;
+        }
+
+        $request ??= $this->currentRequest();
+
+        return AuditLog::query()->create([
+            'user_id' => $user?->getAuthIdentifier(),
+            'session_id' => $sessionId,
+            'event' => $event,
+            'ip' => $request?->ip(),
+            'user_agent' => $request !== null ? mb_substr((string) $request->userAgent(), 0, 512) : null,
+            'payload' => $payload === [] ? null : $payload,
+        ]);
+    }
+
+    private function currentRequest(): ?Request
+    {
+        if (! app()->bound('request')) {
+            return null;
+        }
+
+        $request = app('request');
+
+        return $request instanceof Request ? $request : null;
+    }
+}

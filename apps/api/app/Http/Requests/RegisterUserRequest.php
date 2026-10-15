@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
+use SupabaseLaravel\Auth\Rules\NotPwnedPassword;
 
 class RegisterUserRequest extends FormRequest
 {
@@ -18,7 +20,7 @@ class RegisterUserRequest extends FormRequest
     /**
      * Récupère les règles de validation à appliquer à la requête.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -27,7 +29,7 @@ class RegisterUserRequest extends FormRequest
             'last_name' => ['required', 'string', 'max:255'],
             'confirmed' => ['sometimes', 'boolean'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
-            'password' => ['required', 'confirmed', Password::defaults()],
+            'password' => ['required', 'confirmed', Password::defaults(), new NotPwnedPassword],
         ];
     }
 

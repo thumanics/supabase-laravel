@@ -1,0 +1,153 @@
+<?php
+
+namespace SupabaseLaravel\Auth;
+
+use Illuminate\Auth\Events\CurrentDeviceLogout;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Auth\RequestGuard;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
+use SupabaseLaravel\Auth\Console\KeysCommand;
+use SupabaseLaravel\Auth\Console\PruneCommand;
+use SupabaseLaravel\Auth\Contracts\EmailOtpSender;
+use SupabaseLaravel\Auth\Guards\JwtGuard;
+use SupabaseLaravel\Auth\Http\Middleware\AuthenticateSession;
+use SupabaseLaravel\Auth\Http\Middleware\EnsureAal2;
+use SupabaseLaravel\Auth\Http\Middleware\EnsureRecentAuthentication;
+use SupabaseLaravel\Auth\Listeners\EndSessionOnLogout;
+use SupabaseLaravel\Auth\Listeners\RecordAuthEvents;
+use SupabaseLaravel\Auth\Listeners\StartSessionOnLogin;
+use SupabaseLaravel\Auth\Services\AuditLogger;
+use SupabaseLaravel\Auth\Services\Hibp;
+use SupabaseLaravel\Auth\Services\Jwt;
+use SupabaseLaravel\Auth\Services\KeyManager;
+use SupabaseLaravel\Auth\Services\MfaService;
+use SupabaseLaravel\Auth\Services\OtpzEmailOtpSender;
+use SupabaseLaravel\Auth\Services\SessionManager;
+use SupabaseLaravel\Auth\Services\TokenService;
+
+class AuthServiceProvider extends ServiceProvider
+{
+    public const GUARD = 'supabase-jwt';
+
+    public function register(): void
+    {
+        $this->mergeConfigFrom(__DIR__.'/../config/supabase-auth.php', 'supabase-auth');
+
+        $this->app->singleton(AuditLogger::class);
+        $this->app->singleton(SessionManager::class);
+        $this->app->singleton(KeyManager::class);
+        $this->app->singleton(Jwt::class);
+        $this->app->singleton(TokenService::class);
+        $this->app->singleton(MfaService::class);
+        $this->app->singleton(Hibp::class);
+        $this->app->bind(EmailOtpSender::class, OtpzEmailOtpSender::class);
+
+        $this->registerGuard();
+    }
+
+    public function boot(Router $router, Kernel $kernel): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        $this->loadTranslationsFrom(__DIR__.'/../lang', 'supabase-auth');
+
+        $this->publishes([
+            __DIR__.'/../config/supabase-auth.php' => config_path('supabase-auth.php'),
+        ], 'supabase-auth-config');
+
+        $router->aliasMiddleware('auth.session', AuthenticateSession::class);
+        $router->aliasMiddleware('auth.aal2', EnsureAal2::class);
+        $router->aliasMiddleware('auth.reauth', EnsureRecentAuthentication::class);
+
+        // Every /api request (and every /auth/v1 one): load the device
+        // session, enforce its expiry, expose auth.session_id / auth.aal.
+        $router->pushMiddlewareToGroup('api', AuthenticateSession::class);
+
+        $this->registerListeners();
+        $this->registerRateLimiters();
+        $this->allowCorsOnAuthRoutes();
+
+        if (config('supabase-auth.routes.enabled', true)) {
+            $this->loadRoutesFrom(__DIR__.'/../routes/auth.php');
+        }
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([KeysCommand::class, PruneCommand::class]);
+        }
+    }
+
+    /**
+     * `supabase-jwt` guard: Bearer ES256 access tokens. It is appended to
+     * Sanctum's guard list so `auth:sanctum` tries the session cookie first,
+     * then the JWT, then a personal access token.
+     */
+    private function registerGuard(): void
+    {
+        $this->app->booting(function (Application $app) {
+            $config = $app['config'];
+
+            if ($config->get('auth.guards.'.self::GUARD) === null) {
+                $config->set('auth.guards.'.self::GUARD, [
+                    'driver' => self::GUARD,
+                    'provider' => $config->get('auth.defaults.provider', 'users'),
+                ]);
+            }
+
+            $guards = (array) $config->get('sanctum.guard', ['web']);
+            if (! in_array(self::GUARD, $guards, true)) {
+                $guards[] = self::GUARD;
+                $config->set('sanctum.guard', $guards);
+            }
+        });
+
+        Auth::extend(self::GUARD, function (Application $app, string $name, array $config) {
+            $provider = $app[AuthFactory::class]->createUserProvider($config['provider'] ?? null);
+
+            return tap(new RequestGuard(
+                new JwtGuard($app[Jwt::class], $app[SessionManager::class], $provider),
+                $app['request'],
+                $provider,
+            ), fn ($guard) => $app->refresh('request', $guard, 'setRequest'));
+        });
+    }
+
+    private function registerListeners(): void
+    {
+        Event::listen(Login::class, StartSessionOnLogin::class);
+        Event::listen(Logout::class, EndSessionOnLogout::class);
+        Event::listen(CurrentDeviceLogout::class, EndSessionOnLogout::class);
+        Event::listen(Failed::class, [RecordAuthEvents::class, 'handleFailed']);
+        Event::listen(PasswordReset::class, [RecordAuthEvents::class, 'handlePasswordReset']);
+    }
+
+    private function registerRateLimiters(): void
+    {
+        $byEmailAndIp = fn (Request $request): string => Str::lower((string) $request->input('email')).'|'.$request->ip();
+
+        RateLimiter::for('supabase-auth.token', fn (Request $request) => Limit::perMinute(10)->by('sb-token|'.$byEmailAndIp($request)));
+        RateLimiter::for('supabase-auth.mfa', fn (Request $request) => Limit::perMinute(10)->by('sb-mfa|'.($request->user()?->getAuthIdentifier() ?: 'guest|'.$request->ip())));
+        RateLimiter::for('supabase-auth.magiclink', fn (Request $request) => Limit::perMinute(3)->by('sb-magic|'.$byEmailAndIp($request)));
+    }
+
+    private function allowCorsOnAuthRoutes(): void
+    {
+        $paths = (array) config('cors.paths', []);
+        $pattern = trim((string) config('supabase-auth.routes.prefix', 'auth/v1'), '/').'/*';
+
+        if (! in_array($pattern, $paths, true)) {
+            config(['cors.paths' => array_merge($paths, [$pattern])]);
+        }
+    }
+}

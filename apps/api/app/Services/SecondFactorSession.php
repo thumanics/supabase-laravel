@@ -6,6 +6,7 @@ use App\Models\User;
 use BenBjurstrom\Otpz\Enums\OtpStatus;
 use Illuminate\Http\Request;
 use Laravel\Sanctum\PersonalAccessToken;
+use SupabaseLaravel\Auth\Facades\AuthSessions;
 
 /**
  * Where the "second factor (OTP) validated" state lives.
@@ -40,7 +41,12 @@ class SecondFactorSession
      */
     public static function isPending(Request $request, User $user): bool
     {
-        if (! $user->getOtpEnabledAttribute()) {
+        // Accounts with a verified MFA factor (TOTP...) enrolled through
+        // packages/auth are gated too: their session must reach aal2.
+        $mfaRequired = $user->getOtpEnabledAttribute()
+            || $request->attributes->get('auth.mfa_required') === true;
+
+        if (! $mfaRequired) {
             return false;
         }
 
@@ -49,6 +55,13 @@ class SecondFactorSession
 
     public static function isVerified(Request $request, User $user): bool
     {
+        // Device session (packages/auth) already at aal2: the second factor
+        // was verified for THIS session or token (TOTP, recovery code, or the
+        // e-mail code below, which elevates it as well).
+        if ($request->attributes->get('auth.aal') === 'aal2') {
+            return true;
+        }
+
         $token = self::currentPersonalToken($user);
         if ($token !== null) {
             return $token->otp_verified_at !== null;
@@ -83,6 +96,8 @@ class SecondFactorSession
         if ($token !== null) {
             $token->forceFill(['otp_verified_at' => now()])->save();
         }
+
+        AuthSessions::elevateCurrent($request, 'email');
     }
 
     /**
