@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Document;
 use App\Models\Language;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -123,5 +124,44 @@ class OwnershipHardeningTest extends TestCase
         $uris = collect(Route::getRoutes()->getRoutes())->map(fn ($route) => $route->uri());
 
         $this->assertFalse($uris->contains('api/sendmessage'));
+    }
+
+    // ---- documents ----------------------------------------------------------
+
+    private function document(User $owner, string $alias): Document
+    {
+        return Document::create([
+            'user_id' => $owner->id,
+            'name' => $alias,
+            'description' => $alias,
+            'allias_name' => $alias,
+        ]);
+    }
+
+    public function test_a_user_cannot_read_or_delete_another_users_documents(): void
+    {
+        $victim = $this->makeUser();
+        $doc = $this->document($victim, 'dir_victim');
+
+        Sanctum::actingAs($this->makeUser());
+
+        $this->getJson('/api/documents/dir_victim', $this->headers)
+            ->assertOk()->assertJsonPath('data.files_info', []);
+        $this->deleteJson("/api/documents/{$doc->slug}", [], $this->headers)->assertStatus(404);
+        $this->deleteJson('/api/documents/batch', ['resources' => [$doc->slug]], $this->headers)->assertOk();
+        $this->putJson('/api/documents/dir_victim', [], $this->headers)->assertStatus(404);
+
+        $this->assertNotNull($doc->fresh(), 'a foreign document must survive');
+    }
+
+    public function test_the_owner_can_delete_their_document(): void
+    {
+        $me = $this->makeUser();
+        $doc = $this->document($me, 'dir_mine');
+
+        Sanctum::actingAs($me);
+
+        $this->deleteJson("/api/documents/{$doc->slug}", [], $this->headers)->assertOk();
+        $this->assertNull($doc->fresh());
     }
 }
