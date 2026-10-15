@@ -78,6 +78,10 @@ return [
 
     'api_rate_limit' => (int) env('API_RATE_LIMIT', 120),
 
+    // Per-user budget of /api/files/* (chunk uploads are not counted by the
+    // global `api` limiter).
+    'upload_rate_limit' => (int) env('UPLOAD_RATE_LIMIT', 120),
+
     'timezone' => 'UTC',
 
     /*

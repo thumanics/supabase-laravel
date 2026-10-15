@@ -58,45 +58,51 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Global API rate limit. The framework default (60/min) was too tight for the
-     * dashboard, which fires a burst of parallel requests on first render
-     * (settings, menus, notifications, stats, lists) and tripped 429s in
-     * production. Keyed by user id when authenticated, by IP otherwise.
+     * Rate limiters. `api` is attached to every /api route by throttleApi() in
+     * bootstrap/app.php; the others are attached per route in routes/api.php.
+     *
+     * No limiter is keyed by the client IP ALONE: trusted proxies are not
+     * configured, so behind a reverse proxy (Traefik/Dokploy) every client
+     * shares the proxy's address and an IP-only budget becomes ONE global
+     * budget (e.g. 30 failed logins anywhere locking the login page for
+     * everybody, or 10 sign-ups per minute for the whole platform).
      */
     private function configureRateLimiting(): void
     {
-        // Applied to every /api route through `$middleware->throttleApi()` in
-        // bootstrap/app.php. Defining the limiter alone does nothing.
+        // Global budget per AUTHENTICATED user. 120/min absorbs the burst of
+        // parallel calls the dashboard fires on first render. Anonymous calls
+        // (login page bootstrap: settings, languages...) are not counted here;
+        // their sensitive endpoints have dedicated limiters below. Chunk uploads
+        // have their own `uploads` budget.
         RateLimiter::for('api', function (Request $request) {
-            return Limit::perMinute((int) config('app.api_rate_limit', 120))
-                ->by($request->user()?->id ?: $request->ip());
+            $user = $request->user();
+
+            if (! $user || $request->is('api/files/upload-chunk')) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute(max(1, (int) config('app.api_rate_limit', 120)))
+                ->by('api|'.$user->id);
         });
 
-        // Credential-guessing surfaces: keyed by the submitted email AND the IP so
-        // one address cannot spray many accounts and one account cannot be locked
-        // out from many addresses beyond the per-IP budget.
-        $byEmailAndIp = fn (Request $request) => strtolower((string) $request->input('email')).'|'.$request->ip();
+        // Credential-guessing surfaces: keyed by the submitted email AND the IP,
+        // so one account cannot be brute-forced and a shared IP never locks out
+        // the other accounts.
+        $byEmailAndIp = fn (Request $request): string => strtolower(trim((string) $request->input('email'))).'|'.$request->ip();
 
-        RateLimiter::for('login', fn (Request $request) => [
-            Limit::perMinute(5)->by($byEmailAndIp($request)),
-            Limit::perMinute(30)->by($request->ip()),
-        ]);
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by('login|'.$byEmailAndIp($request)));
 
-        RateLimiter::for('password-reset', fn (Request $request) => [
-            Limit::perMinute(3)->by($byEmailAndIp($request)),
-            Limit::perMinute(15)->by($request->ip()),
-        ]);
+        RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(3)->by('password-reset|'.$byEmailAndIp($request)));
 
-        RateLimiter::for('register', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by('register|'.$byEmailAndIp($request)));
 
         // OTP codes are 5 digits with a 3-attempt cap per code; the limiter caps
-        // the number of codes an address can request/verify per minute.
-        RateLimiter::for('otp', fn (Request $request) => [
-            Limit::perMinute(5)->by(($request->user()?->id ?: 'guest').'|'.$request->ip()),
-            Limit::perMinute(20)->by($request->ip()),
-        ]);
+        // the number of codes one account can request/verify per minute.
+        RateLimiter::for('otp', fn (Request $request) => Limit::perMinute(5)
+            ->by('otp|'.($request->user()?->id ?: 'guest|'.$request->ip())));
 
-        RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(max(1, (int) config('app.upload_rate_limit', 120)))
+            ->by('uploads|'.($request->user()?->id ?: $request->ip())));
     }
 
     /**
