@@ -208,7 +208,8 @@
   "login": {
     "title": "Bem-vindo",
     "subtile": "Faça login com suas credenciais abaixo.",
-    "submit": "Entrar"
+    "submit": "Entrar",
+    "session_expired": "A sua sessão expirou. Inicie sessão novamente."
   },
   "otp": {
     "title": "Verificação de OTP",

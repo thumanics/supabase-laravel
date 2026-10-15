@@ -220,7 +220,8 @@
   "login": {
     "title": "Bienvenue",
     "subtile": "Connectez-vous avec vos identifiants ci-dessous.",
-    "submit": "Se Connecter"
+    "submit": "Se connecter",
+    "session_expired": "Votre session a expiré, veuillez vous reconnecter."
   },
   "otp": {
     "title": "Vérification du code OTP",

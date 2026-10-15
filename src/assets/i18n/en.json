@@ -248,9 +248,10 @@
     "no_data_available": "No data available"
   },
   "login": {
-    "title": "welcome",
+    "title": "Welcome",
     "subtile": "Sign in with your credentials below.",
-    "submit": "Sign In"
+    "submit": "Sign In",
+    "session_expired": "Your session has expired, please sign in again."
   },
   "otp": {
     "title": "OTP Verification",
