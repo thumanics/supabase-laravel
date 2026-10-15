@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Helpers\ResponseServer;
 use App\Http\Controllers\Actions\SendUserOtp;
 use App\Http\Controllers\Controller;
+use App\Services\SecondFactorSession;
 use BenBjurstrom\Otpz\Enums\OtpStatus;
 use BenBjurstrom\Otpz\Exceptions\OtpThrottleException;
 use BenBjurstrom\Otpz\Models\Otp;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Log;
  */
 class OtpController extends Controller
 {
-    private const MAX_ATTEMPTS = 3;
+    private const MAX_ATTEMPTS = SecondFactorSession::MAX_ATTEMPTS;
 
     /**
      * Send a fresh code to the authenticated user. The `otp_id` the front still
@@ -87,11 +88,15 @@ class OtpController extends Controller
         }
 
         $otp->forceFill(['status' => OtpStatus::USED])->save();
-        $user->forceFill(['otp_status_auth' => 1])->save();
 
         if ($request->hasSession()) {
             $request->session()->regenerate();
         }
+
+        // Second factor validated for THIS session (or token) only: the other
+        // devices / logins stay closed by EnsureOtpIsVerified until they enter
+        // their own code.
+        SecondFactorSession::markVerified($request, $user);
 
         return ResponseServer::OtpSuccess(true);
     }
@@ -105,8 +110,11 @@ class OtpController extends Controller
             $enabled = $request->boolean('otp_enabled');
             $user->toggleOtp($enabled);
             // Enabling OTP from an already authenticated session must not lock the
-            // current session out; the next login will require a code.
-            $user->forceFill(['otp_status_auth' => 1])->save();
+            // current session out; the next login and the other open sessions
+            // of the account will require a code.
+            if ($enabled) {
+                SecondFactorSession::markVerified($request, $user);
+            }
 
             // Translated status word (the French one was injected into every
             // language: "Two-factor authentication has been activée...").

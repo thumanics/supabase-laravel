@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\SecondFactorSession;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -9,14 +10,14 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Second-factor gate.
  *
- * `users.otp_status_auth` is the per-login OTP state: reset to 0 by
- * AuthenticateController::login for accounts with OTP enabled, set to 1 by
- * OtpController::verifyOtp once a code for THAT user is accepted, and reset to 0
- * on logout. Until it is 1 an OTP-enabled account may only reach the routes
- * declared outside this gate (send-otp, verify-otp, logout, /authenticate).
+ * An account with OTP enabled gets no access through a session / token whose
+ * code has not been validated yet (see App\Services\SecondFactorSession):
+ * only the routes declared outside this gate (send-otp, verify-otp, logout,
+ * /authenticate) answer meanwhile.
  *
- * Before 2026-09-04 nothing checked this flag, so a password alone opened every
- * endpoint and the OTP screen was purely cosmetic (security audit, VULN-007).
+ * The state used to be the `users.otp_status_auth` flag, shared by every
+ * device of the account: validating a code on one browser opened every other
+ * session that only knew the password.
  */
 class EnsureOtpIsVerified
 {
@@ -24,11 +25,7 @@ class EnsureOtpIsVerified
     {
         $user = $request->user();
 
-        if ($user === null || ! $user->getOtpEnabledAttribute()) {
-            return $next($request);
-        }
-
-        if ($user->getOtpEnabledAuth()) {
+        if ($user === null || ! SecondFactorSession::isPending($request, $user)) {
             return $next($request);
         }
 

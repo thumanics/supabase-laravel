@@ -10,6 +10,7 @@ use App\Http\Requests\LoginUserRequest;
 use App\Http\Resources\LanguageResource;
 use App\Models\Language;
 use App\Models\User;
+use App\Services\SecondFactorSession;
 use BenBjurstrom\Otpz\Exceptions\OtpThrottleException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,9 +24,10 @@ class AuthenticateController extends Controller
      *  1. role expected by the route (`expected_role` default: user / admin), same
      *     failure response as a wrong password so nothing about the account leaks;
      *  2. email verified, otherwise the guard is logged out again;
-     *  3. second factor: for OTP-enabled accounts the per-login flag
-     *     `otp_status_auth` is reset and a code is sent; every protected route stays
-     *     closed by EnsureOtpIsVerified until OtpController::verifyOtp succeeds.
+     *  3. second factor: a new login always starts with the second factor NOT
+     *     validated for this session (SecondFactorSession) and, for OTP-enabled
+     *     accounts, a code is sent; every protected route stays closed by
+     *     EnsureOtpIsVerified until OtpController::verifyOtp succeeds.
      */
     public function login(LoginUserRequest $request)
     {
@@ -59,20 +61,24 @@ class AuthenticateController extends Controller
             $request->session()->regenerate();
             $request->session()->regenerateToken();
         }
+        // regenerate() keeps the session data: a new login always starts with
+        // the second factor not validated.
+        SecondFactorSession::reset($request);
 
         activity()->event('login')->causedBy($user)->log('logged in');
 
         if ($user->getOtpEnabledAttribute()) {
-            // A new login always requires a new code, whatever happened last time.
-            $user->forceFill(['otp_status_auth' => 0])->save();
-
             try {
-                $otp = (new SendUserOtp)->handle($user->email, $rememberMe);
-            } catch (OtpThrottleException $e) {
-                return ResponseServer::OtpThrottleError($e->getMessage());
+                $otpId = (new SendUserOtp)->handle($user->email, $rememberMe)->id;
+            } catch (OtpThrottleException) {
+                // New login right after another one (otpz.limits): the code
+                // already e-mailed stays usable; otherwise the OTP page asks
+                // for a new one. Answering 429 here left a logged-in session
+                // behind a failed-looking login.
+                $otpId = SecondFactorSession::usableOtpId($user);
             }
 
-            return ResponseServer::loginSucessOTP($user, $request, $rememberMe, $otp->id, $user->id);
+            return ResponseServer::loginSucessOTP($user, $request, $rememberMe, $otpId, $user->id);
         }
 
         $this->associate($user->id);

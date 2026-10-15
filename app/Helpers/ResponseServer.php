@@ -7,6 +7,7 @@ use App\Http\Middleware\ExtendSessionForRememberedUsers;
 use App\Http\Resources\AppSettingsResource;
 use App\Http\Resources\RegisterUserResource;
 use App\Notifications\UserSpecificNotification;
+use App\Services\SecondFactorSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Session\CacheBasedSessionHandler;
 use Illuminate\Support\Facades\Auth;
@@ -77,7 +78,9 @@ class ResponseServer
             'lax'
         );
 
-        $otpRequired = ! is_null($otpId) && ! is_null($useId);
+        // $useId is set for every login of an OTP-enabled account ($otpId may be
+        // null when a new code could not be sent yet: the OTP page asks again).
+        $otpRequired = ! is_null($useId);
 
         $response = [
             'message' => __('auth.login_success'),
@@ -346,7 +349,35 @@ class ResponseServer
                 'status' => false,
                 'user' => null,
                 'otp_required' => false,
+                'otp_pending' => false,
                 'otp_id' => null,
+                'status_otp' => false,
+                'otp_status_auth' => false,
+                'menu' => null,
+            ]);
+        }
+
+        $otpEnabled = (bool) $user->getOtpEnabledAttribute();
+        $otpPending = SecondFactorSession::isPending(request(), $user);
+        // Second factor validated by THIS session / token (no longer the shared
+        // user-row flag nor "the latest code of the account was used").
+        $otpVerified = $otpEnabled && ! $otpPending;
+
+        if ($otpPending) {
+            // Code not entered yet: only what the OTP page (and the guards that
+            // run around it) need. No profile, permissions or menus for a
+            // caller that only knows the password.
+            return response()->json([
+                'status' => true,
+                'user' => [
+                    'first_name' => $user->first_name,
+                    'last_name' => $user->last_name,
+                    'is_blocked' => (bool) $user->is_blocked,
+                    'roles' => $user->roles->map(fn ($role) => ['name' => $role->name])->values(),
+                ],
+                'otp_required' => true,
+                'otp_pending' => true,
+                'otp_id' => SecondFactorSession::usableOtpId($user),
                 'status_otp' => false,
                 'otp_status_auth' => false,
                 'menu' => null,
@@ -356,10 +387,13 @@ class ResponseServer
         return response()->json([
             'status' => true,
             'user' => $user->getUserInfo(),
-            'otp_required' => $user->getOtpEnabledAttribute(),
-            'otp_id' => $user->getUserOtpId(),
-            'status_otp' => $user->getUserOtpStatus(),
-            'otp_status_auth' => $user->getOtpEnabledAuth(),
+            // `otp_required` keeps its meaning "OTP enabled on the account" (read
+            // by the settings toggle); `otp_pending` says the code is awaited.
+            'otp_required' => $otpEnabled,
+            'otp_pending' => false,
+            'otp_id' => null,
+            'status_otp' => $otpVerified,
+            'otp_status_auth' => $otpVerified,
             'menu' => $user->getMenu(),
         ]);
     }
