@@ -912,8 +912,6 @@
     "SETTINGS_DESCRIPTION": "Informations concernant la notification des paramètres."
   },
   "profile": {
-    "my_inbox": "Boite de Réception",
-    "my_inbox_description": "Liste des messages",
     "parameters": "Paramètres",
     "parameters_description": "Paramètres du compte",
     "notifications": "Notifications",

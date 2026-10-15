@@ -942,8 +942,6 @@
     "SETTINGS_DESCRIPTION": "Information regarding the settings notification."
   },
   "profile": {
-    "my_inbox": "My Inbox",
-    "my_inbox_description": "Chats List",
     "parameters": "Parameters",
     "parameters_description": "Account Parameters",
     "notifications": "Notifications",

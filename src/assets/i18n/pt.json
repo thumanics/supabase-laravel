@@ -899,8 +899,6 @@
     "SETTINGS_DESCRIPTION": "Informações sobre a notificação de configurações."
   },
   "profile": {
-    "my_inbox": "Caixa de receção",
-    "my_inbox_description": "Lista de mensagens",
     "parameters": "parâmetros",
     "parameters_description": "Definições da conta",
     "notifications": "Notificações",
