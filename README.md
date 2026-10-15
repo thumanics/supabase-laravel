@@ -7,7 +7,10 @@ Supabase (RLS, auth, temps réel, stockage) en Laravel et Angular.
 | --- | --- |
 | `apps/api` | API Laravel (issue de ressurex-back-init) |
 | `apps/web` | Front Angular (issu de ressurex-front-init) |
-| `packages/` | Briques Laravel réutilisables (à partir de la phase 2) |
+| `packages/rest` | API de données `/rest/v1` façon PostgREST, moteur Orion |
+| `packages/auth` | `/auth/v1` : sessions par appareil, MFA (TOTP, e-mail, codes de secours), JWT ES256 + refresh rotatif, JWKS |
+| `packages/rls` | Sécurité par ligne PostgreSQL : rôles, `auth.uid()`, middleware `rls`, helpers de politiques |
+| `packages/storage` | `/storage/v1` : buckets, objets, URL signées, upload reprenable (TUS) |
 | `docker-compose.yml` | Services de dev : PostgreSQL 17 + pgvector, Redis, MinIO, Mailpit, Soketi |
 
 ## Démarrer en local
@@ -20,6 +23,7 @@ cp .env.example .env
 composer install
 php artisan key:generate
 php artisan migrate --seed
+php artisan supabase-auth:keys generate   # clé de signature des JWT
 php artisan serve
 
 cd ../web
