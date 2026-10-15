@@ -7,6 +7,7 @@ use App\Http\Resources\LanguageResource;
 use App\Http\Resources\UsersResource;
 use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
+use BenBjurstrom\Otpz\Enums\OtpStatus;
 use BenBjurstrom\Otpz\Models\Concerns\HasOtps;
 use BenBjurstrom\Otpz\Models\Concerns\Otpable;
 use Database\Factories\UserFactory;
@@ -141,7 +142,9 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Otpable
             return false; // Aucun OTP trouvé
         }
 
-        return $otp->status == 1; // Retourne true si status = 1, sinon false
+        // A validated code is marked USED by OtpController::verifyOtp (1 is
+        // SUPERSEDED in the otpz enum, so the former check never matched).
+        return (int) $otp->status === OtpStatus::USED->value;
     }
 
     public function toggleOtp(bool $status): void

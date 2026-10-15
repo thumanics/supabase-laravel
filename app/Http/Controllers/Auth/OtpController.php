@@ -46,8 +46,10 @@ class OtpController extends Controller
 
     public function verifyOtp(Request $request)
     {
+        // otps.id is a UUID: the former `integer` rule and (int) cast rejected
+        // every real code, so the second factor could never be validated.
         $request->validate([
-            'otp_id' => 'required|integer',
+            'otp_id' => 'required|string|max:64',
             'code' => 'required|string|max:16',
         ]);
 
@@ -55,7 +57,7 @@ class OtpController extends Controller
 
         /** @var Otp|null $otp */
         $otp = Otp::query()
-            ->where('id', (int) $request->input('otp_id'))
+            ->where('id', (string) $request->input('otp_id'))
             ->where('user_id', $user->id)
             ->first();
 
