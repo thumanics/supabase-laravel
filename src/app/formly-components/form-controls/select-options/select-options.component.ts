@@ -60,6 +60,7 @@ export class SelectOptionsComponent extends FieldType<FieldTypeConfig> implement
   filteredCountries: Country[] = [];
   userCountry: Country | null = null;
   countriesAsRecords: Record<string, string>[] = [];
+  /** Preferred dial codes (the first one is the default; the user's country is put first when known). */
   preferredCountries: string[] = ['fr', 'us', 'gb'];
   onlyCountries: string[] = [];
   allCountries: Country[] = [];
@@ -91,7 +92,12 @@ ngOnInit() {
 
       this.filteredCountries = [...this.allCountries];
       this.countriesAsRecords = this.getCountriesAsRecords();
-      this.initializeCountries();
+      // Country fields only: run on the phone field it wrote a Country object
+      // into the phone control, which ngx-mat-intl-tel-input then parsed
+      // ("TypeError: A text for parsing must be a string").
+      if (!this.isPhoneField()) {
+        this.initializeCountries();
+      }
       this.initializePhoneField();
       this.cdr.markForCheck();
     });
@@ -102,9 +108,21 @@ ngOnInit() {
     }
 }
  private initializePhoneControl() {
-    // Si vous avez une valeur initiale pour le téléphone
-    if (this.field.model?.phone) {
-      this.phoneControl.setValue(this.field.model.phone);
+    // Initial value: only a phone number (string) can be parsed by the widget.
+    const phone = this.field.model?.phone;
+    if (typeof phone === 'string' && phone.trim() !== '') {
+      this.phoneControl.setValue(phone);
+    } else if (phone && typeof phone !== 'string') {
+      this.formControl.setValue('');
+    }
+
+    // Default dial code: the user's country when known, else the first of the
+    // preferred countries.
+    const userCountryCode = this.field.model?.available_countries?.[0]?.country_code
+      ?? this.field.model?.country?.country_code;
+    if (typeof userCountryCode === 'string' && userCountryCode) {
+      const code = userCountryCode.toLowerCase();
+      this.preferredCountries = [code, ...this.preferredCountries.filter((c) => c !== code)];
     }
 
     // Synchronisation avec le formControl parent
