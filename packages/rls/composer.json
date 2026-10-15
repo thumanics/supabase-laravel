@@ -1,0 +1,32 @@
+{
+    "name": "supabase-laravel/rls",
+    "description": "Supabase-style Row Level Security for Laravel on PostgreSQL: auth.uid()/auth.jwt()/auth.role() SQL helpers, anon/authenticated/service_role roles, per-request SET LOCAL ROLE + request.jwt.claims middleware, policy helpers for migrations.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "postgresql", "rls", "row level security", "supabase"],
+    "require": {
+        "php": "^8.3",
+        "illuminate/console": "^12.0|^13.0",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "SupabaseLaravel\\Rls\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "SupabaseLaravel\\Rls\\RlsServiceProvider"
+            ],
+            "aliases": {
+                "Rls": "SupabaseLaravel\\Rls\\Facades\\Rls"
+            }
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
