@@ -1,0 +1,148 @@
+<?php
+
+namespace Tests\Feature\Storage;
+
+use App\Models\User;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+use SupabaseLaravel\Storage\Models\Bucket;
+use Tests\TestCase;
+
+/**
+ * Shared fixtures for the /storage/v1 feature tests: a faked storage disk,
+ * an owner, another user and an admin, and helpers for raw / multipart calls.
+ */
+abstract class StorageTestCase extends TestCase
+{
+    use RefreshDatabase;
+
+    protected const PDF = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n";
+
+    protected User $owner;
+
+    protected User $other;
+
+    protected User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake((string) config('supabase-storage.disk'));
+
+        Role::findOrCreate('user', 'api');
+        Role::findOrCreate('admin', 'api');
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->owner = $this->makeUser('user');
+        $this->other = $this->makeUser('user');
+        $this->admin = $this->makeUser('admin');
+    }
+
+    protected function makeUser(string $role): User
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+            'is_blocked' => false,
+            'otp_enabled' => false,
+        ]);
+        $user->assignRole($role);
+
+        return $user;
+    }
+
+    protected function actAs(User $user): static
+    {
+        $this->app['auth']->forgetGuards();
+        Sanctum::actingAs($user);
+
+        return $this;
+    }
+
+    protected function asGuest(): static
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this;
+    }
+
+    protected function disk(): Filesystem
+    {
+        return Storage::disk((string) config('supabase-storage.disk'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    protected function bucket(string $id, bool $public = false, array $attributes = []): Bucket
+    {
+        $bucket = new Bucket;
+        $bucket->forceFill(array_merge([
+            'id' => $id,
+            'name' => $id,
+            'owner_id' => (string) $this->admin->id,
+            'public' => $public,
+        ], $attributes))->save();
+
+        return $bucket;
+    }
+
+    /**
+     * Raw-body upload (what supabase-js sends for a string / ArrayBuffer).
+     *
+     * @param  array<string, string>  $headers
+     */
+    protected function rawUpload(string $bucket, string $path, string $content, string $contentType = 'application/octet-stream', array $headers = [], string $method = 'POST'): TestResponse
+    {
+        return $this->call($method, "/storage/v1/object/{$bucket}/{$path}", [], [], [], $this->server(array_merge([
+            'Content-Type' => $contentType,
+            'Accept' => 'application/json',
+        ], $headers)), $content);
+    }
+
+    /**
+     * Multipart upload (FormData with a `file` field).
+     *
+     * @param  array<string, string>  $headers
+     */
+    protected function multipartUpload(string $bucket, string $path, string $content, string $fileName = 'file.bin', array $headers = []): TestResponse
+    {
+        return $this->withHeaders(array_merge(['Accept' => 'application/json'], $headers))->post(
+            "/storage/v1/object/{$bucket}/{$path}",
+            ['file' => UploadedFile::fake()->createWithContent($fileName, $content), 'cacheControl' => '120'],
+        );
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     * @return array<string, string>
+     */
+    protected function server(array $headers): array
+    {
+        $server = [];
+
+        foreach ($headers as $name => $value) {
+            $key = strtoupper(str_replace('-', '_', $name));
+            $server[in_array($key, ['CONTENT_TYPE', 'CONTENT_LENGTH'], true) ? $key : 'HTTP_'.$key] = $value;
+        }
+
+        return $server;
+    }
+
+    protected function png(int $width = 40, int $height = 20): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        imagefill($image, 0, 0, (int) imagecolorallocate($image, 200, 30, 30));
+        ob_start();
+        imagepng($image);
+        imagedestroy($image);
+
+        return (string) ob_get_clean();
+    }
+}

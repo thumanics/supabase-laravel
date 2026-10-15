@@ -1,0 +1,35 @@
+{
+    "name": "supabase-laravel/storage",
+    "description": "Supabase-style Storage API (/storage/v1: buckets, objects, signed URLs, TUS resumable uploads, image transformations) for Laravel on any Flysystem disk.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "supabase", "storage", "flysystem", "tus", "s3"],
+    "require": {
+        "php": "^8.3",
+        "ext-fileinfo": "*",
+        "illuminate/auth": "^12.0|^13.0",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/filesystem": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/routing": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "suggest": {
+        "ext-gd": "Enables the built-in image transformer (resize on download).",
+        "league/flysystem-aws-s3-v3": "Required to store objects on S3 / MinIO."
+    },
+    "autoload": {
+        "psr-4": {
+            "SupabaseLaravel\\Storage\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "SupabaseLaravel\\Storage\\StorageServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

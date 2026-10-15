@@ -7,6 +7,7 @@ use App\Providers\EventServiceProvider;
 use App\Providers\TelescopeServiceProvider;
 use Imtigger\LaravelJobStatus\LaravelJobStatusBusServiceProvider;
 use SupabaseLaravel\Rls\RlsServiceProvider;
+use SupabaseLaravel\Storage\StorageServiceProvider;
 
 return [
     AppServiceProvider::class,
@@ -16,4 +17,5 @@ return [
     TelescopeServiceProvider::class,
     LaravelJobStatusBusServiceProvider::class,
     RlsServiceProvider::class,
+    StorageServiceProvider::class,
 ];
