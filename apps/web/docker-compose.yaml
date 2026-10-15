@@ -1,0 +1,29 @@
+services:
+  front:
+    image: ghcr.io/thumanics/ecjuemoa-project-frontend:latest
+    pull_policy: always
+    restart: unless-stopped
+    expose:
+      - "80"
+    # Runtime configuration (see nginx/40-app-runtime-env.sh): written to
+    # /env.js and to the CSP connect-src at every container start.
+    environment:
+      APP_API_URL: '${APP_API_URL}'
+      APP_PUSHER_KEY: '${APP_PUSHER_KEY}'
+      APP_PUSHER_HOST: '${APP_PUSHER_HOST}'
+      APP_PUSHER_PORT: '${APP_PUSHER_PORT:-}'
+      APP_PUSHER_WSS_PORT: '${APP_PUSHER_WSS_PORT:-443}'
+      APP_CSP_CONNECT_EXTRA: '${APP_CSP_CONNECT_EXTRA:-}'
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    networks:
+      - default
+
+# Section networks inchangée
+networks:
+  default:
+      driver: bridge

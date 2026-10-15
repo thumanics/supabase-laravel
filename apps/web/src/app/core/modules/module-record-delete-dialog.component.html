@@ -1,0 +1,31 @@
+<div class="container p-6">
+  <div class="flex items-start justify-between" mat-dialog-title>
+    <div class="flex items-start justify-start gap-2">
+      <mat-icon color="warn" svgIcon="mat:delete"></mat-icon>
+      <h2 class="headline m-0 flex-auto">{{ 'deleteDialog.title' | translate }}</h2>
+    </div>
+  </div>
+
+  <mat-divider class="text-border"></mat-divider>
+
+  <mat-dialog-content class="flex flex-col items-start justify-start space-y-2">
+    <p class="text-lg text-red-500 font-medium">
+      <ng-container *ngIf="isSingle; else manyMessage">
+        {{ 'deleteDialog.message' | translate: { item: data.item } }}
+      </ng-container>
+      <ng-template #manyMessage>
+        {{ 'deleteDialog.message_plural' | translate: { count: data.count, item: data.item } }}
+      </ng-template>
+    </p>
+    <p class="text-secondary">{{ 'deleteDialog.undo' | translate }}</p>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close type="button">
+      {{ 'deleteDialog.cancel' | translate }}
+    </button>
+    <button color="warn" mat-flat-button type="button" (click)="confirm()">
+      {{ 'deleteDialog.delete' | translate }}
+    </button>
+  </mat-dialog-actions>
+</div>

@@ -1,0 +1,51 @@
+.menu-card {
+  --menu-color: #3b82f6;
+  transition: all 0.25s ease;
+
+  &.menu-card-enabled {
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--menu-color);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      transform: translateY(-3px);
+
+      .menu-icon-wrapper {
+        transform: scale(1.05);
+      }
+
+      .menu-icon {
+        transform: scale(1.1);
+      }
+    }
+
+    &:active {
+      transform: translateY(0);
+      transition-duration: 0.1s;
+    }
+  }
+
+  &.menu-card-disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+
+    &:hover {
+      border-color: #e5e7eb;
+    }
+  }
+}
+
+.menu-icon-wrapper {
+  transition: transform 0.25s ease;
+}
+
+.menu-icon {
+  transition: transform 0.25s ease;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

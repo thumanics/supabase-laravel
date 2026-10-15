@@ -1,0 +1,53 @@
+<!-- User Statistics Tabs -->
+<div class="user-stats-container">
+  <div class="stats-header">
+    <div class="stats-header-content">
+      <h2 class="stats-title">{{ 'user.stats.title' | translate }}</h2>
+      <p class="stats-subtitle">{{ 'user.stats.subtitle' | translate }}</p>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    @for (tab of tabs; track tab.id) {
+      <div
+        class="stat-card"
+        [class.active]="activeTab === tab.id"
+        [class]="'stat-card-' + tab.colorClass"
+        (click)="selectTab(tab.id)">
+        <div class="stat-card-content">
+          <div class="stat-icon-wrapper" [class]="tab.colorClass">
+            <mat-icon [svgIcon]="tab.icon"></mat-icon>
+          </div>
+          <div class="stat-info">
+            <p class="stat-value">
+              @if (isLoadingStats()) {
+                <span class="loading-placeholder"></span>
+              } @else {
+                {{ getTabCount(tab.id) }}
+              }
+            </p>
+            <p class="stat-label">{{ tab.labelKey | translate }}</p>
+          </div>
+        </div>
+        <!-- Active indicator -->
+        @if (activeTab === tab.id) {
+          <div class="active-indicator"></div>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<!-- On passe la configuration et le template pour le statut -->
+<!-- Utilisation de showTable signal pour forcer la recréation du composant lors du changement d'onglet -->
+@if (showTable()) {
+  <vex-generic-resource-list
+    [type]="type"
+    [formlyFields]="formlyFields"
+    [dataService]="dataService"
+    [createButtonTranslationKey]="'user.user_create'"
+    [externalFilters]="externalFilters"
+    (action)="handleAction($event)">
+  </vex-generic-resource-list>
+
+}

@@ -1,0 +1,30 @@
+<div class="min-h-screen flex items-center justify-center px-4 bg-cover bg-center bg-pattern">
+  <div *ngIf="!loading" class="card shadow-xl text-center w-full max-w-sm overflow-hidden">
+    <!-- Header avec icône -->
+    <div class="p-6 flex flex-col items-center">
+      <mat-icon class="text-red-500 text-8xl mb-4" svgIcon="mat:block">
+      </mat-icon>
+    </div>
+
+    <!-- Titre principal -->
+    <h1 class="display-1 font-medium m-0 text-red-600">
+      {{ 'user_blocked.title' | translate }}
+    </h1>
+
+    <!-- Message -->
+    <h3 class="title mt-3 mb-0 px-6">
+      {{ 'user_blocked.message' | translate }}
+    </h3>
+
+    <div class="bg-app-bar p-6 flex flex-col mt-6">
+      <p class="mt-0 mb-4 font-medium">
+        {{ 'user_blocked.contact_admin' | translate }}
+      </p>
+
+      <button (click)="logout()" color="primary" mat-raised-button type="button">
+        {{ 'user_blocked.logout' | translate }}
+      </button>
+    </div>
+  </div>
+  <vex-loading-spinner *ngIf="loading"></vex-loading-spinner>
+</div>

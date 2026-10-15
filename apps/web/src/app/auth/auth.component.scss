@@ -1,0 +1,228 @@
+// .bg-pattern {
+//     background: linear-gradient(
+//         135deg,
+//         var(--vex-background-background) 22px,
+//         var(--vex-background-hover) 22px,
+//         var(--vex-background-hover) 24px,
+//         transparent 24px,
+//         transparent 67px,
+//         var(--vex-background-hover) 67px,
+//         var(--vex-background-hover) 69px,
+//         transparent 69px
+//     ),
+//     linear-gradient(
+//         225deg,
+//         var(--vex-background-background) 22px,
+//         var(--vex-background-hover) 22px,
+//         var(--vex-background-hover) 24px,
+//         transparent 24px,
+//         transparent 67px,
+//         var(--vex-background-hover) 67px,
+//         var(--vex-background-hover) 69px,
+//         transparent 69px
+//     ) 0 64px;
+//     background-color: var(--vex-background-background);
+//     background-size: 64px 128px;
+//   }
+.timer {
+    color: #dc3545;
+    margin: 1rem 0;
+    font-weight: bold;
+  }
+  .info-message {
+      color: orange;
+      margin-top: 10px;
+      text-align: center;
+    }
+.bg-pattern {
+    background: linear-gradient(
+        135deg,
+        var(--vex-background-background) 22px,
+        rgba(0, 0, 0, 0.15) 22px,   /* Darker line for better visibility */
+        rgba(0, 0, 0, 0.15) 24px,   /* Darker line for better visibility */
+        transparent 24px,
+        transparent 67px,
+        rgba(0, 0, 0, 0.15) 67px,   /* Darker line for better visibility */
+        rgba(0, 0, 0, 0.15) 69px,   /* Darker line for better visibility */
+        transparent 69px
+    ),
+    linear-gradient(
+        225deg,
+        var(--vex-background-background) 22px,
+        rgba(0, 0, 0, 0.15) 22px,   /* Darker line for better visibility */
+        rgba(0, 0, 0, 0.15) 24px,   /* Darker line for better visibility */
+        transparent 24px,
+        transparent 67px,
+        rgba(0, 0, 0, 0.15) 67px,   /* Darker line for better visibility */
+        rgba(0, 0, 0, 0.15) 69px,   /* Darker line for better visibility */
+        transparent 69px
+    ) 0 64px;
+    background-color: var(--vex-background-background);
+    background-size: 64px 128px;
+  }
+  /* Styles pour les cases de l'OTP */
+
+
+/* Styles pour le bouton */
+button[mat-raised-button] {
+  margin-top: 20px;
+  padding: 10px 20px;
+  font-size: 16px;
+}
+ngx-otp-input { 
+  .ngx-otp-input-form {
+    padding: 6px !important;
+  }
+
+  .ngx-otp-input-box {
+    padding: 6px !important;
+    width: 80px !important;
+    height: 80px !important;
+    font-size: 30px !important; // Suppression de la redondance
+    text-align: center;
+    font-weight: bold; // Correction de "font: bolder" en "font-weight: bold"
+  }
+}
+  
+  .info-message {
+    margin-top: 10px;
+    font-size: 14px;
+    color: #666;
+  }
+  
+  button[mat-raised-button] {
+    margin-top: 20px;
+    padding: 10px 20px;
+    font-size: 16px;
+  }
+
+  // Style pour le spinner dans les boutons
+  ::ng-deep button mat-spinner {
+    display: inline-block;
+    vertical-align: middle;
+
+    svg {
+      width: 20px !important;
+      height: 20px !important;
+    }
+
+    circle {
+      stroke: currentColor;
+    }
+  }
+
+  // Styles pour le contenu Quill dans les conditions générales
+  ::ng-deep .ql-editor-content .ql-editor {
+    padding: 0;
+
+    p {
+      margin-bottom: 0.75rem;
+      line-height: 1.6;
+    }
+
+    strong {
+      font-weight: 600;
+    }
+
+    em {
+      font-style: italic;
+    }
+
+    u {
+      text-decoration: underline;
+    }
+
+    s {
+      text-decoration: line-through;
+    }
+
+    ol, ul {
+      padding-left: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    ol {
+      list-style-type: decimal;
+
+      // Quill utilise ol avec data-list="bullet" pour les listes à puces
+      &[data-list="bullet"] {
+        list-style-type: disc;
+      }
+    }
+
+    ul {
+      list-style-type: disc;
+    }
+
+    li {
+      margin-bottom: 0.5rem;
+      line-height: 1.6;
+
+      // Masquer le span .ql-ui de Quill
+      .ql-ui {
+        display: none;
+      }
+
+      // Style spécifique pour les items de liste Quill
+      &[data-list="bullet"] {
+        list-style-type: disc;
+      }
+
+      &[data-list="ordered"] {
+        list-style-type: decimal;
+      }
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    h1 { font-size: 2rem; }
+    h2 { font-size: 1.75rem; }
+    h3 { font-size: 1.5rem; }
+    h4 { font-size: 1.25rem; }
+    h5 { font-size: 1.125rem; }
+    h6 { font-size: 1rem; }
+
+    blockquote {
+      border-left: 4px solid #e5e7eb;
+      padding-left: 1rem;
+      margin: 1rem 0;
+      font-style: italic;
+      color: #6b7280;
+    }
+
+    a {
+      color: #3b82f6;
+      text-decoration: underline;
+
+      &:hover {
+        color: #2563eb;
+      }
+    }
+
+    code {
+      background-color: #f3f4f6;
+      padding: 0.125rem 0.25rem;
+      border-radius: 0.25rem;
+      font-family: monospace;
+      font-size: 0.875rem;
+    }
+
+    pre {
+      background-color: #1f2937;
+      color: #f9fafb;
+      padding: 1rem;
+      border-radius: 0.375rem;
+      overflow-x: auto;
+      margin: 1rem 0;
+
+      code {
+        background-color: transparent;
+        padding: 0;
+        color: inherit;
+      }
+    }
+  }

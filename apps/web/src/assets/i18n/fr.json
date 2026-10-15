@@ -1,0 +1,1332 @@
+{
+  "response": {
+    "en-cours": "Operation en cours…"
+  },
+  "access_denied": {
+    "title": "Accès refusé",
+    "message": "Vous n'avez pas les droits nécessaires pour accéder à cette page.",
+    "hint": "Si vous pensez qu'il s'agit d'une erreur, contactez un administrateur.",
+    "back_to_dashboard": "Retour au tableau de bord"
+  },
+  "user_blocked": {
+    "title": "Compte suspendu",
+    "message": "Votre compte a été temporairement suspendu par un administrateur. Vous ne pouvez pas accéder à l'application pour le moment.",
+    "contact_admin": "Si vous pensez que c'est une erreur, veuillez contacter un administrateur.",
+    "logout": "Se déconnecter"
+  },
+  "global": {
+    "save": "Enregistrer",
+    "plus": "plus",
+    "addText": "Ajouter",
+    "cancel": "Annuler",
+    "back": "Retour",
+    "create": "Créer",
+    "update": "Mettre à jour",
+    "title": "resurex",
+    "language": "Anglais",
+    "code": "en",
+    "fr": "Français",
+    "en": "Anglais",
+    "pt": "Portugais",
+    "language_name": "Langue",
+    "rememberme": " Se souvenir de moi",
+    "forgotpassword": " Mot de passe oublié",
+    "loading": "Veuillez patienter...",
+    "dashboard": "Tableau de bord",
+    "button-toggle-box": "Encadré",
+    "country": "Pays",
+    "phone": "Téléphone",
+    "button-toggle-full": "Pleine largeur",
+    "close": "Fermer",
+    "show_dynamic_submit": "Mettre à jour",
+    "show_dynamic_cancel": "Annuler",
+    "show_dynamic_descrip": "Gérez vos informations personnelles, votre avatar et vos préférences de compte",
+    "logout": "Déconnexion",
+    "languages": "Language",
+    "lang": {
+      "fr": "Français",
+      "en": "Anglais",
+      "pt": "Portugais"
+    },
+    "no_data": "Aucun {{type}} trouvé.",
+    "no_description": "Aucune description disponible",
+    "optional": "(Optionnel)",
+    "retry": "Réessayer",
+    "types": {
+      "portfolios": "Portefeuille",
+      "assets": "Actif",
+      "modules": "Module",
+      "users": "Utilisateur",
+      "users/actifs": "Utilisateur actif",
+      "users/trashed": "Utilisateur supprimé",
+      "users/bloques": "Utilisateur bloqué",
+      "compte-inscriptions": "Demande d'inscription",
+      "roles": "Rôle",
+      "permissions": "Permission",
+      "documents": "Documents",
+      "user-jobs": "Tâches",
+      "tous_les_menus": "Tous les menus",
+      "tous_les_roles": "Tous les rôles",
+      "toutes_les_categories": "Toutes les catégories",
+      "menus": "Menus",
+      "category": "Catégorie",
+      "stores": "Store"
+    },
+    "chats": {
+      "title": "Chats",
+      "submit": "Nouveau Chat",
+      "search": "Rechercher un chat...",
+      "add_contact": "Ajouter un Contact",
+      "all_conversation": "Toutes les Conversations",
+      "no_chat_matching": " Aucune conversation trouvée",
+      "try_message": "tapez votre message...",
+      "loading_conversation": "Chargement de la conversation...",
+      "not_message": "Aucun message pour l'instant.",
+      "start_conversation": "Commencez la conversation !",
+      "add_new_discussion": "commencer une nouvelle discussion",
+      "search_user": "Rechercher des utilisateurs...",
+      "Cancel": "Annuler",
+      "add_attachment": "Ajouter une pièce jointe",
+      "block_message": "Cet utilisateur est suspendu. Vous ne pouvez pas envoyer de messages à cet utilisateur.",
+      "recently_list": "Contacté récemment",
+      "no_recent_contacts": "Aucun contact récent"
+    },
+    "expansion": {
+      "Folded": "Voir plus",
+      "Unfolded": "Réduire"
+    },
+    "backup": {
+      "title": "Système de Sauvegarde",
+      "submit": "Démarrer la sauvegarde",
+      "reset": "Réinitialiser",
+      "process_title": "Initialisation du processus de sauvegarde...",
+      "show_process": "Sauvegarde de la base de données en cours..."
+    },
+    "filepond": {
+      "label_idle": "Glissez-déposez ou <span class='filepond--label-action'>Parcourir</span>"
+    }
+  },
+  "dashboard": {
+    "welcome": "Bienvenue",
+    "online": "En ligne",
+    "modules": "Modules",
+    "quick_links": "Accès Rapide",
+    "quick_links_desc": "Accédez rapidement à vos modules et fonctionnalités",
+    "stats": {
+      "usersInscrits": "Inscrits",
+      "usersActifs": "Comptes Actifs",
+      "usersSupprimes": "Supprimés",
+      "usersBloques": "Bloqués"
+    },
+    "load_error": "Impossible de charger les statistiques. Veuillez réessayer."
+  },
+  "menu": {
+    "dashboards": "Tableau de bord",
+    "autorisation": "Autorisation",
+    "administration": "Administration",
+    "chat": "Chat",
+    "user-jobs": "Tâches",
+    "filter_by_role": "Filtrer par rôle",
+    "filter_by_category": "Filtrer par catégorie",
+    "menus": "Menus",
+    "menu_create": "Nouveau Menu",
+    "disabled": "Désactivé",
+    "open": "Ouvrir",
+    "stores": "Stores",
+    "users/actifs": "Utilisateurs Actifs",
+    "users/trashed": "Utilisateurs Supprimés",
+    "users/bloques": "Utilisateurs Bloqués",
+    "compte-inscriptions": "Demandes d'inscription",
+    "label": {
+      "name": "Nom du menu",
+      "description": "Description",
+      "descriptions": "Descriptions multilingues",
+      "description_fr": "Description (Français)",
+      "description_en": "Description (Anglais)",
+      "description_pt": "Description (Portugais)",
+      "icon": "Icône",
+      "color": "Couleur",
+      "order": "Ordre",
+      "roles": "Rôles",
+      "actions": "Actions",
+      "route": "Route",
+      "disable": "Désactiver le menu",
+      "category": "Catégorie"
+    },
+    "placeholder": {
+      "name": "Entrez le nom du menu",
+      "description": "Entrez une description pour le menu",
+      "description_fr": "Entrez la description en français",
+      "description_en": "Entrez la description en anglais",
+      "description_pt": "Entrez la description en portugais",
+      "icon": "Entrez le nom de l'icône (ex: mat:home)",
+      "color": "Entrez la classe de couleur CSS (ex: bg-blue-600)",
+      "route": "Entrez le chemin de la route (ex: /index/dashboard)",
+      "category": "Sélectionnez la catégorie du menu",
+      "roles": "Sélectionnez les rôles pouvant accéder à ce menu"
+    },
+    "validation": {
+      "description_maxlength": "La description ne peut pas dépasser 200 caractères",
+      "name_required": "Le nom du menu est obligatoire",
+      "name_minlength": "Le nom du menu doit contenir au moins 2 caractères",
+      "name_maxlength": "Le nom du menu ne peut pas dépasser 50 caractères",
+      "icon_required": "L'icône est obligatoire",
+      "icon_minlength": "Le nom de l'icône doit contenir au moins 4 caractères",
+      "icon_maxlength": "Le nom de l'icône ne peut pas dépasser 50 caractères",
+      "color_required": "La classe de couleur est obligatoire",
+      "color_minlength": "La classe de couleur doit contenir au moins 5 caractères",
+      "color_maxlength": "La classe de couleur ne peut pas dépasser 30 caractères",
+      "route_required": "La route est obligatoire",
+      "route_minlength": "La route doit contenir au moins 2 caractères",
+      "route_maxlength": "La route ne peut pas dépasser 100 caractères",
+      "category_required": "La catégorie est obligatoire",
+      "roles_required": "Au moins un rôle doit être sélectionné"
+    },
+    "home": "Accueil",
+    "analytics": "Analytiques",
+    "notifications": "Notifications",
+    "aiscrapping": "Aiscrapping",
+    "documents": "Documents",
+    "settings": "Paramètres",
+    "logs": "Journal d'activités",
+    "users": "Utilisateurs",
+    "managemenu": "Gestion des menus",
+    "categories": "Catégories",
+    "roles": "Rôles",
+    "permissions": "Permissions"
+  },
+  "menu_description": {
+    "home": "Page d'accueil du tableau de bord avec un aperçu des statistiques clés et des informations importantes.",
+    "analytics": "Consultez les analyses et statistiques détaillées de l'application.",
+    "notifications": "L'historique des notifications qui vous sont adressées est disponible via ce lien.",
+    "aiscrapping": "Scrapping des sites web, extraction des données et analyse des informations.",
+    "documents": "Les documents que vous avez déposés sont disponibles ici.",
+    "settings": "Gérez les paramètres de votre compte, vos préférences et les configurations de l'application.",
+    "logs": "Consultez l'historique complet des activités et actions effectuées sur la plateforme pour un suivi détaillé.",
+    "users": "Gérez les utilisateurs de la plateforme : création, modification, suppression et attribution des rôles.",
+    "managemenu": "Configurez et organisez les menus de navigation de l'application selon vos besoins.",
+    "categories": "Créez et gérez les catégories pour organiser et classifier les différents éléments de la plateforme.",
+    "roles": "Définissez et gérez les rôles utilisateurs avec leurs permissions spécifiques pour contrôler les accès.",
+    "permissions": "Configurez les permissions et droits d'accès pour chaque fonctionnalité de l'application."
+  },
+  "labels": {
+    "menu_name": "Nom du menu",
+    "icon": "Icône",
+    "color": "Couleur",
+    "order": "Ordre",
+    "roles": "Rôles",
+    "actions": "Actions",
+    "no_data_available": "Aucune donnée disponible"
+  },
+  "login": {
+    "title": "Bienvenue",
+    "subtile": "Connectez-vous avec vos identifiants ci-dessous.",
+    "submit": "Se connecter",
+    "session_expired": "Votre session a expiré, veuillez vous reconnecter."
+  },
+  "otp": {
+    "title": "Vérification du code OTP",
+    "subtile": "Un code vous a été envoyé par e-mail, veuillez consulter votre boîte de réception.",
+    "time": "Temps restant",
+    "reessayer": "Réessayer dans",
+    "message": "Veuillez saisir les {{length}} chiffres du code OTP.",
+    "renvoie": "Renvoyer l'OTP",
+    "submit": "Envoyer",
+    "logout": "Se déconnecter",
+    "status": {
+      "active": "OTP activé",
+      "disabled": "OTP désactivé"
+    }
+  },
+  "forgot-password": {
+    "title": "Réinitialiser le mot de passe",
+    "subtile": "Entrez votre email pour récupérer votre mot de passe.",
+    "submit": "Envoyer le lien de récupération",
+    "success_bloc": {
+      "title": "Vérifiez votre email pour le lien de réinitialisation.",
+      "submit": "Retour"
+    }
+  },
+  "reset-password": {
+    "title": "Réinitialiser le mot de passe",
+    "subtile": "Modifier votre mot de passe.",
+    "submit": "Mettre à jour",
+    "resender_bloc": {
+      "title": "Renvoyer le lien de réinitialisation du mot de passe."
+    }
+  },
+  "form": {
+    "email": {
+      "label": "Email",
+      "validation": {
+        "required": "Le champ email est obligatoire",
+        "minLength": "L'email doit contenir au moins 8 caractères",
+        "maxLength": "L'email ne peut pas dépasser 254 caractères",
+        "pattern": "Veuillez entrer une adresse email valide"
+      }
+    },
+    "password": {
+      "label": "Mot de passe",
+      "validation": {
+        "required": "Le champ mot de passe est obligatoire",
+        "minLength": "Le mot de passe doit contenir au moins 8 caractères",
+        "maxLength": "Le mot de passe ne peut pas dépasser 8 caractères",
+        "passwordMismatch": "Les mots de passe ne correspondent pas",
+        "invalidLength": "Le mot de passe doit contenir exactement 8 caractères",
+        "containsLink": "Ne peut pas contenir de liens",
+        "containsEmail": "Contient un email",
+        "passwordStrength": "Le mot de passe doit contenir au moins une majuscule, une minuscule, un chiffre et un caractère spécial.",
+        "sameAsCurrent": "Le nouveau mot de passe doit être différent de l'ancien"
+      }
+    },
+    "password_confirmation": {
+      "label": "Confirmation du mot de passe",
+      "validation": {
+        "required": "Le champ mot de passe est obligatoire",
+        "minLength": "Le mot de passe doit contenir au moins 8 caractères",
+        "maxLength": "Le mot de passe ne peut pas dépasser 8 caractères",
+        "passwordMismatch": "Les mots de passe ne correspondent pas",
+        "invalidLength": "Le mot de passe doit contenir exactement 8 caractères",
+        "containsLink": "Ne peut pas contenir de liens",
+        "containsEmail": "Contient un email",
+        "passwordStrength": "Le mot de passe doit contenir au moins une majuscule, une minuscule, un chiffre et un caractère spécial."
+      }
+    },
+    "current_password": {
+      "label": "Mot de passe actuel",
+      "validation": {
+        "required": "Le champ mot de passe actuel est requis",
+        "minLength": "Le mot de passe actuel doit contenir au moins 8 caractères",
+        "maxLength": "Le mot de passe actuel ne peut pas dépasser 8 caractères",
+        "invalidLength": "Le mot de passe actuel doit contenir exactement 8 caractères",
+        "containsLink": "Le mot de passe actuel ne peut pas contenir de liens",
+        "containsEmail": "Le mot de passe actuel ne peut pas contenir d’adresse e-mail",
+        "passwordStrength": "Le mot de passe actuel doit contenir au moins une majuscule, une minuscule, un chiffre et un caractère spécial"
+      }
+    },
+    "first_name": {
+      "label": "Prénom",
+      "placeholder": "Entrez votre prénom",
+      "validation": {
+        "required": "Le champ prénom est obligatoire",
+        "minLength": "Le prénom doit contenir au moins 8 caractères",
+        "maxLength": "Le prénom ne peut pas dépasser 254 caractères"
+      }
+    },
+    "last_name": {
+      "label": "Nom de famille",
+      "placeholder": "Entrez votre nom de famille",
+      "validation": {
+        "required": "Le champ nom de famille est obligatoire",
+        "minLength": "Le nom de famille doit contenir au moins 8 caractères",
+        "maxLength": "Le nom de famille ne peut pas dépasser 254 caractères"
+      }
+    },
+    "confirmed": {
+      "label": "Accepter les conditions générales"
+    },
+    "btn_reset": "Réinitialiser",
+    "btn_previous": "Précédent",
+    "btn_next": "Suivant",
+    "btn_continue": "Continuer",
+    "remember_me": {
+      "label": "Se souvenir de moi"
+    },
+    "forgotpasswordurl": {
+      "label": "Mot de passe oublié ?"
+    },
+    "roles": {
+      "label": "Nom du rôle",
+      "validation": {
+        "required": "Le champ rôle est obligatoire"
+      }
+    },
+    "birthday": {
+      "label": "Date de naissance",
+      "placeholder": "Sélectionnez une date",
+      "format": "DD-MM-YYYY",
+      "validation": {
+        "minDate": "La date doit être postérieure au 01/01/1900",
+        "maxDate": "La date ne peut pas être dans le futur"
+      }
+    },
+    "permissions": {
+      "label": "Nom de la permission",
+      "validation": {
+        "required": "Le champ permission est obligatoire"
+      }
+    },
+    "is_blocked": {
+      "label": "bloqué"
+    },
+    "otp_enabled": {
+      "label": "Statut OTP"
+    },
+    "site_name": {
+      "label": "Nom du site",
+      "validation": {
+        "required": "Le nom du site est obligatoire",
+        "maxlength": "Le nom du site ne peut pas dépasser 100 caractères"
+      }
+    },
+    "site_subtitle": {
+      "label": "Sous-titre du Site",
+      "validation": {
+        "required": "Le Sous-titre du Site est obligatoire",
+        "maxlength": "Le Sous-titre du Site ne peut pas dépasser 100 caractères"
+      }
+    },
+    "site_web": {
+      "label": "URL du site",
+      "placeholder": "exemple.com",
+      "validation": {
+        "required": "L'URL du site est obligatoire",
+        "pattern": "Veuillez saisir une URL valide"
+      }
+    },
+    "site_description": {
+      "label": "Description du site",
+      "placeholder": "Saisissez la description du site",
+      "validation": {
+        "maxlength": "La description ne peut pas dépasser 500 caractères"
+      }
+    },
+    "site_active": {
+      "label": "Statut du site"
+    },
+    "site_logo": {
+      "label": "Logo du site"
+    },
+    "photo": {
+      "label": "Photo de profil"
+    },
+    "validation": {
+      "required": "Le champ est obligatoire"
+    },
+    "expiry_link": "Votre lien de vérification a expiré. Veuillez saisir votre email pour en recevoir un nouveau."
+  },
+  "register": {
+    "title": "Créer un compte",
+    "subtile": "Remplissez simplement le formulaire ci-dessous",
+    "step": {
+      "label_step1": "Identité",
+      "label_step2": "Coordonnées",
+      "label_step3": "Fonction"
+    },
+    "submit": "Créer un compte",
+    "preview": {
+      "button": "Suivant"
+    },
+    "identite": {
+      "title": "Renseignez votre identité",
+      "subtitle": "Veuillez saisir vos informations personnelles.",
+      "civilite": {
+        "label": "Civilité",
+        "madame": "Madame",
+        "monsieur": "Monsieur",
+        "validation": {
+          "required": "La civilité est requise"
+        }
+      },
+      "first_name": {
+        "label": "Prénom",
+        "placeholder": "Entrez votre prénom",
+        "validation": {
+          "required": "Le prénom est requis",
+          "minLength": "Le prénom doit contenir au moins 2 caractères",
+          "maxLength": "Le prénom ne peut pas dépasser 100 caractères"
+        }
+      },
+      "last_name": {
+        "label": "Nom de famille",
+        "placeholder": "Entrez votre nom de famille",
+        "validation": {
+          "required": "Le nom de famille est requis",
+          "minLength": "Le nom de famille doit contenir au moins 2 caractères",
+          "maxLength": "Le nom de famille ne peut pas dépasser 100 caractères"
+        }
+      }
+    },
+    "coordonnees": {
+      "title": "Insérez vos coordonnées",
+      "subtitle": "Veuillez saisir vos coordonnées.",
+      "address": {
+        "label": "Adresse complète",
+        "placeholder": "Entrez votre adresse complète",
+        "validation": {
+          "required": "L'adresse est requise",
+          "minLength": "L'adresse doit contenir au moins 10 caractères",
+          "maxLength": "L'adresse ne peut pas dépasser 500 caractères"
+        }
+      },
+      "email": {
+        "label": "E-mail",
+        "placeholder": "Entrez votre adresse e-mail",
+        "validation": {
+          "required": "L'e-mail est requis",
+          "email": "L'e-mail doit être valide",
+          "minLength": "L'e-mail doit contenir au moins 5 caractères",
+          "maxLength": "L'e-mail ne peut pas dépasser 254 caractères"
+        }
+      },
+      "email_confirmation": {
+        "label": "Confirmer votre e-mail",
+        "placeholder": "Confirmez votre adresse e-mail",
+        "validation": {
+          "required": "La confirmation de l'e-mail est requise",
+          "match": "Les adresses e-mail ne correspondent pas"
+        }
+      },
+      "country": {
+        "label": "Pays",
+        "placeholder": "Sélectionnez votre pays",
+        "options": {
+          "ci": "Côte d'Ivoire (++225)",
+          "sn": "Sénégal (++221)",
+          "gw": "Guinée-Bissau (++245)",
+          "ne": "Niger (++227)",
+          "bj": "Bénin (++229)",
+          "tg": "Togo (++228)",
+          "bf": "Burkina Faso (++226)",
+          "ml": "Mali (++223)"
+        },
+        "validation": {
+          "required": "Le pays est requis"
+        }
+      },
+      "phone": {
+        "label": "Numéro de téléphone",
+        "placeholder": "Entrez votre numéro de téléphone",
+        "validation": {
+          "required": "Le numéro de téléphone est requis",
+          "minLength": "Le numéro de téléphone doit contenir au moins 8 caractères",
+          "maxLength": "Le numéro de téléphone ne peut pas dépasser 20 caractères"
+        }
+      }
+    },
+    "fonction": {
+      "title": "Indiquez votre fonction",
+      "subtitle": "Sélectionnez votre fonction et fournissez une preuve.",
+      "role": {
+        "label": "Type de fonction",
+        "avocat": "Avocat",
+        "agent": "Agent",
+        "procedure_prejudicielle": "Personne habilitée (procédure préjudicielle)",
+        "procedure_consultative": "Personne habilitée (procédure consultative)",
+        "validation": {
+          "required": "Le type de fonction est requis"
+        }
+      },
+      "professional_title": {
+        "label": "Titre professionnel / Qualification",
+        "placeholder": "Entrez votre titre professionnel ou qualification",
+        "validation": {
+          "required": "Le titre professionnel est requis",
+          "minLength": "Le titre professionnel doit contenir au moins 5 caractères",
+          "maxLength": "Le titre professionnel ne peut pas dépasser 255 caractères"
+        }
+      },
+      "proof_document": {
+        "label": "Preuve de votre statut (PDF uniquement)",
+        "description": "Glissez-déposez vos preuves PDF ici ou parcourez",
+        "validation": {
+          "required": "La preuve de statut est requise",
+          "fileSize": "Le fichier ne doit pas dépasser 3 Go",
+          "fileType": "Seuls les fichiers PDF sont acceptés"
+        }
+      }
+    },
+    "errors": {
+      "title": "Votre demande n'a pas pu être envoyée. Veuillez corriger les points suivants :",
+      "generic": "Une erreur est survenue lors de l'envoi de votre demande. Veuillez réessayer."
+    }
+  },
+  "auth": {
+    "signup": {
+      "title": "Créer un compte",
+      "button": "S'inscrire"
+    },
+    "signin": {
+      "title": "Connexion",
+      "button": "Se connecter"
+    }
+  },
+  "home": {
+    "title": "Accueil",
+    "header": "Bienvenue",
+    "title_bloc": "Liste des utilisateurs",
+    "subtile_bloc": "Liste des utilisateurs du système"
+  },
+  "user": {
+    "title": "Utilisateurs",
+    "select": "Utilisateur",
+    "selected": "sélectionné",
+    "search": "Rechercher …",
+    "mot_cle": "Mot clé",
+    "mot_cle_date_debut": "DATE DEBUT",
+    "mot_cle_date_fin": "DATE FIN",
+    "filter": "Filtrer les colonnes",
+    "filter_date": "Filtrer par date",
+    "add-user": "Ajouter un utilisateur",
+    "stats": {
+      "title": "Statistiques des Utilisateurs",
+      "subtitle": "Vue d'ensemble des comptes utilisateurs",
+      "inscrits": "Demandes d'inscription",
+      "actifs": "Comptes Actifs",
+      "supprimes": "Supprimés",
+      "bloques": "Bloqués"
+    },
+    "label": {
+      "first_name": "Prénom",
+      "last_name": "Nom",
+      "role": "Rôle",
+      "email": "Email",
+      "status": "status",
+      "photo": "PHOTO",
+      "actions": "Actions",
+      "roles": "rôles",
+      "permissions": "permissions",
+      "phone": "Téléphone",
+      "birthday": "Date de naissance",
+      "is_blocked": "Statut Blocage",
+      "otp_enabled": "Statut OTP"
+    },
+    "placeholder": {
+      "first_name": "Entrez votre prénom",
+      "last_name": "Entrez votre nom",
+      "email": "Entrez votre email",
+      "birthday": "Sélectionnez une date de naissance",
+      "roles": "Sélectionnez les rôles",
+      "permissions": "Sélectionnez les permissions"
+    },
+    "validation": {
+      "first_name_required": "Le prénom est requis",
+      "first_name_minlength": "Le prénom doit comporter au moins 4 caractères",
+      "first_name_maxlength": "Le prénom ne peut pas dépasser 50 caractères",
+      "last_name_required": "Le nom est requis",
+      "last_name_minlength": "Le nom doit comporter au moins 4 caractères",
+      "last_name_maxlength": "Le nom ne peut pas dépasser 50 caractères",
+      "email_required": "L'email est requis",
+      "email_minlength": "L'email doit comporter au moins 8 caractères",
+      "email_maxlength": "L'email ne peut pas dépasser 254 caractères",
+      "email_pattern": "Veuillez entrer une adresse email valide",
+      "roles_required": "Au moins un rôle est requis",
+      "permissions_required": "Au moins une permission est requise"
+    },
+    "messages": {
+      "create_success": "Utilisateur créé avec succès !",
+      "update_success": "Utilisateur mis à jour avec succès !",
+      "update_error": "Erreur lors de la mise à jour. Veuillez réessayer.",
+      "delete_success": "Utilisateur supprimé avec succès !",
+      "delete_error": "Erreur lors de la suppression. Veuillez réessayer.",
+      "unexpected_error": "Une erreur inattendue s'est produite.",
+      "already_blocked": "L'utilisateur est déjà bloqué",
+      "not_blocked": "L'utilisateur n'est pas bloqué",
+      "block_success": "Utilisateur bloqué avec succès !",
+      "block_error": "Erreur lors du blocage. Veuillez réessayer.",
+      "unblock_success": "Utilisateur débloqué avec succès !",
+      "unblock_error": "Erreur lors du déblocage. Veuillez réessayer.",
+      "toggle_success": "Statut de l'utilisateur mis à jour avec succès !",
+      "toggle_error": "Erreur lors de la mise à jour du statut. Veuillez réessayer.",
+      "approve_success": "Inscription approuvée avec succès !",
+      "approve_error": "Erreur lors de l'approbation. Veuillez réessayer."
+    },
+    "no_user_matching": "Aucun utilisateur correspondant",
+    "show": "Voir",
+    "modify": "Modifier",
+    "delete": "Supprimer",
+    "user_create": "Nouvel utilisateur",
+    "cancel": "Annuler",
+    "block": "Bloquer",
+    "unblock": "Débloquer",
+    "block_confirm": "Êtes-vous sûr de vouloir bloquer cet utilisateur ?",
+    "unblock_confirm": "Êtes-vous sûr de vouloir débloquer cet utilisateur ?",
+    "status": {
+      "online": "En ligne",
+      "offline": "Hors ligne"
+    },
+    "create_button": "Créer l'utilisateur",
+    "update_button": "Mettre à jour l'utilisateur",
+    "approve_confirm": {
+      "title": "Approuver la demande d'inscription",
+      "message": "Voulez-vous approuver la demande de {{name}} ({{email}}) ?",
+      "consequence": "Un compte utilisateur sera créé et ses identifiants de connexion lui seront envoyés par e-mail.",
+      "confirm": "Approuver"
+    },
+    "details": {
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "address": "Adresse",
+      "country": "Pays",
+      "function": "Fonction",
+      "professional_title": "Titre professionnel",
+      "reference": "Référence",
+      "requested_at": "Date de la demande",
+      "no_roles": "Aucun rôle",
+      "no_permissions": "Aucune permission",
+      "close": "Fermer",
+      "status_pending": "En attente de vérification de l'e-mail",
+      "status_email_verified": "E-mail vérifié — en attente d'approbation",
+      "status_approved": "Approuvée"
+    }
+  },
+  "users/actifs": {
+    "label": {
+      "first_name": "Prénom",
+      "last_name": "Nom",
+      "role": "Rôle",
+      "email": "Email",
+      "status": "Statut",
+      "photo": "Photo",
+      "actions": "Actions",
+      "roles": "Rôles",
+      "permissions": "Permissions",
+      "phone": "Téléphone",
+      "birthday": "Date de naissance",
+      "is_blocked": "Statut Blocage",
+      "otp_enabled": "Statut OTP"
+    }
+  },
+  "users/trashed": {
+    "label": {
+      "first_name": "Prénom",
+      "last_name": "Nom",
+      "role": "Rôle",
+      "email": "Email",
+      "status": "Statut",
+      "photo": "Photo",
+      "actions": "Actions",
+      "roles": "Rôles",
+      "permissions": "Permissions",
+      "phone": "Téléphone",
+      "birthday": "Date de naissance",
+      "is_blocked": "Statut Blocage",
+      "otp_enabled": "Statut OTP",
+      "deleted_at": "Supprimé le"
+    }
+  },
+  "users/bloques": {
+    "label": {
+      "first_name": "Prénom",
+      "last_name": "Nom",
+      "role": "Rôle",
+      "email": "Email",
+      "status": "Statut",
+      "photo": "Photo",
+      "actions": "Actions",
+      "roles": "Rôles",
+      "permissions": "Permissions",
+      "phone": "Téléphone",
+      "birthday": "Date de naissance",
+      "is_blocked": "Statut Blocage",
+      "otp_enabled": "Statut OTP"
+    }
+  },
+  "compte-inscription": {
+    "label": {
+      "photo": "Photo"
+    }
+  },
+  "compte-inscriptions": {
+    "label": {
+      "first_name": "Prénom",
+      "last_name": "Nom",
+      "gender": "Genre",
+      "email": "Email",
+      "phone": "Téléphone",
+      "address": "Adresse",
+      "country": "Pays",
+      "quality": "Qualité",
+      "reference": "Référence",
+      "type_compte": "Type de compte",
+      "confirmed": "Confirmé",
+      "email_verified_at": "Email vérifié le",
+      "complement_commentaire": "Commentaire",
+      "juridiction": "Juridiction",
+      "created_at": "Créé le",
+      "actions": "Actions",
+      "photo": "Photo"
+    }
+  },
+  "role": {
+    "role_create": "Nouveau Rôle",
+    "select": "rôle",
+    "label": {
+      "name": "Nom du Rôle",
+      "display_name": "Nom d'affichage",
+      "guard_name": "Nom du Gardien"
+    },
+    "placeholder": {
+      "name": "Entrez le nom du rôle",
+      "display_name": "Entrez le nom d'affichage",
+      "guard_name": "Entrez le nom du gardien"
+    },
+    "validation": {
+      "name": {
+        "required": "Le nom du rôle est requis",
+        "minLength": "Le nom du rôle doit contenir au moins 4 caractères",
+        "maxLength": "Le nom du rôle ne peut pas dépasser 50 caractères"
+      },
+      "display_name": {
+        "required": "Le nom d'affichage est requis",
+        "minLength": "Le nom d'affichage doit contenir au moins 4 caractères",
+        "maxLength": "Le nom d'affichage ne peut pas dépasser 50 caractères"
+      },
+      "guard_name": {
+        "required": "Le nom du gardien est requis",
+        "minLength": "Le nom du gardien doit contenir au moins 3 caractères",
+        "maxLength": "Le nom du gardien ne peut pas dépasser 50 caractères"
+      }
+    }
+  },
+  "permission": {
+    "permission_create": "Nouvelle Permission",
+    "select": "permission",
+    "label": {
+      "name": "Nom de la Permission",
+      "guard_name": "Nom du Gardien"
+    },
+    "placeholder": {
+      "name": "Entrez le nom de la permission",
+      "guard_name": "Entrez le nom du gardien"
+    },
+    "validation": {
+      "name_required": "Le nom de la permission est obligatoire",
+      "name_minlength": "Le nom de la permission doit comporter au moins 4 caractères",
+      "name_maxlength": "Le nom de la permission ne peut pas dépasser 50 caractères",
+      "guard_name_required": "Le nom du gardien est obligatoire",
+      "guard_name_minlength": "Le nom du gardien doit comporter au moins 4 caractères",
+      "guard_name_maxlength": "Le nom du gardien ne peut pas dépasser 50 caractères"
+    }
+  },
+  "document": {
+    "document_create": "Nouveau Document",
+    "select": "document",
+    "label": {
+      "name": "Nom du Document",
+      "guard_name": "Nom du Gardien",
+      "description": "Description",
+      "files": "Fichier",
+      "size": "Taille",
+      "file_count": "Nombre de fichiers"
+    },
+    "create_update": {
+      "title": "Créer/Mettre à jour un Document",
+      "submit_button": "Enregistrer le Document",
+      "create_title": "Gestion de Fichiers",
+      "edit_title": "Gestion de Fichiers"
+    },
+    "edit": {
+      "name": "modifier"
+    },
+    "detail": {
+      "title": "Détail document"
+    },
+    "create": {
+      "title": "Nouveau document"
+    },
+    "filepond": {
+      "label": "Télécharger (pdf, docx, xlsx...)"
+    },
+    "status": {
+      "name": "Démarrage du traitement...",
+      "en_cours": "en cours",
+      "tache": "tâche"
+    }
+  },
+  "paginator": {
+    "items_per_page": "Éléments par page :",
+    "next_page": "Page suivante",
+    "previous_page": "Page précédente",
+    "first_page": "Première page",
+    "last_page": "Dernière page",
+    "range": "{{start}} - {{end}} sur {{length}}"
+  },
+  "file_upload": {
+    "label": {
+      "idle": "Glissez-déposez vos {{type}} ou <span class='filepond--label-action'>{{action}}</span>",
+      "action": "parcourir"
+    },
+    "validation": {
+      "file_type": "Type de fichier invalide. Seuls les fichiers PNG, JPG et JPEG sont autorisés.",
+      "duplicate": "Le fichier {{filename}} est déjà ajouté.",
+      "size_limit": "L'ajout de {{filename}} dépasserait la limite de {{size}} Mo.",
+      "success": "Le fichier {{filename}} a été ajouté avec succès.",
+      "removed": "Le fichier {{filename}} a été supprimé."
+    },
+    "file_types": {
+      "photo": "images"
+    },
+    "fields": {
+      "photo": "Photo"
+    },
+    "total_size": "Taille totale",
+    "size_text": "Taille total",
+    "size": {
+      "bytes": "{{value}} octets",
+      "kb": "{{value}} Ko",
+      "mb": "{{value}} Mo",
+      "gb": "{{value}} Go",
+      "tb": "{{value}} To"
+    }
+  },
+  "card": {
+    "profile": {
+      "title": "Profil",
+      "description": "Gérez vos informations personnelles, votre avatar et vos préférences de compte"
+    },
+    "settings": {
+      "title": "Paramètres",
+      "description": "Configurez les paramètres de l'application et personnalisez votre expérience"
+    },
+    "language": {
+      "title": "Langue du système",
+      "description": "Sélectionnez la langue que vous souhaitez utiliser dans l’interface"
+    },
+    "password": {
+      "title": "Sécurité du mot de passe",
+      "description": "Renforcez la sécurité de votre compte en modifiant régulièrement votre mot de passe"
+    },
+    "backup": {
+      "title": "Sauvegarde des données",
+      "description": "Configurez et gérez vos sauvegardes automatiques pour éviter toute perte de données",
+      "start": "Lancer la sauvegarde",
+      "reset": "Réinitialiser l'état de sauvegarde",
+      "status": "Statut de sauvegarde",
+      "no_status_backup": "Cliquez sur 'Lancer la sauvegarde' pour démarrer un nouveau processus.",
+      "backup_process": "Processus de sauvegarde lancé. En attente d'achèvement...",
+      "backup_ready": "Prêt à lancer la sauvegarde."
+    },
+    "otp": {
+      "title": "Authentification à deux facteurs (2FA)",
+      "description": "Activez ou désactivez la vérification en deux étapes pour mieux sécuriser votre compte"
+    },
+    "maintenance": {
+      "title": "Mode Maintenance",
+      "description": "Activez ou désactivez le mode maintenance pour bloquer l'accès des utilisateurs"
+    }
+  },
+  "NOTIFICATION_DETAIL": {
+    "GENERIC_TITLE": "Détails de la Notification",
+    "GENERIC_DESCRIPTION": "Informations relatives à la notification.",
+    "USER_TITLE": "Détails de la Notification Utilisateur",
+    "USER_DESCRIPTION": "Informations concernant la notification utilisateur.",
+    "SETTINGS_TITLE": "Détails de la Notification Paramètres",
+    "SETTINGS_DESCRIPTION": "Informations concernant la notification des paramètres."
+  },
+  "profile": {
+    "parameters": "Paramètres",
+    "parameters_description": "Paramètres du compte",
+    "notifications": "Notifications",
+    "notifications_description": "Liste des Notifications"
+  },
+  "table": {
+    "guard_name": "Nom du gardien",
+    "name": "NOM",
+    "actions": "Actions"
+  },
+  "notification_onglet": {
+    "non_lues": "Notifications non lues",
+    "histories": "Historique des notifications"
+  },
+  "log": {
+    "title": "Journal des activités",
+    "description": "DESCRIPTION",
+    "event": "ÉVÉNEMENT",
+    "causer": "UTILISATEUR",
+    "created_at": "CRÉÉ LE",
+    "subtitle": "Historique des actions effectuées sur la plateforme",
+    "apply": "Appliquer",
+    "invalid_start_date": "Date de début invalide",
+    "invalid_end_date": "Date de fin invalide",
+    "load_error": "Le journal d'activités n'a pas pu être chargé.",
+    "events": {
+      "created": "Création",
+      "updated": "Modification",
+      "deleted": "Suppression",
+      "restored": "Restauration",
+      "login": "Connexion",
+      "logout": "Déconnexion",
+      "POST": "Action",
+      "PUT": "Modification",
+      "PATCH": "Modification",
+      "DELETE": "Suppression",
+      "GET": "Consultation"
+    },
+    "actions": {
+      "created": "Création",
+      "updated": "Modification",
+      "deleted": "Suppression",
+      "restored": "Restauration",
+      "logged_in": "Connexion",
+      "logged_out": "Déconnexion",
+      "login": "Connexion",
+      "logout": "Déconnexion"
+    },
+    "subjects": {
+      "User": "utilisateur",
+      "CompteInscription": "demande d'inscription",
+      "Role": "rôle",
+      "Permission": "permission",
+      "Menu": "menu",
+      "Category": "catégorie"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "singular": "Vous avez une notification",
+    "plural": "Vous avez {{count}} notifications",
+    "new_notification": "Vous avez {{count}} nouvelles notifications",
+    "no_notifications": "Aucune notification",
+    "see_more": "Voir plus",
+    "new_notification_one": "Vous avez une nouvelle notification",
+    "no_new_notification": "Aucune nouvelle notification"
+  },
+  "message": {
+    "show": "Nouveau message de {{name}}"
+  },
+  "dashboard_assistant": {
+    "greeting": "Bonjour,",
+    "description": "Indicateurs d'activité de la plateforme : journal d'activités, comptes utilisateurs, rôles et permissions.",
+    "link_logs": "Consulter le journal d'activités",
+    "link_users": "Gérer les utilisateurs",
+    "link_roles": "Gérer les rôles et permissions"
+  },
+  "dashboard_analytic": {
+    "log_activity_label": "Activité du journal (par jour)",
+    "unique_users": "Utilisateurs uniques",
+    "online_users": "Utilisateurs en Ligne",
+    "total_users": "Total Utilisateurs (Uniques)",
+    "total_roles_permissions": "Total Rôles & Permissions",
+    "logs_label": "Journal",
+    "log": "logs",
+    "label_role": "Rôles",
+    "label_permission": "Permissions"
+  },
+  "common": {
+    "yesterday": "Hier",
+    "no_data_available": "Aucune donnée disponible."
+  },
+  "menu_action": {
+    "show": "Voir",
+    "edit": "Modifier",
+    "create": "Créer",
+    "delete": "Supprimer",
+    "action": "Action",
+    "block": "Bloquer",
+    "unblock": "Débloquer",
+    "download": "Télécharger tous les fichiers",
+    "approve": "Approuver l'inscription"
+  },
+  "jobMonitor": {
+    "title": "Tâches en arrière-plan",
+    "uploading": "Upload de {{count}} document(s)",
+    "processing": "Traitement en cours...",
+    "multipleUploads": "{{jobCount}} uploads ({{totalFiles}} fichiers)",
+    "completed": "Upload terminé : {{count}} fichiers",
+    "files": "fichiers",
+    "globalProgress": "Progression globale",
+    "estimatedTime": "Temps restant estimé",
+    "status": {
+      "executing": "En traitement",
+      "queued": "En attente",
+      "completed": "Terminé",
+      "failed": "Échoué"
+    }
+  },
+  "uploadStatus": {
+    "initializing": "Initialisation...",
+    "waiting": "En attente...",
+    "completed": "Terminé",
+    "failed": "Échec"
+  },
+  "job_status": {
+    "label": {
+      "id": "ID",
+      "job_id": "ID du Job",
+      "type": "Type",
+      "queue": "File d'attente",
+      "status": "Statut",
+      "attempts": "Tentatives",
+      "progress": "Progression",
+      "file_count": "Nombre de fichiers",
+      "main_document_id": "ID du document principal",
+      "input_type": "Type d'input",
+      "created_at": "Créé le",
+      "started_at": "Débuté le",
+      "finished_at": "Terminé le",
+      "user_id": "ID Utilisateur"
+    },
+    "status": {
+      "queued": "En attente",
+      "executing": "En cours",
+      "finished": "Terminé",
+      "failed": "Échoué",
+      "retrying": "Nouvelle tentative"
+    }
+  },
+  "categorie": {
+    "label": {
+      "name": "Nom de la Catégorie",
+      "order": "Ordre d'Affichage",
+      "icon": "Icône",
+      "navigation_type": "Type de Navigation",
+      "position_reference": "Référence de Position",
+      "position_type": "Type de Position"
+    },
+    "position_type": {
+      "before": "Avant",
+      "after": "Après"
+    },
+    "navigation_type": {
+      "subheading": "Sous-titre",
+      "dropdown": "Menu Déroulant"
+    },
+    "placeholder": {
+      "name": "Entrez le nom de la catégorie",
+      "order": "Entrez l'ordre d'affichage",
+      "icon": "Entrez le nom de l'icône (ex: mat:folder)"
+    },
+    "validation": {
+      "name_required": "Le nom de la catégorie est obligatoire",
+      "name_minlength": "Le nom de la catégorie doit comporter au moins 2 caractères",
+      "name_maxlength": "Le nom de la catégorie ne peut pas dépasser 50 caractères",
+      "navigation_type_required": "Le type de navigation est obligatoire"
+    },
+    "category_create": "Nouvelle Catégorie"
+  },
+  "store": {
+    "store_create": "Nouveau Store",
+    "label": {
+      "name": "Name",
+      "profile": "Profile"
+    },
+    "placeholder": {
+      "name": "Enter name",
+      "profile": "Enter profile"
+    },
+    "validation": {
+      "name_required": "Name is required"
+    }
+  },
+  "deleteDialog": {
+    "title": "Confirmer la suppression",
+    "message": "Êtes-vous sûr de vouloir supprimer cet {{item}}?",
+    "message_plural": "Êtes-vous sûr de vouloir supprimer {{count}} {{item}}s?",
+    "undo": "Cette action est irréversible.",
+    "cancel": "Annuler",
+    "delete": "Supprimer"
+  },
+  "modules": {
+    "title": "Modules",
+    "all_roles": "Tous les rôles",
+    "none": "Aucune",
+    "state": {
+      "enabled": "Activé",
+      "disabled": "Désactivé"
+    },
+    "entry": {
+      "title": "Modules",
+      "subtitle": "Créer et gérer les écrans CRUD décrits par des données",
+      "description": "Composez des modules : définissez leur schéma de champs, les actions disponibles et les rôles autorisés. Chaque module actif apparaît dans le menu et s'ouvre à l'adresse /index/m/{slug}.",
+      "open": "Gérer les modules"
+    },
+    "steps": {
+      "identity": "Identité",
+      "fields": "Champs",
+      "actions": "Actions",
+      "preview": "Aperçu"
+    },
+    "dialog": {
+      "create_title": "Nouveau module",
+      "edit_title": "Modifier le module"
+    },
+    "columns": {
+      "label": "Libellé",
+      "slug": "Slug",
+      "icon": "Icône",
+      "color": "Couleur",
+      "field_count": "Champs",
+      "roles": "Rôles",
+      "enabled": "Statut"
+    },
+    "label": {
+      "label": "Libellé (pluriel)",
+      "label_singular": "Libellé (singulier)",
+      "slug": "Slug",
+      "description": "Description",
+      "icon": "Icône",
+      "color": "Couleur",
+      "category": "Catégorie du menu",
+      "roles": "Rôles autorisés",
+      "menu_order": "Ordre dans le menu",
+      "page_size": "Éléments par page",
+      "data_source": "Source des données",
+      "resource": "Ressource API",
+      "is_enabled": "Module activé"
+    },
+    "placeholder": {
+      "label": "Ex. : Contrats",
+      "label_singular": "Ex. : Contrat",
+      "slug": "Ex. : contrats",
+      "description": "À quoi sert ce module ?",
+      "category": "Choisir une catégorie",
+      "roles": "Choisir un ou plusieurs rôles",
+      "resource": "Ex. : documents"
+    },
+    "hint": {
+      "slug": "Identifiant utilisé dans l'URL et dans l'API. Minuscules, chiffres et tirets.",
+      "slug_locked": "Le slug ne peut plus être modifié : l'URL du module et le chemin de l'API en dépendent.",
+      "roles": "Laisser vide pour autoriser tous les rôles authentifiés.",
+      "resource": "Clé de la ressource API existante exposée par ce module.",
+      "is_enabled": "Un module désactivé reste enregistré mais disparaît du menu."
+    },
+    "data_sources": {
+      "managed": "Gérée par le backend",
+      "resource": "Ressource API existante"
+    },
+    "fields": {
+      "title": "Schéma des champs",
+      "hint": "Glissez les lignes pour définir l’ordre du formulaire et du tableau.",
+      "add": "Ajouter un champ",
+      "empty": "Aucun champ pour le moment. Ajoutez-en un pour commencer.",
+      "reorder": "Déplacer",
+      "duplicate": "Dupliquer le champ",
+      "remove": "Supprimer le champ",
+      "label": "Libellé",
+      "key": "Clé",
+      "key_hint": "minuscules_et_underscores",
+      "type": "Type",
+      "min": "Minimum",
+      "max": "Maximum",
+      "placeholder": "Texte indicatif",
+      "default_value": "Valeur par défaut",
+      "help_text": "Texte d'aide",
+      "required": "Obligatoire",
+      "unique": "Unique",
+      "show_in_table": "Afficher dans le tableau",
+      "options": "Options",
+      "add_option": "Ajouter une option",
+      "remove_option": "Supprimer l'option",
+      "option_value": "Valeur",
+      "option_label": "Libellé"
+    },
+    "actions": {
+      "create": "Création",
+      "edit": "Modification",
+      "delete": "Suppression",
+      "deleteAll": "Suppression multiple",
+      "show": "Consultation",
+      "search": "Recherche",
+      "export": "Export"
+    },
+    "actions_hint": {
+      "create": "Autoriser la création de nouveaux enregistrements.",
+      "edit": "Autoriser la modification des enregistrements.",
+      "delete": "Autoriser la suppression unitaire.",
+      "deleteAll": "Autoriser la suppression de plusieurs enregistrements à la fois.",
+      "show": "Autoriser l’ouverture de la fiche détaillée.",
+      "search": "Afficher la barre de recherche.",
+      "export": "Autoriser l’export des enregistrements."
+    },
+    "actions_step": {
+      "hint": "Choisissez les opérations proposées aux utilisateurs de ce module."
+    },
+    "actions_row": {
+      "create": "Nouveau module",
+      "duplicate": "Dupliquer",
+      "enable": "Activer",
+      "disable": "Désactiver",
+      "open": "Ouvrir le module"
+    },
+    "preview": {
+      "hint": "Aperçu en lecture seule du formulaire généré par le schéma courant.",
+      "refresh": "Actualiser l’aperçu",
+      "empty": "Ajoutez au moins un champ avec une clé pour voir l’aperçu."
+    },
+    "delete": {
+      "title": "Supprimer le module",
+      "confirm_one": "Voulez-vous vraiment supprimer ce module ?",
+      "confirm_many": "Voulez-vous vraiment supprimer ces modules ?",
+      "count": "{{count}} module(s)",
+      "warning": "Les enregistrements associés seront également perdus.",
+      "action": "Supprimer"
+    },
+    "validation": {
+      "label_required": "Le libellé est requis",
+      "label_singular_required": "Le libellé au singulier est requis",
+      "slug_required": "Le slug est requis",
+      "slug_pattern": "Le slug doit être en minuscules, séparé par des tirets (ex. : mes-contrats)",
+      "field_label_required": "Le libellé du champ est requis",
+      "field_key_required": "La clé du champ est requise",
+      "field_key_pattern": "La clé doit être en minuscules, séparée par des underscores (ex. : date_signature)",
+      "field_key_duplicate": "Cette clé est déjà utilisée par un autre champ",
+      "fields_required": "Le module doit contenir au moins un champ",
+      "options_required": "Ce type de champ nécessite au moins une option",
+      "option_value_required": "La valeur est requise",
+      "option_label_required": "Le libellé est requis"
+    },
+    "messages": {
+      "created": "Module créé avec succès",
+      "updated": "Module mis à jour avec succès",
+      "deleted": "Module supprimé avec succès",
+      "deleted_many": "Modules supprimés avec succès",
+      "enabled": "Module activé",
+      "disabled": "Module désactivé",
+      "save_error": "Le module n'a pas pu être enregistré"
+    },
+    "field_types": {
+      "text": "Texte court",
+      "textarea": "Texte long",
+      "number": "Nombre",
+      "boolean": "Case à cocher",
+      "date": "Date",
+      "datetime": "Date et heure",
+      "select": "Liste déroulante",
+      "multiselect": "Liste à choix multiples",
+      "email": "E-mail",
+      "url": "Lien web",
+      "phone": "Téléphone",
+      "richtext": "Texte enrichi",
+      "file": "Fichier"
+    }
+  },
+  "email_verify": {
+    "loading": "Vérification de votre adresse e-mail en cours…",
+    "go_login": "Se connecter",
+    "go_home": "Retour à l'accueil",
+    "verified": {
+      "title": "Adresse e-mail vérifiée",
+      "text": "Merci ! Votre demande d'inscription a bien été confirmée. Le formulaire de demande vous a été envoyé par e-mail ; un administrateur va examiner votre demande et vous recevrez vos identifiants de connexion par e-mail après validation.",
+      "text_account": "Votre adresse e-mail a été vérifiée. Vous pouvez maintenant vous connecter."
+    },
+    "already_verified": {
+      "title": "Adresse e-mail déjà vérifiée",
+      "text": "Cette adresse e-mail a déjà été vérifiée. Votre demande est en cours de traitement par un administrateur.",
+      "text_account": "Cette adresse e-mail a déjà été vérifiée. Vous pouvez vous connecter."
+    },
+    "expired": {
+      "title": "Lien expiré",
+      "text": "Ce lien de vérification a expiré. Un nouveau lien vient de vous être envoyé par e-mail."
+    },
+    "invalid": {
+      "title": "Lien invalide",
+      "text": "Ce lien de vérification est invalide ou incomplet. Utilisez le lien reçu par e-mail sans le modifier."
+    },
+    "error": {
+      "title": "Vérification impossible",
+      "text": "La vérification de votre adresse e-mail n'a pas pu aboutir."
+    }
+  },
+  "email_resend": {
+    "button": "Renvoyer le lien de vérification",
+    "back": "Retour",
+    "expired_message": "Votre lien de vérification a expiré. Saisissez votre adresse e-mail pour en recevoir un nouveau.",
+    "email_label": "Adresse e-mail",
+    "email_required": "L'adresse e-mail est obligatoire",
+    "email_invalid": "Veuillez saisir une adresse e-mail valide",
+    "sent": "Un nouveau lien de vérification a été envoyé à votre adresse e-mail.",
+    "error": "L'envoi du lien de vérification a échoué. Veuillez réessayer.",
+    "close": "Fermer"
+  }
+}

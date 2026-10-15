@@ -1,0 +1,281 @@
+<div class="flex flex-col module-editor">
+  <!-- Header -->
+  <div class="flex items-center" mat-dialog-title>
+    <div class="mr-4 flex h-10 w-10 items-center justify-center rounded-full"
+      [style.backgroundColor]="headerColor + '22'">
+      <mat-icon [style.color]="headerColor">{{ headerIcon }}</mat-icon>
+    </div>
+
+    <div class="flex-auto">
+      <h2 class="headline m-0">
+        {{ (mode === 'edit' ? 'modules.dialog.edit_title' : 'modules.dialog.create_title') | translate }}
+      </h2>
+      <p class="text-secondary m-0 text-sm" *ngIf="headerLabel">{{ headerLabel }}</p>
+    </div>
+
+    <button class="text-secondary" mat-icon-button type="button" (click)="cancel()"
+      [matTooltip]="'global.close' | translate">
+      <mat-icon svgIcon="mat:close"></mat-icon>
+    </button>
+  </div>
+
+  <mat-divider class="text-border"></mat-divider>
+
+  <mat-dialog-content class="w-full">
+    <!-- Loading -->
+    <div *ngIf="loading" class="flex items-center justify-center p-10">
+      <mat-spinner diameter="40"></mat-spinner>
+    </div>
+
+    <ng-container *ngIf="!loading">
+      <!-- Server-side validation feedback (422) -->
+      <div *ngIf="hasServerFeedback()"
+        class="mb-4 rounded border border-red-300 bg-red-50 p-4 text-red-800">
+        <div class="flex items-start gap-2">
+          <mat-icon class="flex-shrink-0" svgIcon="mat:error_outline"></mat-icon>
+          <div class="min-w-0">
+            <p class="m-0 font-semibold">
+              {{ serverMessage || ('modules.messages.save_error' | translate) }}
+            </p>
+            <ul class="mt-2 mb-0 list-disc pl-5 text-sm">
+              <li *ngFor="let message of globalServerErrors">{{ message }}</li>
+              <li *ngFor="let error of identityErrorList()">
+                <span class="font-medium">{{ error.attribute }}</span> — {{ error.message }}
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <mat-tab-group [selectedIndex]="selectedTab" (selectedIndexChange)="onTabChange($event)"
+        animationDuration="0ms">
+
+        <!-- (a) Identity -->
+        <mat-tab [label]="'modules.steps.identity' | translate">
+          <div class="pt-6">
+            <formly-form [form]="identityForm" [model]="identityModel" [fields]="identityFields">
+            </formly-form>
+          </div>
+        </mat-tab>
+
+        <!-- (b) Fields -->
+        <mat-tab [label]="'modules.steps.fields' | translate">
+          <div class="pt-6">
+            <div class="mb-4 flex items-center justify-between">
+              <div>
+                <h3 class="m-0 text-base font-semibold">{{ 'modules.fields.title' | translate }}</h3>
+                <p class="text-secondary m-0 text-sm">{{ 'modules.fields.hint' | translate }}</p>
+              </div>
+              <button mat-flat-button color="primary" type="button" (click)="addField()">
+                <mat-icon svgIcon="mat:add"></mat-icon>
+                {{ 'modules.fields.add' | translate }}
+              </button>
+            </div>
+
+            <div *ngIf="rows.length === 0"
+              class="rounded border border-dashed p-8 text-center text-secondary">
+              {{ 'modules.fields.empty' | translate }}
+            </div>
+
+            <div cdkDropList (cdkDropListDropped)="dropField($event)" class="flex flex-col gap-4">
+              <div *ngFor="let row of rowGroups; let i = index; trackBy: trackByIndex" cdkDrag
+                [formGroup]="row" class="rounded border bg-card p-4">
+
+                <!-- Row header -->
+                <div class="mb-2 flex items-center gap-2">
+                  <button mat-icon-button type="button" cdkDragHandle class="cursor-move"
+                    [matTooltip]="'modules.fields.reorder' | translate">
+                    <mat-icon svgIcon="mat:drag_indicator"></mat-icon>
+                  </button>
+                  <span class="text-secondary text-sm">#{{ i + 1 }}</span>
+                  <span class="flex-auto"></span>
+                  <button mat-icon-button type="button" (click)="duplicateField(i)"
+                    [matTooltip]="'modules.fields.duplicate' | translate">
+                    <mat-icon svgIcon="mat:content_copy"></mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" (click)="removeField(i)"
+                    [matTooltip]="'modules.fields.remove' | translate">
+                    <mat-icon class="text-red-600" svgIcon="mat:delete"></mat-icon>
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 gap-x-4 md:grid-cols-3">
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ 'modules.fields.label' | translate }}</mat-label>
+                    <input matInput formControlName="label" (input)="onFieldLabelInput(i)" />
+                    <mat-error *ngIf="row.get('label')?.hasError('required')">
+                      {{ 'modules.validation.field_label_required' | translate }}
+                    </mat-error>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ 'modules.fields.key' | translate }}</mat-label>
+                    <input matInput formControlName="key" (input)="onFieldKeyInput(i)" />
+                    <mat-hint>{{ 'modules.fields.key_hint' | translate }}</mat-hint>
+                    <mat-error *ngIf="row.get('key')?.hasError('required')">
+                      {{ 'modules.validation.field_key_required' | translate }}
+                    </mat-error>
+                    <mat-error *ngIf="row.get('key')?.hasError('pattern')">
+                      {{ 'modules.validation.field_key_pattern' | translate }}
+                    </mat-error>
+                    <mat-error *ngIf="row.get('key')?.hasError('duplicateKey')">
+                      {{ 'modules.validation.field_key_duplicate' | translate }}
+                    </mat-error>
+                    <mat-error *ngIf="row.get('key')?.hasError('server')">
+                      {{ row.get('key')?.getError('server') }}
+                    </mat-error>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ 'modules.fields.type' | translate }}</mat-label>
+                    <mat-select formControlName="type" (selectionChange)="onFieldTypeChange(i)">
+                      <mat-option *ngFor="let fieldType of fieldTypes" [value]="fieldType.value">
+                        {{ fieldType.labelKey | translate }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+
+                <div class="grid grid-cols-1 gap-x-4 md:grid-cols-4">
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ 'modules.fields.min' | translate }}</mat-label>
+                    <input matInput type="number" formControlName="min" />
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ 'modules.fields.max' | translate }}</mat-label>
+                    <input matInput type="number" formControlName="max" />
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ 'modules.fields.placeholder' | translate }}</mat-label>
+                    <input matInput formControlName="placeholder" />
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ 'modules.fields.default_value' | translate }}</mat-label>
+                    <input matInput formControlName="defaultValue" />
+                  </mat-form-field>
+                </div>
+
+                <mat-form-field appearance="outline" class="w-full">
+                  <mat-label>{{ 'modules.fields.help_text' | translate }}</mat-label>
+                  <input matInput formControlName="helpText" />
+                </mat-form-field>
+
+                <div class="mb-2 flex flex-wrap items-center gap-6">
+                  <mat-checkbox color="primary" formControlName="required">
+                    {{ 'modules.fields.required' | translate }}
+                  </mat-checkbox>
+                  <mat-checkbox color="primary" formControlName="unique">
+                    {{ 'modules.fields.unique' | translate }}
+                  </mat-checkbox>
+                  <mat-checkbox color="primary" formControlName="showInTable">
+                    {{ 'modules.fields.show_in_table' | translate }}
+                  </mat-checkbox>
+                </div>
+
+                <!-- Options editor: SELECT / MULTISELECT only -->
+                <div *ngIf="rowHasOptions(row)" class="rounded border border-dashed p-3"
+                  formArrayName="options">
+                  <div class="mb-2 flex items-center justify-between">
+                    <span class="text-sm font-medium">{{ 'modules.fields.options' | translate }}</span>
+                    <button mat-stroked-button type="button" (click)="addOption(i)">
+                      <mat-icon svgIcon="mat:add"></mat-icon>
+                      {{ 'modules.fields.add_option' | translate }}
+                    </button>
+                  </div>
+
+                  <div *ngFor="let option of optionGroups(row); let oi = index; trackBy: trackByIndex"
+                    [formGroupName]="oi" class="flex items-start gap-2">
+                    <mat-form-field appearance="outline" class="flex-1">
+                      <mat-label>{{ 'modules.fields.option_value' | translate }}</mat-label>
+                      <input matInput formControlName="value" />
+                      <mat-error *ngIf="option.get('value')?.hasError('required')">
+                        {{ 'modules.validation.option_value_required' | translate }}
+                      </mat-error>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" class="flex-1">
+                      <mat-label>{{ 'modules.fields.option_label' | translate }}</mat-label>
+                      <input matInput formControlName="label" />
+                      <mat-error *ngIf="option.get('label')?.hasError('required')">
+                        {{ 'modules.validation.option_label_required' | translate }}
+                      </mat-error>
+                    </mat-form-field>
+                    <button mat-icon-button type="button" class="mt-2" (click)="removeOption(i, oi)"
+                      [matTooltip]="'modules.fields.remove_option' | translate">
+                      <mat-icon class="text-red-600" svgIcon="mat:close"></mat-icon>
+                    </button>
+                  </div>
+
+                  <p *ngIf="row.hasError('optionsRequired')" class="m-0 text-sm text-red-600">
+                    {{ 'modules.validation.options_required' | translate }}
+                  </p>
+                </div>
+
+                <!-- Per-row server errors (422: fields.N.key, fields.N.options, …) -->
+                <ul *ngIf="fieldErrorsFor(i).length > 0"
+                  class="mt-3 mb-0 list-disc rounded bg-red-50 py-2 pl-8 pr-3 text-sm text-red-700">
+                  <li *ngFor="let error of fieldErrorsFor(i)">
+                    <span class="font-medium">{{ error.property }}</span> — {{ error.message }}
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </mat-tab>
+
+        <!-- (c) Actions -->
+        <mat-tab [label]="'modules.steps.actions' | translate">
+          <div class="pt-6" [formGroup]="actionsForm">
+            <p class="text-secondary mt-0">{{ 'modules.actions_step.hint' | translate }}</p>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div *ngFor="let key of actionKeys" class="flex items-center gap-3 rounded border p-3">
+                <mat-slide-toggle color="primary" [formControlName]="key"></mat-slide-toggle>
+                <div>
+                  <div class="font-medium">{{ 'modules.actions.' + key | translate }}</div>
+                  <div class="text-secondary text-sm">
+                    {{ 'modules.actions_hint.' + key | translate }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </mat-tab>
+
+        <!-- (d) Preview -->
+        <mat-tab [label]="'modules.steps.preview' | translate">
+          <div class="pt-6">
+            <div class="mb-4 flex items-center justify-between">
+              <p class="text-secondary m-0">{{ 'modules.preview.hint' | translate }}</p>
+              <button mat-stroked-button type="button" (click)="refreshPreview()">
+                <mat-icon svgIcon="mat:refresh"></mat-icon>
+                {{ 'modules.preview.refresh' | translate }}
+              </button>
+            </div>
+
+            <div *ngIf="previewFields.length === 0"
+              class="rounded border border-dashed p-8 text-center text-secondary">
+              {{ 'modules.preview.empty' | translate }}
+            </div>
+
+            <div class="pointer-events-none opacity-90" *ngIf="previewFields.length > 0">
+              <formly-form [form]="previewForm" [model]="previewModel" [fields]="previewFields">
+              </formly-form>
+            </div>
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+    </ng-container>
+  </mat-dialog-content>
+
+  <mat-divider class="text-border"></mat-divider>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="cancel()">{{ 'global.cancel' | translate }}</button>
+    <button color="primary" mat-flat-button type="button" [disabled]="!canSubmit" (click)="submit()">
+      <mat-spinner *ngIf="saving" diameter="18" class="mr-2 inline-block"></mat-spinner>
+      {{ (mode === 'edit' ? 'global.update' : 'global.create') | translate }}
+    </button>
+  </mat-dialog-actions>
+</div>
