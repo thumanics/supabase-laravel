@@ -18,6 +18,3 @@ services:
 networks:
   default:
       driver: bridge
-#REVOKED_GITHUB_TOKEN
-
-  
