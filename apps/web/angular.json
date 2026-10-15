@@ -26,10 +26,6 @@
               "src/favicon.ico",
               "src/env.js",
               "src/assets",
-              "src/_redirects",
-              "src/README.md",
-              "src/CHANGELOG.md",
-              "src/.htaccess",
               {
                 "glob": "**/*.svg",
                 "input": "node_modules/@material-design-icons/svg",
@@ -43,7 +39,6 @@
             "scripts": [],
             "allowedCommonJsDependencies": [
               "simplebar",
-              "highlight.js",
               "faker",
               "showdown",
               "core-js",
