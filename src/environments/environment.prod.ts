@@ -1,13 +1,24 @@
+// Valeurs fournies au démarrage du conteneur par /env.js (généré par
+// nginx/40-app-runtime-env.sh à partir des variables APP_*). Une même image
+// sert ainsi la recette et la production ; les valeurs ci-dessous ne servent
+// que si une variable n'est pas fournie.
+const runtimeEnv: Record<string, string | undefined> =
+  (globalThis as { __env?: Record<string, string | undefined> }).__env ?? {};
+
+const runtimeNumber = (value: string | undefined, fallback: number): number =>
+  value && !Number.isNaN(Number(value)) ? Number(value) : fallback;
+
 export const environment = {
   production: true,
-  apiUrl: "http://server.192.168.1.13.sslip.io/api",
+  apiUrl: runtimeEnv['apiUrl'] || "http://server.192.168.1.13.sslip.io/api",
   max_file_size: 1 * 1024 * 1024, // 1 Mo in bytes
 
   // Configuration Pusher
-  pusher_app_key: 'RWlMWEpEMmFPYUxHdnh4YjZzRnRpRTlKdHJKMmY4aVJpVG42RUljT2NuaHhqaG95M21FRnN0ajdhdHBjOFgwVw==',
-  pusher_host: 'soketi.192.168.1.13.sslip.io',
-  pusher_port_dev: 80,
-  pusher_port_prod: 443,
+  pusher_app_key: runtimeEnv['pusherKey'] || 'RWlMWEpEMmFPYUxHdnh4YjZzRnRpRTlKdHJKMmY4aVJpVG42RUljT2NuaHhqaG95M21FRnN0ajdhdHBjOFgwVw==',
+  pusher_host: runtimeEnv['pusherHost'] || 'soketi.192.168.1.13.sslip.io',
+  // ws:// (page en http) et wss:// (page en https : pusher-js passe alors en TLS)
+  pusher_port_dev: runtimeNumber(runtimeEnv['pusherPort'], 80),
+  pusher_port_prod: runtimeNumber(runtimeEnv['pusherWssPort'], 443),
   pusher_schemeWS: "ws",
   pusher_schemeWSS: "wss",
   pusher_force_tls: false, // true when Soketi sits behind TLS (wss:// on 443)

@@ -33,15 +33,22 @@ RUN apk add --no-cache wget
 # Remove default nginx config
 RUN rm -f /etc/nginx/conf.d/default.conf
 
-# Copy custom nginx configuration
-COPY nginx/nginx.conf /etc/nginx/conf.d/default.conf
+# Nginx configuration template: the CSP connect-src placeholder is rendered at
+# every container start by 40-app-runtime-env.sh, which also writes env.js
+# (API URL, Soketi) from the APP_* environment variables.
+COPY nginx/nginx.conf /etc/nginx/app/default.conf.template
+COPY --chmod=755 nginx/40-app-runtime-env.sh /docker-entrypoint.d/40-app-runtime-env.sh
 
 # Copy built application from builder stage
 COPY --from=builder /app/dist/vex /usr/share/nginx/html
 
-# Set proper permissions
+# Set proper permissions, then render the default configuration once so the
+# build fails here, not at deploy time, if the template is broken.
 RUN chown -R nginx:nginx /usr/share/nginx/html && \
-    chmod -R 755 /usr/share/nginx/html
+    chmod -R 755 /usr/share/nginx/html && \
+    sed -i 's/\r$//' /docker-entrypoint.d/40-app-runtime-env.sh && \
+    /docker-entrypoint.d/40-app-runtime-env.sh && \
+    nginx -t
 
 # Expose port 80
 EXPOSE 80
