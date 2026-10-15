@@ -14,7 +14,6 @@ import {
   // File Upload Components
   FileUploadTypeImageComponent,
   FileUploadTypePDFComponent,
-  ChatFilePondTypeComponent,
   DocumentFilePondTypeComponent,
   FormlyFieldFilepondComponent,
   // Form Controls Components
@@ -25,7 +24,6 @@ import {
   FormlySlideToggleComponent,
   TailwindColorSelectComponent,
   FormlyButtonTypeComponent,
-  ChatInputTypeComponent,
   CustomHtmlTypeComponent,
   // Repeater Components
   FormlyRepeatCustomFieldComponent,
@@ -85,14 +83,6 @@ export const ValidationFormly = {
     {
       name: 'daterange',
       component: DateRangePickerFormlyComponent
-    },
-    {
-      name: 'chat-file-pond',
-      component: ChatFilePondTypeComponent
-    },
-    {
-      name: 'chat-input-type',
-      component: ChatInputTypeComponent
     },
     {
       name: 'document-file-pond',

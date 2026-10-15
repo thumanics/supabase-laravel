@@ -59,8 +59,6 @@ export interface OnlineStatus {
 })
 export class ToolbarUserDropdownComponent implements OnInit {
   isPartnerOnline$: Observable<boolean> = of(false);
-  // Pas d'entrée « Boîte de réception » : la messagerie (route /index/chat) a
-  // été retirée de la plateforme ; les messages arrivent via les notifications.
   items: MenuItem[] = [
     {
       id: '2',

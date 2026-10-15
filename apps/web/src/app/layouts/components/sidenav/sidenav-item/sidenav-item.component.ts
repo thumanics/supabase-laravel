@@ -55,7 +55,6 @@ export class SidenavItemComponent implements OnInit, OnChanges {
   @Input({ required: true }) level!: number;
   isOpen: boolean = false;
   isActive: boolean = false;
-  unreadCountChat = 0;
 
   isLink = this.navigationService.isLink;
   isDropdown = this.navigationService.isDropdown;
@@ -67,7 +66,6 @@ export class SidenavItemComponent implements OnInit, OnChanges {
     this.websocketService.unreadCountNotificationSubject;
 
   @Input() notificationCount$!: Observable<number>;
-  @Input() chatUnreadCount$!: Observable<number>;
 
   constructor(
     private router: Router,
@@ -179,9 +177,6 @@ export class SidenavItemComponent implements OnInit, OnChanges {
     // Sinon, utiliser les observables spécifiques basés sur la route
     if ('route' in item && item.route === '/index/notifications/all') {
       return this.notificationCount$;
-    }
-    if ('route' in item && item.route === '/index/chat') {
-      return this.chatUnreadCount$;
     }
     return undefined;
   }

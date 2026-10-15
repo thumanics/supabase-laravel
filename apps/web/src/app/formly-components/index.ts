@@ -13,7 +13,6 @@ export { PasswordformlyTypeComponent } from './auth/passwordformly-type/password
 // File Upload Components
 export { FileUploadTypeImageComponent } from './file-upload/file-upload-type-image/file-upload-type-image.component';
 export { FileUploadTypePDFComponent } from './file-upload/file-upload-type-pdf/file-upload-type-pdf.component';
-export { ChatFilePondTypeComponent } from './file-upload/formly-field/chat-file-pond-type.component';
 export { DocumentFilePondTypeComponent } from './file-upload/formly-field/document-file-pond-type.component';
 export { FormlyFieldFilepondComponent } from './file-upload/formly-field-filepond';
 
@@ -26,7 +25,6 @@ export { FormlySlideToggleComponent } from './form-controls/formly-slide-toggle/
 export { TailwindColorSelectComponent } from './form-controls/formly-tailwind-color-select/tailwind-color-select.component';
 export * from './form-controls/select-options/select-options.component';
 export { FormlyButtonTypeComponent } from './form-controls/button-type/button-type.component';
-export { ChatInputTypeComponent } from './form-controls/chat-input-type/chat-input-type.component';
 export { CustomHtmlTypeComponent } from './form-controls/custom-html-type/custom-html-type.component';
 
 export { RepresentativesSelectComponent } from './form-controls/representatives-select/representatives-select.component';

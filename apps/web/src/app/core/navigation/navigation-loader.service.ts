@@ -53,7 +53,7 @@ export class NavigationLoaderService {
   /**
    * Recharge seulement les menus sans affecter les badges existants
    */
-  public reloadMenusOnly(rolesNames: string[], unreadCount$?: Observable<number>, chatUnreadCount$?: Observable<number>): void {
+  public reloadMenusOnly(rolesNames: string[], unreadCount$?: Observable<number>): void {
     const currentItems = this._items.getValue();
 
     this.genericApi.getAlls<Menu>('user-menus').subscribe({
@@ -64,14 +64,12 @@ export class NavigationLoaderService {
 
           const existingBadges = this.extractBadgesFromNavigation(currentItems);
           
-          // Extract existing badge observables for notifications and chat
+          // Extract the existing notification badge observable
           const existingNotificationObservable = this.extractBadgeObservable(currentItems, '/notifications');
-          const existingChatObservable = this.extractBadgeObservable(currentItems, '/chat');
           
           const navigationItems = this.convertMenusToNavigation(
             filteredMenus,
-            unreadCount$ || existingNotificationObservable || of(0),
-            chatUnreadCount$ || existingChatObservable || of(0)
+            unreadCount$ || existingNotificationObservable || of(0)
           );
 
           const finalItems = this.restoreBadgesToNavigation(navigationItems, existingBadges);
@@ -239,8 +237,7 @@ export class NavigationLoaderService {
 
   private convertMenusToNavigation(
     menus: Menu[],
-    unreadCount$?: Observable<number>,
-    chatUnreadCount$?: Observable<number>
+    unreadCount$?: Observable<number>
   ): NavigationItem[] {
     // Grouper les menus par catégorie
     const categories = this.groupMenusByCategory(menus);
@@ -311,7 +308,7 @@ export class NavigationLoaderService {
             disable: menu.disable
           };
 
-          // Ajouter les badges pour les notifications et chat
+          // Ajouter le badge des notifications
           if (
             menu.route === '/index/notifications/all' ||
             menu.route.includes('/notifications')
@@ -321,17 +318,6 @@ export class NavigationLoaderService {
               badge: {
                 value: unreadCount$ || of(0),
                 bgClass: 'bg-red-500',
-                textClass: 'text-white'
-              }
-            };
-          }
-
-          if (menu.route === '/index/chat' || menu.route.includes('/chat')) {
-            menuItem = {
-              ...menuItem,
-              badge: {
-                value: chatUnreadCount$ || of(0),
-                bgClass: 'bg-green-500',
                 textClass: 'text-white'
               }
             };

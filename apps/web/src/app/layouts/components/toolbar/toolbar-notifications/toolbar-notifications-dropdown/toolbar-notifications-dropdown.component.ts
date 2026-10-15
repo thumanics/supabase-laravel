@@ -60,17 +60,7 @@ export class ToolbarNotificationsDropdownComponent implements OnInit {
       });
   }
   onNotificationClick(notification: Notifications) {
-    if (notification.data.notification_type === 'chat') {
-      const conversation_id = notification.data.model_type;
-      if (conversation_id) {
-        this.router.navigate(['/index/chat', conversation_id]);
-        this.markAsRead(notification);
-      } else {
-        console.warn(
-          'Conversation ID manquant pour une notification de type chat.'
-        );
-      }
-    }else if (
+    if (
       notification.data.notification_type === 'user' ||
       notification.data.notification_type === 'setting'||
       notification.data.notification_type === 'user_block_status'

@@ -15,13 +15,11 @@ formly-components/
 │   ├── file-upload-type-image/    # Upload d'images
 │   ├── file-upload-type-pdf/      # Upload de PDFs
 │   ├── formly-field/              # Composants FilePond
-│   │   ├── chat-file-pond-type.component.ts
 │   │   └── document-file-pond-type.component.ts
 │   └── formly-field-filepond.ts   # Composant FilePond de base
 │
 ├── form-controls/                 # Contrôles de formulaire
 │   ├── button-type/               # Bouton personnalisé
-│   ├── chat-input-type/           # Champ de saisie pour chat
 │   ├── date-range-picker-formly/  # Sélecteur de plage de dates
 │   ├── formly-icon-select/        # Sélecteur d'icônes Material
 │   ├── formly-slide-toggle/       # Toggle switch
@@ -70,11 +68,9 @@ Tous ces composants sont automatiquement enregistrés dans `ValidationFormly`
 | `url` | ForgotPasswordFormlyTypeComponent | Champ URL |
 | `fileimage` | FileUploadTypeImageComponent | Upload d'images |
 | `file` | FileUploadTypePDFComponent | Upload de PDFs |
-| `chat-file-pond` | ChatFilePondTypeComponent | Upload de fichiers pour chat |
 | `document-file-pond` | DocumentFilePondTypeComponent | Upload de documents |
 | `filepond` | FormlyFieldFilepondComponent | FilePond générique |
 | `button` | FormlyButtonTypeComponent | Bouton dans le formulaire |
-| `chat-input-type` | ChatInputTypeComponent | Saisie pour chat |
 | `daterange` | DateRangePickerFormlyComponent | Plage de dates |
 | `material-icon-select` | MaterialIconSelectComponent | Sélecteur d'icônes |
 | `slide-toggle` | FormlySlideToggleComponent | Toggle switch |
