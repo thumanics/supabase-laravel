@@ -1,13 +1,14 @@
 <div class="flex items-center justify-end m-0">
   <button [matMenuTriggerFor]="languageMenu" class="flex-none sm:hidden" color="primary" mat-icon-button
     type="button" *ngIf="languageKey">
-    <img class="w-6 h-6 rounded-full" [src]="flag" alt="flag" />
+    <img *ngIf="flag; else codeOnly" class="w-6 h-6 rounded-full" [src]="flag" alt="flag" />
+    <ng-template #codeOnly><span class="font-medium uppercase text-xs">{{ languageKey }}</span></ng-template>
   </button>
 
   <button [matMenuTriggerFor]="languageMenu" class="flex-none hidden sm:inline-block" color="primary"
     mat-flat-button type="button" *ngIf="languageKey">
     <div class="flex flex-row items-center gap-2">
-      <img class="w-5 h-5 rounded-full" [src]="flag" alt="flag" />
+      <img *ngIf="flag" class="w-5 h-5 rounded-full" [src]="flag" alt="flag" />
       <span class="font-medium uppercase">{{languageKey}}</span>
     </div>
   </button>
