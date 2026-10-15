@@ -38,8 +38,8 @@
     "phone": "Téléphone",
     "button-toggle-full": "Pleine largeur",
     "close": "Fermer",
-    "show_dynamic_submit": "Mise a jour",
-    "show_dynamic_cancel": "annuler",
+    "show_dynamic_submit": "Mettre à jour",
+    "show_dynamic_cancel": "Annuler",
     "show_dynamic_descrip": "Gérez vos informations personnelles, votre avatar et vos préférences de compte",
     "logout": "Déconnexion",
     "languages": "Language",
@@ -117,7 +117,8 @@
       "usersActifs": "Comptes Actifs",
       "usersSupprimes": "Supprimés",
       "usersBloques": "Bloqués"
-    }
+    },
+    "load_error": "Impossible de charger les statistiques. Veuillez réessayer."
   },
   "menu": {
     "dashboards": "Tableau de bord",
@@ -323,8 +324,8 @@
     "confirmed": {
       "label": "Accepter les conditions générales"
     },
-    "btn_reset": "Reinitialiser",
-    "btn_previous": "Precedent",
+    "btn_reset": "Réinitialiser",
+    "btn_previous": "Précédent",
     "btn_next": "Suivant",
     "btn_continue": "Continuer",
     "remember_me": {
@@ -824,7 +825,7 @@
       "title": "Nouveau document"
     },
     "filepond": {
-      "label": "Telecharger(pdf, docx, xlsx...)"
+      "label": "Télécharger (pdf, docx, xlsx...)"
     },
     "status": {
       "name": "Démarrage du traitement...",
@@ -930,9 +931,9 @@
   "log": {
     "title": "Journal des activités",
     "description": "DESCRIPTION",
-    "event": "EVENEMENT",
+    "event": "ÉVÉNEMENT",
     "causer": "UTILISATEUR",
-    "created_at": "CREE LE"
+    "created_at": "CRÉÉ LE"
   },
   "notifications": {
     "title": "Notifications",

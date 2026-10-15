@@ -273,7 +273,7 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
           this.title = response.message;
         },
         error: (error: HttpErrorResponse) => {
-          this.snackbar.open('Error loading logs', 'Close', {
+          this.snackbar.open(this.translate.instant('dashboard.load_error'), this.translate.instant('global.close'), {
             duration: SNACKBAR_DURATION
           });
           this.isLoading.set(false);
@@ -300,7 +300,7 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
           }, CHART_UPDATE_DELAY);
         },
         error: (_error) => {
-          this.snackbar.open('Error loading user stats', 'Close', {
+          this.snackbar.open(this.translate.instant('dashboard.load_error'), this.translate.instant('global.close'), {
             duration: SNACKBAR_DURATION
           });
           this.userStats.set({
@@ -326,7 +326,7 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
           this.isLoadingUserDashboardStats.set(false);
         },
         error: (_error) => {
-          this.snackbar.open('Error loading user dashboard stats', 'Close', {
+          this.snackbar.open(this.translate.instant('dashboard.load_error'), this.translate.instant('global.close'), {
             duration: SNACKBAR_DURATION
           });
           this.isLoadingUserDashboardStats.set(false);
@@ -412,7 +412,7 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
           });
         },
         error: (_error) => {
-          this.snackbar.open('Error loading roles/permissions data', 'Close', {
+          this.snackbar.open(this.translate.instant('dashboard.load_error'), this.translate.instant('global.close'), {
             duration: SNACKBAR_DURATION
           });
         }

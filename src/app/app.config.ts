@@ -43,6 +43,8 @@ import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import localeEn from '@angular/common/locales/en';
 import localePt from '@angular/common/locales/pt';
+import { MatPaginatorIntl } from '@angular/material/paginator';
+import { CustomPaginatorIntl } from './services/CustomPaginatorIntl';
 
 registerLocaleData(localeFr);
 registerLocaleData(localeEn);
@@ -95,6 +97,9 @@ export const appConfig: ApplicationConfig = {
       deps: [TranslateService]
     },
     { provide: MAT_DATE_LOCALE, useValue: 'fr-FR' },
+    // Every paginator (notifications, widgets...), not only the lists that
+    // provide it themselves: the others showed "Items per page".
+    { provide: MatPaginatorIntl, useClass: CustomPaginatorIntl },
 
     {
       provide: LOCALE_ID,

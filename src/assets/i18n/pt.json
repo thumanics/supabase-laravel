@@ -105,7 +105,8 @@
       "usersActifs": "Contas Ativas",
       "usersSupprimes": "Excluídos",
       "usersBloques": "Bloqueados"
-    }
+    },
+    "load_error": "Não foi possível carregar as estatísticas. Tente novamente."
   },
   "menu": {
     "home": "Início",

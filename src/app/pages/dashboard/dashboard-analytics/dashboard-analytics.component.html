@@ -1,6 +1,6 @@
-<vex-secondary-toolbar current="Dashboards">
+<vex-secondary-toolbar [current]="'menu.dashboards' | translate">
   <vex-breadcrumbs
-    [crumbs]="['Dashboards', 'Analytics']"
+    [crumbs]="[('menu.dashboards' | translate), ('menu.analytics' | translate)]"
     class="flex-auto"></vex-breadcrumbs>
 
   <button class="ml-2" color="primary" mat-icon-button type="button">

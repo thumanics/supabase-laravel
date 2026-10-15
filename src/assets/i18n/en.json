@@ -127,7 +127,8 @@
       "usersActifs": "Active Accounts",
       "usersSupprimes": "Deleted",
       "usersBloques": "Blocked"
-    }
+    },
+    "load_error": "The statistics could not be loaded. Please try again."
   },
   "menu": {
     "home": "Home",
@@ -217,7 +218,7 @@
   },
   "menu_description": {
     "home": "Dashboard homepage with an overview of key statistics and important information.",
-    "analytics": "If you have information about the parties, you can register them by clicking on Registers.",
+    "analytics": "View the platform statistics: recent activity, registered, active and blocked accounts, users online.",
     "notifications": "The history of notifications addressed to you, concerning pending or closed cases, is available via this link.",
     "aiscrapping": "Scrapping of websites, data extraction and information analysis.",
     "documents": "The filings you have made, concerning open cases, are available here.",
