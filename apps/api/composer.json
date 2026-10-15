@@ -67,6 +67,13 @@
             "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
             "@php artisan migrate --graceful --ansi"
         ],
+        "analyse": [
+            "@analyse:app",
+            "@analyse:packages"
+        ],
+        "analyse:app": "phpstan analyse --configuration=phpstan.neon --memory-limit=1G --no-progress",
+        "analyse:packages": "if ls -d ../../packages/*/src >/dev/null 2>&1; then phpstan analyse --configuration=phpstan-packages.neon --memory-limit=1G --no-progress; else echo 'No packages/*/src to analyse yet.'; fi",
+        "analyse:baseline": "phpstan analyse --configuration=phpstan.neon --memory-limit=1G --no-progress --generate-baseline=phpstan-baseline.neon --allow-empty-baseline",
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#86efac,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan queue:listen --queue=backups --tries=1 --timeout=3600\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,backups,logs,vite"

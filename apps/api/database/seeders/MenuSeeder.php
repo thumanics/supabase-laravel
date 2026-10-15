@@ -5,16 +5,20 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\Menu;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+/**
+ * The built-in sidebar entries.
+ *
+ * Re-seeding upserts them by `slug` instead of truncating the table: the
+ * `menus` table also holds the entries ModuleMenuSynchronizer writes for the
+ * runtime modules, and those must survive a re-seed. A built-in entry gets its
+ * seeded values back; every other row is left untouched.
+ */
 class MenuSeeder extends Seeder
 {
     public function run(): void
     {
-        // Vider la table pour éviter les doublons lors du re-seeding
-        DB::table('menus')->truncate();
-
         // Récupérer les IDs des catégories
         $dashboardCategory = Category::where('name', 'Dashboard')->first();
         $administrationCategory = Category::where('name', 'Administration')->first();
@@ -40,7 +44,10 @@ class MenuSeeder extends Seeder
             ['name' => 'permissions', 'description' => json_encode(['fr' => "Configurez les permissions et droits d'accès pour chaque fonctionnalité de l'application.", 'en' => 'Configure permissions and access rights for each application functionality.', 'pt' => 'Configure as permissões e direitos de acesso para cada funcionalidade da aplicação.']), 'icon' => 'security', 'color' => '#db2777', 'route' => '/index/permission', 'roles' => json_encode(['admin']), 'slug' => Str::slug('permissions'), 'category_id' => $autorisationCategory->id, 'order' => 18, 'disable' => true],
         ];
 
-        // Insérer les données
-        Menu::insert($menus);
+        Menu::upsert(
+            $menus,
+            ['slug'],
+            ['name', 'description', 'icon', 'color', 'route', 'roles', 'category_id', 'order', 'disable']
+        );
     }
 }

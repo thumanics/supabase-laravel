@@ -1,0 +1,9 @@
+# Strict analysis (level 8) of the reusable packages: ../../packages/*/src.
+# The list of paths is computed by phpstan-packages.php so a new package is
+# picked up without touching this file. No baseline: packages start clean.
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-packages.php
+
+parameters:
+    level: 8
