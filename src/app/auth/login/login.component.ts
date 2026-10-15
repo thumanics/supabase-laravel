@@ -203,6 +203,13 @@ export class LoginComponent implements OnInit {
       .subscribe({
         next: (response) => {
           this.snackbar.open(response.message!, 'Fermer', { duration: 3000 });
+          // Administrator with OTP enabled: the API refuses everything (even the
+          // menus read by redirectAfterLogin) until the e-mailed code is typed.
+          this.authService.resetAuthenticateCache();
+          if (response.otp_required) {
+            this.router.navigate(['/otp']);
+            return;
+          }
           this.redirectAfterLogin();
         },
         error: (error: HttpErrorResponse) => {

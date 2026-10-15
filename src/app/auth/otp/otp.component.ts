@@ -23,6 +23,7 @@ import { credentialsFormOtp } from 'src/app/interfaces/Credentials-form-otp';
 import { ResponseGlobalServer } from 'src/app/interfaces/Response-globalServer';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
+import { Authority } from 'src/static-data/authority.constants';
 
 @Component({
   selector: 'vex-otp',
@@ -93,7 +94,14 @@ export class OtpComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.loadSavedTimeLeft();
     this.getUserResponse();
-    this.startTimer();
+    if (this.opt_id) {
+      this.startTimer();
+    } else {
+      // No code to type for this session (OTP enabled while it was open,
+      // last code expired or used up...): ask for one straight away.
+      this.timeLeft = 0;
+      setTimeout(() => this.ResendOTP());
+    }
   }
 
   ngOnDestroy(): void {
@@ -171,7 +179,30 @@ export class OtpComponent implements OnInit, OnDestroy {
   }
 
   private resetForm(): void {
-    this.otpInput.reset();
+    // Not rendered yet while the first code is being requested (spinner).
+    this.otpInput?.reset();
+  }
+
+  /**
+   * Leave the OTP page: logging out is allowed while the code is pending
+   * (wrong account, no access to the mailbox...).
+   */
+  logout(): void {
+    const isAdmin = !!this.response?.user?.roles?.some(
+      (role) => role.name === Authority.ADMIN
+    );
+    this.clearTimer();
+    localStorage.removeItem(OtpComponent.TIME_LEFT_KEY);
+    this.authService.logout().subscribe({
+      next: (response) => {
+        this.showMessage(response.message);
+        this.authService.response = null;
+        this.router.navigate([isAdmin ? '/admin/login' : '/login']);
+      },
+      error: () => {
+        this.router.navigate([isAdmin ? '/admin/login' : '/login']);
+      }
+    });
   }
 
   ResendOTP(): void {
@@ -227,6 +258,9 @@ export class OtpComponent implements OnInit, OnDestroy {
         this.cd.detectChanges();
         this.timeLeft = 0;
         this.isInputDisabled = true;
+        // The session is now open: the guards must ask /authenticate again
+        // instead of reusing the "code pending" answer.
+        this.authService.resetAuthenticateCache();
         this.router.navigate(['/index']);
         this.showMessage(response.message);
       },

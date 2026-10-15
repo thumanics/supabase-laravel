@@ -3,31 +3,33 @@ import { AuthService } from '../services/auth-service';
 import { inject } from '@angular/core';
 import { catchError, map, of } from 'rxjs';
 
+/**
+ * The OTP page is only for a logged-in session whose code is still awaited:
+ * not logged in -> login page; code already verified (or OTP disabled) -> app.
+ */
 export const otpGuard: CanActivateFn = (next: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
-    const authService = inject(AuthService);
-    const router = inject(Router);
+  const authService = inject(AuthService);
+  const router = inject(Router);
 
-    return authService.authenticate().pipe(
-        map(response => {
-          authService.response = response;
+  return authService.authenticate().pipe(
+    map((response) => {
+      authService.response = response;
 
-          // Si l'utilisateur n'est pas authentifié du tout, renvoyer vers /login
-          if (response.status === false) {
-            router.navigate(['/login']);
-            return false;
-          }
+      if (!response.status) {
+        router.navigate(['/login']);
+        return false;
+      }
 
-          if ((response.otp_required == true && response.status_otp == true) ||
-          (response.otp_required == true && response.otp_status_auth == true)
-        ) {
-              router.navigate(['index']);
-              return false;
-            }
-            return true;
-        }),
-        catchError(() => {
-            router.navigate(['/login']);
-            return of(false);
-        })
-    );
-}
+      if (!AuthService.isOtpPending(response)) {
+        router.navigate(['/index']);
+        return false;
+      }
+
+      return true;
+    }),
+    catchError(() => {
+      router.navigate(['/login']);
+      return of(false);
+    })
+  );
+};

@@ -16,6 +16,9 @@ export interface AdminLoginResponse {
   token: string;
   user: AdminUser;
   message?: string;
+  /** OTP enabled on the account: the e-mailed code must be typed first. */
+  otp_required?: boolean;
+  otp_id?: string;
 }
 
 @Injectable({

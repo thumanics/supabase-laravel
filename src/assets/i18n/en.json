@@ -262,6 +262,7 @@
     "message": "Please enter the {{length}}-digit OTP code.",
     "renvoie": "Resend OTP",
     "submit": "Submit",
+    "logout": "Log out",
     "status": {
       "active": "OTP enabled",
       "disabled": "OTP disabled"

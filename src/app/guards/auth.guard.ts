@@ -128,23 +128,20 @@ export const authGuard: CanActivateFn = (
         return false;
       }
 
+      // Code OTP de cette session pas encore saisi : l'API refuse toute autre
+      // requête (403 otp_required). Vérifié AVANT de charger l'utilisateur et
+      // ses menus, quelle que soit l'URL demandée (F5, lien direct).
+      if (AuthService.isOtpPending(response)) {
+        authService.response = response;
+        router.navigate(['/otp']);
+        return false;
+      }
+
       // Initialiser les données utilisateur
       if (response.user) {
         authService.user = response.user;
         const roles = authService.getRolesNames() as string[];
         authService.getMenuByRole(roles);
-      }
-
-      // Gérer la vérification OTP
-      const requiresOtpVerification =
-        response.otp_required &&
-        !response.status_otp &&
-        !response.otp_status_auth;
-
-      if (requiresOtpVerification) {
-        authService.response = response;
-        router.navigate(['otp']);
-        return false;
       }
 
       return true;

@@ -46,6 +46,9 @@ export class ErrorInterceptor implements HttpInterceptor {
   /** Several requests can fail at once: redirect only once. */
   private handlingExpiredSession = false;
 
+  /** Same for the "OTP code pending" answer. */
+  private handlingOtpPending = false;
+
   constructor(
     private readonly router: Router,
     private readonly authService: AuthService,
@@ -68,6 +71,12 @@ export class ErrorInterceptor implements HttpInterceptor {
           return throwError(() => error);
         }
 
+        if (this.isOtpPending(error)) {
+          this.handleOtpPending();
+          // The page is left for the OTP page: no error message of its own.
+          return EMPTY;
+        }
+
         if (error.status === 401 && this.authService.user && !this.isGuestEndpoint(request.url)) {
           this.handleExpiredSession();
           // The page is left: its own "Erreur lors de…" message would only mislead.
@@ -88,6 +97,32 @@ export class ErrorInterceptor implements HttpInterceptor {
       error.status === 403 &&
       (error.error?.is_blocked === true || error.error?.message === this.ACCOUNT_SUSPENDED_MESSAGE)
     );
+  }
+
+  /**
+   * The account has OTP enabled and this session has not entered its code
+   * (e.g. an administrator enabled OTP while the session was open): every API call
+   * answers 403 with `otp_required: true` until it is.
+   */
+  private isOtpPending(error: HttpErrorResponse): boolean {
+    return error.status === 403 && error.error?.otp_required === true;
+  }
+
+  /** Several requests can fail at once: go to the OTP page only once. */
+  private handleOtpPending(): void {
+    if (this.handlingOtpPending || this.router.url.startsWith('/otp')) {
+      return;
+    }
+    this.handlingOtpPending = true;
+
+    const user = this.authService.user;
+    if (typeof user?.id === 'number') {
+      this.websocketService.disconnectListeners(user.id);
+    }
+    this.authService.resetAuthenticateCache();
+    this.router.navigate(['/otp']).finally(() => {
+      this.handlingOtpPending = false;
+    });
   }
 
   private isGuestEndpoint(url: string): boolean {

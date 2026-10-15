@@ -20,7 +20,8 @@ export const noAuthGuard: CanActivateFn = (
     map((response) => {
       // Si l'utilisateur est déjà authentifié, rediriger vers la page d'accueil
       if (response.status) {
-        router.navigate(['index']);
+        // Code OTP attendu : directement la page OTP (on peut s'y déconnecter).
+        router.navigate([AuthService.isOtpPending(response) ? '/otp' : 'index']);
         return false;
       }
 

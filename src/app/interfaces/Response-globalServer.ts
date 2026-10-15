@@ -22,6 +22,8 @@ export interface ResponseGlobalServer {
   otp?: boolean;
   code?: string;
   otp_required?: boolean;
+  /** /authenticate: OTP enabled AND the code of this session not entered yet. */
+  otp_pending?: boolean;
   otp_enabled?: boolean;
   otp_id?: string;
   status_otp?: boolean;

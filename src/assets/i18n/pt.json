@@ -220,6 +220,7 @@
     "message": "Por favor, insira o código OTP de {{length}} dígitos.",
     "renvoie": "Reenviar OTP",
     "submit": "Enviar",
+    "logout": "Terminar sessão",
     "status": {
       "active": "OTP ativo",
       "disabled": "OTP inativo"

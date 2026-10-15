@@ -116,6 +116,8 @@ export class AuthService {
       .post<ResponseGlobalServer>(`${this.apiUrl}/login`, credentials)
       .pipe(
         tap((response) => {
+          // The "not logged in" answer read by the login page's guard is stale.
+          this.resetAuthenticateCache();
           if (response.user) {
             this.user = response.user;
           }
@@ -160,8 +162,12 @@ export class AuthService {
       .get<ResponseGlobalServer>(`${this.apiUrl}/authenticate`)
       .pipe(
         tap((response) => {
-          this.user = response.user || null;
-          if (response.user && !response.user.is_blocked) {
+          // Code pending: the API only sends a minimal user (name, roles) for
+          // the OTP page; the app user stays unset until the code is verified.
+          // No private channel either: /broadcasting/auth is refused until then.
+          const otpPending = AuthService.isOtpPending(response);
+          this.user = otpPending ? null : response.user || null;
+          if (response.user && !response.user.is_blocked && !otpPending) {
             const userId = response.user.id;
             if (typeof userId === 'number') {
               this.websocketService.initListeners(userId);
@@ -175,6 +181,29 @@ export class AuthService {
     setTimeout(() => { this._authenticateInFlight = null; }, 1000);
 
     return this._authenticateInFlight;
+  }
+
+  /**
+   * Forget the shared /authenticate answer (e.g. right after the OTP code is
+   * accepted, so the next guard does not reuse the "code pending" answer).
+   */
+  resetAuthenticateCache(): void {
+    this._authenticateInFlight = null;
+  }
+
+  /**
+   * The account has OTP enabled and THIS session has not entered its code yet:
+   * the API refuses every other request (403 `otp_required`) until it is.
+   * `otp_pending` is sent by the API; the fallback reads the older fields.
+   */
+  static isOtpPending(response: ResponseGlobalServer | null | undefined): boolean {
+    if (!response?.status) {
+      return false;
+    }
+    if (typeof response.otp_pending === 'boolean') {
+      return response.otp_pending;
+    }
+    return !!response.otp_required && !response.status_otp && !response.otp_status_auth;
   }
 
   public initBlockStatusCheck(): void {

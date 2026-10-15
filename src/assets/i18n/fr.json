@@ -232,6 +232,7 @@
     "message": "Veuillez saisir les {{length}} chiffres du code OTP.",
     "renvoie": "Renvoyer l'OTP",
     "submit": "Envoyer",
+    "logout": "Se déconnecter",
     "status": {
       "active": "OTP activé",
       "disabled": "OTP désactivé"
