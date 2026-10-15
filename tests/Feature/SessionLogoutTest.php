@@ -94,4 +94,21 @@ class SessionLogoutTest extends TestCase
         $this->send('GET', '/api/authenticate')->assertOk()->assertJsonPath('user.email', $second->email);
         $this->send('GET', '/api/user-menus')->assertOk();
     }
+
+    public function test_the_session_keeps_one_id_across_requests(): void
+    {
+        $user = $this->makeUser();
+        $cookie = config('session.cookie');
+
+        $this->send('POST', '/api/login', ['email' => $user->email, 'password' => self::PASSWORD])->assertOk();
+        $afterLogin = $this->jar[$cookie];
+
+        // StartSession runs once per SPA request (Sanctum's stateful pipeline,
+        // after cookie decryption): the id is not copied under a new one on
+        // every request.
+        $this->send('GET', '/api/user-menus')->assertOk();
+        $this->send('GET', '/api/notifications')->assertOk();
+
+        $this->assertSame($afterLogin, $this->jar[$cookie]);
+    }
 }
