@@ -65,17 +65,29 @@ class SendRegistrationConfirmation extends Notification implements ShouldQueue
 
         $body = str_replace('{company_name}', $company_name, $emailTemplate->body);
 
+        // Le PDF est joint s'il existe dans le storage ; il est aussi listé dans
+        // le corps (le gabarit affichait "Aucun document joint." alors que le
+        // PDF était bien attaché).
+        $pdfContent = null;
+        $files = [];
+        if ($this->doc_name && Storage::disk($disk)->exists("inscriptions/{$this->doc_name}")) {
+            $pdfContent = Storage::disk($disk)->get("inscriptions/{$this->doc_name}");
+            $files[] = [
+                'file_name' => $this->doc_name,
+                'size' => round(strlen($pdfContent) / 1024, 2),
+            ];
+        }
+
         $mailMessage = (new MailMessage)
             ->subject($subject)
             ->from(config('mail.from.address'))
             ->view('emails.create', [
                 'body' => $body,
                 'locale' => $userLocale,
+                'files' => $files,
             ]);
 
-        // Attacher le PDF s'il existe dans le storage
-        if ($this->doc_name && Storage::disk($disk)->exists("inscriptions/{$this->doc_name}")) {
-            $pdfContent = Storage::disk($disk)->get("inscriptions/{$this->doc_name}");
+        if ($pdfContent !== null) {
             $mailMessage->attachData($pdfContent, $this->doc_name, [
                 'mime' => 'application/pdf',
             ]);

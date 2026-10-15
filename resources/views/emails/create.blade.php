@@ -102,9 +102,12 @@
         {!! $body !!}
     </div>
 
-    @if(isset($files) && count($files) > 0)
+    {{-- The attachment block is rendered only for mails that pass a `files` list:
+         the others carry no document and must not say "no attached document". --}}
+    @if(!isset($files))
+    @elseif(count($files) > 0)
     <div class="file-list bg-gray-100 border rounded p-4 mb-4">
-        <h3 class="font-medium text-lg mb-2">{{ trans('ges_acte.attached_documents', [], $locale ?? app()->getLocale()) }}</h3>
+        <h3 class="font-medium text-lg mb-2">{{ trans('email.attached_documents', [], $locale ?? app()->getLocale()) }}</h3>
         @foreach($files as $file)
         <div class="file-item flex justify-between items-center border-b last:border-b-0 py-2">
             <div>
@@ -119,7 +122,7 @@
         @endforeach
     </div>
     @else
-    <p>{{ trans('ges_acte.no_attached_documents', [], $locale ?? app()->getLocale()) }}</p>
+    <p>{{ trans('email.no_attached_documents', [], $locale ?? app()->getLocale()) }}</p>
     @endif
 
 </body>

@@ -295,5 +295,23 @@
             "fr": "Modèle d'email supprimé avec succès.",
             "pt": "Modelo de e-mail excluído com sucesso."
         }
+    },
+    {
+        "group": "email",
+        "key": "attached_documents",
+        "text": {
+            "en": "Attached documents",
+            "fr": "Documents joints",
+            "pt": "Documentos anexados"
+        }
+    },
+    {
+        "group": "email",
+        "key": "no_attached_documents",
+        "text": {
+            "en": "No attached document.",
+            "fr": "Aucun document joint.",
+            "pt": "Nenhum documento anexado."
+        }
     }
 ]
