@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Throwable;
 
 class ResetPasswordService
 {
@@ -18,7 +19,7 @@ class ResetPasswordService
             ->orderByDesc('created_at')
             ->first();
 
-        if (! $record || ! Hash::check((string) $token, (string) $record->token)) {
+        if (! $record || ! $this->tokenMatches((string) $token, (string) $record->token)) {
             return 'invalid';
         }
 
@@ -31,6 +32,24 @@ class ResetPasswordService
         }
 
         return 'valid';
+    }
+
+    /**
+     * Tokens are stored hashed. A legacy row holding a clear-text token (issued
+     * before hashing was introduced) is not a bcrypt hash: Hash::check() throws
+     * on it (hashing.bcrypt.verify), which surfaced as a 500. Treat it as invalid.
+     */
+    private function tokenMatches(string $token, string $storedHash): bool
+    {
+        if ($token === '' || $storedHash === '') {
+            return false;
+        }
+
+        try {
+            return Hash::check($token, $storedHash);
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /**
