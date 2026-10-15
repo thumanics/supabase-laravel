@@ -121,17 +121,50 @@ class Init extends Command
     {
         $flagFile = storage_path('app/.seeded');
 
-        if (! File::exists($flagFile) || $this->option('force')) {
-            $this->info('🌱 Running Seeders...');
-            try {
-                $this->call('db:seed', ['--force' => true]);
-                File::put($flagFile, date('Y-m-d H:i:s'));
-                $this->info('✅ Seeders completed.');
-            } catch (\Exception $e) {
-                $this->error('❌ Seeding failed: '.$e->getMessage());
-            }
-        } else {
+        // The flag lives on the storage volume, the data in the database: a
+        // database reset with the volume kept left the flag in place and the
+        // platform without any account. An empty roles table means "not seeded"
+        // whatever the flag says.
+        $databaseSeeded = $this->databaseLooksSeeded();
+
+        if (File::exists($flagFile) && $databaseSeeded && ! $this->option('force')) {
             $this->comment('✓ Seeders already ran.');
+
+            return;
+        }
+
+        if (File::exists($flagFile) && ! $databaseSeeded) {
+            $this->warn('⚠️ Seed flag present but the database has no roles: seeding again.');
+        }
+
+        $this->info('🌱 Running Seeders...');
+        try {
+            $exitCode = $this->call('db:seed', ['--force' => true]);
+        } catch (\Throwable $e) {
+            // \Throwable, not \Exception: a missing class (e.g. Faker in
+            // production) is an \Error and used to escape this handler.
+            $this->error('❌ Seeding failed: '.$e->getMessage());
+
+            return;
+        }
+
+        if ($exitCode !== 0) {
+            // No flag: the next start retries instead of skipping for good.
+            $this->error("❌ Seeding failed (exit code {$exitCode}); it will run again at the next start.");
+
+            return;
+        }
+
+        File::put($flagFile, date('Y-m-d H:i:s'));
+        $this->info('✅ Seeders completed.');
+    }
+
+    private function databaseLooksSeeded(): bool
+    {
+        try {
+            return DB::table(config('permission.table_names.roles', 'roles'))->exists();
+        } catch (\Throwable) {
+            return false;
         }
     }
 }
