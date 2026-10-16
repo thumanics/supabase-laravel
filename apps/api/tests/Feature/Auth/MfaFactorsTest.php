@@ -228,6 +228,63 @@ class MfaFactorsTest extends AuthTestCase
         $this->send($bob, 'GET', '/auth/v1/factors')->assertOk()->assertJsonCount(0, 'factors');
     }
 
+    /**
+     * GET /api/authenticate is the single call the Angular AuthClient makes:
+     * it must say where the session stands (aal) and where it must go
+     * (mfa_required), for a TOTP account as for one without any factor.
+     */
+    public function test_authenticate_reports_the_assurance_level_read_by_the_web_client(): void
+    {
+        $this->getJson('/api/authenticate')
+            ->assertOk()
+            ->assertJsonPath('status', false)
+            ->assertJsonPath('aal', null)
+            ->assertJsonPath('mfa_required', false);
+
+        $user = $this->makeUser();
+        $secret = $this->enrollTotp($user);
+        $factorId = MfaFactor::query()->where('user_id', $user->id)->sole()->id;
+        $browser = $this->browserLogin($user);
+
+        $this->send($browser, 'GET', '/api/authenticate')
+            ->assertOk()
+            ->assertJsonPath('otp_pending', true)
+            ->assertJsonPath('aal', 'aal1')
+            ->assertJsonPath('mfa_required', true)
+            ->assertJsonMissingPath('user.email');
+
+        $this->elevate($browser, $factorId, $secret);
+
+        $this->send($browser, 'GET', '/api/authenticate')
+            ->assertOk()
+            ->assertJsonPath('otp_pending', false)
+            ->assertJsonPath('aal', 'aal2')
+            ->assertJsonPath('mfa_required', true)
+            ->assertJsonPath('user.email', $user->email);
+
+        $plain = $this->makeUser();
+        $plainBrowser = $this->browserLogin($plain);
+        $this->send($plainBrowser, 'GET', '/api/authenticate')
+            ->assertOk()
+            ->assertJsonPath('otp_pending', false)
+            ->assertJsonPath('aal', 'aal1')
+            ->assertJsonPath('mfa_required', false);
+    }
+
+    /**
+     * The AuthClient calls /auth/v1 cross-origin (localhost:4200 -> :8000)
+     * with its cookie: the package adds the prefix to the CORS paths.
+     */
+    public function test_the_auth_api_answers_the_spa_preflight(): void
+    {
+        $this->call('OPTIONS', '/auth/v1/factors', [], [], [], [
+            'HTTP_ORIGIN' => 'http://localhost:4200',
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST',
+        ])
+            ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:4200')
+            ->assertHeader('Access-Control-Allow-Credentials', 'true');
+    }
+
     // ---------------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------------

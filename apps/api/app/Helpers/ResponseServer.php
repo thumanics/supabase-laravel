@@ -353,6 +353,8 @@ class ResponseServer
                 'otp_id' => null,
                 'status_otp' => false,
                 'otp_status_auth' => false,
+                'aal' => null,
+                'mfa_required' => false,
                 'menu' => null,
             ]);
         }
@@ -362,6 +364,13 @@ class ResponseServer
         // Second factor validated by THIS session / token (no longer the shared
         // user-row flag nor "the latest code of the account was used").
         $otpVerified = $otpEnabled && ! $otpPending;
+
+        // Authenticator assurance level of THIS session (set on the request by
+        // packages/auth) and whether the account must reach aal2 (e-mail OTP
+        // setting or a verified MFA factor). Read by the Angular AuthClient, so
+        // its guards need no second call to /auth/v1/user.
+        $aal = request()->attributes->get('auth.aal') === 'aal2' ? 'aal2' : 'aal1';
+        $mfaRequired = $otpEnabled || request()->attributes->get('auth.mfa_required') === true;
 
         if ($otpPending) {
             // Code not entered yet: only what the OTP page (and the guards that
@@ -380,6 +389,8 @@ class ResponseServer
                 'otp_id' => SecondFactorSession::usableOtpId($user),
                 'status_otp' => false,
                 'otp_status_auth' => false,
+                'aal' => $aal,
+                'mfa_required' => true,
                 'menu' => null,
             ]);
         }
@@ -394,6 +405,8 @@ class ResponseServer
             'otp_id' => null,
             'status_otp' => $otpVerified,
             'otp_status_auth' => $otpVerified,
+            'aal' => $aal,
+            'mfa_required' => $mfaRequired,
             'menu' => $user->getMenu(),
         ]);
     }
