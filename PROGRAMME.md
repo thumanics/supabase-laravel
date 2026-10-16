@@ -116,8 +116,8 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 
 - [x] ~~Reverb à la place de Soketi~~ : décision du 16 octobre 2026, on garde Soketi (déjà en place sur le serveur de dev, 192.168.1.13:6001).
 - [ ] App Soketi dédiée à supabase-laravel : aujourd'hui l'app d'ecjuemoa est partagée, donc ses canaux privés de même nom aussi.
-- [ ] Changements de la base diffusés par une outbox transactionnelle (triggers + LISTEN/NOTIFY), filtrés par les politiques RLS.
-- [ ] Broadcast entre clients et présence, canaux privés autorisés par règles.
+- [x] Changements de la base diffusés par une outbox transactionnelle (triggers + LISTEN/NOTIFY), filtrés par les politiques RLS : `packages/realtime`, `php artisan realtime:listen`, tables publiées opt-in dans `config/realtime.php` (aucune par défaut).
+- [x] Broadcast entre clients et présence, canaux privés autorisés par règles (`presence-realtime.room.{room}`, `POST /realtime/v1/broadcast`).
 - [ ] `RealtimeClient` Angular : `channel().on()` en Observable, cycle de vie lié à la session.
 
 **Terminé quand** une insertion en base apparaît en direct chez les seuls utilisateurs autorisés à la voir.
