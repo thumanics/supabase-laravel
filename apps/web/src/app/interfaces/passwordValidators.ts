@@ -160,10 +160,10 @@ export function newPasswordDifferentValidator(): ValidatorFn {
 }
 
 /**
- * Format of a password field. `minLength` is PASSWORD_MIN_LENGTH for a new
- * password and 0 for an existing one (login, current password).
+ * Format of a NEW password field (sign-up, reset, change). An existing password
+ * (login, current password) is only required, never checked against it.
  */
-export function passwordStrengthValidatorVerify(minLength: number = PASSWORD_MIN_LENGTH): ValidatorFn {
+export function passwordStrengthValidatorVerify(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
     const value = control.value;
     if (!value) return null;
@@ -172,7 +172,7 @@ export function passwordStrengthValidatorVerify(minLength: number = PASSWORD_MIN
     if (isLink(value)) errors['containsLink'] = true;
     if (isEmail(value)) errors['containsEmail'] = true;
     if (passwordStrengthValidator(control)) errors['passwordStrength'] = true;
-    if (value.length < minLength) errors['invalidLength'] = true;
+    if (value.length < PASSWORD_MIN_LENGTH) errors['invalidLength'] = true;
     return Object.keys(errors).length > 0 ? errors : null;
   };
 }

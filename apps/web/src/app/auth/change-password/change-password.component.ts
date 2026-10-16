@@ -30,7 +30,7 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { scaleIn400ms } from '@vex/animations/scale-in.animation';
 import { stagger80ms } from '@vex/animations/stagger.animation';
 import { ParamsPassword } from 'src/app/interfaces/Params-password';
-import { passwordMatchValidator } from 'src/app/interfaces/passwordValidators';
+import { PASSWORD_MIN_LENGTH, passwordMatchValidator } from 'src/app/interfaces/passwordValidators';
 import { passwordChangeFormlyFields, passwordFormlyFields, PasswordModel, User } from 'src/app/interfaces/User';
 import { AuthService } from 'src/app/services/auth-service';
 import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
@@ -80,7 +80,7 @@ export const fadeInUp = trigger('fadeInUp', [
 export class ChangePasswordComponent implements OnInit {
   passwordFormGroup: UntypedFormGroup = this.fb.group(
     {
-      password: ['', [Validators.required, Validators.minLength(8)]],
+      password: ['', [Validators.required, Validators.minLength(PASSWORD_MIN_LENGTH)]],
       password_confirmation: ['', [Validators.required]]
     },
     { validators: [passwordMatchValidator()] }

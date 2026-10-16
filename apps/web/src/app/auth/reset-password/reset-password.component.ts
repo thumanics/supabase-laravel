@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { FormGroup, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgIf } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -20,7 +20,6 @@ import { scaleIn400ms } from '@vex/animations/scale-in.animation';
 import { stagger80ms } from '@vex/animations/stagger.animation';
 import { AuthService } from 'src/app/services/auth-service';
 import { ParamsPassword } from 'src/app/interfaces/Params-password';
-import { passwordMatchValidator } from 'src/app/interfaces/passwordValidators';
 import { passwordFormlyFields, PasswordModel } from 'src/app/interfaces/User';
 import { credentialsFormForgot } from 'src/app/interfaces/Credentials-form-forgot';
 import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
@@ -51,6 +50,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
   ]
 })
 export class ResetPasswordComponent implements OnInit {
+  /** Group bound to <formly-form>; passwordFormlyFields carries the rules (PASSWORD_MIN_LENGTH, format, match). */
   PasswordFormGroup = new FormGroup({});
   passwordModel: PasswordModel = {
     password: '',
@@ -59,7 +59,6 @@ export class ResetPasswordComponent implements OnInit {
   };
   passwordFields: FormlyFieldConfig[] = passwordFormlyFields;
 
-  passwordFormGroup: UntypedFormGroup;
   params: ParamsPassword | null = null;
 
   isTokenValid = false;
@@ -69,19 +68,10 @@ export class ResetPasswordComponent implements OnInit {
   mailmessage: string | undefined = '';
 
   constructor(
-    private readonly fb: UntypedFormBuilder,
     private readonly snackbar: MatSnackBar,
     private readonly authService: AuthService,
     private readonly activatedRoute: ActivatedRoute
   ) {
-    this.passwordFormGroup = this.fb.group(
-      {
-        password: ['', [Validators.required, Validators.minLength(8)]],
-        password_confirmation: ['', [Validators.required]]
-      },
-      { validators: [passwordMatchValidator()] }
-    );
-
     this.params = this.getParametersFromUrl();
   }
 
@@ -91,7 +81,7 @@ export class ResetPasswordComponent implements OnInit {
     this.isLoading = true;
     this.mailmessage = '';
 
-    if (this.passwordFormGroup.invalid || !this.params) {
+    if (this.PasswordFormGroup.invalid || !this.params) {
       this.snackbar.open(
         'Veuillez remplir tous les champs correctement.',
         'Fermer',
