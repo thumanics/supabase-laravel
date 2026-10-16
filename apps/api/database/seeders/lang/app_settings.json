@@ -12,9 +12,9 @@
         "group": "app_settings",
         "key": "site_information",
         "text": {
-            "en": "AI-Scrapping is a platform designed for data scraping from websites. It provides a user-friendly interface to easily configure scraping tasks to collect data for analysis, research, or automation purposes.",
-            "fr": "AI-Scrapping est une plateforme concue pour le scraping de données à partir de sites web. Elle offre une interface conviviale pour extraire facilement configurer des tâches de scraping pour collecter des données à des fins d'analyse, de recherche ou d'automatisation.",
-            "pt": "AI-Scrapping é uma plataforma projetada para coleta de dados de sites web. Ela oferece uma interface amigável para configurar facilmente tarefas de scraping para coletar dados para fins de análise, pesquisa ou automação."
+            "en": "Supabase Laravel is an application foundation inspired by Supabase, written in Laravel and Angular: secure authentication and sessions, a data API, file storage and realtime, on which to build your modules.",
+            "fr": "Supabase Laravel est un socle applicatif inspiré de Supabase, écrit en Laravel et Angular : authentification et sessions sécurisées, API de données, stockage de fichiers et temps réel, sur lesquels bâtir vos modules.",
+            "pt": "Supabase Laravel é uma base de aplicação inspirada no Supabase, escrita em Laravel e Angular: autenticação e sessões seguras, API de dados, armazenamento de arquivos e tempo real, sobre a qual construir seus módulos."
         }
     },
     {
