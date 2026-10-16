@@ -39,7 +39,7 @@ Les rôles sont globaux au cluster : créés s'ils manquent, jamais supprimés p
 - **Refus par défaut** : `anon` et `authenticated` n'ont aucun privilège sur les tables de
   `public` sauf celles listées dans `rls.grants.exposed` (données métier, protégées par RLS) et
   `rls.grants.internal` (tables que Laravel écrit pendant une requête : sessions, cache, jobs,
-  `personal_access_tokens`, `otps`, telescope, `activity_log`, tables spatie/permission,
+  `personal_access_tokens`, `otps`, telescope, tables spatie/permission,
   settings, traductions, media…). Les tables internes ne sont **pas** filtrées par RLS : n'y
   mettez pas de données métier. `service_role` a tout, y compris sur les tables futures.
   `USAGE` sur les séquences est accordé aux trois rôles (insertions dans des `bigserial`).

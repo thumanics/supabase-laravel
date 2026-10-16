@@ -77,10 +77,9 @@ class MenuResource extends JsonResource
         // Si c'est POST, PATCH ou DELETE
         elseif ($request->isMethod('post') || $request->isMethod('put') || $request->isMethod('patch') || $request->isMethod('delete')) {
             if (strpos($request->getPathInfo(), 'search') === false) {
-                // The author's notification is sent by App\Observers\MenuObserver.
-                $messageContent = $this->successMessage($request);
-                activity()->event($request->method())->causedBy($this->clone)->log($messageContent);
-
+                // The author's notification and the activity log entry are
+                // written by App\Observers\MenuObserver (nothing is written to
+                // the database while rendering).
                 return [
                     'message' => $this->successMessage($request),
                     'data' => $data,
