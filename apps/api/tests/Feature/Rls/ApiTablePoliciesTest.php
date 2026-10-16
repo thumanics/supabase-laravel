@@ -16,6 +16,7 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use SupabaseLaravel\Rls\Facades\Rls;
 use SupabaseLaravel\Rls\RlsManager;
+use Tests\Feature\Rls\Support\CountRowsJob;
 use Tests\TestCase;
 
 /**
@@ -29,7 +30,10 @@ class ApiTablePoliciesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const API_TABLES = ['module_records', 'documents', 'notifications', 'activity_log', 'job_statuses', 'temporyfiles', 'user_languages'];
+    private const API_TABLES = ['module_records', 'documents', 'notifications', 'activity_log', 'job_statuses', 'temporyfiles', 'user_languages', 'otps', 'personal_access_tokens'];
+
+    /** Tables with a user_id column (seeded one row per user). */
+    private const OWNER_TABLES = ['documents', 'job_statuses', 'temporyfiles', 'user_languages', 'otps'];
 
     /** Per-user tables that carry no grant for anon / authenticated: denied without a policy. */
     private const UNGRANTED_TABLES = ['conversations', 'messages', 'conversation_user', 'employees'];
@@ -67,7 +71,7 @@ class ApiTablePoliciesTest extends TestCase
             'UPDATE' => 'module_records_update_module_allows_edit_or_delete',
         ], $byTable('module_records'));
 
-        foreach (['documents' => 'owner', 'temporyfiles' => 'owner', 'user_languages' => 'self_or_admin'] as $table => $suffix) {
+        foreach (['documents' => 'owner', 'user_languages' => 'self_or_admin'] as $table => $suffix) {
             $this->assertSame([
                 'DELETE' => "{$table}_delete_{$suffix}",
                 'INSERT' => "{$table}_insert_{$suffix}",
@@ -76,9 +80,18 @@ class ApiTablePoliciesTest extends TestCase
             ], $byTable($table));
         }
 
+        $this->assertSame([
+            'DELETE' => 'temporyfiles_delete_owner_unconfirmed',
+            'INSERT' => 'temporyfiles_insert_owner_unconfirmed',
+            'SELECT' => 'temporyfiles_select_owner',
+            'UPDATE' => 'temporyfiles_update_owner_unconfirmed',
+        ], $byTable('temporyfiles'));
+
         $this->assertSame(['SELECT' => 'notifications_select_recipient', 'UPDATE' => 'notifications_update_recipient'], $byTable('notifications'));
         $this->assertSame(['SELECT' => 'activity_log_select_causer_or_admin'], $byTable('activity_log'));
         $this->assertSame(['SELECT' => 'job_statuses_select_owner'], $byTable('job_statuses'));
+        $this->assertSame(['SELECT' => 'otps_select_owner'], $byTable('otps'));
+        $this->assertSame(['SELECT' => 'personal_access_tokens_select_owner'], $byTable('personal_access_tokens'));
 
         // Every policy targets the authenticated role only: anon has none (deny by default).
         $policies->whereIn('tablename', self::API_TABLES)->each(
@@ -93,7 +106,7 @@ class ApiTablePoliciesTest extends TestCase
         $admin = $this->makeUser('admin');
         $rows = $this->seedPerUserRows([$member, $other, $admin]);
 
-        foreach (['documents', 'job_statuses', 'temporyfiles', 'user_languages'] as $table) {
+        foreach (self::OWNER_TABLES as $table) {
             // Raw SQL, no package helper: BEGIN, SET LOCAL ROLE, claims, SELECT.
             $this->assertSame([$rows[$table][$member->id]], $this->directSql($member, "select id from {$table} order by id"), "{$table}: own row only");
             $this->assertSame([], $this->directSql($member, "select id from {$table} where user_id = {$other->id}"), "{$table}: nothing of the other");
@@ -108,12 +121,14 @@ class ApiTablePoliciesTest extends TestCase
         $this->assertSame([], $this->directSql($member, "select id from notifications where notifiable_id = {$other->id}"));
         $this->assertSame([$rows['activity_log'][$member->id]], $this->directSql($member, 'select id from activity_log order by id'));
         $this->assertSame([], $this->directSql($member, "select id from activity_log where causer_id = {$other->id}"));
+        $this->assertSame([$rows['personal_access_tokens'][$member->id]], $this->directSql($member, 'select id from personal_access_tokens order by id'));
+        $this->assertSame([], $this->directSql($member, "select id from personal_access_tokens where tokenable_id = {$other->id}"));
 
         // An administrator reads every activity entry and every user's languages (ActivityLogController, UserLanguageController)...
         $this->assertSame([3], $this->directSql($admin, 'select count(*)::int from activity_log'));
         $this->assertSame([3], $this->directSql($admin, 'select count(*)::int from user_languages'));
-        // ...but documents, notifications, jobs and uploads of other accounts stay theirs (no admin rule in those controllers).
-        foreach (['documents', 'notifications', 'job_statuses', 'temporyfiles'] as $table) {
+        // ...but documents, notifications, jobs, uploads, codes and tokens of other accounts stay theirs (no admin rule there).
+        foreach (['documents', 'notifications', 'job_statuses', 'temporyfiles', 'otps', 'personal_access_tokens'] as $table) {
             $this->assertSame([1], $this->directSql($admin, "select count(*)::int from {$table}"), "{$table}: an administrator reads their own rows only");
         }
     }
@@ -214,6 +229,13 @@ class ApiTablePoliciesTest extends TestCase
                 "update job_statuses set status = 'finished' where id = {$rows['job_statuses'][$user->id]}",
                 "insert into job_statuses (type, user_id, created_at, updated_at) values ('forged', {$user->id}, now(), now())",
                 "delete from job_statuses where id = {$rows['job_statuses'][$user->id]}",
+                // otps and personal_access_tokens: read by the owner, written by the login flow and Sanctum outside any RLS context.
+                "update otps set status = 1 where id = '{$rows['otps'][$user->id]}'",
+                "insert into otps (id, user_id, code, ip_address, created_at, updated_at) values ('".Str::uuid()."', {$user->id}, 'forged', '127.0.0.1', now(), now())",
+                "delete from otps where id = '{$rows['otps'][$user->id]}'",
+                "update personal_access_tokens set abilities = '[\"*\"]' where id = {$rows['personal_access_tokens'][$user->id]}",
+                "insert into personal_access_tokens (tokenable_type, tokenable_id, name, token, created_at, updated_at) values ('App\\Models\\User', {$user->id}, 'forged', '".Str::random(64)."', now(), now())",
+                "delete from personal_access_tokens where id = {$rows['personal_access_tokens'][$user->id]}",
             ] as $sql) {
                 $exception = $this->directSqlFailure($user, $sql);
                 $this->assertNotNull($exception, "{$sql}: must be refused");
@@ -223,6 +245,29 @@ class ApiTablePoliciesTest extends TestCase
 
         $this->assertSame(2, DB::table('activity_log')->count());
         $this->assertSame(2, DB::table('job_statuses')->count());
+        $this->assertSame(2, DB::table('otps')->count());
+        $this->assertSame(2, DB::table('personal_access_tokens')->count());
+    }
+
+    public function test_the_login_flow_and_sanctum_keep_writing_codes_and_tokens_outside_any_rls_context(): void
+    {
+        $member = $this->makeUser('user');
+
+        // Sanctum issues, touches and revokes tokens as the connection role (auth guard, /api).
+        $member->createToken('spa');
+        $this->assertSame(1, DB::table('personal_access_tokens')->where('tokenable_id', $member->id)->count());
+        $this->assertSame(1, $member->tokens()->update(['last_used_at' => now()]));
+        $this->assertSame(1, $member->tokens()->delete());
+
+        // The OTP flow writes the codes the same way (CreateOtp, AttemptOtp, SecondFactorSession).
+        $otp = $member->otps()->create(['code' => 'hashed', 'ip_address' => '127.0.0.1']);
+        $this->assertSame(1, $member->otps()->where('id', $otp->getKey())->update(['attempts' => 1]));
+        $this->assertSame(1, $member->otps()->delete());
+
+        // Under the service role too (HandleBlockStatusChange through UserObserver).
+        $member->createToken('spa');
+        $this->assertSame(1, Rls::asService(fn (): int => $member->tokens()->delete()));
+        $this->assertSame(0, DB::table('personal_access_tokens')->count());
     }
 
     public function test_module_records_follow_the_visibility_and_actions_of_their_module(): void
@@ -273,6 +318,150 @@ class ApiTablePoliciesTest extends TestCase
         $this->assertSame('{"reference": "ledger"}', DB::table('module_records')->where('id', $ids['ledger'])->value('data'));
     }
 
+    public function test_a_member_creates_module_records_for_themselves_and_never_moves_a_row(): void
+    {
+        $member = $this->makeUser('user');
+        $other = $this->makeUser('user');
+        $open = $this->module('invoices', ['roles' => []]);
+        $frozen = $this->module('ledger', ['roles' => [], 'actions' => ['create' => false, 'edit' => true, 'delete' => true]]);
+        $mine = DB::table('module_records')->insertGetId($this->recordRow($open, $member));
+
+        // INSERT: created_by is the account itself (ModuleRecordController::store) or null, never somebody else.
+        $this->assertTrue(Rls::asUser($member, fn () => DB::table('module_records')->insert($this->recordRow($open, $member))));
+        $this->assertTrue(Rls::asUser($member, fn () => DB::table('module_records')->insert(['created_by' => null] + $this->recordRow($open, $member))));
+        $this->assertRlsViolation(fn () => Rls::asUser($member, fn () => DB::table('module_records')->insert($this->recordRow($open, $other))), 'a row attributed to another account');
+        $this->assertNull($this->directSqlFailure($member, "insert into module_records (module_id, data, created_by, created_at, updated_at) values ({$open->id}, '{}', {$member->id}, now(), now())"));
+        $exception = $this->directSqlFailure($member, "insert into module_records (module_id, data, created_by, created_at, updated_at) values ({$open->id}, '{}', {$other->id}, now(), now())");
+        $this->assertNotNull($exception);
+        $this->assertStringContainsString('row-level security policy', $exception->getMessage());
+
+        // UPDATE: only data, deleted_at and updated_at are granted (config rls.grants.exposed.module_records).
+        $updatable = collect(DB::select(<<<'SQL'
+            select column_name from information_schema.column_privileges
+            where grantee = 'authenticated' and table_schema = 'public' and table_name = 'module_records' and privilege_type = 'UPDATE'
+            SQL))->pluck('column_name')->sort()->values()->all();
+        $this->assertSame(['data', 'deleted_at', 'updated_at'], $updatable);
+        $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'module_records', 'update') as ok")->ok, 'no whole-table UPDATE');
+
+        foreach ([
+            "update module_records set created_by = {$other->id} where id = {$mine}",
+            "update module_records set created_by = null where id = {$mine}",
+            "update module_records set module_id = {$frozen->id} where id = {$mine}",
+            "update module_records set created_at = now() where id = {$mine}",
+            "update module_records set id = 999999 where id = {$mine}",
+        ] as $sql) {
+            $exception = $this->directSqlFailure($member, $sql);
+            $this->assertNotNull($exception, "{$sql}: must be refused");
+            $this->assertSame('42501', $exception->errorInfo[0] ?? null, $sql);
+            $this->assertStringContainsString('permission denied', $exception->getMessage(), $sql);
+        }
+        $this->assertPermissionDenied(fn () => Rls::asUser($member, fn () => DB::table('module_records')->where('id', $mine)->update(['module_id' => $frozen->id])), 'moved to a module whose create is disabled');
+        $this->assertPermissionDenied(fn () => Rls::asUser($member, fn () => DB::table('module_records')->where('id', $mine)->update(['created_by' => $other->id])));
+        $this->assertSame(1, Rls::asUser($member, fn () => DB::table('module_records')->where('id', $mine)->update(['data' => '{"reference": "edited"}', 'updated_at' => now()])));
+
+        $row = DB::table('module_records')->where('id', $mine)->first();
+        $this->assertSame($open->id, (int) $row->module_id);
+        $this->assertSame($member->id, (int) $row->created_by);
+        $this->assertSame('{"reference": "edited"}', $row->data);
+        $this->assertSame(0, DB::table('module_records')->where('created_by', $other->id)->count());
+        $this->assertSame(4, DB::table('module_records')->where('module_id', $open->id)->count(), 'the fixture row and the three inserts for oneself');
+    }
+
+    public function test_module_records_of_a_resource_backed_module_or_of_malformed_roles_are_closed(): void
+    {
+        $member = $this->makeUser('user');
+        $admin = $this->makeUser('admin');
+        $managed = $this->module('invoices', ['roles' => []]);
+        // ModuleRecordController::guard answers 400 to every record endpoint of a resource-backed module.
+        $resource = $this->module('accounts', ['roles' => [], 'data_source' => 'resource', 'resource' => 'users']);
+        $malformed = $this->module('team', ['roles' => []]);
+        $ids = [];
+        foreach ([$managed, $resource, $malformed] as $module) {
+            $ids[$module->slug] = DB::table('module_records')->insertGetId($this->recordRow($module, $admin));
+        }
+        // `roles` as a JSON object or a scalar is unreachable through ModuleRequest (a list is
+        // required); the policy must not fail with 22023 on it, but close the module to members.
+        DB::table('modules')->where('id', $malformed->id)->update(['roles' => '{"team": "user"}']);
+
+        $this->assertSame([$ids['invoices']], $this->directSql($member, 'select id from module_records order by id'));
+        $this->assertSame([$ids['invoices'], $ids['team']], $this->directSql($admin, 'select id from module_records order by id'));
+        DB::table('modules')->where('id', $malformed->id)->update(['roles' => '"user"']);
+        $this->assertSame([$ids['invoices']], $this->directSql($member, 'select id from module_records order by id'));
+        DB::table('modules')->where('id', $malformed->id)->update(['roles' => '["user"]']);
+        $this->assertSame([$ids['invoices'], $ids['team']], $this->directSql($member, 'select id from module_records order by id'));
+
+        foreach ([$member, $admin] as $user) {
+            $this->assertRlsViolation(fn () => Rls::asUser($user, fn () => DB::table('module_records')->insert($this->recordRow($resource, $user))), 'resource-backed module');
+            $this->assertSame(0, Rls::asUser($user, fn () => DB::table('module_records')->where('id', $ids['accounts'])->update(['data' => '{}'])));
+            $this->assertSame(0, Rls::asUser($user, fn () => DB::table('module_records')->where('id', $ids['accounts'])->delete()));
+        }
+        $this->assertSame(1, DB::table('module_records')->where('module_id', $resource->id)->count());
+
+        // ModuleRequest: `roles` is a list of role names, so the shape above never reaches the database.
+        Sanctum::actingAs($admin, ['*'], 'sanctum');
+        $definition = ['label' => 'Squad', 'fields' => [['key' => 'reference', 'label' => 'Reference', 'type' => 'text', 'order' => 0, 'required' => false, 'showInTable' => true]]];
+        $this->postJson('/api/modules', $definition + ['roles' => ['team' => 'user']])->assertStatus(422)->assertJsonValidationErrors(['roles']);
+        $this->postJson('/api/modules', $definition + ['roles' => 'user'])->assertStatus(422)->assertJsonValidationErrors(['roles']);
+        $this->postJson('/api/modules', $definition + ['roles' => ['user']])->assertCreated();
+        $this->assertSame('["user"]', DB::table('modules')->where('slug', 'squad')->value('roles'));
+    }
+
+    public function test_a_soft_delete_with_the_delete_action_alone_keeps_the_data_of_the_row(): void
+    {
+        $member = $this->makeUser('user');
+        $trashOnly = $this->module('tickets', ['roles' => [], 'actions' => ['create' => false, 'edit' => false, 'delete' => true]]);
+        $editable = $this->module('notes', ['roles' => [], 'actions' => ['create' => false, 'edit' => true, 'delete' => true]]);
+        $ticket = DB::table('module_records')->insertGetId($this->recordRow($trashOnly, $member));
+        $note = DB::table('module_records')->insertGetId($this->recordRow($editable, $member));
+
+        // delete only: the row may be trashed, not rewritten on the way.
+        $this->assertRlsViolation(fn () => Rls::asUser($member, fn () => DB::table('module_records')->where('id', $ticket)->update(['data' => '{"reference": "rewritten"}', 'deleted_at' => now()])), 'data rewritten while trashing');
+        $this->assertRlsViolation(fn () => Rls::asUser($member, fn () => DB::table('module_records')->where('id', $ticket)->update(['data' => '{"reference": "rewritten"}'])), 'edit disabled (the delete action opens the row to UPDATE, WITH CHECK refuses the new document)');
+        $exception = $this->directSqlFailure($member, "update module_records set data = '{}', deleted_at = now() where id = {$ticket}");
+        $this->assertNotNull($exception);
+        $this->assertStringContainsString('row-level security policy', $exception->getMessage());
+        $this->assertSame(1, Rls::asUser($member, fn () => DB::table('module_records')->where('id', $ticket)->update(['deleted_at' => now(), 'updated_at' => now()])), 'soft delete');
+        $this->assertRlsViolation(fn () => Rls::asUser($member, fn () => DB::table('module_records')->where('id', $ticket)->update(['data' => '{}'])), 'a trashed row is not rewritten either');
+
+        // edit and delete: the document may change along with the soft delete (the edit action covers it).
+        $this->assertSame(1, Rls::asUser($member, fn () => DB::table('module_records')->where('id', $note)->update(['data' => '{"reference": "closed"}', 'deleted_at' => now()])));
+
+        $this->assertSame('{"reference": "new"}', DB::table('module_records')->where('id', $ticket)->value('data'));
+        $this->assertNotNull(DB::table('module_records')->where('id', $ticket)->value('deleted_at'));
+        $this->assertSame('{"reference": "closed"}', DB::table('module_records')->where('id', $note)->value('data'));
+
+        // The SECURITY DEFINER helper behind that check answers for visible rows only (no oracle
+        // on other modules' documents) and is not callable by anon.
+        $payroll = DB::table('module_records')->insertGetId($this->recordRow($this->module('payroll', ['roles' => ['admin']]), $member));
+        $this->assertSame([true], $this->directSql($member, "select public.module_record_data_unchanged({$ticket}, '{\"reference\": \"new\"}')"));
+        $this->assertSame([false], $this->directSql($member, "select public.module_record_data_unchanged({$ticket}, '{\"reference\": \"other\"}')"));
+        $this->assertSame([false], $this->directSql($member, "select public.module_record_data_unchanged({$payroll}, '{\"reference\": \"new\"}')"), 'invisible module: false even with the right document');
+        $this->assertSame([false], $this->directSql($member, "select public.module_record_data_unchanged(999999, '{}')"));
+        $this->assertPermissionDenied(fn () => Rls::asAnonymous(fn () => DB::select("select public.module_record_data_unchanged({$ticket}, '{}')")), 'anon may not call the helper');
+    }
+
+    public function test_an_owner_touches_their_unconfirmed_uploads_only(): void
+    {
+        $member = $this->makeUser('user');
+        $pending = DB::table('temporyfiles')->insertGetId($this->temporaryFileRow($member));
+        $confirmed = DB::table('temporyfiles')->insertGetId(['confirmed' => true] + $this->temporaryFileRow($member));
+
+        // Both are readable (FileUploadController::userFiles filters on confirmed = false itself)...
+        $this->assertSame([$pending, $confirmed], $this->directSql($member, 'select id from temporyfiles order by id'));
+
+        // ...but only the pending one is written or deleted (deleteFile), and an upload is created unconfirmed.
+        $this->assertSame(1, Rls::asUser($member, fn () => DB::table('temporyfiles')->where('id', $pending)->update(['original_name' => 'renamed.png'])));
+        $this->assertSame(0, Rls::asUser($member, fn () => DB::table('temporyfiles')->where('id', $confirmed)->update(['original_name' => 'renamed.png'])));
+        $this->assertSame(0, Rls::asUser($member, fn () => DB::table('temporyfiles')->where('id', $confirmed)->delete()));
+        $this->assertRlsViolation(fn () => Rls::asUser($member, fn () => DB::table('temporyfiles')->where('id', $pending)->update(['confirmed' => true])), 'confirming is not a user write');
+        $this->assertRlsViolation(fn () => Rls::asUser($member, fn () => DB::table('temporyfiles')->insert(['confirmed' => true] + $this->temporaryFileRow($member))), 'an upload is created unconfirmed');
+        $this->assertSame(1, Rls::asUser($member, fn () => DB::table('temporyfiles')->where('id', $pending)->delete()));
+
+        $this->assertSame(0, DB::table('temporyfiles')->where('id', $pending)->count());
+        $this->assertSame('photo.png', DB::table('temporyfiles')->where('id', $confirmed)->value('original_name'));
+        $this->assertSame(1, DB::table('temporyfiles')->where('user_id', $member->id)->count());
+    }
+
     public function test_the_anonymous_role_reads_no_row_of_any_api_table(): void
     {
         $member = $this->makeUser('user');
@@ -280,9 +469,7 @@ class ApiTablePoliciesTest extends TestCase
         $module = $this->module('invoices', ['roles' => []]);
         DB::table('module_records')->insert($this->recordRow($module, $member));
 
-        $this->assertSame(0, Rls::asAnonymous(fn () => DB::table('module_records')->count()), 'module_records: anon has no policy');
-
-        foreach (array_diff(self::API_TABLES, ['module_records']) as $table) {
+        foreach (self::API_TABLES as $table) {
             $this->assertPermissionDenied(fn () => Rls::asAnonymous(fn () => DB::table($table)->count()), "{$table}: anon is not granted");
         }
     }
@@ -308,16 +495,22 @@ class ApiTablePoliciesTest extends TestCase
     public function test_sync_grants_keeps_the_configured_privileges(): void
     {
         $granted = Rls::syncGrants();
-        $this->assertSame(['anon', 'authenticated'], $granted['module_records']);
-        foreach (array_diff(self::API_TABLES, ['module_records']) as $table) {
+        foreach (self::API_TABLES as $table) {
             $this->assertSame(['authenticated'], $granted[$table], $table);
         }
 
+        $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'module_records', 'update') as ok")->ok, 'no whole-table UPDATE on module_records');
+        $this->assertTrue(DB::selectOne("select has_column_privilege('authenticated', 'module_records', 'data', 'update') as ok")->ok);
+        $this->assertFalse(DB::selectOne("select has_column_privilege('authenticated', 'module_records', 'module_id', 'update') as ok")->ok);
+        $this->assertFalse(DB::selectOne("select has_column_privilege('authenticated', 'module_records', 'created_by', 'update') as ok")->ok);
+        $this->assertFalse(DB::selectOne("select has_table_privilege('anon', 'module_records', 'select') as ok")->ok);
         $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'notifications', 'update') as ok")->ok, 'no whole-table UPDATE on notifications');
         $this->assertTrue(DB::selectOne("select has_column_privilege('authenticated', 'notifications', 'read_at', 'update') as ok")->ok);
         $this->assertFalse(DB::selectOne("select has_column_privilege('authenticated', 'notifications', 'data', 'update') as ok")->ok);
         $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'activity_log', 'insert') as ok")->ok);
         $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'job_statuses', 'insert') as ok")->ok);
+        $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'otps', 'update') as ok")->ok);
+        $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'personal_access_tokens', 'delete') as ok")->ok);
         $this->assertTrue(DB::selectOne("select has_table_privilege('authenticated', 'documents', 'delete') as ok")->ok);
         $this->assertTrue(DB::selectOne("select has_table_privilege('authenticated', 'module_records', 'delete') as ok")->ok);
     }
@@ -343,6 +536,15 @@ class ApiTablePoliciesTest extends TestCase
         $this->assertFalse(Rls::active());
         $this->assertSame(3, DB::table('notifications')->count());
         $this->assertSame(2, DB::table('module_records')->count());
+
+        // A queued job, run the way a worker runs it (sync queue, no request, no RLS context).
+        config()->set('queue.default', 'sync');
+        CountRowsJob::reset();
+        foreach (self::API_TABLES as $table) {
+            CountRowsJob::dispatch($table);
+            $this->assertSame($table === 'module_records' ? 2 : 3, CountRowsJob::$counts[$table] ?? null, "{$table}: the job counts every row");
+            $this->assertNull(CountRowsJob::$roles[$table], "{$table}: the job ran outside any RLS context");
+        }
 
         // The classic /api routes do not carry the rls middleware: each
         // controller applies its own scope on the whole table.
@@ -370,16 +572,27 @@ class ApiTablePoliciesTest extends TestCase
         foreach (self::API_TABLES as $table) {
             $this->assertFalse(DB::selectOne("select relrowsecurity from pg_class where oid = '{$table}'::regclass")->relrowsecurity);
         }
+        $this->assertNull(DB::selectOne("select to_regprocedure('public.module_record_data_unchanged(bigint, jsonb)') as oid")->oid, 'the helper function is dropped');
         // Grants as before the migration: internal tables whole to both user roles, documents to none.
         $this->assertTrue(DB::selectOne("select has_table_privilege('anon', 'notifications', 'insert') as ok")->ok);
         $this->assertTrue(DB::selectOne("select has_table_privilege('authenticated', 'activity_log', 'delete') as ok")->ok);
         $this->assertTrue(DB::selectOne("select has_table_privilege('anon', 'job_statuses', 'update') as ok")->ok);
+        $this->assertTrue(DB::selectOne("select has_table_privilege('authenticated', 'otps', 'insert') as ok")->ok);
+        $this->assertTrue(DB::selectOne("select has_table_privilege('authenticated', 'personal_access_tokens', 'delete') as ok")->ok);
         $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'documents', 'select') as ok")->ok);
 
         $migration->up();
 
-        $this->assertSame(20, DB::table('pg_policies')->where('schemaname', 'public')->whereIn('tablename', self::API_TABLES)->count());
+        $this->assertSame(22, DB::table('pg_policies')->where('schemaname', 'public')->whereIn('tablename', self::API_TABLES)->count());
+        $this->assertNotNull(DB::selectOne("select to_regprocedure('public.module_record_data_unchanged(bigint, jsonb)') as oid")->oid);
+        $this->assertTrue(DB::selectOne("select has_function_privilege('authenticated', 'public.module_record_data_unchanged(bigint, jsonb)', 'execute') as ok")->ok);
+        $this->assertFalse(DB::selectOne("select has_function_privilege('anon', 'public.module_record_data_unchanged(bigint, jsonb)', 'execute') as ok")->ok);
         $this->assertFalse(DB::selectOne("select has_table_privilege('anon', 'notifications', 'select') as ok")->ok);
+        $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'otps', 'insert') as ok")->ok);
+        $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'personal_access_tokens', 'delete') as ok")->ok);
+        $this->assertTrue(DB::selectOne("select has_table_privilege('authenticated', 'personal_access_tokens', 'select') as ok")->ok);
+        $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'module_records', 'update') as ok")->ok);
+        $this->assertTrue(DB::selectOne("select has_column_privilege('authenticated', 'module_records', 'data', 'update') as ok")->ok);
         $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'notifications', 'update') as ok")->ok);
         $this->assertTrue(DB::selectOne("select has_column_privilege('authenticated', 'notifications', 'read_at', 'update') as ok")->ok);
         $this->assertTrue(DB::selectOne("select has_table_privilege('authenticated', 'documents', 'select') as ok")->ok);
@@ -498,6 +711,9 @@ class ApiTablePoliciesTest extends TestCase
             $rows['activity_log'][$user->id] = DB::table('activity_log')->insertGetId(['log_name' => 'default', 'description' => 'logged in', 'event' => 'login', 'causer_type' => User::class, 'causer_id' => $user->id, 'created_at' => $now, 'updated_at' => $now]);
             $rows['notifications'][$user->id] = $id = (string) Str::uuid();
             DB::table('notifications')->insert(['id' => $id, 'type' => 'App\\Notifications\\UserSpecificNotification', 'notifiable_type' => User::class, 'notifiable_id' => $user->id, 'data' => '{"message": "hello"}', 'created_at' => $now, 'updated_at' => $now]);
+            $rows['otps'][$user->id] = $id = (string) Str::uuid();
+            DB::table('otps')->insert(['id' => $id, 'user_id' => $user->id, 'code' => 'hashed', 'ip_address' => '127.0.0.1', 'created_at' => $now, 'updated_at' => $now]);
+            $rows['personal_access_tokens'][$user->id] = DB::table('personal_access_tokens')->insertGetId(['tokenable_type' => User::class, 'tokenable_id' => $user->id, 'name' => 'spa', 'token' => Str::random(64), 'abilities' => '["*"]', 'created_at' => $now, 'updated_at' => $now]);
         }
 
         return $rows;

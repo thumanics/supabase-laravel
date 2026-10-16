@@ -115,10 +115,12 @@ return [
     |              roles, or `'table' => ['authenticated' => ['select']]` to
     |              restrict privileges.
     | - internal : tables Laravel and its packages read/write during a request
-    |              (sessions, cache, tokens, logs, permissions...). They are
+    |              (sessions, cache, tokens, permissions...). They are
     |              granted to anon and authenticated so the framework keeps
     |              working under the middleware. They are NOT protected by RLS;
-    |              keep business data out of this list.
+    |              keep business data out of this list: per-user rows such as
+    |              notifications, an activity log or job statuses belong to
+    |              `exposed`, behind row policies.
     |
     | Grants are applied by the package migration for the tables that exist at
     | that time, and can be re-synchronised with `php artisan rls:sync-grants`.
@@ -139,16 +141,12 @@ return [
             'jobs',
             'job_batches',
             'failed_jobs',
-            'job_statuses',
             'personal_access_tokens',
             'otps',
             'telescope_entries',
             'telescope_entries_tags',
             'telescope_monitoring',
-            'activity_log',
-            'notifications',
             'media',
-            'temporyfiles',
             // Read by every request (spatie/permission, settings, translations);
             // written by signed-in administrators only.
             'permissions' => ['anon' => ['select'], 'authenticated'],

@@ -6,7 +6,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Schema;
 use SupabaseLaravel\Rls\Facades\Rls;
 use SupabaseLaravel\Rls\Schema\PolicyBuilder;
-use SupabaseLaravel\Rls\Support\Sql;
 
 /**
  * Row Level Security on the tables served by /rest/v1 (config/rest.php):
@@ -49,9 +48,9 @@ use SupabaseLaravel\Rls\Support\Sql;
  *
  * RLS is not FORCEd: the table owner keeps seeing every row, which is what the
  * classic /api routes (no RLS context, connection role) rely on. up() therefore
- * refuses to run when the connection role is neither the owner of every table
- * nor a superuser / BYPASSRLS role: enabling RLS would otherwise hide every
- * row from /api.
+ * refuses to run (Rls::assertConnectionRoleKeepsEveryRow) when the connection
+ * role is neither the owner of every table nor a superuser / BYPASSRLS role:
+ * enabling RLS would otherwise hide every row from /api.
  */
 return new class extends Migration
 {
@@ -71,7 +70,7 @@ return new class extends Migration
             return;
         }
 
-        $this->assertConnectionRoleBypassesRls();
+        Rls::assertConnectionRoleKeepsEveryRow($this->tables(), 'the classic /api routes');
 
         foreach ($this->tables() as $table) {
             Rls::enable($table);
@@ -104,50 +103,6 @@ return new class extends Migration
 
         foreach ($this->tables() as $table) {
             Rls::disable($table);
-        }
-    }
-
-    /**
-     * The connection role must keep seeing every row once RLS is on: it owns
-     * the tables (RLS is not forced), or it is a superuser / BYPASSRLS role.
-     * Anything else would make the classic /api routes blind, silently.
-     *
-     * @throws RuntimeException
-     */
-    private function assertConnectionRoleBypassesRls(): void
-    {
-        $connection = Schema::getConnection();
-        $role = $connection->selectOne('select current_user as role, rolsuper, rolbypassrls from pg_catalog.pg_roles where rolname = current_user');
-
-        if ($role === null) {
-            throw new RuntimeException('rls: unable to read the connection role from pg_roles.');
-        }
-
-        if ($role->rolsuper || $role->rolbypassrls) {
-            return;
-        }
-
-        $prefix = $connection->getTablePrefix();
-
-        foreach ($this->tables() as $table) {
-            $owner = $connection->selectOne(
-                'select pg_catalog.pg_get_userbyid(c.relowner) as owner, pg_catalog.pg_has_role(current_user, c.relowner, \'usage\') as is_owner'
-                .' from pg_catalog.pg_class c where c.oid = ?::regclass',
-                [Sql::identifier($prefix.$table)],
-            );
-
-            if ($owner === null || $owner->is_owner) {
-                continue;
-            }
-
-            throw new RuntimeException(sprintf(
-                'rls: table %s is owned by role "%s", not by the connection role "%s" (neither superuser nor BYPASSRLS).'
-                .' Once row level security is enabled, the classic /api routes (which run as "%3$s" outside any RLS context) would see no row.'
-                .' Either `alter table %1$s owner to "%3$s"` or, as a superuser, `alter role "%3$s" bypassrls`, then run the migration again.',
-                $prefix.$table,
-                (string) $owner->owner,
-                (string) $role->role,
-            ));
         }
     }
 
