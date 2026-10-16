@@ -47,25 +47,49 @@ final class Sql
     }
 
     /**
-     * Validate a list of table privileges.
+     * Validate a list of table privileges. A string key restricts the
+     * privilege to columns: ['select', 'update' => ['first_name', 'email']]
+     * gives `SELECT, UPDATE ("first_name", "email")`.
      *
-     * @param  list<string>  $privileges
+     * @param  array<int|string, string|list<string>>  $privileges
      */
     public static function privileges(array $privileges): string
     {
-        $allowed = ['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger', 'all'];
+        $normalized = [];
 
-        $normalized = array_map(static function (string $privilege) use ($allowed): string {
-            $privilege = strtolower(trim($privilege));
+        foreach ($privileges as $key => $value) {
+            if (is_int($key)) {
+                if (! is_string($value)) {
+                    throw new InvalidArgumentException('A table privilege must be a string.');
+                }
 
-            if (! in_array($privilege, $allowed, true)) {
-                throw new InvalidArgumentException("Unknown table privilege [{$privilege}].");
+                $normalized[] = self::privilege($value);
+
+                continue;
             }
 
-            return $privilege;
-        }, $privileges);
+            $columns = array_map(static fn ($column) => self::identifier((string) $column), is_array($value) ? $value : [$value]);
 
-        return strtoupper(implode(', ', $normalized));
+            if ($columns === []) {
+                throw new InvalidArgumentException("Column privilege [{$key}] needs at least one column.");
+            }
+
+            $normalized[] = self::privilege($key).' ('.implode(', ', $columns).')';
+        }
+
+        return implode(', ', $normalized);
+    }
+
+    private static function privilege(string $privilege): string
+    {
+        $allowed = ['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger', 'all'];
+        $privilege = strtolower(trim($privilege));
+
+        if (! in_array($privilege, $allowed, true)) {
+            throw new InvalidArgumentException("Unknown table privilege [{$privilege}].");
+        }
+
+        return strtoupper($privilege);
     }
 
     /**

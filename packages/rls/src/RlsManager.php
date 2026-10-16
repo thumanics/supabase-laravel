@@ -74,7 +74,7 @@ class RlsManager
 
     /**
      * @param  string|list<string>|null  $roles
-     * @param  list<string>  $privileges
+     * @param  array<int|string, string|list<string>>  $privileges
      */
     public function expose(string $table, string|array|null $roles = null, array $privileges = ['select', 'insert', 'update', 'delete']): void
     {
@@ -83,10 +83,11 @@ class RlsManager
 
     /**
      * @param  string|list<string>|null  $roles
+     * @param  list<string>|null  $privileges
      */
-    public function revoke(string $table, string|array|null $roles = null): void
+    public function revoke(string $table, string|array|null $roles = null, ?array $privileges = null): void
     {
-        $this->schema->revoke($table, $roles);
+        $this->schema->revoke($table, $roles, $privileges);
     }
 
     /**
