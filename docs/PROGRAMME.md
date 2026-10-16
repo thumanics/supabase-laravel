@@ -1,0 +1,176 @@
+# Programme de construction — Supabase-Laravel
+
+15 octobre 2026 · Jesus Ekie
+
+Document de référence en ligne : https://claude.ai/code/artifact/37b5a508-b41c-45c6-acb3-cd3820149c11
+
+## Résumé
+
+Le socle « Supabase-Laravel » se construit à partir de ressurex-init, et non de zéro. Environ la moitié des briques sont à garder, le reste à améliorer ou à refaire en reprenant la conception de Supabase, écrite en Laravel et Angular propres.
+
+Décisions de départ :
+
+- **Base unique : PostgreSQL.** ressurex-init tourne sous MySQL. La sécurité par ligne (RLS), le temps réel par la base et la recherche vectorielle exigent Postgres, donc la migration est la première étape technique.
+- **Ta session par cookie est gardée.** Le cookie de session HttpOnly + CSRF (Sanctum) est plus sûr que le choix de Supabase côté navigateur (jetons lisibles par JavaScript ou stockés dans `localStorage`). On garde ce mode pour l'Angular et on y ajoute ce que Supabase fait mieux : sessions par appareil, révocation, second facteur porté par la session.
+- **Des jetons JWT en plus, pour les autres clients.** Mobile, API externes et accès direct à Postgres ont des jetons courts signés ES256 avec rafraîchissement rotatif, comme Supabase.
+- **Tout est module.** Chaque brique (auth, données, temps réel, stockage, fonctions, admin) devient un package Laravel et une librairie Angular dans un monorepo. Le chat sera le premier module construit dessus.
+- **On ne copie pas les langages de Supabase.** Ses services sont en Go, Elixir, Haskell et TypeScript. On reprend leur conception (schémas, règles, flux), réécrite en PHP et TypeScript.
+- **API de données 100 % Laravel** : endpoint `/rest/v1/{table}` à la syntaxe PostgREST, avec Orion comme moteur.
+
+## Urgences à corriger avant tout
+
+- [ ] **Révoquer le jeton GitHub** présent dans l'historique de ressurex-init (`docker-compose.yaml` du front), puis le purger de l'historique Git.
+- [ ] **Changer l'`APP_KEY`, les mots de passe base et Redis et les clés Pusher** présents dans les fichiers d'exemple locaux du backend de ressurex-init.
+- [x] **Second facteur par email lié à la session** (et non plus à l'utilisateur) : corrigé dans supabase-laravel.
+- [ ] **Règle de mot de passe « exactement 8 caractères »** côté Angular (`passwordValidators.ts`) : à remplacer par un minimum de 12. L'API applique déjà `Password::defaults()` et le contrôle HIBP.
+- [x] **Cookie de session `secure` et `CORS_ALLOWED_ORIGINS`** : configurables, documentés.
+- [x] **Blocage de compte** : corrigé, avec le drapeau `is_blocked` dans la réponse 403.
+- [x] **Aperçu Word par Google (gview)** : retiré lors du nettoyage du front.
+- [x] **Seconde route `/broadcasting/auth`** : supprimée, la route unique passe par l'OTP.
+- [ ] **Canaux temps réel publics** `menus` et `global-backup-status` : à rendre privés (phase 5).
+- [ ] **Changer le mot de passe de la base `supabaselaravel`** (partagé en clair dans la conversation).
+
+## Architecture cible
+
+Trois couches : des clients Angular partagés, des packages Laravel, et une base PostgreSQL unique qui applique les règles d'accès.
+
+```
+Angular (apps/web) : AuthClient · DataClient · RealtimeClient · StorageClient
+        │  cookie HttpOnly + CSRF (Angular), JWT court (mobile, API)
+        ▼
+Laravel (apps/api + packages/)
+  Middleware : session ou JWT → SET LOCAL ROLE + claims → RLS
+  auth · rest (moteur Orion) · rls · storage · realtime · tâches
+        │  une transaction par requête, au rôle de l'utilisateur
+        ▼
+PostgreSQL 17 (RLS, auth.uid(), jsonb, pgvector) · Redis · MinIO / S3
+```
+
+Toute requête passe par le même middleware, qui exécute la requête SQL sous le rôle de l'utilisateur : l'API, le temps réel et le stockage sont donc protégés par les mêmes politiques RLS.
+
+## Programme par phases
+
+### Phase 0 — Assainir
+
+- [x] Reporter les correctifs génériques d'eCJ-UEMOA : intégrés directement dans supabase-laravel ; ressurex-init reste une base inchangée.
+- [x] Retirer le code métier et les restes : formulaire juridique, chat non routé, restes Vex, fichiers parasites, 16 dépendances npm.
+- [x] Corriger les classes manquantes et la suppression de dossiers au démarrage.
+- [ ] Traiter les urgences restantes ci-dessus.
+
+**Terminé quand** les projets démarrent, les tests passent et un scan de secrets (gitleaks) ne trouve plus rien.
+
+### Phase 1 — Fondations
+
+- [x] Monorepo `D:\supabase-laravel` : `apps/api`, `apps/web`, `packages/`, historique Git conservé.
+- [x] PostgreSQL : base par défaut, image de production et sauvegardes `pg_dump` 17.
+- [x] JSON des modules dynamiques en `jsonb` avec index GIN.
+- [x] Docker Compose de développement : PostgreSQL 17 + pgvector, Redis, MinIO, Mailpit, Soketi.
+- [x] CI sur chaque PR : tests API sur Postgres, build du front, gitleaks, Pint, Larastan.
+- [x] Larastan installé, baseline générée (285 erreurs existantes) ; packages au niveau 8.
+- [ ] Monter Angular à la dernière version stable : intercepteurs fonctionnels, signaux, nouveau control flow.
+- [ ] Ajouter ESLint côté Angular.
+
+**Terminé quand** `docker compose up` démarre tout le socle et la CI est verte.
+
+### Phase 2 — Auth (`packages/auth`)
+
+- [x] Table `auth_sessions` : appareil, IP, dernière activité, inactivité et durée maximale, `aal`.
+- [x] Liste et révocation des appareils ; déconnexion locale, globale ou des autres appareils.
+- [x] Facteurs MFA : TOTP, email, codes de secours ; niveau `aal1` / `aal2` porté par la session. SMS à faire.
+- [x] JWT ES256 courts + refresh rotatif avec détection de réutilisation, endpoint JWKS, rotation des clés.
+- [x] Lien magique ; Socialite et passkeys préparés comme points d'extension. Connexion anonyme à faire.
+- [x] Contrôle HIBP, ré-authentification pour les actions sensibles, journal d'auth.
+- [x] Points d'extension (événements Laravel) équivalents aux hooks d'auth de Supabase.
+- [ ] Côté Angular : `AuthClient` (session en signaux, `onAuthStateChange`, synchro entre onglets), écran TOTP, gardes qui lisent le store.
+
+**Terminé quand** un mot de passe volé seul ne suffit plus à ouvrir une session MFA, test à l'appui.
+
+### Phase 3 — Autorisation et RLS (`packages/rls`)
+
+- [x] Middleware `rls` : transaction par requête, `SET LOCAL ROLE` et `request.jwt.claims` ; actif sur `/rest/v1`.
+- [x] Fonctions SQL `auth.uid()`, `auth.jwt()`, `auth.role()`, `auth.has_permission()` et rôles `anon`, `authenticated`, `service_role`.
+- [x] Helpers de politiques RLS dans les migrations (`Rls::policy()`, macros Blueprint).
+- [x] Permissions Spatie publiées dans les claims.
+- [ ] Écrire les politiques RLS table par table (aujourd'hui les politiques Orion décident encore des lignes).
+- [ ] Matrice rôles × permissions dans l'admin.
+- [ ] Option multi-organisation : `tenant_id` + RLS.
+
+**Terminé quand** des tests de politiques prouvent qu'un utilisateur ne lit aucune ligne d'un autre, même via une requête SQL directe.
+
+### Phase 4 — API de données (`packages/rest`)
+
+- [x] Endpoint `/rest/v1/{table}` à la syntaxe PostgREST, Orion comme moteur (politiques, validations, hooks).
+- [x] Filtres avec opérateurs, `or`/`not`, sélection de colonnes, relations imbriquées, tri, `Range` et `count`, upsert.
+- [x] Tables non exposées par défaut (`config/rest.php`) ; erreurs au format PostgREST.
+- [x] `DataClient` Angular `from<T>()` qui renvoie `{data, error, count}`.
+- [ ] Schéma OpenAPI et types TypeScript générés.
+- [ ] Déplacer les notifications des Resources vers des observers (aujourd'hui non déclenchées par `/rest/v1`).
+
+**Terminé quand** une nouvelle table avec ses politiques est utilisable depuis Angular sans écrire de contrôleur.
+
+### Phase 5 — Temps réel (`packages/realtime`)
+
+- [ ] Reverb à la place de Soketi.
+- [ ] Changements de la base diffusés par une outbox transactionnelle (triggers + LISTEN/NOTIFY), filtrés par les politiques RLS.
+- [ ] Broadcast entre clients et présence, canaux privés autorisés par règles.
+- [ ] `RealtimeClient` Angular : `channel().on()` en Observable, cycle de vie lié à la session.
+
+**Terminé quand** une insertion en base apparaît en direct chez les seuls utilisateurs autorisés à la voir.
+
+### Phase 6 — Stockage (`packages/storage`)
+
+- [x] Tables `storage_buckets` et `storage_objects`, buckets publics et privés, limites de taille et de type réel.
+- [x] URL signées, upload reprenable TUS 1.0, transformations d'images (GD).
+- [x] `StorageClient` Angular façon supabase-js.
+- [ ] Activer le mode RLS du stockage avec ses politiques ; FilePond branché sur le `StorageClient`.
+
+**Terminé quand** un fichier privé n'est accessible que par URL signée ou par son propriétaire.
+
+### Phase 7 — Fonctions, tâches et webhooks
+
+- [ ] Horizon, historique des jobs, file `media_queue` réellement écoutée.
+- [ ] Tâches planifiées gérables depuis l'admin (équivalent Supabase Cron).
+- [ ] Webhooks déclenchés par les changements de la base, signature HMAC.
+- [ ] Sauvegarde `pg_dump` planifiée et procédure de restauration testée.
+
+**Terminé quand** une restauration depuis la dernière sauvegarde a été faite avec succès.
+
+### Phase 8 — Vecteurs et IA
+
+- [ ] Extension pgvector, colonnes d'embeddings, recherche par similarité dans l'API de données.
+- [ ] Embeddings calculés automatiquement par job quand une ligne change.
+
+**Terminé quand** une recherche sémantique fonctionne sur une table d'exemple.
+
+### Phase 9 — Studio d'administration (Angular)
+
+- [ ] Utilisateurs : invitation, sessions, réinitialisation MFA, bannissement temporaire.
+- [ ] Éditeur de tables (liste générique), explorateur de fichiers, réglages d'auth, journaux, jobs.
+
+**Terminé quand** chaque brique du socle se configure sans toucher au code.
+
+### Phase 10 — Premier module : le chat
+
+- [ ] Canaux, messages privés, fichiers, présence, notifications, construits uniquement avec les briques du socle.
+
+**Terminé quand** le chat tourne sans code d'infrastructure propre : c'est la preuve que le socle est réutilisable.
+
+## Règles de code « Laravel très propre »
+
+1. **Un package par brique**, avec son service provider, sa config publiable, ses migrations et ses tests. Une brique ne dépend d'une autre que par une interface (contrat).
+2. **Contrôleurs minces** : une Form Request valide, une classe Action fait le travail, une Resource met en forme. Aucune écriture en base ni envoi de notification dans une Resource.
+3. **Objets de données typés** (DTO) entre les couches ; `declare(strict_types=1)` partout ; PHPStan au niveau maximal pour les packages.
+4. **Transactions explicites** pour toute écriture multiple ; la RLS s'applique dans la même transaction.
+5. **Un seul format d'erreur** pour toute l'API : code machine, message, détails par champ.
+6. **Pas de secret dans le dépôt** : variables d'environnement, `env:encrypt` pour le partage, clés qui tournent.
+7. **Tests obligatoires** pour chaque règle de sécurité : politiques RLS, sessions, MFA, URL signées. Les tests tournent sur une base dédiée, jamais sur `supabaselaravel`.
+8. **Côté Angular** : composants autonomes, signaux, intercepteurs et gardes fonctionnels, un client par brique (`AuthClient`, `DataClient`, `RealtimeClient`, `StorageClient`), erreurs renvoyées comme valeurs `{data, error}`.
+9. **Chaque fonctionnalité reprise de Supabase cite sa source** (fichier ou page de doc), pour que la veille sache quoi comparer.
+
+## Veille Supabase
+
+Une tâche planifiée lira chaque mois le changelog et les versions GitHub de Supabase, puis remettra un bilan des nouveautés à reprendre en Laravel.
+
+- **Base de comparaison** : l'inventaire Supabase du projet et la liste des fonctionnalités du socle.
+- **Contenu du bilan** : nouveautés de la période, celles déjà couvertes, celles à ajouter avec leur équivalent Laravel et Angular, et les changements de sécurité à reporter en priorité.
+- **À trancher** : la fréquence (mensuelle proposée) et la création de la tâche.
