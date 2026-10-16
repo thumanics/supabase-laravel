@@ -672,6 +672,10 @@
     "maintenance": {
       "title": "Modo de Manutenção",
       "description": "Ative ou desative o modo de manutenção para bloquear o acesso dos usuários"
+    },
+    "mfa": {
+      "title": "Aplicação de autenticação (TOTP)",
+      "description": "Proteja a sua conta com os códigos de 6 dígitos de uma aplicação como Google Authenticator, Microsoft Authenticator ou FreeOTP"
     }
   },
   "NOTIFICATION_DETAIL": {
@@ -1095,5 +1099,54 @@
     "message": "A sua conta foi temporariamente suspensa por um administrador. Não pode aceder à aplicação neste momento.",
     "contact_admin": "Se achar que se trata de um erro, entre em contacto com um administrador.",
     "logout": "Desligar"
+  },
+  "mfa": {
+    "code_label": "Código de 6 dígitos",
+    "code_hint": "O código apresentado pela sua aplicação de autenticação",
+    "challenge": {
+      "title": "Verificação em dois passos",
+      "subtitle": "Introduza o código apresentado pela sua aplicação de autenticação.",
+      "factor_label": "Aplicação",
+      "submit": "Verificar",
+      "no_factor": "Nenhuma aplicação de autenticação está configurada nesta conta.",
+      "use_email": "Receber antes um código por e-mail",
+      "use_app": "Usar a minha aplicação de autenticação"
+    },
+    "step_up": {
+      "title": "Confirme a sua identidade",
+      "subtitle": "Esta ação exige um segundo fator: introduza o código da sua aplicação de autenticação."
+    },
+    "settings": {
+      "empty": "Nenhuma aplicação de autenticação está configurada.",
+      "default_name": "Aplicação de autenticação",
+      "added_on": "Adicionada em",
+      "last_used": "última utilização",
+      "name_label": "Nome (opcional)",
+      "name_placeholder": "Ex.: telemóvel pessoal",
+      "add": "Adicionar uma aplicação",
+      "scan": "Leia este código QR com a sua aplicação de autenticação e introduza o código que ela apresenta.",
+      "qr_label": "Código QR de configuração da aplicação de autenticação",
+      "secret_label": "Não consegue ler? Introduza esta chave na aplicação:",
+      "verify": "Ativar",
+      "enrolled": "Aplicação de autenticação ativada: será pedida em cada início de sessão.",
+      "remove": "Remover",
+      "confirm_remove": "Remover esta aplicação de autenticação? Deixará de poder ser usada para iniciar sessão.",
+      "removed": "Aplicação de autenticação removida."
+    },
+    "errors": {
+      "invalid_code": "Código incorreto. Verifique a hora do seu telemóvel e tente novamente.",
+      "challenge_expired": "Demasiadas tentativas ou prazo ultrapassado. Introduza um novo código.",
+      "challenge_required": "É necessária uma verificação. Tente novamente.",
+      "invalid_challenge": "Verificação inválida. Tente novamente.",
+      "not_found": "Esta aplicação de autenticação já não existe.",
+      "aal2_required": "Esta ação exige um segundo fator.",
+      "reauthentication_required": "Esta ação exige que confirme a sua palavra-passe.",
+      "session_expired": "A sua sessão expirou. Inicie sessão novamente.",
+      "rejected": "Verificação recusada.",
+      "unsupported_factor": "Este tipo de fator não está disponível.",
+      "network_error": "O servidor está inacessível. Verifique a sua ligação.",
+      "rate_limited": "Demasiadas tentativas. Aguarde um minuto antes de tentar novamente.",
+      "generic": "Ocorreu um erro. Tente novamente."
+    }
   }
 }

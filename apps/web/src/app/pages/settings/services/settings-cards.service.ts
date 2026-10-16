@@ -7,6 +7,7 @@ import { Authority } from 'src/static-data/authority.constants';
 import { BackupComponent } from '../../backup/backup.component';
 import { OtpStatusComponent } from '../../ui/otp-status/otp-status.component';
 import { ModulesAdminEntryComponent } from '../../modules-admin/modules-admin-entry/modules-admin-entry.component';
+import { MfaTotpSettingsComponent } from '../mfa-totp/mfa-totp-settings.component';
 
 export interface SettingsCard {
   icon: string;
@@ -49,6 +50,12 @@ export class SettingsCardsService {
         title: this.translate.instant('card.otp.title'),
         description: this.translate.instant('card.otp.description'),
         component: OtpStatusComponent
+      },
+      {
+        icon: 'verified_user',
+        title: this.translate.instant('card.mfa.title'),
+        description: this.translate.instant('card.mfa.description'),
+        component: MfaTotpSettingsComponent
       }
     ];
   }

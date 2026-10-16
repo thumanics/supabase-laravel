@@ -33,6 +33,10 @@
             SEND
           </button>
 
+          <a *ngIf="hasAuthenticatorApp" class="mt-4" color="primary" mat-button routerLink="/mfa">
+            {{ 'mfa.challenge.use_app' | translate }}
+          </a>
+
           <button (click)="logout()" class="mt-4" mat-button type="button" rxTranslate="otp.logout">
             Se déconnecter
           </button>

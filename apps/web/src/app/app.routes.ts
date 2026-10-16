@@ -30,6 +30,16 @@ export const appRoutes: VexRoutes = [
       import('./auth/otp/otp.component').then((m) => m.OtpComponent)
   },
   {
+    // Second factor of the login with an authenticator app (TOTP): same
+    // gate as the e-mailed code, the session must be waiting for it.
+    path: 'mfa',
+    canActivate: [otpGuard],
+    loadComponent: () =>
+      import('./auth/mfa/mfa-challenge/mfa-challenge.component').then(
+        (m) => m.MfaChallengeComponent
+      )
+  },
+  {
     path: 'access-denied',
     canActivate: [],
     loadComponent: () =>
