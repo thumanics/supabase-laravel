@@ -218,16 +218,11 @@ export const passwordChangeFormlyFields: FormlyFieldConfig[] = [
           required: true,
           translate: true
         },
-        validators: {
-          validation: ['existingPasswordFormat']
-        },
+        // Existing password: required only, its composition is not
+        // re-checked client side (the API is the judge).
         validation: {
           messages: {
-            required: 'form.current_password.validation.required',
-            containsLink: 'form.current_password.validation.containsLink',
-            containsEmail: 'form.current_password.validation.containsEmail',
-            passwordStrength:
-              'form.current_password.validation.passwordStrength'
+            required: 'form.current_password.validation.required'
           }
         }
       },
@@ -335,15 +330,11 @@ export function loginFormFormlyFields(): FormlyFieldConfig[] {
         required: true,
         translate: true
       },
-      validators: {
-        validation: ['existingPasswordFormat']
-      },
+      // Existing password: required only, its composition is not
+      // re-checked client side (the API is the judge).
       validation: {
         messages: {
-          required: 'form.password.validation.required',
-          containsLink: 'form.password.validation.containsLink',
-          containsEmail: 'form.password.validation.containsEmail',
-          passwordStrength: 'form.password.validation.passwordStrength'
+          required: 'form.password.validation.required'
         }
       }
     },

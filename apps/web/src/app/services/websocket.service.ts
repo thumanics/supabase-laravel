@@ -425,6 +425,12 @@ export class WebsocketService {
                 backup_identifier: data.backup_identifier
               });
             });
+          })
+          // Refused subscription (pusher:subscription_error, e.g. 403 from
+          // /api/broadcasting/auth for a non-admin): surface it to the caller
+          // instead of leaving the stream silently empty.
+          .error((err: unknown) => {
+            this.zone.run(() => observer.error(err));
           });
         return () => {
           this.echo.leave(channelName);

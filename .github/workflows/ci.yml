@@ -129,7 +129,8 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci --legacy-peer-deps
       # ESLint (angular-eslint, config in apps/web/.eslintrc.json). Fails on
-      # errors only; the legacy debt is reported as warnings.
+      # errors, and on warnings above the "maxWarnings" ratchet of the lint
+      # target in apps/web/angular.json (the legacy debt may shrink, not grow).
       - run: npm run lint
       - run: npx ng build --configuration production
         env:
