@@ -18,6 +18,9 @@ final class ExposedTable
      * @param  list<string>  $writable  columns an insert/update may set (mass-assignable ones, plus the primary key for upserts)
      * @param  list<string>  $filterable  columns accepted by the row filters
      * @param  list<string>  $sortable  columns accepted by `order=`
+     * @param  list<string>  $upsertOnly  writable columns the model does not mass-assign (a primary key outside
+     *                                    `$fillable`): an upsert reads them to find the existing row, a plain
+     *                                    insert or an update silently drops them (Eloquent's fill())
      */
     public function __construct(
         public readonly string $name,
@@ -28,6 +31,7 @@ final class ExposedTable
         public readonly array $writable,
         public readonly array $filterable,
         public readonly array $sortable,
+        public readonly array $upsertOnly = [],
     ) {}
 
     /**
@@ -52,6 +56,11 @@ final class ExposedTable
     public function filterableColumns(): array
     {
         return $this->only($this->filterable);
+    }
+
+    public function isUpsertOnly(Column $column): bool
+    {
+        return in_array($column->name, $this->upsertOnly, true);
     }
 
     /**

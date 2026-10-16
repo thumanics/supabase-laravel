@@ -259,7 +259,9 @@ class OpenApiGenerator
 
     /**
      * Body of an insert (required: non-null columns without default) or of
-     * an update (nothing required). Generated columns cannot be written.
+     * an update (nothing required). Generated columns cannot be written. A
+     * primary key the model does not mass-assign stays in both, described
+     * as what it is: the key an upsert matches on, ignored otherwise.
      *
      * @return array<string, mixed>
      */
@@ -271,7 +273,11 @@ class OpenApiGenerator
             if ($column->generated) {
                 continue;
             }
-            $properties[$column->name] = $this->property($column);
+            $properties[$column->name] = $this->property($column, $table->isUpsertOnly($column)
+                ? ($insert
+                    ? 'Primary key, not mass-assignable: only matches the existing row of an upsert (Prefer: resolution, on_conflict); a plain insert ignores it.'
+                    : 'Primary key, not mass-assignable: an update ignores it (rows are targeted by the filters).')
+                : null);
             if ($insert && ! $column->isOptionalOnInsert()) {
                 $required[] = $column->name;
             }
@@ -288,10 +294,12 @@ class OpenApiGenerator
     /**
      * @return array<string, mixed>
      */
-    private function property(Column $column): array
+    private function property(Column $column, ?string $description = null): array
     {
         $schema = TypeMap::jsonSchema($column);
-        if ($column->primaryKey) {
+        if ($description !== null) {
+            $schema['description'] = $description;
+        } elseif ($column->primaryKey) {
             $schema['description'] = 'Primary key.';
         }
 

@@ -59,7 +59,8 @@ class RestOpenApiTest extends RestTestCase
         $this->assertSame(['string', 'null'], $country['created_at']['type']);
         $this->assertSame('timestamp without time zone', $country['created_at']['format']);
 
-        // json/jsonb: any JSON value, no `type`.
+        // json/jsonb: any JSON value, null included whatever the column's
+        // nullability (a NOT NULL jsonb may hold the JSON null): no `type`.
         $this->assertSame(['format' => 'json'], $schemas['menus']['properties']['roles']);
         $this->assertSame(['format' => 'jsonb'], $schemas['modules']['properties']['fields']);
         $this->assertSame('boolean', $schemas['modules']['properties']['is_enabled']['type']);
@@ -69,6 +70,10 @@ class RestOpenApiTest extends RestTestCase
         $this->assertArrayNotHasKey('required', $schemas['countries.update']);
         // Timestamps are not mass assignable: Eloquent sets them.
         $this->assertArrayNotHasKey('created_at', $schemas['countries.insert']['properties']);
+        // The key stays (upserts match on it) but says a plain insert/update ignores it.
+        $this->assertStringContainsString('only matches the existing row of an upsert', $schemas['countries.insert']['properties']['id']['description']);
+        $this->assertStringContainsString('an update ignores it', $schemas['countries.update']['properties']['id']['description']);
+        $this->assertSame('Primary key.', $schemas['countries']['properties']['id']['description']);
     }
 
     public function test_hidden_attributes_are_not_part_of_a_row(): void

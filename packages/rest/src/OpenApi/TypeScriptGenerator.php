@@ -35,6 +35,11 @@ class TypeScriptGenerator
             ' *   php artisan rest:openapi --types=../web/src/app/core/data-client/database.types.ts',
             ' * after a migration or a change of the exposed tables (CI checks it).',
             ' *',
+            ' * `Insert` and `Update` list the mass-assignable columns, plus the primary',
+            ' * key even when the model does not mass-assign it: there it only serves',
+            ' * upserts (`upsert()`, Prefer: resolution) to find the existing row, and a',
+            ' * plain insert or an update ignores it (comment on the property).',
+            ' *',
             ' * Shape of `supabase gen types typescript`',
             ' * (https://supabase.com/docs/guides/api/rest/generating-types).',
             ' */',
@@ -87,8 +92,18 @@ class TypeScriptGenerator
         foreach ($tables as $table) {
             $lines[] = '      '.$this->key($table->name).': {';
             array_push($lines, ...$this->object('Row', $table->rowColumns(), fn (Column $column): string => $this->key($column->name).': '.TypeMap::typeScript($column)));
-            array_push($lines, ...$this->object('Insert', $table->writableColumns(), fn (Column $column): string => $this->writeProperty($column, ! $column->isOptionalOnInsert())));
-            array_push($lines, ...$this->object('Update', $table->writableColumns(), fn (Column $column): string => $this->writeProperty($column, false)));
+            array_push($lines, ...$this->object(
+                'Insert',
+                $table->writableColumns(),
+                fn (Column $column): string => $this->writeProperty($column, ! $column->isOptionalOnInsert()),
+                fn (Column $column): ?string => $table->isUpsertOnly($column) ? 'Upsert key only: not mass-assignable, a plain insert ignores it.' : null,
+            ));
+            array_push($lines, ...$this->object(
+                'Update',
+                $table->writableColumns(),
+                fn (Column $column): string => $this->writeProperty($column, false),
+                fn (Column $column): ?string => $table->isUpsertOnly($column) ? 'Not mass-assignable: an update ignores it.' : null,
+            ));
             $lines[] = '        Relationships: [];';
             $lines[] = '      };';
         }
@@ -131,9 +146,10 @@ class TypeScriptGenerator
     /**
      * @param  list<Column>  $columns
      * @param  callable(Column): string  $property
+     * @param  (callable(Column): ?string)|null  $comment  JSDoc of the property, if any
      * @return list<string>
      */
-    private function object(string $name, array $columns, callable $property): array
+    private function object(string $name, array $columns, callable $property, ?callable $comment = null): array
     {
         if ($columns === []) {
             return ['        '.$name.': '.self::EMPTY.';'];
@@ -143,6 +159,10 @@ class TypeScriptGenerator
 
         $lines = ['        '.$name.': {'];
         foreach ($columns as $column) {
+            $note = $comment === null ? null : $comment($column);
+            if ($note !== null) {
+                $lines[] = '          /** '.$note.' */';
+            }
             $lines[] = '          '.$property($column).';';
         }
         $lines[] = '        };';

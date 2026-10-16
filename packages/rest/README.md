@@ -94,15 +94,31 @@ php artisan rest:openapi --types=../web/src/app/core/data-client/database.types.
 - Ligne (`Row`) : colonnes de la table moins les attributs `$hidden` du modèle
   (le mot de passe n'apparaît pas). `Insert`/`Update` : colonnes assignables en
   masse (`$fillable`/`$guarded`, ce qu'Orion écrit réellement) plus la clé
-  primaire (upsert). Une Resource qui renomme ou calcule des champs n'est pas
-  reflétée : passer alors un type explicite à `from<T>()`.
+  primaire. Quand le modèle ne l'assigne pas en masse (cas de `id`), elle ne
+  sert qu'à l'upsert (`Prefer: resolution` + `on_conflict`, `upsert()` côté
+  Angular) pour retrouver la ligne existante : un insert simple ou un update
+  l'ignore (Eloquent `fill()`), la base attribue la clé. Le document le dit
+  dans la `description` de la propriété, les types dans un commentaire JSDoc
+  et dans leur en-tête. Une Resource qui renomme ou calcule des champs n'est
+  pas reflétée : passer alors un type explicite à `from<T>()`.
+- `json`/`jsonb` : schéma sans `type` (toute valeur JSON, `null` compris), que
+  la colonne soit nullable ou non : une colonne `NOT NULL` peut contenir le
+  littéral JSON `null`, que la réponse transporte comme un `NULL` SQL. Côté
+  TypeScript, `Json` inclut déjà `null`.
 - Types TypeScript au format de supabase (`Database['public']['Tables'][t]`
   avec `Row`/`Insert`/`Update`, helpers `Tables<>`, `TablesInsert<>`,
-  `TablesUpdate<>`) ; sortie déterministe (tri par nom), vérifiée en CI.
+  `TablesUpdate<>`) ; sortie déterministe (tri par nom, fins de ligne LF
+  imposées par le `.gitattributes` racine), vérifiée en CI : régénération
+  puis comparaison avec le fichier commité.
 
 `GET /rest/v1/` sert le même document, comme la racine de PostgREST en
 `openapi-mode = follow-privileges` (`rest.openapi_mode`, ou `disabled`) :
 un appelant anonyme ne voit que les tables `public` que la policy lui laisse
 lister, un appelant connecté les tables dont la policy lui accorde `viewAny`.
+« Connecté » veut dire : qui franchit les gardes des routes privées
+(`rest.auth_middleware`, rejouées par `PrivateRouteGates`). Un compte dont
+l'e-mail n'est pas vérifié reçoit donc le document anonyme (ses routes privées
+lui répondent 400) ; un compte bloqué ou en attente de son second facteur est
+refusé dès `public_middleware` (403).
 Ce point d'entrée lit `information_schema` avec la connexion de l'application
 (pas de middleware RLS, qui changerait ce que le catalogue montre), puis filtre.
