@@ -7,8 +7,8 @@ import {
   UrlTree
 } from '@angular/router';
 import { NgxPermissionsService } from 'ngx-permissions';
-import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../services/auth-service';
+import { AuthClient } from '../core/auth-client';
 
 /**
  * Shapes a route may use to declare what it requires. Both are in the codebase:
@@ -38,6 +38,7 @@ export const permissionGuard: CanActivateFn = async (
   const permissionService = inject(NgxPermissionsService);
   const router = inject(Router);
   const authService = inject(AuthService);
+  const authClient = inject(AuthClient);
 
   const requirement = next.data['permissions'] as PermissionRequirement;
   const required = requiredPermissions(requirement);
@@ -48,9 +49,10 @@ export const permissionGuard: CanActivateFn = async (
     return true;
   }
 
-  // Handles a hard refresh or a deep link, where the user is not in memory yet.
+  // Handles a hard refresh or a deep link, where the user is not in memory yet:
+  // the AuthClient store loads it once (AuthService.user is mirrored from it).
   if (!authService.user) {
-    await firstValueFrom(authService.authenticate()).catch(() => null);
+    await authClient.getSession();
   }
 
   loadPermissions(permissionService, authService);
