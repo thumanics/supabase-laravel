@@ -2,35 +2,30 @@ import {
   CanActivateFn,
   ActivatedRouteSnapshot,
   RouterStateSnapshot,
-  Router
+  Router,
+  UrlTree
 } from '@angular/router';
 import { inject } from '@angular/core';
-import { map, catchError } from 'rxjs/operators';
-import { of } from 'rxjs';
-import { AuthService } from '../services/auth-service';
+import { AuthClient } from '../core/auth-client';
 
-export const noAuthGuard: CanActivateFn = (
-  next: ActivatedRouteSnapshot,
-  state: RouterStateSnapshot
-) => {
-  const authService = inject(AuthService);
+/**
+ * Guest pages (login, register...): a signed-in session goes to the app, or
+ * to the OTP page while its second factor is awaited (it can log out there).
+ * Reads the AuthClient store; an unreachable server lets the page open.
+ */
+export const noAuthGuard: CanActivateFn = async (
+  _next: ActivatedRouteSnapshot,
+  _state: RouterStateSnapshot
+): Promise<boolean | UrlTree> => {
+  const authClient = inject(AuthClient);
   const router = inject(Router);
 
-  return authService.authenticate().pipe(
-    map((response) => {
-      // Si l'utilisateur est déjà authentifié, rediriger vers la page d'accueil
-      if (response.status) {
-        // Code OTP attendu : directement la page OTP (on peut s'y déconnecter).
-        router.navigate([AuthService.isOtpPending(response) ? '/otp' : 'index']);
-        return false;
-      }
+  const { data, error } = await authClient.getSession();
+  const session = error ? null : data?.session ?? null;
 
-      // Autoriser l'accès à la route pour les utilisateurs non authentifiés
-      return true;
-    }),
-    catchError(() => {
-      // En cas d'erreur, autoriser l'accès (utilisateur non authentifié)
-      return of(true);
-    })
-  );
+  if (session === null) {
+    return true;
+  }
+
+  return router.createUrlTree([session.mfaPending ? '/otp' : '/index']);
 };

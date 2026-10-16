@@ -717,6 +717,10 @@
     "maintenance": {
       "title": "Maintenance Mode",
       "description": "Enable or disable maintenance mode to block user access"
+    },
+    "mfa": {
+      "title": "Authenticator app (TOTP)",
+      "description": "Protect your account with the 6-digit codes of an app such as Google Authenticator, Microsoft Authenticator or FreeOTP"
     }
   },
   "NOTIFICATION_DETAIL": {
@@ -1128,5 +1132,54 @@
     "sent": "A new verification link has been sent to your e-mail address.",
     "error": "The verification link could not be sent. Please try again.",
     "close": "Close"
+  },
+  "mfa": {
+    "code_label": "6-digit code",
+    "code_hint": "The code shown by your authenticator app",
+    "challenge": {
+      "title": "Two-step verification",
+      "subtitle": "Enter the code shown by your authenticator app.",
+      "factor_label": "App",
+      "submit": "Verify",
+      "no_factor": "No authenticator app is set up on this account.",
+      "use_email": "Get a code by e-mail instead",
+      "use_app": "Use my authenticator app"
+    },
+    "step_up": {
+      "title": "Confirm it is you",
+      "subtitle": "This action requires a second factor: enter the code of your authenticator app."
+    },
+    "settings": {
+      "empty": "No authenticator app is set up.",
+      "default_name": "Authenticator app",
+      "added_on": "Added on",
+      "last_used": "last used",
+      "name_label": "Name (optional)",
+      "name_placeholder": "E.g. personal phone",
+      "add": "Add an app",
+      "scan": "Scan this QR code with your authenticator app, then enter the code it shows.",
+      "qr_label": "Authenticator app setup QR code",
+      "secret_label": "Cannot scan? Enter this key in the app:",
+      "verify": "Enable",
+      "enrolled": "Authenticator app enabled: it will be asked at every sign-in.",
+      "remove": "Remove",
+      "confirm_remove": "Remove this authenticator app? It will no longer be usable to sign in.",
+      "removed": "Authenticator app removed."
+    },
+    "errors": {
+      "invalid_code": "Wrong code. Check your phone's clock and try again.",
+      "challenge_expired": "Too many attempts or the delay is over. Enter a new code.",
+      "challenge_required": "A verification is needed. Try again.",
+      "invalid_challenge": "Invalid verification. Try again.",
+      "not_found": "This authenticator app no longer exists.",
+      "aal2_required": "This action requires a second factor.",
+      "reauthentication_required": "This action requires you to confirm your password.",
+      "session_expired": "Your session has expired. Please sign in again.",
+      "rejected": "Verification refused.",
+      "unsupported_factor": "This kind of factor is not available.",
+      "network_error": "The server cannot be reached. Check your connection.",
+      "rate_limited": "Too many attempts. Wait a minute before trying again.",
+      "generic": "Something went wrong. Try again."
+    }
   }
 }

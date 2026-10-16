@@ -1,0 +1,205 @@
+/**
+ * Types of the AuthClient, mirroring supabase-js `supabase.auth`
+ * (GoTrueClient) on top of the cookie session of this project.
+ *
+ * Sources (Supabase):
+ * - https://supabase.com/docs/reference/javascript/auth-onauthstatechange
+ * - https://supabase.com/docs/reference/javascript/auth-mfa-api
+ * - https://supabase.com/docs/guides/auth/auth-mfa (assurance levels aal1 / aal2)
+ *
+ * Difference with supabase-js, on purpose (PROGRAMME.md, phase 2): the
+ * browser session stays the HttpOnly Sanctum cookie + CSRF token. No access
+ * or refresh token ever reaches JavaScript or localStorage, so `AuthSession`
+ * carries the state of the session, not its credentials.
+ */
+
+export type AuthenticatorAssuranceLevel = 'aal1' | 'aal2';
+
+/**
+ * Same names as supabase-js `AuthChangeEvent`. TOKEN_REFRESHED means here
+ * "the server confirmed the session again" (there is no token to rotate).
+ * PASSWORD_RECOVERY is not emitted: the reset flow is a separate page.
+ */
+export type AuthChangeEvent =
+  | 'INITIAL_SESSION'
+  | 'SIGNED_IN'
+  | 'SIGNED_OUT'
+  | 'TOKEN_REFRESHED'
+  | 'USER_UPDATED'
+  | 'MFA_CHALLENGE_VERIFIED';
+
+export const AUTH_CHANGE_EVENTS: readonly AuthChangeEvent[] = [
+  'INITIAL_SESSION',
+  'SIGNED_IN',
+  'SIGNED_OUT',
+  'TOKEN_REFRESHED',
+  'USER_UPDATED',
+  'MFA_CHALLENGE_VERIFIED'
+];
+
+/** Where the session stands, as read by the guards. */
+export type AuthStatus = 'loading' | 'signed_out' | 'mfa_pending' | 'signed_in';
+
+/**
+ * The user as GET /api/authenticate returns it: the full profile (roles,
+ * permissions...) once the session is open, only names and roles while the
+ * second factor is awaited.
+ */
+export interface AuthUser {
+  id?: number;
+  uuid?: string;
+  email?: string;
+  first_name?: string;
+  last_name?: string;
+  is_blocked?: boolean;
+  otp_enabled?: boolean;
+  roles?: ReadonlyArray<{ name: string }>;
+  [key: string]: unknown;
+}
+
+export interface AuthSession {
+  user: AuthUser;
+  /** Level reached by THIS session (cookie), never by the account. */
+  aal: AuthenticatorAssuranceLevel;
+  /** Level the account must reach: aal2 with the e-mail OTP or a verified factor. */
+  nextLevel: AuthenticatorAssuranceLevel;
+  /** Password accepted, second factor still awaited: the API refuses the rest (403). */
+  mfaPending: boolean;
+  /** E-mailed code the OTP page can still verify (legacy /api/verify-otp). */
+  otpId: string | null;
+  /** When the server last confirmed this state (epoch ms). */
+  checkedAt: number;
+}
+
+export interface AuthStateChange {
+  event: AuthChangeEvent;
+  session: AuthSession | null;
+  previous: AuthSession | null;
+  /** The change was announced by another tab of this browser (BroadcastChannel). */
+  fromOtherTab: boolean;
+}
+
+export type AuthStateChangeCallback = (event: AuthChangeEvent, session: AuthSession | null) => void;
+
+export interface AuthSubscription {
+  unsubscribe(): void;
+}
+
+/** `{ data, error }`: no method of the client rejects for an HTTP error. */
+export interface AuthResult<T> {
+  data: T | null;
+  error: AuthError | null;
+}
+
+/**
+ * Machine codes: those of packages/auth (`invalid_code`, `challenge_expired`,
+ * `not_found`...) plus the ones derived from the response flags:
+ * `aal2_required` (403 aal_required), `reauthentication_required`,
+ * `session_expired`, `mfa_required` (403 otp_required), `validation_failed`
+ * (422 with field details), `network_error`, `http_error`.
+ */
+export class AuthError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly code: string,
+    public readonly details: Readonly<Record<string, string[]>> | null = null
+  ) {
+    super(message);
+    this.name = 'AuthError';
+  }
+}
+
+export type FactorType = 'totp' | 'email' | 'webauthn';
+export type FactorStatus = 'verified' | 'unverified';
+
+export interface Factor {
+  /** UUID, or "email" for the e-mail OTP account setting reported as a factor. */
+  id: string;
+  type: FactorType;
+  status: FactorStatus;
+  friendly_name: string | null;
+  last_used_at: string | null;
+  created_at: string | null;
+}
+
+/** supabase-js `mfa.listFactors()` shape, plus the API extras. */
+export interface FactorList {
+  all: Factor[];
+  /** Verified TOTP factors only (as supabase-js). */
+  totp: Factor[];
+  email: Factor[];
+  aal: AuthenticatorAssuranceLevel | null;
+  recoveryCodesRemaining: number;
+}
+
+export interface TotpEnrollment {
+  id: string;
+  type: 'totp';
+  status: FactorStatus;
+  friendly_name: string | null;
+  totp: {
+    /** Base32 secret, shown once, for manual entry. */
+    secret: string;
+    /** otpauth:// URI, rendered as a QR code by the client (qr_code is null). */
+    uri: string;
+    qr_code: string | null;
+  };
+}
+
+export interface MfaChallenge {
+  id: string;
+  type: FactorType;
+  /** Epoch seconds. */
+  expires_at: number;
+}
+
+export interface MfaVerifyResult {
+  factor_id: string;
+  aal: AuthenticatorAssuranceLevel;
+  session_id: string | null;
+}
+
+export interface AuthenticatorAssurance {
+  currentLevel: AuthenticatorAssuranceLevel | null;
+  nextLevel: AuthenticatorAssuranceLevel | null;
+}
+
+export type SignOutScope = 'local' | 'global' | 'others';
+
+/** A device of the account (GET /auth/v1/sessions). */
+export interface DeviceSession {
+  id: string;
+  kind: string;
+  aal: AuthenticatorAssuranceLevel;
+  ip: string | null;
+  user_agent: string | null;
+  device_name: string | null;
+  created_at: string | null;
+  last_seen_at: string | null;
+  expires_at: string | null;
+  current: boolean;
+}
+
+/** GET /auth/v1/user */
+export interface AuthUserResponse {
+  user: AuthUser;
+  session_id: string | null;
+  aal: AuthenticatorAssuranceLevel | null;
+  mfa_required: boolean;
+  factors: Factor[];
+}
+
+/** Raw payload of GET /api/authenticate (apps/api ResponseServer::status). */
+export interface AuthStatusPayload {
+  status: boolean;
+  user: AuthUser | null;
+  otp_required?: boolean;
+  otp_pending?: boolean;
+  otp_id?: string | null;
+  status_otp?: boolean;
+  otp_status_auth?: boolean;
+  aal?: AuthenticatorAssuranceLevel | null;
+  mfa_required?: boolean;
+  [key: string]: unknown;
+}

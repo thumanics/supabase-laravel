@@ -16,6 +16,7 @@ import { AuthService } from '../services/auth-service';
 import { WebsocketService } from '../services/websocket.service';
 import { saveReturnUrl } from '../guards/auth.guard';
 import { Authority } from 'src/static-data/authority.constants';
+import { AuthClient } from '../core/auth-client';
 
 /**
  * API endpoints that legitimately answer 401 to a visitor (or whose 401 is
@@ -54,7 +55,8 @@ export class ErrorInterceptor implements HttpInterceptor {
     private readonly websocketService: WebsocketService,
     private readonly permissionsService: NgxPermissionsService,
     private readonly snackBar: MatSnackBar,
-    private readonly translate: TranslateService
+    private readonly translate: TranslateService,
+    private readonly authClient: AuthClient
   ) {}
 
   intercept(
@@ -67,6 +69,13 @@ export class ErrorInterceptor implements HttpInterceptor {
           if (!this.router.url.startsWith('/user-blocked')) {
             this.router.navigate(['/user-blocked']);
           }
+          return throwError(() => error);
+        }
+
+        if (this.isAuthApiRejection(request.url, error)) {
+          // A wrong MFA code, an unknown factor, a step-up (aal2) or a recent
+          // password required: answers of /auth/v1 the AuthClient returns to
+          // its caller as `{ error }`, never a reason to leave the page.
           return throwError(() => error);
         }
 
@@ -124,6 +133,23 @@ export class ErrorInterceptor implements HttpInterceptor {
     });
   }
 
+  /**
+   * packages/auth (/auth/v1) answers `{message, code}` (401 invalid_code,
+   * 404 not_found...) or a step-up flag (403 aal_required /
+   * reauthentication_required). Only a real loss of the session (no code,
+   * or `no_session`) is handled here.
+   */
+  private isAuthApiRejection(url: string, error: HttpErrorResponse): boolean {
+    if (!url.split('?')[0].includes('/auth/v1/')) {
+      return false;
+    }
+    const body = error.error as { code?: unknown; aal_required?: unknown; reauthentication_required?: unknown } | null;
+    if (error.status === 403 && (body?.aal_required || body?.reauthentication_required === true)) {
+      return true;
+    }
+    return typeof body?.code === 'string' && body.code !== 'no_session';
+  }
+
   private isGuestEndpoint(url: string): boolean {
     const path = url.split('?')[0];
     return GUEST_ENDPOINTS.some((endpoint) => path.endsWith(endpoint) || path.includes(endpoint + '/'));
@@ -145,6 +171,9 @@ export class ErrorInterceptor implements HttpInterceptor {
       this.websocketService.disconnectListeners(user.id);
     }
     this.authService.user = null;
+    // SIGNED_OUT for the AuthClient store, the guards and the other tabs (they
+    // share the cookie, so their session is gone as well).
+    this.authClient.notifySignedOut();
     this.permissionsService.flushPermissions();
     saveReturnUrl(window.location.pathname + window.location.search);
 

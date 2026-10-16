@@ -83,7 +83,7 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] Lien magique ; Socialite et passkeys préparés comme points d'extension. Connexion anonyme à faire.
 - [x] Contrôle HIBP, ré-authentification pour les actions sensibles, journal d'auth.
 - [x] Points d'extension (événements Laravel) équivalents aux hooks d'auth de Supabase.
-- [ ] Côté Angular : `AuthClient` (session en signaux, `onAuthStateChange`, synchro entre onglets), écran TOTP, gardes qui lisent le store.
+- [x] Côté Angular : `AuthClient` (session en signaux, `onAuthStateChange`, synchro entre onglets par `BroadcastChannel`), écrans TOTP (ajout avec QR code, challenge `aal2` à la connexion et pour les actions qui l'exigent), gardes qui lisent le store. Reste à migrer : voir `apps/web/src/app/core/auth-client/README.md`.
 
 **Terminé quand** un mot de passe volé seul ne suffit plus à ouvrir une session MFA, test à l'appui.
 

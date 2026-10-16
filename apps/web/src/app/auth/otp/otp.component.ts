@@ -8,7 +8,7 @@ import {
   ViewEncapsulation
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule, NgIf } from '@angular/common';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -24,6 +24,7 @@ import { ResponseGlobalServer } from 'src/app/interfaces/Response-globalServer';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
 import { Authority } from 'src/static-data/authority.constants';
+import { AuthClient } from 'src/app/core/auth-client';
 
 @Component({
   selector: 'vex-otp',
@@ -40,7 +41,8 @@ import { Authority } from 'src/static-data/authority.constants';
     CommonModule,
     NgxOtpInputComponent,
     SharedModule,
-    LoadingSpinnerComponent
+    LoadingSpinnerComponent,
+    RouterLink
   ],
   templateUrl: './otp.component.html',
   styleUrl: '../auth.component.scss',
@@ -79,6 +81,8 @@ export class OtpComponent implements OnInit, OnDestroy {
   Errormessage: string | undefined = '';
   isOtpComplete = false;
   response: ResponseGlobalServer | null = null;
+  /** The account has an authenticator app: offer it instead of the e-mail. */
+  hasAuthenticatorApp = false;
 
   private otpString = '';
   private interval: any;
@@ -88,10 +92,25 @@ export class OtpComponent implements OnInit, OnDestroy {
     private readonly fb: FormBuilder,
     private readonly cd: ChangeDetectorRef,
     private readonly snackbar: MatSnackBar,
-    private readonly authService: AuthService
+    private readonly authService: AuthService,
+    private readonly route: ActivatedRoute,
+    private readonly authClient: AuthClient
   ) {}
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
+    // An account with an authenticator app (TOTP factor) is asked for its
+    // code first (/mfa); the e-mail stays available with ?method=email. The
+    // check runs before any code is e-mailed.
+    this.isloading = true;
+    const { data } = await this.authClient.mfa.listFactors();
+    this.hasAuthenticatorApp = (data?.totp.length ?? 0) > 0;
+    this.isloading = false;
+    if (this.hasAuthenticatorApp && this.route.snapshot.queryParamMap.get('method') !== 'email') {
+      void this.router.navigate(['/mfa'], { replaceUrl: true });
+      return;
+    }
+    this.cd.markForCheck();
+
     this.loadSavedTimeLeft();
     this.getUserResponse();
     if (this.opt_id) {
