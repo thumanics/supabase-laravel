@@ -155,6 +155,12 @@ return [
             'menus',
             'modules',
             'module_records',
+            // packages/storage tables served by /storage/v1 (RLS mode). Row
+            // policies: migration add_rls_policies_to_storage_tables (same
+            // grants). anon only reads: the public buckets and their objects.
+            'storage_buckets' => ['anon' => ['select'], 'authenticated'],
+            'storage_objects' => ['anon' => ['select'], 'authenticated'],
+            'storage_resumable_uploads' => ['authenticated'],
         ],
 
         'internal' => [

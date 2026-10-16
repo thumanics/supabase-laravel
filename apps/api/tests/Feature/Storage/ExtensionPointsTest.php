@@ -2,31 +2,44 @@
 
 namespace Tests\Feature\Storage;
 
+use App\Services\Storage\RlsDatabaseContext;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use SupabaseLaravel\Storage\Authorization\DirectDatabaseContext;
 use SupabaseLaravel\Storage\Authorization\PolicyAuthorizer;
 use SupabaseLaravel\Storage\Authorization\RlsAuthorizer;
+use SupabaseLaravel\Storage\Contracts\DatabaseContext;
 use SupabaseLaravel\Storage\Contracts\StorageAuthorizer;
 use SupabaseLaravel\Storage\Models\Bucket;
 use SupabaseLaravel\Storage\Models\StorageObject;
 use SupabaseLaravel\Storage\Policies\StorageObjectPolicy;
 
 /**
- * The authorization layer can be swapped: policy override now, RLS later.
+ * The authorization layer can be swapped: Laravel policies (package default)
+ * or Postgres RLS (apps/api, config/supabase-storage.php).
  */
 class ExtensionPointsTest extends StorageTestCase
 {
-    public function test_the_policy_authorizer_is_the_default_and_rls_mode_swaps_it(): void
+    public function test_apps_api_runs_the_rls_mode_and_the_policy_mode_stays_available(): void
     {
-        $this->assertInstanceOf(PolicyAuthorizer::class, app(StorageAuthorizer::class));
-
-        config(['supabase-storage.rls.enabled' => true]);
         $this->assertInstanceOf(RlsAuthorizer::class, app(StorageAuthorizer::class));
+        $this->assertInstanceOf(RlsDatabaseContext::class, app(DatabaseContext::class));
+        $this->assertContains('rls', Route::getRoutes()->getByName('supabase-storage.object.download')?->gatherMiddleware() ?? []);
+        $this->assertNotContains('rls', Route::getRoutes()->getByName('supabase-storage.object.public')?->gatherMiddleware() ?? []);
+
+        config(['supabase-storage.rls.enabled' => false]);
+        $this->assertInstanceOf(PolicyAuthorizer::class, app(StorageAuthorizer::class));
+        $this->assertInstanceOf(DirectDatabaseContext::class, app(DatabaseContext::class));
     }
 
     public function test_an_application_policy_overrides_the_default_rules(): void
     {
+        // Policy mode: the rls middleware becomes a pass-through and the
+        // Laravel policies decide (in RLS mode, SQL policies do).
+        config(['rls.enabled' => false, 'supabase-storage.rls.enabled' => false]);
+
         $this->bucket('docs');
         $this->actAs($this->owner);
         $this->rawUpload('docs', 'shared.txt', 'shared', 'text/plain')->assertOk();
