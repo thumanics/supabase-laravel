@@ -40,6 +40,14 @@ final class UserObserver
     /** @var list<string> */
     private const PROFILE_COLUMNS = ['first_name', 'last_name', 'email', 'birthday', 'phone', 'country_id'];
 
+    /**
+     * is_blocked before the first block change of the running transaction,
+     * per user id. Static: Laravel builds a new observer for every event.
+     *
+     * @var array<int|string, bool>
+     */
+    private static array $stateBeforeTransaction = [];
+
     public function __construct(
         private readonly HandleBlockStatusChange $blockStatusChanged,
         private readonly RlsManager $rls,
@@ -72,24 +80,42 @@ final class UserObserver
     }
 
     /**
-     * The consequences follow the state COMMITTED, read again once the
-     * transaction is over: the value seen in the `updated` event may be stale
-     * by then (blocked then unblocked again in the same transaction). Nothing
-     * happens when the committed state is the one before this write.
+     * The consequences follow the NET change of the transaction: the state
+     * committed, read again once the transaction is over, against the state
+     * before its FIRST block change. Comparing each write with its own
+     * previous value would report "unblocked" for a transaction that blocks
+     * then unblocks the account, although nothing changed in the end.
+     *
+     * Only the first change of a user registers the deferred work; the state
+     * it saw is kept in $stateBeforeTransaction until the transaction commits
+     * or rolls back. Outside a transaction the work runs at once.
      */
     private function blockStatusChanged(User $user): void
     {
-        $wasBlocked = (bool) $user->getOriginal('is_blocked');
+        $userId = $user->getKey();
+
+        if (array_key_exists($userId, self::$stateBeforeTransaction)) {
+            return;
+        }
+
+        self::$stateBeforeTransaction[$userId] = (bool) $user->getOriginal('is_blocked');
         $author = $this->author();
 
-        $this->afterCommit(function () use ($user, $wasBlocked, $author): void {
+        DB::afterRollBack(static function () use ($userId): void {
+            unset(self::$stateBeforeTransaction[$userId]);
+        });
+
+        $this->afterCommit(function () use ($user, $userId, $author): void {
+            $wasBlocked = self::$stateBeforeTransaction[$userId] ?? null;
+            unset(self::$stateBeforeTransaction[$userId]);
+
             // A fresh instance: outside a transaction this runs inside the
             // `updated` event, before the model synced its original
             // attributes; saving $user here would write is_blocked again and
             // re-enter this observer.
             $fresh = $user->fresh();
 
-            if ($fresh === null || $fresh->isBlocked() === $wasBlocked) {
+            if ($wasBlocked === null || $fresh === null || $fresh->isBlocked() === $wasBlocked) {
                 return;
             }
 

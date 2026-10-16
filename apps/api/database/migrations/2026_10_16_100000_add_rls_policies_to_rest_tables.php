@@ -90,9 +90,13 @@ return new class extends Migration
             return;
         }
 
-        $authenticated = $this->authenticatedRole();
-        Rls::revoke('users', [$authenticated], ['update']);
-        Rls::expose('users', [$authenticated], ['update']);
+        // Mirrors up(): the whole-table UPDATE is only given back when up()
+        // narrowed it to the profile columns.
+        if ($this->profileColumns() !== []) {
+            $authenticated = $this->authenticatedRole();
+            Rls::revoke('users', [$authenticated], ['update']);
+            Rls::expose('users', [$authenticated], ['update']);
+        }
 
         foreach ($this->policies() as $policy) {
             Rls::dropPolicy($policy->table(), $policy->name());

@@ -185,6 +185,19 @@ class PasswordMinimumLengthTest extends TestCase
         $this->assertArrayHasKey('password', json_decode((string) $response->json('details'), true, 512, JSON_THROW_ON_ERROR));
         $this->assertSame($hash, $user->fresh()->password);
 
+        // Nor do the identifiers and the confirmation flag, on either path.
+        foreach (['slug' => 'taken-over', 'uuid' => 'not-a-uuid', 'confirmed' => true] as $column => $value) {
+            $this->patchJson("/api/users/{$user->slug}", $profile + [$column => $value])
+                ->assertStatus(422)
+                ->assertJsonValidationErrors([$column]);
+
+            $response = $this->patchJson("/rest/v1/users?id=eq.{$user->id}", $profile + [$column => $value])
+                ->assertStatus(422)
+                ->assertJsonPath('code', 'PT422');
+            $this->assertArrayHasKey($column, json_decode((string) $response->json('details'), true, 512, JSON_THROW_ON_ERROR));
+        }
+        $this->assertSame($user->slug, $user->fresh()->slug);
+
         // Without a password the profile update goes through.
         $this->patchJson("/api/users/{$user->slug}", $profile)->assertOk();
         $this->assertSame('Ada', $user->fresh()->first_name);
@@ -200,17 +213,20 @@ class PasswordMinimumLengthTest extends TestCase
         Notification::fake();
         Sanctum::actingAs($admin);
 
-        $this->postJson('/api/users', [
-            'first_name' => 'New',
-            'last_name' => 'Member',
-            'email' => 'new.member@example.test',
-        ])->assertSuccessful();
+        // No password, or an empty one, both mean "generate one".
+        foreach (['new.member@example.test' => [], 'empty.member@example.test' => ['password' => null]] as $email => $password) {
+            $this->postJson('/api/users', [
+                'first_name' => 'New',
+                'last_name' => 'Member',
+                'email' => $email,
+            ] + $password)->assertSuccessful();
 
-        $created = User::where('email', 'new.member@example.test')->firstOrFail();
-        Notification::assertSentTo($created, sendEmailNotification::class, function (sendEmailNotification $notification): bool {
-            $this->assertGreaterThanOrEqual(12, strlen((string) $notification->code));
+            $created = User::where('email', $email)->firstOrFail();
+            Notification::assertSentTo($created, sendEmailNotification::class, function (sendEmailNotification $notification): bool {
+                $this->assertGreaterThanOrEqual(12, strlen((string) $notification->code));
 
-            return true;
-        });
+                return true;
+            });
+        }
     }
 }

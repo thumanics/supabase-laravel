@@ -119,4 +119,5 @@ Translation JSON lives at `src/assets/i18n/{en,fr,pt}.json`. The module generato
 - **TypeScript is strict** (`strict: true`, `strictTemplates: true`, `noPropertyAccessFromIndexSignature: true`). Index access on dynamic objects needs bracket notation with explicit typing.
 - **Path alias**: `@vex/*` → `src/@vex/*`. App code imports from `src/app/...` relatively.
 - **Legacy peer deps required** — `Dockerfile` installs with `--legacy-peer-deps`; do the same locally if `npm install` complains.
+- **`overrides.engine.io-client` is pinned to 6.6.6** — 6.6.7 types use `MapIterator`, which needs TypeScript ≥ 5.6; the project is on 5.2, so `tsc` and the production build fail without the pin. Remove the override when TypeScript moves to ≥ 5.6 (Angular upgrade).
 - **Production bundle budget** is 5MB (warn at 4MB) — be deliberate about new heavy dependencies.

@@ -19,7 +19,6 @@ import { HttpClient } from '@angular/common/http';
 import { BackupCompletionNotification } from './BackupService';
 import { JobStatus } from '../interfaces/JobStatus';
 import { User } from '../interfaces/User';
-import { Menu } from '../interfaces/Menu';
 interface PresenceUser extends User {
   first_name: string;
 }
@@ -47,7 +46,7 @@ export class WebsocketService {
   private readonly _jobFinished = new Subject<JobStatus>();
   readonly jobFinished$ = this._jobFinished.asObservable();
 
-  private readonly _menuUpdated = new Subject<{ menus: Menu[]; action: string }>();
+  private readonly _menuUpdated = new Subject<{ action: string }>();
   readonly menuUpdated$ = this._menuUpdated.asObservable();
 
   private readonly _blockStatusUpdate = new Subject<{ is_blocked: boolean }>();
@@ -591,8 +590,9 @@ export class WebsocketService {
       .private(channelName)
       .listen(
         `.${eventName}`,
+        // Payload of App\Events\MenuTreeChanged: no menu, the reader reloads
+        // its own menus (see MenuRealtimeService).
         (event: {
-          menus: Menu[];
           action: string;
           exclude_user_id: number;
           timestamp: string;
@@ -603,7 +603,6 @@ export class WebsocketService {
             }
 
             this._menuUpdated.next({
-              menus: event.menus || [],
               action: event.action || 'updated'
             });
           });
@@ -611,7 +610,7 @@ export class WebsocketService {
       );
   }
 
-  public listenForMenuUpdates(): Observable<{ menus: Menu[]; action: string }> {
+  public listenForMenuUpdates(): Observable<{ action: string }> {
     return this.menuUpdated$;
   }
 }

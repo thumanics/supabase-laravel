@@ -13,9 +13,9 @@ use Orion\Http\Controllers\Controller;
 use Orion\Http\Requests\Request;
 
 /**
- * Menus (/api/menus, /rest/v1/menus). MenuUpdatedNotification is sent by
- * App\Observers\MenuObserver, not by this controller's hooks, so every write
- * path notifies.
+ * Menus (/api/menus, /rest/v1/menus). The App\Events\MenuTreeChanged
+ * broadcast is sent by App\Observers\MenuObserver, not by this controller's
+ * hooks, so every write path notifies.
  */
 class ManageMenuController extends Controller
 {

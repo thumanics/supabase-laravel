@@ -199,6 +199,14 @@ class ModelNotificationsTest extends RestTestCase
         Event::assertDispatched(MenuTreeChanged::class, fn (MenuTreeChanged $event): bool => $event->action === 'updated'
             && $event->excludeUserId === $admin->id);
         Notification::assertNothingSent();
+
+        $this->deleteJson('/api/modules/invoices')->assertSuccessful();
+
+        $this->assertFalse(Menu::where('slug', 'invoices')->exists());
+        Event::assertDispatchedTimes(MenuTreeChanged::class, 3);
+        Event::assertDispatched(MenuTreeChanged::class, fn (MenuTreeChanged $event): bool => $event->action === 'deleted'
+            && $event->excludeUserId === $admin->id);
+        Notification::assertNothingSent();
     }
 
     public function test_seeding_sends_no_notification(): void
@@ -386,8 +394,9 @@ class ModelNotificationsTest extends RestTestCase
      */
     public function test_the_block_consequences_follow_the_committed_state(): void
     {
+        Event::fake([MenuTreeChanged::class, PartnerBlockStatusUpdated::class]);
         $target = $this->signedInUser();
-        $this->actingAsUser('admin');
+        $admin = $this->actingAsUser('admin');
 
         DB::transaction(function () use ($target): void {
             $target->blockUser();
@@ -397,8 +406,36 @@ class ModelNotificationsTest extends RestTestCase
         $this->assertFalse($target->fresh()->isBlocked());
         $this->assertSame(1, $target->tokens()->count(), 'the account keeps its API tokens');
         $this->assertSame(1, (int) $target->fresh()->otp_status_auth);
-        Notification::assertNotSentTo($target, UserBlockedNotification::class, fn (UserBlockedNotification $n): bool => $n->isBlocked);
-        Notification::assertNotSentTo($target, sendEmailNotification::class, fn (sendEmailNotification $n): bool => $n->type === 'account_blocked');
+
+        // No net change: neither "blocked" nor "unblocked", for anyone.
+        Notification::assertNothingSentTo($target);
+        Notification::assertNothingSentTo($admin);
+        Event::assertNotDispatched(PartnerBlockStatusUpdated::class);
+    }
+
+    public function test_a_rolled_back_block_leaves_no_state_behind(): void
+    {
+        $target = $this->signedInUser();
+        $admin = $this->actingAsUser('admin');
+
+        try {
+            DB::transaction(function () use ($target): void {
+                $target->blockUser();
+
+                throw new \RuntimeException('abandon');
+            });
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertFalse($target->fresh()->isBlocked());
+        Notification::assertNothingSentTo($target);
+
+        // The next block of the same account, outside the abandoned
+        // transaction, is notified normally.
+        $target->refresh()->blockUser();
+
+        $this->assertTrue($target->fresh()->isBlocked());
+        $this->assertBlockNotified($target, $admin, true);
     }
 
     public function test_unblocking_a_user_notifies_via_the_api(): void

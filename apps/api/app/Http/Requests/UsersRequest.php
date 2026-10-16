@@ -37,7 +37,8 @@ class UsersRequest extends Request
             'permissions.*' => 'sometimes|string',
             'birthday' => 'nullable|date|before:today',
             'email' => ['required', 'string', 'email', 'max:255', $this->uniqueEmail()],
-            'password' => ['sometimes', 'string', Password::defaults(), new NotPwnedPassword],
+            // nullable: null or '' still means "generate one", as before.
+            'password' => ['nullable', 'string', Password::defaults(), new NotPwnedPassword],
             'photo' => [
                 'nullable',
                 'file',
@@ -63,6 +64,11 @@ class UsersRequest extends Request
      * The password never changes through a profile update: it goes through
      * /api/reset-password, which checks the current password (or a reset
      * token), the minimum length and the leak check.
+     *
+     * uuid, slug and confirmed are fillable for the trusted paths only: a
+     * profile update that sends them gets a 422 on the field, on /api (which
+     * used to write them silently) as on /rest/v1 (where the column grants of
+     * the RLS migration would refuse them with a bare 42501).
      */
     public function updateRules(): array
     {
@@ -86,6 +92,9 @@ class UsersRequest extends Request
                 $this->uniqueEmail(is_string($userSlug) ? $userSlug : null),
             ],
             'password' => ['prohibited'],
+            'uuid' => ['prohibited'],
+            'slug' => ['prohibited'],
+            'confirmed' => ['prohibited'],
             'photo' => [
                 'nullable',
                 'file',
