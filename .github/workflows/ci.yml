@@ -14,10 +14,13 @@ jobs:
         working-directory: apps/api
     services:
       postgres:
-        image: pgvector/pgvector:pg17
+        image: pgvector/pgvector:pg18
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: app_test
+          # Tri des chaînes octet par octet, comme les tests l'attendent
+          # (RestReadTest : « alphabet » après « Gamma ») ; en_US.utf8 trie autrement.
+          POSTGRES_INITDB_ARGS: --locale=C
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U postgres"

@@ -13,8 +13,9 @@ ARG SERVERSIDEUP_PHP_VERSION=8.3-fpm-nginx-alpine-v4.5.1
 # Add user/group
 ARG USER_ID=9999
 ARG GROUP_ID=9999
-# pg_dump doit avoir la même version majeure que le serveur PostgreSQL.
-ARG POSTGRES_VERSION=17
+# pg_dump doit avoir la même version majeure que le serveur PostgreSQL
+# (18 sur 192.168.1.13) : pg_dump 17 refuse de sauvegarder un serveur 18.
+ARG POSTGRES_VERSION=18
 
 # =================================================================
 # Stage 1: Composer dependencies (builder)
