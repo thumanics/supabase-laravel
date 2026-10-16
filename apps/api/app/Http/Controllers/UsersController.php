@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Orion\Http\Controllers\Controller;
 use Orion\Http\Requests\Request as OrionRequest;
+use SupabaseLaravel\Rls\Facades\Rls;
 
 class UsersController extends Controller
 {
@@ -368,10 +369,13 @@ class UsersController extends Controller
             $user->password = Hash::make($generatedPassword);
         }
 
-        // G├®n├®rer remember_token et marquer l'email comme v├®rifi├® lors de la cr├®ation
+        // G├®n├®rer remember_token et marquer l'email comme v├®rifi├® lors de la cr├®ation.
+        // password, remember_token and email_verified_at are not updatable by the
+        // `authenticated` role (column grants, migration add_rls_policies_to_rest_tables):
+        // under the rls middleware (/rest/v1) this trusted write runs as the service role.
         $user->remember_token = Str::random(60);
         $user->email_verified_at = now();
-        $user->save();
+        Rls::asService(fn () => $user->save());
 
         // Only administrators may grant roles/permissions (UserPolicy already limits
         // `create` to admins; this is defence in depth for the update path below).
@@ -448,11 +452,17 @@ class UsersController extends Controller
             $entity->setAttribute('country_id', ! empty($countryId) ? (int) $countryId : null);
         }
 
-        if ($request->has('is_blocked') && $this->callerIsAdmin($request) && $request->user()?->isNot($entity)) {
+        $blocking = $request->has('is_blocked') && $this->callerIsAdmin($request) && $request->user()?->isNot($entity);
+
+        if ($blocking) {
             $entity->forceFill(['is_blocked' => $request->boolean('is_blocked')]);
         }
 
-        $entity->save();
+        // is_blocked is not updatable by the `authenticated` role (column grants,
+        // migration add_rls_policies_to_rest_tables): the administrator's decision,
+        // already checked above, is written as the service role under the rls
+        // middleware (/rest/v1). A plain profile update stays under the caller's role.
+        $blocking ? Rls::asService(fn () => $entity->save()) : $entity->save();
     }
 
     /**

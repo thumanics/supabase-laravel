@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Rls;
 
 use App\Models\User;
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use RuntimeException;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use SupabaseLaravel\Rls\Facades\Rls;
@@ -19,8 +21,9 @@ use Tests\TestCase;
  * Policies of the tables served by /rest/v1 (migration
  * add_rls_policies_to_rest_tables), proven at the database level: raw SQL
  * under `SET LOCAL ROLE authenticated` + claims, Eloquent through
- * Rls::asUser(), and the service role / classic /api routes that must keep
- * seeing everything.
+ * Rls::asUser(), the column-level UPDATE grant on users, the ownership guard
+ * of the migration, and the service role / classic /api routes that must
+ * keep seeing everything.
  */
 class RestTablePoliciesTest extends TestCase
 {
@@ -168,9 +171,169 @@ class RestTablePoliciesTest extends TestCase
         $this->seedReferenceRows();
         $this->makeUser('user');
 
-        foreach (self::REST_TABLES as $table) {
+        foreach (array_diff(self::REST_TABLES, ['roles', 'permissions']) as $table) {
             $this->assertSame(0, Rls::asAnonymous(fn () => DB::table($table)->count()), "{$table}: anon has no policy");
         }
+
+        // roles and permissions are not even granted to anon (config/rls.php):
+        // an empty result there would be cached by spatie/permission for everybody.
+        foreach (['roles', 'permissions'] as $table) {
+            try {
+                Rls::asAnonymous(fn () => DB::table($table)->count());
+                $this->fail("{$table}: anon must be denied");
+            } catch (QueryException $exception) {
+                $this->assertSame('42501', $exception->errorInfo[0] ?? null, "{$table}: permission denied expected");
+            }
+        }
+    }
+
+    public function test_a_member_updates_profile_columns_only_whatever_the_path(): void
+    {
+        $member = $this->makeUser('user');
+
+        // Column-level UPDATE grant: the profile columns of config rls.grants.exposed.users.
+        $updatable = collect(DB::select(<<<'SQL'
+            select column_name from information_schema.column_privileges
+            where grantee = 'authenticated' and table_schema = 'public' and table_name = 'users' and privilege_type = 'UPDATE'
+            SQL))->pluck('column_name')->sort()->values()->all();
+        $this->assertSame(['birthday', 'country_id', 'email', 'first_name', 'last_name', 'phone', 'photo', 'updated_at'], $updatable);
+        $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'users', 'update') as ok")->ok, 'no whole-table UPDATE');
+        $this->assertTrue(DB::selectOne("select has_table_privilege('authenticated', 'users', 'select') as ok")->ok);
+
+        // Direct SQL as the member, on their own (visible) row.
+        foreach (['is_blocked = true', 'email_verified_at = null', "password = 'x'", 'otp_enabled = true', 'session_user_second = 1'] as $assignment) {
+            $exception = $this->directSqlFailure($member, "update users set {$assignment} where id = {$member->id}");
+            $this->assertNotNull($exception, "{$assignment}: must be refused");
+            $this->assertSame('42501', $exception->errorInfo[0] ?? null, $assignment);
+            $this->assertStringContainsString('permission denied', $exception->getMessage(), $assignment);
+        }
+        $this->assertNull($this->directSqlFailure($member, "update users set first_name = 'Mine' where id = {$member->id}"));
+
+        // Same through Eloquent under Rls::asUser(): a forced fill of a sensitive column is refused.
+        try {
+            Rls::asUser($member, fn () => User::query()->whereKey($member->id)->update(['is_blocked' => true]));
+            $this->fail('permission denied expected');
+        } catch (QueryException $exception) {
+            $this->assertSame('42501', $exception->errorInfo[0] ?? null);
+        }
+
+        $fresh = User::query()->findOrFail($member->id);
+        $this->assertSame('Mine', $fresh->first_name);
+        $this->assertFalse($fresh->is_blocked);
+        $this->assertNotNull($fresh->email_verified_at);
+        $this->assertTrue(DB::selectOne('select current_user = session_user as ok')->ok, 'the test connection is back to its own role');
+    }
+
+    public function test_sync_grants_keeps_the_column_level_update_on_users(): void
+    {
+        $granted = Rls::syncGrants();
+        $this->assertSame(['anon', 'authenticated'], $granted['users']);
+
+        $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'users', 'update') as ok")->ok, 'rls:sync-grants must not grant UPDATE on the whole table');
+        $this->assertTrue(DB::selectOne("select has_column_privilege('authenticated', 'users', 'first_name', 'update') as ok")->ok);
+        $this->assertFalse(DB::selectOne("select has_column_privilege('authenticated', 'users', 'is_blocked', 'update') as ok")->ok);
+        $this->assertFalse(DB::selectOne("select has_column_privilege('authenticated', 'users', 'password', 'update') as ok")->ok);
+        $this->assertTrue(DB::selectOne("select has_table_privilege('authenticated', 'users', 'insert') as ok")->ok);
+        $this->assertTrue(DB::selectOne("select has_table_privilege('authenticated', 'users', 'delete') as ok")->ok);
+    }
+
+    public function test_an_administrator_still_creates_and_blocks_accounts_through_rest(): void
+    {
+        $admin = $this->makeUser('admin');
+        $member = $this->makeUser('user');
+        Sanctum::actingAs($admin, ['*'], 'sanctum');
+
+        // afterStore writes the password, remember_token and email_verified_at: trusted write under the service role.
+        $this->postJson('/rest/v1/users', ['first_name' => 'New', 'last_name' => 'Account', 'email' => 'new@example.test'])
+            ->assertCreated();
+        $created = User::query()->where('email', 'new@example.test')->firstOrFail();
+        $this->assertNotNull($created->email_verified_at);
+        $this->assertNotNull($created->remember_token);
+
+        // performUpdate writes is_blocked for an administrator: same.
+        $this->patchJson("/rest/v1/users?id=eq.{$member->id}", ['first_name' => $member->first_name, 'last_name' => $member->last_name, 'email' => $member->email, 'is_blocked' => true])
+            ->assertNoContent();
+        $this->assertTrue(User::query()->findOrFail($member->id)->is_blocked);
+
+        // A member asking to block themselves is ignored (UsersController), not refused by the database.
+        Sanctum::actingAs($member, ['*'], 'sanctum');
+        User::query()->whereKey($member->id)->update(['is_blocked' => false]);
+        $this->patchJson("/rest/v1/users?id=eq.{$member->id}", ['first_name' => 'Still', 'last_name' => $member->last_name, 'email' => $member->email, 'is_blocked' => true])
+            ->assertNoContent();
+        $fresh = User::query()->findOrFail($member->id);
+        $this->assertSame('Still', $fresh->first_name);
+        $this->assertFalse($fresh->is_blocked);
+    }
+
+    public function test_a_member_taking_another_accounts_email_gets_a_validation_error_through_rest(): void
+    {
+        $member = $this->makeUser('user');
+        $other = $this->makeUser('user');
+        Sanctum::actingAs($member, ['*'], 'sanctum');
+
+        // The other row is invisible to the member: the unique check runs outside their RLS context, like /api.
+        $response = $this->patchJson("/rest/v1/users?id=eq.{$member->id}", ['first_name' => 'Me', 'last_name' => 'Myself', 'email' => $other->email])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'PT422');
+        $this->assertArrayHasKey('email', json_decode((string) $response->json('details'), true, 512, JSON_THROW_ON_ERROR));
+
+        // Their own email is still accepted (ignored on update).
+        $this->patchJson("/rest/v1/users?id=eq.{$member->id}", ['first_name' => 'Me', 'last_name' => 'Myself', 'email' => $member->email])
+            ->assertNoContent();
+
+        $this->assertSame($member->email, User::query()->findOrFail($member->id)->email);
+        $this->assertSame($other->email, User::query()->findOrFail($other->id)->email);
+
+        // Same on /api: 422 with the field.
+        $this->patchJson("/api/users/{$member->slug}", ['first_name' => 'Me', 'last_name' => 'Myself', 'email' => $other->email])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
+    }
+
+    public function test_the_table_owner_sees_every_row_and_another_role_sees_none(): void
+    {
+        $this->makeUser('user');
+        $this->makeUser('user');
+
+        // Throw-away roles (rolled back with the test transaction): an owner
+        // without SUPERUSER / BYPASSRLS, and a plain reader granted SELECT.
+        DB::unprepared(<<<'SQL'
+            create role rls_test_owner nologin nosuperuser nobypassrls;
+            create role rls_test_reader nologin nosuperuser nobypassrls;
+            grant usage, create on schema public to rls_test_owner;
+            grant usage on schema public to rls_test_reader;
+            grant select on users to rls_test_owner;
+            SQL);
+
+        // The owner of an RLS table (not forced) bypasses the policies.
+        DB::unprepared('set local role rls_test_owner');
+        DB::unprepared('create table rls_owned (id serial primary key); insert into rls_owned default values; insert into rls_owned default values;');
+        DB::unprepared('alter table rls_owned enable row level security; grant select on rls_owned to rls_test_reader');
+        $this->assertSame(2, (int) DB::selectOne('select count(*)::int as n from rls_owned')->n, 'the owner sees every row');
+        DB::unprepared('reset role');
+
+        // Any other role without a policy sees nothing, silently.
+        DB::unprepared('set local role rls_test_reader');
+        $this->assertSame(0, (int) DB::selectOne('select count(*)::int as n from rls_owned')->n, 'a non-owner role sees no row');
+        DB::unprepared('reset role');
+
+        // Same on the real users table: a non-owner, non-superuser connection role would see nothing...
+        DB::unprepared('set local role rls_test_owner');
+        $this->assertSame(0, (int) DB::selectOne('select count(*)::int as n from users')->n);
+        // ...so the migration refuses to enable RLS for such a role, before any DDL.
+        try {
+            $this->migration()->up();
+            $this->fail('RuntimeException expected');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('owned by role', $exception->getMessage());
+            $this->assertStringContainsString('"rls_test_owner"', $exception->getMessage());
+            $this->assertStringContainsString('alter table', $exception->getMessage());
+            $this->assertStringContainsString('bypassrls', $exception->getMessage());
+        } finally {
+            DB::unprepared('reset role');
+        }
+
+        $this->assertSame(2, User::query()->count(), 'the connection role (owner) keeps every row');
     }
 
     public function test_the_service_role_and_the_classic_api_keep_seeing_every_row(): void
@@ -202,15 +365,30 @@ class RestTablePoliciesTest extends TestCase
 
     public function test_the_migration_is_reversible(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 1, '--no-interaction' => true])->assertSuccessful();
+        // The migration itself (not "the last one"): its DDL is rolled back with the test transaction.
+        $migration = $this->migration();
+
+        $migration->down();
 
         $this->assertSame(0, DB::table('pg_policies')->where('schemaname', 'public')->whereIn('tablename', self::REST_TABLES)->count());
         foreach (self::REST_TABLES as $table) {
             $this->assertFalse(DB::selectOne("select relrowsecurity from pg_class where oid = '{$table}'::regclass")->relrowsecurity);
         }
+        $this->assertTrue(DB::selectOne("select has_table_privilege('authenticated', 'users', 'update') as ok")->ok, 'whole-table UPDATE given back');
 
-        $this->artisan('migrate', ['--no-interaction' => true])->assertSuccessful();
+        $migration->up();
+
         $this->assertSame(28, DB::table('pg_policies')->where('schemaname', 'public')->whereIn('tablename', self::REST_TABLES)->count());
+        $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'users', 'update') as ok")->ok);
+        $this->assertTrue(DB::selectOne("select has_column_privilege('authenticated', 'users', 'email', 'update') as ok")->ok);
+    }
+
+    private function migration(): Migration
+    {
+        $migration = require base_path('database/migrations/2026_10_16_100000_add_rls_policies_to_rest_tables.php');
+        $this->assertInstanceOf(Migration::class, $migration);
+
+        return $migration;
     }
 
     /**
@@ -237,6 +415,33 @@ class RestTablePoliciesTest extends TestCase
                 DB::unprepared('reset role');
             }
         });
+    }
+
+    /**
+     * Runs one write statement like directSql() and returns the database
+     * error, or null when it succeeded. A failing statement aborts the
+     * savepoint, which also undoes SET LOCAL ROLE.
+     */
+    private function directSqlFailure(User $user, string $sql): ?QueryException
+    {
+        $claims = json_encode([
+            'sub' => (string) $user->id,
+            'role' => 'authenticated',
+            'app_metadata' => ['roles' => $user->getRoleNames()->values()->all()],
+        ], JSON_THROW_ON_ERROR);
+
+        try {
+            DB::transaction(function () use ($claims, $sql): void {
+                DB::unprepared('set local role authenticated');
+                DB::select('select set_config(?, ?, true)', [RlsManager::CLAIMS_SETTING, $claims]);
+                DB::statement($sql);
+                DB::unprepared('reset role');
+            });
+        } catch (QueryException $exception) {
+            return $exception;
+        }
+
+        return null;
     }
 
     private function makeUser(string $role): User

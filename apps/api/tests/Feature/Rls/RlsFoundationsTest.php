@@ -69,10 +69,17 @@ class RlsFoundationsTest extends TestCase
             SQL));
 
         $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'authenticated' && $g->table_name === 'personal_access_tokens' && $g->privilege_type === 'UPDATE'));
-        $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'anon' && $g->table_name === 'permissions' && $g->privilege_type === 'SELECT'));
-        $this->assertFalse($grants->contains(fn ($g) => $g->grantee === 'anon' && $g->table_name === 'permissions' && $g->privilege_type === 'INSERT'));
+        $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'authenticated' && $g->table_name === 'permissions' && $g->privilege_type === 'SELECT'));
+        $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'anon' && $g->table_name === 'settings' && $g->privilege_type === 'SELECT'));
+        $this->assertFalse($grants->contains(fn ($g) => $g->grantee === 'anon' && $g->table_name === 'settings' && $g->privilege_type === 'INSERT'));
+        // roles and permissions carry RLS policies for authenticated only: no
+        // anon grant, so an anonymous request can never cache an empty spatie set.
+        foreach (['roles', 'permissions'] as $table) {
+            $this->assertFalse($grants->contains(fn ($g) => $g->grantee === 'anon' && $g->table_name === $table), "anon must have no privilege on {$table}");
+        }
+        $exposed = config('rls.grants.exposed');
         $this->assertSame(
-            in_array('users', config('rls.grants.exposed'), true),
+            in_array('users', $exposed, true) || array_key_exists('users', $exposed),
             $grants->contains(fn ($g) => $g->table_name === 'users'),
             'users is granted only when the app exposes it',
         );
