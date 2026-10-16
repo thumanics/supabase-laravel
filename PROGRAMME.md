@@ -127,7 +127,8 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] Tables `storage_buckets` et `storage_objects`, buckets publics et privés, limites de taille et de type réel.
 - [x] URL signées, upload reprenable TUS 1.0, transformations d'images (GD).
 - [x] `StorageClient` Angular façon supabase-js.
-- [ ] Activer le mode RLS du stockage avec ses politiques ; FilePond branché sur le `StorageClient`.
+- [x] Activer le mode RLS du stockage avec ses politiques (`/storage/v1` sous le middleware `rls`, politiques de `storage_buckets`, `storage_objects`, `storage_resumable_uploads`) ; FilePond branché sur le `StorageClient` (mode `storage` du champ `file`, la valeur est une référence `{bucket, path}`).
+- [ ] Côté API, consommer les références d'objets envoyées par le champ `file` (validation propriétaire, rattachement à l'entité, nettoyage des orphelins).
 
 **Terminé quand** un fichier privé n'est accessible que par URL signée ou par son propriétaire.
 
