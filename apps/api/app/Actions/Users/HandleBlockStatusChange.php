@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Actions\Users;
 
 use App\Events\PartnerBlockStatusUpdated;
-use App\Helpers\ResponseServer;
 use App\Models\Conversation;
 use App\Models\User;
 use App\Notifications\sendEmailNotification;
 use App\Notifications\UserBlockedNotification;
 use App\Services\NotificationService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Log;
  * /rest/v1/users by an administrator). Called by App\Observers\UserObserver
  * once the write is committed.
  *
- * Moved as is from UsersController::blockUser/unblockUser/toggleBlock.
+ * Moved from UsersController::blockUser/unblockUser/toggleBlock.
  */
 final class HandleBlockStatusChange
 {
@@ -28,9 +28,8 @@ final class HandleBlockStatusChange
      */
     public function execute(User $user, bool $isBlocked, ?User $actor): void
     {
-        // A blocked account loses its API tokens and OTP state immediately.
         if ($isBlocked) {
-            ResponseServer::logoutSucessforUserBlocked($user);
+            $this->endSessions($user);
         }
 
         $user->notify(new UserBlockedNotification($user, $isBlocked));
@@ -47,6 +46,21 @@ final class HandleBlockStatusChange
         }
 
         $this->notifyConversationPartners($user, $isBlocked);
+    }
+
+    /**
+     * A blocked account loses its API tokens and its second-factor state at
+     * once. Written here rather than through ResponseServer, an HTTP helper
+     * that swallowed any failure into an ignored response: an error now
+     * reaches the caller instead of leaving the account signed in.
+     */
+    private function endSessions(User $user): void
+    {
+        DB::transaction(function () use ($user): void {
+            $user->tokens()->delete();
+            $user->forceFill(['otp_status_auth' => 0])->save();
+            activity()->event('logout')->causedBy($user)->log('logged out');
+        });
     }
 
     private function notifyConversationPartners(User $user, bool $isBlocked): void

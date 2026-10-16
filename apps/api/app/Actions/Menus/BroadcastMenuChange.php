@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Actions\Menus;
 
-use App\Models\Menu;
-use App\Models\User;
-use App\Notifications\MenuUpdatedNotification;
-use Illuminate\Support\Facades\Notification;
+use App\Events\MenuTreeChanged;
 
 /**
- * Tells every connected client that the sidebar changed, with the full,
- * ordered menu list so the client does not have to refetch it.
+ * Tells every connected client that the sidebar changed: ONE broadcast on the
+ * private `menus` channel, which each client answers by reloading its own
+ * menus (GET /api/user-menus).
+ *
+ * It used to notify every user, one by one, with the whole menu tree, all on
+ * that same shared channel: every subscriber received N identical copies per
+ * written row.
  *
  * Triggered by App\Observers\MenuObserver after the write is committed, so
  * it runs for every path that writes a `menus` row through Eloquent: /api
@@ -25,12 +27,6 @@ final class BroadcastMenuChange
      */
     public function execute(string $action, int $excludeUserId): void
     {
-        $notification = new MenuUpdatedNotification(Menu::with('category')->orderBy('order')->get(), $action, $excludeUserId);
-
-        // By chunks of models: the former Notification::send(User::cursor(), ...)
-        // handed the whole LazyCollection over as ONE notifiable.
-        User::query()->chunkById(500, function ($users) use ($notification): void {
-            Notification::send($users, $notification);
-        });
+        MenuTreeChanged::dispatch($action, $excludeUserId);
     }
 }

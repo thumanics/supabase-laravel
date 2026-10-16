@@ -1,9 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Events\BackupCompletedNotification;
+use App\Events\MenuTreeChanged;
 use App\Models\Menu;
 use App\Models\User;
-use App\Notifications\MenuUpdatedNotification;
 use App\Services\OrionPolicyService;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -41,12 +43,12 @@ Broadcast::channel('job-status.{userId}', function ($user, $userId) {
 });
 
 /*
-| Menu tree changes (MenuUpdatedNotification). Every screen with the sidebar
+| Menu tree changes (MenuTreeChanged). Every screen with the sidebar
 | listens, so the rule is the one of GET /api/user-menus: a verified account
 | that may read menus (MenuPolicy::viewAny). Blocked accounts and pending
 | second factors are already refused by the /api/broadcasting/auth route.
 */
-Broadcast::channel(MenuUpdatedNotification::CHANNEL, function (User $user): bool {
+Broadcast::channel(MenuTreeChanged::CHANNEL, function (User $user): bool {
     return $user->hasVerifiedEmail() && $user->can('viewAny', Menu::class);
 });
 
