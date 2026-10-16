@@ -11,10 +11,10 @@ use SupabaseLaravel\Rls\Schema\RlsSchema;
  * @method static mixed asUser(\Illuminate\Contracts\Auth\Authenticatable $user, Closure $callback, ?\Illuminate\Http\Request $request = null)
  * @method static mixed asAnonymous(Closure $callback, ?\Illuminate\Http\Request $request = null)
  * @method static mixed asService(Closure $callback)
- * @method static mixed as(string $role, array $claims, Closure $callback, ?Closure $shouldRollback = null)
+ * @method static mixed as(string $role, array<string, mixed> $claims, Closure $callback, ?Closure $shouldRollback = null)
  * @method static \SupabaseLaravel\Rls\RlsContext|null current()
  * @method static string|null role()
- * @method static array|null claims()
+ * @method static array<string, mixed>|null claims()
  * @method static bool active()
  * @method static bool isActive()
  * @method static bool isPostgres()
@@ -24,9 +24,9 @@ use SupabaseLaravel\Rls\Schema\RlsSchema;
  * @method static void disable(string $table)
  * @method static \SupabaseLaravel\Rls\Schema\PolicyBuilder policy(string $table, ?string $name = null)
  * @method static void dropPolicy(string $table, string $name)
- * @method static void expose(string $table, string|array|null $roles = null, array $privileges = ['select', 'insert', 'update', 'delete'])
- * @method static void revoke(string $table, string|array|null $roles = null)
- * @method static array syncGrants(bool $prune = false)
+ * @method static void expose(string $table, string|list<string>|null $roles = null, array<int|string, string|list<string>> $privileges = ['select', 'insert', 'update', 'delete'])
+ * @method static void revoke(string $table, string|list<string>|null $roles = null, ?list<string> $privileges = null)
+ * @method static array<string, list<string>> syncGrants(bool $prune = false)
  *
  * @see RlsManager
  * @see RlsSchema

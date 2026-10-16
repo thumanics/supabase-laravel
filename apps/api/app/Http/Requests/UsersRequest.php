@@ -2,8 +2,12 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Validation\Rule;
+use App\Models\User;
+use Closure;
+use Illuminate\Validation\Rules\Password;
 use Orion\Http\Requests\Request;
+use SupabaseLaravel\Auth\Rules\NotPwnedPassword;
+use SupabaseLaravel\Rls\Facades\Rls;
 
 class UsersRequest extends Request
 {
@@ -16,6 +20,11 @@ class UsersRequest extends Request
 
     /**
      * Validation rules for storing a user.
+     *
+     * The password is optional (UsersController::afterStore generates one and
+     * mails it) but, when given, follows the rules of every new password:
+     * Password::defaults() (AppServiceProvider, 12 characters) and the HIBP
+     * leak check, like /api/register and /api/reset-password.
      */
     public function storeRules(): array
     {
@@ -27,7 +36,8 @@ class UsersRequest extends Request
             'permissions' => 'sometimes|array_or_string',
             'permissions.*' => 'sometimes|string',
             'birthday' => 'nullable|date|before:today',
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'email' => ['required', 'string', 'email', 'max:255', $this->uniqueEmail()],
+            'password' => ['sometimes', 'string', Password::defaults(), new NotPwnedPassword],
             'photo' => [
                 'nullable',
                 'file',
@@ -49,6 +59,10 @@ class UsersRequest extends Request
 
     /**
      * Validation rules for updating a user.
+     *
+     * The password never changes through a profile update: it goes through
+     * /api/reset-password, which checks the current password (or a reset
+     * token), the minimum length and the leak check.
      */
     public function updateRules(): array
     {
@@ -69,8 +83,9 @@ class UsersRequest extends Request
                 'string',
                 'email',
                 'max:255',
-                Rule::unique('users', 'email')->ignore($userSlug, 'slug'), // 'slug' est le nom de la colonne
+                $this->uniqueEmail(is_string($userSlug) ? $userSlug : null),
             ],
+            'password' => ['prohibited'],
             'photo' => [
                 'nullable',
                 'file',
@@ -78,6 +93,33 @@ class UsersRequest extends Request
                 'max:'.$this->maxFileSize,
             ],
         ];
+    }
+
+    /**
+     * `unique:users,email` evaluated outside the caller's row-level security
+     * context. Under the `rls` middleware (/rest/v1) a member only sees their
+     * own row, so the standard rule would miss another account's email and
+     * the database would answer with a unique violation (409) instead of a
+     * validation error (422) with the field, as /api does.
+     *
+     * @param  string|null  $ignoredSlug  the account being updated
+     */
+    private function uniqueEmail(?string $ignoredSlug = null): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($ignoredSlug): void {
+            if (! is_string($value) || $value === '') {
+                return;
+            }
+
+            $taken = Rls::asService(fn (): bool => User::query()
+                ->where('email', $value)
+                ->when($ignoredSlug !== null, fn ($query) => $query->where('slug', '!=', $ignoredSlug))
+                ->exists());
+
+            if ($taken) {
+                $fail($this->commonMessages()['unique']);
+            }
+        };
     }
 
     public function withValidator($validator)

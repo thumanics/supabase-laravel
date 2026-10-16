@@ -19,6 +19,8 @@ use Tests\TestCase;
  * Every NEW password is at least 12 characters long (Password::defaults(),
  * Supabase GOTRUE_PASSWORD_MIN_LENGTH), on sign-up, reset and change, and the
  * password generated for an account created by an administrator follows it.
+ * The users resource (/api/users, /rest/v1/users) applies the same rule when
+ * an administrator supplies the password and refuses a password on update.
  * An existing shorter password still logs in and can still be changed.
  */
 class PasswordMinimumLengthTest extends TestCase
@@ -125,6 +127,68 @@ class PasswordMinimumLengthTest extends TestCase
 
         $this->postJson('/api/login', ['email' => $user->email, 'password' => self::LEGACY_EIGHT])
             ->assertOk();
+    }
+
+    public function test_an_administrator_cannot_create_an_account_with_a_short_password(): void
+    {
+        $admin = $this->makeUser();
+        $admin->assignRole('admin');
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        Notification::fake();
+        Sanctum::actingAs($admin);
+
+        $account = fn (string $email, string $password): array => [
+            'first_name' => 'New',
+            'last_name' => 'Member',
+            'email' => $email,
+            'password' => $password,
+        ];
+
+        // Orion fills the model from the raw request (orion.use_validated=false):
+        // the Form Request is the only barrier.
+        $this->postJson('/api/users', $account('short@example.test', self::ELEVEN))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['password']);
+        $this->assertDatabaseMissing('users', ['email' => 'short@example.test']);
+
+        $this->postJson('/api/users', $account('long@example.test', self::TWELVE))->assertSuccessful();
+        $this->assertTrue(Hash::check(self::TWELVE, User::where('email', 'long@example.test')->firstOrFail()->password));
+
+        // Same Form Request behind /rest/v1/users.
+        $response = $this->postJson('/rest/v1/users', $account('rest@example.test', self::ELEVEN))
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'PT422');
+        $this->assertArrayHasKey('password', json_decode((string) $response->json('details'), true, 512, JSON_THROW_ON_ERROR));
+        $this->assertDatabaseMissing('users', ['email' => 'rest@example.test']);
+    }
+
+    public function test_a_profile_update_never_changes_the_password(): void
+    {
+        $user = $this->makeUser();
+        $user->assignRole('user');
+        $hash = $user->password;
+        Sanctum::actingAs($user);
+
+        $profile = ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => $user->email];
+
+        // The password only changes through /api/reset-password (current password or token).
+        $this->patchJson("/api/users/{$user->slug}", $profile + ['password' => self::TWELVE])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['password']);
+        $this->assertSame($hash, $user->fresh()->password);
+        $this->assertTrue(Hash::check(self::LEGACY_EIGHT, $user->fresh()->password));
+
+        $response = $this->patchJson("/rest/v1/users?id=eq.{$user->id}", $profile + ['password' => self::TWELVE])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'PT422');
+        $this->assertArrayHasKey('password', json_decode((string) $response->json('details'), true, 512, JSON_THROW_ON_ERROR));
+        $this->assertSame($hash, $user->fresh()->password);
+
+        // Without a password the profile update goes through.
+        $this->patchJson("/api/users/{$user->slug}", $profile)->assertOk();
+        $this->assertSame('Ada', $user->fresh()->first_name);
+        $this->assertSame($hash, $user->fresh()->password);
     }
 
     public function test_a_generated_password_is_at_least_twelve_characters(): void
