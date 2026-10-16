@@ -52,8 +52,13 @@ final class UserObserver
 
     public function updated(User $user): void
     {
+        // A write that blocks or unblocks the account is acknowledged as such
+        // ("user blocked"), even when it also changes the profile: one
+        // message per write, not "blocked" and "updated" on top of it.
         if ($user->wasChanged('is_blocked')) {
             $this->blockStatusChanged($user);
+
+            return;
         }
 
         if ($user->wasChanged(self::PROFILE_COLUMNS)) {
@@ -66,21 +71,29 @@ final class UserObserver
         $this->acknowledge('user.deleted');
     }
 
+    /**
+     * The consequences follow the state COMMITTED, read again once the
+     * transaction is over: the value seen in the `updated` event may be stale
+     * by then (blocked then unblocked again in the same transaction). Nothing
+     * happens when the committed state is the one before this write.
+     */
     private function blockStatusChanged(User $user): void
     {
-        $isBlocked = $user->isBlocked();
+        $wasBlocked = (bool) $user->getOriginal('is_blocked');
         $author = $this->author();
 
-        $this->afterCommit(function () use ($user, $isBlocked, $author): void {
+        $this->afterCommit(function () use ($user, $wasBlocked, $author): void {
             // A fresh instance: outside a transaction this runs inside the
             // `updated` event, before the model synced its original
             // attributes; saving $user here would write is_blocked again and
             // re-enter this observer.
             $fresh = $user->fresh();
 
-            if ($fresh !== null) {
-                $this->blockStatusChanged->execute($fresh, $isBlocked, $author);
+            if ($fresh === null || $fresh->isBlocked() === $wasBlocked) {
+                return;
             }
+
+            $this->blockStatusChanged->execute($fresh, $fresh->isBlocked(), $author);
         });
     }
 

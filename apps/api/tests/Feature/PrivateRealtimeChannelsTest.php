@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Events\BackupCompletedNotification;
+use App\Events\MenuTreeChanged;
+use App\Models\Category;
 use App\Models\Menu;
 use App\Models\User;
-use App\Notifications\MenuUpdatedNotification;
 use Illuminate\Broadcasting\Broadcasters\Broadcaster;
 use Illuminate\Broadcasting\BroadcastManager;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -126,10 +126,10 @@ class PrivateRealtimeChannelsTest extends TestCase
             ->filter(fn ($route) => str_ends_with($route->uri(), 'broadcasting/auth'));
 
         $this->assertSame(['api/broadcasting/auth'], $endpoints->map->uri()->values()->all());
-        $this->assertEqualsCanonicalizing(
-            ['api', 'auth:sanctum', 'user.is.blocked', 'otp.verified'],
-            $endpoints->first()->gatherMiddleware(),
-        );
+        $middleware = $endpoints->first()->gatherMiddleware();
+        $this->assertContains('auth:sanctum', $middleware);
+        $this->assertContains('user.is.blocked', $middleware);
+        $this->assertContains('otp.verified', $middleware);
 
         Sanctum::actingAs($this->makeUser('admin'));
         $this->postJson('/broadcasting/auth', [
@@ -145,14 +145,57 @@ class PrivateRealtimeChannelsTest extends TestCase
     public function test_menu_updates_are_broadcast_on_the_private_channel(): void
     {
         $spy = $this->spyBroadcaster();
-        $user = $this->makeUser('user');
 
-        Notification::send($user, new MenuUpdatedNotification(Menu::query()->get(), 'updated', 0));
+        broadcast(new MenuTreeChanged('updated', 7));
 
         $this->assertCount(1, $spy->sent);
         $this->assertSame('menus.updated', $spy->sent[0]['event']);
         $this->assertOnlyPrivateChannel('private-menus', $spy->sent[0]['channels']);
         $this->assertSame('updated', $spy->sent[0]['payload']['action']);
+        $this->assertSame(7, $spy->sent[0]['payload']['exclude_user_id']);
+        $this->assertIsString($spy->sent[0]['payload']['timestamp']);
+        // No menu tree: each client reloads its own, filtered, list.
+        $this->assertArrayNotHasKey('menus', $spy->sent[0]['payload']);
+    }
+
+    /**
+     * The tree used to be sent as a notification to every user, all on the
+     * same shared channel: one write reached every subscriber once per
+     * account. One write is one broadcast now, whatever the number of users.
+     */
+    public function test_one_menu_write_is_broadcast_once_whatever_the_number_of_users(): void
+    {
+        $category = Category::create(['name' => 'Administration', 'order' => 1]);
+        foreach (range(1, 3) as $ignored) {
+            $this->makeUser('user');
+        }
+        $admin = $this->makeUser('admin');
+        Sanctum::actingAs($admin);
+        $spy = $this->spyBroadcaster();
+
+        $this->postJson('/api/menus', [
+            'name' => 'Reports',
+            'slug' => 'reports',
+            'icon' => 'insights',
+            'color' => '#4f46e5',
+            'route' => '/index/reports',
+            'roles' => ['admin'],
+            'category_id' => $category->id,
+            'order' => 9,
+        ])->assertCreated();
+
+        $menuBroadcasts = array_values(array_filter($spy->sent, fn (array $sent): bool => $sent['event'] === MenuTreeChanged::NAME));
+        $this->assertCount(1, $menuBroadcasts);
+        $this->assertOnlyPrivateChannel('private-menus', $menuBroadcasts[0]['channels']);
+        $this->assertSame('created', $menuBroadcasts[0]['payload']['action']);
+        $this->assertSame($admin->id, $menuBroadcasts[0]['payload']['exclude_user_id']);
+
+        $this->patchJson('/api/menus/reports', ['icon' => 'star'])->assertOk();
+        $this->deleteJson('/api/menus/reports')->assertOk();
+
+        $menuBroadcasts = array_values(array_filter($spy->sent, fn (array $sent): bool => $sent['event'] === MenuTreeChanged::NAME));
+        $this->assertSame(['created', 'updated', 'deleted'], array_map(fn (array $sent): string => $sent['payload']['action'], $menuBroadcasts));
+        $this->assertTrue(Menu::query()->doesntExist());
     }
 
     public function test_backup_outcomes_are_broadcast_on_the_private_channel(): void

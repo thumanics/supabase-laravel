@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Rest;
 
+use App\Events\MenuTreeChanged;
 use App\Events\PartnerBlockStatusUpdated;
 use App\Models\Category;
 use App\Models\Conversation;
@@ -11,13 +12,13 @@ use App\Models\Country;
 use App\Models\Menu;
 use App\Models\Module;
 use App\Models\User;
-use App\Notifications\MenuUpdatedNotification;
 use App\Notifications\sendEmailNotification;
 use App\Notifications\UserBlockedNotification;
 use App\Notifications\UserSpecificNotification;
 use App\Services\Modules\ModuleMenuSynchronizer;
 use Database\Seeders\MenuDescriptionSeeder;
 use Database\Seeders\MenuSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
@@ -41,6 +42,7 @@ class ModelNotificationsTest extends RestTestCase
         parent::setUp();
 
         Notification::fake();
+        Event::fake([MenuTreeChanged::class]);
         $this->category = Category::create(['name' => 'Administration', 'order' => 1]);
     }
 
@@ -53,7 +55,9 @@ class ModelNotificationsTest extends RestTestCase
 
         $this->postJson('/api/menus', $this->menu('reports'))->assertCreated();
 
-        $this->assertMenuNotified('created', $admin, [$admin, $member]);
+        $this->assertMenuNotified('created', $admin);
+        // One broadcast for everybody, no per-user notification.
+        Notification::assertNothingSentTo($member);
     }
 
     public function test_creating_a_menu_notifies_via_rest(): void
@@ -63,7 +67,19 @@ class ModelNotificationsTest extends RestTestCase
 
         $this->rest('POST', 'menus', $this->menu('reports'))->assertCreated();
 
-        $this->assertMenuNotified('created', $admin, [$admin, $member]);
+        $this->assertMenuNotified('created', $admin);
+        Notification::assertNothingSentTo($member);
+    }
+
+    public function test_a_multi_row_rest_write_broadcasts_once_per_row(): void
+    {
+        $this->makeUser('user');
+        $admin = $this->actingAsUser('admin');
+
+        $this->rest('POST', 'menus', [$this->menu('reports'), $this->menu('invoices')])->assertCreated();
+
+        Event::assertDispatchedTimes(MenuTreeChanged::class, 2);
+        Notification::assertSentToTimes($admin, UserSpecificNotification::class, 2);
     }
 
     public function test_updating_a_menu_notifies_via_the_api(): void
@@ -74,7 +90,7 @@ class ModelNotificationsTest extends RestTestCase
         $this->patchJson('/api/menus/reports', ['icon' => 'star'])->assertOk();
 
         $this->assertSame('star', Menu::where('slug', 'reports')->value('icon'));
-        $this->assertMenuNotified('updated', $admin, [$admin]);
+        $this->assertMenuNotified('updated', $admin);
     }
 
     public function test_updating_a_menu_notifies_via_rest(): void
@@ -85,7 +101,7 @@ class ModelNotificationsTest extends RestTestCase
         $this->rest('PATCH', 'menus?slug=eq.reports', ['icon' => 'star'])->assertNoContent();
 
         $this->assertSame('star', Menu::where('slug', 'reports')->value('icon'));
-        $this->assertMenuNotified('updated', $admin, [$admin]);
+        $this->assertMenuNotified('updated', $admin);
     }
 
     public function test_deleting_a_menu_notifies_via_the_api(): void
@@ -96,7 +112,7 @@ class ModelNotificationsTest extends RestTestCase
         $this->deleteJson('/api/menus/reports')->assertOk();
 
         $this->assertFalse(Menu::where('slug', 'reports')->exists());
-        $this->assertMenuNotified('deleted', $admin, [$admin]);
+        $this->assertMenuNotified('deleted', $admin);
     }
 
     public function test_deleting_a_menu_notifies_via_rest(): void
@@ -107,7 +123,7 @@ class ModelNotificationsTest extends RestTestCase
         $this->rest('DELETE', 'menus?slug=eq.reports')->assertNoContent();
 
         $this->assertFalse(Menu::where('slug', 'reports')->exists());
-        $this->assertMenuNotified('deleted', $admin, [$admin]);
+        $this->assertMenuNotified('deleted', $admin);
     }
 
     public function test_a_rolled_back_rest_write_notifies_nobody(): void
@@ -119,6 +135,7 @@ class ModelNotificationsTest extends RestTestCase
 
         $this->assertFalse(Menu::where('slug', 'reports')->exists());
         Notification::assertNothingSent();
+        Event::assertNotDispatched(MenuTreeChanged::class);
     }
 
     public function test_an_update_that_changes_nothing_notifies_nobody(): void
@@ -129,11 +146,12 @@ class ModelNotificationsTest extends RestTestCase
         $this->rest('PATCH', 'menus?slug=eq.reports', ['icon' => 'insights'])->assertNoContent();
 
         Notification::assertNothingSent();
+        Event::assertNotDispatched(MenuTreeChanged::class);
     }
 
     public function test_the_module_menu_synchronisation_notifies_too(): void
     {
-        $admin = $this->makeUser('admin');
+        $this->makeUser('admin');
         $module = Module::create([
             'slug' => 'invoices',
             'label' => 'Invoices',
@@ -144,11 +162,43 @@ class ModelNotificationsTest extends RestTestCase
         $synchronizer = app(ModuleMenuSynchronizer::class);
 
         $synchronizer->sync($module);
-        Notification::assertSentTo($admin, MenuUpdatedNotification::class, fn (MenuUpdatedNotification $n): bool => $n->action === 'created');
+        Event::assertDispatched(MenuTreeChanged::class, fn (MenuTreeChanged $event): bool => $event->action === 'created');
 
         $synchronizer->remove($module);
-        Notification::assertSentTo($admin, MenuUpdatedNotification::class, fn (MenuUpdatedNotification $n): bool => $n->action === 'deleted');
-        Notification::assertSentToTimes($admin, MenuUpdatedNotification::class, 2);
+        Event::assertDispatched(MenuTreeChanged::class, fn (MenuTreeChanged $event): bool => $event->action === 'deleted');
+        Event::assertDispatchedTimes(MenuTreeChanged::class, 2);
+        Notification::assertNothingSent();
+    }
+
+    /**
+     * The module's own answer tells the administrator; the menu entry it
+     * creates or updates is broadcast to the clients without a second
+     * "menu created / updated" acknowledgement.
+     */
+    public function test_writing_a_module_broadcasts_its_menu_without_a_menu_acknowledgement(): void
+    {
+        $this->makeUser('user');
+        $admin = $this->actingAsUser('admin');
+
+        $this->postJson('/api/modules', $this->module())
+            ->assertCreated()
+            ->assertJsonPath('message', __('modules.created'));
+
+        $this->assertTrue(Menu::where('slug', 'invoices')->exists());
+        Event::assertDispatchedTimes(MenuTreeChanged::class, 1);
+        Event::assertDispatched(MenuTreeChanged::class, fn (MenuTreeChanged $event): bool => $event->action === 'created'
+            && $event->excludeUserId === $admin->id);
+        Notification::assertNothingSent();
+
+        $this->patchJson('/api/modules/invoices', ['icon' => 'payments'])
+            ->assertOk()
+            ->assertJsonPath('message', __('modules.updated'));
+
+        $this->assertSame('payments', Menu::where('slug', 'invoices')->value('icon'));
+        Event::assertDispatchedTimes(MenuTreeChanged::class, 2);
+        Event::assertDispatched(MenuTreeChanged::class, fn (MenuTreeChanged $event): bool => $event->action === 'updated'
+            && $event->excludeUserId === $admin->id);
+        Notification::assertNothingSent();
     }
 
     public function test_seeding_sends_no_notification(): void
@@ -163,6 +213,7 @@ class ModelNotificationsTest extends RestTestCase
 
         $this->assertGreaterThan(0, Menu::count());
         Notification::assertNothingSent();
+        Event::assertNotDispatched(MenuTreeChanged::class);
     }
 
     // ------------------------------------------------------- users: profile --
@@ -184,6 +235,27 @@ class ModelNotificationsTest extends RestTestCase
 
         $this->assertDatabaseHas('users', ['email' => 'ada@example.test']);
         $this->assertAuthorNotified($admin, __('user.created'));
+        $created = User::where('email', 'ada@example.test')->firstOrFail();
+        Notification::assertSentTo($created, sendEmailNotification::class, fn (sendEmailNotification $n): bool => $n->type === 'account_created');
+    }
+
+    /**
+     * The generated password leaves once the account is committed: a rolled
+     * back account receives no credentials.
+     */
+    public function test_a_rolled_back_user_creation_sends_no_credentials(): void
+    {
+        $this->actingAsUser('admin');
+
+        // The second row fails UsersRequest: the whole request is rolled back.
+        $this->rest('POST', 'users', [
+            ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'ada@example.test'],
+            ['first_name' => 'Charles', 'last_name' => 'Babbage', 'email' => 'not-an-email'],
+        ])->assertStatus(422);
+
+        $this->assertDatabaseMissing('users', ['email' => 'ada@example.test']);
+        Notification::assertSentTimes(sendEmailNotification::class, 0);
+        Notification::assertNothingSent();
     }
 
     public function test_updating_a_user_notifies_the_author_once_via_the_api(): void
@@ -257,8 +329,7 @@ class ModelNotificationsTest extends RestTestCase
 
     public function test_blocking_a_user_notifies_via_the_api(): void
     {
-        $target = $this->makeUser('user');
-        $target->createToken('session');
+        $target = $this->signedInUser();
         $admin = $this->actingAsUser('admin');
 
         $this->postJson("/api/users/{$target->slug}/block")->assertOk();
@@ -269,14 +340,65 @@ class ModelNotificationsTest extends RestTestCase
 
     public function test_blocking_a_user_notifies_via_rest(): void
     {
-        $target = $this->makeUser('user');
-        $target->createToken('session');
+        $target = $this->signedInUser();
         $admin = $this->actingAsUser('admin');
 
         $this->rest('PATCH', "users?id=eq.{$target->id}", $this->profile($target) + ['is_blocked' => true])->assertNoContent();
 
         $this->assertTrue($target->fresh()->isBlocked());
         $this->assertBlockNotified($target, $admin, true);
+    }
+
+    /**
+     * One write, one acknowledgement: "user blocked", not "user updated" on
+     * top of it, even when the profile changes in the same write.
+     */
+    public function test_blocking_and_renaming_in_one_write_is_acknowledged_once_via_rest(): void
+    {
+        $target = $this->signedInUser();
+        $admin = $this->actingAsUser('admin');
+
+        $this->rest('PATCH', "users?id=eq.{$target->id}", ['first_name' => 'Renamed', 'is_blocked' => true] + $this->profile($target))->assertNoContent();
+
+        $target = $target->fresh();
+        $this->assertSame('Renamed', $target->first_name);
+        $this->assertTrue($target->isBlocked());
+        $this->assertBlockNotified($target, $admin, true);
+    }
+
+    public function test_blocking_and_renaming_in_one_write_is_acknowledged_once_via_the_api(): void
+    {
+        $target = $this->signedInUser();
+        $admin = $this->actingAsUser('admin');
+
+        $this->putJson("/api/users/{$target->slug}", ['first_name' => 'Renamed', 'is_blocked' => true] + $this->profile($target))->assertOk();
+
+        $target = $target->fresh();
+        $this->assertSame('Renamed', $target->first_name);
+        $this->assertTrue($target->isBlocked());
+        $this->assertBlockNotified($target, $admin, true);
+    }
+
+    /**
+     * The consequences follow the committed state, not the value seen when
+     * the row was written: blocked then unblocked again before the commit,
+     * the account was never blocked.
+     */
+    public function test_the_block_consequences_follow_the_committed_state(): void
+    {
+        $target = $this->signedInUser();
+        $this->actingAsUser('admin');
+
+        DB::transaction(function () use ($target): void {
+            $target->blockUser();
+            $target->unblockUser();
+        });
+
+        $this->assertFalse($target->fresh()->isBlocked());
+        $this->assertSame(1, $target->tokens()->count(), 'the account keeps its API tokens');
+        $this->assertSame(1, (int) $target->fresh()->otp_status_auth);
+        Notification::assertNotSentTo($target, UserBlockedNotification::class, fn (UserBlockedNotification $n): bool => $n->isBlocked);
+        Notification::assertNotSentTo($target, sendEmailNotification::class, fn (sendEmailNotification $n): bool => $n->type === 'account_blocked');
     }
 
     public function test_unblocking_a_user_notifies_via_the_api(): void
@@ -303,8 +425,7 @@ class ModelNotificationsTest extends RestTestCase
 
     public function test_toggle_block_notifies_once(): void
     {
-        $target = $this->makeUser('user');
-        $target->createToken('session');
+        $target = $this->signedInUser();
         $admin = $this->actingAsUser('admin');
 
         $this->postJson("/api/users/{$target->slug}/toggle-block")->assertOk();
@@ -321,6 +442,22 @@ class ModelNotificationsTest extends RestTestCase
         $this->actingAsUser('admin');
 
         $this->rest('PATCH', "users?id=eq.{$target->id}", $this->profile($target) + ['is_blocked' => true])->assertNoContent();
+
+        Event::assertDispatchedTimes(PartnerBlockStatusUpdated::class, 1);
+        Event::assertDispatched(PartnerBlockStatusUpdated::class, fn (PartnerBlockStatusUpdated $event): bool => $event->isBlocked
+            && $event->user->is($target)
+            && $event->conversation->is($conversation));
+    }
+
+    public function test_conversation_partners_are_told_through_the_api_block_endpoint(): void
+    {
+        Event::fake([PartnerBlockStatusUpdated::class]);
+        $target = $this->makeUser('user');
+        $conversation = Conversation::create(['name' => 'chat', 'type' => 'direct']);
+        $conversation->participants()->attach([$target->id, $this->makeUser('user')->id]);
+        $this->actingAsUser('admin');
+
+        $this->postJson("/api/users/{$target->slug}/block")->assertOk();
 
         Event::assertDispatchedTimes(PartnerBlockStatusUpdated::class, 1);
         Event::assertDispatched(PartnerBlockStatusUpdated::class, fn (PartnerBlockStatusUpdated $event): bool => $event->isBlocked
@@ -373,9 +510,13 @@ class ModelNotificationsTest extends RestTestCase
         ];
     }
 
+    /**
+     * A fixture row, written without model events: only the write under test
+     * is broadcast.
+     */
     private function existingMenu(string $slug): void
     {
-        Menu::create($this->menu($slug));
+        Menu::withoutEvents(fn (): Menu => Menu::create($this->menu($slug)));
     }
 
     private function country(): int
@@ -392,20 +533,40 @@ class ModelNotificationsTest extends RestTestCase
     }
 
     /**
-     * MenuUpdatedNotification to every recipient, the acknowledgement to the
-     * author, once each.
-     *
-     * @param  list<User>  $recipients
+     * One MenuTreeChanged broadcast for every client, the acknowledgement to
+     * the author, once each.
      */
-    private function assertMenuNotified(string $action, User $author, array $recipients): void
+    private function assertMenuNotified(string $action, User $author): void
     {
-        foreach ($recipients as $recipient) {
-            Notification::assertSentToTimes($recipient, MenuUpdatedNotification::class, 1);
-            Notification::assertSentTo($recipient, MenuUpdatedNotification::class, fn (MenuUpdatedNotification $n): bool => $n->action === $action
-                && $n->excludeUserId === $author->id);
-        }
+        Event::assertDispatchedTimes(MenuTreeChanged::class, 1);
+        Event::assertDispatched(MenuTreeChanged::class, fn (MenuTreeChanged $event): bool => $event->action === $action
+            && $event->excludeUserId === $author->id);
 
         $this->assertAuthorNotified($author, __('menus.'.$action));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function module(): array
+    {
+        return [
+            'slug' => 'invoices',
+            'label' => 'Invoices',
+            'label_singular' => 'Invoice',
+            'description' => 'Customer invoices',
+            'icon' => 'receipt',
+            'color' => '#4f46e5',
+            'data_source' => 'managed',
+            'category_id' => $this->category->id,
+            'menu_order' => 5,
+            'page_size' => 10,
+            'is_enabled' => true,
+            'roles' => [],
+            'fields' => [
+                ['key' => 'reference', 'label' => 'Reference', 'type' => 'text', 'required' => true, 'showInTable' => true, 'order' => 0],
+            ],
+        ];
     }
 
     private function assertAuthorNotified(User $author, string $message): void
@@ -428,6 +589,18 @@ class ModelNotificationsTest extends RestTestCase
 
         if ($isBlocked) {
             $this->assertSame(0, $target->tokens()->count(), 'a blocked user loses its API tokens');
+            $this->assertSame(0, (int) $target->fresh()->otp_status_auth, 'a blocked user loses its second-factor state');
         }
+    }
+
+    /**
+     * A signed-in account, second factor passed, with an API token.
+     */
+    private function signedInUser(): User
+    {
+        $user = $this->makeUser('user', ['otp_status_auth' => 1]);
+        $user->createToken('session');
+
+        return $user;
     }
 }

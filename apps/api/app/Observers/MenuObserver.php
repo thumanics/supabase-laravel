@@ -8,34 +8,61 @@ use App\Actions\Menus\BroadcastMenuChange;
 use App\Models\Menu;
 use App\Models\User;
 use App\Services\NotificationService;
-use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
+use Closure;
+use Illuminate\Support\Facades\DB;
 use SupabaseLaravel\Rls\RlsManager;
 
 /**
  * Notifications tied to a `menus` row, whatever wrote it (/api/menus,
  * /rest/v1/menus, the module menu synchronisation):
  *
- * - MenuUpdatedNotification to every user (sidebar refresh), formerly sent
- *   by ManageMenuController's Orion hooks;
+ * - MenuTreeChanged, ONE broadcast on the private `menus` channel (sidebar
+ *   refresh), formerly sent by ManageMenuController's Orion hooks;
  * - "menu created / updated / deleted" to the authenticated author, formerly
  *   sent by MenuResource when rendered for a write request, which /rest/v1
- *   never does.
+ *   never does. Not when the row is written on behalf of another resource
+ *   (withoutAuthorAcknowledgement(): the module menu synchronisation), whose
+ *   own response already tells the author.
  *
  * Exactly once per created / updated / deleted row:
- * - after commit (ShouldHandleEventsAfterCommit): a /rest/v1 request runs in
+ * - the author and the acknowledgement choice are read when the event fires,
+ *   the work is deferred with DB::afterCommit(): a /rest/v1 request runs in
  *   one transaction, a rolled back write notifies nobody;
  * - `updated` only fires when a column actually changed;
  * - seeders write menus with query-builder upsert()/update(), which fire no
  *   model event, and run without an author: seeding stays silent;
- * - under the service role: system work, and the recipients are every user,
- *   which the requester's role may not read once `users` gets RLS policies.
+ * - under the service role: system work, which the requester's role may not
+ *   be granted once the notification tables get RLS policies.
  */
-final class MenuObserver implements ShouldHandleEventsAfterCommit
+final class MenuObserver
 {
+    /** Nesting depth of withoutAuthorAcknowledgement() calls. */
+    private static int $silencedAcknowledgements = 0;
+
     public function __construct(
         private readonly BroadcastMenuChange $broadcast,
         private readonly RlsManager $rls,
     ) {}
+
+    /**
+     * Runs menu writes made on behalf of another resource: the clients are
+     * still told (broadcast), the author gets no "menu ..." acknowledgement.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $writes
+     * @return TResult
+     */
+    public static function withoutAuthorAcknowledgement(Closure $writes): mixed
+    {
+        self::$silencedAcknowledgements++;
+
+        try {
+            return $writes();
+        } finally {
+            self::$silencedAcknowledgements--;
+        }
+    }
 
     public function created(Menu $menu): void
     {
@@ -59,13 +86,16 @@ final class MenuObserver implements ShouldHandleEventsAfterCommit
     {
         $author = auth()->user();
         $author = $author instanceof User ? $author : null;
+        $acknowledge = $author !== null && self::$silencedAcknowledgements === 0;
+        // Translated now, in the author's request locale.
+        $message = __('menus.'.$action);
 
-        $this->rls->asService(function () use ($action, $author): void {
+        DB::afterCommit(fn () => $this->rls->asService(function () use ($action, $author, $acknowledge, $message): void {
             $this->broadcast->execute($action, $author !== null ? (int) $author->id : 0);
 
-            if ($author !== null) {
-                NotificationService::sendNotificationToUser($author, __('menus.'.$action));
+            if ($acknowledge) {
+                NotificationService::sendNotificationToUser($author, $message);
             }
-        });
+        }));
     }
 }

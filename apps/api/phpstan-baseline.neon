@@ -277,31 +277,13 @@ parameters:
 			path: app/Http/Controllers/UserLanguageController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email_verified_at\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/UsersController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$first_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$last_name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/UsersController.php
@@ -326,18 +308,6 @@ parameters:
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:assignRole\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:getLocale\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:notify\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: app/Http/Controllers/UsersController.php
@@ -375,12 +345,6 @@ parameters:
 		-
 			message: '#^PHPDoc tag @param references unknown parameter\: \$user$#'
 			identifier: parameter.notFound
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Parameter \#2 \$user of class App\\Notifications\\sendEmailNotification constructor expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/UsersController.php
 
@@ -1229,12 +1193,6 @@ parameters:
 			identifier: method.childReturnType
 			count: 1
 			path: app/Notifications/JobStatusUpdatedNotification.php
-
-		-
-			message: '#^Return type \(Illuminate\\Broadcasting\\Channel\) of method App\\Notifications\\MenuUpdatedNotification\:\:broadcastOn\(\) should be compatible with return type \(array\) of method Illuminate\\Notifications\\Notification\:\:broadcastOn\(\)$#'
-			identifier: method.childReturnType
-			count: 1
-			path: app/Notifications/MenuUpdatedNotification.php
 
 		-
 			message: '#^Call to static method getByTempIdAndLocale\(\) on an unknown class App\\Models\\EmailTempDetail\.$#'

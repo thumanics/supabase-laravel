@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -390,14 +391,42 @@ class UsersController extends Controller
         }
         $this->processUploadFile($request, $user);
 
-        // Send email with credentials if password was generated
-        if ($generatedPassword) {
-            $userName = $user->first_name.' '.$user->last_name;
-            $locale = $user->getLocale() ?? app()->getLocale();
+        if (! $generatedPassword || ! $user instanceof User) {
+            Log::info("User created: {$user->id}");
 
-            // The user is created: a mail failure (queue/SMTP down, sender domain
-            // not authenticated...) must not turn the creation into a 500. The
-            // administrator is told the credentials did not leave instead.
+            return null;
+        }
+
+        if ($this->sendCredentialsAfterCommit($user, $generatedPassword) === false) {
+            return response()->json([
+                'message' => __('user.created_mail_failed'),
+                'mail_sent' => false,
+                'data' => new UsersResource($user->fresh()),
+            ], 201);
+        }
+
+        return null;
+    }
+
+    /**
+     * Mails the generated password once the account is COMMITTED, like the
+     * notifications of App\Observers\UserObserver: /rest/v1 creates every
+     * row of a request in one transaction, and a rolled back account (another
+     * row invalid, 422) must not receive credentials that do not exist.
+     *
+     * A mail failure (queue/SMTP down, sender domain not authenticated...)
+     * never turns the creation into a 500: it is logged, and reported to the
+     * administrator when the mail leaves within the request (no surrounding
+     * transaction, /api/users).
+     *
+     * @return bool|null whether the mail left; null when it waits for the commit
+     */
+    private function sendCredentialsAfterCommit(User $user, string $generatedPassword): ?bool
+    {
+        $sent = null;
+        $locale = $user->getLocale();
+
+        DB::afterCommit(function () use ($user, $generatedPassword, $locale, &$sent): void {
             try {
                 $user->notify(new sendEmailNotification(
                     'account_created',
@@ -406,26 +435,23 @@ class UsersController extends Controller
                     $locale,
                     $generatedPassword,
                 ));
+                $sent = true;
+
+                Log::info('New user created with generated password, email sent', [
+                    'user_id' => $user->id,
+                    'email' => $user->email,
+                ]);
             } catch (\Throwable $e) {
+                $sent = false;
+
                 Log::error('New user created but the credentials mail could not be sent', [
                     'user_id' => $user->id,
                     'error' => $e->getMessage(),
                 ]);
-
-                return response()->json([
-                    'message' => __('user.created_mail_failed'),
-                    'mail_sent' => false,
-                    'data' => new UsersResource($user->fresh()),
-                ], 201);
             }
+        });
 
-            Log::info('New user created with generated password, email sent', [
-                'user_id' => $user->id,
-                'email' => $user->email,
-            ]);
-        } else {
-            Log::info("User created: {$user->id}");
-        }
+        return $sent;
     }
 
     /**
