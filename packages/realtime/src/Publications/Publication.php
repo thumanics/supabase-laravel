@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SupabaseLaravel\Realtime\Publications;
 
+use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
 /**
@@ -21,7 +22,7 @@ final class Publication
     /**
      * @param  list<string>  $events  subset of self::EVENTS
      * @param  string  $visibility  'row' or 'table'
-     * @param  list<string>  $hidden  columns never sent
+     * @param  list<string>  $hidden  columns never stored in the outbox nor sent
      * @param  array{0: string, 1?: string}|null  $can  Gate ability (and optional class/model) required to join the table channel
      */
     public function __construct(
@@ -41,6 +42,11 @@ final class Publication
     }
 
     /**
+     * Options: `events`, `visibility`, `hidden`, `can` and `model`, an
+     * Eloquent class whose $hidden attributes join the `hidden` list, so a
+     * table published with its model never leaks what the model itself
+     * keeps out of its JSON.
+     *
      * @param  string|array<string, mixed>  $options
      */
     public static function fromConfig(string $table, string|array $options): self
@@ -53,7 +59,10 @@ final class Publication
             static fn (mixed $event): string => strtolower((string) $event),
             (array) ($options['events'] ?? self::EVENTS),
         ));
-        $hidden = array_values(array_map(static fn (mixed $column): string => (string) $column, (array) ($options['hidden'] ?? [])));
+        $hidden = array_values(array_unique([
+            ...self::modelHidden($table, $options['model'] ?? null),
+            ...array_map(static fn (mixed $column): string => (string) $column, (array) ($options['hidden'] ?? [])),
+        ]));
         $can = $options['can'] ?? null;
 
         if ($can !== null) {
@@ -77,6 +86,24 @@ final class Publication
     public function isRowLevel(): bool
     {
         return $this->visibility === self::VISIBILITY_ROW;
+    }
+
+    /**
+     * The $hidden attributes of the model given as `model` option.
+     *
+     * @return list<string>
+     */
+    private static function modelHidden(string $table, mixed $model): array
+    {
+        if ($model === null) {
+            return [];
+        }
+
+        if (! is_string($model) || ! is_subclass_of($model, Model::class)) {
+            throw new InvalidArgumentException("Publication [{$table}]: 'model' must be an Eloquent model class.");
+        }
+
+        return array_values(array_map(static fn (mixed $column): string => (string) $column, (new $model)->getHidden()));
     }
 
     /**

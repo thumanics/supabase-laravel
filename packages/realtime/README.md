@@ -58,7 +58,11 @@ Aucune table n'est publiée par défaut, comme la publication `supabase_realtime
 // config/realtime.php
 'publications' => [
     'categories' => ['visibility' => 'table', 'can' => ['viewAny', App\Models\Category::class]],
-    'users' => ['visibility' => 'row', 'hidden' => ['password', 'remember_token']],
+    'users' => [
+        'visibility' => 'row',
+        'model' => App\Models\User::class,   // + $hidden du modèle : password, remember_token
+        'hidden' => ['otp_enabled', 'otp_status_auth', 'session_normal', 'session_expiration', 'session_user_second'],
+    ],
     'notes' => ['events' => ['insert', 'update']],      // visibilité par ligne, pas de delete
 ],
 ```
@@ -67,13 +71,16 @@ Aucune table n'est publiée par défaut, comme la publication `supabase_realtime
 | --- | --- |
 | `events` | sous-ensemble de `insert`, `update`, `delete` ; le trigger n'est posé que pour ceux-là |
 | `visibility` | `row` (défaut) : chaque changement est revérifié sous les claims de chaque abonné ; `table` : une diffusion pour tous les abonnés du canal de la table |
-| `hidden` | colonnes retirées du payload, en plus de celles sur lesquelles le rôle `authenticated` n'a pas de privilège `SELECT` |
+| `hidden` | colonnes que le trigger ne stocke **jamais** dans l'outbox (arguments du trigger, `TG_ARGV`) et que le payload ne porte jamais, en plus de celles sur lesquelles le rôle `authenticated` n'a pas de privilège `SELECT` ; relancer `realtime:sync` après l'avoir changée |
+| `model` | classe Eloquent dont le `$hidden` s'ajoute à `hidden` |
 | `can` | vérification Gate pour rejoindre `private-realtime.{table}` ; sans elle, privilège `SELECT` du rôle `authenticated` sur la table |
 
 L'outbox n'est **jamais** accordée à `anon` / `authenticated` (refus par défaut du
-package rls) : elle contient des lignes complètes. Le trigger est `SECURITY DEFINER`
-pour écrire malgré tout quand l'écriture a lieu sous le rôle de l'utilisateur
-(`/rest/v1` sous le middleware `rls`).
+package rls) : elle contient des lignes complètes (moins `hidden`). Le trigger est
+`SECURITY DEFINER` pour écrire malgré tout quand l'écriture a lieu sous le rôle de
+l'utilisateur (`/rest/v1` sous le middleware `rls`). `realtime_outbox` et
+`realtime_subscriptions` ne peuvent pas être publiées (`InvalidArgumentException`) :
+le trigger se déclencherait sur sa propre insertion, sans fin.
 
 ## Conception du filtrage RLS
 
@@ -86,13 +93,20 @@ Soketi ne sait pas qui a le droit de voir quoi ; la base, si. Deux modes :
 2. **Visibilité par ligne** (`row`) : rejoindre `private-realtime.{table}` enregistre
    l'abonnement (utilisateur, table, socket) dans `realtime_subscriptions` — l'équivalent
    de `realtime.subscription` chez Supabase. Pour chaque changement, le consommateur
-   relit la ligne **sous le rôle `authenticated` et les claims de chaque abonné**
-   (`Rls::asUser` → `select 1 from table where <clé primaire>`) et diffuse sur
-   `private-realtime.user.{id}`, canal que seul cet utilisateur peut rejoindre.
-   Une ligne invisible par la politique n'est donc jamais envoyée ; une erreur de
-   privilège compte comme invisible (fermé par défaut). Les `DELETE`, dont la ligne
-   n'existe plus, ne portent que la clé primaire et atteignent tous les abonnés
-   de la table, comme chez Supabase.
+   recharge chaque abonné et vérifie que son compte est **encore actif** (vérifié, non
+   bloqué : `AccountState::isActive`), `DELETE` compris, puis relit la ligne **sous le
+   rôle `authenticated` et les claims de chaque abonné** (`Rls::asUser` →
+   `select 1 from table where <clé primaire>`) et diffuse sur `private-realtime.user.{id}`,
+   canal que seul cet utilisateur peut rejoindre. Une ligne invisible par la politique
+   n'est donc jamais envoyée ; une erreur de privilège compte comme invisible (fermé par
+   défaut). Les `DELETE`, dont la ligne n'existe plus, ne portent que la clé primaire et
+   atteignent tous les abonnés actifs de la table, comme chez Supabase.
+
+   En mode `row`, `old_record` ne porte **jamais** plus que la clé primaire, quelle que
+   soit la `REPLICA IDENTITY` : l'ancienne ligne n'a été vérifiée contre la politique de
+   personne (un `UPDATE` est vérifié sur sa nouvelle ligne, un `DELETE` ne peut pas l'être).
+   L'envoyer livrerait au nouveau propriétaire d'une ligne transférée les données de
+   l'ancien, ou la ligne supprimée entière à tous les abonnés.
 
 Côté client, s'abonner à une table en mode `row` = rejoindre `private-realtime.{table}`
 (enregistre l'abonnement) **et** `private-realtime.user.{id}` (reçoit les données) ;
@@ -101,7 +115,12 @@ le futur `RealtimeClient` Angular le fera en une seule opération.
 Le protocole Pusher ne signale pas la sortie d'un canal privé : un abonnement expire
 après `subscriptions.ttl_minutes` (24 h) ; un client ré-autorise à chaque reconnexion.
 Un abonnement périmé ne coûte qu'une vérification et une diffusion sur un canal que
-personne n'écoute, jamais une fuite.
+personne n'écoute, jamais une fuite. Un compte bloqué ou redevenu non vérifié entre-temps
+ne reçoit plus rien dès la diffusion suivante (état du compte relu à chaque diffusion) ;
+le blocage purge en plus ses abonnements (`Realtime::forgetUser($id)`, appelé par
+`UsersController`). Limite du mode `table` : l'admission au canal est la seule
+vérification, un socket déjà abonné y reste jusqu'à sa déconnexion (les tokens révoqués
+au blocage empêchent toute ré-autorisation) ; réservez ce mode aux tables de référence.
 
 Le payload est filtré colonne par colonne : seules celles que `authenticated` peut
 `SELECT` (`has_column_privilege`), moins `hidden`, sont envoyées, dans l'ordre de la table.
@@ -117,8 +136,16 @@ Le payload est filtré colonne par colonne : seules celles que `authenticated` p
  "old_record": null}
 ```
 
-`old_record` d'un `UPDATE`/`DELETE` : la clé primaire seule, ou la ligne entière si
-la table a `alter table notes replica identity full`.
+`old_record` d'un `UPDATE`/`DELETE` : en visibilité `row`, la clé primaire seule, toujours ;
+en visibilité `table`, la clé primaire, ou la ligne entière (moins `hidden`) si la table a
+`alter table notes replica identity full`.
+
+`commit_timestamp` garde le nom du payload Supabase (les clients et le futur
+`RealtimeClient` lisent cette clé, renommer casserait le miroir) mais vaut
+**l'instant de capture** : `clock_timestamp()` dans le trigger, pendant la transaction
+de l'écriture, pas l'instant du commit. Une transaction longue est donc datée avant son
+commit, et deux changements peuvent être ordonnés autrement par cet instant que par leur
+commit ; l'ordre de livraison est celui des ids de l'outbox (ordre de réclamation).
 
 ## Outbox et consommateur
 
@@ -132,7 +159,10 @@ la table a `alter table notes replica identity full`.
   même transaction : plusieurs listeners ne diffusent jamais deux fois le même changement.
   Livraison *au moins une fois* : un crash entre la diffusion et le marquage rejoue le changement.
 - Une diffusion qui échoue incrémente `attempts` (avec `last_error`) et est reprise par
-  une passe ultérieure, jusqu'à `max_attempts`. Les lignes publiées sont purgées après
+  une passe ultérieure, jusqu'à `max_attempts`. Chaque diffusion s'exécute dans un
+  savepoint : une erreur SQL (table publiée puis supprimée) est annulée jusqu'au
+  savepoint, la transaction de réclamation reste valide et l'échec est enregistré au
+  lieu d'être rejoué sans fin. Les lignes publiées sont purgées après
   `retention_minutes`, les abonnements après `ttl_minutes`.
 - Un changement d'une table qui n'est plus déclarée est ignoré (et marqué publié).
 
@@ -140,9 +170,12 @@ la table a `alter table notes replica identity full`.
 
 `presence-realtime.room.{room}` : l'autorisation est une règle, `RoomAuthorizer::join($user, $room)`
 renvoie les informations de présence (`realtime.rooms.member`, défaut `id`, `first_name`, `last_name`)
-ou `false`. Le défaut (`AuthenticatedRoomAuthorizer`) admet tout compte vérifié non bloqué dans
-toute salle ; remplacez-le (`realtime.rooms.authorizer`) pour limiter une salle aux membres d'une
-conversation. L'application peut aussi déclarer ses propres canaux dans `routes/channels.php`.
+ou `false`. Le défaut (`AuthenticatedRoomAuthorizer`) est **fermé** : il admet un compte vérifié
+non bloqué dans les seules salles listées dans `realtime.rooms.open` (noms exacts ou motifs `*`,
+ex. `['lobby', 'support-*']`) et, tant que cette liste est vide, dans aucune ; remplacez-le
+(`realtime.rooms.authorizer`) pour limiter une salle aux membres d'une conversation. La même règle
+s'applique au relais serveur. L'application peut aussi déclarer ses propres canaux dans
+`routes/channels.php`.
 
 Messages entre clients : événements client Pusher (`channel.trigger('client-typing', …)`, Soketi
 les refuse sauf `SOKETI_DEFAULT_APP_ENABLE_CLIENT_MESSAGES=true`), ou relais serveur
@@ -153,10 +186,14 @@ règle d'admission.
 ## Tests
 
 `apps/api/tests/Feature/Realtime` (base dédiée) : capture dans la même transaction et
-disparition au rollback, `old_record` selon `REPLICA IDENTITY`, événements opt-in, outbox
-hors de portée des rôles utilisateur, `realtime:sync` ; diffusion aux seuls abonnés autorisés
-(table `realtime_notes` à politique propriétaire, table `users` membre/administrateur),
-colonnes cachées, DELETE à tous, idempotence, reprise après échec, table dépubliée ;
-autorisation des canaux via `/api/broadcasting/auth` et relais de salle ; bout en bout
-avec une seconde connexion qui committe pendant que le listener attend (réveil par `NOTIFY`),
-drain après arrêt, timeout.
+disparition au rollback, `old_record` selon `REPLICA IDENTITY`, événements opt-in, colonnes
+`hidden` jamais stockées, tables du package refusées à la publication, outbox hors de portée
+des rôles utilisateur, `realtime:sync` ; diffusion aux seuls abonnés autorisés (table
+`realtime_notes` à politique propriétaire, table `users` membre/administrateur), `old_record`
+limité à la clé en mode `row` malgré `REPLICA IDENTITY FULL` (DELETE, transfert de propriété),
+compte bloqué ou non vérifié exclu à chaque diffusion, colonnes cachées, DELETE à tous,
+idempotence, reprise après échec, entrée empoisonnée (table supprimée) laissée de côté,
+table dépubliée ; autorisation des canaux via `/api/broadcasting/auth`, salles fermées par
+défaut, relais de salle, purge des abonnements au blocage ; bout en bout avec une seconde
+connexion qui committe pendant que le listener attend (réveil par `NOTIFY`), drain après
+arrêt, timeout.

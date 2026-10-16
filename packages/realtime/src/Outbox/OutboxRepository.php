@@ -35,6 +35,12 @@ class OutboxRepository
      * a later pass, never by the same one). Returns the number of entries
      * handed out and the last id claimed.
      *
+     * Each callback runs in a savepoint (nested transaction): a SQL error
+     * while broadcasting, e.g. a published table dropped since, is rolled
+     * back to the savepoint instead of aborting the claiming transaction
+     * (25P02), so the failure can be recorded and the entry is left aside
+     * after `max_attempts` rather than replayed by every pass for ever.
+     *
      * @param  Closure(OutboxEntry): void  $callback
      * @return array{claimed: int, last_id: int}
      */
@@ -58,7 +64,9 @@ class OutboxRepository
                 $lastId = $entry->id;
 
                 try {
-                    $callback($entry);
+                    $connection->transaction(static function () use ($callback, $entry): void {
+                        $callback($entry);
+                    });
                     $this->markPublished($connection, $entry);
                 } catch (Throwable $exception) {
                     $this->markFailed($connection, $entry, $exception);

@@ -85,29 +85,44 @@ return [
     |   'visibility' : 'row'   -> every change is re-checked, under the RLS
     |                             policies and the claims of each subscriber
     |                             (Rls::asUser), and sent on private-realtime.user.{id}
-    |                             to the subscribers who can SELECT that row.
-    |                             DELETE events, whose row no longer exists,
-    |                             carry the primary key only and reach every
-    |                             subscriber of the table (Supabase does the same:
-    |                             "delete events are not filtered by RLS").
+    |                             to the subscribers who can SELECT that row
+    |                             and whose account is still active (verified,
+    |                             not blocked) at that moment. DELETE events,
+    |                             whose row no longer exists, carry the primary
+    |                             key only and reach every active subscriber of
+    |                             the table (Supabase does the same: "delete
+    |                             events are not filtered by RLS").
     |                  'table' -> every subscriber of private-realtime.{table}
     |                             receives every change, in one broadcast. Only
     |                             for tables whose SELECT policy is uniform
     |                             (`using (true)` for authenticated).
-    |   'hidden'     : columns removed from the payload on top of the ones the
-    |                  authenticated role has no SELECT privilege on.
+    |   'hidden'     : columns the capture trigger never stores in the outbox
+    |                  (trigger arguments) and the payload never carries, on
+    |                  top of the ones the authenticated role has no SELECT
+    |                  privilege on. Re-run `realtime:sync` after changing it.
+    |   'model'      : Eloquent class whose $hidden attributes join `hidden`
+    |                  (e.g. App\Models\User::class -> password, remember_token).
     |   'can'        : Gate check for joining private-realtime.{table}, e.g.
     |                  ['viewAny', App\Models\Category::class]. Without it the
     |                  SELECT privilege of the authenticated role on the table
     |                  is required (see `table_access`).
     |
-    | The old record of an UPDATE/DELETE is limited to the primary key unless
-    | the table has `REPLICA IDENTITY FULL`, like Supabase.
+    | The old record of an UPDATE/DELETE: in 'row' visibility the primary key
+    | only, whatever the REPLICA IDENTITY (the old row was never checked
+    | against the subscriber's policies); in 'table' visibility the key, or
+    | the full row when the table has `REPLICA IDENTITY FULL`, like Supabase.
+    |
+    | The outbox table and the subscriptions table can never be published
+    | (the trigger would recurse on its own insert).
     |
     */
     'publications' => [
         // 'categories' => ['visibility' => 'table', 'can' => ['viewAny', App\Models\Category::class]],
-        // 'users' => ['visibility' => 'row', 'hidden' => ['password', 'remember_token']],
+        // 'users' => [
+        //     'visibility' => 'row',
+        //     'model' => App\Models\User::class,   // + $hidden: password, remember_token
+        //     'hidden' => ['otp_enabled', 'otp_status_auth', 'session_normal', 'session_expiration', 'session_user_second'],
+        // ],
     ],
 
     /*
@@ -171,15 +186,21 @@ return [
     | presence-realtime.room.{room}: who is online in a room, and messages
     | between clients (Pusher client events, or POST /realtime/v1/broadcast
     | relayed by the server). Who may join is decided by the authorizer, a
-    | class implementing SupabaseLaravel\Realtime\Contracts\RoomAuthorizer:
-    | the default admits every verified, unblocked account to every room and
-    | publishes `member` as presence information.
+    | class implementing SupabaseLaravel\Realtime\Contracts\RoomAuthorizer.
+    | The default is closed: it admits a verified, unblocked account to the
+    | rooms listed in `open` only (names or `*` patterns) and, while that
+    | list is empty, to no room at all; it publishes `member` as presence
+    | information. Same rule for the server-side relay.
     | https://supabase.com/docs/guides/realtime/presence
     | https://supabase.com/docs/guides/realtime/broadcast
     |
     */
     'rooms' => [
         'authorizer' => AuthenticatedRoomAuthorizer::class,
+
+        // Rooms the default authorizer admits: exact names or `*` patterns
+        // ('lobby', 'support-*'; a room name has no dot). Empty = no room.
+        'open' => [],
 
         // Attributes of the user published to the other members of a room.
         'member' => ['id', 'first_name', 'last_name'],

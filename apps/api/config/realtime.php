@@ -34,15 +34,21 @@ return [
 
     /*
     | Published tables (opt-in, none by default): add a table served by
-    | /rest/v1 here, run `php artisan realtime:sync`, and keep `hidden` in
-    | line with the model's $hidden. Row-level tables (users) are checked
-    | row by row under each subscriber's RLS claims; reference tables whose
-    | SELECT policy is `using (true)` for authenticated can use the cheaper
-    | 'table' visibility.
+    | /rest/v1 here and run `php artisan realtime:sync`. `hidden` columns are
+    | never stored in the outbox (trigger arguments) nor sent; `model` adds
+    | the model's $hidden to the list. Row-level tables (users) are checked
+    | row by row under each subscriber's RLS claims, on an account that is
+    | still active; reference tables whose SELECT policy is `using (true)`
+    | for authenticated can use the cheaper 'table' visibility. The old
+    | record of a row-level table is its key only.
     |
     |   'categories' => ['visibility' => 'table', 'can' => ['viewAny', App\Models\Category::class]],
     |   'menus' => ['visibility' => 'table', 'can' => ['viewAny', App\Models\Menu::class]],
-    |   'users' => ['visibility' => 'row', 'hidden' => ['password', 'remember_token', 'otp_status_auth', 'session_user_second']],
+    |   'users' => [
+    |       'visibility' => 'row',
+    |       'model' => App\Models\User::class,   // + $hidden: password, remember_token
+    |       'hidden' => ['otp_enabled', 'otp_status_auth', 'session_normal', 'session_expiration', 'session_user_second', 'confirmed'],
+    |   ],
     */
     'publications' => [],
 
@@ -63,8 +69,11 @@ return [
 
     'user_provider' => null,
 
+    // Closed by default: only the rooms listed in `open` (names or `*`
+    // patterns) can be joined / relayed to, by verified unblocked accounts.
     'rooms' => [
         'authorizer' => AuthenticatedRoomAuthorizer::class,
+        'open' => [],
         'member' => ['id', 'first_name', 'last_name'],
     ],
 

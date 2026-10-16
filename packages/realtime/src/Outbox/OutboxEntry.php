@@ -17,8 +17,9 @@ final class OutboxEntry
     /**
      * @param  'INSERT'|'UPDATE'|'DELETE'  $operation
      * @param  array<string, mixed>  $rowKey  primary key of the row (empty when the table has none)
-     * @param  array<string, mixed>|null  $record  new row (insert / update)
-     * @param  array<string, mixed>|null  $oldRecord  old row: primary key only, or the full row with REPLICA IDENTITY FULL
+     * @param  array<string, mixed>|null  $record  new row (insert / update), minus the hidden columns
+     * @param  array<string, mixed>|null  $oldRecord  old row: primary key only, or the full row (minus hidden) with REPLICA IDENTITY FULL; the payload keeps the key only for a row-level table
+     * @param  string  $createdAt  instant the trigger ran, in the writer's transaction (clock_timestamp()), not the commit
      */
     public function __construct(
         public readonly int $id,

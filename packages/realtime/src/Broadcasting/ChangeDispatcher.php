@@ -11,6 +11,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Contracts\Config\Repository;
 use Psr\Log\LoggerInterface;
+use SupabaseLaravel\Realtime\Authorization\AccountState;
 use SupabaseLaravel\Realtime\Contracts\Visibility;
 use SupabaseLaravel\Realtime\Events\PostgresChange;
 use SupabaseLaravel\Realtime\Outbox\OutboxEntry;
@@ -24,11 +25,15 @@ use SupabaseLaravel\Realtime\Subscriptions\SubscriptionStore;
  *
  *  - `table` visibility: one broadcast on private-realtime.{table}; joining
  *    that channel was the whole check (TableAccessAuthorizer);
- *  - `row` visibility: the row is re-read under the role and claims of every
- *    subscriber of the table (Visibility::canSeeRow, i.e. the RLS policies)
- *    and the change goes on private-realtime.user.{id} to those who see it,
- *    and only them. A DELETE, whose row is gone, carries the primary key
- *    only and reaches every subscriber, as in Supabase
+ *  - `row` visibility: every subscriber of the table is loaded again and
+ *    must still be an active account (AccountState: verified, not blocked)
+ *    on EVERY broadcast, DELETE included: a subscription outlives the
+ *    request that authorised it (TTL), a block must not. Then the row is
+ *    re-read under the role and claims of each subscriber
+ *    (Visibility::canSeeRow, i.e. the RLS policies) and the change goes on
+ *    private-realtime.user.{id} to those who see it, and only them. A
+ *    DELETE, whose row is gone, carries the primary key only and reaches
+ *    every active subscriber, as in Supabase
  *    (https://supabase.com/docs/guides/realtime/postgres-changes:
  *    "delete events are not filtered by RLS").
  *
@@ -108,16 +113,19 @@ class ChangeDispatcher
         }
 
         $channels = [];
-
-        $provider = $entry->operation === 'DELETE' ? null : $this->userProvider();
+        $provider = $this->userProvider();
 
         foreach ($subscribers as $id) {
-            if ($entry->operation !== 'DELETE') {
-                $user = $provider?->retrieveById($id);
+            // The account as it is NOW: a subscriber blocked or no longer
+            // verified since they joined receives nothing, DELETE included.
+            $user = $provider?->retrieveById($id);
 
-                if (! $user instanceof Authenticatable || ! $this->visibility->canSeeRow($user, $entry->table, $entry->rowKey)) {
-                    continue;
-                }
+            if (! $user instanceof Authenticatable || ! AccountState::isActive($user)) {
+                continue;
+            }
+
+            if ($entry->operation !== 'DELETE' && ! $this->visibility->canSeeRow($user, $entry->table, $entry->rowKey)) {
+                continue;
             }
 
             $channels[] = new PrivateChannel($this->channelName('user', ['id' => (string) $id]));
