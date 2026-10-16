@@ -16,6 +16,7 @@ use Orion\Http\Requests\Request as OrionRequest;
 use Orion\Http\Resources\Resource as OrionResource;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use SupabaseLaravel\Rls\Facades\Rls;
 use Tests\TestCase;
 
 /**
@@ -62,6 +63,11 @@ abstract class RestTestCase extends TestCase
             Role::findOrCreate($name, 'api');
         }
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        // The fixture declares `atlas` public: give the anon role the matching
+        // row policy (the application's countries policies are for
+        // authenticated accounts only). Rolled back with the test transaction.
+        Rls::policy('countries', 'atlas_select_anon')->for('select')->to('anon')->using('true')->create();
     }
 
     protected function makeUser(string $role = 'user', array $attributes = []): User

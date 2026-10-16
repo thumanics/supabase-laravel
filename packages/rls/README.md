@@ -144,3 +144,9 @@ ou remplacez `rls.claims.provider` par votre implémentation de `ClaimsProvider`
 Eloquent sous le middleware et en SQL direct, `anon` sans politique, `service_role`,
 `auth.has_permission()` alimentée par spatie, contexte limité à la transaction, macros de
 migration, no-op hors PostgreSQL, ressource Orion existante sous le middleware.
+
+Les politiques des tables servies par `/rest/v1` (migration applicative
+`add_rls_policies_to_rest_tables`, transcription des politiques Orion) sont prouvées par
+`RestTablePoliciesTest` (SQL direct sous `SET LOCAL ROLE authenticated` + claims, `anon`,
+`service_role`, routes `/api` classiques, réversibilité) et `RestRowLevelSecurityTest`
+(table `directory` = `users` avec une politique Orion permissive : seule la RLS filtre).
