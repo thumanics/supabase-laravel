@@ -271,12 +271,12 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!isCode) {
       return code;
     }
-    const key = `${prefix}.${code.trim().replace(/[\s.\-]+/g, '_')}`;
+    const key = `${prefix}.${code.trim().replace(/[\s.-]+/g, '_')}`;
     const translated = this.translate.instant(key);
     if (translated !== key) {
       return translated;
     }
-    const readable = code.replace(/[_.\-]+/g, ' ').trim();
+    const readable = code.replace(/[_.-]+/g, ' ').trim();
     return readable.charAt(0).toUpperCase() + readable.slice(1);
   }
 

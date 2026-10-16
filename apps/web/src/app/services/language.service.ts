@@ -47,12 +47,12 @@ export class LanguageService {
   }
 
   getLangueCode(): string {
-    let lang = this.getLocale();
+    const lang = this.getLocale();
     return lang;
   }
 
   getDateLocale(): string {
-    let lang = this.getLocale();
+    const lang = this.getLocale();
     switch (lang) {
       case 'fr':
         return 'fr-FR';
@@ -65,7 +65,7 @@ export class LanguageService {
     }
   }
   setRegisterLocaleData() {
-    let lang = this.getLocale();
+    const lang = this.getLocale();
     switch (lang) {
       case 'fr': {
         registerLocaleData(localeFrench);
@@ -93,7 +93,7 @@ export class LanguageService {
   }
 
   getFlagslanguages(languages: Language[], locale: string) {
-    let flag = languages.find((langKey) => langKey.code === locale);
+    const flag = languages.find((langKey) => langKey.code === locale);
     return flag?.flag;
   }
 

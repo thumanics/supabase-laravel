@@ -21,7 +21,8 @@ npm run build
 npm test                       # full run
 ng test --include='**/foo.spec.ts'   # single spec
 
-# Lint
+# Lint (angular-eslint 17, config in .eslintrc.json, src/@vex excluded).
+# Errors fail the run (and CI); legacy debt rules are "warn" — do not add to them.
 npm run lint
 
 # API proxy: src/proxy.conf.json maps /api → http://localhost:8000.

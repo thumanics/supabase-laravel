@@ -23,7 +23,7 @@
         {{ unreadCount > 99 ? "99+" : (unreadCount > 9 ? "9+" : unreadCount) }}
       </div>
       <div
-        *ngIf="unreadCount == 0"
+        *ngIf="unreadCount === 0"
         class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full min-w-[1.25rem] h-5 flex items-center justify-center px-1 transition-opacity duration-300 z-10"
         [ngClass]="{
           'opacity-100': currentState === IslandState.Pill,

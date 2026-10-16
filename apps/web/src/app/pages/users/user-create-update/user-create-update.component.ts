@@ -129,14 +129,14 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
     if (this.defaults && this.defaults.roles) {
       this.formUtils.configureSelectFields(this.fields, this.defaults);
     }
-    let mymode = this.defaults as UpdateData;
+    const mymode = this.defaults as UpdateData;
     return mymode.mode;
   }
 
   updateMode() {
-    let myuser = this.defaults as UpdateData;
-    let userRoles = myuser.roles as Roles[];
-    let userPermissions= myuser.permissions as Permissions[];
+    const myuser = this.defaults as UpdateData;
+    const userRoles = myuser.roles as Roles[];
+    const userPermissions= myuser.permissions as Permissions[];
 
     
     // Récupérer les rôles précédemment sélectionnés pour l'utilisateur
@@ -270,7 +270,7 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
       this.model.photo = actualPhoto;
       this.getLocalImagePath(actualPhoto);
     }
-    let defaultsUser = this.defaults as UpdateData;
+    const defaultsUser = this.defaults as UpdateData;
 
     if (defaultsUser.user) {
       const user: UserUpdateModel = {

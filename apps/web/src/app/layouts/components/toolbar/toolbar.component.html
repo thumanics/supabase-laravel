@@ -24,7 +24,7 @@
   <div *ngIf="panelVisible$ | async">
     <button
       *ngIf="isHorizontalLayout$ | async"
-      [class.hidden]="!(isDesktop$ | async)"
+      [class.hidden]="(isDesktop$ | async) !== true"
       [matMenuTriggerFor]="addNewMenu"
       color="primary"
       mat-flat-button
@@ -79,7 +79,7 @@
       <button
         (click)="openMegaMenu(megaMenuOriginRef)"
         *ngIf="isHorizontalLayout$ | async"
-        [class.hidden]="!(isDesktop$ | async)"
+        [class.hidden]="(isDesktop$ | async) !== true"
         [ngClass]="{ 'bg-primary-600/10': megaMenuOpen$ | async }"
         color="primary"
         mat-button
@@ -92,7 +92,7 @@
 
   <div
     *ngIf="(isVerticalLayout$ | async) && (isNavbarInToolbar$ | async)"
-    [class.hidden]="!(isDesktop$ | async)"
+    [class.hidden]="(isDesktop$ | async) !== true"
     class="px-6 flex-none flex items-center">
     <vex-navigation-item
       *ngFor="let item of navigationItems$ | async"
@@ -132,4 +132,4 @@
 
 <vex-navigation
   *ngIf="(isVerticalLayout$ | async) && (isNavbarBelowToolbar$ | async)"
-  [class.hidden]="!(isDesktop$ | async)"></vex-navigation>
+  [class.hidden]="(isDesktop$ | async) !== true"></vex-navigation>

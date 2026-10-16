@@ -99,7 +99,7 @@ export class SidenavItemComponent implements OnInit, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (
       changes &&
-      changes.hasOwnProperty('item') &&
+      Object.prototype.hasOwnProperty.call(changes, 'item') &&
       this.isDropdown(this.item)
     ) {
       this.onRouteChange();

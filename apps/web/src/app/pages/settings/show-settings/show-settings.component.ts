@@ -191,8 +191,8 @@ export class ShowSettingsComponent implements OnInit {
   }
 
   initData() {
-    let user = this.authService.user;
-    let settings = this.setting_service.setting;
+    const user = this.authService.user;
+    const settings = this.setting_service.setting;
 
     // Ne pas modifier les rôles et permissions ici
     // Conservez les rôles et permissions de l'utilisateur tels quels

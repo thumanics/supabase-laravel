@@ -349,7 +349,7 @@ export class NavigationLoaderService {
         : item.label;
 
       switch (item.type) {
-        case 'link':
+        case 'link': {
           const linkItem = item as NavigationLink;
           return {
             type: 'link',
@@ -360,8 +360,9 @@ export class NavigationLoaderService {
             badge: linkItem.badge,
             disable: linkItem.disable
           } as NavigationLink;
+        }
 
-        case 'dropdown':
+        case 'dropdown': {
           const dropdownItem = item as NavigationDropdown;
           return {
             type: 'dropdown',
@@ -371,8 +372,9 @@ export class NavigationLoaderService {
             children: this.translateNavigationItems(dropdownItem.children),
             badge: dropdownItem.badge
           } as NavigationDropdown;
+        }
 
-        case 'subheading':
+        case 'subheading': {
           const subheadingItem = item as NavigationSubheading;
           return {
             type: 'subheading',
@@ -380,8 +382,9 @@ export class NavigationLoaderService {
             route: subheadingItem.route,
             children: this.translateNavigationItems(subheadingItem.children)
           } as NavigationSubheading;
+        }
 
-        case 'category':
+        case 'category': {
           const categoryItem = item as NavigationCategory;
           return {
             type: 'category',
@@ -390,6 +393,7 @@ export class NavigationLoaderService {
             category: categoryItem.category,
             children: this.translateNavigationItems(categoryItem.children)
           } as NavigationCategory;
+        }
 
         default:
           return item;

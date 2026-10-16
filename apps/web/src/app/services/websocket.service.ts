@@ -99,7 +99,10 @@ export class WebsocketService {
       cluster: environment.cluster,
       authorizer: (channel: any, options: any) => {
         return {
-          authorize: (socketId: string, callback: Function) => {
+          authorize: (
+            socketId: string,
+            callback: (error: unknown, authData: unknown) => void
+          ) => {
             // Utilise HttpClient pour passer par les interceptors (JwtInterceptor : CSRF + headers + withCredentials)
             this.http
               .post(
@@ -258,12 +261,12 @@ export class WebsocketService {
     });
   }
 
-  listenPrivateWebsocket(
+  listenPrivateWebsocket<T = unknown>(
     eventName: string,
     channelName: string,
-    callback: Function
+    callback: (data: T) => void
   ) {
-    this.echo.private(channelName).listen(eventName, (data: any) => {
+    this.echo.private(channelName).listen(eventName, (data: T) => {
       callback(data);
     });
   }
@@ -285,7 +288,7 @@ export class WebsocketService {
   }
 
   markAsRead(notificationIds: any): Observable<any> {
-    let url = `${this.apiUrl}/read-notification`;
+    const url = `${this.apiUrl}/read-notification`;
     const params = new URLSearchParams();
 
     if (Array.isArray(notificationIds)) {
@@ -406,7 +409,6 @@ export class WebsocketService {
   }
   public listenForBackupCompletion(): Observable<BackupCompletionNotification> {
     const channelName = 'global-backup-status';
-    const eventName = 'App\Events\BackupCompletedNotification';
     return new Observable<BackupCompletionNotification>((observer) => {
       try {
         this.echo
