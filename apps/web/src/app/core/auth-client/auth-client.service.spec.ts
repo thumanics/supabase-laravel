@@ -88,6 +88,22 @@ describe('AuthClient', () => {
     expect(events).toEqual(['MFA_CHALLENGE_VERIFIED']);
   });
 
+  it('asks again instead of handing a guard an answer that invalidate() made stale', async () => {
+    const result = auth.getSession();
+    await Promise.resolve();
+    const stale = http.expectOne(statusUrl);
+
+    // A login / OTP code / other tab changed the state while the request ran.
+    auth.invalidate();
+    stale.flush(PENDING);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(auth.status()).toBe('loading');
+
+    http.expectOne(statusUrl).flush(OPEN);
+    expect((await result).data?.session?.mfaPending).toBeFalse();
+    expect(auth.status()).toBe('signed_in');
+  });
+
   it('reads a 401 of the status endpoint (revoked or idle session) as signed out', async () => {
     auth.getSession();
     await flushStatus(OPEN);

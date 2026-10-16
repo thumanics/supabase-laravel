@@ -85,7 +85,11 @@ export class ErrorInterceptor implements HttpInterceptor {
           return EMPTY;
         }
 
-        if (error.status === 401 && this.authService.user && !this.isGuestEndpoint(request.url)) {
+        // The store knows a session (open, or waiting for its second factor on
+        // /otp or /mfa, where AuthService.user is still unset): a 401 means it
+        // ended on the server.
+        const knownSession = this.authService.user !== null || this.authClient.session() !== null;
+        if (error.status === 401 && knownSession && !this.isGuestEndpoint(request.url)) {
           this.handleExpiredSession();
           // The page is left: its own "Erreur lors de…" message would only mislead.
           return EMPTY;
@@ -113,7 +117,10 @@ export class ErrorInterceptor implements HttpInterceptor {
    * answers 403 with `otp_required: true` until it is.
    */
   private isOtpPending(error: HttpErrorResponse): boolean {
-    return error.status === 403 && error.error?.otp_required === true;
+    // `aal_required` is the step-up answer of an action that needs aal2
+    // (packages/auth `auth.aal2` on an application route): the session is
+    // open, the caller handles it (MfaStepUpService), nobody leaves the page.
+    return error.status === 403 && error.error?.otp_required === true && !error.error?.aal_required;
   }
 
   /** Several requests can fail at once: go to the OTP page only once. */

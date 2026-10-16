@@ -24,6 +24,13 @@ const OPEN: AuthStatusPayload = {
   aal: 'aal1',
   mfa_required: false
 };
+const PENDING: AuthStatusPayload = {
+  status: true,
+  user: { first_name: 'Ada', roles: [{ name: 'user' }] },
+  otp_pending: true,
+  aal: 'aal1',
+  mfa_required: true
+};
 
 /**
  * The legacy AuthService, the interceptors and the AuthClient wired
@@ -91,6 +98,43 @@ describe('AuthService on top of AuthClient', () => {
     expect(auth.status()).toBe('signed_out');
     expect(TestBed.inject(AuthService).user).toBeNull();
     expect(websocket.disconnectListeners).toHaveBeenCalledWith(7);
+  });
+
+  it('ends a session waiting for its second factor when the server answers 401', async () => {
+    TestBed.inject(AuthService);
+    const auth = TestBed.inject(AuthClient);
+    const session = auth.getSession();
+    http.expectOne(`${api}/csrf-cookie`).flush({});
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne(`${api}/authenticate`).flush(PENDING);
+    await session;
+    expect(auth.status()).toBe('mfa_pending');
+    expect(TestBed.inject(AuthService).user).toBeNull();
+
+    // The /mfa page lists the factors; the session was revoked meanwhile.
+    const result = auth.mfa.listFactors();
+    await Promise.resolve();
+    http
+      .expectOne(`${api.replace(/\/api$/, '')}/auth/v1/factors`)
+      .flush({ message: 'Unauthenticated.', session_expired: true }, { status: 401, statusText: 'Unauthorized' });
+
+    expect((await result).error?.code).toBe('session_expired');
+    expect(auth.status()).toBe('signed_out');
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('leaves a step-up answer (403 aal_required) of an application route to the caller', async () => {
+    const auth = await signIn();
+    const router = TestBed.inject(Router);
+
+    const request = firstValueFrom(TestBed.inject(HttpClient).delete(`${api}/sensitive/1`), { defaultValue: 'left' });
+    http
+      .expectOne(`${api}/sensitive/1`)
+      .flush({ message: 'OTP required', otp_required: true, aal_required: 'aal2' }, { status: 403, statusText: 'Forbidden' });
+
+    await expectAsync(request).toBeRejected();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(auth.status()).toBe('signed_in');
   });
 
   it('leaves a wrong MFA code to the caller instead of ending the session', async () => {

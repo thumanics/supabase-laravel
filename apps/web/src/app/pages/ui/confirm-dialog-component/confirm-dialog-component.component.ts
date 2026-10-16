@@ -3,6 +3,15 @@ import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/materia
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslateModule } from '@ngx-translate/core';
+
+/** What a caller may pass; the texts fall back to the `global.*` translations. */
+export interface ConfirmDialogData {
+  message?: string;
+  title?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+}
 
 @Component({
   selector: 'vex-confirm-dialog',
@@ -11,7 +20,8 @@ import { MatIconModule } from '@angular/material/icon';
     MatDialogModule,
     MatButtonModule,
     MatIconModule,
-    MatDividerModule
+    MatDividerModule,
+    TranslateModule
   ],
   templateUrl: './confirm-dialog-component.component.html',
   styleUrl: './confirm-dialog-component.component.scss'
@@ -19,7 +29,7 @@ import { MatIconModule } from '@angular/material/icon';
 export class ConfirmDialogComponent {
   constructor(
     public dialogRef: MatDialogRef<ConfirmDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: { message: string }
+    @Inject(MAT_DIALOG_DATA) public data: ConfirmDialogData
   ) {}
 
   onConfirm(): void {
