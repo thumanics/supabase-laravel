@@ -48,6 +48,9 @@ services:
       SOKETI_DEFAULT_APP_ID: app
       SOKETI_DEFAULT_APP_KEY: app-key
       SOKETI_DEFAULT_APP_SECRET: app-secret
+      # Client events (`client-*`) between members of a presence channel
+      # (packages/realtime); refused by Soketi otherwise.
+      SOKETI_DEFAULT_APP_ENABLE_CLIENT_MESSAGES: 'true'
     ports: ['6001:6001']
 
 volumes:

@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SupabaseLaravel\Realtime\Outbox;
+
+use Closure;
+use Illuminate\Contracts\Config\Repository;
+use Illuminate\Database\Connection;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Query\Builder;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Pending changes, claimed in batches with `FOR UPDATE SKIP LOCKED` so two
+ * listeners never broadcast the same change, and marked as published in the
+ * claiming transaction. Delivery is at-least-once: a crash between the
+ * broadcast and the mark replays the change (Supabase has the same
+ * semantics on its WAL slot).
+ */
+class OutboxRepository
+{
+    public function __construct(
+        protected ConnectionResolverInterface $db,
+        protected Repository $config,
+    ) {}
+
+    /**
+     * Claim the next pending batch after $afterId and hand each entry to the
+     * callback, in id order. The callback returns normally when the change
+     * was broadcast (the row is marked published) or throws (attempts +
+     * error recorded; the row stays pending until `max_attempts`, retried by
+     * a later pass, never by the same one). Returns the number of entries
+     * handed out and the last id claimed.
+     *
+     * @param  Closure(OutboxEntry): void  $callback
+     * @return array{claimed: int, last_id: int}
+     */
+    public function drain(Closure $callback, int $afterId = 0): array
+    {
+        $connection = $this->connection();
+
+        /** @var array{claimed: int, last_id: int} */
+        return $connection->transaction(function () use ($connection, $callback, $afterId): array {
+            $rows = $this->pending($connection)
+                ->where('id', '>', $afterId)
+                ->orderBy('id')
+                ->limit($this->batchSize())
+                ->lock('for update skip locked')
+                ->get();
+
+            $lastId = $afterId;
+
+            foreach ($rows as $row) {
+                $entry = OutboxEntry::fromRow($row);
+                $lastId = $entry->id;
+
+                try {
+                    $callback($entry);
+                    $this->markPublished($connection, $entry);
+                } catch (Throwable $exception) {
+                    $this->markFailed($connection, $entry, $exception);
+                }
+            }
+
+            return ['claimed' => $rows->count(), 'last_id' => $lastId];
+        });
+    }
+
+    public function batchSize(): int
+    {
+        return max(1, (int) $this->config->get('realtime.outbox.batch', 200));
+    }
+
+    public function countPending(): int
+    {
+        return $this->pending($this->connection())->count();
+    }
+
+    /**
+     * Delete the published rows older than the retention.
+     */
+    public function prune(): int
+    {
+        $minutes = max(1, (int) $this->config->get('realtime.outbox.retention_minutes', 60 * 24));
+
+        return $this->table($this->connection())
+            ->whereNotNull('published_at')
+            ->whereRaw('published_at < now() - make_interval(mins => ?)', [$minutes])
+            ->delete();
+    }
+
+    public function connection(): Connection
+    {
+        $name = $this->config->get('realtime.connection');
+        $connection = $this->db->connection(is_string($name) && $name !== '' ? $name : null);
+
+        if (! $connection instanceof Connection) {
+            throw new RuntimeException('realtime: the outbox needs a PDO connection.');
+        }
+
+        return $connection;
+    }
+
+    public function tableName(): string
+    {
+        return (string) $this->config->get('realtime.outbox.table', 'realtime_outbox');
+    }
+
+    protected function pending(ConnectionInterface $connection): Builder
+    {
+        return $this->table($connection)
+            ->whereNull('published_at')
+            ->where('attempts', '<', $this->maxAttempts());
+    }
+
+    protected function markPublished(ConnectionInterface $connection, OutboxEntry $entry): void
+    {
+        $this->table($connection)->where('id', $entry->id)->update([
+            'published_at' => $connection->raw('clock_timestamp()'),
+            'last_error' => null,
+        ]);
+    }
+
+    protected function markFailed(ConnectionInterface $connection, OutboxEntry $entry, Throwable $exception): void
+    {
+        $this->table($connection)->where('id', $entry->id)->update([
+            'attempts' => $entry->attempts + 1,
+            'last_error' => mb_substr(get_class($exception).': '.$exception->getMessage(), 0, 2000),
+        ]);
+    }
+
+    protected function table(ConnectionInterface $connection): Builder
+    {
+        return $connection->table($this->tableName());
+    }
+
+    protected function maxAttempts(): int
+    {
+        return max(1, (int) $this->config->get('realtime.outbox.max_attempts', 5));
+    }
+}
