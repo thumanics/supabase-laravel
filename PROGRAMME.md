@@ -43,7 +43,7 @@ Laravel (apps/api + packages/)
   auth · rest (moteur Orion) · rls · storage · realtime · tâches
         │  une transaction par requête, au rôle de l'utilisateur
         ▼
-PostgreSQL 17 (RLS, auth.uid(), jsonb, pgvector) · Redis · MinIO / S3
+PostgreSQL 18 (RLS, auth.uid(), jsonb, pgvector) · Redis · MinIO / S3
 ```
 
 Toute requête passe par le même middleware, qui exécute la requête SQL sous le rôle de l'utilisateur : l'API, le temps réel et le stockage sont donc protégés par les mêmes politiques RLS.
@@ -62,9 +62,9 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 ### Phase 1 — Fondations
 
 - [x] Monorepo `D:\supabase-laravel` : `apps/api`, `apps/web`, `packages/`, historique Git conservé.
-- [x] PostgreSQL : base par défaut, image de production et sauvegardes `pg_dump` 17.
+- [x] PostgreSQL : base par défaut, image de production et sauvegardes `pg_dump` 18 (même version majeure que le serveur).
 - [x] JSON des modules dynamiques en `jsonb` avec index GIN.
-- [x] Docker Compose de développement : PostgreSQL 17 + pgvector, Redis, MinIO, Mailpit, Soketi.
+- [x] Docker Compose de développement : PostgreSQL 18 + pgvector, Redis, MinIO, Mailpit, Soketi.
 - [x] CI sur chaque PR : tests API sur Postgres, build du front, gitleaks, Pint, Larastan.
 - [x] Larastan installé, baseline générée (285 erreurs existantes) ; packages au niveau 8.
 - [ ] Monter Angular à la dernière version stable : intercepteurs fonctionnels, signaux, nouveau control flow.

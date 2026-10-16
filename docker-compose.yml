@@ -3,13 +3,16 @@
 # Valeurs alignées sur apps/api/.env.example.
 services:
   postgres:
-    image: pgvector/pgvector:pg17
+    # Même version majeure que le serveur (PostgreSQL 18) ; pgvector inclus.
+    image: pgvector/pgvector:pg18
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: app
     ports: ['5432:5432']
-    volumes: [postgres:/var/lib/postgresql/data]
+    # Depuis la 18, l'image range les données sous /var/lib/postgresql/18/docker :
+    # le volume se monte sur /var/lib/postgresql, plus sur .../data.
+    volumes: [postgres:/var/lib/postgresql]
     healthcheck:
       test: ['CMD', 'pg_isready', '-U', 'postgres']
       interval: 5s
