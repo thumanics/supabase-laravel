@@ -126,8 +126,10 @@ return [
     */
     'grants' => [
         'exposed' => [
-            // Tables served by /rest/v1 : access stays decided by the Orion
-            // policies until each table gets its own RLS policies.
+            // Tables served by /rest/v1. Their row policies (transcribed from
+            // the Orion policies) live in the migration
+            // add_rls_policies_to_rest_tables; module_records is served by
+            // /api only and has no RLS policy yet.
             'users',
             'categories',
             'countries',
@@ -156,7 +158,9 @@ return [
             'media',
             'temporyfiles',
             // Read by every request (spatie/permission, settings, translations);
-            // written by signed-in administrators only.
+            // written by signed-in administrators only. roles and permissions
+            // are also served by /rest/v1 and carry RLS policies (any
+            // authenticated account reads, admin writes, anon sees nothing).
             'permissions' => ['anon' => ['select'], 'authenticated'],
             'roles' => ['anon' => ['select'], 'authenticated'],
             'model_has_permissions' => ['anon' => ['select'], 'authenticated'],
