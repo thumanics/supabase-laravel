@@ -8,8 +8,10 @@ use App\Actions\Users\HandleBlockStatusChange;
 use App\Models\User;
 use App\Services\NotificationService;
 use Closure;
+use Illuminate\Database\DatabaseTransactionRecord;
 use Illuminate\Support\Facades\DB;
 use SupabaseLaravel\Rls\RlsManager;
+use WeakMap;
 
 /**
  * Notifications tied to a `users` row, whatever the endpoint that wrote it
@@ -41,12 +43,16 @@ final class UserObserver
     private const PROFILE_COLUMNS = ['first_name', 'last_name', 'email', 'birthday', 'phone', 'country_id'];
 
     /**
-     * is_blocked before the first block change of the running transaction,
-     * per user id. Static: Laravel builds a new observer for every event.
+     * is_blocked before the first block change, per transaction record (the
+     * one DB::afterCommit() attaches to) then per user id. Static: Laravel
+     * builds a new observer for every event. Weak keys: the state lives
+     * exactly as long as its transaction record, so a commit, a rollback or
+     * a failed commit can never leave an entry behind that would make a later
+     * block skip its consequences.
      *
-     * @var array<int|string, bool>
+     * @var WeakMap<DatabaseTransactionRecord, array<int|string, bool>>|null
      */
-    private static array $stateBeforeTransaction = [];
+    private static ?WeakMap $stateBeforeTransaction = null;
 
     public function __construct(
         private readonly HandleBlockStatusChange $blockStatusChanged,
@@ -86,36 +92,40 @@ final class UserObserver
      * previous value would report "unblocked" for a transaction that blocks
      * then unblocks the account, although nothing changed in the end.
      *
-     * Only the first change of a user registers the deferred work; the state
-     * it saw is kept in $stateBeforeTransaction until the transaction commits
-     * or rolls back. Outside a transaction the work runs at once.
+     * Only the first change of a user in a transaction record registers the
+     * deferred work, with the state it saw. Outside a transaction the work
+     * runs at once against this write's previous value. Fails closed: when in
+     * doubt (a savepoint rolled back, nested records), a record registers its
+     * own work, so a net block always reaches HandleBlockStatusChange.
      */
     private function blockStatusChanged(User $user): void
     {
-        $userId = $user->getKey();
-
-        if (array_key_exists($userId, self::$stateBeforeTransaction)) {
-            return;
-        }
-
-        self::$stateBeforeTransaction[$userId] = (bool) $user->getOriginal('is_blocked');
+        $wasBlocked = (bool) $user->getOriginal('is_blocked');
         $author = $this->author();
 
-        DB::afterRollBack(static function () use ($userId): void {
-            unset(self::$stateBeforeTransaction[$userId]);
-        });
+        /** @var DatabaseTransactionRecord|null $transaction */
+        $transaction = app('db.transactions')->callbackApplicableTransactions()->last();
 
-        $this->afterCommit(function () use ($user, $userId, $author): void {
-            $wasBlocked = self::$stateBeforeTransaction[$userId] ?? null;
-            unset(self::$stateBeforeTransaction[$userId]);
+        if ($transaction !== null) {
+            self::$stateBeforeTransaction ??= new WeakMap;
+            $seen = self::$stateBeforeTransaction[$transaction] ?? [];
 
+            if (array_key_exists($user->getKey(), $seen)) {
+                return;
+            }
+
+            $seen[$user->getKey()] = $wasBlocked;
+            self::$stateBeforeTransaction[$transaction] = $seen;
+        }
+
+        $this->afterCommit(function () use ($user, $wasBlocked, $author): void {
             // A fresh instance: outside a transaction this runs inside the
             // `updated` event, before the model synced its original
             // attributes; saving $user here would write is_blocked again and
             // re-enter this observer.
             $fresh = $user->fresh();
 
-            if ($wasBlocked === null || $fresh === null || $fresh->isBlocked() === $wasBlocked) {
+            if ($fresh === null || $fresh->isBlocked() === $wasBlocked) {
                 return;
             }
 
