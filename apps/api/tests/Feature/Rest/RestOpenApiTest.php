@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Rest;
 
+use App\Models\Country;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Sanctum;
+use Orion\Http\Requests\Request as OrionRequest;
+use Orion\Http\Resources\Resource as OrionResource;
+use SupabaseLaravel\Rest\Registry\ResourceRegistry;
 
 /**
  * OpenAPI description of /rest/v1: `php artisan rest:openapi` (every exposed
@@ -117,6 +123,47 @@ class RestOpenApiTest extends RestTestCase
         $this->assertSame(['atlas', 'atlas.insert', 'atlas.update', 'Error'], array_keys($response->json('components.schemas')));
     }
 
+    public function test_a_private_table_stays_hidden_from_anonymous_callers_even_when_its_policy_admits_guests(): void
+    {
+        $this->exposeGuestListablePrivateTable();
+
+        // Only the `public` flag keeps it out: GuestReadablePolicy lets guests list.
+        $this->assertSame(['/', '/atlas'], $this->paths($this->rest('GET', '')->assertOk()));
+
+        $this->actingAsUser('user');
+        $this->assertContains('/atlas_private', $this->paths($this->rest('GET', '')->assertOk()));
+    }
+
+    public function test_an_unverified_account_only_sees_the_public_tables(): void
+    {
+        $this->exposeGuestListablePrivateTable();
+        $user = $this->makeUser('user', ['email_verified_at' => null]);
+        Sanctum::actingAs($user, ['*'], 'sanctum');
+
+        // Its private routes answer 400 (EnsureEmailIsVerified), so the document is the anonymous one.
+        $this->rest('GET', 'atlas_private')->assertStatus(400);
+        $response = $this->rest('GET', '')->assertOk();
+        $this->assertSame(['/', '/atlas'], $this->paths($response));
+        $this->assertSame(['atlas', 'atlas.insert', 'atlas.update', 'Error'], array_keys($response->json('components.schemas')));
+    }
+
+    public function test_an_account_waiting_for_its_second_factor_gets_no_document(): void
+    {
+        $user = $this->makeUser('user');
+        DB::table('users')->where('id', $user->id)->update(['otp_enabled' => true]);
+        Sanctum::actingAs($user, ['*'], 'sanctum');
+
+        $this->rest('GET', '')->assertForbidden()->assertJsonMissingPath('paths')->assertJsonStructure(['code', 'details', 'hint', 'message']);
+    }
+
+    public function test_a_blocked_account_gets_no_document(): void
+    {
+        $user = $this->makeUser('user', ['is_blocked' => true]);
+        Sanctum::actingAs($user, ['*'], 'sanctum');
+
+        $this->rest('GET', '')->assertForbidden()->assertJsonMissingPath('paths')->assertJsonStructure(['code', 'details', 'hint', 'message']);
+    }
+
     public function test_a_signed_in_caller_sees_the_tables_its_policies_let_it_list(): void
     {
         $this->actingAsUser('user');
@@ -146,6 +193,22 @@ class RestOpenApiTest extends RestTestCase
             ->assertNotFound()
             ->assertJsonPath('code', 'PT404')
             ->assertJsonStructure(['code', 'details', 'hint', 'message']);
+    }
+
+    /**
+     * `atlas_private`: the countries table again, NOT public, with the policy
+     * of `atlas` (guests may list). Non-public tables use the catch-all
+     * private routes, so registering it after boot is enough.
+     */
+    private function exposeGuestListablePrivateTable(): void
+    {
+        config(['rest.resources.atlas_private' => [
+            'model' => Country::class,
+            'policy' => GuestReadablePolicy::class,
+            'request' => OrionRequest::class,
+            'resource' => OrionResource::class,
+        ]]);
+        $this->app->instance(ResourceRegistry::class, new ResourceRegistry((array) config('rest.resources')));
     }
 
     /**
