@@ -35,9 +35,11 @@ const SINGLE_MEDIA_TYPE = 'application/vnd.pgrst.object+json';
 type Column<T> = (keyof T & string) | string;
 
 /**
- * Entry point of `DataClient.from<T>(table)`: picks the operation.
+ * Entry point of `DataClient.from(table)`: picks the operation. `T` is the
+ * row, `I` and `U` the bodies of an insert/upsert and of an update (the
+ * generated `Insert`/`Update` types for a table of `Database`).
  */
-export class RestQueryBuilder<T> {
+export class RestQueryBuilder<T, I = Partial<T>, U = Partial<T>> {
   constructor(
     private readonly table: string,
     private readonly executor: RestExecutor
@@ -56,12 +58,12 @@ export class RestQueryBuilder<T> {
   }
 
   /** One row or several (all inserted in one transaction). */
-  insert(values: Partial<T> | Partial<T>[]): RestFilterBuilder<T, T[]> {
+  insert(values: I | I[]): RestFilterBuilder<T, T[]> {
     return this.builder('POST', values);
   }
 
   upsert(
-    values: Partial<T> | Partial<T>[],
+    values: I | I[],
     options: UpsertOptions = {}
   ): RestFilterBuilder<T, T[]> {
     const builder = this.builder('POST', values);
@@ -76,7 +78,7 @@ export class RestQueryBuilder<T> {
   }
 
   /** Needs at least one filter, the API refuses unfiltered updates. */
-  update(values: Partial<T>): RestFilterBuilder<T, T[]> {
+  update(values: U): RestFilterBuilder<T, T[]> {
     return this.builder('PATCH', values);
   }
 

@@ -38,6 +38,11 @@ return [
 
     'max_rows' => 1000,
 
+    // GET /rest/v1/: OpenAPI document limited to the tables the caller may
+    // list ('follow-privileges') or 'disabled'. Types for apps/web:
+    // php artisan rest:openapi --types=../web/src/app/core/data-client/database.types.ts
+    'openapi_mode' => env('REST_OPENAPI_MODE', 'follow-privileges'),
+
     'resources' => [
         'users' => UsersController::class,
         'roles' => RolesController::class,

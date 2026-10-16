@@ -106,7 +106,7 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] Filtres avec opérateurs, `or`/`not`, sélection de colonnes, relations imbriquées, tri, `Range` et `count`, upsert.
 - [x] Tables non exposées par défaut (`config/rest.php`) ; erreurs au format PostgREST.
 - [x] `DataClient` Angular `from<T>()` qui renvoie `{data, error, count}`.
-- [ ] Schéma OpenAPI et types TypeScript générés.
+- [x] Schéma OpenAPI et types TypeScript générés : `php artisan rest:openapi [--types=...]`, `GET /rest/v1/` limité aux tables que l'appelant peut lister, `DataClient.from('table')` typé, types vérifiés en CI.
 - [x] Déplacer les notifications des Resources vers des observers : elles partent aussi via `/rest/v1`, après commit seulement.
 - [x] Déplacer aussi le journal d'activité (`activity()->log()`) hors de `UsersResource` et `MenuResource` (règle 2) : écrit par les observers après commit, avec l'auteur comme causer.
 

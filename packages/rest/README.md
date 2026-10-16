@@ -70,3 +70,39 @@ agrégats, plein texte et opérateurs tableaux/ranges, RPC, CSV, `PUT`.
 `auth_middleware` (routes privées), `public_middleware` (tables `public`) et
 `rls_middleware` (ajouté partout, ex. `['rls']` : transaction + `SET LOCAL ROLE`
 + `request.jwt.claims`) se règlent dans `config/rest.php`.
+
+## OpenAPI et types TypeScript
+
+Repris de PostgREST (https://docs.postgrest.org/en/stable/references/api/openapi.html)
+et de `supabase gen types` (https://supabase.com/docs/guides/api/rest/generating-types).
+
+```bash
+php artisan rest:openapi                                  # document OpenAPI 3.1 sur la sortie standard
+php artisan rest:openapi --output=storage/openapi.json    # ... dans un fichier
+php artisan rest:openapi --types=../web/src/app/core/data-client/database.types.ts
+```
+
+- Source : `rest.resources` + `information_schema` de PostgreSQL (colonnes, types,
+  nullabilité, clés primaires ; libellés d'enum via `pg_enum`). Seules les tables
+  exposées sont décrites ; la commande les décrit toutes (`ignore-privileges`), à
+  lancer sur une base de développement ou de CI migrée.
+- Par table : `GET` (`select`, filtres sur les colonnes `filterableBy()` + clés,
+  `or`/`and`, `order` sur `sortableBy()`, `limit`, `offset`, `Range`,
+  `Prefer: count`, objet unique), `POST` (objet ou tableau, `columns`,
+  `on_conflict`, `Prefer: return|resolution|max-affected`), `PATCH`, `DELETE` ;
+  erreurs au format PostgREST (`#/components/schemas/Error`).
+- Ligne (`Row`) : colonnes de la table moins les attributs `$hidden` du modèle
+  (le mot de passe n'apparaît pas). `Insert`/`Update` : colonnes assignables en
+  masse (`$fillable`/`$guarded`, ce qu'Orion écrit réellement) plus la clé
+  primaire (upsert). Une Resource qui renomme ou calcule des champs n'est pas
+  reflétée : passer alors un type explicite à `from<T>()`.
+- Types TypeScript au format de supabase (`Database['public']['Tables'][t]`
+  avec `Row`/`Insert`/`Update`, helpers `Tables<>`, `TablesInsert<>`,
+  `TablesUpdate<>`) ; sortie déterministe (tri par nom), vérifiée en CI.
+
+`GET /rest/v1/` sert le même document, comme la racine de PostgREST en
+`openapi-mode = follow-privileges` (`rest.openapi_mode`, ou `disabled`) :
+un appelant anonyme ne voit que les tables `public` que la policy lui laisse
+lister, un appelant connecté les tables dont la policy lui accorde `viewAny`.
+Ce point d'entrée lit `information_schema` avec la connexion de l'application
+(pas de middleware RLS, qui changerait ce que le catalogue montre), puis filtre.
