@@ -1,0 +1,48 @@
+# MinIO pour Dokploy, extrait du compose officiel de Supabase :
+# https://github.com/supabase/supabase/blob/master/docker/docker-compose.s3.yml
+# (services minio + minio-createbucket ; le service storage de Supabase est
+# remplacé ici par packages/storage côté Laravel).
+#
+# Écarts avec l'original, pour Dokploy :
+# - restart: unless-stopped sur le serveur ;
+# - le bucket par défaut est celui de l'API (AWS_BUCKET=app) ;
+# - ports publiés (en commentaire chez Supabase), ports de l'hôte réglables
+#   par MINIO_API_PORT et MINIO_CONSOLE_PORT si 9000/9001 sont déjà pris.
+#
+# API S3 : http://<ip-du-serveur>:${MINIO_API_PORT}, à mettre dans AWS_ENDPOINT.
+# Console : http://<ip-du-serveur>:${MINIO_CONSOLE_PORT}.
+# Les variables viennent de l'onglet Environment (voir .env.example).
+services:
+
+  minio:
+    image: cgr.dev/chainguard/minio
+    restart: unless-stopped
+    ports:
+      - '${MINIO_API_PORT:-9000}:9000'
+      - '${MINIO_CONSOLE_PORT:-9001}:9001'
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    command: server --console-address ":9001" /data
+    healthcheck:
+      test: [ "CMD", "mc", "ready", "local" ]
+      interval: 2s
+      timeout: 10s
+      retries: 5
+    volumes:
+      - minio-data:/data
+
+  minio-createbucket:
+    image: cgr.dev/chainguard/minio-client:latest-dev
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -ec "
+      mc alias set supa-minio http://minio:9000 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD} &&
+      mc mb --ignore-existing supa-minio/${GLOBAL_S3_BUCKET}
+      "
+
+volumes:
+  minio-data:

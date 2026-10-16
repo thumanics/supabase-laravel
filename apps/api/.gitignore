@@ -27,3 +27,6 @@ rr
 /storage/logs/
 
 !.env.example
+
+# Secrets de déploiement posés à côté des compose de production.
+/production/**/.secret*
