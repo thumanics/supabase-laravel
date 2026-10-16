@@ -21,8 +21,9 @@ services:
       - '${MINIO_API_PORT:-9000}:9000'
       - '${MINIO_CONSOLE_PORT:-9001}:9001'
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      # Obligatoires : sans eux, MinIO démarrerait avec minioadmin/minioadmin.
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER est obligatoire}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD est obligatoire}
     command: server --console-address ":9001" /data
     healthcheck:
       test: [ "CMD", "mc", "ready", "local" ]
@@ -40,8 +41,8 @@ services:
         condition: service_healthy
     entrypoint: >
       /bin/sh -ec "
-      mc alias set supa-minio http://minio:9000 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD} &&
-      mc mb --ignore-existing supa-minio/${GLOBAL_S3_BUCKET}
+      mc alias set supa-minio http://minio:9000 ${MINIO_ROOT_USER:?} ${MINIO_ROOT_PASSWORD:?} &&
+      mc mb --ignore-existing supa-minio/${GLOBAL_S3_BUCKET:?}
       "
 
 volumes:
