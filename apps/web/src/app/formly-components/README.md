@@ -67,8 +67,19 @@ Tous les types sont enregistrés dans `src/app/interfaces/ValidationFormly.ts`.
 
 ## Le champ `file`
 
-La valeur du contrôle est un `File` (ou `null`), ou un `File[]` avec `multiple: true`.
-Les fichiers sont envoyés en multipart avec l'entité (`FormDataBuilderService`).
+Deux modes :
+
+- **multipart** (par défaut) : la valeur du contrôle est un `File` (ou `null`), ou un `File[]`
+  avec `multiple: true`. Les fichiers sont envoyés en multipart avec l'entité
+  (`FormDataBuilderService`).
+- **stockage** (`props.storage.bucket` renseigné) : chaque fichier est téléversé aussitôt par le
+  `StorageClient` (`/storage/v1`, propriétaire = l'utilisateur connecté, TUS au-delà de
+  `resumableFrom`) et la valeur est une référence `StorageObjectRef`
+  `{ bucket, path, name, size, type }` (ou un tableau avec `multiple: true`). Annuler un
+  téléversement supprime l'objet ; une référence déjà présente dans la valeur (édition) est
+  affichée et seulement retirée de la valeur si on l'enlève. Le chemin est
+  `<folder>/<uuid>-<nom>`. Côté API, l'entité doit savoir consommer cette référence (voir
+  `packages/storage/README.md`, « Références d'objets »).
 
 | Prop | Rôle |
 |------|------|
@@ -76,6 +87,7 @@ Les fichiers sont envoyés en multipart avec l'entité (`FormDataBuilderService`
 | `image` | Limite aux images sûres (SVG exclu) |
 | `accept` / `acceptedFileTypes` | Types MIME acceptés (images + documents par défaut) |
 | `maxFileSize` | Taille totale maximale en octets (non vérifiée si absente) |
+| `storage` | `{ bucket, folder?, resumableFrom?, cacheControl? }` : active le mode stockage |
 | `labelIdle` | Texte de la zone de dépôt |
 | `maxWidth` | Largeur maximale CSS |
 | `onChange` | Rappel appelé avec la nouvelle valeur |
@@ -83,4 +95,5 @@ Les fichiers sont envoyés en multipart avec l'entité (`FormDataBuilderService`
 ```ts
 { key: 'photo', type: 'file', props: { label: 'Photo', image: true, maxFileSize: environment.max_file_size } }
 { key: 'files', type: 'file', props: { multiple: true, accept: environment.extensions_files } }
+{ key: 'attachments', type: 'file', props: { multiple: true, storage: { bucket: 'documents', folder: `users/${userId}` } } }
 ```

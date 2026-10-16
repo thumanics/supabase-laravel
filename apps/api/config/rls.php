@@ -178,6 +178,12 @@ return [
             'activity_log' => ['authenticated' => ['select']],
             // job_statuses: the owner follows their jobs; written by the jobs.
             'job_statuses' => ['authenticated' => ['select']],
+            // packages/storage tables served by /storage/v1 (RLS mode). Row
+            // policies: migration add_rls_policies_to_storage_tables (same
+            // grants). anon only reads: the public buckets and their objects.
+            'storage_buckets' => ['anon' => ['select'], 'authenticated'],
+            'storage_objects' => ['anon' => ['select'], 'authenticated'],
+            'storage_resumable_uploads' => ['authenticated'],
         ],
 
         'internal' => [

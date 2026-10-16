@@ -287,6 +287,12 @@ class ResumableUploadController extends Controller
         }
 
         $upload->delete();
+
+        // The upload is discarded on refused content (415...) and on expiry,
+        // i.e. right before an error response that rolls the request
+        // transaction back (rls middleware): drop the row again afterwards.
+        $id = $upload->id;
+        $upload->getConnection()->afterRollBack(fn () => ResumableUpload::query()->whereKey($id)->delete());
     }
 
     private function purgeExpired(string $ownerId): void

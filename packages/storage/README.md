@@ -79,9 +79,42 @@ création : utilisateur connecté ; écrasement/suppression/déplacement : admin
 admin). Admin = rôle de `supabase-storage.admin_roles` (`Contracts\AdminResolver`). Surcharger avec
 `Gate::policy(StorageObject::class, MaPolitique::class)` en gardant `scopeReadable()` pour les listes.
 
-RLS : `SUPABASE_STORAGE_RLS=true` ajoute le middleware `rls` (package rls) aux routes authentifiées et lie
-`RlsAuthorizer`, qui laisse Postgres filtrer. Prérequis côté rls : politiques sur les tables, par exemple
-`create policy objects_owner on storage_objects using (owner_id = auth.uid()::text or exists (select 1 from storage_buckets b where b.id = bucket_id and b.public))`.
+### Mode RLS (actif dans apps/api)
+
+`supabase-storage.rls.enabled` (`SUPABASE_STORAGE_RLS`, vrai dans `apps/api/config/supabase-storage.php`)
+ajoute le middleware `rls` (package rls) aux routes authentifiées : leurs requêtes tournent sous
+`SET LOCAL ROLE authenticated` + claims, et les politiques de `storage_buckets`, `storage_objects` et
+`storage_resumable_uploads` décident (migration applicative
+`apps/api/database/migrations/2026_10_16_110000_add_rls_policies_to_storage_tables.php`, mêmes règles que
+`BucketPolicy` / `StorageObjectPolicy`). Repris de Supabase Storage
+(https://supabase.com/docs/guides/storage/security/access-control).
+
+- `RlsAuthorizer` fait confiance à la base pour les lectures (une ligne invisible répond 404) et teste
+  chaque écriture contre les politiques dans un savepoint toujours annulé, comme `testPermission` /
+  `canUpload` de supabase/storage. Hors contexte de rôle (middleware absent, `rls.enabled=false`), il
+  refuse tout : le rôle de connexion verrait toutes les lignes.
+- `Contracts\DatabaseContext` (`rls.context`) : le bucket visé par une opération sur objet est lu comme
+  `service_role` (Supabase lit le bucket en superuser), une URL d'upload signée écrit sous le rôle de son
+  signataire. Le package ne dépend pas de packages/rls : apps/api fournit l'adaptateur
+  `App\Services\Storage\RlsDatabaseContext`.
+- Routes publiques et URL signées : hors contexte utilisateur, sous le rôle de connexion (propriétaire
+  des tables, RLS non forcée) ; le contrôleur vérifie le drapeau public ou la signature. La migration
+  refuse de s'exécuter si le rôle de connexion n'est ni propriétaire ni superuser / BYPASSRLS.
+- Suppressions : seules les lignes réellement supprimées (`DELETE ... RETURNING`) perdent leurs octets,
+  après le commit de la transaction de la requête ; idem pour l'ancienne version d'un objet écrasé.
+- Restreindre un bucket : ajouter une politique RESTRICTIVE, par exemple un dossier par utilisateur
+  `create policy avatars_own_folder on storage_objects as restrictive for insert to authenticated
+  with check (bucket_id <> 'avatars' or split_part(name, '/', 1) = (select auth.uid())::text)`.
+
+Tests : `apps/api/tests/Feature/Storage/StorageRowLevelSecurityTest.php` (API et SQL direct sous
+`authenticated` / `anon`), toute la suite `tests/Feature/Storage` tourne en mode RLS.
+
+### Références d'objets
+
+Le champ Formly `file` d'apps/web a un mode `storage` qui téléverse par le `StorageClient` et met dans
+le formulaire une référence `{bucket, path, name, size, type}` au lieu du fichier. Côté API, aucune
+entité ne consomme encore ces références (règle de validation « l'objet existe et appartient à
+l'utilisateur », rattachement à l'entité, nettoyage des objets orphelins) : à écrire par entité.
 
 ## Transformations d'images
 

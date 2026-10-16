@@ -5,11 +5,13 @@ namespace SupabaseLaravel\Storage;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use SupabaseLaravel\Storage\Authorization\DirectDatabaseContext;
 use SupabaseLaravel\Storage\Authorization\PolicyAuthorizer;
 use SupabaseLaravel\Storage\Authorization\RlsAuthorizer;
 use SupabaseLaravel\Storage\Authorization\RoleAdminResolver;
 use SupabaseLaravel\Storage\Console\PruneResumableUploadsCommand;
 use SupabaseLaravel\Storage\Contracts\AdminResolver;
+use SupabaseLaravel\Storage\Contracts\DatabaseContext;
 use SupabaseLaravel\Storage\Contracts\ImageTransformer;
 use SupabaseLaravel\Storage\Contracts\StorageAuthorizer;
 use SupabaseLaravel\Storage\Image\GdImageTransformer;
@@ -39,6 +41,12 @@ class StorageServiceProvider extends ServiceProvider
             }
 
             return $app->make(PolicyAuthorizer::class);
+        });
+
+        $this->app->bindIf(DatabaseContext::class, function (Application $app): DatabaseContext {
+            $class = (bool) config('supabase-storage.rls.enabled') ? config('supabase-storage.rls.context') : null;
+
+            return $app->make(is_string($class) && $class !== '' ? $class : DirectDatabaseContext::class);
         });
 
         $this->app->bindIf(ImageTransformer::class, function (Application $app): ImageTransformer {

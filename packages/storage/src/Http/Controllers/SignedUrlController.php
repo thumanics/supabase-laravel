@@ -11,6 +11,7 @@ use SupabaseLaravel\Storage\Exceptions\StorageException;
 use SupabaseLaravel\Storage\Http\Requests\SignRequest;
 use SupabaseLaravel\Storage\Image\TransformOptions;
 use SupabaseLaravel\Storage\Models\Bucket;
+use SupabaseLaravel\Storage\Models\StorageObject;
 use SupabaseLaravel\Storage\Support\IncomingContent;
 use SupabaseLaravel\Storage\Support\ObjectResponder;
 use SupabaseLaravel\Storage\Support\ObjectStore;
@@ -143,15 +144,19 @@ class SignedUrlController extends Controller
         $model = $this->store->bucket($bucket);
         $upsert = (bool) ($claims['upsert'] ?? false);
 
-        $this->store->assertCanWrite($model, $path, $owner, $upsert);
+        // No session here: the write runs as the signer (RLS mode), so the
+        // object policies are checked again for them, not bypassed.
+        $object = $this->store->context()->asUser($owner, function () use ($request, $model, $path, $owner, $upsert): StorageObject {
+            $this->store->assertCanWrite($model, $path, $owner, $upsert);
 
-        $content = IncomingContent::fromRequest($request, $model->effectiveSizeLimit());
+            $content = IncomingContent::fromRequest($request, $model->effectiveSizeLimit());
 
-        try {
-            $object = $this->store->store($model, $path, $content->path, $owner, $upsert, $content->cacheControl, $content->declaredMimeType, $content->userMetadata);
-        } finally {
-            $content->cleanup();
-        }
+            try {
+                return $this->store->store($model, $path, $content->path, $owner, $upsert, $content->cacheControl, $content->declaredMimeType, $content->userMetadata);
+            } finally {
+                $content->cleanup();
+            }
+        });
 
         return response()->json([
             'Id' => $object->id,

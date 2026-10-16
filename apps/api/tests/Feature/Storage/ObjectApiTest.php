@@ -148,7 +148,9 @@ class ObjectApiTest extends StorageTestCase
 
         $this->actAs($this->other);
         $this->rawUpload('docs', 'note.txt', 'theirs', 'text/plain', ['x-upsert' => 'true'])->assertForbidden();
-        $this->rawUpload('docs', 'note.txt', 'theirs', 'text/plain', [], 'PUT')->assertForbidden();
+        // RLS mode: the private object of another user is invisible, PUT
+        // (replace an existing object) answers like a missing one.
+        $this->rawUpload('docs', 'note.txt', 'theirs', 'text/plain', [], 'PUT')->assertNotFound();
 
         $object = StorageObject::query()->where('name', 'note.txt')->firstOrFail();
         $this->assertSame('mine', $this->disk()->get($object->diskKey()));
