@@ -90,7 +90,7 @@ export class DocumentShowComponent implements OnInit {
     this.isLoading.set(true);
     this.genericApi.getOne<Document>('documents', slug).subscribe({
       next: (res) => {
-        let response = res.data as Document;
+        const response = res.data as Document;
         if (response) {
           if (response.files_info.length > 0) {
             this.document.set(response);

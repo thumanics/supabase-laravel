@@ -76,7 +76,7 @@ export class ChangeLanguagueComponent {
     if (this.authservice.user?.preferred_language) {
       // Utilisateur connecté avec langue préférée
       this.preferred_lang = this.authservice.user.preferred_language as Language;
-      let initlanguageKey: string = this.preferred_lang.code as string;
+      const initlanguageKey: string = this.preferred_lang.code as string;
       this.flag = this.preferred_lang.flag;
       this.languageKey = initlanguageKey;
       this.setLanguage(initlanguageKey);

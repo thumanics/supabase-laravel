@@ -101,7 +101,7 @@ export class ChangePasswordComponent implements OnInit {
   mailmessagError: string | undefined = '';
   showPasswordForm = false;
   errorMessage = false;
-  @Output() onCancel = new EventEmitter<void>();
+  @Output() cancelled = new EventEmitter<void>();
   constructor(
     private fb: UntypedFormBuilder,
     private cd: ChangeDetectorRef,
@@ -134,7 +134,7 @@ export class ChangePasswordComponent implements OnInit {
 
 
   cancel() {
-    this.onCancel.emit();
+    this.cancelled.emit();
   }
 
   showPassword() {

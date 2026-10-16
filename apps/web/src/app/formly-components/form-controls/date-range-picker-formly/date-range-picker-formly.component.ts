@@ -1,5 +1,5 @@
 import { NgIf } from '@angular/common';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -27,7 +27,7 @@ import { FieldType, FieldTypeConfig, FormlyModule } from '@ngx-formly/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './date-range-picker-formly.component.scss'
 })
-export class DateRangePickerFormlyComponent extends FieldType<FieldTypeConfig>  {
+export class DateRangePickerFormlyComponent extends FieldType<FieldTypeConfig> implements OnInit {
   rangeGroup = new FormGroup({
     start: new FormControl(),
     end: new FormControl()

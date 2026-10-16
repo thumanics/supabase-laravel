@@ -112,11 +112,15 @@ export class RestFilterBuilder<T, R = T[]> extends Observable<RestResponse<R>> {
     private readonly state: BuilderState,
     private readonly executor: RestExecutor
   ) {
-    // `this` is not available inside super()'s arguments.
+    // `this` is not available inside super()'s arguments, so the subscribe
+    // callback captures a variable that is only assigned after super():
+    // it cannot be a const, and the alias is the point.
+    // eslint-disable-next-line prefer-const
     let self: RestFilterBuilder<T, R> | undefined;
     super((subscriber) =>
       (self as RestFilterBuilder<T, R>).send().subscribe(subscriber)
     );
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     self = this;
   }
 

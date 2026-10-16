@@ -4,6 +4,7 @@ import {
   EventEmitter,
   Input,
   OnDestroy,
+  OnInit,
   Output
 } from '@angular/core';
 import { FormGroup, FormBuilder, UntypedFormControl } from '@angular/forms';
@@ -69,7 +70,7 @@ import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
   templateUrl: './show-dynamic-card.component.html',
   styleUrls: ['./show-dynamic-card.component.scss']
 })
-export class ShowDynamicCardComponent implements OnDestroy {
+export class ShowDynamicCardComponent implements OnInit, OnDestroy {
   @Input() title: string | undefined = '';
   @Input() breadcrumbs: string[] = ['Dashboard', 'Settings'];
   @Input() showLayoutToggle: boolean = true;
