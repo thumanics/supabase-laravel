@@ -407,12 +407,16 @@ export class WebsocketService {
   get initialLoadDone(): boolean {
     return this._initialLoadDone;
   }
+  /**
+   * Canal privé (`private-global-backup-status`) : autorisé aux seuls
+   * administrateurs par /api/broadcasting/auth (routes/channels.php).
+   */
   public listenForBackupCompletion(): Observable<BackupCompletionNotification> {
     const channelName = 'global-backup-status';
     return new Observable<BackupCompletionNotification>((observer) => {
       try {
         this.echo
-          .channel(channelName)
+          .private(channelName)
           .listenToAll((eventName: string, data: any) => {
             this.zone.run(() => {
               observer.next({
@@ -572,12 +576,13 @@ export class WebsocketService {
     this._activeJobs.next([]);
   }
 
+  /** Canal privé (`private-menus`) : tout compte vérifié, voir routes/channels.php. */
   private initMenuUpdates(userId: number): void {
     const channelName = 'menus';
     const eventName = 'menus.updated';
 
     this.echo
-      .channel(channelName)
+      .private(channelName)
       .listen(
         `.${eventName}`,
         (event: {
