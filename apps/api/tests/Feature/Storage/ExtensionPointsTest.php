@@ -22,6 +22,9 @@ use SupabaseLaravel\Storage\Policies\StorageObjectPolicy;
  */
 class ExtensionPointsTest extends StorageTestCase
 {
+    /** apps/api default (asserted below), whatever SUPABASE_STORAGE_RLS says. */
+    protected ?bool $storageRlsMode = true;
+
     public function test_apps_api_runs_the_rls_mode_and_the_policy_mode_stays_available(): void
     {
         $this->assertInstanceOf(RlsAuthorizer::class, app(StorageAuthorizer::class));
@@ -40,7 +43,7 @@ class ExtensionPointsTest extends StorageTestCase
         // Laravel policies decide (in RLS mode, SQL policies do).
         config(['rls.enabled' => false, 'supabase-storage.rls.enabled' => false]);
 
-        $this->bucket('docs');
+        $this->openBucket('docs');
         $this->actAs($this->owner);
         $this->rawUpload('docs', 'shared.txt', 'shared', 'text/plain')->assertOk();
 

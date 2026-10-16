@@ -59,10 +59,10 @@ class ResumableUploadController extends Controller
         }
 
         $metadata = $this->parseMetadata((string) $request->headers->get('Upload-Metadata'));
-        $bucket = $this->store->bucket((string) ($metadata['bucketName'] ?? ''));
+        $user = $request->user();
+        $bucket = $this->store->visibleBucket((string) ($metadata['bucketName'] ?? ''), $user);
         $name = PathGuard::objectName((string) ($metadata['objectName'] ?? ''));
         $upsert = strtolower((string) $request->headers->get('x-upsert')) === 'true';
-        $user = $request->user();
 
         if ((int) $length > $bucket->effectiveSizeLimit()) {
             throw StorageException::payloadTooLarge();

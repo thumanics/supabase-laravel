@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Storage;
 
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
 use SupabaseLaravel\Rls\RlsManager;
+use SupabaseLaravel\Storage\Exceptions\MissingRoleContextException;
 use SupabaseLaravel\Storage\Models\ResumableUpload;
 use SupabaseLaravel\Storage\Models\StorageObject;
 
@@ -19,18 +22,25 @@ use SupabaseLaravel\Storage\Models\StorageObject;
  * the migration add_rls_policies_to_storage_tables: a private object is only
  * reachable by its owner (and the storage administrators) or through a
  * signed URL, through the API as well as in direct SQL under the
- * `authenticated` / `anon` roles.
+ * `authenticated` / `anon` roles. Rows are only written into a bucket that
+ * takes the caller's writes (BucketWriteAccess*Test for the API side).
+ *
+ * Always booted in the RLS mode, whatever SUPABASE_STORAGE_RLS says.
  */
 class StorageRowLevelSecurityTest extends StorageTestCase
 {
     private const TABLES = ['storage_buckets', 'storage_objects', 'storage_resumable_uploads'];
 
+    protected ?bool $storageRlsMode = true;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->bucket('private');
-        $this->bucket('assets', true);
+        $this->openBucket('private');
+        $this->openBucket('assets', true);
+        // Administrators' bucket: neither visible to nor writable by members.
+        $this->bucket('vault');
 
         $this->actAs($this->owner);
         $this->rawUpload('private', 'secret.txt', 'owner secret', 'text/plain')->assertOk();
@@ -50,6 +60,7 @@ class StorageRowLevelSecurityTest extends StorageTestCase
         $this->assertSame([
             'storage_buckets_delete_admin',
             'storage_buckets_insert_admin',
+            'storage_buckets_select_member_uploads',
             'storage_buckets_select_owner_or_admin',
             'storage_buckets_select_public',
             'storage_buckets_service_role',
@@ -124,9 +135,11 @@ class StorageRowLevelSecurityTest extends StorageTestCase
         // Objects of a public bucket are readable by every account.
         $this->assertSame(['logo.png'], $this->sqlAs($this->other, "select name from storage_objects where bucket_id = 'assets'"));
 
-        // Buckets: the public ones for everybody, the private ones for their owner and the administrators.
-        $this->assertSame(['assets'], $this->sqlAs($this->other, 'select id from storage_buckets order by id'));
-        $this->assertSame(['assets', 'private'], $this->sqlAs($this->admin, 'select id from storage_buckets order by id'));
+        // Buckets: the public ones for everybody, the ones open to member
+        // uploads for every account, the others for their owner and the administrators.
+        $this->assertSame(['assets', 'private'], $this->sqlAs($this->other, 'select id from storage_buckets order by id'));
+        $this->assertSame(['assets', 'private', 'vault'], $this->sqlAs($this->admin, 'select id from storage_buckets order by id'));
+        $this->assertSame(['assets'], $this->sqlAs(null, 'select id from storage_buckets order by id'));
     }
 
     public function test_direct_sql_writes_are_limited_to_the_owner(): void
@@ -149,6 +162,15 @@ class StorageRowLevelSecurityTest extends StorageTestCase
         $this->assertSame('42501', $this->failureAs($this->owner, 'update storage_objects set owner_id = ? where id = ?', [(string) $this->other->id, $secret->id])?->errorInfo[0]);
         $this->assertSame('23505', $this->failureAs($this->owner, 'update storage_objects set version = ? where id = ?', [$logo->version, $secret->id])?->errorInfo[0]);
         $this->assertSame(1, $this->affectedAs($this->owner, "update storage_objects set user_metadata = '{\"tag\": 1}' where id = ?", [$secret->id]));
+
+        // Rows only go into a bucket that takes the caller's writes: neither
+        // into the administrators' bucket, nor into a public one closed to
+        // member uploads, by insert or by moving an own object there.
+        $this->bucket('brand', true);
+        $this->assertSame('42501', $this->failureAs($this->other, $this->insertSql(), ['vault', 'mine.txt', (string) $this->other->id])?->errorInfo[0]);
+        $this->assertSame('42501', $this->failureAs($this->other, $this->insertSql(), ['brand', 'mine.png', (string) $this->other->id])?->errorInfo[0]);
+        $this->assertSame('42501', $this->failureAs($this->owner, "update storage_objects set bucket_id = 'brand' where id = ?", [$secret->id])?->errorInfo[0]);
+        $this->assertSame(1, $this->affectedAs($this->admin, $this->insertSql(), ['brand', 'logo.png', (string) $this->admin->id]));
 
         // Buckets are administrated by the administrators only.
         $this->assertSame(0, $this->affectedAs($this->owner, 'update storage_buckets set "public" = true'));
@@ -266,7 +288,7 @@ class StorageRowLevelSecurityTest extends StorageTestCase
 
     public function test_a_bucket_specific_policy_narrows_uploads(): void
     {
-        $this->bucket('avatars', true);
+        $this->openBucket('avatars', true);
 
         // Supabase's "one folder per user" rule, added as a RESTRICTIVE
         // policy for one bucket (rolled back with the test transaction).
@@ -289,15 +311,56 @@ class StorageRowLevelSecurityTest extends StorageTestCase
     {
         // The rls middleware turned into a pass-through: the queries would run
         // as the table owner and see every row, so the authorizer refuses all.
-        config(['rls.enabled' => false]);
+        config(['rls.enabled' => false, 'app.debug' => false]);
+        Log::spy();
 
         $this->get('/storage/v1/object/private/secret.txt')->assertNotFound();
-        $this->assertSame([], $this->postJson('/storage/v1/object/list/private')->assertOk()->json());
-        $this->rawUpload('private', 'new.txt', 'new', 'text/plain')->assertForbidden();
+        $this->postJson('/storage/v1/object/list/private')->assertNotFound();
+        $this->rawUpload('private', 'new.txt', 'new', 'text/plain')->assertNotFound();
+        $this->assertDatabaseMissing('storage_objects', ['name' => 'new.txt']);
+
+        // ... and says why in the log.
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn (string $message): bool => str_contains($message, 'RLS_ENABLED') && str_contains($message, 'SUPABASE_STORAGE_RLS'))
+            ->atLeast()->once();
 
         // Public and signed URLs do not depend on it.
         $this->asGuest();
         $this->get('/storage/v1/object/public/assets/logo.png')->assertOk();
+    }
+
+    public function test_the_missing_role_context_is_an_explicit_error_in_debug(): void
+    {
+        config(['rls.enabled' => false, 'app.debug' => true]);
+
+        $this->getJson('/storage/v1/object/info/private/secret.txt')
+            ->assertStatus(500)
+            ->assertJsonPath('exception', MissingRoleContextException::class)
+            ->assertJsonPath('message', MissingRoleContextException::make()->getMessage());
+
+        config(['rls.enabled' => true]);
+        $this->getJson('/storage/v1/object/info/private/secret.txt')->assertOk();
+    }
+
+    public function test_the_role_context_is_read_once_per_transaction(): void
+    {
+        foreach (range(1, 5) as $index) {
+            $this->rawUpload('private', "bulk/{$index}.txt", "bulk {$index}", 'text/plain')->assertOk();
+        }
+
+        $checks = 0;
+        DB::listen(function (QueryExecuted $query) use (&$checks): void {
+            if (str_contains($query->sql, 'current_user <> session_user')) {
+                $checks++;
+            }
+        });
+
+        $names = array_map(static fn (int $index): string => "bulk/{$index}.txt", range(1, 5));
+        $this->deleteJson('/storage/v1/object/private', ['prefixes' => $names])->assertOk()->assertJsonCount(5);
+
+        // Once for the request transaction, not once per object (3N before).
+        $this->assertSame(1, $checks);
+        $this->assertSame(0, StorageObject::query()->where('name', 'like', 'bulk/%')->count());
     }
 
     public function test_the_migration_guards_the_table_owner_and_is_reversible(): void
@@ -316,7 +379,7 @@ class StorageRowLevelSecurityTest extends StorageTestCase
 
         $migration->up();
 
-        $this->assertSame(14, DB::table('pg_policies')->where('schemaname', 'public')->whereIn('tablename', self::TABLES)->count());
+        $this->assertSame(15, DB::table('pg_policies')->where('schemaname', 'public')->whereIn('tablename', self::TABLES)->count());
         $this->assertSame(1, DB::table('pg_indexes')->where('indexname', 'storage_objects_version_unique')->count());
 
         // A connection role that neither owns the tables nor bypasses RLS is refused before any DDL.

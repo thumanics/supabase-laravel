@@ -24,7 +24,8 @@ nouvelle version avant de supprimer l'ancienne.
 
 ## Tables
 
-- `storage_buckets` (id, name, owner_id, public, file_size_limit, allowed_mime_types jsonb, timestamps)
+- `storage_buckets` (id, name, owner_id, public, allow_member_uploads, file_size_limit, allowed_mime_types jsonb,
+  timestamps)
 - `storage_objects` (id uuid, bucket_id, name, owner_id, metadata jsonb {eTag, size, mimetype, cacheControl,
   lastModified…}, user_metadata jsonb, version uuid, last_accessed_at, timestamps ; unique (bucket_id, name))
 - `storage_resumable_uploads` (état des uploads TUS)
@@ -60,7 +61,18 @@ bucket réservés. Les erreurs ont la forme Supabase `{"statusCode": "404", "err
   `X-Content-Type-Options: nosniff`, CSP `sandbox` (sauf PDF).
 - URL signées : JWT HS256 `{url, iat, exp}` (clé `SUPABASE_STORAGE_SIGNING_KEY` ou dérivée d'`APP_KEY`),
   durée max `SUPABASE_STORAGE_SIGNED_URL_MAX_TTL` (7 j). Un jeton de téléchargement ne permet pas d'écrire
-  et inversement. Un objet illisible répond 404 (pas de divulgation d'existence).
+  et inversement. Un objet illisible répond 404 (pas de divulgation d'existence). Une URL d'upload signée
+  écrit au nom de son signataire, rechargé à l'usage : supprimé ou bloqué (`isBlocked()`, ou `isActive()`
+  faux, sur le modèle utilisateur) depuis la signature, il ne peut plus écrire (400 / 403), et les règles
+  du bucket sont revérifiées pour lui.
+- Noms déjà pris : comme Supabase Storage (violation d'unicité → 409 `duplicate`,
+  `src/storage/database/knex.ts`), un compte qui peut écrire dans le bucket reçoit 409 sur un nom déjà pris,
+  y compris par un objet d'un autre qu'il ne voit pas (403 avec `x-upsert`). Fuite acceptée : les noms sont
+  uniques par bucket, celui qui écrit apprend qu'un nom existe, pas son contenu. Là où il ne peut pas
+  écrire, nom pris et nom libre répondent pareil (403 bucket visible, 404 sinon) ; un `PUT` (remplacement)
+  d'un objet illisible répond 404 comme un objet absent.
+- `POST object/list/{bucket}` sur un bucket invisible répond 404 comme un bucket inexistant (Supabase
+  renvoie `[]` : ici bucket caché et bucket absent ne se distinguent pas).
 
 ## Upload résumable (TUS)
 
@@ -75,9 +87,18 @@ attente max par utilisateur, expiration 24 h (`php artisan supabase-storage:prun
 
 Toutes les décisions passent par `Contracts\StorageAuthorizer`. Par défaut `PolicyAuthorizer` interroge les
 politiques Laravel `BucketPolicy` et `StorageObjectPolicy` (lecture : admin, propriétaire ou bucket public ;
-création : utilisateur connecté ; écrasement/suppression/déplacement : admin ou propriétaire ; buckets :
-admin). Admin = rôle de `supabase-storage.admin_roles` (`Contracts\AdminResolver`). Surcharger avec
-`Gate::policy(StorageObject::class, MaPolitique::class)` en gardant `scopeReadable()` pour les listes.
+suppression : admin ou propriétaire ; buckets : admin). Admin = rôle de `supabase-storage.admin_roles`
+(`Contracts\AdminResolver`). Surcharger avec `Gate::policy(StorageObject::class, MaPolitique::class)` en
+gardant `scopeReadable()` pour les listes.
+
+Écriture (upload, `PUT`, upsert, copie, déplacement, TUS, URL d'upload signée) : un compte n'écrit que dans
+un bucket qu'il voit **et** qui accepte ses dépôts (`BucketPolicy::upload`) : bucket dont il est
+propriétaire, bucket ouvert aux dépôts des membres (`allow_member_uploads`, faux par défaut, fixé par un
+admin via `POST/PUT bucket`), ou n'importe quel bucket pour un admin. Un bucket public n'ouvre que la
+lecture. Un bucket ouvert aux membres leur est visible (ils en lisent les limites), pas les objets des
+autres. Bucket invisible : 404 (`bucket_not_found`) ; visible mais fermé : 403. La destination d'une
+copie / d'un déplacement suit la même règle. Pour un bucket applicatif où chaque membre dépose ses
+fichiers (avatars, pièces jointes), créer le bucket avec `allow_member_uploads: true`.
 
 ### Mode RLS (actif dans apps/api)
 
@@ -91,11 +112,18 @@ ajoute le middleware `rls` (package rls) aux routes authentifiées : leurs requ�
 
 - `RlsAuthorizer` fait confiance à la base pour les lectures (une ligne invisible répond 404) et teste
   chaque écriture contre les politiques dans un savepoint toujours annulé, comme `testPermission` /
-  `canUpload` de supabase/storage. Hors contexte de rôle (middleware absent, `rls.enabled=false`), il
-  refuse tout : le rôle de connexion verrait toutes les lignes.
-- `Contracts\DatabaseContext` (`rls.context`) : le bucket visé par une opération sur objet est lu comme
-  `service_role` (Supabase lit le bucket en superuser), une URL d'upload signée écrit sous le rôle de son
-  signataire. Le package ne dépend pas de packages/rls : apps/api fournit l'adaptateur
+  `canUpload` de supabase/storage. Le contexte de rôle (`current_user <> session_user`) est lu une fois
+  par transaction, pas à chaque décision. Hors contexte de rôle (middleware absent,
+  `RLS_ENABLED=false`), il refuse tout (le rôle de connexion verrait toutes les lignes), journalise un
+  warning explicite et, avec `APP_DEBUG=true`, lève `Exceptions\MissingRoleContextException` (500 avec le
+  message) au lieu de répondre 403 / 404 sans explication.
+- Règle d'écriture dans la base : `WITH CHECK` des politiques `insert` et `update` de `storage_objects`
+  = `exists` sur `storage_buckets` (propriétaire, `allow_member_uploads` ou admin), sous-requête elle-même
+  filtrée par les politiques des buckets ; politique `storage_buckets_select_member_uploads` pour la
+  visibilité des buckets ouverts.
+- `Contracts\DatabaseContext` (`rls.context`) : le bucket visé par une lecture ou une suppression d'objet
+  est lu comme `service_role` (Supabase lit le bucket en superuser), celui d'une écriture sous le rôle de
+  l'appelant (il doit le voir) ; une URL d'upload signée écrit sous le rôle de son signataire. Le package ne dépend pas de packages/rls : apps/api fournit l'adaptateur
   `App\Services\Storage\RlsDatabaseContext`.
 - Routes publiques et URL signées : hors contexte utilisateur, sous le rôle de connexion (propriétaire
   des tables, RLS non forcée) ; le contrôleur vérifie le drapeau public ou la signature. La migration
@@ -107,12 +135,20 @@ ajoute le middleware `rls` (package rls) aux routes authentifiées : leurs requ�
   with check (bucket_id <> 'avatars' or split_part(name, '/', 1) = (select auth.uid())::text)`.
 
 Tests : `apps/api/tests/Feature/Storage/StorageRowLevelSecurityTest.php` (API et SQL direct sous
-`authenticated` / `anon`), toute la suite `tests/Feature/Storage` tourne en mode RLS.
+`authenticated` / `anon`, toujours en mode RLS), `BucketWriteAccess{Rls,Policy}Test` (règle d'écriture par
+chaque chemin, dans les deux modes). Le reste de `tests/Feature/Storage` tourne dans le mode de
+l'environnement : la suite est verte avec `SUPABASE_STORAGE_RLS=true` (défaut d'apps/api) comme avec
+`=false` (une classe fixe son mode par `$storageRlsMode` de `StorageTestCase`).
 
 ### Références d'objets
 
 Le champ Formly `file` d'apps/web a un mode `storage` qui téléverse par le `StorageClient` et met dans
-le formulaire une référence `{bucket, path, name, size, type}` au lieu du fichier. Côté API, aucune
+le formulaire une référence `{bucket, path, name, size, type}` au lieu du fichier. Le bucket visé doit
+accepter les dépôts des membres (`allow_member_uploads: true`) ou appartenir à l'utilisateur, sinon
+l'upload répond 403 / 404. Le champ affiche aussi une valeur posée après sa création (`patchValue` d'un
+formulaire d'édition), conserve les références d'un autre bucket (mode `multiple`), suit l'ordre de
+FilePond et annule la requête (TUS : arrêt et `DELETE` de l'upload) quand l'upload est annulé
+(`signal` du `StorageClient`). Côté API, aucune
 entité ne consomme encore ces références (règle de validation « l'objet existe et appartient à
 l'utilisateur », rattachement à l'entité, nettoyage des objets orphelins) : à écrire par entité.
 

@@ -52,10 +52,14 @@ class ObjectStore
     }
 
     /**
-     * Bucket an object operation targets. Its row (limits, public flag) is
-     * read as the service, like Supabase Storage which loads the bucket as
-     * superuser: a member may write into a private bucket they cannot list,
-     * the object policies decide what they do in it.
+     * Bucket an object read or delete targets. Its row (limits, public flag)
+     * is read as the service, like Supabase Storage which loads the bucket
+     * as superuser: the owner of an object keeps reading and deleting it in
+     * a bucket they cannot list, the object policies decide.
+     *
+     * Writes (upload, copy / move destination, TUS, signed upload URL)
+     * resolve their bucket with visibleBucket(): one writes only into a
+     * bucket one sees, and that takes one's writes (object policies).
      */
     public function bucket(string $bucketId): Bucket
     {
@@ -115,10 +119,26 @@ class ObjectStore
 
     /**
      * Check a write before any byte is accepted (no disk I/O for intruders).
+     *
+     * Answers, the same in both authorization modes:
+     * - bucket that does not take the caller's writes: 403, whether the name
+     *   is free or taken;
+     * - name taken (by an object the caller may or may not read), no upsert:
+     *   409 duplicate. Like Supabase Storage (unique violation mapped to
+     *   ResourceAlreadyExists, supabase/storage src/storage/database/knex.ts),
+     *   this tells a writer that the name exists: accepted, object names
+     *   are unique per bucket;
+     * - name taken, upsert: 403 unless the caller may overwrite the object;
+     * - replace (PUT) of an object the caller cannot read: 404, like a
+     *   missing one.
      */
     public function assertCanWrite(Bucket $bucket, string $name, ?Authenticatable $user, bool $upsert, bool $mustExist = false): ?StorageObject
     {
         $existing = $this->find($bucket, $name);
+
+        if ($existing !== null && ! $this->authorizer->canReadObject($user, $existing)) {
+            $existing = null;
+        }
 
         if ($existing === null) {
             if ($mustExist) {
@@ -129,10 +149,20 @@ class ObjectStore
                 throw StorageException::forbidden('new row violates the storage policy');
             }
 
+            if ($this->nameTaken($bucket, $name)) {
+                throw $upsert
+                    ? StorageException::forbidden('You are not allowed to overwrite this object')
+                    : StorageException::duplicate();
+            }
+
             return null;
         }
 
         if (! $upsert) {
+            if (! $this->authorizer->canCreateObject($user, $bucket, $name)) {
+                throw StorageException::forbidden('new row violates the storage policy');
+            }
+
             throw StorageException::duplicate();
         }
 
@@ -141,6 +171,18 @@ class ObjectStore
         }
 
         return $existing;
+    }
+
+    /**
+     * Whether an object holds the name, readable by the caller or not (read
+     * as the service: in RLS mode the rows of others are invisible).
+     */
+    private function nameTaken(Bucket $bucket, string $name): bool
+    {
+        return $this->context->asService(fn (): bool => StorageObject::query()
+            ->where('bucket_id', $bucket->id)
+            ->where('name', $name)
+            ->exists());
     }
 
     /**

@@ -9,7 +9,13 @@ use SupabaseLaravel\Storage\Models\Bucket;
 
 /**
  * Buckets are administrated by storage admins; everybody may see a public
- * bucket, owners and admins see private ones.
+ * bucket, owners and admins see private ones, and every signed-in account
+ * sees a bucket open to member uploads (`allow_member_uploads`).
+ *
+ * Writing objects into a bucket (`upload`): its owner, the admins, and every
+ * signed-in account when the bucket is open to member uploads. A public
+ * bucket only opens reads (Supabase:
+ * https://supabase.com/docs/guides/storage/buckets/fundamentals).
  */
 class BucketPolicy
 {
@@ -24,7 +30,17 @@ class BucketPolicy
     {
         return $bucket->public
             || $this->admins->isAdmin($user)
-            || ($user !== null && $bucket->owner_id !== null && $bucket->owner_id === (string) $user->getAuthIdentifier());
+            || $bucket->isOwnedBy($user)
+            || ($user !== null && $bucket->allow_member_uploads);
+    }
+
+    /**
+     * Whether the user may add, overwrite or move objects into the bucket.
+     */
+    public function upload(?Authenticatable $user, Bucket $bucket): bool
+    {
+        return $user !== null
+            && ($this->admins->isAdmin($user) || $bucket->isOwnedBy($user) || $bucket->allow_member_uploads);
     }
 
     public function create(?Authenticatable $user): bool
@@ -56,7 +72,8 @@ class BucketPolicy
             $visible->where('public', true);
 
             if ($user !== null) {
-                $visible->orWhere('owner_id', (string) $user->getAuthIdentifier());
+                $visible->orWhere('owner_id', (string) $user->getAuthIdentifier())
+                    ->orWhere('allow_member_uploads', true);
             }
         });
     }

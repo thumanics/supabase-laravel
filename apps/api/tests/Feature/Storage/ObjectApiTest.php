@@ -13,7 +13,7 @@ class ObjectApiTest extends StorageTestCase
     {
         parent::setUp();
 
-        $this->bucket('docs');
+        $this->openBucket('docs');
         $this->actAs($this->owner);
     }
 
@@ -68,7 +68,7 @@ class ObjectApiTest extends StorageTestCase
 
     public function test_the_bucket_size_limit_is_enforced(): void
     {
-        $this->bucket('small', false, ['file_size_limit' => 10]);
+        $this->openBucket('small', false, ['file_size_limit' => 10]);
 
         $this->rawUpload('small', 'big.txt', str_repeat('a', 11), 'text/plain')
             ->assertStatus(413)
@@ -89,7 +89,7 @@ class ObjectApiTest extends StorageTestCase
 
     public function test_allowed_mime_types_use_the_real_content_type(): void
     {
-        $this->bucket('images', false, ['allowed_mime_types' => ['image/*']]);
+        $this->openBucket('images', false, ['allowed_mime_types' => ['image/*']]);
 
         $this->rawUpload('images', 'photo.png', self::PDF, 'image/png')
             ->assertStatus(415)

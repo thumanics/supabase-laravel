@@ -40,6 +40,7 @@ class BucketRequest extends StorageRequest
             'id' => ['sometimes', 'nullable', 'string', 'regex:/^[a-z0-9][a-z0-9._-]{0,62}$/', 'not_in:'.implode(',', self::RESERVED_IDS)],
             'name' => [$creating ? 'required_without:id' : 'prohibited', 'nullable', 'string', 'regex:/^[a-z0-9][a-z0-9._-]{0,62}$/', 'not_in:'.implode(',', self::RESERVED_IDS)],
             'public' => ['sometimes', 'boolean'],
+            'allow_member_uploads' => ['sometimes', 'boolean'],
             'file_size_limit' => ['sometimes', 'nullable', function (string $attribute, mixed $value, Closure $fail): void {
                 if ($value !== null && self::parseSize($value) === null) {
                     $fail('file_size_limit must be a number of bytes or a size such as "5MB"');
@@ -62,6 +63,10 @@ class BucketRequest extends StorageRequest
 
         if (array_key_exists('public', $data)) {
             $attributes['public'] = (bool) $data['public'];
+        }
+
+        if (array_key_exists('allow_member_uploads', $data)) {
+            $attributes['allow_member_uploads'] = (bool) $data['allow_member_uploads'];
         }
 
         if (array_key_exists('file_size_limit', $data)) {

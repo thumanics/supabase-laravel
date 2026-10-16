@@ -17,10 +17,25 @@ use Tests\TestCase;
 /**
  * Shared fixtures for the /storage/v1 feature tests: a faked storage disk,
  * an owner, another user and an admin, and helpers for raw / multipart calls.
+ *
+ * The suite runs in the authorization mode of the environment
+ * (SUPABASE_STORAGE_RLS, RLS by default in apps/api). A class whose tests
+ * only make sense in one mode sets $storageRlsMode: the application is then
+ * booted in that mode whatever the environment says, so both
+ * `SUPABASE_STORAGE_RLS=true` and `=false` runs are green.
  */
 abstract class StorageTestCase extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * true: RLS mode (and the rls package on), false: Laravel policies,
+     * null: the mode of the environment.
+     */
+    protected ?bool $storageRlsMode = null;
+
+    /** @var array<string, array{0: mixed, 1: mixed, 2: string|false}> */
+    private array $savedEnvironment = [];
 
     protected const PDF = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n";
 
@@ -32,6 +47,14 @@ abstract class StorageTestCase extends TestCase
 
     protected function setUp(): void
     {
+        if ($this->storageRlsMode !== null) {
+            $this->setEnvironment('SUPABASE_STORAGE_RLS', $this->storageRlsMode ? 'true' : 'false');
+
+            if ($this->storageRlsMode) {
+                $this->setEnvironment('RLS_ENABLED', 'true');
+            }
+        }
+
         parent::setUp();
 
         Storage::fake((string) config('supabase-storage.disk'));
@@ -43,6 +66,46 @@ abstract class StorageTestCase extends TestCase
         $this->owner = $this->makeUser('user');
         $this->other = $this->makeUser('user');
         $this->admin = $this->makeUser('admin');
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+
+        foreach ($this->savedEnvironment as $name => [$server, $env, $putenv]) {
+            $this->restoreVariable($_SERVER, $name, $server);
+            $this->restoreVariable($_ENV, $name, $env);
+            putenv($putenv === false ? $name : "{$name}={$putenv}");
+        }
+
+        $this->savedEnvironment = [];
+    }
+
+    /**
+     * Environment variable read when the application boots (config files),
+     * restored after the test.
+     */
+    private function setEnvironment(string $name, string $value): void
+    {
+        $this->savedEnvironment[$name] ??= [$_SERVER[$name] ?? null, $_ENV[$name] ?? null, getenv($name)];
+
+        $_SERVER[$name] = $value;
+        $_ENV[$name] = $value;
+        putenv("{$name}={$value}");
+    }
+
+    /**
+     * @param  array<string, mixed>  $variables
+     */
+    private function restoreVariable(array &$variables, string $name, mixed $value): void
+    {
+        if ($value === null) {
+            unset($variables[$name]);
+
+            return;
+        }
+
+        $variables[$name] = $value;
     }
 
     protected function makeUser(string $role): User
@@ -91,6 +154,17 @@ abstract class StorageTestCase extends TestCase
         ], $attributes))->save();
 
         return $bucket;
+    }
+
+    /**
+     * Bucket owned by the admin and open to member uploads: every signed-in
+     * account sees it and writes into it.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    protected function openBucket(string $id, bool $public = false, array $attributes = []): Bucket
+    {
+        return $this->bucket($id, $public, array_merge(['allow_member_uploads' => true], $attributes));
     }
 
     /**
