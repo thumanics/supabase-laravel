@@ -33,7 +33,7 @@ $corsOrigins = static function (string $default): array {
 
 if (config('app.env') === 'production') {
     return [
-        'paths' => ['api/*', 'rest/*', 'broadcasting/auth', 'documents/*'],
+        'paths' => ['api/*', 'rest/*', 'documents/*'],
         'allowed_methods' => ['*'],
         'allowed_origins' => $corsOrigins('http://localhost:4200'),
         'allowed_origins_patterns' => [],
@@ -46,7 +46,7 @@ if (config('app.env') === 'production') {
 }
 
 return [
-    'paths' => ['api/*', 'rest/*', 'broadcasting/auth', 'documents/*', 'storage/*'],
+    'paths' => ['api/*', 'rest/*', 'documents/*', 'storage/*'],
     'allowed_methods' => ['*'],
     'allowed_origins' => ['http://localhost:4200', 'http://127.0.0.1:4200', 'http://192.168.1.13'],
     'allowed_origins_patterns' => [],

@@ -6,16 +6,17 @@ use App\Http\Requests\MenuRequest;
 use App\Http\Resources\Collections\MenuCollection;
 use App\Http\Resources\MenuResource;
 use App\Models\Menu;
-use App\Models\User;
-use App\Notifications\MenuUpdatedNotification;
 use App\Policies\MenuPolicy;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Notification;
 use Orion\Http\Controllers\Controller;
 use Orion\Http\Requests\Request;
 
+/**
+ * Menus (/api/menus, /rest/v1/menus). The App\Events\MenuTreeChanged
+ * broadcast is sent by App\Observers\MenuObserver, not by this controller's
+ * hooks, so every write path notifies.
+ */
 class ManageMenuController extends Controller
 {
     protected $model = Menu::class;
@@ -151,32 +152,5 @@ class ManageMenuController extends Controller
                 'user_roles' => $userRoles,
             ],
         ]);
-    }
-
-    protected function performStore(Request $request, Model $entity, array $attributes): void
-    {
-        parent::performStore($request, $entity, $attributes);
-        $this->broadcastMenuUpdate('created');
-    }
-
-    protected function performUpdate(Request $request, Model $entity, array $attributes): void
-    {
-        parent::performUpdate($request, $entity, $attributes);
-        $this->broadcastMenuUpdate('updated');
-    }
-
-    protected function performDestroy(Model $entity): void
-    {
-        parent::performDestroy($entity);
-        $this->broadcastMenuUpdate('deleted');
-    }
-
-    private function broadcastMenuUpdate(string $action): void
-    {
-        $allMenus = Menu::with('category')->orderBy('order')->get();
-        $currentUserId = auth()->id() ?? 0;
-        $users = User::cursor();
-
-        Notification::send($users, new MenuUpdatedNotification($allMenus, $action, $currentUserId));
     }
 }

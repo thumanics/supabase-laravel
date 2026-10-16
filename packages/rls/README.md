@@ -78,6 +78,12 @@ Rls::policy('notes', 'notes_mfa')->restrictive()->for('all')->to('authenticated'
 Rls::dropPolicy('notes', 'notes_public');
 ```
 
+Un privilège indexé par son nom est limité à des colonnes (une politique de lignes ne
+connaît pas les colonnes) : `Rls::expose('users', 'authenticated', ['select', 'update' => ['first_name', 'email']])`
+produit `grant select, update ("first_name", "email")`, et `Rls::revoke('users', 'authenticated', ['update'])`
+retire un seul privilège. La même syntaxe vaut dans `rls.grants.exposed` /
+`rls.grants.internal`, que `php artisan rls:sync-grants` réapplique telle quelle.
+
 Les expressions `using()` / `withCheck()` sont du SQL brut : uniquement dans les migrations,
 jamais depuis une entrée utilisateur. Entourez les appels d'un sous-select
 (`(select auth.uid()) = user_id`) pour qu'ils soient évalués une fois par requête, et
@@ -144,3 +150,10 @@ ou remplacez `rls.claims.provider` par votre implémentation de `ClaimsProvider`
 Eloquent sous le middleware et en SQL direct, `anon` sans politique, `service_role`,
 `auth.has_permission()` alimentée par spatie, contexte limité à la transaction, macros de
 migration, no-op hors PostgreSQL, ressource Orion existante sous le middleware.
+
+Les politiques des tables servies par `/rest/v1` (migration applicative
+`add_rls_policies_to_rest_tables`, transcription des politiques Orion) sont prouvées par
+`RestTablePoliciesTest` (SQL direct sous `SET LOCAL ROLE authenticated` + claims, `anon`,
+`service_role`, routes `/api` classiques, UPDATE limité aux colonnes de profil sur `users`,
+garde de propriété de la migration, réversibilité) et `RestRowLevelSecurityTest`
+(table `directory` = `users` avec une politique Orion permissive : seule la RLS filtre).

@@ -113,7 +113,8 @@ return [
     |              table name grants select/insert/update/delete to anon and
     |              authenticated; use `'table' => ['authenticated']` to target
     |              roles, or `'table' => ['authenticated' => ['select']]` to
-    |              restrict privileges.
+    |              restrict privileges. A privilege keyed by name is limited to
+    |              columns: `['select', 'update' => ['first_name']]`.
     | - internal : tables Laravel and its packages read/write during a request
     |              (sessions, cache, tokens, logs, permissions...). They are
     |              granted to anon and authenticated so the framework keeps
@@ -126,9 +127,29 @@ return [
     */
     'grants' => [
         'exposed' => [
-            // Tables served by /rest/v1 : access stays decided by the Orion
-            // policies until each table gets its own RLS policies.
-            'users',
+            // Tables served by /rest/v1. Their row policies (transcribed from
+            // the Orion policies) live in the migration
+            // add_rls_policies_to_rest_tables; module_records is served by
+            // /api only and has no RLS policy yet.
+            //
+            // users: the row policies let a member update their own row, so
+            // `authenticated` may only UPDATE the profile columns (the
+            // mass-assignable ones of App\Models\User plus country_id and
+            // updated_at). Account state (password, email_verified_at,
+            // is_blocked, otp_*, session_*, remember_token, slug, uuid) is
+            // written by trusted code paths only: the classic /api routes,
+            // which run as the connection role, and the service role
+            // (UsersController, jobs). The migration above applies the same
+            // grant; keep both in sync through this list.
+            'users' => [
+                'anon',
+                'authenticated' => [
+                    'select',
+                    'insert',
+                    'delete',
+                    'update' => ['first_name', 'last_name', 'photo', 'email', 'birthday', 'phone', 'country_id', 'updated_at'],
+                ],
+            ],
             'categories',
             'countries',
             'menus',
@@ -156,9 +177,15 @@ return [
             'media',
             'temporyfiles',
             // Read by every request (spatie/permission, settings, translations);
-            // written by signed-in administrators only.
-            'permissions' => ['anon' => ['select'], 'authenticated'],
-            'roles' => ['anon' => ['select'], 'authenticated'],
+            // written by signed-in administrators only. roles and permissions
+            // are also served by /rest/v1 and carry RLS policies (any
+            // authenticated account reads, admin writes). They are NOT granted
+            // to anon: with RLS on and no anon policy, a SELECT would silently
+            // return no row, and spatie/permission would cache that empty set
+            // for everybody (PermissionRegistrar). Denied, the query fails
+            // loudly instead.
+            'permissions' => ['authenticated'],
+            'roles' => ['authenticated'],
             'model_has_permissions' => ['anon' => ['select'], 'authenticated'],
             'model_has_roles' => ['anon' => ['select'], 'authenticated'],
             'role_has_permissions' => ['anon' => ['select'], 'authenticated'],

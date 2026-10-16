@@ -54,10 +54,13 @@ class RlsSchema
     /**
      * Grant table privileges to roles (which tables a role can reach; RLS then
      * filters the rows). Defaults: select/insert/update/delete to anon and
-     * authenticated. Sequence usage is covered by the package default privileges.
+     * authenticated. A privilege keyed by name is restricted to columns:
+     * ['select', 'update' => ['first_name']] grants SELECT on the table and
+     * UPDATE on first_name only. Sequence usage is covered by the package
+     * default privileges.
      *
      * @param  string|list<string>|null  $roles
-     * @param  list<string>  $privileges
+     * @param  array<int|string, string|list<string>>  $privileges
      */
     public function expose(string $table, string|array|null $roles = null, array $privileges = ['select', 'insert', 'update', 'delete']): void
     {
@@ -72,14 +75,18 @@ class RlsSchema
     }
 
     /**
-     * Revoke every privilege of the roles on the table.
+     * Revoke privileges of the roles on the table: every privilege by default,
+     * or only the given ones (a table-level revoke also drops the matching
+     * column-level grants).
      *
      * @param  string|list<string>|null  $roles
+     * @param  list<string>|null  $privileges
      */
-    public function revoke(string $table, string|array|null $roles = null): void
+    public function revoke(string $table, string|array|null $roles = null, ?array $privileges = null): void
     {
         $this->statement(sprintf(
-            'revoke all on table %s from %s',
+            'revoke %s on table %s from %s',
+            $privileges === null ? 'all' : Sql::privileges($privileges),
             $this->table($table),
             Sql::roles($this->normalizeRoles($roles)),
         ));
@@ -124,8 +131,10 @@ class RlsSchema
 
     /**
      * Normalised view of the configured grants: table => role => privileges.
+     * A privilege keyed by name in config (`'update' => ['first_name']`) is
+     * kept as such: it is a column-level grant (see expose()).
      *
-     * @return array<string, array<string, list<string>>>
+     * @return array<string, array<string, array<int|string, string|list<string>>>>
      */
     public function grantPlan(): array
     {
@@ -149,7 +158,7 @@ class RlsSchema
                     if (is_int($roleKey)) {
                         $roles[$this->resolveRole((string) $roleValue)] = $defaultPrivileges;
                     } else {
-                        $roles[$this->resolveRole((string) $roleKey)] = array_values((array) $roleValue);
+                        $roles[$this->resolveRole((string) $roleKey)] = $this->normalizePrivileges((array) $roleValue);
                     }
                 }
 
@@ -158,6 +167,28 @@ class RlsSchema
         }
 
         return $plan;
+    }
+
+    /**
+     * Privileges as expose() expects them: whole-table privileges re-indexed,
+     * column-level ones (string key) kept with their column list.
+     *
+     * @param  array<int|string, mixed>  $privileges
+     * @return array<int|string, string|list<string>>
+     */
+    protected function normalizePrivileges(array $privileges): array
+    {
+        $normalized = [];
+
+        foreach ($privileges as $key => $value) {
+            if (is_int($key)) {
+                $normalized[] = (string) $value;
+            } else {
+                $normalized[$key] = array_values(array_map(fn ($column): string => (string) $column, (array) $value));
+            }
+        }
+
+        return $normalized;
     }
 
     /**

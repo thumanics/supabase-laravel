@@ -2,26 +2,25 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\PartnerBlockStatusUpdated;
-use App\Helpers\ResponseServer;
 use App\Http\Requests\UsersRequest;
 use App\Http\Resources\Collections\UsersCollection;
 use App\Http\Resources\UsersResource;
 use App\Jobs\ProcessUserFiles;
-use App\Models\Conversation; // Make sure this import is present
 use App\Models\User;
 use App\Notifications\sendEmailNotification;
-use App\Notifications\UserBlockedNotification;
 use App\Policies\UserPolicy;
-use App\Services\NotificationService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Orion\Http\Controllers\Controller;
+use Orion\Http\Requests\Request as OrionRequest;
+use SupabaseLaravel\Rls\Facades\Rls;
 
 class UsersController extends Controller
 {
@@ -105,7 +104,7 @@ class UsersController extends Controller
 
     /**
      * Generate a secure password that meets the validation requirements:
-     * - Exactly 8 characters
+     * - 16 characters (above the 12-character minimum, AppServiceProvider)
      * - At least one uppercase letter
      * - At least one lowercase letter
      * - At least one number
@@ -125,9 +124,9 @@ class UsersController extends Controller
         $password .= $numbers[random_int(0, strlen($numbers) - 1)];
         $password .= $specialChars[random_int(0, strlen($specialChars) - 1)];
 
-        // Fill the remaining 4 characters with random characters from all categories
+        // Fill the remaining 12 characters with random characters from all categories
         $allChars = $uppercase.$lowercase.$numbers.$specialChars;
-        for ($i = 0; $i < 4; $i++) {
+        for ($i = 0; $i < 12; $i++) {
             $password .= $allChars[random_int(0, strlen($allChars) - 1)];
         }
 
@@ -300,21 +299,8 @@ class UsersController extends Controller
                 'message' => __('user.already_blocked'),
             ], 400);
         }
+        // Token revocation and notifications: App\Observers\UserObserver.
         $user->blockUser();
-        $user->notify(new UserBlockedNotification($user, true));
-        $type = 'account_blocked';
-        $user->notify(new sendEmailNotification($type, $user, config('app.url_frontend'), $user->getLocale()));
-        ResponseServer::logoutSucessforUserBlocked($user);
-
-        $messageContent = __('user.blocked', [
-            'first_name' => $user->first_name,
-            'last_name' => $user->last_name,
-        ]);
-
-        NotificationService::sendNewNotification($messageContent);
-
-        // Notifier tous les partenaires de conversation
-        $this->notifyConversationPartners($user, true);
 
         return response()->json([
             'success' => true,
@@ -338,24 +324,8 @@ class UsersController extends Controller
                 'message' => __('user.not_blocked'),
             ], 400);
         }
+        // Notifications: App\Observers\UserObserver.
         $user->unblockUser();
-        $user->notify(new UserBlockedNotification($user, false));
-        $type = 'unaccount_blocked';
-        $user->notify(new sendEmailNotification($type, $user, config('app.url_frontend'), $user->getLocale()));
-
-        if ($user->isBlocked()) {
-            ResponseServer::logoutSucessforUserBlocked($user);
-        }
-
-        $messageContent = __('user.unblocked', [
-            'first_name' => $user->first_name,
-            'last_name' => $user->last_name,
-        ]);
-
-        NotificationService::sendNewNotification($messageContent);
-
-        // Notifier tous les partenaires de conversation
-        $this->notifyConversationPartners($user, false);
 
         return response()->json([
             'success' => true,
@@ -372,25 +342,9 @@ class UsersController extends Controller
     public function toggleBlock(string $slug)
     {
         $user = User::where('slug', $slug)->firstOrFail();
+        // Same effects as blockUser()/unblockUser() (token revocation,
+        // notifications): App\Observers\UserObserver.
         $user->toggleBlock();
-        $user->notify(new UserBlockedNotification($user, $user->isBlocked()));
-
-        // Same effect as blockUser(): a user blocked from the list toggle loses
-        // its API tokens / OTP state immediately.
-        if ($user->isBlocked()) {
-            ResponseServer::logoutSucessforUserBlocked($user);
-        }
-
-        $type = $user->isBlocked() ? 'account_blocked' : 'unaccount_blocked';
-        $user->notify(new sendEmailNotification($type, $user, config('app.url_frontend'), $user->getLocale()));
-
-        $messageContent = $user->isBlocked()
-            ? __('user.blocked', ['first_name' => $user->first_name, 'last_name' => $user->last_name])
-            : __('user.unblocked', ['first_name' => $user->first_name, 'last_name' => $user->last_name]);
-        NotificationService::sendNewNotification($messageContent);
-
-        // Notifier tous les partenaires de conversation
-        $this->notifyConversationPartners($user, $user->isBlocked());
 
         $message = $user->isBlocked() ? __('user.blocked') : __('user.unblocked');
 
@@ -401,11 +355,7 @@ class UsersController extends Controller
         ]);
     }
 
-    /**
-     * @param  Request  $request
-     * @param  User  $user
-     */
-    private function callerIsAdmin($request): bool
+    private function callerIsAdmin(OrionRequest $request): bool
     {
         return (bool) $request->user()?->hasRole('admin');
     }
@@ -420,10 +370,13 @@ class UsersController extends Controller
             $user->password = Hash::make($generatedPassword);
         }
 
-        // G├®n├®rer remember_token et marquer l'email comme v├®rifi├® lors de la cr├®ation
+        // G├®n├®rer remember_token et marquer l'email comme v├®rifi├® lors de la cr├®ation.
+        // password, remember_token and email_verified_at are not updatable by the
+        // `authenticated` role (column grants, migration add_rls_policies_to_rest_tables):
+        // under the rls middleware (/rest/v1) this trusted write runs as the service role.
         $user->remember_token = Str::random(60);
         $user->email_verified_at = now();
-        $user->save();
+        Rls::asService(fn () => $user->save());
 
         // Only administrators may grant roles/permissions (UserPolicy already limits
         // `create` to admins; this is defence in depth for the update path below).
@@ -442,14 +395,42 @@ class UsersController extends Controller
         }
         $this->processUploadFile($request, $user);
 
-        // Send email with credentials if password was generated
-        if ($generatedPassword) {
-            $userName = $user->first_name.' '.$user->last_name;
-            $locale = $user->getLocale() ?? app()->getLocale();
+        if (! $generatedPassword || ! $user instanceof User) {
+            Log::info("User created: {$user->id}");
 
-            // The user is created: a mail failure (queue/SMTP down, sender domain
-            // not authenticated...) must not turn the creation into a 500. The
-            // administrator is told the credentials did not leave instead.
+            return null;
+        }
+
+        if ($this->sendCredentialsAfterCommit($user, $generatedPassword) === false) {
+            return response()->json([
+                'message' => __('user.created_mail_failed'),
+                'mail_sent' => false,
+                'data' => new UsersResource($user->fresh()),
+            ], 201);
+        }
+
+        return null;
+    }
+
+    /**
+     * Mails the generated password once the account is COMMITTED, like the
+     * notifications of App\Observers\UserObserver: /rest/v1 creates every
+     * row of a request in one transaction, and a rolled back account (another
+     * row invalid, 422) must not receive credentials that do not exist.
+     *
+     * A mail failure (queue/SMTP down, sender domain not authenticated...)
+     * never turns the creation into a 500: it is logged, and reported to the
+     * administrator when the mail leaves within the request (no surrounding
+     * transaction, /api/users).
+     *
+     * @return bool|null whether the mail left; null when it waits for the commit
+     */
+    private function sendCredentialsAfterCommit(User $user, string $generatedPassword): ?bool
+    {
+        $sent = null;
+        $locale = $user->getLocale();
+
+        DB::afterCommit(function () use ($user, $generatedPassword, $locale, &$sent): void {
             try {
                 $user->notify(new sendEmailNotification(
                     'account_created',
@@ -458,45 +439,64 @@ class UsersController extends Controller
                     $locale,
                     $generatedPassword,
                 ));
+                $sent = true;
+
+                Log::info('New user created with generated password, email sent', [
+                    'user_id' => $user->id,
+                    'email' => $user->email,
+                ]);
             } catch (\Throwable $e) {
+                $sent = false;
+
                 Log::error('New user created but the credentials mail could not be sent', [
                     'user_id' => $user->id,
                     'error' => $e->getMessage(),
                 ]);
-
-                return response()->json([
-                    'message' => __('user.created_mail_failed'),
-                    'mail_sent' => false,
-                    'data' => new UsersResource($user->fresh()),
-                ], 201);
             }
+        });
 
-            Log::info('New user created with generated password, email sent', [
-                'user_id' => $user->id,
-                'email' => $user->email,
-            ]);
-        } else {
-            Log::info("User created: {$user->id}");
-        }
+        return $sent;
     }
 
     /**
-     * @param  Request  $request
+     * One save per update, so App\Observers\UserObserver sees one change set
+     * and notifies once (the country used to be saved again in afterUpdate).
+     *
+     * `is_blocked` is not mass assignable (User::$fillable): an administrator
+     * may set it on another account (PATCH /api/users/{slug} or
+     * /rest/v1/users), like POST /api/users/{slug}/block. Ignored for anybody
+     * else and on one's own account. The consequences (token revocation,
+     * notifications) follow the column: UserObserver.
+     */
+    protected function performUpdate(OrionRequest $request, Model $entity, array $attributes): void
+    {
+        $this->performFill($request, $entity, $attributes);
+
+        if ($request->has('country_id')) {
+            $countryId = $request->input('country_id');
+            // Empty or 0: no country.
+            $entity->setAttribute('country_id', ! empty($countryId) ? (int) $countryId : null);
+        }
+
+        $blocking = $request->has('is_blocked') && $this->callerIsAdmin($request) && $request->user()?->isNot($entity);
+
+        if ($blocking) {
+            $entity->forceFill(['is_blocked' => $request->boolean('is_blocked')]);
+        }
+
+        // is_blocked is not updatable by the `authenticated` role (column grants,
+        // migration add_rls_policies_to_rest_tables): the administrator's decision,
+        // already checked above, is written as the service role under the rls
+        // middleware (/rest/v1). A plain profile update stays under the caller's role.
+        $blocking ? Rls::asService(fn () => $entity->save()) : $entity->save();
+    }
+
+    /**
+     * @param  OrionRequest  $request
      * @param  User  $user
      */
     protected function afterUpdate($request, $user)
     {
-        // Gestion du pays
-        if ($request->has('country_id')) {
-            $countryId = $request->country_id;
-
-            // Convertir en null si vide ou 0
-            $countryId = ! empty($countryId) ? (int) $countryId : null;
-
-            $user->country_id = $countryId;
-            $user->save();
-        }
-
         // Roles and permissions: a user may update their own profile (UserPolicy),
         // but never their own privileges. Silently ignored for non-admin callers.
         if ($this->callerIsAdmin($request) && $request->has('roles')) {
@@ -663,24 +663,6 @@ class UsersController extends Controller
             ProcessUserFiles::dispatch($user, $collection, $temporaryDirectoryDisk);
             \Log::info("Photo uploaded for user: {$user->id} - Filename: {$storedFileName}");
         }
-    }
-
-    /**
-     * Notify all conversation partners about the user block status change
-     */
-    private function notifyConversationPartners(User $user, bool $isBlocked): void
-    {
-        // R├®cup├®rer toutes les conversations o├╣ l'utilisateur participe
-        $conversations = Conversation::whereHas('participants', function ($query) use ($user) {
-            $query->where('user_id', $user->id);
-        })->get();
-
-        // D├®clencher l'├®v├®nement pour chaque conversation
-        foreach ($conversations as $conversation) {
-            event(new PartnerBlockStatusUpdated($user, $isBlocked, $conversation));
-        }
-
-        Log::info('Notified '.$conversations->count()." conversations about user {$user->id} block status change: ".($isBlocked ? 'blocked' : 'unblocked'));
     }
 
     /**

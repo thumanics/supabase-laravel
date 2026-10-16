@@ -2,9 +2,9 @@
 
 namespace App\Http\Resources;
 
-use App\Services\NotificationService;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Cache;
+use Spatie\Permission\Models\Role;
 
 class MenuResource extends JsonResource
 {
@@ -25,13 +25,13 @@ class MenuResource extends JsonResource
         // Load all roles into cache once per request
         if (self::$roleDisplayNamesCache === null) {
             self::$roleDisplayNamesCache = Cache::remember('roles_display_names', 3600, function () {
-                return \Spatie\Permission\Models\Role::pluck('display_name', 'name')->toArray();
+                return Role::pluck('display_name', 'name')->toArray();
             });
         }
 
         // Map role names to display names
         return array_values(array_filter(array_map(
-            fn($name) => self::$roleDisplayNamesCache[$name] ?? $name,
+            fn ($name) => self::$roleDisplayNamesCache[$name] ?? $name,
             $roleNames
         )));
     }
@@ -77,8 +77,8 @@ class MenuResource extends JsonResource
         // Si c'est POST, PATCH ou DELETE
         elseif ($request->isMethod('post') || $request->isMethod('put') || $request->isMethod('patch') || $request->isMethod('delete')) {
             if (strpos($request->getPathInfo(), 'search') === false) {
+                // The author's notification is sent by App\Observers\MenuObserver.
                 $messageContent = $this->successMessage($request);
-                NotificationService::sendNewNotification($messageContent);
                 activity()->event($request->method())->causedBy($this->clone)->log($messageContent);
 
                 return [

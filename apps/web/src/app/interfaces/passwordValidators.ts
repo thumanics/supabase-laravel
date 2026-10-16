@@ -1,5 +1,14 @@
 import { AbstractControl, UntypedFormGroup, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { environment } from 'src/environments/environment';
+
+/**
+ * Minimum length of a NEW password (sign-up, reset, change). Mirrors the API
+ * rule Password::defaults() set in apps/api AppServiceProvider.
+ * Logins and the current password are not checked against it: accounts
+ * created before this rule keep their shorter password.
+ */
+export const PASSWORD_MIN_LENGTH = 12;
+
 export function passwordMatchValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
     const password = control.get('password');
@@ -17,15 +26,11 @@ export function passwordMatchValidator(): ValidatorFn {
       errors['password_not_match'] = true;
     }
 
-    // Problème identifié: "Passer12" a 8 caractères, mais la fonction vérifie si la longueur est exactement 8
-    // Comme la longueur est EXACTEMENT 8, cette condition ne devrait pas être considérée comme une erreur
-
-    // Si vous voulez forcer exactement 8 caractères:
-    if (password.value && password.value.length !== 8) {
+    if (password.value && password.value.length < PASSWORD_MIN_LENGTH) {
       errors['password_length'] = true;
     }
 
-    if (passwordConfirmation.value && passwordConfirmation.value.length !== 8) {
+    if (passwordConfirmation.value && passwordConfirmation.value.length < PASSWORD_MIN_LENGTH) {
       errors['confirmation_length'] = true;
     }
 
@@ -109,7 +114,7 @@ export function passwordStrengthValidator(control: AbstractControl): ValidationE
   const hasUpperCase = /[A-Z]+/.test(value);
   const hasLowerCase = /[a-z]+/.test(value);
   const hasNumeric = /[0-9]+/.test(value);
-  const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]+/.test(value);
+  const hasSpecialChar = /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]+/.test(value);
 
   const passwordValid = hasUpperCase && hasLowerCase && hasNumeric && hasSpecialChar;
 
@@ -154,6 +159,10 @@ export function newPasswordDifferentValidator(): ValidatorFn {
   };
 }
 
+/**
+ * Format of a NEW password field (sign-up, reset, change). An existing password
+ * (login, current password) is only required, never checked against it.
+ */
 export function passwordStrengthValidatorVerify(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
     const value = control.value;
@@ -163,7 +172,7 @@ export function passwordStrengthValidatorVerify(): ValidatorFn {
     if (isLink(value)) errors['containsLink'] = true;
     if (isEmail(value)) errors['containsEmail'] = true;
     if (passwordStrengthValidator(control)) errors['passwordStrength'] = true;
-    if (value.length !== 8) errors['invalidLength'] = true;
+    if (value.length < PASSWORD_MIN_LENGTH) errors['invalidLength'] = true;
     return Object.keys(errors).length > 0 ? errors : null;
   };
 }

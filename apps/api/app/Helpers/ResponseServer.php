@@ -182,22 +182,6 @@ class ResponseServer
         }
     }
 
-    public static function logoutSucessforUserBlocked($user): JsonResponse
-    {
-        try {
-            $user->tokens()->delete(); // Revoke all tokens associated with the user
-            $user->otp_status_auth = 0;
-            $user->save();
-            activity()->event('logout')->causedBy($user)->log('logged out');
-
-            return response()->json([
-                'message' => __('auth.logout_success'),
-            ], 200);
-        } catch (\Exception $e) {
-            return self::unauthorization();
-        }
-    }
-
     public static function emailVerifySuccess($email_verified): JsonResponse
     {
         return response()->json([

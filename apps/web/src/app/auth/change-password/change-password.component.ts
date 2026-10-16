@@ -6,13 +6,7 @@ import {
   OnInit,
   Output
 } from '@angular/core';
-import {
-  FormGroup,
-  ReactiveFormsModule,
-  UntypedFormBuilder,
-  UntypedFormGroup,
-  Validators
-} from '@angular/forms';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -30,7 +24,6 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { scaleIn400ms } from '@vex/animations/scale-in.animation';
 import { stagger80ms } from '@vex/animations/stagger.animation';
 import { ParamsPassword } from 'src/app/interfaces/Params-password';
-import { passwordMatchValidator } from 'src/app/interfaces/passwordValidators';
 import { passwordChangeFormlyFields, passwordFormlyFields, PasswordModel, User } from 'src/app/interfaces/User';
 import { AuthService } from 'src/app/services/auth-service';
 import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
@@ -78,14 +71,6 @@ export const fadeInUp = trigger('fadeInUp', [
   ]
 })
 export class ChangePasswordComponent implements OnInit {
-  passwordFormGroup: UntypedFormGroup = this.fb.group(
-    {
-      password: ['', [Validators.required, Validators.minLength(8)]],
-      password_confirmation: ['', [Validators.required]]
-    },
-    { validators: [passwordMatchValidator()] }
-  );
-
   passwordInputType = 'password';
   RestPasswordModel: ParamsPassword | null = null;
   ResendeModel: credentialsFormForgot | null = null;
@@ -101,9 +86,8 @@ export class ChangePasswordComponent implements OnInit {
   mailmessagError: string | undefined = '';
   showPasswordForm = false;
   errorMessage = false;
-  @Output() onCancel = new EventEmitter<void>();
+  @Output() cancelled = new EventEmitter<void>();
   constructor(
-    private fb: UntypedFormBuilder,
     private cd: ChangeDetectorRef,
     private snackbar: MatSnackBar,
     private authService: AuthService,
@@ -134,7 +118,7 @@ export class ChangePasswordComponent implements OnInit {
 
 
   cancel() {
-    this.onCancel.emit();
+    this.cancelled.emit();
   }
 
   showPassword() {
@@ -203,8 +187,8 @@ export class ChangePasswordComponent implements OnInit {
       password_confirmation: ''
     };
   
-    // Réinitialisation du formulaire réactif
-    this.passwordFormGroup.reset();
+    // Réinitialisation du formulaire réactif (celui lié au formly-form)
+    this.PasswordFormGroup.reset();
     
     // Réinitialisation des états
     this.errorMessage = false;

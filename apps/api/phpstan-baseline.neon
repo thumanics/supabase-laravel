@@ -73,12 +73,6 @@ parameters:
 			path: app/Http/Controllers/Api/ChatController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Conversation\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Conversation\>\:\:\$participants\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/ChatController.php
-
-		-
 			message: '#^Array has 2 duplicate keys with value ''from'' \(''from'', ''from''\)\.$#'
 			identifier: array.duplicateKey
 			count: 1
@@ -94,12 +88,6 @@ parameters:
 			message: '#^Array has 2 duplicate keys with value ''message'' \(''message'', ''message''\)\.$#'
 			identifier: array.duplicateKey
 			count: 1
-			path: app/Http/Controllers/Api/ChatController.php
-
-		-
-			message: '#^Relation ''participants'' is not found in App\\Models\\Conversation model\.$#'
-			identifier: larastan.relationExistence
-			count: 5
 			path: app/Http/Controllers/Api/ChatController.php
 
 		-
@@ -253,12 +241,6 @@ parameters:
 			path: app/Http/Controllers/ManageMenuController.php
 
 		-
-			message: '#^Relation ''category'' is not found in App\\Models\\Menu model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/ManageMenuController.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:orderByData\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -295,31 +277,13 @@ parameters:
 			path: app/Http/Controllers/UserLanguageController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email_verified_at\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/UsersController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$first_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$last_name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/UsersController.php
@@ -343,37 +307,7 @@ parameters:
 			path: app/Http/Controllers/UsersController.php
 
 		-
-			message: '#^Access to property \$country_id on an unknown class App\\Http\\Controllers\\Request\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Access to property \$permissions on an unknown class App\\Http\\Controllers\\Request\.$#'
-			identifier: class.notFound
-			count: 3
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Access to property \$roles on an unknown class App\\Http\\Controllers\\Request\.$#'
-			identifier: class.notFound
-			count: 3
-			path: app/Http/Controllers/UsersController.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:assignRole\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:getLocale\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:notify\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: app/Http/Controllers/UsersController.php
@@ -397,19 +331,7 @@ parameters:
 			path: app/Http/Controllers/UsersController.php
 
 		-
-			message: '#^Call to method has\(\) on an unknown class App\\Http\\Controllers\\Request\.$#'
-			identifier: class.notFound
-			count: 3
-			path: app/Http/Controllers/UsersController.php
-
-		-
 			message: '#^Call to method input\(\) on an unknown class App\\Http\\Controllers\\Request\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Call to method user\(\) on an unknown class App\\Http\\Controllers\\Request\.$#'
 			identifier: class.notFound
 			count: 1
 			path: app/Http/Controllers/UsersController.php
@@ -423,24 +345,6 @@ parameters:
 		-
 			message: '#^PHPDoc tag @param references unknown parameter\: \$user$#'
 			identifier: parameter.notFound
-			count: 2
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Parameter \#1 \$request of method App\\Http\\Controllers\\UsersController\:\:callerIsAdmin\(\) expects App\\Http\\Controllers\\Request, Orion\\Http\\Requests\\Request given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Parameter \#2 \$user of class App\\Notifications\\sendEmailNotification constructor expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Parameter \$request of method App\\Http\\Controllers\\UsersController\:\:afterUpdate\(\) has invalid type App\\Http\\Controllers\\Request\.$#'
-			identifier: class.notFound
 			count: 1
 			path: app/Http/Controllers/UsersController.php
 
@@ -453,18 +357,6 @@ parameters:
 		-
 			message: '#^Parameter \$request of method App\\Http\\Controllers\\UsersController\:\:beforeDestroy\(\) has invalid type App\\Http\\Controllers\\Request\.$#'
 			identifier: class.notFound
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Parameter \$request of method App\\Http\\Controllers\\UsersController\:\:callerIsAdmin\(\) has invalid type App\\Http\\Controllers\\Request\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Http/Controllers/UsersController.php
-
-		-
-			message: '#^Relation ''participants'' is not found in App\\Models\\Conversation model\.$#'
-			identifier: larastan.relationExistence
 			count: 1
 			path: app/Http/Controllers/UsersController.php
 
@@ -1301,12 +1193,6 @@ parameters:
 			identifier: method.childReturnType
 			count: 1
 			path: app/Notifications/JobStatusUpdatedNotification.php
-
-		-
-			message: '#^Return type \(Illuminate\\Broadcasting\\Channel\) of method App\\Notifications\\MenuUpdatedNotification\:\:broadcastOn\(\) should be compatible with return type \(array\) of method Illuminate\\Notifications\\Notification\:\:broadcastOn\(\)$#'
-			identifier: method.childReturnType
-			count: 1
-			path: app/Notifications/MenuUpdatedNotification.php
 
 		-
 			message: '#^Call to static method getByTempIdAndLocale\(\) on an unknown class App\\Models\\EmailTempDetail\.$#'

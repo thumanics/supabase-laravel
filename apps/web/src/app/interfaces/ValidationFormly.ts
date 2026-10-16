@@ -115,6 +115,8 @@ export const ValidationFormly = {
   // Dans votre module Formly
   validators: [
     { name: 'fieldMatchValidator', validation: passwordMatchValidatorVerify() },
+    // New password: format + PASSWORD_MIN_LENGTH. An existing password (login,
+    // current password) is only required: its composition is never re-checked.
     { name: 'passwordStrength', validation: passwordStrengthValidatorVerify() },
     {
       name: 'emailMatch',

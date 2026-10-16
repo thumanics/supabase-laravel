@@ -19,7 +19,6 @@ import { HttpClient } from '@angular/common/http';
 import { BackupCompletionNotification } from './BackupService';
 import { JobStatus } from '../interfaces/JobStatus';
 import { User } from '../interfaces/User';
-import { Menu } from '../interfaces/Menu';
 interface PresenceUser extends User {
   first_name: string;
 }
@@ -47,7 +46,7 @@ export class WebsocketService {
   private readonly _jobFinished = new Subject<JobStatus>();
   readonly jobFinished$ = this._jobFinished.asObservable();
 
-  private readonly _menuUpdated = new Subject<{ menus: Menu[]; action: string }>();
+  private readonly _menuUpdated = new Subject<{ action: string }>();
   readonly menuUpdated$ = this._menuUpdated.asObservable();
 
   private readonly _blockStatusUpdate = new Subject<{ is_blocked: boolean }>();
@@ -99,7 +98,10 @@ export class WebsocketService {
       cluster: environment.cluster,
       authorizer: (channel: any, options: any) => {
         return {
-          authorize: (socketId: string, callback: Function) => {
+          authorize: (
+            socketId: string,
+            callback: (error: unknown, authData: unknown) => void
+          ) => {
             // Utilise HttpClient pour passer par les interceptors (JwtInterceptor : CSRF + headers + withCredentials)
             this.http
               .post(
@@ -258,12 +260,12 @@ export class WebsocketService {
     });
   }
 
-  listenPrivateWebsocket(
+  listenPrivateWebsocket<T = unknown>(
     eventName: string,
     channelName: string,
-    callback: Function
+    callback: (data: T) => void
   ) {
-    this.echo.private(channelName).listen(eventName, (data: any) => {
+    this.echo.private(channelName).listen(eventName, (data: T) => {
       callback(data);
     });
   }
@@ -285,7 +287,7 @@ export class WebsocketService {
   }
 
   markAsRead(notificationIds: any): Observable<any> {
-    let url = `${this.apiUrl}/read-notification`;
+    const url = `${this.apiUrl}/read-notification`;
     const params = new URLSearchParams();
 
     if (Array.isArray(notificationIds)) {
@@ -404,13 +406,16 @@ export class WebsocketService {
   get initialLoadDone(): boolean {
     return this._initialLoadDone;
   }
+  /**
+   * Canal privé (`private-global-backup-status`) : autorisé aux seuls
+   * administrateurs par /api/broadcasting/auth (routes/channels.php).
+   */
   public listenForBackupCompletion(): Observable<BackupCompletionNotification> {
     const channelName = 'global-backup-status';
-    const eventName = 'App\Events\BackupCompletedNotification';
     return new Observable<BackupCompletionNotification>((observer) => {
       try {
         this.echo
-          .channel(channelName)
+          .private(channelName)
           .listenToAll((eventName: string, data: any) => {
             this.zone.run(() => {
               observer.next({
@@ -419,6 +424,12 @@ export class WebsocketService {
                 backup_identifier: data.backup_identifier
               });
             });
+          })
+          // Refused subscription (pusher:subscription_error, e.g. 403 from
+          // /api/broadcasting/auth for a non-admin): surface it to the caller
+          // instead of leaving the stream silently empty.
+          .error((err: unknown) => {
+            this.zone.run(() => observer.error(err));
           });
         return () => {
           this.echo.leave(channelName);
@@ -570,16 +581,18 @@ export class WebsocketService {
     this._activeJobs.next([]);
   }
 
+  /** Canal privé (`private-menus`) : tout compte vérifié, voir routes/channels.php. */
   private initMenuUpdates(userId: number): void {
     const channelName = 'menus';
     const eventName = 'menus.updated';
 
     this.echo
-      .channel(channelName)
+      .private(channelName)
       .listen(
         `.${eventName}`,
+        // Payload of App\Events\MenuTreeChanged: no menu, the reader reloads
+        // its own menus (see MenuRealtimeService).
         (event: {
-          menus: Menu[];
           action: string;
           exclude_user_id: number;
           timestamp: string;
@@ -590,7 +603,6 @@ export class WebsocketService {
             }
 
             this._menuUpdated.next({
-              menus: event.menus || [],
               action: event.action || 'updated'
             });
           });
@@ -598,7 +610,7 @@ export class WebsocketService {
       );
   }
 
-  public listenForMenuUpdates(): Observable<{ menus: Menu[]; action: string }> {
+  public listenForMenuUpdates(): Observable<{ action: string }> {
     return this.menuUpdated$;
   }
 }

@@ -16,7 +16,7 @@ export class FormDataBuilderService {
     const formData = new FormData();
 
     for (const key in model) {
-      if (model.hasOwnProperty(key)) {
+      if (Object.prototype.hasOwnProperty.call(model, key)) {
         const value = model[key];
 
         if (value === null || value === undefined) {

@@ -1,5 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
+use App\Events\BackupCompletedNotification;
+use App\Events\MenuTreeChanged;
+use App\Models\Menu;
+use App\Models\User;
+use App\Services\OrionPolicyService;
 use Illuminate\Support\Facades\Broadcast;
 
 Broadcast::channel('user.{id}', function ($user, $id) {
@@ -33,4 +40,22 @@ Broadcast::channel('presence-online-users', function ($user) {
 
 Broadcast::channel('job-status.{userId}', function ($user, $userId) {
     return (int) $user->id === (int) $userId;
+});
+
+/*
+| Menu tree changes (MenuTreeChanged). Every screen with the sidebar
+| listens, so the rule is the one of GET /api/user-menus: a verified account
+| that may read menus (MenuPolicy::viewAny). Blocked accounts and pending
+| second factors are already refused by the /api/broadcasting/auth route.
+*/
+Broadcast::channel(MenuTreeChanged::CHANNEL, function (User $user): bool {
+    return $user->hasVerifiedEmail() && $user->can('viewAny', Menu::class);
+});
+
+/*
+| Backup outcome (BackupCompletedNotification): administrators only, like the
+| /api/backup routes (`role:admin`) and the backup card of the settings screen.
+*/
+Broadcast::channel(BackupCompletedNotification::CHANNEL, function (User $user): bool {
+    return OrionPolicyService::isAdmin($user);
 });

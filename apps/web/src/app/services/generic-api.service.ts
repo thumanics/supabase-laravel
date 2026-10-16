@@ -132,7 +132,7 @@ export class GenericApiService {
 
     for (const key in filters) {
       if (
-        filters.hasOwnProperty(key) &&
+        Object.prototype.hasOwnProperty.call(filters, key) &&
         filters[key] !== null &&
         filters[key] !== undefined
       ) {
@@ -373,7 +373,7 @@ export class GenericApiService {
 
     for (const key in filters) {
       if (
-        filters.hasOwnProperty(key) &&
+        Object.prototype.hasOwnProperty.call(filters, key) &&
         filters[key] !== null &&
         filters[key] !== undefined
       ) {

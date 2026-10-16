@@ -1,10 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Modules;
 
 use App\Models\Category;
 use App\Models\Menu;
 use App\Models\Module;
+use App\Observers\MenuObserver;
 use Spatie\Permission\Models\Role;
 
 /**
@@ -15,6 +18,11 @@ use Spatie\Permission\Models\Role;
  * comment reads "1 = actif, 0 = désactivé", and MenuSeeder stores `disable => true`
  * on every row that is meant to be visible. So `disable = 1` means VISIBLE, not
  * hidden. An enabled module therefore writes `disable = 1`.
+ *
+ * Notifications: the menu writes go through Eloquent, so
+ * App\Observers\MenuObserver broadcasts the sidebar change to the clients.
+ * The author gets no "menu created / updated / deleted" acknowledgement on top
+ * of the module's own answer (MenuObserver::withoutAuthorAcknowledgement()).
  */
 class ModuleMenuSynchronizer
 {
@@ -29,28 +37,32 @@ class ModuleMenuSynchronizer
             return;
         }
 
-        Menu::updateOrCreate(
-            ['slug' => $module->slug],
-            [
-                'name' => $module->slug,
-                'route' => $this->routeFor($module),
-                'icon' => $module->icon ?: 'widgets',
-                'color' => $module->color ?: '#4f46e5',
-                'roles' => $this->rolesFor($module),
-                'category_id' => $this->categoryIdFor($module),
-                'order' => (int) $module->menu_order,
-                'disable' => 1, // 1 = visible (see class docblock)
-                'description' => $this->descriptionFor($module),
-            ]
+        $attributes = [
+            'name' => $module->slug,
+            'route' => $this->routeFor($module),
+            'icon' => $module->icon ?: 'widgets',
+            'color' => $module->color ?: '#4f46e5',
+            'roles' => $this->rolesFor($module),
+            'category_id' => $this->categoryIdFor($module),
+            'order' => (int) $module->menu_order,
+            'disable' => 1, // 1 = visible (see class docblock)
+            'description' => $this->descriptionFor($module),
+        ];
+
+        MenuObserver::withoutAuthorAcknowledgement(
+            fn (): Menu => Menu::updateOrCreate(['slug' => $module->slug], $attributes),
         );
     }
 
     /**
-     * Drop the menu entry (module deleted or disabled).
+     * Drop the menu entry (module deleted or disabled). Deleted model by model
+     * so App\Observers\MenuObserver tells the clients, like sync() does.
      */
     public function remove(Module $module): void
     {
-        Menu::where('slug', $module->slug)->delete();
+        MenuObserver::withoutAuthorAcknowledgement(
+            fn () => Menu::where('slug', $module->slug)->get()->each->delete(),
+        );
     }
 
     public function routeFor(Module $module): string

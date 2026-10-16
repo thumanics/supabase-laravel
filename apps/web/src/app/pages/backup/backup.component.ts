@@ -86,15 +86,21 @@ export class BackupComponent implements OnInit, OnDestroy {
 
     this.websocketService.listenForBackupCompletion()
       .pipe(takeUntil(this.destroy$))
-      .subscribe((completionData: BackupCompletionNotification) => {
-      if (completionData.backup_identifier != undefined) {
-        this.backupService.updateUiState({ // Cela va déclencher l'abonnement à uiState$ ci-dessus
-          status: completionData.status, // Doit être 'completed' ou 'failed'
-          message: completionData.message,
-          backup_identifier: completionData.backup_identifier
-        });
-      }
-        
+      .subscribe({
+        next: (completionData: BackupCompletionNotification) => {
+          if (completionData.backup_identifier != undefined) {
+            this.backupService.updateUiState({ // Cela va déclencher l'abonnement à uiState$ ci-dessus
+              status: completionData.status, // Doit être 'completed' ou 'failed'
+              message: completionData.message,
+              backup_identifier: completionData.backup_identifier
+            });
+          }
+        },
+        // Abonnement au canal privé refusé : pas de notification temps réel,
+        // l'état reste consultable via getServerSideStatus().
+        error: (error: unknown) => {
+          console.warn('[Backup] Abonnement au canal private-global-backup-status refusé', error);
+        }
       });
   }
 

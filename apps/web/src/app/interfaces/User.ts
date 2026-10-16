@@ -179,7 +179,6 @@ export const passwordFormlyFields: FormlyFieldConfig[] = [
           messages: {
             required: 'form.password.validation.required',
             minLength: 'form.password.validation.minLength',
-            maxLength: 'form.password.validation.maxLength',
             invalidLength: 'form.password.validation.invalidLength',
             containsLink: 'form.password.validation.containsLink',
             containsEmail: 'form.password.validation.containsEmail',
@@ -219,19 +218,11 @@ export const passwordChangeFormlyFields: FormlyFieldConfig[] = [
           required: true,
           translate: true
         },
-        validators: {
-          validation: ['passwordStrength']
-        },
+        // Existing password: required only, its composition is not
+        // re-checked client side (the API is the judge).
         validation: {
           messages: {
-            required: 'form.current_password.validation.required',
-            minLength: 'form.current_password.validation.minLength',
-            maxLength: 'form.current_password.validation.maxLength',
-            invalidLength: 'form.current_password.validation.invalidLength',
-            containsLink: 'form.current_password.validation.containsLink',
-            containsEmail: 'form.current_password.validation.containsEmail',
-            passwordStrength:
-              'form.current_password.validation.passwordStrength'
+            required: 'form.current_password.validation.required'
           }
         }
       },
@@ -250,7 +241,6 @@ export const passwordChangeFormlyFields: FormlyFieldConfig[] = [
           messages: {
             required: 'form.password.validation.required',
             minLength: 'form.password.validation.minLength',
-            maxLength: 'form.password.validation.maxLength',
             invalidLength: 'form.password.validation.invalidLength',
             containsLink: 'form.password.validation.containsLink',
             containsEmail: 'form.password.validation.containsEmail',
@@ -338,22 +328,13 @@ export function loginFormFormlyFields(): FormlyFieldConfig[] {
       props: {
         label: 'form.password.label',
         required: true,
-        translate: true,
-        minLength: 8,
-        maxLength: 8
+        translate: true
       },
-      validators: {
-        validation: ['passwordStrength']
-      },
+      // Existing password: required only, its composition is not
+      // re-checked client side (the API is the judge).
       validation: {
         messages: {
-          required: 'form.password.validation.required',
-          minLength: 'form.password.validation.minLength',
-          maxLength: 'form.password.validation.maxLength',
-          invalidLength: 'form.password.validation.invalidLength',
-          containsLink: 'form.password.validation.containsLink',
-          containsEmail: 'form.password.validation.containsEmail',
-          passwordStrength: 'form.password.validation.passwordStrength'
+          required: 'form.password.validation.required'
         }
       }
     },

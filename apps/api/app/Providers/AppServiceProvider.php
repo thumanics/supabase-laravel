@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Imtigger\LaravelJobStatus\JobStatus as ImtiggerJobStatus;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,6 +22,11 @@ class AppServiceProvider extends ServiceProvider
      * Vous pouvez surcharger pour certains disques spécifiques
      */
     private const DISK_CONFIG_OVERRIDES = [];
+
+    /**
+     * Minimum length of a new password, see configurePasswordRules().
+     */
+    public const PASSWORD_MIN_LENGTH = 12;
 
     /**
      * Register any application services.
@@ -55,6 +61,22 @@ class AppServiceProvider extends ServiceProvider
         AppJobStatus::observe(JobStatusObserver::class);
 
         $this->configureRateLimiting();
+        $this->configurePasswordRules();
+    }
+
+    /**
+     * Minimum length of every NEW password (sign-up, reset, change). Supabase
+     * exposes the same knob as GOTRUE_PASSWORD_MIN_LENGTH (supabase/auth,
+     * internal/conf/configuration.go); we set it to 12, which the Angular
+     * validator mirrors (apps/web passwordValidators.ts). The leak check is
+     * the NotPwnedPassword rule (HIBP), added next to this one.
+     *
+     * Logins and the "current password" field are not checked against it:
+     * accounts created before this rule keep their shorter password.
+     */
+    private function configurePasswordRules(): void
+    {
+        Password::defaults(fn (): Password => Password::min(self::PASSWORD_MIN_LENGTH));
     }
 
     /**

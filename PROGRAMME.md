@@ -22,12 +22,12 @@ Décisions de départ :
 - [ ] **Révoquer le jeton GitHub** présent dans l'historique de ressurex-init (`docker-compose.yaml` du front), puis le purger de l'historique Git.
 - [ ] **Changer l'`APP_KEY`, les mots de passe base et Redis et les clés Pusher** présents dans les fichiers d'exemple locaux du backend de ressurex-init.
 - [x] **Second facteur par email lié à la session** (et non plus à l'utilisateur) : corrigé dans supabase-laravel.
-- [ ] **Règle de mot de passe « exactement 8 caractères »** côté Angular (`passwordValidators.ts`) : à remplacer par un minimum de 12. L'API applique déjà `Password::defaults()` et le contrôle HIBP.
+- [x] **Règle de mot de passe « exactement 8 caractères »** : remplacée par un minimum de 12, côté Angular comme côté API (`Password::defaults()` n'était pas réglé et `/api/users` acceptait n'importe quel mot de passe ; corrigé, avec HIBP).
 - [x] **Cookie de session `secure` et `CORS_ALLOWED_ORIGINS`** : configurables, documentés.
 - [x] **Blocage de compte** : corrigé, avec le drapeau `is_blocked` dans la réponse 403.
 - [x] **Aperçu Word par Google (gview)** : retiré lors du nettoyage du front.
 - [x] **Seconde route `/broadcasting/auth`** : supprimée, la route unique passe par l'OTP.
-- [ ] **Canaux temps réel publics** `menus` et `global-backup-status` : à rendre privés (phase 5).
+- [x] **Canaux temps réel publics** `menus` et `global-backup-status` : rendus privés ; les menus partent en une seule diffusion par écriture, sans l'arbre des menus.
 - [ ] **Changer le mot de passe de la base `supabaselaravel`** (partagé en clair dans la conversation).
 
 ## Architecture cible
@@ -68,7 +68,9 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] CI sur chaque PR : tests API sur Postgres, build du front, gitleaks, Pint, Larastan.
 - [x] Larastan installé, baseline générée (285 erreurs existantes) ; packages au niveau 8.
 - [ ] Monter Angular à la dernière version stable : intercepteurs fonctionnels, signaux, nouveau control flow.
-- [ ] Ajouter ESLint côté Angular.
+- [x] Ajouter ESLint côté Angular : angular-eslint 17 dans la CI, 0 erreur, dette de 303 avertissements plafonnée (`maxWarnings`).
+- [x] Build du front réparé en CI : `engine.io-client` figé en 6.6.6 tant que TypeScript reste en 5.2.
+- [ ] Réparer `ng test` : `karma.conf.js` charge `karma-coverage-istanbul-reporter`, absent de `package.json`.
 
 **Terminé quand** `docker compose up` démarre tout le socle et la CI est verte.
 
@@ -91,7 +93,8 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] Fonctions SQL `auth.uid()`, `auth.jwt()`, `auth.role()`, `auth.has_permission()` et rôles `anon`, `authenticated`, `service_role`.
 - [x] Helpers de politiques RLS dans les migrations (`Rls::policy()`, macros Blueprint).
 - [x] Permissions Spatie publiées dans les claims.
-- [ ] Écrire les politiques RLS table par table (aujourd'hui les politiques Orion décident encore des lignes).
+- [x] Écrire les politiques RLS table par table pour les tables servies par `/rest/v1` (users, roles, permissions, categories, countries, menus, modules), UPDATE de `users` limité aux colonnes de profil, garde sur le propriétaire des tables ; tests via `/rest/v1` et en SQL direct.
+- [ ] Politiques RLS des tables restantes (`module_records` et les tables servies seulement par `/api`).
 - [ ] Matrice rôles × permissions dans l'admin.
 - [ ] Option multi-organisation : `tenant_id` + RLS.
 
@@ -104,13 +107,15 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] Tables non exposées par défaut (`config/rest.php`) ; erreurs au format PostgREST.
 - [x] `DataClient` Angular `from<T>()` qui renvoie `{data, error, count}`.
 - [ ] Schéma OpenAPI et types TypeScript générés.
-- [ ] Déplacer les notifications des Resources vers des observers (aujourd'hui non déclenchées par `/rest/v1`).
+- [x] Déplacer les notifications des Resources vers des observers : elles partent aussi via `/rest/v1`, après commit seulement.
+- [ ] Déplacer aussi le journal d'activité (`activity()->log()`) hors de `UsersResource` et `MenuResource` (règle 2).
 
 **Terminé quand** une nouvelle table avec ses politiques est utilisable depuis Angular sans écrire de contrôleur.
 
 ### Phase 5 — Temps réel (`packages/realtime`)
 
-- [ ] Reverb à la place de Soketi.
+- [x] ~~Reverb à la place de Soketi~~ : décision du 16 octobre 2026, on garde Soketi (déjà en place sur le serveur de dev, 192.168.1.13:6001).
+- [ ] App Soketi dédiée à supabase-laravel : aujourd'hui l'app d'ecjuemoa est partagée, donc ses canaux privés de même nom aussi.
 - [ ] Changements de la base diffusés par une outbox transactionnelle (triggers + LISTEN/NOTIFY), filtrés par les politiques RLS.
 - [ ] Broadcast entre clients et présence, canaux privés autorisés par règles.
 - [ ] `RealtimeClient` Angular : `channel().on()` en Observable, cycle de vie lié à la session.

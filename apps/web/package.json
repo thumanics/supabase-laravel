@@ -57,6 +57,10 @@
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "^17.0.10",
+    "@angular-eslint/builder": "^17.5.3",
+    "@angular-eslint/eslint-plugin": "^17.5.3",
+    "@angular-eslint/eslint-plugin-template": "^17.5.3",
+    "@angular-eslint/template-parser": "^17.5.3",
     "@angular/cli": "^17.0.10",
     "@angular/compiler-cli": "^17.0.9",
     "@angular/language-service": "^17.0.9",
@@ -66,8 +70,11 @@
     "@types/luxon": "^3.2.0",
     "@types/node": "^18.19.7",
     "@types/quill": "~1.3.10",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
     "autoprefixer": "^10.4.0",
     "chroma-js": "^2.4.2",
+    "eslint": "^8.57.1",
     "jasmine-core": "~3.10.0",
     "karma": "~6.3.4",
     "karma-chrome-launcher": "~3.1.0",
@@ -81,5 +88,8 @@
     "socket.io-client": "^4.8.1",
     "ts-node": "~8.3.0",
     "typescript": "~5.2.2"
+  },
+  "overrides": {
+    "engine.io-client": "6.6.6"
   }
 }
