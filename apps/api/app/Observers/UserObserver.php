@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Observers;
 
+use App\Actions\Activity\RecordModelActivity;
 use App\Actions\Users\HandleBlockStatusChange;
 use App\Models\User;
 use App\Services\NotificationService;
@@ -14,19 +15,22 @@ use SupabaseLaravel\Rls\RlsManager;
 use WeakMap;
 
 /**
- * Notifications tied to a `users` row, whatever the endpoint that wrote it
- * (/api/users, the block endpoints, /rest/v1/users):
+ * Notifications and activity log tied to a `users` row, whatever the
+ * endpoint that wrote it (/api/users, the block endpoints, /rest/v1/users):
  *
  * - created / profile updated / deleted: "user created / updated / deleted"
- *   to the authenticated author. Formerly sent by UsersResource when it was
- *   rendered for a POST/PUT/PATCH/DELETE request, which /rest/v1 never does
- *   (and which also fired on any POST answering with a user).
+ *   to the authenticated author, and one activity log entry with the author
+ *   as causer (RecordModelActivity). Formerly sent and logged by
+ *   UsersResource when it was rendered for a POST/PUT/PATCH/DELETE request,
+ *   which /rest/v1 never does (and which also fired on any POST answering
+ *   with a user).
  * - is_blocked changed: token revocation and the block / unblock
- *   notifications (HandleBlockStatusChange), formerly in UsersController.
+ *   notifications (HandleBlockStatusChange), formerly in UsersController,
+ *   and a "user blocked / unblocked" activity entry by the author.
  *
  * Rules:
  * - No authenticated author (seeders, factories, console, queue workers,
- *   self-registration): no acknowledgement, as before.
+ *   self-registration): no acknowledgement and no activity entry, as before.
  * - Only PROFILE_COLUMNS count as a profile update: login, OTP, password,
  *   e-mail verification and photo processing (ProcessUserFiles) write
  *   technical columns and never notified; is_blocked has its own messages.
@@ -56,12 +60,13 @@ final class UserObserver
 
     public function __construct(
         private readonly HandleBlockStatusChange $blockStatusChanged,
+        private readonly RecordModelActivity $activity,
         private readonly RlsManager $rls,
     ) {}
 
     public function created(User $user): void
     {
-        $this->acknowledge('user.created');
+        $this->acknowledge($user, 'created');
     }
 
     public function updated(User $user): void
@@ -76,13 +81,13 @@ final class UserObserver
         }
 
         if ($user->wasChanged(self::PROFILE_COLUMNS)) {
-            $this->acknowledge('user.updated');
+            $this->acknowledge($user, 'updated');
         }
     }
 
     public function deleted(User $user): void
     {
-        $this->acknowledge('user.deleted');
+        $this->acknowledge($user, 'deleted');
     }
 
     /**
@@ -102,6 +107,8 @@ final class UserObserver
     {
         $wasBlocked = (bool) $user->getOriginal('is_blocked');
         $author = $this->author();
+        // Translated now, in the author's request locale.
+        $messages = ['blocked' => __('user.blocked'), 'unblocked' => __('user.unblocked')];
 
         /** @var DatabaseTransactionRecord|null $transaction */
         $transaction = app('db.transactions')->callbackApplicableTransactions()->last();
@@ -118,7 +125,7 @@ final class UserObserver
             self::$stateBeforeTransaction[$transaction] = $seen;
         }
 
-        $this->afterCommit(function () use ($user, $wasBlocked, $author): void {
+        $this->afterCommit(function () use ($user, $wasBlocked, $author, $messages): void {
             // A fresh instance: outside a transaction this runs inside the
             // `updated` event, before the model synced its original
             // attributes; saving $user here would write is_blocked again and
@@ -130,10 +137,21 @@ final class UserObserver
             }
 
             $this->blockStatusChanged->execute($fresh, $fresh->isBlocked(), $author);
+
+            if ($author !== null) {
+                $event = $fresh->isBlocked() ? 'blocked' : 'unblocked';
+                $this->activity->execute($event, $fresh, $author, $messages[$event]);
+            }
         });
     }
 
-    private function acknowledge(string $translationKey): void
+    /**
+     * The "user created / updated / deleted" notification to the author and
+     * the matching activity log entry, once the write is committed.
+     *
+     * @param  'created'|'updated'|'deleted'  $event
+     */
+    private function acknowledge(User $user, string $event): void
     {
         $author = $this->author();
 
@@ -142,8 +160,11 @@ final class UserObserver
         }
 
         // Translated now, in the author's request locale.
-        $message = __($translationKey);
-        $this->afterCommit(fn () => NotificationService::sendNotificationToUser($author, $message));
+        $message = __('user.'.$event);
+        $this->afterCommit(function () use ($user, $event, $author, $message): void {
+            NotificationService::sendNotificationToUser($author, $message);
+            $this->activity->execute($event, $user, $author, $message);
+        });
     }
 
     private function afterCommit(Closure $work): void

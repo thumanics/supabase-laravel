@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Observers;
 
+use App\Actions\Activity\RecordModelActivity;
 use App\Actions\Menus\BroadcastMenuChange;
 use App\Models\Menu;
 use App\Models\User;
@@ -13,16 +14,17 @@ use Illuminate\Support\Facades\DB;
 use SupabaseLaravel\Rls\RlsManager;
 
 /**
- * Notifications tied to a `menus` row, whatever wrote it (/api/menus,
- * /rest/v1/menus, the module menu synchronisation):
+ * Notifications and activity log tied to a `menus` row, whatever wrote it
+ * (/api/menus, /rest/v1/menus, the module menu synchronisation):
  *
  * - MenuTreeChanged, ONE broadcast on the private `menus` channel (sidebar
  *   refresh), formerly sent by ManageMenuController's Orion hooks;
- * - "menu created / updated / deleted" to the authenticated author, formerly
- *   sent by MenuResource when rendered for a write request, which /rest/v1
- *   never does. Not when the row is written on behalf of another resource
- *   (withoutAuthorAcknowledgement(): the module menu synchronisation), whose
- *   own response already tells the author.
+ * - "menu created / updated / deleted" to the authenticated author, and one
+ *   activity log entry with the author as causer (RecordModelActivity),
+ *   formerly sent and logged by MenuResource when rendered for a write
+ *   request, which /rest/v1 never does. Not when the row is written on
+ *   behalf of another resource (withoutAuthorAcknowledgement(): the module
+ *   menu synchronisation), whose own response already tells the author.
  *
  * Exactly once per created / updated / deleted row:
  * - the author and the acknowledgement choice are read when the event fires,
@@ -41,6 +43,7 @@ final class MenuObserver
 
     public function __construct(
         private readonly BroadcastMenuChange $broadcast,
+        private readonly RecordModelActivity $activity,
         private readonly RlsManager $rls,
     ) {}
 
@@ -66,23 +69,23 @@ final class MenuObserver
 
     public function created(Menu $menu): void
     {
-        $this->notify('created');
+        $this->notify($menu, 'created');
     }
 
     public function updated(Menu $menu): void
     {
-        $this->notify('updated');
+        $this->notify($menu, 'updated');
     }
 
     public function deleted(Menu $menu): void
     {
-        $this->notify('deleted');
+        $this->notify($menu, 'deleted');
     }
 
     /**
      * @param  'created'|'updated'|'deleted'  $action
      */
-    private function notify(string $action): void
+    private function notify(Menu $menu, string $action): void
     {
         $author = auth()->user();
         $author = $author instanceof User ? $author : null;
@@ -90,11 +93,12 @@ final class MenuObserver
         // Translated now, in the author's request locale.
         $message = __('menus.'.$action);
 
-        DB::afterCommit(fn () => $this->rls->asService(function () use ($action, $author, $acknowledge, $message): void {
+        DB::afterCommit(fn () => $this->rls->asService(function () use ($menu, $action, $author, $acknowledge, $message): void {
             $this->broadcast->execute($action, $author !== null ? (int) $author->id : 0);
 
             if ($acknowledge) {
                 NotificationService::sendNotificationToUser($author, $message);
+                $this->activity->execute($action, $menu, $author, $message);
             }
         }));
     }

@@ -94,7 +94,7 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] Helpers de politiques RLS dans les migrations (`Rls::policy()`, macros Blueprint).
 - [x] Permissions Spatie publiées dans les claims.
 - [x] Écrire les politiques RLS table par table pour les tables servies par `/rest/v1` (users, roles, permissions, categories, countries, menus, modules), UPDATE de `users` limité aux colonnes de profil, garde sur le propriétaire des tables ; tests via `/rest/v1` et en SQL direct.
-- [ ] Politiques RLS des tables restantes (`module_records` et les tables servies seulement par `/api`).
+- [x] Politiques RLS des tables restantes : `module_records`, `documents`, `notifications`, `activity_log`, `job_statuses`, `temporyfiles`, `user_languages` (migration `add_rls_policies_to_api_tables`, tests en SQL direct). Chat non routé, `employees`, `preferences`, `media`, `otps` : documentés dans la migration, sans politique.
 - [ ] Matrice rôles × permissions dans l'admin.
 - [ ] Option multi-organisation : `tenant_id` + RLS.
 
@@ -108,7 +108,7 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] `DataClient` Angular `from<T>()` qui renvoie `{data, error, count}`.
 - [ ] Schéma OpenAPI et types TypeScript générés.
 - [x] Déplacer les notifications des Resources vers des observers : elles partent aussi via `/rest/v1`, après commit seulement.
-- [ ] Déplacer aussi le journal d'activité (`activity()->log()`) hors de `UsersResource` et `MenuResource` (règle 2).
+- [x] Déplacer aussi le journal d'activité (`activity()->log()`) hors de `UsersResource` et `MenuResource` (règle 2) : écrit par les observers après commit, avec l'auteur comme causer.
 
 **Terminé quand** une nouvelle table avec ses politiques est utilisable depuis Angular sans écrire de contrôleur.
 
