@@ -77,6 +77,12 @@ export interface FileOptions {
   /** Overwrite an existing object you own (header x-upsert). */
   upsert?: boolean;
   metadata?: Record<string, unknown>;
+  /**
+   * Cancels the upload: the pending request is aborted and the call
+   * resolves with a StorageError `aborted`. A resumable upload sends no
+   * further chunk and is terminated on the server (TUS DELETE).
+   */
+  signal?: AbortSignal;
 }
 
 export interface TransformOptions {
