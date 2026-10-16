@@ -20,6 +20,8 @@
         // ressurex-init / Vex code base (about 300 occurrences when ESLint was
         // introduced). They stay visible in every run; new code should not add
         // to them, and each one can go back to "error" once its count is zero.
+        // Ratchet: "maxWarnings" in the angular.json lint target fails the run
+        // above the current total; lower it whenever the debt shrinks.
 
         // ~110 occurrences in 40 files: typing them is a refactor of its own
         // (API payloads, Formly configs, Echo callbacks), not a lint fix.

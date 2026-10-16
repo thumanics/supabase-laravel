@@ -22,7 +22,9 @@ npm test                       # full run
 ng test --include='**/foo.spec.ts'   # single spec
 
 # Lint (angular-eslint 17, config in .eslintrc.json, src/@vex excluded).
-# Errors fail the run (and CI); legacy debt rules are "warn" — do not add to them.
+# Errors fail the run (and CI); legacy debt rules are "warn" — do not add to them:
+# the lint target's "maxWarnings" (angular.json) fails the run above the current
+# total. Lower it in the same change whenever you remove warnings.
 npm run lint
 
 # API proxy: src/proxy.conf.json maps /api → http://localhost:8000.
