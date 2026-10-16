@@ -241,10 +241,9 @@
       "label": "Mot de passe",
       "validation": {
         "required": "Le champ mot de passe est obligatoire",
-        "minLength": "Le mot de passe doit contenir au moins 8 caractères",
-        "maxLength": "Le mot de passe ne peut pas dépasser 8 caractères",
+        "minLength": "Le mot de passe doit contenir au moins 12 caractères",
         "passwordMismatch": "Les mots de passe ne correspondent pas",
-        "invalidLength": "Le mot de passe doit contenir exactement 8 caractères",
+        "invalidLength": "Le mot de passe doit contenir au moins 12 caractères",
         "containsLink": "Ne peut pas contenir de liens",
         "containsEmail": "Contient un email",
         "passwordStrength": "Le mot de passe doit contenir au moins une majuscule, une minuscule, un chiffre et un caractère spécial.",
@@ -255,10 +254,9 @@
       "label": "Confirmation du mot de passe",
       "validation": {
         "required": "Le champ mot de passe est obligatoire",
-        "minLength": "Le mot de passe doit contenir au moins 8 caractères",
-        "maxLength": "Le mot de passe ne peut pas dépasser 8 caractères",
+        "minLength": "Le mot de passe doit contenir au moins 12 caractères",
         "passwordMismatch": "Les mots de passe ne correspondent pas",
-        "invalidLength": "Le mot de passe doit contenir exactement 8 caractères",
+        "invalidLength": "Le mot de passe doit contenir au moins 12 caractères",
         "containsLink": "Ne peut pas contenir de liens",
         "containsEmail": "Contient un email",
         "passwordStrength": "Le mot de passe doit contenir au moins une majuscule, une minuscule, un chiffre et un caractère spécial."
@@ -268,9 +266,6 @@
       "label": "Mot de passe actuel",
       "validation": {
         "required": "Le champ mot de passe actuel est requis",
-        "minLength": "Le mot de passe actuel doit contenir au moins 8 caractères",
-        "maxLength": "Le mot de passe actuel ne peut pas dépasser 8 caractères",
-        "invalidLength": "Le mot de passe actuel doit contenir exactement 8 caractères",
         "containsLink": "Le mot de passe actuel ne peut pas contenir de liens",
         "containsEmail": "Le mot de passe actuel ne peut pas contenir d’adresse e-mail",
         "passwordStrength": "Le mot de passe actuel doit contenir au moins une majuscule, une minuscule, un chiffre et un caractère spécial"

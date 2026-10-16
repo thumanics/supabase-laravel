@@ -229,10 +229,9 @@
       "label": "Senha",
       "validation": {
         "required": "O campo senha é obrigatório",
-        "minLength": "A senha deve ter pelo menos 8 caracteres",
-        "maxLength": "A senha não pode exceder 8 caracteres",
+        "minLength": "A senha deve ter pelo menos 12 caracteres",
         "passwordMismatch": "As senhas não coincidem",
-        "invalidLength": "A senha deve ter exatamente 8 caracteres",
+        "invalidLength": "A senha deve ter pelo menos 12 caracteres",
         "containsLink": "Não pode conter links",
         "containsEmail": "Contém e-mail",
         "passwordStrength": "A senha deve conter pelo menos uma letra maiúscula, uma minúscula, um número e um caractere especial.",
@@ -243,10 +242,9 @@
       "label": "Confirmação de senha",
       "validation": {
         "required": "O campo senha é obrigatório",
-        "minLength": "A senha deve ter pelo menos 8 caracteres",
-        "maxLength": "A senha não pode exceder 8 caracteres",
+        "minLength": "A senha deve ter pelo menos 12 caracteres",
         "passwordMismatch": "As senhas não coincidem",
-        "invalidLength": "A senha deve ter exatamente 8 caracteres",
+        "invalidLength": "A senha deve ter pelo menos 12 caracteres",
         "containsLink": "Não pode conter links",
         "containsEmail": "Contém e-mail",
         "passwordStrength": "A senha deve conter pelo menos uma letra maiúscula, uma minúscula, um número e um caractere especial."
@@ -256,9 +254,6 @@
       "label": "Senha atual",
       "validation": {
         "required": "O campo senha atual é obrigatório",
-        "minLength": "A senha atual deve ter no mínimo 8 caracteres",
-        "maxLength": "A senha atual não pode exceder 8 caracteres",
-        "invalidLength": "A senha atual deve ter exatamente 8 caracteres",
         "containsLink": "A senha atual não pode conter links",
         "containsEmail": "A senha atual não pode conter um endereço de e-mail",
         "passwordStrength": "A senha atual deve conter pelo menos uma letra maiúscula, uma minúscula, um número e um caractere especial"
