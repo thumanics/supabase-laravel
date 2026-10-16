@@ -83,13 +83,13 @@ class RlsFoundationsTest extends TestCase
             $grants->contains(fn ($g) => $g->table_name === 'users'),
             'users is granted only when the app exposes it',
         );
-        $this->assertFalse($grants->contains(fn ($g) => $g->table_name === 'documents'));
+        $this->assertFalse($grants->contains(fn ($g) => $g->table_name === 'employees'));
 
-        $this->assertTrue(DB::selectOne("select has_table_privilege('service_role', 'documents', 'select') as ok")->ok);
+        $this->assertTrue(DB::selectOne("select has_table_privilege('service_role', 'employees', 'select') as ok")->ok);
 
         $this->expectException(QueryException::class);
-        $this->expectExceptionMessageMatches('/permission denied for table documents/');
-        Rls::asAnonymous(fn () => DB::table('documents')->count());
+        $this->expectExceptionMessageMatches('/permission denied for table employees/');
+        Rls::asAnonymous(fn () => DB::table('employees')->count());
     }
 
     public function test_auth_functions_read_the_transaction_local_claims(): void
