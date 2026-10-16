@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
 use SupabaseLaravel\Auth\Rules\NotPwnedPassword;
 
 class ResetPasswordRequest extends FormRequest
@@ -28,8 +29,9 @@ class ResetPasswordRequest extends FormRequest
             'password' => [
                 'required',
                 'string',
-                'min:8',
                 'confirmed',
+                // Minimum length set once in AppServiceProvider (12).
+                Password::defaults(),
                 // Have I Been Pwned (k-anonymity), packages/auth.
                 new NotPwnedPassword,
             ],
