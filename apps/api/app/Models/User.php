@@ -7,11 +7,13 @@ use App\Http\Resources\LanguageResource;
 use App\Http\Resources\UsersResource;
 use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
+use App\Observers\UserObserver;
 use BenBjurstrom\Otpz\Enums\OtpStatus;
 use BenBjurstrom\Otpz\Models\Concerns\HasOtps;
 use BenBjurstrom\Otpz\Models\Concerns\Otpable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -23,6 +25,7 @@ use Spatie\Permission\Traits\HasRoles; // AJOUTER CECI
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
+#[ObservedBy(UserObserver::class)]
 class User extends Authenticatable implements HasMedia, MustVerifyEmail, Otpable
 {
     /** @use HasFactory<UserFactory> */
@@ -38,7 +41,8 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Otpable
     /**
      * Security-sensitive columns are deliberately NOT mass assignable and must be
      * set explicitly by trusted code paths: `role` (roles go through Spatie),
-     * `is_blocked` (UsersController::blockUser), `otp_enabled` / `otp_status_auth`
+     * `is_blocked` (UsersController::blockUser, or performUpdate for an
+     * administrator; consequences in UserObserver), `otp_enabled` / `otp_status_auth`
      * (OtpController), `session_user_second` (ResponseServer at login). Orion
      * fills models from the raw request, so anything listed here can be written
      * by whoever passes the policy.

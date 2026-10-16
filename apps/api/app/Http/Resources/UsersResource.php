@@ -4,7 +4,6 @@ namespace App\Http\Resources;
 
 use App\Http\Resources\Collections\PermissionsCollection;
 use App\Http\Resources\Collections\RolesCollection;
-use App\Services\NotificationService;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class UsersResource extends JsonResource
@@ -54,19 +53,16 @@ class UsersResource extends JsonResource
         // Si c'est POST, PATCH ou DELETE
         elseif ($request->isMethod('post') || $request->isMethod('put') || $request->isMethod('patch') || $request->isMethod('delete')) {
             if (strpos($request->getPathInfo(), 'search') === false) {
-                // Exclure les actions de blocage/déblocage des notifications automatiques
                 // (anchored on the route suffix so a slug starting with "block" is not caught)
                 $isBlockAction = preg_match('#/users/[^/]+/(block|unblock|toggle-block)/?$#', $request->getPathInfo()) === 1;
 
                 // A block/unblock is a POST too: it must not be reported (nor
                 // logged in the activity log) as "User created successfully."
+                // The author's notifications are sent by App\Observers\UserObserver.
                 $messageContent = $isBlockAction
                     ? ($this->is_blocked ? __('user.blocked') : __('user.unblocked'))
                     : $this->successMessage($request);
 
-                if (! $isBlockAction) {
-                    NotificationService::sendNewNotification($messageContent);
-                }
                 activity()->event($request->method())->causedBy($this->clone)->log($messageContent);
 
                 return [
@@ -147,7 +143,7 @@ class UsersResource extends JsonResource
     public function getPermissionsDisplayString(): string
     {
         return $this->permissions->map(function ($permission) {
-            return __('permissions.' . $permission->name);
+            return __('permissions.'.$permission->name);
         })->filter()->implode(', ') ?: '-';
     }
 }

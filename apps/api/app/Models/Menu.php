@@ -2,9 +2,13 @@
 
 namespace App\Models;
 
+use App\Observers\MenuObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Sluggable\SlugOptions;
 
+#[ObservedBy(MenuObserver::class)]
 class Menu extends Model
 {
     protected $fillable = [
@@ -32,13 +36,17 @@ class Menu extends Model
     public function getDescriptionForLocale(string $locale = 'fr'): ?string
     {
         $descriptions = $this->description;
-        if (!is_array($descriptions)) {
+        if (! is_array($descriptions)) {
             return null;
         }
+
         return $descriptions[$locale] ?? $descriptions['fr'] ?? null;
     }
 
-    public function category()
+    /**
+     * @return BelongsTo<Category, $this>
+     */
+    public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }

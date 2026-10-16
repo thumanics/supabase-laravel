@@ -1,0 +1,433 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Rest;
+
+use App\Events\PartnerBlockStatusUpdated;
+use App\Models\Category;
+use App\Models\Conversation;
+use App\Models\Country;
+use App\Models\Menu;
+use App\Models\Module;
+use App\Models\User;
+use App\Notifications\MenuUpdatedNotification;
+use App\Notifications\sendEmailNotification;
+use App\Notifications\UserBlockedNotification;
+use App\Notifications\UserSpecificNotification;
+use App\Services\Modules\ModuleMenuSynchronizer;
+use Database\Seeders\MenuDescriptionSeeder;
+use Database\Seeders\MenuSeeder;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
+use Laravel\Sanctum\Sanctum;
+
+/**
+ * Notifications tied to a row change are sent by model observers
+ * (App\Observers\MenuObserver, App\Observers\UserObserver) instead of
+ * controller hooks and API Resources: the classic /api endpoints and
+ * /rest/v1/{table} send them exactly once per changed row, after commit, and
+ * seeding stays silent.
+ *
+ * Fixtures are created BEFORE authenticating: a row created by an
+ * authenticated author is acknowledged to that author.
+ */
+class ModelNotificationsTest extends RestTestCase
+{
+    private Category $category;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Notification::fake();
+        $this->category = Category::create(['name' => 'Administration', 'order' => 1]);
+    }
+
+    // ---------------------------------------------------------------- menus --
+
+    public function test_creating_a_menu_notifies_via_the_api(): void
+    {
+        $member = $this->makeUser('user');
+        $admin = $this->actingAsUser('admin');
+
+        $this->postJson('/api/menus', $this->menu('reports'))->assertCreated();
+
+        $this->assertMenuNotified('created', $admin, [$admin, $member]);
+    }
+
+    public function test_creating_a_menu_notifies_via_rest(): void
+    {
+        $member = $this->makeUser('user');
+        $admin = $this->actingAsUser('admin');
+
+        $this->rest('POST', 'menus', $this->menu('reports'))->assertCreated();
+
+        $this->assertMenuNotified('created', $admin, [$admin, $member]);
+    }
+
+    public function test_updating_a_menu_notifies_via_the_api(): void
+    {
+        $this->existingMenu('reports');
+        $admin = $this->actingAsUser('admin');
+
+        $this->patchJson('/api/menus/reports', ['icon' => 'star'])->assertOk();
+
+        $this->assertSame('star', Menu::where('slug', 'reports')->value('icon'));
+        $this->assertMenuNotified('updated', $admin, [$admin]);
+    }
+
+    public function test_updating_a_menu_notifies_via_rest(): void
+    {
+        $this->existingMenu('reports');
+        $admin = $this->actingAsUser('admin');
+
+        $this->rest('PATCH', 'menus?slug=eq.reports', ['icon' => 'star'])->assertNoContent();
+
+        $this->assertSame('star', Menu::where('slug', 'reports')->value('icon'));
+        $this->assertMenuNotified('updated', $admin, [$admin]);
+    }
+
+    public function test_deleting_a_menu_notifies_via_the_api(): void
+    {
+        $this->existingMenu('reports');
+        $admin = $this->actingAsUser('admin');
+
+        $this->deleteJson('/api/menus/reports')->assertOk();
+
+        $this->assertFalse(Menu::where('slug', 'reports')->exists());
+        $this->assertMenuNotified('deleted', $admin, [$admin]);
+    }
+
+    public function test_deleting_a_menu_notifies_via_rest(): void
+    {
+        $this->existingMenu('reports');
+        $admin = $this->actingAsUser('admin');
+
+        $this->rest('DELETE', 'menus?slug=eq.reports')->assertNoContent();
+
+        $this->assertFalse(Menu::where('slug', 'reports')->exists());
+        $this->assertMenuNotified('deleted', $admin, [$admin]);
+    }
+
+    public function test_a_rolled_back_rest_write_notifies_nobody(): void
+    {
+        $this->actingAsUser('admin');
+
+        // The second row fails MenuRequest: the whole request is rolled back.
+        $this->rest('POST', 'menus', [$this->menu('reports'), ['name' => 'Incomplete']])->assertStatus(422);
+
+        $this->assertFalse(Menu::where('slug', 'reports')->exists());
+        Notification::assertNothingSent();
+    }
+
+    public function test_an_update_that_changes_nothing_notifies_nobody(): void
+    {
+        $this->existingMenu('reports');
+        $this->actingAsUser('admin');
+
+        $this->rest('PATCH', 'menus?slug=eq.reports', ['icon' => 'insights'])->assertNoContent();
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_the_module_menu_synchronisation_notifies_too(): void
+    {
+        $admin = $this->makeUser('admin');
+        $module = Module::create([
+            'slug' => 'invoices',
+            'label' => 'Invoices',
+            'label_singular' => 'Invoice',
+            'category_id' => $this->category->id,
+            'fields' => [['key' => 'reference', 'label' => 'Reference', 'type' => 'text', 'order' => 0]],
+        ]);
+        $synchronizer = app(ModuleMenuSynchronizer::class);
+
+        $synchronizer->sync($module);
+        Notification::assertSentTo($admin, MenuUpdatedNotification::class, fn (MenuUpdatedNotification $n): bool => $n->action === 'created');
+
+        $synchronizer->remove($module);
+        Notification::assertSentTo($admin, MenuUpdatedNotification::class, fn (MenuUpdatedNotification $n): bool => $n->action === 'deleted');
+        Notification::assertSentToTimes($admin, MenuUpdatedNotification::class, 2);
+    }
+
+    public function test_seeding_sends_no_notification(): void
+    {
+        $this->makeUser('admin');
+        foreach (['Dashboard', 'Autorisation'] as $order => $name) {
+            Category::create(['name' => $name, 'order' => $order + 2]);
+        }
+
+        $this->seed([MenuSeeder::class, MenuDescriptionSeeder::class]);
+        User::factory()->blocked()->create();
+
+        $this->assertGreaterThan(0, Menu::count());
+        Notification::assertNothingSent();
+    }
+
+    // ------------------------------------------------------- users: profile --
+
+    public function test_creating_a_user_notifies_the_author_via_the_api(): void
+    {
+        $admin = $this->actingAsUser('admin');
+
+        $this->postJson('/api/users', ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'ada@example.test'])->assertCreated();
+
+        $this->assertAuthorNotified($admin, __('user.created'));
+    }
+
+    public function test_creating_a_user_notifies_the_author_via_rest(): void
+    {
+        $admin = $this->actingAsUser('admin');
+
+        $this->rest('POST', 'users', ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'ada@example.test'])->assertCreated();
+
+        $this->assertDatabaseHas('users', ['email' => 'ada@example.test']);
+        $this->assertAuthorNotified($admin, __('user.created'));
+    }
+
+    public function test_updating_a_user_notifies_the_author_once_via_the_api(): void
+    {
+        $target = $this->makeUser('user');
+        $admin = $this->actingAsUser('admin');
+
+        // The country used to be saved a second time (afterUpdate).
+        $this->putJson("/api/users/{$target->slug}", ['first_name' => 'Renamed', 'country_id' => $this->country()] + $this->profile($target))->assertOk();
+
+        $this->assertSame('Renamed', $target->fresh()->first_name);
+        $this->assertAuthorNotified($admin, __('user.updated'));
+    }
+
+    public function test_updating_a_user_notifies_the_author_once_via_rest(): void
+    {
+        $target = $this->makeUser('user');
+        $admin = $this->actingAsUser('admin');
+
+        $this->rest('PATCH', "users?id=eq.{$target->id}", ['first_name' => 'Renamed', 'country_id' => $this->country()] + $this->profile($target))->assertNoContent();
+
+        $this->assertSame('Renamed', $target->fresh()->first_name);
+        $this->assertAuthorNotified($admin, __('user.updated'));
+    }
+
+    public function test_deleting_a_user_notifies_the_author_via_the_api(): void
+    {
+        $target = $this->makeUser('user');
+        $admin = $this->actingAsUser('admin');
+
+        $this->deleteJson("/api/users/{$target->slug}")->assertOk();
+
+        $this->assertNull($target->fresh());
+        $this->assertAuthorNotified($admin, __('user.deleted'));
+    }
+
+    public function test_deleting_a_user_notifies_the_author_via_rest(): void
+    {
+        $target = $this->makeUser('user');
+        $admin = $this->actingAsUser('admin');
+
+        $this->rest('DELETE', "users?id=eq.{$target->id}")->assertNoContent();
+
+        $this->assertNull($target->fresh());
+        $this->assertAuthorNotified($admin, __('user.deleted'));
+    }
+
+    public function test_an_update_without_profile_change_notifies_nobody(): void
+    {
+        $target = $this->makeUser('user');
+        $this->actingAsUser('admin');
+
+        $this->rest('PATCH', "users?id=eq.{$target->id}", $this->profile($target) + ['is_blocked' => false])->assertNoContent();
+        $this->putJson("/api/users/{$target->slug}", $this->profile($target))->assertOk();
+        // Technical columns (login, OTP, password...) are not a profile update.
+        $target->forceFill(['session_user_second' => 3600, 'remember_token' => 'x'])->save();
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_a_user_created_without_author_notifies_nobody(): void
+    {
+        $user = User::factory()->create();
+        $user->update(['first_name' => 'Console']);
+        $user->delete();
+
+        Notification::assertNothingSent();
+    }
+
+    // -------------------------------------------------------- users: block --
+
+    public function test_blocking_a_user_notifies_via_the_api(): void
+    {
+        $target = $this->makeUser('user');
+        $target->createToken('session');
+        $admin = $this->actingAsUser('admin');
+
+        $this->postJson("/api/users/{$target->slug}/block")->assertOk();
+
+        $this->assertTrue($target->fresh()->isBlocked());
+        $this->assertBlockNotified($target, $admin, true);
+    }
+
+    public function test_blocking_a_user_notifies_via_rest(): void
+    {
+        $target = $this->makeUser('user');
+        $target->createToken('session');
+        $admin = $this->actingAsUser('admin');
+
+        $this->rest('PATCH', "users?id=eq.{$target->id}", $this->profile($target) + ['is_blocked' => true])->assertNoContent();
+
+        $this->assertTrue($target->fresh()->isBlocked());
+        $this->assertBlockNotified($target, $admin, true);
+    }
+
+    public function test_unblocking_a_user_notifies_via_the_api(): void
+    {
+        $target = $this->makeUser('user', ['is_blocked' => true]);
+        $admin = $this->actingAsUser('admin');
+
+        $this->postJson("/api/users/{$target->slug}/unblock")->assertOk();
+
+        $this->assertFalse($target->fresh()->isBlocked());
+        $this->assertBlockNotified($target, $admin, false);
+    }
+
+    public function test_unblocking_a_user_notifies_via_rest(): void
+    {
+        $target = $this->makeUser('user', ['is_blocked' => true]);
+        $admin = $this->actingAsUser('admin');
+
+        $this->rest('PATCH', "users?id=eq.{$target->id}", $this->profile($target) + ['is_blocked' => false])->assertNoContent();
+
+        $this->assertFalse($target->fresh()->isBlocked());
+        $this->assertBlockNotified($target, $admin, false);
+    }
+
+    public function test_toggle_block_notifies_once(): void
+    {
+        $target = $this->makeUser('user');
+        $target->createToken('session');
+        $admin = $this->actingAsUser('admin');
+
+        $this->postJson("/api/users/{$target->slug}/toggle-block")->assertOk();
+
+        $this->assertBlockNotified($target, $admin, true);
+    }
+
+    public function test_conversation_partners_are_told_through_rest_too(): void
+    {
+        Event::fake([PartnerBlockStatusUpdated::class]);
+        $target = $this->makeUser('user');
+        $conversation = Conversation::create(['name' => 'chat', 'type' => 'direct']);
+        $conversation->participants()->attach([$target->id, $this->makeUser('user')->id]);
+        $this->actingAsUser('admin');
+
+        $this->rest('PATCH', "users?id=eq.{$target->id}", $this->profile($target) + ['is_blocked' => true])->assertNoContent();
+
+        Event::assertDispatchedTimes(PartnerBlockStatusUpdated::class, 1);
+        Event::assertDispatched(PartnerBlockStatusUpdated::class, fn (PartnerBlockStatusUpdated $event): bool => $event->isBlocked
+            && $event->user->is($target)
+            && $event->conversation->is($conversation));
+    }
+
+    public function test_only_an_administrator_blocks_and_never_themselves(): void
+    {
+        $admin = $this->makeUser('admin');
+        $member = $this->actingAsUser('user');
+
+        // A member may update their own profile, not their block status.
+        $this->rest('PATCH', "users?id=eq.{$member->id}", $this->profile($member) + ['is_blocked' => true])->assertNoContent();
+        $this->assertFalse($member->fresh()->isBlocked());
+
+        Sanctum::actingAs($admin, ['*'], 'sanctum');
+        $this->rest('PATCH', "users?id=eq.{$admin->id}", $this->profile($admin) + ['is_blocked' => true])->assertNoContent();
+        $this->assertFalse($admin->fresh()->isBlocked());
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_the_blocked_flag_is_validated(): void
+    {
+        $target = $this->makeUser('user');
+        $this->actingAsUser('admin');
+
+        $this->rest('PATCH', "users?id=eq.{$target->id}", $this->profile($target) + ['is_blocked' => 'soon'])->assertStatus(422);
+
+        $this->assertFalse($target->fresh()->isBlocked());
+    }
+
+    // -------------------------------------------------------------- helpers --
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function menu(string $slug): array
+    {
+        return [
+            'name' => ucfirst($slug),
+            'slug' => $slug,
+            'icon' => 'insights',
+            'color' => '#4f46e5',
+            'route' => '/index/'.$slug,
+            'roles' => ['admin'],
+            'category_id' => $this->category->id,
+            'order' => 9,
+        ];
+    }
+
+    private function existingMenu(string $slug): void
+    {
+        Menu::create($this->menu($slug));
+    }
+
+    private function country(): int
+    {
+        return (int) Country::create(['country_code' => 'CI', 'country_name' => 'Ivory Coast', 'image_url' => 'x', 'dial_code' => '+225'])->id;
+    }
+
+    /**
+     * @return array{first_name: string, last_name: string, email: string}
+     */
+    private function profile(User $user): array
+    {
+        return ['first_name' => $user->first_name, 'last_name' => $user->last_name, 'email' => $user->email];
+    }
+
+    /**
+     * MenuUpdatedNotification to every recipient, the acknowledgement to the
+     * author, once each.
+     *
+     * @param  list<User>  $recipients
+     */
+    private function assertMenuNotified(string $action, User $author, array $recipients): void
+    {
+        foreach ($recipients as $recipient) {
+            Notification::assertSentToTimes($recipient, MenuUpdatedNotification::class, 1);
+            Notification::assertSentTo($recipient, MenuUpdatedNotification::class, fn (MenuUpdatedNotification $n): bool => $n->action === $action
+                && $n->excludeUserId === $author->id);
+        }
+
+        $this->assertAuthorNotified($author, __('menus.'.$action));
+    }
+
+    private function assertAuthorNotified(User $author, string $message): void
+    {
+        Notification::assertSentToTimes($author, UserSpecificNotification::class, 1);
+        Notification::assertSentTo($author, UserSpecificNotification::class, fn (UserSpecificNotification $n): bool => ($n->payloadData['message'] ?? null) === $message);
+    }
+
+    private function assertBlockNotified(User $target, User $admin, bool $isBlocked): void
+    {
+        Notification::assertSentToTimes($target, UserBlockedNotification::class, 1);
+        Notification::assertSentTo($target, UserBlockedNotification::class, fn (UserBlockedNotification $n): bool => $n->isBlocked === $isBlocked);
+
+        Notification::assertSentToTimes($target, sendEmailNotification::class, 1);
+        Notification::assertSentTo($target, sendEmailNotification::class, fn (sendEmailNotification $n): bool => $n->type === ($isBlocked ? 'account_blocked' : 'unaccount_blocked'));
+
+        // The administrator's acknowledgement, and no "user updated" on top of it.
+        $names = ['first_name' => $target->first_name, 'last_name' => $target->last_name];
+        $this->assertAuthorNotified($admin, __($isBlocked ? 'user.blocked' : 'user.unblocked', $names));
+
+        if ($isBlocked) {
+            $this->assertSame(0, $target->tokens()->count(), 'a blocked user loses its API tokens');
+        }
+    }
+}
