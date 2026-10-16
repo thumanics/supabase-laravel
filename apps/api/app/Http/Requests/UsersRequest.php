@@ -62,6 +62,8 @@ class UsersRequest extends Request
             'permissions' => 'sometimes|array_or_string',
             'permissions.*' => 'sometimes|string',
             'birthday' => 'nullable|date|before:today',
+            // Administrators only (UsersController::performUpdate).
+            'is_blocked' => ['sometimes', 'boolean'],
             'email' => [
                 'required',
                 'string',

@@ -46,11 +46,12 @@ class ModuleMenuSynchronizer
     }
 
     /**
-     * Drop the menu entry (module deleted or disabled).
+     * Drop the menu entry (module deleted or disabled). Deleted model by model
+     * so App\Observers\MenuObserver tells the clients, like sync() does.
      */
     public function remove(Module $module): void
     {
-        Menu::where('slug', $module->slug)->delete();
+        Menu::where('slug', $module->slug)->get()->each->delete();
     }
 
     public function routeFor(Module $module): string

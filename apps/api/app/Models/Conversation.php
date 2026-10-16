@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory; // Pour Laravel 9+
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Conversation extends Model
 {
@@ -13,7 +14,10 @@ class Conversation extends Model
 
     protected $fillable = ['name', 'type'];
 
-    public function participants()
+    /**
+     * @return BelongsToMany<User, $this>
+     */
+    public function participants(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'conversation_user');
     }
