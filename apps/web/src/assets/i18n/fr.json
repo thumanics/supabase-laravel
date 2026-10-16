@@ -648,6 +648,9 @@
       "file_type": "Type de fichier non autorisé.",
       "duplicate": "Le fichier {{filename}} est déjà ajouté.",
       "size_limit": "L'ajout de {{filename}} dépasserait la limite de {{size}} Mo."
+    },
+    "storage": {
+      "upload_error": "Le téléversement de {{filename}} a échoué : {{message}}"
     }
   },
   "card": {

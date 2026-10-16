@@ -678,6 +678,9 @@
       "file_type": "File type not allowed.",
       "duplicate": "File {{filename}} is already added.",
       "size_limit": "Adding {{filename}} would exceed the {{size}} MB limit."
+    },
+    "storage": {
+      "upload_error": "Uploading {{filename}} failed: {{message}}"
     }
   },
   "card": {
