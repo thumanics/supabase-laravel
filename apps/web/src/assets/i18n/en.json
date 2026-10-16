@@ -271,10 +271,9 @@
       "label": "password",
       "validation": {
         "required": " the field password is required",
-        "minLength": "Password must be at least 8 characters",
-        "maxLength": "Password cannot exceed 8 characters",
+        "minLength": "Password must be at least 12 characters",
         "passwordMismatch": "Passwords do not match",
-        "invalidLength": "Password must be exactly 8 characters",
+        "invalidLength": "Password must be at least 12 characters",
         "containsLink": "Cannot contain links",
         "containsEmail": "containsEmail",
         "passwordStrength": "The password must contain at least one uppercase letter, one lowercase letter, one number, and one special character.",
@@ -285,10 +284,9 @@
       "label": "password confirmation",
       "validation": {
         "required": " the field password is required",
-        "minLength": "Password must be at least 8 characters",
-        "maxLength": "Password cannot exceed 8 characters",
+        "minLength": "Password must be at least 12 characters",
         "passwordMismatch": "Passwords do not match",
-        "invalidLength": "Password must be exactly 8 characters",
+        "invalidLength": "Password must be at least 12 characters",
         "containsLink": "Cannot contain links",
         "containsEmail": "containsEmail",
         "passwordStrength": "The password must contain at least one uppercase letter, one lowercase letter, one number, and one special character."
@@ -298,9 +296,6 @@
       "label": "Current Password",
       "validation": {
         "required": "The current password field is required",
-        "minLength": "Current password must be at least 8 characters",
-        "maxLength": "Current password cannot exceed 8 characters",
-        "invalidLength": "Current password must be exactly 8 characters",
         "containsLink": "Current password cannot contain links",
         "containsEmail": "Current password cannot contain an email address",
         "passwordStrength": "The current password must contain at least one uppercase letter, one lowercase letter, one number, and one special character."

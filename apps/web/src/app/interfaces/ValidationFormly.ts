@@ -115,7 +115,11 @@ export const ValidationFormly = {
   // Dans votre module Formly
   validators: [
     { name: 'fieldMatchValidator', validation: passwordMatchValidatorVerify() },
+    // New password: format + PASSWORD_MIN_LENGTH.
     { name: 'passwordStrength', validation: passwordStrengthValidatorVerify() },
+    // Existing password (login, current password): format only, no length,
+    // so accounts with a password set before the 12-character rule still sign in.
+    { name: 'existingPasswordFormat', validation: passwordStrengthValidatorVerify(0) },
     {
       name: 'emailMatch',
       validation: (control: AbstractControl, field: FormlyFieldConfig) => {

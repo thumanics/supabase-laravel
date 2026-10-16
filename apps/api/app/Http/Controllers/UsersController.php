@@ -105,7 +105,7 @@ class UsersController extends Controller
 
     /**
      * Generate a secure password that meets the validation requirements:
-     * - Exactly 8 characters
+     * - 16 characters (above the 12-character minimum, AppServiceProvider)
      * - At least one uppercase letter
      * - At least one lowercase letter
      * - At least one number
@@ -125,9 +125,9 @@ class UsersController extends Controller
         $password .= $numbers[random_int(0, strlen($numbers) - 1)];
         $password .= $specialChars[random_int(0, strlen($specialChars) - 1)];
 
-        // Fill the remaining 4 characters with random characters from all categories
+        // Fill the remaining 12 characters with random characters from all categories
         $allChars = $uppercase.$lowercase.$numbers.$specialChars;
-        for ($i = 0; $i < 4; $i++) {
+        for ($i = 0; $i < 12; $i++) {
             $password .= $allChars[random_int(0, strlen($allChars) - 1)];
         }
 
