@@ -4,10 +4,11 @@ export const environment = {
   max_file_size: 1 * 1024 * 1024, // 1 Mo in bytes
 
   // Configuration Pusher
-  pusher_app_key: 'RWlMWEpEMmFPYUxHdnh4YjZzRnRpRTlKdHJKMmY4aVJpVG42RUljT2NuaHhqaG95M21FRnN0ajdhdHBjOFgwVw==',
-  pusher_host: 'soketi.192.168.1.13.sslip.io',
-  pusher_port_dev: 80,
-  pusher_port_prod: 443,
+  pusher_app_key: 'SjFWbENQZURyWjhBMmxEeUhoY012cVc0ZFNuRGtSb01yZDdXOXNzckFReHdxQkhpMnVBZm15Q3R4Y2V3YmJ3Yg==',
+  // Hôte seul : le port est donné par pusher_port_dev / pusher_port_prod.
+  pusher_host: '192.168.1.13',
+  pusher_port_dev: 6001,
+  pusher_port_prod: 6001,
   pusher_schemeWS: "ws",
   pusher_schemeWSS: "wss",
   pusher_force_tls: false, // true when Soketi sits behind TLS (wss:// on 443)

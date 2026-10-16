@@ -1,0 +1,65 @@
+# Services du serveur de dev (Dokploy, projet resurrex-minio-s3 sur 192.168.1.13) :
+# PostgreSQL 18 + pgvector et MinIO (repris de supabase/supabase
+# docker/docker-compose.s3.yml, voir ../minio/docker-compose.yml).
+# Les variables viennent de l'onglet Environment de Dokploy (voir .env.example) ;
+# aucun mot de passe dans ce fichier.
+services:
+  postgres:
+    # Même version majeure que le serveur (PostgreSQL 18) ; pgvector inclus.
+    image: pgvector/pgvector:pg18
+    restart: unless-stopped
+    environment:
+      # Lus UNIQUEMENT à la création du volume : changer ensuite le mot de passe
+      # ou le nom de la base ici ne change rien. Pour le mot de passe :
+      #    docker exec <conteneur> sh -c 'psql -U "$POSTGRES_USER" -d postgres \
+      #      -c "ALTER USER \"$POSTGRES_USER\" PASSWORD '\''$POSTGRES_PASSWORD'\''"'
+      # Pour la base : createdb dans le conteneur.
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est obligatoire}
+      POSTGRES_DB: ${POSTGRES_DB:-supabaselaravel}
+    ports:
+      # 5433 sur l'hôte : 5432 était pris par l'ancienne base (resurrex-aupadatabase).
+      - "${POSTGRES_PORT:-5433}:5432"
+    # Depuis la 18, l'image range les données sous /var/lib/postgresql/18/docker :
+    # le volume se monte sur /var/lib/postgresql, plus sur .../data.
+    volumes:
+      - postgressupabase:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      retries: 10
+
+  minio:
+    image: cgr.dev/chainguard/minio
+    restart: unless-stopped
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      # Obligatoires : sans eux, MinIO démarrerait avec minioadmin/minioadmin.
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER est obligatoire}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD est obligatoire}
+    command: server --console-address ":9001" /data
+    healthcheck:
+      test: [ "CMD", "mc", "ready", "local" ]
+      interval: 2s
+      timeout: 10s
+      retries: 5
+    volumes:
+      - minio-data:/data
+
+  minio-createbucket:
+    image: cgr.dev/chainguard/minio-client:latest-dev
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -ec "
+      mc alias set supa-minio http://minio:9000 ${MINIO_ROOT_USER:?} ${MINIO_ROOT_PASSWORD:?} &&
+      mc mb --ignore-existing supa-minio/${GLOBAL_S3_BUCKET:?}
+      "
+
+volumes:
+  minio-data:
+  postgressupabase:
