@@ -29,12 +29,17 @@ return [
     | When `enabled`, `middleware` (e.g. the `rls` alias of packages/rls, which
     | opens a transaction with SET LOCAL ROLE + request.jwt.claims) is appended
     | to the authenticated routes and the authorizer below is resolved instead
-    | of the policy based one. Nothing in this package depends on packages/rls.
+    | of the policy based one (null = Authorization\RlsAuthorizer). `context`
+    | implements Contracts\DatabaseContext: the service role used to load
+    | buckets and the signer's role used by signed upload URLs (null = no role
+    | switch). Nothing in this package depends on packages/rls: the
+    | application binds the adapter (apps/api: App\Services\Storage\RlsDatabaseContext).
     */
     'rls' => [
         'enabled' => (bool) env('SUPABASE_STORAGE_RLS', false),
         'middleware' => ['rls'],
         'authorizer' => null,
+        'context' => null,
     ],
 
     /*

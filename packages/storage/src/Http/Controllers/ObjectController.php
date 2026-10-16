@@ -115,7 +115,10 @@ class ObjectController extends Controller
             throw StorageException::forbidden('You are not allowed to delete this object');
         }
 
-        $this->store->delete(collect([$object]));
+        // Under RLS the DELETE itself may still skip the row (policy).
+        if ($this->store->delete(collect([$object]))->isEmpty()) {
+            throw StorageException::forbidden('You are not allowed to delete this object');
+        }
 
         return response()->json(['message' => 'Successfully deleted']);
     }
@@ -141,9 +144,9 @@ class ObjectController extends Controller
             ->filter(fn (StorageObject $object): bool => $this->store->authorizer()->canDeleteObject($request->user(), $object))
             ->values();
 
-        $this->store->delete($objects);
+        $deleted = $this->store->delete($objects);
 
-        return response()->json($objects->map(fn (StorageObject $object): array => $object->toApi(true))->all());
+        return response()->json($deleted->map(fn (StorageObject $object): array => $object->toApi(true))->all());
     }
 
     /**
