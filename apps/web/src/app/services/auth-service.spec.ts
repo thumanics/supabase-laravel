@@ -123,6 +123,39 @@ describe('AuthService on top of AuthClient', () => {
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/login']);
   });
 
+  it('treats a logout answered 401 as a sign-out, so the login page does not bounce to /otp', async () => {
+    TestBed.inject(AuthService);
+    const auth = TestBed.inject(AuthClient);
+    const session = auth.getSession();
+    http.expectOne(`${api}/csrf-cookie`).flush({});
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne(`${api}/authenticate`).flush(PENDING);
+    await session;
+    expect(auth.status()).toBe('mfa_pending');
+
+    // "Log out" on the second-factor page: the session had expired meanwhile.
+    const logout = firstValueFrom(TestBed.inject(AuthService).logout(), { defaultValue: null }).catch((error) => error);
+    http.expectOne(`${api}/logout`).flush({ message: 'Unauthenticated.' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(await logout).toBeInstanceOf(Object);
+    expect(auth.status()).toBe('signed_out');
+    expect(TestBed.inject(AuthService).user).toBeNull();
+    expect((await auth.getSession()).data?.session).toBeNull();
+  });
+
+  it('does not bounce the /mfa page through /otp on a 403 otp_required', async () => {
+    const auth = await signIn();
+    const router = TestBed.inject(Router);
+    spyOnProperty(router, 'url', 'get').and.returnValue('/mfa');
+
+    const request = firstValueFrom(TestBed.inject(HttpClient).get(`${api}/user-menus`), { defaultValue: 'left' });
+    http.expectOne(`${api}/user-menus`).flush({ message: 'OTP required', otp_required: true }, { status: 403, statusText: 'Forbidden' });
+
+    expect(await request).toBe('left');
+    expect(router.navigate).not.toHaveBeenCalledWith(['/otp']);
+    expect(auth.status()).toBe('signed_in');
+  });
+
   it('leaves a step-up answer (403 aal_required) of an application route to the caller', async () => {
     const auth = await signIn();
     const router = TestBed.inject(Router);
