@@ -1,5 +1,7 @@
+import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { TranslateModule } from '@ngx-translate/core';
 
 import { ConfirmDialogComponent } from './confirm-dialog-component.component';
 
@@ -14,6 +16,8 @@ describe('ConfirmDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ConfirmDialogComponent],
       providers: [
+        // The translate pipe needs the TranslateStore of forRoot().
+        importProvidersFrom(TranslateModule.forRoot()),
         { provide: MatDialogRef, useValue: dialogRef },
         { provide: MAT_DIALOG_DATA, useValue: { message: 'Confirm?' } }
       ]
