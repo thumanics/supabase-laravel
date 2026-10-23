@@ -13,7 +13,7 @@ d'accès (Eloquent, Orion, SQL direct, futurs packages rest/storage).
 | Middleware `rls` | `BEGIN` → `SET LOCAL ROLE` (`authenticated` ou `anon`) → `set_config('request.jwt.claims', …, true)` → requête → `COMMIT` (ou `ROLLBACK` sur exception / statut ≥ 400) |
 | `Rls::asUser($user, fn)`, `Rls::asAnonymous(fn)`, `Rls::asService(fn)`, `Rls::as($role, $claims, fn)` | même mécanique pour les jobs, commandes et tests |
 | `SupabaseLaravel\Rls\Contracts\ClaimsProvider` | claims construits depuis l'utilisateur (`sub`, `role`, `email`, `aal`, `session_id`, `app_metadata.roles/permissions` via spatie/permission) |
-| Helpers de migration | `Rls::enable()`, `Rls::expose()`, `Rls::policy()->…->create()`, macros Blueprint `enableRowLevelSecurity()`, `grantTo()`, `policy()` |
+| Helpers de migration | `Rls::enable()`, `Rls::expose()`, `Rls::policy()->…->create()`, `Rls::assertConnectionRoleKeepsEveryRow()`, macros Blueprint `enableRowLevelSecurity()`, `grantTo()`, `policy()` |
 | `php artisan rls:sync-grants` | réapplique les GRANT listés dans `config/rls.php` |
 
 ## Installation (monorepo)
@@ -41,7 +41,11 @@ Les rôles sont globaux au cluster : créés s'ils manquent, jamais supprimés p
   `rls.grants.internal` (tables que Laravel écrit pendant une requête : sessions, cache, jobs,
   `personal_access_tokens`, `otps`, telescope, tables spatie/permission,
   settings, traductions, media…). Les tables internes ne sont **pas** filtrées par RLS : n'y
-  mettez pas de données métier. `service_role` a tout, y compris sur les tables futures.
+  mettez pas de données métier (notifications, journal d'activité, statuts de jobs… vont dans
+  `exposed`, derrière des politiques de lignes ; l'application peut aussi sortir
+  `personal_access_tokens` et `otps` de la liste interne pour n'en laisser lire que les
+  lignes du propriétaire, puisque Sanctum et le flux de connexion les écrivent hors contexte
+  RLS). `service_role` a tout, y compris sur les tables futures.
   `USAGE` sur les séquences est accordé aux trois rôles (insertions dans des `bigserial`).
 - **Transaction par requête** : `SET LOCAL` et `set_config(..., true)` meurent avec la
   transaction, donc rien ne fuit vers la requête suivante même si la connexion PDO (ou un
@@ -83,6 +87,13 @@ connaît pas les colonnes) : `Rls::expose('users', 'authenticated', ['select', '
 produit `grant select, update ("first_name", "email")`, et `Rls::revoke('users', 'authenticated', ['update'])`
 retire un seul privilège. La même syntaxe vaut dans `rls.grants.exposed` /
 `rls.grants.internal`, que `php artisan rls:sync-grants` réapplique telle quelle.
+
+Une migration qui active la RLS (sans `FORCE`) sur des tables que l'application continue de
+lire comme rôle de connexion, hors contexte (routes classiques, jobs, commandes), doit vérifier
+que ce rôle garde toutes les lignes : propriétaire (ou membre du propriétaire) de chaque
+table, superutilisateur ou `BYPASSRLS`. `Rls::assertConnectionRoleKeepsEveryRow(['notes'], 'les routes /api')`
+lève une `RuntimeException` explicite (table, propriétaire, correctif) dans le cas contraire,
+avant que les politiques ne rendent ces chemins aveugles ; une table absente est ignorée.
 
 Les expressions `using()` / `withCheck()` sont du SQL brut : uniquement dans les migrations,
 jamais depuis une entrée utilisateur. Entourez les appels d'un sous-select
