@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Helpers\ResponseServer;
 use App\Http\Controllers\Actions\SendUserOtp;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\SecondFactorSession;
 use BenBjurstrom\Otpz\Enums\OtpStatus;
 use BenBjurstrom\Otpz\Exceptions\OtpThrottleException;
@@ -12,6 +13,7 @@ use BenBjurstrom\Otpz\Models\Otp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use SupabaseLaravel\Auth\Models\MfaFactor;
 
 /**
  * Second factor. Every operation is bound to the AUTHENTICATED user: a code can
@@ -31,6 +33,10 @@ class OtpController extends Controller
     public function sendOtp(Request $request)
     {
         $user = $request->user();
+
+        if (! self::emailFactorEnabled($user)) {
+            return ResponseServer::emailOtpNotEnabled();
+        }
 
         try {
             $newOtp = (new SendUserOtp)->handle($user->email);
@@ -55,6 +61,10 @@ class OtpController extends Controller
         ]);
 
         $user = $request->user();
+
+        if (! self::emailFactorEnabled($user)) {
+            return ResponseServer::emailOtpNotEnabled();
+        }
 
         /** @var Otp|null $otp */
         $otp = Otp::query()
@@ -126,5 +136,26 @@ class OtpController extends Controller
 
             return ResponseServer::errorOTP(__('auth.error'), 500);
         }
+    }
+
+    /**
+     * The e-mailed code is a second factor of the accounts that chose it
+     * (users.otp_enabled, or an e-mail factor of packages/auth) only. An
+     * account gated by an authenticator app alone must not reach aal2 with
+     * a code sent to its mailbox: that would downgrade the factor it
+     * enrolled to "password + mailbox" (Supabase offers no such fallback;
+     * recovery codes are the way out).
+     */
+    private static function emailFactorEnabled(User $user): bool
+    {
+        if ($user->getOtpEnabledAttribute()) {
+            return true;
+        }
+
+        return MfaFactor::query()
+            ->where('user_id', $user->getKey())
+            ->where('type', MfaFactor::TYPE_EMAIL)
+            ->where('status', MfaFactor::STATUS_VERIFIED)
+            ->exists();
     }
 }

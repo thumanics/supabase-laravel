@@ -36,9 +36,11 @@ import { MfaChallengeFormComponent } from '../mfa-challenge-form/mfa-challenge-f
           <vex-mfa-challenge-form (verified)="openApp()"></vex-mfa-challenge-form>
 
           <div class="flex flex-col items-center gap-1">
-            <a mat-button color="primary" routerLink="/otp" [queryParams]="{ method: 'email' }">
-              {{ 'mfa.challenge.use_email' | translate }}
-            </a>
+            @if (hasEmailFactor()) {
+              <a mat-button color="primary" routerLink="/otp" [queryParams]="{ method: 'email' }">
+                {{ 'mfa.challenge.use_email' | translate }}
+              </a>
+            }
             <button mat-button type="button" (click)="logout()">{{ 'otp.logout' | translate }}</button>
           </div>
         </div>
@@ -55,6 +57,16 @@ export class MfaChallengeComponent {
     const user = this.authClient.user();
     return [user?.first_name, user?.last_name].filter(Boolean).join(' ');
   });
+
+  /**
+   * The e-mailed code is offered only to an account that chose it (OTP
+   * setting or e-mail factor, listed by the challenge form): the API refuses
+   * it for an account gated by its authenticator alone (a code sent to the
+   * mailbox must not replace the app).
+   */
+  readonly hasEmailFactor = computed(() =>
+    (this.authClient.factors() ?? []).some((factor) => factor.type === 'email' && factor.status === 'verified')
+  );
 
   openApp(): void {
     void this.router.navigateByUrl('/index');
