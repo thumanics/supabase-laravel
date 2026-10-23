@@ -160,10 +160,14 @@ export class MfaTotpSettingsComponent implements OnInit {
   async startEnrollment(): Promise<void> {
     this.busy.set(true);
     this.errorKey.set(null);
-    const { data, error } = await this.authClient.mfa.enroll({
-      factorType: 'totp',
-      friendlyName: this.friendlyName().trim() || undefined
-    });
+    // An account already gated adds an app from an aal2 session only
+    // (packages/auth refuses otherwise): challenge first when needed.
+    const { data, error } = await this.stepUp.run(() =>
+      this.authClient.mfa.enroll({
+        factorType: 'totp',
+        friendlyName: this.friendlyName().trim() || undefined
+      })
+    );
     this.busy.set(false);
     this.errorKey.set(mfaErrorKey(error));
     this.code.set('');

@@ -260,25 +260,29 @@ export class AuthClient implements OnDestroy {
 
     const promise = firstValueFrom(this.http.get<AuthStatusPayload>(this.statusUrl)).then(
       (payload) => {
-        const session = toSession(payload);
-        // A newer invalidate() happened meanwhile: its own request decides.
-        if (generation === this.generation) {
-          this.rawStatus.set(payload);
-          this.loadedGeneration = generation;
-          this.applyState(session, origin, forced);
+        // A newer invalidate() happened meanwhile (a login, a code, another
+        // tab): this answer may be stale, ask again rather than hand it to a
+        // guard while the store keeps its previous state.
+        if (generation !== this.generation) {
+          return this.fetchSession(origin);
         }
+        const session = toSession(payload);
+        this.rawStatus.set(payload);
+        this.loadedGeneration = generation;
+        this.applyState(session, origin, forced);
         return { data: { session }, error: null };
       },
       (error: unknown) => {
+        if (generation !== this.generation) {
+          return this.fetchSession(origin);
+        }
         const authError = toAuthError(error);
         // 401 session_expired: packages/auth refused a revoked / idle / too
         // old session row and dropped the cookie. That is an answer: signed out.
         if (authError.status === 401) {
-          if (generation === this.generation) {
-            this.rawStatus.set({ status: false, user: null });
-            this.loadedGeneration = generation;
-            this.applyState(null, origin);
-          }
+          this.rawStatus.set({ status: false, user: null });
+          this.loadedGeneration = generation;
+          this.applyState(null, origin);
           return { data: { session: null }, error: null };
         }
         return { data: null, error: authError };

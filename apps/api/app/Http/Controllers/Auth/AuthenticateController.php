@@ -15,6 +15,7 @@ use App\Services\SessionLogin;
 use BenBjurstrom\Otpz\Exceptions\OtpThrottleException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use SupabaseLaravel\Auth\Services\MfaService;
 
 class AuthenticateController extends Controller
 {
@@ -83,6 +84,13 @@ class AuthenticateController extends Controller
             }
 
             return ResponseServer::loginSucessOTP($user, $request, $rememberMe, $otpId, $user->id);
+        }
+
+        // Authenticator app (packages/auth verified factor): the session is
+        // gated as well (otp_pending on /api/authenticate), the login says so
+        // and the front goes straight to the second-factor page (/mfa).
+        if (app(MfaService::class)->hasVerifiedFactor($user)) {
+            return ResponseServer::loginSucessOTP($user, $request, $rememberMe, null, $user->id);
         }
 
         $this->associate($user->id);

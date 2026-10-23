@@ -168,8 +168,11 @@ class SessionManager
     }
 
     /**
-     * Elevate the session of the given request (browser flow: called by the
-     * application once the e-mail OTP is accepted).
+     * Elevate the session of the given request: the e-mail OTP accepted by
+     * the application, a factor or a recovery code verified through
+     * /auth/v1. A browser gets a fresh Laravel session id at the same time
+     * (session fixation: the id known before the second factor must not be
+     * the id of the aal2 session), kept in line with the row's hash.
      */
     public function elevateCurrent(Request $request, string $factor): ?AuthSession
     {
@@ -180,6 +183,15 @@ class SessionManager
         }
 
         $this->elevate($session, $factor);
+
+        if ($session->kind === AuthSession::KIND_BROWSER && $request->hasSession()) {
+            // Keeps the data (SESSION_KEY among it) under a new id and
+            // destroys the old one (regenerate() alone leaves it loadable,
+            // and it points at this very row: it would be aal2 too).
+            $request->session()->regenerate(true);
+            $session->forceFill(['session_hash' => hash('sha256', $request->session()->getId())])->save();
+        }
+
         $this->bind($request, $session);
 
         return $session;

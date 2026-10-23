@@ -5,18 +5,21 @@ namespace SupabaseLaravel\Auth\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use SupabaseLaravel\Auth\Exceptions\MfaException;
+use SupabaseLaravel\Auth\Http\Middleware\EnsureAal2;
 use SupabaseLaravel\Auth\Http\Requests\EnrollFactorRequest;
 use SupabaseLaravel\Auth\Http\Requests\VerifyFactorRequest;
 use SupabaseLaravel\Auth\Models\AuthSession;
 use SupabaseLaravel\Auth\Models\MfaChallenge;
 use SupabaseLaravel\Auth\Models\MfaFactor;
 use SupabaseLaravel\Auth\Services\MfaService;
+use SupabaseLaravel\Auth\Services\SessionManager;
 use SupabaseLaravel\Auth\Services\TokenService;
 
 /**
- * MFA factors (Supabase: /auth/v1/factors). Enrollment and verification
- * are open at aal1 (that is how a session reaches aal2); unenrolling needs
- * aal2 (route middleware).
+ * MFA factors (Supabase: /auth/v1/factors). Verification is open at aal1
+ * (that is how a session reaches aal2); so is the enrollment of the FIRST
+ * factor, while an account already gated needs aal2 to add one (store()),
+ * as it does to unenroll one (route middleware).
  */
 class FactorController extends Controller
 {
@@ -54,6 +57,17 @@ class FactorController extends Controller
     {
         $user = $request->user();
         $name = $request->input('friendly_name');
+
+        // An account that already requires a second factor only adds one
+        // from an aal2 session: otherwise a password alone would enrol a new
+        // authenticator and verify it (verifying a fresh factor elevates the
+        // session), bypassing the existing one. Supabase (GoTrue
+        // internal/api/mfa.go EnrollFactor): "AAL2 required to enroll a new
+        // factor" (insufficient_aal) when a verified factor exists.
+        if ($request->attributes->get('auth.mfa_required') === true
+            && $request->attributes->get(SessionManager::ATTRIBUTE_AAL) !== AuthSession::AAL2) {
+            return EnsureAal2::refuse();
+        }
 
         try {
             return match ($request->input('factor_type')) {

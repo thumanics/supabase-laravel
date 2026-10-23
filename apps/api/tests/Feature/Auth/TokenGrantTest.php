@@ -16,6 +16,10 @@ class TokenGrantTest extends AuthTestCase
 {
     public function test_the_password_grant_issues_a_signed_access_token_and_a_refresh_token(): void
     {
+        // expires_in is `exp - now()` at issue time: a second boundary between
+        // the two reads made it 3599 (flaky).
+        $this->freezeSecond();
+
         $user = $this->makeUser();
         $login = $this->tokenLogin($user);
 
