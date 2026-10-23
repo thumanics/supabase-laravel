@@ -92,7 +92,7 @@ class BucketApiTest extends StorageTestCase
 
     public function test_admin_updates_empties_and_deletes_a_bucket(): void
     {
-        $this->bucket('docs');
+        $this->openBucket('docs');
 
         $this->actAs($this->owner);
         $this->rawUpload('docs', 'a.pdf', self::PDF)->assertOk();

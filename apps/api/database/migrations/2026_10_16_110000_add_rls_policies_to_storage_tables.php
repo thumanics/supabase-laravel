@@ -19,12 +19,17 @@ use SupabaseLaravel\Rls\Support\Sql;
  * The rules are those of the Laravel policies of the package (BucketPolicy,
  * StorageObjectPolicy), so both modes answer the same:
  * - storage_buckets: public buckets are readable by everybody (anon
- *   included), a private bucket by its owner and the storage administrators;
- *   only administrators create, change or delete buckets.
+ *   included), a private bucket by its owner and the storage administrators,
+ *   a bucket open to member uploads (allow_member_uploads) by every
+ *   authenticated account; only administrators create, change or delete
+ *   buckets.
  * - storage_objects: objects of a public bucket are readable by everybody;
- *   the owner and the administrators read, update and delete an object; any
- *   authenticated account may add objects to an existing bucket, as their
- *   owner only (owner_id = auth.uid()): nobody creates a row in someone
+ *   the owner and the administrators read, update and delete an object. A
+ *   row is written (insert, and the new row of an update: overwrite, move)
+ *   only into a bucket the caller sees and that takes their writes: a bucket
+ *   they own, a bucket open to member uploads, or any bucket for an
+ *   administrator. A public bucket only opens reads. An insert is made as
+ *   its owner only (owner_id = auth.uid()): nobody creates a row in someone
  *   else's name. A bucket that must be narrower gets an extra RESTRICTIVE
  *   policy (packages/storage README), e.g. one folder per user.
  * - storage_resumable_uploads: a TUS upload belongs to its owner only.
@@ -45,6 +50,9 @@ use SupabaseLaravel\Rls\Support\Sql;
  *   the public URL, signed URLs and service key bypassing RLS;
  * - https://supabase.com/docs/guides/storage/buckets/fundamentals : a public
  *   bucket only opens reads, uploads and deletes keep their policies;
+ * - https://supabase.com/docs/guides/storage/security/access-control#policy-examples :
+ *   upload policies that join storage.buckets (`bucket_id = '...'`) to
+ *   choose who writes into which bucket;
  * - https://supabase.com/docs/guides/database/postgres/row-level-security :
  *   one policy per command and role, auth.uid() wrapped in `(select ...)`.
  *
@@ -151,12 +159,23 @@ return new class extends Migration
             Sql::identifier($prefix.'storage_buckets'),
             Sql::identifier($prefix.'storage_objects'),
         );
+        // The bucket takes the caller's writes. The sub-select runs under
+        // the storage_buckets policies too: only a visible bucket counts.
+        $inWritableBucket = sprintf(
+            'exists (select 1 from %s b where b.id = %s.bucket_id and (b.owner_id = %s or b.allow_member_uploads or %s))',
+            Sql::identifier($prefix.'storage_buckets'),
+            Sql::identifier($prefix.'storage_objects'),
+            self::UID,
+            $isAdmin,
+        );
 
         return [
             Rls::policy('storage_buckets', 'storage_buckets_select_public')
                 ->for('select')->to($everybody)->using('"public"'),
             Rls::policy('storage_buckets', 'storage_buckets_select_owner_or_admin')
                 ->for('select')->to($authenticated)->using($ownerOrAdmin),
+            Rls::policy('storage_buckets', 'storage_buckets_select_member_uploads')
+                ->for('select')->to($authenticated)->using('allow_member_uploads'),
             Rls::policy('storage_buckets', 'storage_buckets_insert_admin')
                 ->for('insert')->to($authenticated)->withCheck($isAdmin),
             Rls::policy('storage_buckets', 'storage_buckets_update_admin')
@@ -171,9 +190,9 @@ return new class extends Migration
             Rls::policy('storage_objects', 'storage_objects_select_owner_or_admin')
                 ->for('select')->to($authenticated)->using($ownerOrAdmin),
             Rls::policy('storage_objects', 'storage_objects_insert_owner')
-                ->for('insert')->to($authenticated)->withCheck($isOwner),
+                ->for('insert')->to($authenticated)->withCheck("{$isOwner} and {$inWritableBucket}"),
             Rls::policy('storage_objects', 'storage_objects_update_owner_or_admin')
-                ->for('update')->to($authenticated)->usingAndCheck($ownerOrAdmin),
+                ->for('update')->to($authenticated)->using($ownerOrAdmin)->withCheck("({$ownerOrAdmin}) and {$inWritableBucket}"),
             Rls::policy('storage_objects', 'storage_objects_delete_owner_or_admin')
                 ->for('delete')->to($authenticated)->using($ownerOrAdmin),
             Rls::policy('storage_objects', 'storage_objects_service_role')

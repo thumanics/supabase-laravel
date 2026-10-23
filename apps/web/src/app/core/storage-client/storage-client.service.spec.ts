@@ -103,4 +103,36 @@ describe('StorageClient', () => {
 
     expect(await result).toEqual({ data: { path: 'big.bin', uploadUrl: `${base}/upload/resumable/u1` }, error: null });
   });
+
+  it('cancels an upload through its AbortSignal', async () => {
+    const controller = new AbortController();
+    const result = storage.from('docs').upload('a.pdf', new Blob(['%PDF']), { signal: controller.signal });
+
+    const req = http.expectOne(`${base}/object/docs/a.pdf`);
+    controller.abort();
+
+    expect(req.cancelled).toBeTrue();
+    const { data, error } = await result;
+    expect(data).toBeNull();
+    expect(error?.error).toBe('aborted');
+  });
+
+  it('stops and terminates a resumable upload aborted between chunks', async () => {
+    const controller = new AbortController();
+    const result = storage.from('docs').uploadResumable('big.bin', new Blob(['abcdef']), { chunkSize: 4, signal: controller.signal });
+
+    http.expectOne(`${base}/upload/resumable`).flush(null, { status: 201, statusText: 'Created', headers: { Location: `${base}/upload/resumable/u1` } });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const first = http.expectOne((req) => req.method === 'PATCH');
+    controller.abort();
+    expect(first.cancelled).toBeTrue();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const termination = http.expectOne(`${base}/upload/resumable/u1`);
+    expect(termination.request.method).toBe('DELETE');
+    termination.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect((await result).error?.error).toBe('aborted');
+  });
 });

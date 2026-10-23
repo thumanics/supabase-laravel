@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgIf } from '@angular/common';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
@@ -46,6 +47,11 @@ export interface StorageObjectRef {
 
 /** `props.storage` of the `file` field: enables the storage mode. */
 export interface FileFieldStorageOptions {
+  /**
+   * Bucket the files go to. The signed-in user must be able to write into
+   * it: a bucket open to member uploads (`allow_member_uploads`), one they
+   * own, or any bucket for a storage administrator (403 / 404 otherwise).
+   */
   bucket: string;
   /** Prefix of the object names, without leading / trailing slash (e.g. `users/42`). */
   folder?: string;
@@ -67,9 +73,16 @@ const DEFAULT_RESUMABLE_FROM = 6 * 1024 * 1024;
  * - storage (`props.storage.bucket` set): each file is uploaded right away
  *   through the `StorageClient` (`/storage/v1`, owner = signed-in user, TUS
  *   for large files) and the control holds a `StorageObjectRef` (bucket +
- *   path) instead of the `File`. Undoing an upload deletes the object; a
- *   reference already present in the value (edit form) is shown and simply
- *   dropped from the value when removed, the object itself is left alone.
+ *   path) instead of the `File`. Undoing an upload deletes the object, and
+ *   cancelling it aborts the request (TUS: no further chunk, upload
+ *   terminated); a reference already present in the value (edit form, also
+ *   when set after the field was created, e.g. `patchValue` once the entity
+ *   is loaded) is shown and simply dropped from the value when removed, the
+ *   object itself is left alone. The references follow the order of the
+ *   files in FilePond (drag to reorder). With `multiple`, items of the value
+ *   this field does not manage (references to another bucket...) are kept,
+ *   ahead of its own references; a single value is replaced by the user's
+ *   upload.
  *
  * Supported props:
  * - `multiple`     – allow several files; the value is then an array,
@@ -97,8 +110,10 @@ const DEFAULT_RESUMABLE_FROM = 6 * 1024 * 1024;
       <file-pond
         #pond
         [options]="pondOptions"
+        [files]="pondFiles"
         (onaddfile)="onAddFile($event)"
-        (onremovefile)="onRemoveFile($event)">
+        (onremovefile)="onRemoveFile($event)"
+        (onreorderfiles)="onReorderFiles()">
       </file-pond>
     </div>
   `
@@ -110,11 +125,27 @@ export class FormlyFieldFileComponent
   @ViewChild('pond') pondComponent?: FilePondComponent;
 
   pondOptions: FilePondOptions = FilepondOptionsConfig;
+  /**
+   * Files FilePond starts with (storage mode: references of the value).
+   * ngx-filepond creates the pond with its `files` input, which overrides
+   * `options.files`: they go through this binding.
+   */
+  pondFiles: FilePondInitialFile[] = [];
   private files: File[] = [];
-  /** Storage mode: uploaded objects, in the order of the value. */
+  /** Storage mode: references of this bucket, in the order of the pond. */
   private refs: StorageObjectRef[] = [];
+  /** Storage mode: items of the value this field does not manage (kept). */
+  private foreign: unknown[] = [];
+  /**
+   * Storage mode: object path of each file uploaded by this field, by
+   * name/size/date (FilePond hands `process` a copy of the item's file).
+   */
+  private readonly uploadedPaths = new Map<string, string>();
   /** Storage mode: files being uploaded (size limit and duplicates). */
   private readonly pending = new Set<File>();
+  /** True while the field writes its own value (not an outside change). */
+  private writing = false;
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private readonly translate: TranslateService,
@@ -148,6 +179,18 @@ export class FormlyFieldFileComponent
       ),
       ...this.storageOptions()
     };
+
+    if (this.storageMode) {
+      // A value set after the field was created (patchValue of an edit
+      // form once the entity is loaded, reset...) is shown as well.
+      this.formControl.valueChanges
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((value: unknown) => {
+          if (!this.writing) {
+            this.syncFromValue(value);
+          }
+        });
+    }
   }
 
   /** True when `props.storage.bucket` names a bucket. */
@@ -188,7 +231,7 @@ export class FormlyFieldFileComponent
     if (this.storageMode) {
       // An uploaded file is removed by revert (object deleted) or, for a
       // reference loaded from the value, here (object kept).
-      this.dropRef(event.file.serverId);
+      this.dropRef(this.pathOf(event.file));
       return;
     }
 
@@ -200,10 +243,30 @@ export class FormlyFieldFileComponent
     }
   }
 
+  /** Drag and drop in the pond: the value follows the new order. */
+  onReorderFiles(): void {
+    const pond = this.pond();
+    if (!pond) {
+      return;
+    }
+
+    if (this.storageMode) {
+      this.refs = this.orderedRefs();
+    } else {
+      const order = pond.getFiles().map((item) => item.file as unknown);
+      this.files = [...this.files].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    }
+    this.updateValue();
+  }
+
   private updateValue(): void {
-    const items: unknown[] = this.storageMode ? this.refs : this.files;
-    const value = this.props['multiple'] ? [...items] : items[0] ?? null;
-    this.formControl.setValue(value);
+    const value = this.storageMode ? this.storageValue() : this.props['multiple'] ? [...this.files] : this.files[0] ?? null;
+    this.writing = true;
+    try {
+      this.formControl.setValue(value);
+    } finally {
+      this.writing = false;
+    }
     this.formControl.markAsDirty();
     const onChange = this.props['onChange'];
     if (typeof onChange === 'function') {
@@ -223,7 +286,11 @@ export class FormlyFieldFileComponent
   }
 
   private removeFromPond(pondFile: FilePondFile): void {
-    this.pondComponent?.['pond']?.removeFile(pondFile.id);
+    this.pond()?.removeFile(pondFile.id);
+  }
+
+  private pond(): FilePond.FilePond | undefined {
+    return this.pondComponent?.['pond'] as FilePond.FilePond | undefined;
   }
 
   private notify(key: string, params: Record<string, unknown>): void {
@@ -257,16 +324,13 @@ export class FormlyFieldFileComponent
       return {};
     }
 
-    this.refs = this.initialRefs(config.bucket);
-
-    const files: FilePondInitialFile[] = this.refs.map((ref) => ({
-      source: ref.path,
-      options: { type: 'local', file: { name: ref.name, size: ref.size, type: ref.type } }
-    }));
+    const { refs, foreign } = this.splitValue(this.formControl?.value, config.bucket);
+    this.refs = refs;
+    this.foreign = foreign;
+    this.pondFiles = this.initialFiles(refs);
 
     return {
       instantUpload: true,
-      files,
       beforeAddFile: (item) => this.acceptsFile(item),
       server: {
         process: this.processWith(config),
@@ -276,18 +340,138 @@ export class FormlyFieldFileComponent
     };
   }
 
-  /** References already in the control (edit form), for this bucket only. */
-  private initialRefs(bucket: string): StorageObjectRef[] {
-    const value: unknown = this.formControl?.value;
-    const items = Array.isArray(value) ? value : value ? [value] : [];
+  /** Value written by the storage mode: kept foreign items, then the references. */
+  private storageValue(): unknown {
+    return this.props['multiple'] ? [...this.foreign, ...this.refs] : this.refs[0] ?? null;
+  }
 
-    return items.filter(
-      (item): item is StorageObjectRef =>
-        !!item &&
-        typeof item === 'object' &&
-        (item as StorageObjectRef).bucket === bucket &&
-        typeof (item as StorageObjectRef).path === 'string'
+  /**
+   * Split a value into the references of this bucket (shown, managed) and
+   * everything else (kept as is).
+   */
+  private splitValue(value: unknown, bucket: string): { refs: StorageObjectRef[]; foreign: unknown[] } {
+    const items: unknown[] = Array.isArray(value) ? value : value ? [value] : [];
+    const refs: StorageObjectRef[] = [];
+    const foreign: unknown[] = [];
+
+    for (const item of items) {
+      if (this.isRef(item, bucket)) {
+        refs.push(item);
+      } else {
+        foreign.push(item);
+      }
+    }
+
+    return { refs, foreign };
+  }
+
+  private isRef(item: unknown, bucket: string): item is StorageObjectRef {
+    return (
+      !!item &&
+      typeof item === 'object' &&
+      (item as StorageObjectRef).bucket === bucket &&
+      typeof (item as StorageObjectRef).path === 'string'
     );
+  }
+
+  private initialFiles(refs: StorageObjectRef[]): FilePondInitialFile[] {
+    return refs.map((ref) => ({ source: ref.path, options: this.localFile(ref) }));
+  }
+
+  private localFile(ref: StorageObjectRef): FilePondInitialFile['options'] {
+    return { type: 'local', file: { name: ref.name, size: ref.size, type: ref.type } };
+  }
+
+  /**
+   * A value written from outside the field: show its references. Files of
+   * the pond that are no longer referenced are taken out (the objects are
+   * kept), new references are added, uploads in progress are left alone.
+   */
+  private syncFromValue(value: unknown): void {
+    const config = this.storageConfig();
+    if (!config) {
+      return;
+    }
+
+    const { refs, foreign } = this.splitValue(value, config.bucket);
+    this.foreign = foreign;
+
+    if (refs.length === this.refs.length && refs.every((ref, index) => ref.path === this.refs[index].path)) {
+      return;
+    }
+
+    this.refs = refs;
+    const pond = this.pond();
+
+    if (!pond) {
+      // FilePond not created yet: it starts from these files.
+      this.pondFiles = this.initialFiles(refs);
+      return;
+    }
+
+    const wanted = new Set(refs.map((ref) => ref.path));
+    const shown = new Set<string>();
+
+    for (const item of pond.getFiles()) {
+      const path = this.pathOf(item);
+      if (path === null) {
+        continue;
+      }
+      if (wanted.has(path)) {
+        shown.add(path);
+      } else {
+        pond.removeFile(item.id);
+      }
+    }
+
+    refs.forEach((ref, index) => {
+      if (!shown.has(ref.path)) {
+        void pond.addFile(ref.path, { index, ...this.localFile(ref) });
+      }
+    });
+  }
+
+  /**
+   * Object path of a pond item: reference loaded from the value (source),
+   * upload of this field (server id, or the file while FilePond records it);
+   * null for a file still being uploaded.
+   */
+  private pathOf(item: FilePondFile): string | null {
+    if (typeof item.serverId === 'string' && item.serverId !== '') {
+      return item.serverId;
+    }
+
+    if (item.origin === FileOrigin.LOCAL && typeof item.source === 'string') {
+      return item.source;
+    }
+
+    return this.uploadedPaths.get(this.fileKey(item.file)) ?? null;
+  }
+
+  /** Same file for FilePond's item and the copy given to `process`. */
+  private fileKey(file: unknown): string {
+    const { name, size, lastModified } = (file ?? {}) as Partial<File>;
+
+    return `${name}\u0000${size}\u0000${lastModified}`;
+  }
+
+  /** The references in the order of the pond (those not in it yet last). */
+  private orderedRefs(): StorageObjectRef[] {
+    const pond = this.pond();
+    if (!pond) {
+      return this.refs;
+    }
+
+    const ordered: StorageObjectRef[] = [];
+    for (const item of pond.getFiles()) {
+      const path = this.pathOf(item);
+      const ref = path === null ? undefined : this.refs.find((candidate) => candidate.path === path);
+      if (ref && !ordered.includes(ref)) {
+        ordered.push(ref);
+      }
+    }
+
+    return [...ordered, ...this.refs.filter((ref) => !ordered.includes(ref))];
   }
 
   /** Size limit and duplicates, before FilePond starts the upload. */
@@ -327,7 +511,9 @@ export class FormlyFieldFileComponent
       const actual = file as File;
       const path = this.objectPath(config.folder, actual.name);
       const api = this.storage.from(config.bucket);
-      let aborted = false;
+      // Cancel in FilePond: the request in flight is aborted (TUS: no
+      // further chunk, the upload is terminated on the server).
+      const controller = new AbortController();
 
       this.pending.add(actual);
 
@@ -335,16 +521,18 @@ export class FormlyFieldFileComponent
         actual.size >= (config.resumableFrom ?? DEFAULT_RESUMABLE_FROM)
           ? api.uploadResumable(path, actual, {
               cacheControl: config.cacheControl,
+              signal: controller.signal,
               onProgress: (uploaded, total) => progress(true, uploaded, total)
             })
-          : api.upload(path, actual, { cacheControl: config.cacheControl });
+          : api.upload(path, actual, { cacheControl: config.cacheControl, signal: controller.signal });
 
       upload
         .then(async ({ error: failure }) => {
           this.pending.delete(actual);
 
-          if (aborted) {
-            // Cancelled while in flight: nothing references the object.
+          if (controller.signal.aborted) {
+            // Cancelled once the object was already written: nothing
+            // references it.
             if (!failure) {
               await api.remove([path]);
             }
@@ -358,11 +546,13 @@ export class FormlyFieldFileComponent
           }
 
           progress(true, actual.size, actual.size);
-          this.refs = this.props['multiple']
-            ? [...this.refs, { bucket: config.bucket, path, name: actual.name, size: actual.size, type: actual.type }]
-            : [{ bucket: config.bucket, path, name: actual.name, size: actual.size, type: actual.type }];
-          this.updateValue();
+          const ref: StorageObjectRef = { bucket: config.bucket, path, name: actual.name, size: actual.size, type: actual.type };
+          this.uploadedPaths.set(this.fileKey(actual), path);
+          this.refs = this.props['multiple'] ? [...this.refs, ref] : [ref];
           load(path);
+          // Uploads end in any order: the value follows the pond.
+          this.refs = this.orderedRefs();
+          this.updateValue();
         })
         .catch(() => {
           this.pending.delete(actual);
@@ -371,7 +561,7 @@ export class FormlyFieldFileComponent
 
       return {
         abort: () => {
-          aborted = true;
+          controller.abort();
           abort();
         }
       };
@@ -395,7 +585,7 @@ export class FormlyFieldFileComponent
     };
   }
 
-  /** Preview of a reference of the initial value (authenticated download). */
+  /** Preview of a reference of the value (authenticated download). */
   private loadWith(config: FileFieldStorageOptions): LoadServerConfigFunction {
     return (path: string, load, error) => {
       this.storage
@@ -405,7 +595,10 @@ export class FormlyFieldFileComponent
     };
   }
 
-  private dropRef(path: unknown): void {
+  private dropRef(path: string | null): void {
+    if (path === null) {
+      return;
+    }
     const before = this.refs.length;
     this.refs = this.refs.filter((ref) => ref.path !== path);
     if (this.refs.length !== before) {

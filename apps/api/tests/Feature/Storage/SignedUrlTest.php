@@ -14,7 +14,7 @@ class SignedUrlTest extends StorageTestCase
     {
         parent::setUp();
 
-        $this->bucket('private');
+        $this->openBucket('private');
         $this->actAs($this->owner);
         $this->rawUpload('private', 'folder/report 1.pdf', self::PDF, 'application/pdf')->assertOk();
         $this->rawUpload('private', 'other.txt', 'other file', 'text/plain')->assertOk();
