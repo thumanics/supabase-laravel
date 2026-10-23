@@ -70,7 +70,8 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [ ] Monter Angular à la dernière version stable : intercepteurs fonctionnels, signaux, nouveau control flow.
 - [x] Ajouter ESLint côté Angular : angular-eslint 17 dans la CI, 0 erreur, dette de 299 avertissements plafonnée (`maxWarnings`, à baisser à chaque remboursement).
 - [x] Build du front réparé en CI : `engine.io-client` figé en 6.6.6 tant que TypeScript reste en 5.2.
-- [ ] Réparer `ng test` : `karma.conf.js` charge `karma-coverage-istanbul-reporter`, absent de `package.json`.
+- [x] Réparer `ng test` : `karma.conf.js` aligné sur les plugins du builder Angular (plus de `karma-coverage-istanbul-reporter`), 5 specs réparées (HttpClient, TranslateStore, Router, stubs AuthService / WebsocketService), `npm test -- --watch=false --browsers=ChromeHeadlessCI` dans le job web de la CI.
+- [ ] Couverture `ng test --code-coverage` : exige `karma-coverage` (non installé, aucune nouvelle dépendance pour l'instant).
 
 **Terminé quand** `docker compose up` démarre tout le socle et la CI est verte.
 
@@ -128,7 +129,8 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] URL signées, upload reprenable TUS 1.0, transformations d'images (GD).
 - [x] `StorageClient` Angular façon supabase-js.
 - [x] Activer le mode RLS du stockage avec ses politiques (`/storage/v1` sous le middleware `rls`, politiques de `storage_buckets`, `storage_objects`, `storage_resumable_uploads`) ; FilePond branché sur le `StorageClient` (mode `storage` du champ `file`, la valeur est une référence `{bucket, path}`).
-- [ ] Côté API, consommer les références d'objets envoyées par le champ `file` (validation propriétaire, rattachement à l'entité, nettoyage des orphelins).
+- [x] Côté API, consommer les références d'objets envoyées par le champ `file` : règle `StorageObjectRef` (objet existant, propriétaire, lu sous le rôle de l'appelant), trait `HasStorageObjects` + table polymorphe `storage_object_links` avec ses politiques RLS, remplacement = ancien objet détaché (orphelin), `storage:prune-orphans` planifié ; branché sur `users.photo` (/api et /rest/v1, `photo_ref` dans la ressource), tests `StorageObjectLinksTest`.
+- [ ] Brancher le champ `file` (mode `storage`) sur le formulaire de profil Angular (envoyer `photo` comme référence, relire `photo_ref`) et migrer les autres entités à fichiers (`documents`, médias Spatie) vers les références.
 
 **Terminé quand** un fichier privé n'est accessible que par URL signée ou par son propriétaire.
 

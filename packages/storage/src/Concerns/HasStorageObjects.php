@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SupabaseLaravel\Storage\Concerns;
+
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use SupabaseLaravel\Storage\Contracts\LinksStorageObjects;
+use SupabaseLaravel\Storage\Models\StorageObject;
+use SupabaseLaravel\Storage\Models\StorageObjectLink;
+use SupabaseLaravel\Storage\Support\ObjectLinker;
+use SupabaseLaravel\Storage\Support\ObjectRef;
+
+/**
+ * Attaches storage objects to the fields of a model through the polymorphic
+ * `storage_object_links` table (the model implements
+ * Contracts\LinksStorageObjects).
+ *
+ * Why a link table rather than a jsonb column on the entity: one place to
+ * find the objects nobody references any more (the pruning command scans a
+ * single table instead of every entity), a foreign key that drops the link
+ * with the object, a detach timestamp that says since when an object is an
+ * orphan, and one set of row policies for every entity (migration
+ * add_rls_policies_to_storage_object_links_table in apps/api). The entity
+ * may still keep a plain column (e.g. `users.photo` = `bucket/path`) for
+ * listings and /rest/v1 selects; the link is the source of truth.
+ *
+ * Deleting the model (a hard delete) detaches its objects; they are removed
+ * later by `storage:prune-orphans`, never synchronously in the request.
+ *
+ * @mixin Model
+ */
+trait HasStorageObjects // @phpstan-ignore trait.unused (used by the application's entities, analysed there)
+{
+    public static function bootHasStorageObjects(): void
+    {
+        static::deleted(static function (Model $model): void {
+            if (method_exists($model, 'isForceDeleting') && ! $model->isForceDeleting()) {
+                return;
+            }
+
+            /** @var Model&LinksStorageObjects $model */
+            $model->detachStorageObjects();
+        });
+    }
+
+    /**
+     * @return MorphMany<StorageObjectLink, $this>
+     */
+    public function storageObjectLinks(): MorphMany
+    {
+        return $this->morphMany(StorageObjectLink::class, 'linkable');
+    }
+
+    /**
+     * @return Collection<int, StorageObject>
+     */
+    public function storageObjects(string $field): Collection
+    {
+        $links = $this->relationLoaded('storageObjectLinks')
+            ? $this->getRelation('storageObjectLinks')->loadMissing('object')
+            : $this->storageObjectLinks()->with('object')->get();
+
+        /** @var Collection<int, StorageObject> $objects */
+        $objects = $links
+            ->filter(static fn (StorageObjectLink $link): bool => $link->isActive() && $link->field === $field && $link->object !== null)
+            ->sortBy('position')
+            ->map(static fn (StorageObjectLink $link): StorageObject => $link->object)
+            ->values();
+
+        return $objects;
+    }
+
+    public function storageObject(string $field): ?StorageObject
+    {
+        return $this->storageObjects($field)->first();
+    }
+
+    /**
+     * References `{bucket, path, name, size, type}` of the objects attached
+     * to the field, the shape the Formly `file` field reads back.
+     *
+     * @return list<array{bucket: string, path: string, name: string|null, size: int|null, type: string|null}>
+     */
+    public function storageObjectRefs(string $field): array
+    {
+        return $this->storageObjects($field)
+            ->map(static fn (StorageObject $object): array => $object->toRef()->toArray())
+            ->all();
+    }
+
+    /**
+     * @param  list<ObjectRef|array<string, mixed>>  $refs
+     * @return Collection<int, StorageObject>
+     */
+    public function syncStorageObjects(string $field, array $refs, Authenticatable $owner): Collection
+    {
+        /** @var Model&LinksStorageObjects $this */
+        return app(ObjectLinker::class)->sync($this, $field, $refs, $owner);
+    }
+
+    public function detachStorageObjects(?string $field = null): int
+    {
+        /** @var Model&LinksStorageObjects $this */
+        return app(ObjectLinker::class)->detach($this, $field);
+    }
+}

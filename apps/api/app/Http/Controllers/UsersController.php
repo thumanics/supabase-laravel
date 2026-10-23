@@ -22,6 +22,7 @@ use Orion\Http\Controllers\Controller;
 use Orion\Http\Requests\Request as OrionRequest;
 use SupabaseLaravel\Realtime\Facades\Realtime;
 use SupabaseLaravel\Rls\Facades\Rls;
+use SupabaseLaravel\Storage\Support\ObjectRef;
 
 class UsersController extends Controller
 {
@@ -471,7 +472,7 @@ class UsersController extends Controller
      */
     protected function performUpdate(OrionRequest $request, Model $entity, array $attributes): void
     {
-        $this->performFill($request, $entity, $attributes);
+        $this->performFill($request, $entity, $this->withPhotoReference($request, $entity, $attributes));
 
         if ($request->has('country_id')) {
             $countryId = $request->input('country_id');
@@ -492,6 +493,72 @@ class UsersController extends Controller
         // Realtime subscriptions of a blocked account: purged with its tokens
         // by App\Actions\Users\HandleBlockStatusChange, whatever the path.
         $blocking ? Rls::asService(fn () => $entity->save()) : $entity->save();
+        $this->linkPhotoReference($request, $entity);
+    }
+
+    /**
+     * @param  User  $entity
+     * @param  array<string, mixed>  $attributes
+     */
+    protected function performStore(OrionRequest $request, Model $entity, array $attributes): void
+    {
+        $this->performFill($request, $entity, $this->withPhotoReference($request, $entity, $attributes));
+        $entity->save();
+        $this->linkPhotoReference($request, $entity);
+    }
+
+    /**
+     * Profile photo sent as a storage object reference `{bucket, path, ...}`
+     * (Formly `file` field, mode `storage`; validated by UsersRequest):
+     * the `photo` column keeps the object's key `bucket/path` and the
+     * reference leaves the mass-assigned attributes (an array is no column
+     * value). An explicit null clears the column. An uploaded file (legacy
+     * multipart) is untouched: processUploadFile() handles it after save.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private function withPhotoReference(OrionRequest $request, Model $entity, array $attributes): array
+    {
+        if (! $request->has('photo')) {
+            return $attributes;
+        }
+
+        $ref = ObjectRef::tryFrom($request->input('photo'));
+
+        if ($ref !== null) {
+            $entity->setAttribute('photo', $ref->key());
+            unset($attributes['photo']);
+        } elseif ($request->input('photo') === null) {
+            $entity->setAttribute('photo', null);
+            unset($attributes['photo']);
+        }
+
+        return $attributes;
+    }
+
+    /**
+     * After the row is saved: attach the referenced object to the user
+     * (table storage_object_links, the former photo is detached and becomes
+     * an orphan that `storage:prune-orphans` removes), or detach it when the
+     * photo was set to null. Runs in the store / update transaction of
+     * Orion: a reference refused by the linker (defence in depth, the Form
+     * Request already validated it) rolls the whole write back.
+     */
+    private function linkPhotoReference(OrionRequest $request, Model $entity): void
+    {
+        if (! $entity instanceof User || ! $request->has('photo')) {
+            return;
+        }
+
+        $value = $request->input('photo');
+        $ref = ObjectRef::tryFrom($value);
+
+        if ($ref !== null) {
+            $entity->syncStorageObjects('photo', [$ref], $request->user());
+        } elseif ($value === null) {
+            $entity->detachStorageObjects('photo');
+        }
     }
 
     /**
