@@ -23,6 +23,8 @@ export interface Bucket {
   name: string;
   owner: string | null;
   public: boolean;
+  /** Bucket open to the members' own uploads (false: owner and admins only). */
+  allow_member_uploads: boolean;
   file_size_limit: number | null;
   allowed_mime_types: string[] | null;
   created_at: string;
@@ -31,6 +33,8 @@ export interface Bucket {
 
 export interface BucketOptions {
   public?: boolean;
+  /** Open the bucket to the members' own uploads (false by default). */
+  allowMemberUploads?: boolean;
   /** Bytes, or a size such as "5MB". */
   fileSizeLimit?: number | string | null;
   allowedMimeTypes?: string[] | null;

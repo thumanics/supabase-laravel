@@ -313,21 +313,30 @@ export class StorageFileApi {
       return Promise.reject(this.abortedError());
     }
 
-    // HttpClient observables are cold and emit asynchronously: the
-    // callbacks below always run after `onAbort` is defined.
+    // The handlers are declared before subscribing: an interceptor may fail
+    // the request synchronously, inside subscribe(), and the error callback
+    // must already be able to detach the listener (a no-op when it was not
+    // attached yet). The listener itself is attached once the subscription
+    // exists, so an abort can never reach a subscription not yet created.
     return new Promise<T>((resolve, reject) => {
-      const subscription = request.pipe(take(1)).subscribe({
-        next: (value) => resolve(value),
-        error: (error: unknown) => {
-          signal.removeEventListener('abort', onAbort);
-          reject(error);
-        },
-        complete: () => signal.removeEventListener('abort', onAbort)
-      });
       const onAbort = (): void => {
         subscription.unsubscribe();
         reject(this.abortedError());
       };
+      const settle = (): void => signal.removeEventListener('abort', onAbort);
+      const subscription = request.pipe(take(1)).subscribe({
+        next: (value) => resolve(value),
+        error: (error: unknown) => {
+          settle();
+          reject(error);
+        },
+        complete: settle
+      });
+
+      if (subscription.closed) {
+        return;
+      }
+
       signal.addEventListener('abort', onAbort, { once: true });
     });
   }

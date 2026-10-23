@@ -97,7 +97,9 @@ propriétaire, bucket ouvert aux dépôts des membres (`allow_member_uploads`, f
 admin via `POST/PUT bucket`), ou n'importe quel bucket pour un admin. Un bucket public n'ouvre que la
 lecture. Un bucket ouvert aux membres leur est visible (ils en lisent les limites), pas les objets des
 autres. Bucket invisible : 404 (`bucket_not_found`) ; visible mais fermé : 403. La destination d'une
-copie / d'un déplacement suit la même règle. Pour un bucket applicatif où chaque membre dépose ses
+copie / d'un déplacement suit la même règle ; un déplacement (et un renommage) exige en plus que la
+source reste inscriptible : dans un bucket fermé après coup, un objet propre se lit, se supprime et se
+copie ailleurs, mais ne se déplace plus (403). Pour un bucket applicatif où chaque membre dépose ses
 fichiers (avatars, pièces jointes), créer le bucket avec `allow_member_uploads: true`.
 
 ### Mode RLS (actif dans apps/api)
