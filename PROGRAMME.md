@@ -68,7 +68,7 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] CI sur chaque PR : tests API sur Postgres, build du front, gitleaks, Pint, Larastan.
 - [x] Larastan installé, baseline générée (285 erreurs existantes) ; packages au niveau 8.
 - [ ] Monter Angular à la dernière version stable : intercepteurs fonctionnels, signaux, nouveau control flow.
-- [x] Ajouter ESLint côté Angular : angular-eslint 17 dans la CI, 0 erreur, dette de 303 avertissements plafonnée (`maxWarnings`).
+- [x] Ajouter ESLint côté Angular : angular-eslint 17 dans la CI, 0 erreur, dette de 299 avertissements plafonnée (`maxWarnings`, à baisser à chaque remboursement).
 - [x] Build du front réparé en CI : `engine.io-client` figé en 6.6.6 tant que TypeScript reste en 5.2.
 - [ ] Réparer `ng test` : `karma.conf.js` charge `karma-coverage-istanbul-reporter`, absent de `package.json`.
 
@@ -94,7 +94,7 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] Helpers de politiques RLS dans les migrations (`Rls::policy()`, macros Blueprint).
 - [x] Permissions Spatie publiées dans les claims.
 - [x] Écrire les politiques RLS table par table pour les tables servies par `/rest/v1` (users, roles, permissions, categories, countries, menus, modules), UPDATE de `users` limité aux colonnes de profil, garde sur le propriétaire des tables ; tests via `/rest/v1` et en SQL direct.
-- [x] Politiques RLS des tables restantes : `module_records`, `documents`, `notifications`, `activity_log`, `job_statuses`, `temporyfiles`, `user_languages` (migration `add_rls_policies_to_api_tables`, tests en SQL direct). Chat non routé, `employees`, `preferences`, `media`, `otps` : documentés dans la migration, sans politique.
+- [x] Politiques RLS des tables restantes : `module_records`, `documents`, `notifications`, `activity_log`, `job_statuses`, `temporyfiles`, `user_languages`, `otps` et `personal_access_tokens` (lecture par le propriétaire seulement) (migration `add_rls_policies_to_api_tables`, tests en SQL direct). Chat non routé, `employees`, `preferences`, `media` : documentés dans la migration, sans politique.
 - [ ] Matrice rôles × permissions dans l'admin.
 - [ ] Option multi-organisation : `tenant_id` + RLS.
 
