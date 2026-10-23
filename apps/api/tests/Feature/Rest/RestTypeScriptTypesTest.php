@@ -42,6 +42,9 @@ class RestTypeScriptTypesTest extends TestCase
         // Required on insert: non-null without default; optional: nullable or defaulted.
         $this->assertStringContainsString("Insert: {\n          calling_code?: string | null;\n          country_code: string;", $countries);
         $this->assertStringContainsString('          id?: number;', $countries);
+        // Country::$fillable leaves `id` out: upsert key only, said on the property.
+        $this->assertStringContainsString("          /** Upsert key only: not mass-assignable, a plain insert ignores it. */\n          id?: number;", $countries);
+        $this->assertStringContainsString("          /** Not mass-assignable: an update ignores it. */\n          id?: number;", $countries);
         $this->assertStringContainsString("Update: {\n          calling_code?: string | null;\n          country_code?: string;", $countries);
 
         $this->assertStringContainsString('          roles: Json;', $this->table($types, 'menus'));

@@ -85,6 +85,7 @@ class ExposedSchema
             writable: array_values(array_filter($names, fn (string $name): bool => $model->isFillable($name) || in_array($name, $primaryKey, true))),
             filterable: array_values(array_filter($names, fn (string $name): bool => $gateway->isFilterable($name))),
             sortable: array_values(array_filter($names, fn (string $name): bool => $gateway->isSortable($name))),
+            upsertOnly: array_values(array_filter($primaryKey, fn (string $name): bool => ! $model->isFillable($name))),
         );
     }
 

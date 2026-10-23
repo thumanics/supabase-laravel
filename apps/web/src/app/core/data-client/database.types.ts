@@ -4,6 +4,11 @@
  *   php artisan rest:openapi --types=../web/src/app/core/data-client/database.types.ts
  * after a migration or a change of the exposed tables (CI checks it).
  *
+ * `Insert` and `Update` list the mass-assignable columns, plus the primary
+ * key even when the model does not mass-assign it: there it only serves
+ * upserts (`upsert()`, Prefer: resolution) to find the existing row, and a
+ * plain insert or an update ignores it (comment on the property).
+ *
  * Shape of `supabase gen types typescript`
  * (https://supabase.com/docs/guides/api/rest/generating-types).
  */
@@ -34,6 +39,7 @@ export type Database = {
         };
         Insert: {
           icon?: string | null;
+          /** Upsert key only: not mass-assignable, a plain insert ignores it. */
           id?: number;
           name: string;
           navigation_type?: string;
@@ -44,6 +50,7 @@ export type Database = {
         };
         Update: {
           icon?: string | null;
+          /** Not mass-assignable: an update ignores it. */
           id?: number;
           name?: string;
           navigation_type?: string;
@@ -70,6 +77,7 @@ export type Database = {
           country_code: string;
           country_name: string;
           dial_code: string;
+          /** Upsert key only: not mass-assignable, a plain insert ignores it. */
           id?: number;
           image_url: string;
         };
@@ -78,6 +86,7 @@ export type Database = {
           country_code?: string;
           country_name?: string;
           dial_code?: string;
+          /** Not mass-assignable: an update ignores it. */
           id?: number;
           image_url?: string;
         };
@@ -105,6 +114,7 @@ export type Database = {
           description?: Json | null;
           disable?: number;
           icon: string;
+          /** Upsert key only: not mass-assignable, a plain insert ignores it. */
           id?: number;
           name: string;
           order?: number;
@@ -118,6 +128,7 @@ export type Database = {
           description?: Json | null;
           disable?: number;
           icon?: string;
+          /** Not mass-assignable: an update ignores it. */
           id?: number;
           name?: string;
           order?: number;
@@ -159,6 +170,7 @@ export type Database = {
           description?: string | null;
           fields: Json;
           icon?: string;
+          /** Upsert key only: not mass-assignable, a plain insert ignores it. */
           id?: number;
           is_enabled?: boolean;
           label: string;
@@ -178,6 +190,7 @@ export type Database = {
           description?: string | null;
           fields?: Json;
           icon?: string;
+          /** Not mass-assignable: an update ignores it. */
           id?: number;
           is_enabled?: boolean;
           label?: string;
@@ -201,6 +214,7 @@ export type Database = {
         Insert: {
           created_at?: string | null;
           guard_name: string;
+          /** Upsert key only: not mass-assignable, a plain insert ignores it. */
           id?: number;
           name: string;
           updated_at?: string | null;
@@ -208,6 +222,7 @@ export type Database = {
         Update: {
           created_at?: string | null;
           guard_name?: string;
+          /** Not mass-assignable: an update ignores it. */
           id?: number;
           name?: string;
           updated_at?: string | null;
@@ -225,11 +240,13 @@ export type Database = {
         };
         Insert: {
           display_name?: string | null;
+          /** Upsert key only: not mass-assignable, a plain insert ignores it. */
           id?: number;
           name: string;
         };
         Update: {
           display_name?: string | null;
+          /** Not mass-assignable: an update ignores it. */
           id?: number;
           name?: string;
         };
@@ -263,6 +280,7 @@ export type Database = {
           confirmed?: boolean | null;
           email: string;
           first_name: string;
+          /** Upsert key only: not mass-assignable, a plain insert ignores it. */
           id?: number;
           last_name: string;
           password?: string | null;
@@ -276,6 +294,7 @@ export type Database = {
           confirmed?: boolean | null;
           email?: string;
           first_name?: string;
+          /** Not mass-assignable: an update ignores it. */
           id?: number;
           last_name?: string;
           password?: string | null;

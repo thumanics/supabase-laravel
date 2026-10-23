@@ -32,6 +32,15 @@ final class TypeMap
     /**
      * JSON Schema of a column's value (nullability included).
      *
+     * json/jsonb (and unknown types) get no `type`, which in JSON Schema
+     * accepts every value, null included: their nullability needs no
+     * keyword, and must not get one. A NOT NULL json/jsonb column still holds
+     * the JSON literal `null` (`'null'::jsonb`), which a response carries
+     * exactly like SQL NULL, so even a non-nullable one may return null and
+     * no `type` list could tell the two cases apart. The TypeScript side
+     * agrees: `Json` includes `null` (`Json | null` on a nullable column only
+     * repeats it, as in `supabase gen types`).
+     *
      * @return array<string, mixed>
      */
     public static function jsonSchema(Column $column): array
@@ -106,7 +115,9 @@ final class TypeMap
     }
 
     /**
-     * OpenAPI 3.1 has no `nullable`: null joins the JSON Schema types.
+     * OpenAPI 3.1 has no `nullable`: null joins the JSON Schema types. A
+     * schema without `type` (json/jsonb, unknown types) already accepts null
+     * and is returned as is (see jsonSchema()).
      *
      * @param  array<string, mixed>  $schema
      * @return array<string, mixed>
