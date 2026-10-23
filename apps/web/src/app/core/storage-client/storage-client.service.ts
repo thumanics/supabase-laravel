@@ -63,6 +63,10 @@ export class StorageClient {
       body['file_size_limit'] = options.fileSizeLimit;
     }
 
+    if (options.allowMemberUploads !== undefined) {
+      body['allow_member_uploads'] = options.allowMemberUploads;
+    }
+
     if (options.allowedMimeTypes !== undefined) {
       body['allowed_mime_types'] = options.allowedMimeTypes;
     }

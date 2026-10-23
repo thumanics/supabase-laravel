@@ -68,7 +68,7 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] CI sur chaque PR : tests API sur Postgres, build du front, gitleaks, Pint, Larastan.
 - [x] Larastan installé, baseline générée (285 erreurs existantes) ; packages au niveau 8.
 - [ ] Monter Angular à la dernière version stable : intercepteurs fonctionnels, signaux, nouveau control flow.
-- [x] Ajouter ESLint côté Angular : angular-eslint 17 dans la CI, 0 erreur, dette de 303 avertissements plafonnée (`maxWarnings`).
+- [x] Ajouter ESLint côté Angular : angular-eslint 17 dans la CI, 0 erreur, dette de 299 avertissements plafonnée (`maxWarnings`, à baisser à chaque remboursement).
 - [x] Build du front réparé en CI : `engine.io-client` figé en 6.6.6 tant que TypeScript reste en 5.2.
 - [ ] Réparer `ng test` : `karma.conf.js` charge `karma-coverage-istanbul-reporter`, absent de `package.json`.
 
@@ -83,7 +83,7 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] Lien magique ; Socialite et passkeys préparés comme points d'extension. Connexion anonyme à faire.
 - [x] Contrôle HIBP, ré-authentification pour les actions sensibles, journal d'auth.
 - [x] Points d'extension (événements Laravel) équivalents aux hooks d'auth de Supabase.
-- [ ] Côté Angular : `AuthClient` (session en signaux, `onAuthStateChange`, synchro entre onglets), écran TOTP, gardes qui lisent le store.
+- [x] Côté Angular : `AuthClient` (session en signaux, `onAuthStateChange`, synchro entre onglets par `BroadcastChannel`), écrans TOTP (ajout avec QR code, challenge `aal2` à la connexion et pour les actions qui l'exigent), gardes qui lisent le store. Reste à migrer : voir `apps/web/src/app/core/auth-client/README.md`.
 
 **Terminé quand** un mot de passe volé seul ne suffit plus à ouvrir une session MFA, test à l'appui.
 
@@ -94,7 +94,7 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] Helpers de politiques RLS dans les migrations (`Rls::policy()`, macros Blueprint).
 - [x] Permissions Spatie publiées dans les claims.
 - [x] Écrire les politiques RLS table par table pour les tables servies par `/rest/v1` (users, roles, permissions, categories, countries, menus, modules), UPDATE de `users` limité aux colonnes de profil, garde sur le propriétaire des tables ; tests via `/rest/v1` et en SQL direct.
-- [ ] Politiques RLS des tables restantes (`module_records` et les tables servies seulement par `/api`).
+- [x] Politiques RLS des tables restantes : `module_records`, `documents`, `notifications`, `activity_log`, `job_statuses`, `temporyfiles`, `user_languages`, `otps` et `personal_access_tokens` (lecture par le propriétaire seulement) (migration `add_rls_policies_to_api_tables`, tests en SQL direct). Chat non routé, `employees`, `preferences`, `media` : documentés dans la migration, sans politique.
 - [ ] Matrice rôles × permissions dans l'admin.
 - [ ] Option multi-organisation : `tenant_id` + RLS.
 
@@ -106,9 +106,9 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] Filtres avec opérateurs, `or`/`not`, sélection de colonnes, relations imbriquées, tri, `Range` et `count`, upsert.
 - [x] Tables non exposées par défaut (`config/rest.php`) ; erreurs au format PostgREST.
 - [x] `DataClient` Angular `from<T>()` qui renvoie `{data, error, count}`.
-- [ ] Schéma OpenAPI et types TypeScript générés.
+- [x] Schéma OpenAPI et types TypeScript générés : `php artisan rest:openapi [--types=...]`, `GET /rest/v1/` limité aux tables que l'appelant peut lister, `DataClient.from('table')` typé, types vérifiés en CI.
 - [x] Déplacer les notifications des Resources vers des observers : elles partent aussi via `/rest/v1`, après commit seulement.
-- [ ] Déplacer aussi le journal d'activité (`activity()->log()`) hors de `UsersResource` et `MenuResource` (règle 2).
+- [x] Déplacer aussi le journal d'activité (`activity()->log()`) hors de `UsersResource` et `MenuResource` (règle 2) : écrit par les observers après commit, avec l'auteur comme causer.
 
 **Terminé quand** une nouvelle table avec ses politiques est utilisable depuis Angular sans écrire de contrôleur.
 
@@ -116,8 +116,8 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 
 - [x] ~~Reverb à la place de Soketi~~ : décision du 16 octobre 2026, on garde Soketi (déjà en place sur le serveur de dev, 192.168.1.13:6001).
 - [ ] App Soketi dédiée à supabase-laravel : aujourd'hui l'app d'ecjuemoa est partagée, donc ses canaux privés de même nom aussi.
-- [ ] Changements de la base diffusés par une outbox transactionnelle (triggers + LISTEN/NOTIFY), filtrés par les politiques RLS.
-- [ ] Broadcast entre clients et présence, canaux privés autorisés par règles.
+- [x] Changements de la base diffusés par une outbox transactionnelle (triggers + LISTEN/NOTIFY), filtrés par les politiques RLS : `packages/realtime`, `php artisan realtime:listen`, tables publiées opt-in dans `config/realtime.php` (aucune par défaut).
+- [x] Broadcast entre clients et présence, canaux privés autorisés par règles (`presence-realtime.room.{room}`, `POST /realtime/v1/broadcast`).
 - [ ] `RealtimeClient` Angular : `channel().on()` en Observable, cycle de vie lié à la session.
 
 **Terminé quand** une insertion en base apparaît en direct chez les seuls utilisateurs autorisés à la voir.
@@ -127,7 +127,8 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] Tables `storage_buckets` et `storage_objects`, buckets publics et privés, limites de taille et de type réel.
 - [x] URL signées, upload reprenable TUS 1.0, transformations d'images (GD).
 - [x] `StorageClient` Angular façon supabase-js.
-- [ ] Activer le mode RLS du stockage avec ses politiques ; FilePond branché sur le `StorageClient`.
+- [x] Activer le mode RLS du stockage avec ses politiques (`/storage/v1` sous le middleware `rls`, politiques de `storage_buckets`, `storage_objects`, `storage_resumable_uploads`) ; FilePond branché sur le `StorageClient` (mode `storage` du champ `file`, la valeur est une référence `{bucket, path}`).
+- [ ] Côté API, consommer les références d'objets envoyées par le champ `file` (validation propriétaire, rattachement à l'entité, nettoyage des orphelins).
 
 **Terminé quand** un fichier privé n'est accessible que par URL signée ou par son propriétaire.
 

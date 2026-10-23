@@ -15,7 +15,7 @@ class PathTraversalTest extends StorageTestCase
     {
         parent::setUp();
 
-        $this->bucket('docs');
+        $this->openBucket('docs');
         $this->actAs($this->owner);
     }
 

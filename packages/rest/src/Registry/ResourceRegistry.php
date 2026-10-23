@@ -27,6 +27,14 @@ class ResourceRegistry
     }
 
     /**
+     * @return list<ResourceDefinition>
+     */
+    public function all(): array
+    {
+        return array_values($this->definitions);
+    }
+
+    /**
      * @return list<string>
      */
     public function publicTables(): array

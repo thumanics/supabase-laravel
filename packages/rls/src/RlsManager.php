@@ -98,6 +98,16 @@ class RlsManager
         return $this->schema->syncGrants($prune);
     }
 
+    /**
+     * @param  list<string>  $tables
+     *
+     * @throws \RuntimeException
+     */
+    public function assertConnectionRoleKeepsEveryRow(array $tables, string $reason): void
+    {
+        $this->schema->assertConnectionRoleKeepsEveryRow($tables, $reason);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Runtime context

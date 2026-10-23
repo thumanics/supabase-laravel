@@ -45,6 +45,7 @@ import localeEn from '@angular/common/locales/en';
 import localePt from '@angular/common/locales/pt';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { CustomPaginatorIntl } from './services/CustomPaginatorIntl';
+import { provideAuthTabSync } from './services/auth-tab-sync';
 
 registerLocaleData(localeFr);
 registerLocaleData(localeEn);
@@ -82,6 +83,8 @@ export const appConfig: ApplicationConfig = {
     provideAnimations(),
     provideHttpClient(withInterceptorsFromDi()),
     httpInterceptorProviders,
+    // Sign-out in one tab = sign-out in every tab (AuthClient BroadcastChannel).
+    provideAuthTabSync(),
     // Load the active i18n file before the first route renders, so that
     // translate.instant() works on a cold load (direct URL / refresh).
     {

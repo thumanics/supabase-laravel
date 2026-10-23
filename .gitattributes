@@ -1,0 +1,10 @@
+# Generated files: written with LF by their generator and compared with the
+# committed copy in CI (regenerate, then a diff that must be empty). Forcing
+# LF in the working tree keeps a regeneration on Windows (core.autocrlf, or
+# apps/web's `* text=auto`) from showing the file as modified. `text=auto`
+# here is what applies anyway: apps/web/.gitattributes is closer to the file
+# and wins for the `text` attribute; only `eol=lf` comes from this line.
+#
+# TypeScript types of /rest/v1, from apps/api:
+#   php artisan rest:openapi --types=../web/src/app/core/data-client/database.types.ts
+apps/web/src/app/core/data-client/database.types.ts text=auto eol=lf

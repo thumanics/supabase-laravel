@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SupabaseLaravel\Realtime\Broadcasting;
+
+use Illuminate\Auth\AuthManager;
+use Illuminate\Broadcasting\Channel;
+use Illuminate\Broadcasting\PrivateChannel;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\UserProvider;
+use Illuminate\Contracts\Config\Repository;
+use Psr\Log\LoggerInterface;
+use SupabaseLaravel\Realtime\Authorization\AccountState;
+use SupabaseLaravel\Realtime\Contracts\Visibility;
+use SupabaseLaravel\Realtime\Events\PostgresChange;
+use SupabaseLaravel\Realtime\Outbox\OutboxEntry;
+use SupabaseLaravel\Realtime\Publications\Publication;
+use SupabaseLaravel\Realtime\Publications\PublicationRegistry;
+use SupabaseLaravel\Realtime\Subscriptions\SubscriptionStore;
+
+/**
+ * Decides who receives a change and dispatches the PostgresChange event
+ * (through the event dispatcher of the moment, so Event::fake() sees it):
+ *
+ *  - `table` visibility: one broadcast on private-realtime.{table}; joining
+ *    that channel was the whole check (TableAccessAuthorizer);
+ *  - `row` visibility: every subscriber of the table is loaded again and
+ *    must still be an active account (AccountState: verified, not blocked)
+ *    on EVERY broadcast, DELETE included: a subscription outlives the
+ *    request that authorised it (TTL), a block must not. Then the row is
+ *    re-read under the role and claims of each subscriber
+ *    (Visibility::canSeeRow, i.e. the RLS policies) and the change goes on
+ *    private-realtime.user.{id} to those who see it, and only them. A
+ *    DELETE, whose row is gone, carries the primary key only and reaches
+ *    every active subscriber, as in Supabase
+ *    (https://supabase.com/docs/guides/realtime/postgres-changes:
+ *    "delete events are not filtered by RLS").
+ *
+ * A change of a table that is not published (any more) is dropped.
+ */
+class ChangeDispatcher
+{
+    /** Pusher refuses more than 100 channels per trigger. */
+    public const CHANNELS_PER_BROADCAST = 100;
+
+    public function __construct(
+        protected PublicationRegistry $registry,
+        protected SubscriptionStore $subscriptions,
+        protected Visibility $visibility,
+        protected PayloadBuilder $payloads,
+        protected AuthManager $auth,
+        protected Repository $config,
+        protected LoggerInterface $log,
+    ) {}
+
+    /**
+     * Returns the channels the change was broadcast to.
+     *
+     * @return list<string>
+     */
+    public function dispatch(OutboxEntry $entry): array
+    {
+        $publication = $this->registry->find($entry->table);
+
+        if ($publication === null || $entry->schema !== 'public' || ! $publication->captures($entry->operation)) {
+            $this->log->info("realtime: change {$entry->id} of unpublished table {$entry->schema}.{$entry->table} dropped.");
+
+            return [];
+        }
+
+        $channels = $publication->isRowLevel()
+            ? $this->userChannels($entry, $publication)
+            : [new PrivateChannel($this->channelName('table', ['table' => $entry->table]))];
+
+        if ($channels === []) {
+            return [];
+        }
+
+        $payload = $this->payloads->build($entry, $publication);
+        $name = (string) $this->config->get('realtime.event', 'postgres_changes');
+
+        foreach (array_chunk($channels, self::CHANNELS_PER_BROADCAST) as $chunk) {
+            PostgresChange::dispatch($chunk, $name, $payload);
+        }
+
+        return array_map(static fn (Channel $channel): string => (string) $channel, $channels);
+    }
+
+    /**
+     * Start of a drain pass: forget what was cached by the previous one.
+     */
+    public function flush(): void
+    {
+        $this->payloads->flush();
+    }
+
+    /**
+     * @return list<Channel>
+     */
+    protected function userChannels(OutboxEntry $entry, Publication $publication): array
+    {
+        $subscribers = $this->subscriptions->subscribers($entry->table);
+
+        if ($subscribers === []) {
+            return [];
+        }
+
+        if ($entry->operation !== 'DELETE' && ! $entry->hasKey()) {
+            $this->log->warning("realtime: table {$entry->table} has no primary key, its {$entry->operation} cannot be checked row by row and is dropped.");
+
+            return [];
+        }
+
+        $channels = [];
+        $provider = $this->userProvider();
+
+        foreach ($subscribers as $id) {
+            // The account as it is NOW: a subscriber blocked or no longer
+            // verified since they joined receives nothing, DELETE included.
+            $user = $provider?->retrieveById($id);
+
+            if (! $user instanceof Authenticatable || ! AccountState::isActive($user)) {
+                continue;
+            }
+
+            if ($entry->operation !== 'DELETE' && ! $this->visibility->canSeeRow($user, $entry->table, $entry->rowKey)) {
+                continue;
+            }
+
+            $channels[] = new PrivateChannel($this->channelName('user', ['id' => (string) $id]));
+        }
+
+        return $channels;
+    }
+
+    /**
+     * The provider that loads a subscriber from their id: the configured one,
+     * else the provider of the default guard (`auth.defaults.provider` is not
+     * set in a standard config/auth.php).
+     */
+    protected function userProvider(): ?UserProvider
+    {
+        $name = $this->config->get('realtime.user_provider');
+
+        if (! is_string($name) || $name === '') {
+            $guard = (string) $this->config->get('auth.defaults.guard', 'web');
+            $name = $this->config->get("auth.guards.{$guard}.provider");
+        }
+
+        return $this->auth->createUserProvider(is_string($name) && $name !== '' ? $name : null);
+    }
+
+    /**
+     * @param  array<string, string>  $parameters
+     */
+    protected function channelName(string $kind, array $parameters): string
+    {
+        $pattern = (string) $this->config->get("realtime.channels.{$kind}");
+
+        foreach ($parameters as $key => $value) {
+            $pattern = str_replace('{'.$key.'}', $value, $pattern);
+        }
+
+        return $pattern;
+    }
+}

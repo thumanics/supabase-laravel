@@ -59,10 +59,10 @@ class ResumableUploadController extends Controller
         }
 
         $metadata = $this->parseMetadata((string) $request->headers->get('Upload-Metadata'));
-        $bucket = $this->store->bucket((string) ($metadata['bucketName'] ?? ''));
+        $user = $request->user();
+        $bucket = $this->store->visibleBucket((string) ($metadata['bucketName'] ?? ''), $user);
         $name = PathGuard::objectName((string) ($metadata['objectName'] ?? ''));
         $upsert = strtolower((string) $request->headers->get('x-upsert')) === 'true';
-        $user = $request->user();
 
         if ((int) $length > $bucket->effectiveSizeLimit()) {
             throw StorageException::payloadTooLarge();
@@ -287,6 +287,12 @@ class ResumableUploadController extends Controller
         }
 
         $upload->delete();
+
+        // The upload is discarded on refused content (415...) and on expiry,
+        // i.e. right before an error response that rolls the request
+        // transaction back (rls middleware): drop the row again afterwards.
+        $id = $upload->id;
+        $upload->getConnection()->afterRollBack(fn () => ResumableUpload::query()->whereKey($id)->delete());
     }
 
     private function purgeExpired(string $ownerId): void

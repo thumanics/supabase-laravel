@@ -23,6 +23,8 @@ export interface Bucket {
   name: string;
   owner: string | null;
   public: boolean;
+  /** Bucket open to the members' own uploads (false: owner and admins only). */
+  allow_member_uploads: boolean;
   file_size_limit: number | null;
   allowed_mime_types: string[] | null;
   created_at: string;
@@ -31,6 +33,8 @@ export interface Bucket {
 
 export interface BucketOptions {
   public?: boolean;
+  /** Open the bucket to the members' own uploads (false by default). */
+  allowMemberUploads?: boolean;
   /** Bytes, or a size such as "5MB". */
   fileSizeLimit?: number | string | null;
   allowedMimeTypes?: string[] | null;
@@ -77,6 +81,12 @@ export interface FileOptions {
   /** Overwrite an existing object you own (header x-upsert). */
   upsert?: boolean;
   metadata?: Record<string, unknown>;
+  /**
+   * Cancels the upload: the pending request is aborted and the call
+   * resolves with a StorageError `aborted`. A resumable upload sends no
+   * further chunk and is terminated on the server (TUS DELETE).
+   */
+  signal?: AbortSignal;
 }
 
 export interface TransformOptions {

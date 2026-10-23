@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use SupabaseLaravel\Storage\Contracts\DatabaseContext;
 use SupabaseLaravel\Storage\Contracts\StorageAuthorizer;
 use SupabaseLaravel\Storage\Exceptions\StorageException;
 use SupabaseLaravel\Storage\Models\Bucket;
@@ -23,14 +24,16 @@ use Throwable;
  *
  * Write order: new bytes are written under a fresh version key first, the row
  * is then inserted or switched to that version inside a transaction (row lock
- * on overwrite), and the previous version is removed after commit. A failure
- * at any step leaves the previous object intact.
+ * on overwrite), and the previous version is removed after commit (of the
+ * outermost transaction, e.g. the one of the rls middleware). A failure at
+ * any step leaves the previous object intact.
  */
 class ObjectStore
 {
     public function __construct(
         private readonly StorageAuthorizer $authorizer,
         private readonly MimeSniffer $sniffer,
+        private readonly DatabaseContext $context,
     ) {}
 
     public function disk(): Filesystem
@@ -43,9 +46,25 @@ class ObjectStore
         return $this->authorizer;
     }
 
+    public function context(): DatabaseContext
+    {
+        return $this->context;
+    }
+
+    /**
+     * Bucket an object read or delete targets. Its row (limits, public flag)
+     * is read as the service, like Supabase Storage which loads the bucket
+     * as superuser: the owner of an object keeps reading and deleting it in
+     * a bucket they cannot list, the object policies decide.
+     *
+     * Writes (upload, copy / move destination, TUS, signed upload URL)
+     * resolve their bucket with visibleBucket(): one writes only into a
+     * bucket one sees, and that takes one's writes (object policies).
+     */
     public function bucket(string $bucketId): Bucket
     {
-        $bucket = Bucket::query()->find(PathGuard::bucketId($bucketId));
+        $id = PathGuard::bucketId($bucketId);
+        $bucket = $this->context->asService(fn (): ?Bucket => Bucket::query()->find($id));
 
         if (! $bucket instanceof Bucket) {
             throw StorageException::bucketNotFound();
@@ -55,13 +74,16 @@ class ObjectStore
     }
 
     /**
-     * Bucket the user may see (a hidden bucket answers 404, like a missing one).
+     * Bucket the user may see (a hidden bucket answers 404, like a missing
+     * one). Read under the caller's own context: in RLS mode the
+     * storage_buckets policies hide the private buckets of others.
      */
     public function visibleBucket(string $bucketId, ?Authenticatable $user): Bucket
     {
-        $bucket = $this->bucket($bucketId);
+        $bucket = Bucket::query()->find(PathGuard::bucketId($bucketId));
 
-        if (! $this->authorizer->canViewBucket($user, $bucket) && ! $this->authorizer->canManageBuckets($user)) {
+        if (! $bucket instanceof Bucket
+            || (! $this->authorizer->canViewBucket($user, $bucket) && ! $this->authorizer->canManageBuckets($user))) {
             throw StorageException::bucketNotFound();
         }
 
@@ -97,10 +119,26 @@ class ObjectStore
 
     /**
      * Check a write before any byte is accepted (no disk I/O for intruders).
+     *
+     * Answers, the same in both authorization modes:
+     * - bucket that does not take the caller's writes: 403, whether the name
+     *   is free or taken;
+     * - name taken (by an object the caller may or may not read), no upsert:
+     *   409 duplicate. Like Supabase Storage (unique violation mapped to
+     *   ResourceAlreadyExists, supabase/storage src/storage/database/knex.ts),
+     *   this tells a writer that the name exists: accepted, object names
+     *   are unique per bucket;
+     * - name taken, upsert: 403 unless the caller may overwrite the object;
+     * - replace (PUT) of an object the caller cannot read: 404, like a
+     *   missing one.
      */
     public function assertCanWrite(Bucket $bucket, string $name, ?Authenticatable $user, bool $upsert, bool $mustExist = false): ?StorageObject
     {
         $existing = $this->find($bucket, $name);
+
+        if ($existing !== null && ! $this->authorizer->canReadObject($user, $existing)) {
+            $existing = null;
+        }
 
         if ($existing === null) {
             if ($mustExist) {
@@ -111,10 +149,20 @@ class ObjectStore
                 throw StorageException::forbidden('new row violates the storage policy');
             }
 
+            if ($this->nameTaken($bucket, $name)) {
+                throw $upsert
+                    ? StorageException::forbidden('You are not allowed to overwrite this object')
+                    : StorageException::duplicate();
+            }
+
             return null;
         }
 
         if (! $upsert) {
+            if (! $this->authorizer->canCreateObject($user, $bucket, $name)) {
+                throw StorageException::forbidden('new row violates the storage policy');
+            }
+
             throw StorageException::duplicate();
         }
 
@@ -123,6 +171,18 @@ class ObjectStore
         }
 
         return $existing;
+    }
+
+    /**
+     * Whether an object holds the name, readable by the caller or not (read
+     * as the service: in RLS mode the rows of others are invisible).
+     */
+    private function nameTaken(Bucket $bucket, string $name): bool
+    {
+        return $this->context->asService(fn (): bool => StorageObject::query()
+            ->where('bucket_id', $bucket->id)
+            ->where('name', $name)
+            ->exists());
     }
 
     /**
@@ -220,34 +280,66 @@ class ObjectStore
         $this->assertCanWrite($destinationBucket, $destinationName, $user, false);
         $this->assertFitsBucket($source, $destinationBucket);
 
+        $changes = [
+            'bucket_id' => $destinationBucket->id,
+            'name' => $destinationName,
+        ];
+
         try {
-            $source->forceFill([
-                'bucket_id' => $destinationBucket->id,
-                'name' => $destinationName,
-            ])->save();
+            // A query update (not save()) to get the row count: under RLS a
+            // refused row is skipped silently instead of raising an error.
+            $updated = StorageObject::query()->whereKey($source->id)->update($changes);
         } catch (QueryException $e) {
-            throw $this->isUniqueViolation($e) ? StorageException::duplicate() : $e;
+            throw $this->translate($e);
         }
+
+        if ($updated !== 1) {
+            throw StorageException::forbidden('You are not allowed to move this object');
+        }
+
+        $source->forceFill($changes)->syncOriginal();
 
         return $source->setRelation('bucket', $destinationBucket);
     }
 
     /**
-     * Delete the given objects (rows first, then bytes).
+     * Delete the given objects (rows first, then bytes) and return the ones
+     * actually deleted. Under RLS a row the policies refuse is skipped
+     * silently by DELETE: its bytes must stay, so only the rows reported by
+     * RETURNING lose their bytes.
      *
      * @param  Collection<int, StorageObject>  $objects
+     * @return Collection<int, StorageObject>
      */
-    public function delete(Collection $objects): void
+    public function delete(Collection $objects): Collection
     {
         if ($objects->isEmpty()) {
-            return;
+            return $objects;
         }
 
-        StorageObject::query()->whereIn('id', $objects->pluck('id')->all())->delete();
+        $ids = $objects->pluck('id')->map(fn (mixed $id): string => (string) $id)->values()->all();
+        $connection = (new StorageObject)->getConnection();
+        $table = $connection->getQueryGrammar()->wrapTable((new StorageObject)->getTable());
 
-        foreach ($objects as $object) {
-            $this->deleteKey($object->diskKey());
-        }
+        $deletedIds = array_map(
+            static fn (object $row): string => (string) (((array) $row)['id'] ?? ''),
+            $connection->select(
+                "delete from {$table} where id in (".implode(', ', array_fill(0, count($ids), '?')).') returning id',
+                $ids,
+            ),
+        );
+
+        $deleted = $objects->filter(fn (StorageObject $object): bool => in_array((string) $object->id, $deletedIds, true))->values();
+
+        // Bytes go once the rows are gone for good: the request transaction
+        // (rls middleware) may still roll the deletion back.
+        $connection->afterCommit(function () use ($deleted): void {
+            foreach ($deleted as $object) {
+                $this->deleteKey($object->diskKey());
+            }
+        });
+
+        return $deleted;
     }
 
     /**
@@ -347,15 +439,12 @@ class ObjectStore
         } catch (Throwable $e) {
             $this->deleteKey(StorageObject::diskKeyFor($version));
 
-            if ($e instanceof QueryException && $this->isUniqueViolation($e)) {
-                throw StorageException::duplicate();
-            }
-
-            throw $e;
+            throw $e instanceof QueryException ? $this->translate($e) : $e;
         }
 
         if ($previousVersion !== null) {
-            $this->deleteKey(StorageObject::diskKeyFor($previousVersion));
+            $previousKey = StorageObject::diskKeyFor($previousVersion);
+            (new StorageObject)->getConnection()->afterCommit(fn () => $this->deleteKey($previousKey));
         }
 
         return $object;
@@ -412,5 +501,24 @@ class ObjectStore
     private function isUniqueViolation(QueryException $e): bool
     {
         return in_array((string) $e->getCode(), ['23505', '23000'], true);
+    }
+
+    /**
+     * Database refusals in the storage error format: a unique violation is a
+     * duplicate (409), an RLS violation (SQLSTATE 42501, WITH CHECK failed or
+     * missing privilege) is a 403 like Supabase's "new row violates
+     * row-level security policy".
+     */
+    private function translate(QueryException $e): Throwable
+    {
+        if ($this->isUniqueViolation($e)) {
+            return StorageException::duplicate();
+        }
+
+        if ((string) $e->getCode() === '42501') {
+            return StorageException::forbidden('new row violates row-level security policy');
+        }
+
+        return $e;
     }
 }

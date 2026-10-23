@@ -115,7 +115,10 @@ class ObjectController extends Controller
             throw StorageException::forbidden('You are not allowed to delete this object');
         }
 
-        $this->store->delete(collect([$object]));
+        // Under RLS the DELETE itself may still skip the row (policy).
+        if ($this->store->delete(collect([$object]))->isEmpty()) {
+            throw StorageException::forbidden('You are not allowed to delete this object');
+        }
 
         return response()->json(['message' => 'Successfully deleted']);
     }
@@ -141,19 +144,21 @@ class ObjectController extends Controller
             ->filter(fn (StorageObject $object): bool => $this->store->authorizer()->canDeleteObject($request->user(), $object))
             ->values();
 
-        $this->store->delete($objects);
+        $deleted = $this->store->delete($objects);
 
-        return response()->json($objects->map(fn (StorageObject $object): array => $object->toApi(true))->all());
+        return response()->json($deleted->map(fn (StorageObject $object): array => $object->toApi(true))->all());
     }
 
     /**
      * POST /object/list/{bucket}: one folder level, folders first-class
-     * entries with a null id (Supabase layout).
+     * entries with a null id (Supabase layout). A bucket the caller cannot
+     * see answers 404 like a missing one (Supabase answers an empty list:
+     * here a hidden bucket and a missing one are not told apart).
      */
     public function list(ListObjectsRequest $request, string $bucket): JsonResponse
     {
-        $model = $this->store->bucket($bucket);
         $user = $request->user();
+        $model = $this->store->visibleBucket($bucket, $user);
         $prefix = PathGuard::prefix($request->validated('prefix'));
         $start = mb_strlen($prefix) + 1;
 
@@ -228,8 +233,8 @@ class ObjectController extends Controller
 
     private function write(Request $request, string $bucket, string $path, bool $upsert, bool $mustExist): JsonResponse
     {
-        $model = $this->store->bucket($bucket);
         $user = $request->user();
+        $model = $this->store->visibleBucket($bucket, $user);
         PathGuard::objectName($path);
 
         $this->store->assertCanWrite($model, $path, $user, $upsert, $mustExist);
@@ -266,8 +271,13 @@ class ObjectController extends Controller
         $sourceBucket = $this->store->bucket((string) $request->validated('bucketId'));
         $source = $this->store->readable($sourceBucket, (string) $request->validated('sourceKey'), $request->user());
 
-        $destinationBucketId = (string) ($request->validated('destinationBucket') ?: $sourceBucket->id);
-        $destinationBucket = $destinationBucketId === $sourceBucket->id ? $sourceBucket : $this->store->bucket($destinationBucketId);
+        // The destination is written: it must be a bucket the caller sees
+        // (404 otherwise), the object policies then decide whether it takes
+        // their writes (403).
+        $destinationBucket = $this->store->visibleBucket(
+            (string) ($request->validated('destinationBucket') ?: $sourceBucket->id),
+            $request->user(),
+        );
 
         return [$source, $destinationBucket, PathGuard::objectName((string) $request->validated('destinationKey'))];
     }

@@ -11,6 +11,7 @@ use SupabaseLaravel\Storage\Exceptions\StorageException;
 use SupabaseLaravel\Storage\Http\Requests\SignRequest;
 use SupabaseLaravel\Storage\Image\TransformOptions;
 use SupabaseLaravel\Storage\Models\Bucket;
+use SupabaseLaravel\Storage\Models\StorageObject;
 use SupabaseLaravel\Storage\Support\IncomingContent;
 use SupabaseLaravel\Storage\Support\ObjectResponder;
 use SupabaseLaravel\Storage\Support\ObjectStore;
@@ -106,8 +107,8 @@ class SignedUrlController extends Controller
      */
     public function createUploadUrl(Request $request, string $bucket, string $path): JsonResponse
     {
-        $model = $this->store->bucket($bucket);
         $user = $request->user();
+        $model = $this->store->visibleBucket($bucket, $user);
         $upsert = strtolower((string) $request->headers->get('x-upsert')) === 'true';
 
         $this->store->assertCanWrite($model, PathGuard::objectName($path), $user, $upsert);
@@ -140,18 +141,24 @@ class SignedUrlController extends Controller
         }
 
         $owner = $this->resolveOwner((string) ($claims['owner'] ?? ''));
-        $model = $this->store->bucket($bucket);
         $upsert = (bool) ($claims['upsert'] ?? false);
 
-        $this->store->assertCanWrite($model, $path, $owner, $upsert);
+        // No session here: the write runs as the signer (RLS mode), so the
+        // bucket and object policies are checked again for them, not bypassed.
+        /** @var array{0: Bucket, 1: StorageObject} $written */
+        $written = $this->store->context()->asUser($owner, function () use ($request, $bucket, $path, $owner, $upsert): array {
+            $model = $this->store->visibleBucket($bucket, $owner);
+            $this->store->assertCanWrite($model, $path, $owner, $upsert);
 
-        $content = IncomingContent::fromRequest($request, $model->effectiveSizeLimit());
+            $content = IncomingContent::fromRequest($request, $model->effectiveSizeLimit());
 
-        try {
-            $object = $this->store->store($model, $path, $content->path, $owner, $upsert, $content->cacheControl, $content->declaredMimeType, $content->userMetadata);
-        } finally {
-            $content->cleanup();
-        }
+            try {
+                return [$model, $this->store->store($model, $path, $content->path, $owner, $upsert, $content->cacheControl, $content->declaredMimeType, $content->userMetadata)];
+            } finally {
+                $content->cleanup();
+            }
+        });
+        [$model, $object] = $written;
 
         return response()->json([
             'Id' => $object->id,
@@ -175,6 +182,11 @@ class SignedUrlController extends Controller
         return implode('/', array_map('rawurlencode', explode('/', $path)));
     }
 
+    /**
+     * The signer, loaded again when the URL is used: a token does not
+     * outlive the account. A signer deleted or no longer active (blocked)
+     * since the signature cannot write any more.
+     */
     private function resolveOwner(string $ownerId): Authenticatable
     {
         $provider = Auth::createUserProvider((string) config('supabase-storage.user_provider', 'users'));
@@ -184,6 +196,24 @@ class SignedUrlController extends Controller
             throw StorageException::invalidSignature('The user who signed this URL no longer exists');
         }
 
+        if (! $this->isActive($owner)) {
+            throw StorageException::forbidden('The user who signed this URL can no longer upload');
+        }
+
         return $owner;
+    }
+
+    /**
+     * Account state read from the user model when it exposes one: apps/api
+     * `isBlocked()`, or an `isActive()` method. A model with neither is
+     * taken as active.
+     */
+    private function isActive(Authenticatable $user): bool
+    {
+        if (method_exists($user, 'isBlocked') && (bool) $user->isBlocked()) {
+            return false;
+        }
+
+        return ! method_exists($user, 'isActive') || (bool) $user->isActive();
     }
 }

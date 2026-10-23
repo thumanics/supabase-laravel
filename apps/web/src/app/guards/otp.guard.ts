@@ -1,35 +1,33 @@
-import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot } from '@angular/router';
-import { AuthService } from '../services/auth-service';
+import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { inject } from '@angular/core';
-import { catchError, map, of } from 'rxjs';
+import { AuthClient } from '../core/auth-client';
+import { AuthService } from '../services/auth-service';
 
 /**
- * The OTP page is only for a logged-in session whose code is still awaited:
- * not logged in -> login page; code already verified (or OTP disabled) -> app.
+ * The second-factor pages (/otp e-mail code, /mfa authenticator app) are only
+ * for a signed-in session whose second factor is still awaited: not signed in
+ * -> login page; already verified (or no second factor) -> app.
+ * Reads the AuthClient store (see authGuard).
  */
-export const otpGuard: CanActivateFn = (next: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
-  const authService = inject(AuthService);
+export const otpGuard: CanActivateFn = async (
+  _next: ActivatedRouteSnapshot,
+  _state: RouterStateSnapshot
+): Promise<boolean | UrlTree> => {
+  const authClient = inject(AuthClient);
   const router = inject(Router);
+  // Mirrors the store into AuthService.response, read by the OTP page (otp_id).
+  inject(AuthService);
 
-  return authService.authenticate().pipe(
-    map((response) => {
-      authService.response = response;
+  const { data, error } = await authClient.getSession();
+  const session = error ? null : data?.session ?? null;
 
-      if (!response.status) {
-        router.navigate(['/login']);
-        return false;
-      }
+  if (session === null) {
+    return router.createUrlTree(['/login']);
+  }
 
-      if (!AuthService.isOtpPending(response)) {
-        router.navigate(['/index']);
-        return false;
-      }
+  if (!session.mfaPending) {
+    return router.createUrlTree(['/index']);
+  }
 
-      return true;
-    }),
-    catchError(() => {
-      router.navigate(['/login']);
-      return of(false);
-    })
-  );
+  return true;
 };

@@ -129,8 +129,7 @@ return [
         'exposed' => [
             // Tables served by /rest/v1. Their row policies (transcribed from
             // the Orion policies) live in the migration
-            // add_rls_policies_to_rest_tables; module_records is served by
-            // /api only and has no RLS policy yet.
+            // add_rls_policies_to_rest_tables.
             //
             // users: the row policies let a member update their own row, so
             // `authenticated` may only UPDATE the profile columns (the
@@ -154,7 +153,51 @@ return [
             'countries',
             'menus',
             'modules',
-            'module_records',
+
+            // Per-user tables served by /api only, protected by the row
+            // policies of the migration add_rls_policies_to_api_tables (the
+            // rules of their controllers and Policies). The migration applies
+            // these grants; keep both in sync through this list.
+            //
+            // module_records: rows of a managed module, read and written by
+            // the accounts the module is open to. The row policies let a
+            // member rewrite the rows of a module they may edit, so
+            // `authenticated` may only UPDATE the document, the soft-delete
+            // flag and updated_at: module_id, created_by and created_at are
+            // frozen once written (the controller sets them on creation).
+            'module_records' => [
+                'authenticated' => ['select', 'insert', 'delete', 'update' => ['data', 'deleted_at', 'updated_at']],
+            ],
+            // documents: the owner reads, creates, updates and deletes.
+            'documents' => ['authenticated'],
+            // temporyfiles: chunked uploads in progress, owner only (the row
+            // policies limit writes to unconfirmed uploads).
+            'temporyfiles' => ['authenticated'],
+            // user_languages: the user themself or an administrator.
+            'user_languages' => ['authenticated'],
+            // notifications: the recipient reads and marks read; the rows are
+            // written by observers (service role), /api and jobs.
+            'notifications' => [
+                'authenticated' => ['select', 'update' => ['read_at', 'updated_at']],
+            ],
+            // activity_log: the causer reads their entries, administrators
+            // everything; written by observers (service role) and /api.
+            'activity_log' => ['authenticated' => ['select']],
+            // job_statuses: the owner follows their jobs; written by the jobs.
+            'job_statuses' => ['authenticated' => ['select']],
+            // otps (benbjurstrom/otpz): the owner reads their own codes; the
+            // login flow writes them on /api, outside any RLS context.
+            'otps' => ['authenticated' => ['select']],
+            // personal_access_tokens (Sanctum): the owner reads their own
+            // tokens; issued, touched and revoked by the auth guard and /api
+            // outside any RLS context, or under the service role.
+            'personal_access_tokens' => ['authenticated' => ['select']],
+            // packages/storage tables served by /storage/v1 (RLS mode). Row
+            // policies: migration add_rls_policies_to_storage_tables (same
+            // grants). anon only reads: the public buckets and their objects.
+            'storage_buckets' => ['anon' => ['select'], 'authenticated'],
+            'storage_objects' => ['anon' => ['select'], 'authenticated'],
+            'storage_resumable_uploads' => ['authenticated'],
         ],
 
         'internal' => [
@@ -166,16 +209,14 @@ return [
             'jobs',
             'job_batches',
             'failed_jobs',
-            'job_statuses',
-            'personal_access_tokens',
-            'otps',
             'telescope_entries',
             'telescope_entries_tags',
             'telescope_monitoring',
-            'activity_log',
-            'notifications',
+            // spatie/laravel-medialibrary rows (user photos, document files):
+            // the package's own logic (model_type / model_id point at the
+            // owner, conversions and URLs are resolved by the package), until
+            // uploads go through packages/storage and its RLS migration.
             'media',
-            'temporyfiles',
             // Read by every request (spatie/permission, settings, translations);
             // written by signed-in administrators only. roles and permissions
             // are also served by /rest/v1 and carry RLS policies (any
@@ -195,8 +236,7 @@ return [
             'themes' => ['anon' => ['select'], 'authenticated' => ['select']],
             'colors' => ['anon' => ['select'], 'authenticated' => ['select']],
             'app_settings_media' => ['anon' => ['select'], 'authenticated' => ['select']],
-            // Per-user profile data loaded with the user.
-            'user_languages',
+            // Global display preferences (Helpers::DbDateFormat): no user column.
             'preferences',
         ],
     ],

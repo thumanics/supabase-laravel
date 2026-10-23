@@ -16,7 +16,7 @@ class ResumableUploadTest extends StorageTestCase
     {
         parent::setUp();
 
-        $this->bucket('docs');
+        $this->openBucket('docs');
         $this->actAs($this->owner);
     }
 
@@ -124,7 +124,7 @@ class ResumableUploadTest extends StorageTestCase
 
     public function test_size_limit_upsert_and_authorization_are_checked_at_creation(): void
     {
-        $this->bucket('small', false, ['file_size_limit' => 10]);
+        $this->openBucket('small', false, ['file_size_limit' => 10]);
         $this->createUpload('a.pdf', 11, 'small')->assertStatus(413);
 
         $this->rawUpload('docs', 'exists.pdf', self::PDF, 'application/pdf')->assertOk();
@@ -155,7 +155,7 @@ class ResumableUploadTest extends StorageTestCase
 
     public function test_the_assembled_content_is_sniffed(): void
     {
-        $this->bucket('pdfs', false, ['allowed_mime_types' => ['application/pdf']]);
+        $this->openBucket('pdfs', false, ['allowed_mime_types' => ['application/pdf']]);
         $content = 'this is not a pdf at all';
         $location = $this->path($this->createUpload('fake.pdf', strlen($content), 'pdfs')->assertCreated());
 

@@ -50,6 +50,20 @@ return [
     'max_rows' => 1000,
 
     /*
+    | OpenAPI document served at GET /{prefix}/ (PostgREST's root endpoint):
+    |
+    |   'follow-privileges'  only the tables the caller may list: anonymous
+    |                        callers see the `public` tables whose policy lets
+    |                        guests list them, signed-in callers the tables
+    |                        whose policy grants them viewAny;
+    |   'disabled'           404.
+    |
+    | Tables missing from `resources` never appear. The full document and the
+    | TypeScript types come from `php artisan rest:openapi [--types=...]`.
+    */
+    'openapi_mode' => env('REST_OPENAPI_MODE', 'follow-privileges'),
+
+    /*
     | Exposed tables. Either an Orion controller:
     |
     |   'categories' => App\Http\Controllers\CategoryController::class,

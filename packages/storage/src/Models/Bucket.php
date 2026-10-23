@@ -2,6 +2,7 @@
 
 namespace SupabaseLaravel\Storage\Models;
 
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -11,6 +12,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string|null $owner_id
  * @property bool $public
+ * @property bool $allow_member_uploads
  * @property int|null $file_size_limit
  * @property list<string>|null $allowed_mime_types
  * @property Carbon|null $created_at
@@ -34,6 +36,7 @@ class Bucket extends Model
         'name',
         'owner_id',
         'public',
+        'allow_member_uploads',
         'file_size_limit',
         'allowed_mime_types',
     ];
@@ -42,6 +45,7 @@ class Bucket extends Model
     {
         return [
             'public' => 'boolean',
+            'allow_member_uploads' => 'boolean',
             'file_size_limit' => 'integer',
             'allowed_mime_types' => 'array',
         ];
@@ -53,6 +57,13 @@ class Bucket extends Model
     public function objects(): HasMany
     {
         return $this->hasMany(StorageObject::class, 'bucket_id');
+    }
+
+    public function isOwnedBy(?Authenticatable $user): bool
+    {
+        return $user !== null
+            && $this->owner_id !== null
+            && $this->owner_id === (string) $user->getAuthIdentifier();
     }
 
     /**
@@ -111,6 +122,7 @@ class Bucket extends Model
             'owner' => $this->owner_id,
             'owner_id' => $this->owner_id,
             'public' => $this->public,
+            'allow_member_uploads' => (bool) $this->allow_member_uploads,
             'file_size_limit' => $this->file_size_limit,
             'allowed_mime_types' => $this->allowed_mime_types,
             'created_at' => $this->created_at?->toIso8601ZuluString(),

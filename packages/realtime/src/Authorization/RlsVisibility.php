@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SupabaseLaravel\Realtime\Authorization;
+
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Config\Repository;
+use Illuminate\Database\Connection;
+use Illuminate\Database\QueryException;
+use stdClass;
+use SupabaseLaravel\Realtime\Contracts\Visibility;
+use SupabaseLaravel\Realtime\Support\Sql;
+use SupabaseLaravel\Rls\RlsManager;
+
+/**
+ * Visibility decided by PostgreSQL through the rls package: a row is
+ * visible to a user when `select 1 from <table> where <pk>` returns it
+ * under `SET LOCAL ROLE authenticated` + that user's claims (Rls::asUser),
+ * exactly what /rest/v1 would return them. A refused privilege (42501) or
+ * any other database error counts as not visible: the check fails closed.
+ *
+ * This is what Supabase's WAL reader does for every subscriber
+ * (https://github.com/supabase/walrus: `is_visible_through_filters` +
+ * the row re-selected with the subscriber's claims), columns included:
+ * the ones the role cannot SELECT are dropped from the payload.
+ */
+class RlsVisibility implements Visibility
+{
+    public function __construct(
+        protected RlsManager $rls,
+        protected Repository $config,
+    ) {}
+
+    public function canReadTable(string $table): bool
+    {
+        $row = $this->rls->connection()->selectOne(
+            'select pg_catalog.has_table_privilege(?, ?::regclass, ?) as allowed',
+            [$this->rls->roleName('authenticated'), $this->qualified($table), 'SELECT'],
+        );
+
+        return $row !== null && (bool) $row->allowed;
+    }
+
+    public function canSeeRow(Authenticatable $user, string $table, array $key): bool
+    {
+        if ($key === []) {
+            return false;
+        }
+
+        try {
+            return (bool) $this->rls->asUser($user, function () use ($table, $key): bool {
+                $query = $this->rls->connection()->table($table);
+
+                foreach ($key as $column => $value) {
+                    $query->where(Sql::name((string) $column), '=', $value);
+                }
+
+                return $query->exists();
+            });
+        } catch (QueryException) {
+            return false;
+        }
+    }
+
+    public function readableColumns(string $table): array
+    {
+        $rows = $this->rls->connection()->select(<<<'SQL'
+            select c.column_name
+            from information_schema.columns c
+            where c.table_schema = 'public'
+              and c.table_name = ?
+              and pg_catalog.has_column_privilege(?, ?::regclass, c.column_name::text, 'SELECT')
+            order by c.ordinal_position
+            SQL, [$this->prefixed($table), $this->rls->roleName('authenticated'), $this->qualified($table)]);
+
+        return array_values(array_map(static fn (stdClass $row): string => (string) $row->column_name, $rows));
+    }
+
+    protected function qualified(string $table): string
+    {
+        return Sql::identifier('public.'.$this->prefixed($table));
+    }
+
+    protected function prefixed(string $table): string
+    {
+        $connection = $this->rls->connection();
+        $prefix = $connection instanceof Connection ? $connection->getTablePrefix() : '';
+
+        return $prefix.$table;
+    }
+}

@@ -4,12 +4,15 @@ namespace SupabaseLaravel\Rest;
 
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
+use SupabaseLaravel\Rest\Console\OpenApiCommand;
 use SupabaseLaravel\Rest\Exceptions\ErrorTranslator;
+use SupabaseLaravel\Rest\Http\Controllers\OpenApiController;
 use SupabaseLaravel\Rest\Http\Controllers\RestController;
 use SupabaseLaravel\Rest\Http\Middleware\FormatRestErrors;
 use SupabaseLaravel\Rest\Http\Middleware\OptionalAuthentication;
 use SupabaseLaravel\Rest\Orion\GatewayFactory;
 use SupabaseLaravel\Rest\Registry\ResourceRegistry;
+use SupabaseLaravel\Rest\Schema\DatabaseSchema;
 use SupabaseLaravel\Rest\Support\SchemaInspector;
 
 class RestServiceProvider extends ServiceProvider
@@ -22,6 +25,7 @@ class RestServiceProvider extends ServiceProvider
             (array) config('rest.resources', []),
         ));
         $this->app->singleton(SchemaInspector::class);
+        $this->app->singleton(DatabaseSchema::class);
         $this->app->singleton(ErrorTranslator::class);
         $this->app->scoped(GatewayFactory::class);
     }
@@ -34,6 +38,10 @@ class RestServiceProvider extends ServiceProvider
 
         $router->aliasMiddleware('rest.errors', FormatRestErrors::class);
         $router->aliasMiddleware('rest.optional-auth', OptionalAuthentication::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([OpenApiCommand::class]);
+        }
 
         if (config('rest.enabled') && ! $this->app->routesAreCached()) {
             $this->registerRoutes($router);
@@ -55,6 +63,13 @@ class RestServiceProvider extends ServiceProvider
             'middleware' => (array) config('rest.middleware', []),
             'as' => 'rest.',
         ], function (Router $router) use ($publicTables, $rls): void {
+            // OpenAPI document (PostgREST's root endpoint). Optional
+            // authentication, and no RLS: it reads information_schema as the
+            // tables' owner, then keeps the tables the caller may list.
+            $router->get('/', OpenApiController::class)
+                ->middleware((array) config('rest.public_middleware', []))
+                ->name('openapi');
+
             if ($publicTables !== []) {
                 $router->group([
                     'middleware' => [...(array) config('rest.public_middleware', []), ...$rls],

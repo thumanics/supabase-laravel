@@ -1,0 +1,399 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, NgZone, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Observable, Subject, firstValueFrom } from 'rxjs';
+import { AuthBroadcast } from './auth-broadcast';
+import { AUTH_BROADCAST_CHANNEL, AUTH_STATUS_URL, AUTH_URL } from './auth-client.config';
+import { runAuthRequest, toAuthError } from './auth-http';
+import { AuthMfaApi } from './auth-mfa-api';
+import {
+  AuthChangeEvent,
+  AuthError,
+  AuthResult,
+  AuthSession,
+  AuthStateChange,
+  AuthStateChangeCallback,
+  AuthStatus,
+  AuthStatusPayload,
+  AuthSubscription,
+  AuthUser,
+  AuthUserResponse,
+  AuthenticatorAssurance,
+  DeviceSession,
+  Factor,
+  SignOutScope
+} from './auth-client.types';
+
+/** Events another tab must hear about. */
+const SHARED_EVENTS: ReadonlySet<AuthChangeEvent> = new Set<AuthChangeEvent>([
+  'SIGNED_IN',
+  'SIGNED_OUT',
+  'USER_UPDATED',
+  'MFA_CHALLENGE_VERIFIED'
+]);
+
+interface AuthState {
+  status: AuthStatus;
+  session: AuthSession | null;
+}
+
+interface SessionLoad {
+  generation: number;
+  promise: Promise<AuthResult<{ session: AuthSession | null }>>;
+}
+
+/**
+ * Client of the auth brick, shaped like supabase-js `supabase.auth`
+ * (https://supabase.com/docs/reference/javascript/auth-api), and the single
+ * source of truth of the session state in the Angular app:
+ *
+ *   readonly user = inject(AuthClient).user;            // signal
+ *   auth.onAuthStateChange((event, session) => ...);    // supabase-js events
+ *   const { data, error } = await auth.mfa.challengeAndVerify({ factorId, code });
+ *
+ * The session itself is the HttpOnly Sanctum cookie (decision of the
+ * programme): the client holds its STATE (user, aal, second factor pending),
+ * read from GET /api/authenticate once, then kept current by the actions
+ * that change it (login, OTP or factor verification, logout, 401) and by
+ * the other tabs (BroadcastChannel). Guards read the signals; they do not
+ * call the server on every navigation.
+ *
+ * Requests go through the app HttpClient: the interceptors add the cookie,
+ * the X-XSRF-TOKEN header and the language.
+ */
+@Injectable({ providedIn: 'root' })
+export class AuthClient implements OnDestroy {
+  private readonly http = inject(HttpClient);
+  private readonly zone = inject(NgZone);
+  private readonly url = inject(AUTH_URL).replace(/\/+$/, '');
+  private readonly statusUrl = inject(AUTH_STATUS_URL);
+
+  private readonly state = signal<AuthState>({ status: 'loading', session: null });
+  private readonly rawStatus = signal<AuthStatusPayload | null>(null);
+  private readonly factorList = signal<Factor[] | null>(null);
+  private readonly changes = new Subject<AuthStateChange>();
+
+  /** Bumped by invalidate(): an answer started before it is not trusted. */
+  private generation = 0;
+  private loadedGeneration = -1;
+  private load: SessionLoad | null = null;
+
+  private readonly broadcast = new AuthBroadcast(inject(AUTH_BROADCAST_CHANNEL), (event) =>
+    this.zone.run(() => this.onOtherTab(event))
+  );
+
+  readonly status = computed(() => this.state().status);
+  readonly session = computed(() => this.state().session);
+  readonly user = computed<AuthUser | null>(() => this.state().session?.user ?? null);
+  /** The server answered at least once. */
+  readonly ready = computed(() => this.state().status !== 'loading');
+  /** Signed in AND second factor satisfied: the application is open. */
+  readonly isAuthenticated = computed(() => this.state().status === 'signed_in');
+  readonly mfaPending = computed(() => this.state().status === 'mfa_pending');
+  readonly aal = computed(() => this.state().session?.aal ?? null);
+  /** Factors of the account, once `mfa.listFactors()` ran (null before). */
+  readonly factors = this.factorList.asReadonly();
+  /** Last GET /api/authenticate payload, for the legacy AuthService only. */
+  readonly statusPayload = this.rawStatus.asReadonly();
+
+  /** Every change, with its origin (this tab or another one). */
+  readonly changes$: Observable<AuthStateChange> = this.changes.asObservable();
+
+  readonly mfa = new AuthMfaApi(this.http, this.url, {
+    assurance: () => this.assurance(),
+    onVerified: async () => {
+      await this.reload('MFA_CHALLENGE_VERIFIED');
+    },
+    onUnenrolled: async () => {
+      await this.reload();
+    },
+    setFactors: (factors) => this.factorList.set(factors)
+  });
+
+  ngOnDestroy(): void {
+    this.broadcast.close();
+    this.changes.complete();
+  }
+
+  // ---------------------------------------------------------------------
+  // Session state
+  // ---------------------------------------------------------------------
+
+  /**
+   * The current session, asking the server only when the state is unknown
+   * or was invalidated (first navigation, after a login...). Concurrent
+   * callers share one request.
+   */
+  getSession(): Promise<AuthResult<{ session: AuthSession | null }>> {
+    if (this.loadedGeneration === this.generation && this.ready()) {
+      return Promise.resolve({ data: { session: this.session() }, error: null });
+    }
+    return this.fetchSession();
+  }
+
+  /**
+   * Ask the server again whatever the cached state (e.g. after a long idle
+   * period). Emits TOKEN_REFRESHED when nothing changed.
+   */
+  refreshSession(): Promise<AuthResult<{ session: AuthSession | null }>> {
+    this.invalidate();
+    return this.fetchSession();
+  }
+
+  /**
+   * The cached state is out of date (a login, an OTP code or a 403
+   * otp_required just changed it on the server): the next getSession()
+   * asks the server.
+   */
+  invalidate(): void {
+    this.generation++;
+  }
+
+  /**
+   * The session ended (logout through the legacy /api/logout, 401 of an
+   * expired session): forget it here and tell the other tabs.
+   */
+  notifySignedOut(): void {
+    this.factorList.set(null);
+    this.rawStatus.set({ status: false, user: null });
+    this.loadedGeneration = ++this.generation;
+    this.applyState(null, 'local', 'SIGNED_OUT');
+  }
+
+  /**
+   * supabase-js `onAuthStateChange`: the callback first receives
+   * INITIAL_SESSION (once the state is known), then every change.
+   * https://supabase.com/docs/reference/javascript/auth-onauthstatechange
+   */
+  onAuthStateChange(callback: AuthStateChangeCallback): { data: { subscription: AuthSubscription } } {
+    let active = true;
+    const subscription = this.changes$.subscribe((change) => callback(change.event, change.session));
+
+    if (this.ready()) {
+      queueMicrotask(() => {
+        if (active) {
+          callback('INITIAL_SESSION', this.session());
+        }
+      });
+    } else if (!this.load) {
+      void this.getSession();
+    }
+
+    return {
+      data: {
+        subscription: {
+          unsubscribe: () => {
+            active = false;
+            subscription.unsubscribe();
+          }
+        }
+      }
+    };
+  }
+
+  // ---------------------------------------------------------------------
+  // packages/auth endpoints
+  // ---------------------------------------------------------------------
+
+  /** GET /auth/v1/user: user, session id, aal and factors, straight from the server. */
+  getUser(): Promise<AuthResult<AuthUserResponse>> {
+    return runAuthRequest(this.http.get<AuthUserResponse>(`${this.url}/user`));
+  }
+
+  /** Devices of the account (GET /auth/v1/sessions). */
+  listSessions(): Promise<AuthResult<DeviceSession[]>> {
+    return runAuthRequest(this.http.get<{ sessions: DeviceSession[] }>(`${this.url}/sessions`), (res) => res.sessions);
+  }
+
+  /** Revoke one device; revoking the current one signs this browser out. */
+  async revokeSession(id: string): Promise<AuthResult<{ id: string }>> {
+    const current = (await this.listSessions()).data?.find((session) => session.current)?.id;
+    const result = await runAuthRequest(
+      this.http.delete<{ id?: string }>(`${this.url}/sessions/${encodeURIComponent(id)}`),
+      () => ({ id })
+    );
+    if (result.data && id === current) {
+      this.notifySignedOut();
+    }
+    return result;
+  }
+
+  /**
+   * POST /auth/v1/logout?scope= (supabase-js `signOut({ scope })`):
+   * `local` this browser, `global` every device, `others` every device but
+   * this one (the session stays open).
+   */
+  async signOut(options: { scope?: SignOutScope } = {}): Promise<{ error: AuthError | null }> {
+    const scope = options.scope ?? 'local';
+    const params = new HttpParams().set('scope', scope);
+    const { error } = await runAuthRequest(this.http.post(`${this.url}/logout`, {}, { params }));
+
+    // 401: the session was already gone; the outcome is the same.
+    if (scope !== 'others' && (!error || error.status === 401)) {
+      this.notifySignedOut();
+      return { error: null };
+    }
+    return { error };
+  }
+
+  // ---------------------------------------------------------------------
+  // Internals
+  // ---------------------------------------------------------------------
+
+  private assurance(): AuthenticatorAssurance {
+    const session = this.session();
+    return { currentLevel: session?.aal ?? null, nextLevel: session?.nextLevel ?? null };
+  }
+
+  private async reload(forced?: AuthChangeEvent): Promise<void> {
+    this.invalidate();
+    await this.fetchSession('local', forced);
+  }
+
+  private fetchSession(
+    origin: 'local' | 'remote' = 'local',
+    forced?: AuthChangeEvent
+  ): Promise<AuthResult<{ session: AuthSession | null }>> {
+    const generation = this.generation;
+    if (this.load && this.load.generation === generation && !forced) {
+      return this.load.promise;
+    }
+
+    const promise = firstValueFrom(this.http.get<AuthStatusPayload>(this.statusUrl)).then(
+      (payload) => {
+        // A newer invalidate() happened meanwhile (a login, a code, another
+        // tab): this answer may be stale, ask again rather than hand it to a
+        // guard while the store keeps its previous state.
+        if (generation !== this.generation) {
+          return this.fetchSession(origin);
+        }
+        const session = toSession(payload);
+        this.rawStatus.set(payload);
+        this.loadedGeneration = generation;
+        this.applyState(session, origin, forced);
+        return { data: { session }, error: null };
+      },
+      (error: unknown) => {
+        if (generation !== this.generation) {
+          return this.fetchSession(origin);
+        }
+        const authError = toAuthError(error);
+        // 401 session_expired: packages/auth refused a revoked / idle / too
+        // old session row and dropped the cookie. That is an answer: signed out.
+        if (authError.status === 401) {
+          this.rawStatus.set({ status: false, user: null });
+          this.loadedGeneration = generation;
+          this.applyState(null, origin);
+          return { data: { session: null }, error: null };
+        }
+        return { data: null, error: authError };
+      }
+    );
+
+    const load: SessionLoad = { generation, promise };
+    this.load = load;
+    void promise.finally(() => {
+      if (this.load === load) {
+        this.load = null;
+      }
+    });
+    return promise;
+  }
+
+  private applyState(next: AuthSession | null, origin: 'local' | 'remote', forced?: AuthChangeEvent): void {
+    const previousState = this.state();
+    const previous = previousState.session;
+    const first = previousState.status === 'loading';
+
+    this.state.set({ status: statusOf(next), session: next });
+    if (next === null) {
+      this.factorList.set(null);
+    }
+
+    // A forced event (e.g. MFA_CHALLENGE_VERIFIED after a verify) only holds
+    // if the server still reports a session.
+    const honoured = forced !== undefined && (next !== null || forced === 'SIGNED_OUT') ? forced : undefined;
+    const event = honoured ?? (first ? 'INITIAL_SESSION' : deriveEvent(previous, next));
+    if (event === null) {
+      return;
+    }
+
+    this.changes.next({ event, session: next, previous, fromOtherTab: origin === 'remote' });
+
+    if (origin === 'local' && SHARED_EVENTS.has(event)) {
+      this.broadcast.post(event);
+    }
+  }
+
+  private onOtherTab(event: AuthChangeEvent): void {
+    if (event === 'SIGNED_OUT') {
+      // Same cookie: the server already closed this tab's session too.
+      if (this.session() !== null) {
+        this.rawStatus.set({ status: false, user: null });
+        this.loadedGeneration = ++this.generation;
+        this.applyState(null, 'remote');
+      } else {
+        this.invalidate();
+      }
+      return;
+    }
+
+    // Never trust the message for the state itself: ask the server.
+    this.invalidate();
+    if (this.ready()) {
+      void this.fetchSession('remote');
+    }
+  }
+}
+
+function statusOf(session: AuthSession | null): AuthStatus {
+  if (session === null) {
+    return 'signed_out';
+  }
+  return session.mfaPending ? 'mfa_pending' : 'signed_in';
+}
+
+/** Map GET /api/authenticate to the session state. */
+export function toSession(payload: AuthStatusPayload | null | undefined): AuthSession | null {
+  if (!payload?.status || !payload.user) {
+    return null;
+  }
+
+  const mfaPending =
+    typeof payload.otp_pending === 'boolean'
+      ? payload.otp_pending
+      : !!payload.otp_required && !payload.status_otp && !payload.otp_status_auth;
+  const mfaRequired = typeof payload.mfa_required === 'boolean' ? payload.mfa_required : mfaPending || !!payload.otp_required;
+  const aal = payload.aal ?? (mfaRequired && !mfaPending ? 'aal2' : 'aal1');
+
+  return {
+    user: payload.user,
+    aal,
+    nextLevel: mfaRequired ? 'aal2' : 'aal1',
+    mfaPending,
+    otpId: payload.otp_id ?? null,
+    checkedAt: Date.now()
+  };
+}
+
+/** Which supabase-js event a state transition is. */
+export function deriveEvent(previous: AuthSession | null, next: AuthSession | null): AuthChangeEvent | null {
+  if (previous === null && next === null) {
+    return null;
+  }
+  if (previous === null) {
+    return 'SIGNED_IN';
+  }
+  if (next === null) {
+    return 'SIGNED_OUT';
+  }
+  if ((previous.mfaPending && !next.mfaPending) || (previous.aal === 'aal1' && next.aal === 'aal2')) {
+    return 'MFA_CHALLENGE_VERIFIED';
+  }
+  if (previous.user.id !== undefined && next.user.id !== undefined && previous.user.id !== next.user.id) {
+    return 'SIGNED_IN';
+  }
+  if (previous.mfaPending !== next.mfaPending || JSON.stringify(previous.user) !== JSON.stringify(next.user)) {
+    return 'USER_UPDATED';
+  }
+  return 'TOKEN_REFRESHED';
+}

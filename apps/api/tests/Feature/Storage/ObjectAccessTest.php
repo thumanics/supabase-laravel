@@ -14,8 +14,8 @@ class ObjectAccessTest extends StorageTestCase
     {
         parent::setUp();
 
-        $this->bucket('private');
-        $this->bucket('assets', true);
+        $this->openBucket('private');
+        $this->openBucket('assets', true);
 
         $this->actAs($this->owner);
         $this->rawUpload('private', 'secret.txt', 'owner secret', 'text/plain')->assertOk();
@@ -171,7 +171,7 @@ class ObjectAccessTest extends StorageTestCase
 
     public function test_copy_respects_the_destination_bucket_rules(): void
     {
-        $this->bucket('pdf-only', false, ['allowed_mime_types' => ['application/pdf']]);
+        $this->openBucket('pdf-only', false, ['allowed_mime_types' => ['application/pdf']]);
 
         $this->postJson('/storage/v1/object/copy', ['bucketId' => 'private', 'sourceKey' => 'secret.txt', 'destinationKey' => 'x.txt', 'destinationBucket' => 'pdf-only'])
             ->assertStatus(415);

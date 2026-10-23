@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable, firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom, take } from 'rxjs';
 import {
   DestinationOptions,
   FileBody,
@@ -164,18 +164,21 @@ export class StorageFileApi {
 
   /**
    * Resumable upload over TUS 1.0.0 (POST /upload/resumable then PATCH per
-   * chunk). Pass `uploadUrl` from a previous attempt to resume it.
+   * chunk). Pass `uploadUrl` from a previous attempt to resume it, and
+   * `signal` to cancel it: the request in flight is aborted, no further
+   * chunk is sent and the upload is terminated on the server (DELETE).
    */
   async uploadResumable(path: string, file: Blob, options: ResumableUploadOptions = {}): Promise<StorageResult<{ path: string; uploadUrl: string }>> {
     const chunkSize = Math.max(1, options.chunkSize ?? DEFAULT_CHUNK_SIZE);
     const tus = { 'Tus-Resumable': '1.0.0' };
+    const signal = options.signal;
+    let location = options.uploadUrl;
 
     try {
-      let location = options.uploadUrl;
       let offset = 0;
 
       if (location) {
-        const head = await firstValueFrom(this.http.head(location, { headers: tus, observe: 'response' }));
+        const head = await this.send(this.http.head(location, { headers: tus, observe: 'response' }), signal);
         offset = Number(head.headers.get('Upload-Offset') ?? 0);
       } else {
         const metadata = [
@@ -187,7 +190,7 @@ export class StorageFileApi {
           .map(([key, value]) => `${key} ${this.base64(value)}`)
           .join(',');
 
-        const created = await firstValueFrom(
+        const created = await this.send(
           this.http.post(`${this.url}/upload/resumable`, null, {
             observe: 'response',
             headers: {
@@ -196,18 +199,20 @@ export class StorageFileApi {
               'Upload-Metadata': metadata,
               ...(options.upsert ? { 'x-upsert': 'true' } : {})
             }
-          })
+          }),
+          signal
         );
         location = created.headers.get('Location') ?? '';
       }
 
       while (offset < file.size) {
         const chunk = file.slice(offset, offset + chunkSize);
-        const response = await firstValueFrom(
+        const response = await this.send(
           this.http.patch(location, chunk, {
             observe: 'response',
             headers: { ...tus, 'Upload-Offset': String(offset), 'Content-Type': 'application/offset+octet-stream' }
-          })
+          }),
+          signal
         );
         offset = Number(response.headers.get('Upload-Offset') ?? offset + chunk.size);
         options.onProgress?.(offset, file.size);
@@ -215,6 +220,11 @@ export class StorageFileApi {
 
       return { data: { path, uploadUrl: location }, error: null };
     } catch (error) {
+      if (signal?.aborted && location) {
+        // Termination (TUS): drop the parts already sent, best effort.
+        await this.send(this.http.delete(location, { headers: tus })).catch(() => undefined);
+      }
+
       return { data: null, error: await this.toStorageError(error) };
     }
   }
@@ -224,7 +234,7 @@ export class StorageFileApi {
     const url = `${this.url}/object/${this.key(path)}`;
     const request = method === 'POST' ? this.http.post<{ Id: string; Key: string }>(url, payload, { headers }) : this.http.put<{ Id: string; Key: string }>(url, payload, { headers });
 
-    return this.run(request, (res) => ({ id: res.Id, path, fullPath: res.Key }));
+    return this.run(request, (res) => ({ id: res.Id, path, fullPath: res.Key }), options.signal);
   }
 
   /** Blob/File -> multipart (field `file`), anything else -> raw body. */
@@ -282,15 +292,64 @@ export class StorageFileApi {
     return btoa(String.fromCharCode(...new TextEncoder().encode(value)));
   }
 
-  private async run<T, R>(request: Observable<T>, map: (value: T) => R): Promise<StorageResult<R>> {
+  private async run<T, R>(request: Observable<T>, map: (value: T) => R, signal?: AbortSignal): Promise<StorageResult<R>> {
     try {
-      return { data: map(await firstValueFrom(request)), error: null };
+      return { data: map(await this.send(request, signal)), error: null };
     } catch (error) {
       return { data: null, error: await this.toStorageError(error) };
     }
   }
 
+  /**
+   * First value of the request; aborting the signal unsubscribes, which
+   * cancels the HTTP call, and rejects with an `aborted` StorageError.
+   */
+  private send<T>(request: Observable<T>, signal?: AbortSignal): Promise<T> {
+    if (!signal) {
+      return firstValueFrom(request);
+    }
+
+    if (signal.aborted) {
+      return Promise.reject(this.abortedError());
+    }
+
+    // The handlers are declared before subscribing: an interceptor may fail
+    // the request synchronously, inside subscribe(), and the error callback
+    // must already be able to detach the listener (a no-op when it was not
+    // attached yet). The listener itself is attached once the subscription
+    // exists, so an abort can never reach a subscription not yet created.
+    return new Promise<T>((resolve, reject) => {
+      const onAbort = (): void => {
+        subscription.unsubscribe();
+        reject(this.abortedError());
+      };
+      const settle = (): void => signal.removeEventListener('abort', onAbort);
+      const subscription = request.pipe(take(1)).subscribe({
+        next: (value) => resolve(value),
+        error: (error: unknown) => {
+          settle();
+          reject(error);
+        },
+        complete: settle
+      });
+
+      if (subscription.closed) {
+        return;
+      }
+
+      signal.addEventListener('abort', onAbort, { once: true });
+    });
+  }
+
+  private abortedError(): StorageError {
+    return new StorageError('The upload was aborted', 0, 'aborted');
+  }
+
   private async toStorageError(error: unknown): Promise<StorageError> {
+    if (error instanceof StorageError) {
+      return error;
+    }
+
     if (!(error instanceof HttpErrorResponse)) {
       return new StorageError(error instanceof Error ? error.message : String(error), 0, 'unknown');
     }

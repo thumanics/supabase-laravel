@@ -39,6 +39,21 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan test
+      # TypeScript types of /rest/v1 for apps/web (`supabase gen types`
+      # equivalent, packages/rest): regenerated from config/rest.php and the
+      # migrated schema, they must match the committed file.
+      - name: Generated TypeScript types are up to date
+        # Same database and drivers as phpunit.xml (no Redis service here).
+        env:
+          DB_DATABASE: app_test
+          CACHE_STORE: array
+          QUEUE_CONNECTION: sync
+          SESSION_DRIVER: array
+          BROADCAST_CONNECTION: 'null'
+        run: |
+          php artisan migrate:fresh --force --no-interaction
+          php artisan rest:openapi --types=../web/src/app/core/data-client/database.types.ts
+          git diff --exit-code -- ../web/src/app/core/data-client/database.types.ts
 
   phpstan:
     runs-on: ubuntu-latest
@@ -135,6 +150,9 @@ jobs:
       # errors, and on warnings above the "maxWarnings" ratchet of the lint
       # target in apps/web/angular.json (the legacy debt may shrink, not grow).
       - run: npm run lint
+      # Specs are type-checked even though Karma is not run yet: they hold the
+      # compile-time checks of DataClient against database.types.ts.
+      - run: npx tsc --noEmit -p tsconfig.spec.json
       - run: npx ng build --configuration production
         env:
           NODE_OPTIONS: --max-old-space-size=8192

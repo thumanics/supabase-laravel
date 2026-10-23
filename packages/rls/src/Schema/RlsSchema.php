@@ -5,6 +5,7 @@ namespace SupabaseLaravel\Rls\Schema;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
+use RuntimeException;
 use SupabaseLaravel\Rls\Support\Sql;
 
 /**
@@ -90,6 +91,58 @@ class RlsSchema
             $this->table($table),
             Sql::roles($this->normalizeRoles($roles)),
         ));
+    }
+
+    /**
+     * Guard for a migration that enables RLS (without FORCE) on tables the
+     * application keeps reading as the connection role, outside any RLS
+     * context: that role must keep seeing every row, i.e. own every table
+     * (or be a member of the owning role), or be a superuser / BYPASSRLS
+     * role. Anything else would silently hide every row from the code paths
+     * named by $reason once the policies are in place.
+     *
+     * @param  list<string>  $tables  unprefixed table names
+     * @param  string  $reason  who goes blind otherwise, e.g. "the classic /api routes"
+     *
+     * @throws RuntimeException when the connection role would lose rows on one of the tables
+     */
+    public function assertConnectionRoleKeepsEveryRow(array $tables, string $reason): void
+    {
+        $connection = $this->connection();
+        /** @var object{role: string, rolsuper: bool, rolbypassrls: bool}|null $role */
+        $role = $connection->selectOne('select current_user as role, rolsuper, rolbypassrls from pg_catalog.pg_roles where rolname = current_user');
+
+        if (! is_object($role)) {
+            throw new RuntimeException('rls: unable to read the connection role from pg_roles.');
+        }
+
+        if ($role->rolsuper || $role->rolbypassrls) {
+            return;
+        }
+
+        foreach ($tables as $table) {
+            /** @var object{owner: string, is_owner: bool}|null $owner */
+            $owner = $connection->selectOne(
+                'select pg_catalog.pg_get_userbyid(c.relowner) as owner, pg_catalog.pg_has_role(current_user, c.relowner, \'usage\') as is_owner'
+                .' from pg_catalog.pg_class c where c.oid = to_regclass(?)',
+                [$this->table($table)],
+            );
+
+            // A table that does not exist yet has no owner to check.
+            if (! is_object($owner) || $owner->is_owner) {
+                continue;
+            }
+
+            throw new RuntimeException(sprintf(
+                'rls: table %1$s is owned by role "%2$s", not by the connection role "%3$s" (neither superuser nor BYPASSRLS).'
+                .' Once row level security is enabled, %4$s (which run as "%3$s" outside any RLS context) would see no row.'
+                .' Either `alter table %1$s owner to "%3$s"` or, as a superuser, `alter role "%3$s" bypassrls`, then run the migration again.',
+                $this->table($table),
+                (string) $owner->owner,
+                (string) $role->role,
+                $reason,
+            ));
+        }
     }
 
     /**

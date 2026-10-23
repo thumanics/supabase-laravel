@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { BehaviorSubject, map, Observable, shareReplay, Subscription, tap } from 'rxjs';
+import { BehaviorSubject, from, map, Observable, Subscription, tap } from 'rxjs';
 import { Router } from '@angular/router';
 import { environment } from 'src/environments/environment';
 import { User } from '../interfaces/User';
@@ -16,7 +16,18 @@ import { VexConfigService } from '@vex/config/vex-config.service';
 import { Menu } from '../interfaces/Menu';
 import { WebsocketService } from './websocket.service';
 import { clearRedirectUrl } from '../guards/auth.guard';
+import { AuthClient, AuthSession, AuthStateChange } from '../core/auth-client';
 
+/**
+ * Legacy facade of the authentication, kept for compatibility.
+ *
+ * The source of truth of the session is now `AuthClient`
+ * (core/auth-client): this service mirrors its state into the old fields
+ * (`user`, `user$`, `response`) and keeps what is not migrated yet — the
+ * /api login, register, password and e-mail OTP calls, the websocket
+ * listeners and the menus. See core/auth-client/README.md for what is left
+ * to migrate.
+ */
 @Injectable({
   providedIn: 'root'
 })
@@ -36,9 +47,6 @@ export class AuthService {
 
   private _userSubject = new BehaviorSubject<User | null>(null);
   public user$: Observable<User | null> = this._userSubject.asObservable();
-
-  /** Requête /authenticate en cours : partagée entre tous les guards de la même navigation. */
-  private _authenticateInFlight: Observable<ResponseGlobalServer> | null = null;
 
   public site_description$: Observable<string> = this.configService.select(
     (config) => config.sidenav.description
@@ -60,8 +68,43 @@ export class AuthService {
     private readonly navigationLoader: NavigationLoaderService,
     private readonly configService: VexConfigService,
     private readonly router: Router,
-    private readonly websocketService: WebsocketService
+    private readonly websocketService: WebsocketService,
+    private readonly authClient: AuthClient
   ) {
+    this.authClient.changes$.subscribe((change) => this.syncFromAuthClient(change));
+    if (this.authClient.ready()) {
+      this.syncFromAuthClient({
+        event: 'INITIAL_SESSION',
+        session: this.authClient.session(),
+        previous: null,
+        fromOtherTab: false
+      });
+    }
+  }
+
+  /**
+   * Mirror the AuthClient state into the legacy fields. While the second
+   * factor is pending the app user stays unset (the API only sends names
+   * and roles for the OTP page) and no private channel is opened
+   * (/broadcasting/auth is refused until then).
+   */
+  private syncFromAuthClient({ session, previous }: AuthStateChange): void {
+    this.response = (this.authClient.statusPayload() as ResponseGlobalServer | null) ?? null;
+
+    if (session === null || session.mfaPending) {
+      const previousId = previous?.user.id ?? this.user?.id;
+      if (typeof previousId === 'number') {
+        this.websocketService.disconnectListeners(previousId);
+      }
+      this.user = null;
+      return;
+    }
+
+    this.user = session.user as unknown as User;
+    const userId = session.user.id;
+    if (!session.user.is_blocked && typeof userId === 'number') {
+      this.websocketService.initListeners(userId);
+    }
   }
 
   getCsrfToken(): Observable<any> {
@@ -97,7 +140,8 @@ export class AuthService {
       .post<ResponseGlobalServer>(`${this.apiUrl}/login`, credentials)
       .pipe(
         tap((response) => {
-          // The "not logged in" answer read by the login page's guard is stale.
+          // The "not logged in" state read by the login page's guard is stale:
+          // the next guard asks the server (and emits SIGNED_IN to every tab).
           this.resetAuthenticateCache();
           if (response.user) {
             this.user = response.user;
@@ -124,6 +168,8 @@ export class AuthService {
           this.blockStatusSubscription.unsubscribe();
         }
         this.user = null;
+        // SIGNED_OUT for the AuthClient store, the guards and the other tabs.
+        this.authClient.notifySignedOut();
         if (!isBlocked) {
           this.router.navigate(['/login']);
         }
@@ -131,45 +177,51 @@ export class AuthService {
     );
   }
 
+  /**
+   * Ask the server for the session state NOW (e.g. the idle timer wants the
+   * truth after an OS sleep). Guards must not use it: they read the
+   * AuthClient store (`getSession()`), which only calls the server when its
+   * state is unknown or invalidated.
+   *
+   * @deprecated use `AuthClient.refreshSession()` / `getSession()`.
+   */
   authenticate(): Observable<ResponseGlobalServer> {
-    // Plusieurs guards (authGuard, noAuthGuard, maintenanceGuard…) peuvent appeler
-    // authenticate() lors de la même navigation. On partage la même requête HTTP
-    // pendant 1 seconde pour éviter les doublons de 401 dans la console.
-    if (this._authenticateInFlight) {
-      return this._authenticateInFlight;
-    }
-
-    this._authenticateInFlight = this.http
-      .get<ResponseGlobalServer>(`${this.apiUrl}/authenticate`)
-      .pipe(
-        tap((response) => {
-          // Code pending: the API only sends a minimal user (name, roles) for
-          // the OTP page; the app user stays unset until the code is verified.
-          // No private channel either: /broadcasting/auth is refused until then.
-          const otpPending = AuthService.isOtpPending(response);
-          this.user = otpPending ? null : response.user || null;
-          if (response.user && !response.user.is_blocked && !otpPending) {
-            const userId = response.user.id;
-            if (typeof userId === 'number') {
-              this.websocketService.initListeners(userId);
-            }
-          }
-        }),
-        shareReplay(1)
-      );
-
-    // Libérer le cache après la navigation (1 s suffit pour couvrir tous les guards)
-    setTimeout(() => { this._authenticateInFlight = null; }, 1000);
-
-    return this._authenticateInFlight;
+    return from(this.authClient.refreshSession()).pipe(
+      map(({ data, error }) => {
+        if (error) {
+          throw error;
+        }
+        return AuthService.toLegacyResponse(data?.session ?? null, this.authClient.statusPayload());
+      })
+    );
   }
 
   /**
-   * Forget the shared /authenticate answer (e.g. right after the OTP code is
-   * accepted, so the next guard does not reuse the "code pending" answer).
+   * The cached session state is stale (login, OTP code accepted, 403
+   * otp_required...): the next guard asks the server again.
+   *
+   * @deprecated use `AuthClient.invalidate()`.
    */
   resetAuthenticateCache(): void {
-    this._authenticateInFlight = null;
+    this.authClient.invalidate();
+  }
+
+  /** Legacy `/authenticate` shape of an AuthClient session. */
+  static toLegacyResponse(session: AuthSession | null, payload: unknown = null): ResponseGlobalServer {
+    const raw = payload as ResponseGlobalServer | null;
+    if (session === null) {
+      return { status: false };
+    }
+    if (raw?.status) {
+      return raw;
+    }
+    return {
+      status: true,
+      user: session.user as unknown as User,
+      otp_required: session.nextLevel === 'aal2',
+      otp_pending: session.mfaPending,
+      otp_id: session.otpId ?? undefined
+    };
   }
 
   /**

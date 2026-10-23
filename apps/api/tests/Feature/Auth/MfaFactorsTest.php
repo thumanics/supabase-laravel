@@ -228,6 +228,156 @@ class MfaFactorsTest extends AuthTestCase
         $this->send($bob, 'GET', '/auth/v1/factors')->assertOk()->assertJsonCount(0, 'factors');
     }
 
+    /**
+     * A password alone must not add an authenticator either: enrolling a
+     * factor and verifying its first code elevates the session, so an
+     * account already gated only enrols from aal2 (Supabase: AAL2 required
+     * to enroll a new factor when a verified one exists).
+     */
+    public function test_a_gated_account_cannot_enrol_a_new_factor_from_an_aal1_session(): void
+    {
+        $user = $this->makeUser();
+        $secret = $this->enrollTotp($user);
+        $factorId = MfaFactor::query()->where('user_id', $user->id)->sole()->id;
+
+        $thiefBrowser = $this->browserLogin($user);
+        $thiefApi = $this->tokenDevice($this->tokenLogin($user, 'thief')['token']);
+
+        foreach ([$thiefBrowser, $thiefApi] as $device) {
+            $this->send($device, 'POST', '/auth/v1/factors', ['factor_type' => 'totp'])
+                ->assertStatus(403)
+                ->assertJsonPath('aal_required', 'aal2');
+            $this->send($device, 'POST', '/auth/v1/factors', ['factor_type' => 'email'])->assertStatus(403);
+        }
+        $this->assertSame(1, MfaFactor::query()->where('user_id', $user->id)->count());
+        $this->send($thiefBrowser, 'GET', '/api/user-menus')->assertStatus(403);
+
+        // The legacy e-mail OTP setting gates the enrollment the same way.
+        $emailAccount = $this->browserLogin($this->makeUser('user', true));
+        $this->send($emailAccount, 'POST', '/auth/v1/factors', ['factor_type' => 'totp'])->assertStatus(403);
+
+        // The owner, once at aal2, adds a second authenticator.
+        $this->elevate($thiefBrowser, $factorId, $secret);
+        $this->send($thiefBrowser, 'POST', '/auth/v1/factors', ['factor_type' => 'totp', 'friendly_name' => 'Tablet'])
+            ->assertCreated()
+            ->assertJsonPath('friendly_name', 'Tablet');
+    }
+
+    /**
+     * Session fixation: the Laravel session id a browser carried while it
+     * only knew the password is not the id of the aal2 session (the e-mail
+     * OTP path of the application already regenerates it).
+     */
+    public function test_reaching_aal2_regenerates_the_browser_session_id(): void
+    {
+        $user = $this->makeUser();
+        $secret = $this->enrollTotp($user);
+        $factorId = MfaFactor::query()->where('user_id', $user->id)->sole()->id;
+        $cookie = config('session.cookie');
+
+        $device = $this->browserLogin($user);
+        $before = $device['jar'][$cookie];
+        $this->assertNotEmpty($before);
+
+        $this->elevate($device, $factorId, $secret);
+
+        $after = $device['jar'][$cookie];
+        $this->assertNotSame($before, $after, 'the session id changes with the assurance level');
+        $this->send($device, 'GET', '/api/user-menus')->assertOk();
+        $this->assertSame(
+            hash('sha256', $after),
+            AuthSession::query()->where('user_id', $user->id)->active()->where('aal', 'aal2')->sole()->session_hash,
+        );
+
+        // The old id is dead: a client that fixed it before the login is anonymous.
+        $stale = ['jar' => [$cookie => $before]];
+        $this->send($stale, 'GET', '/api/authenticate')->assertOk()->assertJsonPath('status', false);
+        $this->send($stale, 'GET', '/api/user-menus')->assertStatus(401);
+
+        // Same for a recovery code.
+        $code = $this->send($device, 'POST', '/auth/v1/recovery-codes')->assertCreated()->json('codes.0');
+        $phone = $this->browserLogin($user);
+        $beforeRecovery = $phone['jar'][$cookie];
+        $this->send($phone, 'POST', '/auth/v1/recovery-codes/verify', ['code' => $code])->assertOk()->assertJsonPath('aal', 'aal2');
+        $this->assertNotSame($beforeRecovery, $phone['jar'][$cookie]);
+        $this->send($phone, 'GET', '/api/user-menus')->assertOk();
+    }
+
+    /**
+     * The login of an account with an authenticator app says the second
+     * factor is awaited (as it does for the e-mail code), so the front goes
+     * to the second-factor page instead of discovering the 403 on /index.
+     */
+    public function test_the_login_reports_the_pending_second_factor_of_a_totp_account(): void
+    {
+        $user = $this->makeUser();
+        $this->enrollTotp($user);
+
+        $device = $this->browserLogin($user);
+        $this->assertTrue($device['otp_required']);
+        $this->assertNull($device['otp_id']);
+
+        $plain = $this->browserLogin($this->makeUser());
+        $this->assertFalse($plain['otp_required']);
+    }
+
+    /**
+     * GET /api/authenticate is the single call the Angular AuthClient makes:
+     * it must say where the session stands (aal) and where it must go
+     * (mfa_required), for a TOTP account as for one without any factor.
+     */
+    public function test_authenticate_reports_the_assurance_level_read_by_the_web_client(): void
+    {
+        $this->getJson('/api/authenticate')
+            ->assertOk()
+            ->assertJsonPath('status', false)
+            ->assertJsonPath('aal', null)
+            ->assertJsonPath('mfa_required', false);
+
+        $user = $this->makeUser();
+        $secret = $this->enrollTotp($user);
+        $factorId = MfaFactor::query()->where('user_id', $user->id)->sole()->id;
+        $browser = $this->browserLogin($user);
+
+        $this->send($browser, 'GET', '/api/authenticate')
+            ->assertOk()
+            ->assertJsonPath('otp_pending', true)
+            ->assertJsonPath('aal', 'aal1')
+            ->assertJsonPath('mfa_required', true)
+            ->assertJsonMissingPath('user.email');
+
+        $this->elevate($browser, $factorId, $secret);
+
+        $this->send($browser, 'GET', '/api/authenticate')
+            ->assertOk()
+            ->assertJsonPath('otp_pending', false)
+            ->assertJsonPath('aal', 'aal2')
+            ->assertJsonPath('mfa_required', true)
+            ->assertJsonPath('user.email', $user->email);
+
+        $plain = $this->makeUser();
+        $plainBrowser = $this->browserLogin($plain);
+        $this->send($plainBrowser, 'GET', '/api/authenticate')
+            ->assertOk()
+            ->assertJsonPath('otp_pending', false)
+            ->assertJsonPath('aal', 'aal1')
+            ->assertJsonPath('mfa_required', false);
+    }
+
+    /**
+     * The AuthClient calls /auth/v1 cross-origin (localhost:4200 -> :8000)
+     * with its cookie: the package adds the prefix to the CORS paths.
+     */
+    public function test_the_auth_api_answers_the_spa_preflight(): void
+    {
+        $this->call('OPTIONS', '/auth/v1/factors', [], [], [], [
+            'HTTP_ORIGIN' => 'http://localhost:4200',
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST',
+        ])
+            ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:4200')
+            ->assertHeader('Access-Control-Allow-Credentials', 'true');
+    }
+
     // ---------------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------------

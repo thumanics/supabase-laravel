@@ -19,6 +19,9 @@
     "plus": "plus",
     "addText": "Ajouter",
     "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "confirmation": "Confirmation",
+    "confirm_default": "Voulez-vous vraiment effectuer cette action ?",
     "back": "Retour",
     "create": "Créer",
     "update": "Mettre à jour",
@@ -648,6 +651,9 @@
       "file_type": "Type de fichier non autorisé.",
       "duplicate": "Le fichier {{filename}} est déjà ajouté.",
       "size_limit": "L'ajout de {{filename}} dépasserait la limite de {{size}} Mo."
+    },
+    "storage": {
+      "upload_error": "Le téléversement de {{filename}} a échoué : {{message}}"
     }
   },
   "card": {
@@ -684,6 +690,10 @@
     "maintenance": {
       "title": "Mode Maintenance",
       "description": "Activez ou désactivez le mode maintenance pour bloquer l'accès des utilisateurs"
+    },
+    "mfa": {
+      "title": "Application d'authentification (TOTP)",
+      "description": "Protégez votre compte avec les codes à 6 chiffres d'une application comme Google Authenticator, Microsoft Authenticator ou FreeOTP"
     }
   },
   "NOTIFICATION_DETAIL": {
@@ -1095,5 +1105,54 @@
     "sent": "Un nouveau lien de vérification a été envoyé à votre adresse e-mail.",
     "error": "L'envoi du lien de vérification a échoué. Veuillez réessayer.",
     "close": "Fermer"
+  },
+  "mfa": {
+    "code_label": "Code à 6 chiffres",
+    "code_hint": "Le code affiché par votre application d'authentification",
+    "challenge": {
+      "title": "Vérification en deux étapes",
+      "subtitle": "Saisissez le code affiché par votre application d'authentification.",
+      "factor_label": "Application",
+      "submit": "Vérifier",
+      "no_factor": "Aucune application d'authentification n'est configurée sur ce compte.",
+      "use_email": "Recevoir plutôt un code par e-mail",
+      "use_app": "Utiliser mon application d'authentification"
+    },
+    "step_up": {
+      "title": "Confirmez votre identité",
+      "subtitle": "Cette action exige un second facteur : saisissez le code de votre application d'authentification."
+    },
+    "settings": {
+      "empty": "Aucune application d'authentification n'est configurée.",
+      "default_name": "Application d'authentification",
+      "added_on": "Ajoutée le",
+      "last_used": "dernière utilisation",
+      "name_label": "Nom (facultatif)",
+      "name_placeholder": "Ex. : téléphone personnel",
+      "add": "Ajouter une application",
+      "scan": "Scannez ce QR code avec votre application d'authentification, puis saisissez le code qu'elle affiche.",
+      "qr_label": "QR code de configuration de l'application d'authentification",
+      "secret_label": "Impossible de scanner ? Saisissez cette clé dans l'application :",
+      "verify": "Activer",
+      "enrolled": "Application d'authentification activée : elle sera demandée à chaque connexion.",
+      "remove": "Retirer",
+      "confirm_remove": "Retirer cette application d'authentification ? Elle ne pourra plus servir à vous connecter.",
+      "removed": "Application d'authentification retirée."
+    },
+    "errors": {
+      "invalid_code": "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez.",
+      "challenge_expired": "Trop de tentatives ou délai dépassé. Saisissez un nouveau code.",
+      "challenge_required": "Une vérification est nécessaire. Réessayez.",
+      "invalid_challenge": "Vérification invalide. Réessayez.",
+      "not_found": "Cette application d'authentification n'existe plus.",
+      "aal2_required": "Cette action exige un second facteur.",
+      "reauthentication_required": "Cette action exige de confirmer votre mot de passe.",
+      "session_expired": "Votre session a expiré. Reconnectez-vous.",
+      "rejected": "Vérification refusée.",
+      "unsupported_factor": "Ce type de facteur n'est pas disponible.",
+      "network_error": "Le serveur est injoignable. Vérifiez votre connexion.",
+      "rate_limited": "Trop de tentatives. Patientez une minute avant de réessayer.",
+      "generic": "Une erreur est survenue. Réessayez."
+    }
   }
 }

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Orion\Http\Controllers\Controller;
 use Orion\Http\Requests\Request as OrionRequest;
+use SupabaseLaravel\Realtime\Facades\Realtime;
 use SupabaseLaravel\Rls\Facades\Rls;
 
 class UsersController extends Controller
@@ -488,6 +489,8 @@ class UsersController extends Controller
         // migration add_rls_policies_to_rest_tables): the administrator's decision,
         // already checked above, is written as the service role under the rls
         // middleware (/rest/v1). A plain profile update stays under the caller's role.
+        // Realtime subscriptions of a blocked account: purged with its tokens
+        // by App\Actions\Users\HandleBlockStatusChange, whatever the path.
         $blocking ? Rls::asService(fn () => $entity->save()) : $entity->save();
     }
 

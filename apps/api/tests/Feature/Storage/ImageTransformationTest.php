@@ -15,8 +15,8 @@ class ImageTransformationTest extends StorageTestCase
             $this->markTestSkipped('ext-gd is required for the built-in transformer.');
         }
 
-        $this->bucket('images', true);
-        $this->bucket('private');
+        $this->openBucket('images', true);
+        $this->openBucket('private');
         $this->actAs($this->owner);
         $this->rawUpload('images', 'wide.png', $this->png(40, 20), 'image/png')->assertOk();
         $this->rawUpload('private', 'wide.png', $this->png(40, 20), 'image/png')->assertOk();

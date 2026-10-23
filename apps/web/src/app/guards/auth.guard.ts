@@ -2,13 +2,13 @@ import {
   CanActivateFn,
   ActivatedRouteSnapshot,
   RouterStateSnapshot,
-  Router
+  Router,
+  UrlTree
 } from '@angular/router';
 import { inject } from '@angular/core';
-import { map, catchError } from 'rxjs/operators';
-import { of } from 'rxjs';
 import { AuthService } from '../services/auth-service';
 import { Menu } from '../interfaces/Menu';
+import { AuthClient } from '../core/auth-client';
 
 // Key for storing return URL in localStorage (persists between sessions)
 const RETURN_URL_KEY = 'returnUrl';
@@ -104,54 +104,43 @@ export function isReturnUrlAllowed(url: string | null, menus: Menu[] | null | un
   });
 }
 
-export const authGuard: CanActivateFn = (
+/**
+ * The application (/index) is open to a signed-in session whose second
+ * factor is satisfied. Reads the AuthClient store: the server is only asked
+ * when the state is unknown (first navigation, F5) or was invalidated (login,
+ * OTP code, 403 otp_required), not on every navigation.
+ */
+export const authGuard: CanActivateFn = async (
   next: ActivatedRouteSnapshot,
   state: RouterStateSnapshot
-) => {
+): Promise<boolean | UrlTree> => {
+  const authClient = inject(AuthClient);
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  return authService.authenticate().pipe(
-    map((response) => {
-      // Vérifier si l'utilisateur est bloqué
-      if (authService.isUserBlocked() && state.url !== '/user-blocked') {
-        router.navigate(['/user-blocked']);
-        return false;
-      }
+  const { data, error } = await authClient.getSession();
+  const session = error ? null : data?.session ?? null;
 
-      // Si l'utilisateur n'est pas authentifié
-      if (!response.status) {
-        // Sauvegarder l'URL complète (state.url peut être partielle pour les routes enfants)
-        const fullUrl = window.location.pathname + window.location.search;
-        saveReturnUrl(fullUrl);
-        router.navigate(['/login']);
-        return false;
-      }
+  // Non authentifié (ou serveur injoignable) : page de connexion, en gardant
+  // l'URL complète (state.url peut être partielle pour les routes enfants).
+  if (session === null) {
+    saveReturnUrl(window.location.pathname + window.location.search);
+    return router.createUrlTree(['/login']);
+  }
 
-      // Code OTP de cette session pas encore saisi : l'API refuse toute autre
-      // requête (403 otp_required). Vérifié AVANT de charger l'utilisateur et
-      // ses menus, quelle que soit l'URL demandée (F5, lien direct).
-      if (AuthService.isOtpPending(response)) {
-        authService.response = response;
-        router.navigate(['/otp']);
-        return false;
-      }
+  if (session.user.is_blocked === true && state.url !== '/user-blocked') {
+    return router.createUrlTree(['/user-blocked']);
+  }
 
-      // Initialiser les données utilisateur
-      if (response.user) {
-        authService.user = response.user;
-        const roles = authService.getRolesNames() as string[];
-        authService.getMenuByRole(roles);
-      }
+  // Second facteur de cette session pas encore vérifié : l'API refuse toute
+  // autre requête (403 otp_required). Vérifié AVANT de charger l'utilisateur
+  // et ses menus, quelle que soit l'URL demandée (F5, lien direct).
+  if (session.mfaPending) {
+    return router.createUrlTree(['/otp']);
+  }
 
-      return true;
-    }),
-    catchError(() => {
-      // Sauvegarder l'URL complète pour redirection après connexion
-      const fullUrl = window.location.pathname + window.location.search;
-      saveReturnUrl(fullUrl);
-      router.navigate(['/login']);
-      return of(false);
-    })
-  );
+  // AuthService.user is mirrored from the store (AuthService.syncFromAuthClient).
+  authService.getMenuByRole(authService.getRolesNames());
+
+  return true;
 };

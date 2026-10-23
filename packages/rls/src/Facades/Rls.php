@@ -27,6 +27,7 @@ use SupabaseLaravel\Rls\Schema\RlsSchema;
  * @method static void expose(string $table, string|list<string>|null $roles = null, array<int|string, string|list<string>> $privileges = ['select', 'insert', 'update', 'delete'])
  * @method static void revoke(string $table, string|list<string>|null $roles = null, ?list<string> $privileges = null)
  * @method static array<string, list<string>> syncGrants(bool $prune = false)
+ * @method static void assertConnectionRoleKeepsEveryRow(list<string> $tables, string $reason)
  *
  * @see RlsManager
  * @see RlsSchema

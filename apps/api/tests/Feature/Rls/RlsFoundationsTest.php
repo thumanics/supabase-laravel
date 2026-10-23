@@ -68,7 +68,13 @@ class RlsFoundationsTest extends TestCase
             where grantee in ('anon', 'authenticated') and table_schema = 'public'
             SQL));
 
-        $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'authenticated' && $g->table_name === 'personal_access_tokens' && $g->privilege_type === 'UPDATE'));
+        $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'authenticated' && $g->table_name === 'sessions' && $g->privilege_type === 'UPDATE'));
+        // personal_access_tokens and otps left the internal grants: the owner reads, nobody writes under the user roles.
+        foreach (['personal_access_tokens', 'otps'] as $table) {
+            $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'authenticated' && $g->table_name === $table && $g->privilege_type === 'SELECT'), $table);
+            $this->assertFalse($grants->contains(fn ($g) => $g->grantee === 'authenticated' && $g->table_name === $table && $g->privilege_type !== 'SELECT'), "{$table}: select only");
+            $this->assertFalse($grants->contains(fn ($g) => $g->grantee === 'anon' && $g->table_name === $table), "{$table}: nothing for anon");
+        }
         $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'authenticated' && $g->table_name === 'permissions' && $g->privilege_type === 'SELECT'));
         $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'anon' && $g->table_name === 'settings' && $g->privilege_type === 'SELECT'));
         $this->assertFalse($grants->contains(fn ($g) => $g->grantee === 'anon' && $g->table_name === 'settings' && $g->privilege_type === 'INSERT'));
@@ -83,13 +89,13 @@ class RlsFoundationsTest extends TestCase
             $grants->contains(fn ($g) => $g->table_name === 'users'),
             'users is granted only when the app exposes it',
         );
-        $this->assertFalse($grants->contains(fn ($g) => $g->table_name === 'documents'));
+        $this->assertFalse($grants->contains(fn ($g) => $g->table_name === 'employees'));
 
-        $this->assertTrue(DB::selectOne("select has_table_privilege('service_role', 'documents', 'select') as ok")->ok);
+        $this->assertTrue(DB::selectOne("select has_table_privilege('service_role', 'employees', 'select') as ok")->ok);
 
         $this->expectException(QueryException::class);
-        $this->expectExceptionMessageMatches('/permission denied for table documents/');
-        Rls::asAnonymous(fn () => DB::table('documents')->count());
+        $this->expectExceptionMessageMatches('/permission denied for table employees/');
+        Rls::asAnonymous(fn () => DB::table('employees')->count());
     }
 
     public function test_auth_functions_read_the_transaction_local_claims(): void
