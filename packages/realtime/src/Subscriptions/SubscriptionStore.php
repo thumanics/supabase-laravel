@@ -18,7 +18,9 @@ use Illuminate\Database\Query\Builder;
  * The Pusher protocol does not report a socket leaving a private channel, so
  * a subscription expires after `realtime.subscriptions.ttl_minutes`; a stale
  * one only costs a visibility check and a broadcast on a per-user channel
- * nobody listens to (never a leak: that channel is the user's own).
+ * nobody listens to (never a leak: that channel is the user's own). An
+ * account blocked meanwhile is refused by the dispatcher on every broadcast
+ * and forgotten here (forgetUser) by the code that blocks it.
  */
 class SubscriptionStore
 {
@@ -57,6 +59,15 @@ class SubscriptionStore
     public function forget(string $socketId): int
     {
         return $this->table()->where('socket_id', $socketId)->delete();
+    }
+
+    /**
+     * Every subscription of a user, whatever the socket: an account that is
+     * blocked must not keep a live subscription for up to the TTL.
+     */
+    public function forgetUser(int|string $userId): int
+    {
+        return $this->table()->where('user_id', $userId)->delete();
     }
 
     public function prune(): int

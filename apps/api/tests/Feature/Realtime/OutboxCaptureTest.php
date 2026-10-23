@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Realtime;
 
 use App\Models\Category;
+use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use SupabaseLaravel\Realtime\Facades\Realtime;
+use SupabaseLaravel\Realtime\Publications\Publication;
+use SupabaseLaravel\Realtime\Publications\PublicationRegistry;
 use SupabaseLaravel\Rls\Facades\Rls;
 
 /**
@@ -123,6 +127,41 @@ class OutboxCaptureTest extends RealtimeTestCase
         } catch (QueryException $exception) {
             $this->assertSame('42501', $exception->getCode());
         }
+    }
+
+    public function test_the_package_tables_can_never_be_published(): void
+    {
+        try {
+            Realtime::publish('realtime_outbox');
+            $this->fail('a trigger on the outbox would fire on its own insert, without end');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertStringContainsString('realtime_outbox', $exception->getMessage());
+        }
+
+        $this->assertArrayNotHasKey('realtime_outbox', Realtime::published());
+
+        $this->setPublications(['realtime_subscriptions' => ['visibility' => 'table']]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('realtime_subscriptions');
+        app(PublicationRegistry::class)->all();
+    }
+
+    public function test_the_hidden_columns_of_the_model_are_never_stored(): void
+    {
+        $publication = Publication::fromConfig('users', ['model' => User::class, 'hidden' => ['otp_status_auth']]);
+        $this->assertSame(['password', 'remember_token', 'otp_status_auth'], $publication->hidden, "the model's \$hidden joins the list");
+
+        $this->setPublications(['users' => ['visibility' => 'row', 'model' => User::class, 'hidden' => ['otp_status_auth']]]);
+        Realtime::publish('users');
+
+        $user = User::factory()->create(['remember_token' => 'token-never-stored']);
+
+        $record = json_decode((string) $this->outboxRows('users')[0]->record, true);
+        $this->assertSame($user->email, $record['email']);
+        $this->assertArrayNotHasKey('password', $record);
+        $this->assertArrayNotHasKey('remember_token', $record);
+        $this->assertArrayNotHasKey('otp_status_auth', $record);
     }
 
     public function test_realtime_sync_applies_the_configured_publications(): void

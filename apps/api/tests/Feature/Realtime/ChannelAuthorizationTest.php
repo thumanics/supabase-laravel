@@ -52,6 +52,25 @@ class ChannelAuthorizationTest extends RealtimeTestCase
 
         $this->createNotesTable();
         $this->publishNotes();
+        // Rooms are closed by default: the tests below open the lobby.
+        config(['realtime.rooms.open' => ['lobby', 'support-*']]);
+    }
+
+    public function test_a_room_not_declared_open_is_refused_at_join_and_at_relay(): void
+    {
+        Event::fake([RoomMessage::class]);
+        Sanctum::actingAs($this->makeUser());
+
+        $this->authorizeChannel('presence-realtime.room.secret')->assertForbidden();
+        $this->postJson('/realtime/v1/broadcast', ['room' => 'secret', 'event' => 'typing'])->assertForbidden();
+        Event::assertNotDispatched(RoomMessage::class);
+
+        $this->authorizeChannel('presence-realtime.room.support-42')->assertOk();
+        $this->postJson('/realtime/v1/broadcast', ['room' => 'support-42', 'event' => 'typing'])->assertStatus(202);
+
+        config(['realtime.rooms.open' => []]);
+        $this->authorizeChannel('presence-realtime.room.lobby')->assertForbidden();
+        $this->postJson('/realtime/v1/broadcast', ['room' => 'lobby', 'event' => 'typing'])->assertForbidden();
     }
 
     public function test_a_user_who_may_read_the_table_joins_its_channel_and_is_recorded_as_subscriber(): void

@@ -13,7 +13,25 @@ use SupabaseLaravel\Realtime\Publications\Publication;
  * Turns an outbox entry into the broadcast payload, keeping only the
  * columns a subscriber may read: the ones the authenticated role can
  * SELECT (column privileges, like Supabase's WAL reader) minus the
- * publication's `hidden` list.
+ * publication's `hidden` list (already absent from the outbox, kept here as
+ * a second line).
+ *
+ * `old_record` of an UPDATE / DELETE:
+ *  - `row` visibility: the primary key only, whatever the REPLICA IDENTITY
+ *    of the table. The old row was never checked against anybody's policies
+ *    (a DELETE cannot be, an UPDATE is checked on its NEW row): sending it
+ *    would hand the previous owner's data to the new one, or the whole
+ *    deleted row to every subscriber;
+ *  - `table` visibility: every subscriber may read every row, so the old
+ *    row as the trigger captured it (the key, or the full row with
+ *    `REPLICA IDENTITY FULL`, like Supabase).
+ *
+ * `commit_timestamp` keeps Supabase's name (the clients and the future
+ * Angular RealtimeClient read that key) but is the instant the capture
+ * trigger ran inside the writer's transaction (clock_timestamp()), not the
+ * commit: a long transaction is reported earlier than its commit, and two
+ * changes may be ordered differently by that instant and by their commit.
+ * Order by the outbox id (the claim order) when it matters.
  */
 class PayloadBuilder
 {
@@ -33,7 +51,7 @@ class PayloadBuilder
             'table' => $entry->table,
             'commit_timestamp' => Carbon::parse($entry->createdAt)->toISOString() ?? $entry->createdAt,
             'record' => $entry->record === null ? null : $this->filter($entry->record, $publication),
-            'old_record' => $entry->oldRecord === null ? null : $this->filter($entry->oldRecord, $publication),
+            'old_record' => $this->oldRecord($entry, $publication),
         ];
     }
 
@@ -43,6 +61,23 @@ class PayloadBuilder
     public function flush(): void
     {
         $this->columns = [];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    protected function oldRecord(OutboxEntry $entry, Publication $publication): ?array
+    {
+        if ($entry->oldRecord === null) {
+            return null;
+        }
+
+        if ($publication->isRowLevel()) {
+            // Never more than the key: the old row is not what was checked.
+            return $this->filter($entry->hasKey() ? $entry->rowKey : [], $publication);
+        }
+
+        return $this->filter($entry->oldRecord, $publication);
     }
 
     /**
