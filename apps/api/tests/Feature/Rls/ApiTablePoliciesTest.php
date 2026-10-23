@@ -387,6 +387,9 @@ class ApiTablePoliciesTest extends TestCase
         $this->assertSame([$ids['invoices'], $ids['team']], $this->directSql($admin, 'select id from module_records order by id'));
         DB::table('modules')->where('id', $malformed->id)->update(['roles' => '"user"']);
         $this->assertSame([$ids['invoices']], $this->directSql($member, 'select id from module_records order by id'));
+        // The JSON literal null (not an SQL NULL) is closed too, unlike Module::isVisibleTo().
+        DB::table('modules')->where('id', $malformed->id)->update(['roles' => 'null']);
+        $this->assertSame([$ids['invoices']], $this->directSql($member, 'select id from module_records order by id'));
         DB::table('modules')->where('id', $malformed->id)->update(['roles' => '["user"]']);
         $this->assertSame([$ids['invoices'], $ids['team']], $this->directSql($member, 'select id from module_records order by id'));
 

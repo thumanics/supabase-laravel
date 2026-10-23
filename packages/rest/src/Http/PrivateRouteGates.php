@@ -30,6 +30,11 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  * a destination that only records that it was reached: the answer can never
  * drift from what the private routes do. Middleware with side effects on a
  * passing request (rate limiters, for instance) count this probe too.
+ *
+ * A gate refuses by returning a response or by throwing an authentication,
+ * authorization or HTTP exception: those make the caller anonymous for the
+ * document. Anything else a gate throws fails the document request (500)
+ * rather than degrading to the anonymous document.
  */
 final class PrivateRouteGates
 {

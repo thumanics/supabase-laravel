@@ -12,6 +12,8 @@ use App\Notifications\UserBlockedNotification;
 use App\Services\NotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use SupabaseLaravel\Realtime\Facades\Realtime;
+use SupabaseLaravel\Rls\Facades\Rls;
 
 /**
  * Consequences of `users.is_blocked` changing, whatever the path that changed
@@ -49,10 +51,14 @@ final class HandleBlockStatusChange
     }
 
     /**
-     * A blocked account loses its API tokens and its second-factor state at
-     * once. Written here rather than through ResponseServer, an HTTP helper
-     * that swallowed any failure into an ignored response: an error now
-     * reaches the caller instead of leaving the account signed in.
+     * A blocked account loses its API tokens, its second-factor state and its
+     * realtime row subscriptions at once. Written here rather than through
+     * ResponseServer, an HTTP helper that swallowed any failure into an
+     * ignored response: an error now reaches the caller instead of leaving
+     * the account signed in.
+     *
+     * The subscription purge is an economy, not the guarantee: the realtime
+     * dispatcher checks the account state again before every broadcast.
      */
     private function endSessions(User $user): void
     {
@@ -60,6 +66,7 @@ final class HandleBlockStatusChange
             $user->tokens()->delete();
             $user->forceFill(['otp_status_auth' => 0])->save();
             activity()->event('logout')->causedBy($user)->log('logged out');
+            Rls::asService(fn () => Realtime::forgetUser($user->id));
         });
     }
 

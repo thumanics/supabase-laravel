@@ -109,6 +109,7 @@ class RlsSchema
     public function assertConnectionRoleKeepsEveryRow(array $tables, string $reason): void
     {
         $connection = $this->connection();
+        /** @var object{role: string, rolsuper: bool, rolbypassrls: bool}|null $role */
         $role = $connection->selectOne('select current_user as role, rolsuper, rolbypassrls from pg_catalog.pg_roles where rolname = current_user');
 
         if (! is_object($role)) {
@@ -120,6 +121,7 @@ class RlsSchema
         }
 
         foreach ($tables as $table) {
+            /** @var object{owner: string, is_owner: bool}|null $owner */
             $owner = $connection->selectOne(
                 'select pg_catalog.pg_get_userbyid(c.relowner) as owner, pg_catalog.pg_has_role(current_user, c.relowner, \'usage\') as is_owner'
                 .' from pg_catalog.pg_class c where c.oid = to_regclass(?)',

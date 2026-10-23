@@ -139,6 +139,10 @@ return new class extends Migration
      * array_filter does), administrators always. `roles` is read only when it
      * is a JSON array: jsonb_array_elements_text() raises 22023 on an object
      * or a scalar, so any other shape closes the module to non-administrators.
+     * That includes the JSON literal `null` (jsonb_typeof 'null', distinct
+     * from an SQL NULL, which the column refuses), where Module::isVisibleTo()
+     * casts to [] and opens the module: unreachable through ModuleRequest, and
+     * closed here on purpose.
      */
     private const MODULE_VISIBLE = <<<'SQL'
         exists (
@@ -231,6 +235,11 @@ return new class extends Migration
      *
      * Called from the UPDATE policy with the new row: a statement in the same
      * transaction still reads the stored version of the rows it modifies.
+     *
+     * The function body names `public.module_records` directly (the policies
+     * go through Rls::policy() and the connection prefix): it assumes the
+     * `public` schema and no table prefix, which is what this application
+     * runs with.
      */
     private function createDataUnchangedFunction(): void
     {

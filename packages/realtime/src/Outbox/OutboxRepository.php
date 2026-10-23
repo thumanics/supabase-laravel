@@ -64,9 +64,21 @@ class OutboxRepository
                 $lastId = $entry->id;
 
                 try {
-                    $connection->transaction(static function () use ($callback, $entry): void {
+                    // An explicit savepoint rather than transaction(): on a
+                    // deadlock or serialization failure the latter rethrows
+                    // without ROLLBACK TO SAVEPOINT, which would leave the
+                    // claiming transaction aborted and markFailed() failing.
+                    $connection->beginTransaction();
+
+                    try {
                         $callback($entry);
-                    });
+                        $connection->commit();
+                    } catch (Throwable $exception) {
+                        $connection->rollBack();
+
+                        throw $exception;
+                    }
+
                     $this->markPublished($connection, $entry);
                 } catch (Throwable $exception) {
                     $this->markFailed($connection, $entry, $exception);

@@ -302,7 +302,6 @@ class UsersController extends Controller
         }
         // Token revocation and notifications: App\Observers\UserObserver.
         $user->blockUser();
-        $this->forgetRealtimeSubscriptions($user);
 
         return response()->json([
             'success' => true,
@@ -347,7 +346,6 @@ class UsersController extends Controller
         // Same effects as blockUser()/unblockUser() (token revocation,
         // notifications): App\Observers\UserObserver.
         $user->toggleBlock();
-        $this->forgetRealtimeSubscriptions($user);
 
         $message = $user->isBlocked() ? __('user.blocked') : __('user.unblocked');
 
@@ -491,25 +489,9 @@ class UsersController extends Controller
         // migration add_rls_policies_to_rest_tables): the administrator's decision,
         // already checked above, is written as the service role under the rls
         // middleware (/rest/v1). A plain profile update stays under the caller's role.
+        // Realtime subscriptions of a blocked account: purged with its tokens
+        // by App\Actions\Users\HandleBlockStatusChange, whatever the path.
         $blocking ? Rls::asService(fn () => $entity->save()) : $entity->save();
-
-        if ($blocking && $entity instanceof User) {
-            $this->forgetRealtimeSubscriptions($entity);
-        }
-    }
-
-    /**
-     * A blocked account loses its realtime table subscriptions at once: the
-     * listener refuses an inactive account on every broadcast anyway, so this
-     * only spares it the checks until their TTL. Service role: the
-     * subscriptions table is not granted to `authenticated` (/rest/v1 under
-     * the rls middleware).
-     */
-    private function forgetRealtimeSubscriptions(User $user): void
-    {
-        if ($user->isBlocked()) {
-            Rls::asService(fn () => Realtime::forgetUser($user->id));
-        }
     }
 
     /**

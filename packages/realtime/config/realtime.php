@@ -121,7 +121,7 @@ return [
         // 'users' => [
         //     'visibility' => 'row',
         //     'model' => App\Models\User::class,   // + $hidden: password, remember_token
-        //     'hidden' => ['otp_enabled', 'otp_status_auth', 'session_normal', 'session_expiration', 'session_user_second'],
+        //     'hidden' => ['otp_enabled', 'otp_status_auth', 'session_normal', 'session_expiration', 'session_user_second', 'confirmed'],
         // ],
     ],
 

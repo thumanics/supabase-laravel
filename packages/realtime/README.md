@@ -61,7 +61,7 @@ Aucune table n'est publiée par défaut, comme la publication `supabase_realtime
     'users' => [
         'visibility' => 'row',
         'model' => App\Models\User::class,   // + $hidden du modèle : password, remember_token
-        'hidden' => ['otp_enabled', 'otp_status_auth', 'session_normal', 'session_expiration', 'session_user_second'],
+        'hidden' => ['otp_enabled', 'otp_status_auth', 'session_normal', 'session_expiration', 'session_user_second', 'confirmed'],
     ],
     'notes' => ['events' => ['insert', 'update']],      // visibilité par ligne, pas de delete
 ],
@@ -108,6 +108,13 @@ Soketi ne sait pas qui a le droit de voir quoi ; la base, si. Deux modes :
    L'envoyer livrerait au nouveau propriétaire d'une ligne transférée les données de
    l'ancien, ou la ligne supprimée entière à tous les abonnés.
 
+   Limite connue : la visibilité est évaluée sur l'**état courant** de la ligne au moment
+   du drain, pas sur la ligne capturée (même sémantique que le WAL de Supabase). Si une
+   ligne est transférée à un autre propriétaire avant que son `INSERT` ou un `UPDATE`
+   précédent ne soit drainé, cette entrée en attente, avec les données de l'ancien
+   propriétaire, est livrée au propriétaire courant. La fenêtre est celle d'un lot ou
+   d'un arrêt du listener ; gardez-le en marche (superviseur) et l'outbox courte.
+
 Côté client, s'abonner à une table en mode `row` = rejoindre `private-realtime.{table}`
 (enregistre l'abonnement) **et** `private-realtime.user.{id}` (reçoit les données) ;
 le futur `RealtimeClient` Angular le fera en une seule opération.
@@ -118,7 +125,8 @@ Un abonnement périmé ne coûte qu'une vérification et une diffusion sur un ca
 personne n'écoute, jamais une fuite. Un compte bloqué ou redevenu non vérifié entre-temps
 ne reçoit plus rien dès la diffusion suivante (état du compte relu à chaque diffusion) ;
 le blocage purge en plus ses abonnements (`Realtime::forgetUser($id)`, appelé par
-`UsersController`). Limite du mode `table` : l'admission au canal est la seule
+`App\Actions\Users\HandleBlockStatusChange` avec la révocation des jetons, quel que
+soit le chemin qui bloque le compte). Limite du mode `table` : l'admission au canal est la seule
 vérification, un socket déjà abonné y reste jusqu'à sa déconnexion (les tokens révoqués
 au blocage empêchent toute ré-autorisation) ; réservez ce mode aux tables de référence.
 
