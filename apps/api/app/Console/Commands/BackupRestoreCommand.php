@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -231,7 +232,8 @@ class BackupRestoreCommand extends Command
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = (string) $zip->getNameIndex($i);
 
-            if (preg_match('#(^|/)db-dumps/postgresql-.+\.sql(\.gz)?$#', $name) === 1) {
+            // The separator is "\" in an archive zipped on Windows.
+            if (preg_match('#(^|[\\\\/])db-dumps[\\\\/]postgresql-.+\.sql(\.gz)?$#', $name) === 1) {
                 $entry = $name;
                 break;
             }
@@ -247,7 +249,7 @@ class BackupRestoreCommand extends Command
             throw new RuntimeException("Cannot create [{$directory}].");
         }
 
-        $target = $directory.'/'.basename($entry);
+        $target = $directory.'/'.(string) preg_replace('#^.*[\\\\/]#', '', $entry);
         $stream = $zip->getStream($entry);
 
         if ($stream === false) {
@@ -388,7 +390,7 @@ class BackupRestoreCommand extends Command
      *
      * @param  array<string, mixed>  $settings
      */
-    protected function maintenanceConnection(array $settings): \Illuminate\Database\ConnectionInterface
+    protected function maintenanceConnection(array $settings): ConnectionInterface
     {
         Config::set('database.connections.backup-restore-maintenance', array_merge($settings, ['database' => 'postgres', 'search_path' => 'public']));
         DB::purge('backup-restore-maintenance');

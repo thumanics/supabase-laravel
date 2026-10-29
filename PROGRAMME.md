@@ -136,8 +136,9 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 
 - [ ] Horizon, historique des jobs, file `media_queue` réellement écoutée.
 - [ ] Tâches planifiées gérables depuis l'admin (équivalent Supabase Cron).
-- [ ] Webhooks déclenchés par les changements de la base, signature HMAC.
-- [ ] Sauvegarde `pg_dump` planifiée et procédure de restauration testée.
+- [x] Webhooks déclenchés par les changements de la base, signature HMAC (`packages/webhooks` : second consommateur de l'outbox realtime, payload façon Supabase, `X-Webhook-Signature: t=…,v1=…`, tentatives à backoff, historique, rejeu, `/api/webhooks` admin, anti-SSRF).
+- [x] Sauvegarde `pg_dump` planifiée et procédure de restauration testée (`backup:clean` + `backup:run` planifiés, `backup:restore` dans une base nommée, `docs/RESTAURATION.md`, exercice dans `tests/Feature/Backup`).
+- [ ] Webhooks : CI avec `postgresql-client` de la version du serveur pour que l'exercice de restauration ne soit plus ignoré ; écran d'administration des webhooks (Angular).
 
 **Terminé quand** une restauration depuis la dernière sauvegarde a été faite avec succès.
 
