@@ -25,7 +25,7 @@ use SupabaseLaravel\Webhooks\Models\WebhookDelivery;
  */
 class ChangeWebhookConsumer implements ChangeConsumer
 {
-    /** @var array<string, list<Webhook>> enabled webhooks per table, for one drain pass */
+    /** @var array<string, array<int, Webhook>> enabled webhooks per table, for one drain pass */
     private array $webhooks = [];
 
     public function __construct(protected Repository $config) {}
@@ -66,7 +66,7 @@ class ChangeWebhookConsumer implements ChangeConsumer
     }
 
     /**
-     * @return list<Webhook>
+     * @return array<int, Webhook>
      */
     protected function webhooksOf(string $table): array
     {

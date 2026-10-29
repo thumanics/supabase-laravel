@@ -6,6 +6,7 @@ namespace SupabaseLaravel\Webhooks\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * A database webhook: a published table, the events it fires on, the
@@ -21,8 +22,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property array<string, string>|null $headers
  * @property int|null $timeout_seconds
  * @property int|null $created_by
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
 class Webhook extends Model
 {

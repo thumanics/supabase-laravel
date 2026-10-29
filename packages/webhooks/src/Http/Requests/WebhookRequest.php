@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use SupabaseLaravel\Realtime\Publications\PublicationRegistry;
 use SupabaseLaravel\Webhooks\Data\WebhookData;
 use SupabaseLaravel\Webhooks\Models\Webhook;
@@ -62,11 +63,13 @@ class WebhookRequest extends FormRequest
 
     /**
      * The events must be captured by the publication of the table.
+     *
+     * @return array<int, callable(Validator): void>
      */
     public function after(): array
     {
         return [
-            function (\Illuminate\Validation\Validator $validator): void {
+            function (Validator $validator): void {
                 $table = $this->input('table', $this->route('webhook') instanceof Webhook ? $this->route('webhook')->table_name : null);
                 $events = $this->input('events', $this->route('webhook') instanceof Webhook ? $this->route('webhook')->events : null);
 

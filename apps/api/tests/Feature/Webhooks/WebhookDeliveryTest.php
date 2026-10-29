@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use RuntimeException;
 use SupabaseLaravel\Realtime\Facades\Realtime;
+use SupabaseLaravel\Webhooks\Delivery\WebhookDeliverer;
 use SupabaseLaravel\Webhooks\Jobs\DeliverWebhook;
 use SupabaseLaravel\Webhooks\Models\WebhookDelivery;
 use SupabaseLaravel\Webhooks\Support\Signature;
@@ -212,7 +213,7 @@ class WebhookDeliveryTest extends WebhookTestCase
         $this->insertNote($this->makeUser(), 'later');
 
         Queue::fake();
-        app(\SupabaseLaravel\Webhooks\Delivery\WebhookDeliverer::class)->deliver(
+        app(WebhookDeliverer::class)->deliver(
             (int) WebhookDelivery::query()->value('id') ?: $this->firstPendingAfterDrain(),
         );
 

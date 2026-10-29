@@ -6,6 +6,7 @@ namespace SupabaseLaravel\Webhooks\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * One HTTP attempt of a webhook for one change. The attempts of the same
@@ -26,9 +27,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $response_body
  * @property string|null $error
  * @property int|null $duration_ms
- * @property \Illuminate\Support\Carbon $scheduled_at
- * @property \Illuminate\Support\Carbon|null $completed_at
- * @property \Illuminate\Support\Carbon $created_at
+ * @property Carbon $scheduled_at
+ * @property Carbon|null $completed_at
+ * @property Carbon $created_at
  * @property-read Webhook $webhook
  */
 class WebhookDelivery extends Model
