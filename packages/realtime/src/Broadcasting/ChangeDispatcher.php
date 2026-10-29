@@ -12,6 +12,7 @@ use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Contracts\Config\Repository;
 use Psr\Log\LoggerInterface;
 use SupabaseLaravel\Realtime\Authorization\AccountState;
+use SupabaseLaravel\Realtime\Contracts\ChangeConsumer;
 use SupabaseLaravel\Realtime\Contracts\Visibility;
 use SupabaseLaravel\Realtime\Events\PostgresChange;
 use SupabaseLaravel\Realtime\Outbox\OutboxEntry;
@@ -38,11 +39,18 @@ use SupabaseLaravel\Realtime\Subscriptions\SubscriptionStore;
  *    "delete events are not filtered by RLS").
  *
  * A change of a table that is not published (any more) is dropped.
+ *
+ * Registered ChangeConsumers (packages/webhooks...) receive every change
+ * that passed the publication check, whether or not somebody is subscribed:
+ * a webhook fires on a table nobody is watching live.
  */
 class ChangeDispatcher
 {
     /** Pusher refuses more than 100 channels per trigger. */
     public const CHANNELS_PER_BROADCAST = 100;
+
+    /** @var list<ChangeConsumer> */
+    protected array $consumers = [];
 
     public function __construct(
         protected PublicationRegistry $registry,
@@ -69,6 +77,10 @@ class ChangeDispatcher
             return [];
         }
 
+        foreach ($this->consumers as $consumer) {
+            $consumer->consume($entry, $publication);
+        }
+
         $channels = $publication->isRowLevel()
             ? $this->userChannels($entry, $publication)
             : [new PrivateChannel($this->channelName('table', ['table' => $entry->table]))];
@@ -93,6 +105,28 @@ class ChangeDispatcher
     public function flush(): void
     {
         $this->payloads->flush();
+
+        foreach ($this->consumers as $consumer) {
+            $consumer->flush();
+        }
+    }
+
+    /**
+     * Register a consumer of the drained changes (once per instance).
+     */
+    public function addConsumer(ChangeConsumer $consumer): void
+    {
+        if (! in_array($consumer, $this->consumers, true)) {
+            $this->consumers[] = $consumer;
+        }
+    }
+
+    /**
+     * @return list<ChangeConsumer>
+     */
+    public function consumers(): array
+    {
+        return $this->consumers;
     }
 
     /**

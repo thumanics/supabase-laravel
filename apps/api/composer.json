@@ -26,6 +26,7 @@
         "predis/predis": "^2.3",
         "pusher/pusher-php-server": "^7.2",
         "spatie/laravel-activitylog": "^4.10",
+        "spatie/laravel-backup": "^10.3",
         "spatie/laravel-medialibrary": "^11.12",
         "spatie/laravel-permission": "^6.18",
         "spatie/laravel-settings": "^3.4",
@@ -55,6 +56,7 @@
             "Database\\Seeders\\": "database/seeders/",
             "SupabaseLaravel\\Rls\\": "../../packages/rls/src/",
             "SupabaseLaravel\\Realtime\\": "../../packages/realtime/src/",
+            "SupabaseLaravel\\Webhooks\\": "../../packages/webhooks/src/",
             "SupabaseLaravel\\Auth\\": "../../packages/auth/src/",
             "SupabaseLaravel\\Auth\\Database\\Factories\\": "../../packages/auth/database/factories/"
         }
