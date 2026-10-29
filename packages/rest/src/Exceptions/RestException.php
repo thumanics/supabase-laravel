@@ -86,6 +86,22 @@ class RestException extends RuntimeException implements Responsable
         return new self(400, 'PGRST124', 'Query result exceeds max-affected preference constraint', "The query affects {$affected} rows");
     }
 
+    public static function functionNotFound(string $function, ?string $hint = null): self
+    {
+        return new self(404, 'PGRST202', "Could not find the function public.{$function} in the schema cache", null, $hint);
+    }
+
+    /**
+     * Arguments of an RPC call that do not fit: SQLSTATE 22023
+     * (invalid_parameter_value), one message per argument in `details`.
+     *
+     * @param  array<string, list<string>>  $errors
+     */
+    public static function invalidArguments(string $function, array $errors): self
+    {
+        return new self(400, '22023', "invalid arguments for function public.{$function}", (string) json_encode($errors, JSON_UNESCAPED_UNICODE));
+    }
+
     /**
      * @return array{code: string, details: ?string, hint: ?string, message: string}
      */

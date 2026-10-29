@@ -150,8 +150,10 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 
 ### Phase 8 — Vecteurs et IA
 
-- [ ] Extension pgvector, colonnes d'embeddings, recherche par similarité dans l'API de données.
-- [ ] Embeddings calculés automatiquement par job quand une ligne change.
+- [x] Extension pgvector, colonnes d'embeddings, recherche par similarité dans l'API de données : `packages/vector` (migration `create extension if not exists vector`, `$table->vector()` + `hnswIndex()` / `ivfflatIndex()`), `POST /rest/v1/rpc/match_{table}` dans `packages/rest` (arguments de `match_documents` de Supabase + `query_text`, `column`, `metric` ; sous le middleware `rls`).
+- [x] Embeddings calculés automatiquement par job quand une ligne change : contrat `EmbeddingProvider` (drivers `fake`, `ollama`, `openai`-compatible), `config/vector.php` (tables, colonnes sources, dimension), listener Eloquent → job `RefreshEmbedding` (file `embeddings`, après commit, rôle de service, hash du texte source), `php artisan vector:sync`.
+- [ ] Table d'exemple de l'application (`documents.name+description`) : la migration et la config `vector.tables` attendent un Postgres de dev/CI avec pgvector pour tous (le scénario complet tourne sur la table de test `vector_articles`).
+- [ ] Recherche sémantique côté Angular : `DataClient.rpc('match_{table}', {...})` typé.
 
 **Terminé quand** une recherche sémantique fonctionne sur une table d'exemple.
 

@@ -10,6 +10,7 @@ use SupabaseLaravel\Auth\AuthServiceProvider as SupabaseAuthServiceProvider;
 use SupabaseLaravel\Realtime\RealtimeServiceProvider;
 use SupabaseLaravel\Rls\RlsServiceProvider;
 use SupabaseLaravel\Storage\StorageServiceProvider;
+use SupabaseLaravel\Vector\VectorServiceProvider;
 
 return [
     AppServiceProvider::class,
@@ -22,4 +23,5 @@ return [
     RealtimeServiceProvider::class,
     StorageServiceProvider::class,
     SupabaseAuthServiceProvider::class,
+    VectorServiceProvider::class,
 ];

@@ -8,6 +8,7 @@ use SupabaseLaravel\Rest\Console\OpenApiCommand;
 use SupabaseLaravel\Rest\Exceptions\ErrorTranslator;
 use SupabaseLaravel\Rest\Http\Controllers\OpenApiController;
 use SupabaseLaravel\Rest\Http\Controllers\RestController;
+use SupabaseLaravel\Rest\Http\Controllers\RpcController;
 use SupabaseLaravel\Rest\Http\Middleware\FormatRestErrors;
 use SupabaseLaravel\Rest\Http\Middleware\OptionalAuthentication;
 use SupabaseLaravel\Rest\Orion\GatewayFactory;
@@ -76,6 +77,7 @@ class RestServiceProvider extends ServiceProvider
                     'as' => 'public.',
                 ], function (Router $router) use ($publicTables): void {
                     $pattern = implode('|', array_map(fn (string $table): string => preg_quote($table, '/'), $publicTables));
+                    $this->rpcRoutes($router, 'publicFunction', RpcController::MATCH_PREFIX.'(?:'.$pattern.')');
                     $this->tableRoutes($router, 'publicTable', $pattern);
                 });
             }
@@ -83,9 +85,20 @@ class RestServiceProvider extends ServiceProvider
             $router->group([
                 'middleware' => [...(array) config('rest.auth_middleware', []), ...$rls],
             ], function (Router $router): void {
+                $this->rpcRoutes($router, 'function', '[A-Za-z_][A-Za-z0-9_]*');
                 $this->tableRoutes($router, 'table', '[A-Za-z_][A-Za-z0-9_]*');
             });
         });
+    }
+
+    /**
+     * `POST rpc/{function}` (the virtual `match_{table}` functions),
+     * registered before the table routes: `rpc/x` has two segments and
+     * never matches `{table}`, and PostgREST reserves the name as well.
+     */
+    private function rpcRoutes(Router $router, string $parameter, string $pattern): void
+    {
+        $router->post('rpc/{'.$parameter.'}', RpcController::class)->where($parameter, $pattern)->name('rpc');
     }
 
     private function tableRoutes(Router $router, string $parameter, string $pattern): void

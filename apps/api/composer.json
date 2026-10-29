@@ -55,6 +55,7 @@
             "Database\\Seeders\\": "database/seeders/",
             "SupabaseLaravel\\Rls\\": "../../packages/rls/src/",
             "SupabaseLaravel\\Realtime\\": "../../packages/realtime/src/",
+            "SupabaseLaravel\\Vector\\": "../../packages/vector/src/",
             "SupabaseLaravel\\Auth\\": "../../packages/auth/src/",
             "SupabaseLaravel\\Auth\\Database\\Factories\\": "../../packages/auth/database/factories/"
         }
