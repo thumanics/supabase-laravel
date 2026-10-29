@@ -69,6 +69,13 @@ return [
 
     'user_provider' => null,
 
+    // Broadcast connection whose Pusher client terminates the websocket
+    // connections of a blocked account (Realtime::terminateConnections);
+    // null (tests, `log` / `null` broadcasters) terminates nothing.
+    'terminate' => [
+        'connection' => env('REALTIME_TERMINATE_CONNECTION', 'pusher'),
+    ],
+
     // Closed by default: only the rooms listed in `open` (names or `*`
     // patterns) can be joined / relayed to, by verified unblocked accounts.
     'rooms' => [

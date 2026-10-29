@@ -178,6 +178,13 @@ return [
     // (null = the provider of the default guard).
     'user_provider' => null,
 
+    // Broadcast connection whose Pusher client terminates the websocket
+    // connections of a blocked account (Realtime::terminateConnections);
+    // null (tests, `log` / `null` broadcasters) terminates nothing.
+    'terminate' => [
+        'connection' => env('REALTIME_TERMINATE_CONNECTION', 'pusher'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Rooms (presence + client-to-client broadcast)

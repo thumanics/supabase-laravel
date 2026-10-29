@@ -32,6 +32,7 @@ final class HandleBlockStatusChange
     {
         if ($isBlocked) {
             $this->endSessions($user);
+            $this->terminateConnections($user);
         }
 
         $user->notify(new UserBlockedNotification($user, $isBlocked));
@@ -68,6 +69,23 @@ final class HandleBlockStatusChange
             activity()->event('logout')->causedBy($user)->log('logged out');
             Rls::asService(fn () => Realtime::forgetUser($user->id));
         });
+    }
+
+    /**
+     * Close the websocket connections the account signed in with (Pusher
+     * `terminate_connections`, after the commit): the client cannot sign in
+     * again, /api/broadcasting/user-auth refuses a blocked account. A realtime
+     * server that is down must not keep the account unblocked: logged, not thrown.
+     */
+    private function terminateConnections(User $user): void
+    {
+        try {
+            Realtime::terminateConnections($user->id);
+        } catch (\Throwable $e) {
+            Log::warning("Could not terminate the realtime connections of user {$user->id}: {$e->getMessage()}", [
+                'exception' => $e,
+            ]);
+        }
     }
 
     private function notifyConversationPartners(User $user, bool $isBlocked): void

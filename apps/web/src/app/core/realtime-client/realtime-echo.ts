@@ -1,0 +1,90 @@
+import { HttpClient } from '@angular/common/http';
+import { InjectionToken, inject } from '@angular/core';
+import Echo, { EchoOptions } from 'laravel-echo';
+import { environment } from 'src/environments/environment';
+import { BROADCAST_AUTH_URL, BROADCAST_USER_AUTH_URL } from './realtime-client.config';
+
+/**
+ * The ONE Laravel Echo (pusher-js) connection of the application, shared by
+ * the RealtimeClient and the legacy WebsocketService: one socket, one
+ * channel authorization, one Pusher user sign-in. Tests provide a fake.
+ */
+export const REALTIME_ECHO = new InjectionToken<Echo<'pusher'>>('REALTIME_ECHO', {
+  providedIn: 'root',
+  factory: () => createEcho(inject(HttpClient), inject(BROADCAST_AUTH_URL), inject(BROADCAST_USER_AUTH_URL))
+});
+
+/**
+ * pusher-js builds `ws://{wsHost}:{wsPort}`: a host that already carries the
+ * port ("192.168.1.13:6001") gives an invalid URL and the connection stays
+ * "unavailable". Both forms are accepted.
+ */
+export function splitHost(raw: string): { host: string; port?: number } {
+  const match = /^(?:wss?:\/\/)?([^/:]+)(?::(\d+))?\/?$/.exec((raw || '').trim());
+  if (!match) {
+    return { host: raw };
+  }
+  return { host: match[1], port: match[2] ? Number(match[2]) : undefined };
+}
+
+/**
+ * Both authorizations go through the app HttpClient, so the interceptors add
+ * the session cookie, the X-XSRF-TOKEN header and the language
+ * (JwtInterceptor). Channel authorization: /api/broadcasting/auth; user
+ * authentication (pusher `signin()`): /api/broadcasting/user-auth, same gates.
+ */
+export function createEcho(http: HttpClient, authUrl: string, userAuthUrl: string): Echo<'pusher'> {
+  const { host, port } = splitHost(environment.pusher_host);
+
+  // pusher-js `channelAuthorization` / `userAuthentication` with a
+  // customHandler; Echo only types the `endpoint`/`headers` form, hence the cast.
+  const options = {
+    // pusher-js comes from the <script> of index.html (window.Pusher), as before.
+    broadcaster: 'pusher',
+    key: environment.pusher_app_key,
+    wsHost: host,
+    wsPort: port ?? (environment.production ? environment.pusher_port_prod : environment.pusher_port_dev),
+    // Used when the page is served over https (pusher-js switches to wss).
+    wssPort: port ?? environment.pusher_port_prod,
+    forceTLS: environment.pusher_force_tls,
+    disableStats: true,
+    enabledTransports: environment.pusher_force_tls ? ['wss'] : ['ws', 'wss'],
+    cluster: environment.cluster,
+    channelAuthorization: {
+      transport: 'ajax',
+      endpoint: authUrl,
+      customHandler: (
+        { socketId, channelName }: { socketId: string; channelName: string },
+        callback: (error: Error | null, data: { auth: string; channel_data?: string } | null) => void
+      ) => {
+        http.post(authUrl, { socket_id: socketId, channel_name: channelName }, { withCredentials: true }).subscribe({
+          next: (data) => callback(null, data as { auth: string; channel_data?: string }),
+          error: (err: unknown) => callback(toError(err), null)
+        });
+      }
+    },
+    userAuthentication: {
+      transport: 'ajax',
+      endpoint: userAuthUrl,
+      customHandler: (
+        { socketId }: { socketId: string },
+        callback: (error: Error | null, data: { auth: string; user_data: string } | null) => void
+      ) => {
+        http.post(userAuthUrl, { socket_id: socketId }, { withCredentials: true }).subscribe({
+          next: (data) => callback(null, data as { auth: string; user_data: string }),
+          error: (err: unknown) => callback(toError(err), null)
+        });
+      }
+    }
+  };
+
+  return new Echo<'pusher'>(options as unknown as EchoOptions<'pusher'>);
+}
+
+function toError(err: unknown): Error {
+  if (err instanceof Error) {
+    return err;
+  }
+  const status = (err as { status?: number } | null)?.status;
+  return new Error(status ? `Authorization refused (${status})` : 'Authorization failed');
+}

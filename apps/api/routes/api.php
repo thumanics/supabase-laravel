@@ -60,6 +60,9 @@ Route::group(['middleware' => ['language', 'user.is.blocked']], function () {
 });
 
 Broadcast::routes(['middleware' => ['auth:sanctum', 'user.is.blocked', 'otp.verified']]);
+// Pusher user authentication (/api/broadcasting/user-auth), same gates: binds
+// the socket to the account so that blocking it can terminate its connections.
+Broadcast::userRoutes(['middleware' => ['auth:sanctum', 'user.is.blocked', 'otp.verified']]);
 
 /*
 |--------------------------------------------------------------------------

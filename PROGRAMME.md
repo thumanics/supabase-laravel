@@ -118,7 +118,10 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [ ] App Soketi dédiée à supabase-laravel : aujourd'hui l'app d'ecjuemoa est partagée, donc ses canaux privés de même nom aussi.
 - [x] Changements de la base diffusés par une outbox transactionnelle (triggers + LISTEN/NOTIFY), filtrés par les politiques RLS : `packages/realtime`, `php artisan realtime:listen`, tables publiées opt-in dans `config/realtime.php` (aucune par défaut).
 - [x] Broadcast entre clients et présence, canaux privés autorisés par règles (`presence-realtime.room.{room}`, `POST /realtime/v1/broadcast`).
-- [ ] `RealtimeClient` Angular : `channel().on()` en Observable, cycle de vie lié à la session.
+- [x] `RealtimeClient` Angular : `channel().on()` en Observable, cycle de vie lié à la session (`apps/web/src/app/core/realtime-client`) : `postgres_changes` rejoint `private-realtime.{table}` + `private-realtime.user.{id}` en une opération, salles (présence `track/untrack/presenceState`, broadcast par `POST /realtime/v1/broadcast`), canaux applicatifs privés, `removeChannel/removeAllChannels` ; un seul Echo partagé avec `WebsocketService` ; `menus` et `global-backup-status` migrés.
+- [x] Pusher user authentication : `pusher.signin()` côté client, `POST /api/broadcasting/user-auth` (mêmes gardes que `/api/broadcasting/auth`) ; le blocage d'un compte appelle `terminate_connections` (`Realtime::terminateConnections`, `ConnectionTerminator`, try/catch journalisé).
+- [ ] Migrer les canaux restants de `WebsocketService` (`user.{id}`, `App.Models.User.{id}`, `presence-online-users`) et le démarrage par `AuthService` vers le `RealtimeClient` (voir `core/realtime-client/README.md`).
+- [ ] Charger pusher-js depuis npm plutôt que par le `<script>` CDN d'`index.html` (`window.Pusher`).
 
 **Terminé quand** une insertion en base apparaît en direct chez les seuls utilisateurs autorisés à la voir.
 
