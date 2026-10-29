@@ -72,11 +72,14 @@ class TablePipeline
     private function resolveMiddleware(array $names): array
     {
         $router = $this->container->make(Router::class);
+        $middleware = [];
 
-        return collect($names)
-            ->map(fn (string $name): array => (array) MiddlewareNameResolver::resolve($name, $router->getMiddleware(), $router->getMiddlewareGroups()))
-            ->flatten()
-            ->values()
-            ->all();
+        foreach ($names as $name) {
+            foreach ((array) MiddlewareNameResolver::resolve($name, $router->getMiddleware(), $router->getMiddlewareGroups()) as $resolved) {
+                $middleware[] = (string) $resolved;
+            }
+        }
+
+        return $middleware;
     }
 }

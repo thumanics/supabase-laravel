@@ -46,6 +46,7 @@ class VectorServiceProvider extends ServiceProvider
             $this->commands([SyncEmbeddingsCommand::class]);
         }
 
-        $events->listen('eloquent.saved: *', DispatchEmbeddingRefresh::class);
+        $events->listen(DispatchEmbeddingRefresh::CREATED.' *', DispatchEmbeddingRefresh::class);
+        $events->listen(DispatchEmbeddingRefresh::UPDATED.' *', DispatchEmbeddingRefresh::class);
     }
 }

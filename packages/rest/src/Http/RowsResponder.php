@@ -31,6 +31,7 @@ class RowsResponder
     ) {}
 
     /**
+     * @param  Collection<int, Model>  $entities
      * @param  array<string, string>  $headers
      * @param  array<string, Closure(Model): mixed>  $computed  columns added to every row before `select=` applies
      */

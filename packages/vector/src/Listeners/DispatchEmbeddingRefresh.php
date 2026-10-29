@@ -11,15 +11,19 @@ use SupabaseLaravel\Vector\Indexing\EmbeddedTableRegistry;
 use SupabaseLaravel\Vector\Jobs\RefreshEmbedding;
 
 /**
- * Wildcard listener of `eloquent.saved: *`: when a model of an embedded
- * table is created, or updated on one of its source columns, queue the
- * recomputation of its embedding once the transaction commits. Writes
- * through /rest/v1 are Eloquent writes (Orion), so they are covered
- * without observing each model class; the embedding update itself is a
- * plain query and fires no model event.
+ * Wildcard listener of `eloquent.created: *` and `eloquent.updated: *`:
+ * when a model of an embedded table is created, or updated on one of its
+ * source columns, queue the recomputation of its embedding once the
+ * transaction commits. Writes through /rest/v1 are Eloquent writes
+ * (Orion), so they are covered without observing each model class; the
+ * embedding update itself is a plain query and fires no model event.
  */
 class DispatchEmbeddingRefresh
 {
+    public const CREATED = 'eloquent.created:';
+
+    public const UPDATED = 'eloquent.updated:';
+
     public function __construct(
         private readonly EmbeddedTableRegistry $tables,
         private readonly Dispatcher $bus,
@@ -42,7 +46,7 @@ class DispatchEmbeddingRefresh
             return;
         }
 
-        if (! $model->wasRecentlyCreated && ! $model->wasChanged($table->sources)) {
+        if (! str_starts_with($event, self::CREATED) && ! $model->wasChanged($table->sources)) {
             return;
         }
 

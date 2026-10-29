@@ -32,7 +32,7 @@ class Reader
     ) {}
 
     /**
-     * @param  (Closure(Builder): void)|null  $tune  extra conditions, columns and ordering (applied before the `order=` terms and the key tie-breaker), e.g. a similarity search
+     * @param  (Closure(Builder<Model>): void)|null  $tune  extra conditions, columns and ordering (applied before the `order=` terms and the key tie-breaker), e.g. a similarity search
      */
     public function select(Request $base, OrionGateway $gateway, RestQuery $query, Window $window, bool $count, ?Closure $tune = null): ReadResult
     {

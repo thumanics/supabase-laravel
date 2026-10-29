@@ -76,10 +76,13 @@ final class BlueprintMacros
         return strtolower($blueprint->getPrefix().$blueprint->getTable().'_'.$column.'_'.$algorithm.'_index');
     }
 
+    /**
+     * @param  Fluent<string, mixed>  $command
+     */
     public static function compile(PostgresGrammar $grammar, Blueprint $blueprint, Fluent $command, string $algorithm): string
     {
         /** @var array<string, int> $with */
-        $with = (array) $command->with;
+        $with = (array) $command->get('with', []);
         $options = $with === [] ? '' : ' with ('.implode(', ', array_map(
             fn (string $key, int $value): string => "{$key} = {$value}",
             array_keys($with),
@@ -88,11 +91,11 @@ final class BlueprintMacros
 
         return sprintf(
             'create index %s on %s using %s (%s %s)%s',
-            $grammar->wrap((string) $command->index),
+            $grammar->wrap((string) $command->get('index')),
             $grammar->wrapTable($blueprint),
             $algorithm,
-            $grammar->wrap((string) $command->column),
-            (string) $command->operatorClass,
+            $grammar->wrap((string) $command->get('column')),
+            (string) $command->get('operatorClass'),
             $options,
         );
     }

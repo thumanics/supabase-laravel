@@ -6,6 +6,7 @@ namespace SupabaseLaravel\Vector\Schema;
 
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\PostgresConnection;
 
 /**
  * The pgvector extension on the connection: available on the server,
@@ -20,7 +21,7 @@ class VectorSchema
 
     public function isPostgres(?string $connection = null): bool
     {
-        return $this->connection($connection)->getDriverName() === 'pgsql';
+        return $this->connection($connection) instanceof PostgresConnection;
     }
 
     /**

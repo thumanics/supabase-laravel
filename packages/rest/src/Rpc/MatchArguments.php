@@ -36,7 +36,7 @@ final class MatchArguments
     public static function fromBody(string $function, array $body): self
     {
         $unknown = array_diff(array_keys($body), self::ARGUMENTS);
-        if ($unknown !== [] || array_is_list($body)) {
+        if ($unknown !== [] || ($body !== [] && array_is_list($body))) {
             throw RestException::functionNotFound(
                 $function.'('.implode(', ', array_map('strval', array_keys($body))).')',
                 'Arguments: '.implode(', ', self::ARGUMENTS).'.',

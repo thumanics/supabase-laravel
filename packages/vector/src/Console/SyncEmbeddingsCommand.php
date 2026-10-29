@@ -83,6 +83,6 @@ class SyncEmbeddingsCommand extends Command
         }
 
         $summary = implode(', ', array_map(fn (string $name, int $count): string => "{$count} {$name}", array_keys($counts), $counts));
-        $this->components->info("{$table->table}.{$table->column}: {$summary}");
+        $this->line("{$table->table}.{$table->column}: {$summary}");
     }
 }

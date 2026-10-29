@@ -69,12 +69,14 @@ class MatchTableFunction
 
         $result = $this->reader->select($request, $gateway, $sliced, $window, $preferences->wantsCount(), function (Builder $builder) use ($arguments, $table, $qualified, $distance, $similarity, $vector): void {
             $builder->select("{$table}.*")
-                ->selectRaw("{$similarity} as similarity", [$vector])
-                ->whereRaw("{$qualified} is not null")
-                ->orderByRaw($distance, [$vector]);
+                ->addSelect(new SqlFragment("{$similarity} as similarity"))
+                ->addBinding([$vector], 'select')
+                ->whereRaw(new SqlFragment("{$qualified} is not null"))
+                ->orderBy(new SqlFragment($distance))
+                ->addBinding([$vector], 'order');
 
             if ($arguments->matchThreshold !== null) {
-                $builder->whereRaw("{$similarity} > ?", [$vector, $arguments->matchThreshold]);
+                $builder->whereRaw(new SqlFragment("{$similarity} > ?"), [$vector, $arguments->matchThreshold]);
             }
         });
 
