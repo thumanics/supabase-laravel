@@ -123,9 +123,13 @@ export class ErrorInterceptor implements HttpInterceptor {
     return error.status === 403 && error.error?.otp_required === true && !error.error?.aal_required;
   }
 
-  /** Several requests can fail at once: go to the OTP page only once. */
+  /**
+   * Several requests can fail at once: go to the OTP page only once. The
+   * second-factor pages (/otp, /mfa) already ask for the code: an answer
+   * received there must not bounce /mfa through /otp.
+   */
   private handleOtpPending(): void {
-    if (this.handlingOtpPending || this.router.url.startsWith('/otp')) {
+    if (this.handlingOtpPending || this.router.url.startsWith('/otp') || this.router.url.startsWith('/mfa')) {
       return;
     }
     this.handlingOtpPending = true;

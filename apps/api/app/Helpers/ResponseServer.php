@@ -278,6 +278,21 @@ class ResponseServer
     }
 
     /**
+     * The e-mailed code is not a second factor of this account (no OTP
+     * setting, no e-mail factor): an authenticator app gates it instead.
+     * 403 without `otp_required`, so the web client shows the message
+     * instead of going to the OTP page again.
+     */
+    public static function emailOtpNotEnabled(): JsonResponse
+    {
+        return response()->json([
+            'message' => __('auth.email_otp_not_enabled'),
+            'success' => false,
+            'email_otp_enabled' => false,
+        ], 403);
+    }
+
+    /**
      * Réponse pour un nombre excessif de tentatives OTP.
      *
      * @return JsonResponse

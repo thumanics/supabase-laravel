@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { BehaviorSubject, from, map, Observable, Subscription, tap } from 'rxjs';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { BehaviorSubject, catchError, from, map, Observable, Subscription, tap, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 import { environment } from 'src/environments/environment';
 import { User } from '../interfaces/User';
@@ -158,23 +158,37 @@ export class AuthService {
     // POST: a state-changing request must never be a GET (CSRF via top-level navigation).
     return this.http.post(`${this.apiUrl}/logout`, {}).pipe(
       tap(() => {
-        if (this.user) {
-          const userId = this.user.id;
-          if (typeof userId === 'number') {
-            this.websocketService.disconnectListeners(userId);
-          }
-        }
-        if (this.blockStatusSubscription) {
-          this.blockStatusSubscription.unsubscribe();
-        }
-        this.user = null;
-        // SIGNED_OUT for the AuthClient store, the guards and the other tabs.
-        this.authClient.notifySignedOut();
+        this.forgetSession();
         if (!isBlocked) {
           this.router.navigate(['/login']);
         }
+      }),
+      catchError((error: unknown) => {
+        // 401: the session was already gone on the server (expired, revoked
+        // elsewhere). The outcome is the same, and a store still saying
+        // "second factor pending" would send the login page back to /otp.
+        if (error instanceof HttpErrorResponse && error.status === 401) {
+          this.forgetSession();
+        }
+        return throwError(() => error);
       })
     );
+  }
+
+  /** The session ended: forget it here, in the AuthClient store and in the other tabs. */
+  private forgetSession(): void {
+    if (this.user) {
+      const userId = this.user.id;
+      if (typeof userId === 'number') {
+        this.websocketService.disconnectListeners(userId);
+      }
+    }
+    if (this.blockStatusSubscription) {
+      this.blockStatusSubscription.unsubscribe();
+    }
+    this.user = null;
+    // SIGNED_OUT for the AuthClient store, the guards and the other tabs.
+    this.authClient.notifySignedOut();
   }
 
   /**
