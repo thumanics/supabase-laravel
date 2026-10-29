@@ -5,7 +5,9 @@ namespace SupabaseLaravel\Storage\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use SupabaseLaravel\Storage\Support\ObjectRef;
 
 /**
  * Metadata row of a stored file. The bytes live on the Flysystem disk under
@@ -59,6 +61,49 @@ class StorageObject extends Model
     public function bucket(): BelongsTo
     {
         return $this->belongsTo(Bucket::class, 'bucket_id');
+    }
+
+    /**
+     * Entities attached to this object (Concerns\HasStorageObjects), active
+     * and detached links alike.
+     *
+     * @return HasMany<StorageObjectLink, $this>
+     */
+    public function links(): HasMany
+    {
+        return $this->hasMany(StorageObjectLink::class, 'object_id');
+    }
+
+    /**
+     * `bucket/path`, the key a plain entity column stores next to the link.
+     */
+    public function key(): string
+    {
+        return $this->bucket_id.'/'.$this->name;
+    }
+
+    /**
+     * Reference `{bucket, path, name, size, type}` as the Formly `file` field
+     * of apps/web reads it back (mode `storage`).
+     */
+    public function toRef(): ObjectRef
+    {
+        return new ObjectRef($this->bucket_id, $this->name, basename($this->name), $this->size(), $this->mimeType());
+    }
+
+    /**
+     * URL the object is downloaded from: the public route of a public bucket,
+     * the authenticated one otherwise (the bucket must be loaded, or is read
+     * on demand).
+     */
+    public function url(): string
+    {
+        $prefix = trim((string) config('supabase-storage.routes.prefix'), '/');
+        $bucket = $this->getRelationValue('bucket');
+        $public = $bucket instanceof Bucket && $bucket->public;
+        $path = implode('/', array_map('rawurlencode', explode('/', $this->name)));
+
+        return url($prefix.'/object/'.($public ? 'public' : 'authenticated').'/'.rawurlencode($this->bucket_id).'/'.$path);
     }
 
     public static function diskKeyFor(string $version): string

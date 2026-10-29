@@ -24,12 +24,14 @@ use Spatie\MediaLibrary\InteractsWithMedia; // AJOUTER CECI
 use Spatie\Permission\Traits\HasRoles; // AJOUTER CECI
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
+use SupabaseLaravel\Storage\Concerns\HasStorageObjects;
+use SupabaseLaravel\Storage\Contracts\LinksStorageObjects;
 
 #[ObservedBy(UserObserver::class)]
-class User extends Authenticatable implements HasMedia, MustVerifyEmail, Otpable
+class User extends Authenticatable implements HasMedia, LinksStorageObjects, MustVerifyEmail, Otpable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasOtps, HasRoles, HasSlug, InteractsWithMedia, Notifiable;
+    use HasApiTokens, HasFactory, HasOtps, HasRoles, HasSlug, HasStorageObjects, InteractsWithMedia, Notifiable;
 
     protected $guard_name = 'api';
 

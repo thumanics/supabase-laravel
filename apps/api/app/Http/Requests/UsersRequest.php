@@ -4,10 +4,13 @@ namespace App\Http\Requests;
 
 use App\Models\User;
 use Closure;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Orion\Http\Requests\Request;
 use SupabaseLaravel\Auth\Rules\NotPwnedPassword;
 use SupabaseLaravel\Rls\Facades\Rls;
+use SupabaseLaravel\Storage\Rules\StorageObjectRef;
+use SupabaseLaravel\Storage\Support\ObjectRef;
 
 class UsersRequest extends Request
 {
@@ -39,12 +42,7 @@ class UsersRequest extends Request
             'email' => ['required', 'string', 'email', 'max:255', $this->uniqueEmail()],
             // nullable: null or '' still means "generate one", as before.
             'password' => ['nullable', 'string', Password::defaults(), new NotPwnedPassword],
-            'photo' => [
-                'nullable',
-                'file',
-                'mimes:jpg,jpeg,png', // Consider adding image formats if appropriate: jpg,jpeg,png,gif
-                'max:'.$this->maxFileSize,
-            ],
+            'photo' => $this->photoRules(),
         ];
     }
 
@@ -95,12 +93,30 @@ class UsersRequest extends Request
             'uuid' => ['prohibited'],
             'slug' => ['prohibited'],
             'confirmed' => ['prohibited'],
-            'photo' => [
-                'nullable',
-                'file',
-                'mimes:jpg,jpeg,png',
-                'max:'.$this->maxFileSize,
-            ],
+            'photo' => $this->photoRules(),
+        ];
+    }
+
+    /**
+     * The profile photo is either an uploaded image (multipart, legacy path:
+     * spatie/laravel-medialibrary through ProcessUserFiles) or a storage
+     * object reference `{bucket, path, name, size, type}` sent by the Formly
+     * `file` field in its `storage` mode (packages/storage README,
+     * "Références d'objets"): the object must exist, belong to the caller
+     * (read under their role) and be an image. A foreign or unknown
+     * reference answers 422 on `photo`, on /api as on /rest/v1.
+     *
+     * @return list<mixed>
+     */
+    private function photoRules(): array
+    {
+        return [
+            'nullable',
+            Rule::when(
+                ObjectRef::looksLike($this->input('photo')),
+                [StorageObjectRef::make()->mimeTypes(['image/jpeg', 'image/png'])->maxSize($this->maxFileSize * 1024)],
+                ['file', 'mimes:jpg,jpeg,png', 'max:'.$this->maxFileSize],
+            ),
         ];
     }
 

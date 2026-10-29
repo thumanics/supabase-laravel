@@ -9,6 +9,7 @@ use SupabaseLaravel\Storage\Authorization\DirectDatabaseContext;
 use SupabaseLaravel\Storage\Authorization\PolicyAuthorizer;
 use SupabaseLaravel\Storage\Authorization\RlsAuthorizer;
 use SupabaseLaravel\Storage\Authorization\RoleAdminResolver;
+use SupabaseLaravel\Storage\Console\PruneOrphanObjectsCommand;
 use SupabaseLaravel\Storage\Console\PruneResumableUploadsCommand;
 use SupabaseLaravel\Storage\Contracts\AdminResolver;
 use SupabaseLaravel\Storage\Contracts\DatabaseContext;
@@ -83,7 +84,7 @@ class StorageServiceProvider extends ServiceProvider
                 __DIR__.'/../database/migrations' => database_path('migrations'),
             ], 'supabase-storage-migrations');
 
-            $this->commands([PruneResumableUploadsCommand::class]);
+            $this->commands([PruneResumableUploadsCommand::class, PruneOrphanObjectsCommand::class]);
         }
     }
 

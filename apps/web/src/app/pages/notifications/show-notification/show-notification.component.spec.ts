@@ -1,4 +1,8 @@
+import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 
 import { ShowNotificationComponent } from './show-notification.component';
 
@@ -8,10 +12,11 @@ describe('ShowNotificationComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ShowNotificationComponent]
+      imports: [ShowNotificationComponent],
+      providers: [provideRouter([]), provideNoopAnimations(), importProvidersFrom(TranslateModule.forRoot())]
     })
     .compileComponents();
-    
+
     fixture = TestBed.createComponent(ShowNotificationComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

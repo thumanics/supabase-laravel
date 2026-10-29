@@ -20,3 +20,9 @@ Artisan::command('inspire', function () {
 if (app()->providerIsLoaded(TelescopeServiceProvider::class)) {
     Schedule::command('telescope:prune --hours=48')->daily();
 }
+
+// packages/storage: objects of the buckets listed in
+// supabase-storage.links.pruned_buckets that no entity links any more
+// (users.photo replaced or cleared, upload never attached) are removed
+// after supabase-storage.links.orphan_ttl_hours.
+Schedule::command('storage:prune-orphans')->hourly();
