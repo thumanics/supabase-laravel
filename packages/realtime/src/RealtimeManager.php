@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SupabaseLaravel\Realtime;
 
 use Closure;
+use SupabaseLaravel\Realtime\Contracts\ConnectionTerminator;
 use SupabaseLaravel\Realtime\Listener\NotificationListener;
 use SupabaseLaravel\Realtime\Publications\PublicationRegistry;
 use SupabaseLaravel\Realtime\Schema\PublicationSchema;
@@ -21,6 +22,7 @@ class RealtimeManager
         protected PublicationRegistry $registry,
         protected NotificationListener $listener,
         protected SubscriptionStore $subscriptions,
+        protected ConnectionTerminator $terminator,
     ) {}
 
     /**
@@ -34,6 +36,19 @@ class RealtimeManager
     public function publish(string $table, ?array $events = null, ?array $hidden = null): void
     {
         $this->schema->publish($table, $events, $hidden);
+    }
+
+    /**
+     * Close the websocket connections of a user on the realtime server
+     * (Pusher `terminate_connections`): a blocked account stops receiving
+     * anything at once, whatever its open channels. The Angular client then
+     * fails to sign in again (/broadcasting/user-auth refuses it).
+     *
+     * @throws \Throwable network or API failure, for the caller to log
+     */
+    public function terminateConnections(int|string $userId): void
+    {
+        $this->terminator->terminate($userId);
     }
 
     /**

@@ -10,9 +10,9 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { VexPageLayoutContentDirective } from '@vex/components/vex-page-layout/vex-page-layout-content.directive';
 import { VexPageLayoutHeaderDirective } from '@vex/components/vex-page-layout/vex-page-layout-header.directive';
 import { VexPageLayoutComponent } from '@vex/components/vex-page-layout/vex-page-layout.component';
-import { catchError, interval, of, Subject, Subscription, switchMap, takeUntil } from 'rxjs';
+import { catchError, interval, map, of, Subject, Subscription, switchMap, takeUntil } from 'rxjs';
 import { BackupCompletionNotification, BackupService, UiBackupState } from 'src/app/services/BackupService';
-import { WebsocketService } from 'src/app/services/websocket.service';
+import { RealtimeClient } from 'src/app/core/realtime-client/realtime-client.service';
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
@@ -59,7 +59,7 @@ export class BackupComponent implements OnInit, OnDestroy {
 
   constructor(
     private backupService: BackupService,
-    private websocketService: WebsocketService,
+    private realtime: RealtimeClient,
     private cdRef: ChangeDetectorRef,
     private translateService: TranslateService
   ) {
@@ -84,8 +84,16 @@ export class BackupComponent implements OnInit, OnDestroy {
 
     this.backupService.getServerSideStatus().subscribe(); // Déclenche une mise à jour de uiState$
 
-    this.websocketService.listenForBackupCompletion()
-      .pipe(takeUntil(this.destroy$))
+    // Private channel `global-backup-status` (administrators only, see
+    // routes/channels.php): App\Events\BackupCompletedNotification has no
+    // broadcastAs(), hence the wildcard event.
+    this.realtime
+      .channel('global-backup-status', { kind: 'private' })
+      .on<BackupCompletionNotification>('broadcast', { event: '*' })
+      .pipe(
+        map((message) => message.payload),
+        takeUntil(this.destroy$)
+      )
       .subscribe({
         next: (completionData: BackupCompletionNotification) => {
           if (completionData.backup_identifier != undefined) {
