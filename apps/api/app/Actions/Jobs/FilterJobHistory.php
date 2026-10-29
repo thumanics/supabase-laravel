@@ -21,7 +21,7 @@ final class FilterJobHistory
      */
     public function paginate(array $filters, int $perPage): LengthAwarePaginator
     {
-        $query = JobStatus::query()->with('user:id,name,email')->orderByDesc('id');
+        $query = JobStatus::query()->with('user:id,first_name,last_name,email')->orderByDesc('id');
 
         $this->apply($query, $filters);
 

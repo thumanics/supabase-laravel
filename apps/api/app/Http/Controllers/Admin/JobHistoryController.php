@@ -27,6 +27,6 @@ class JobHistoryController extends Controller
 
     public function show(ListJobHistoryRequest $request, JobStatus $job): JobStatusResource
     {
-        return new JobStatusResource($job->load('user:id,name,email'));
+        return new JobStatusResource($job->load('user:id,first_name,last_name,email'));
     }
 }

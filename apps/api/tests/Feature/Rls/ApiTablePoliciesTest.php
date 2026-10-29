@@ -544,8 +544,12 @@ class ApiTablePoliciesTest extends TestCase
         config()->set('queue.default', 'sync');
         CountRowsJob::reset();
         foreach (self::API_TABLES as $table) {
+            // Every queued job is itself recorded in job_statuses
+            // (App\Listeners\RecordJobHistory): that table grows by one row
+            // per dispatch, the row of the counting job included.
+            $expected = $table === 'module_records' ? 2 : ($table === 'job_statuses' ? DB::table('job_statuses')->count() + 1 : 3);
             CountRowsJob::dispatch($table);
-            $this->assertSame($table === 'module_records' ? 2 : 3, CountRowsJob::$counts[$table] ?? null, "{$table}: the job counts every row");
+            $this->assertSame($expected, CountRowsJob::$counts[$table] ?? null, "{$table}: the job counts every row");
             $this->assertNull(CountRowsJob::$roles[$table], "{$table}: the job ran outside any RLS context");
         }
 

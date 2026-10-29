@@ -134,8 +134,13 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 
 ### Phase 7 — Fonctions, tâches et webhooks
 
-- [ ] Horizon, historique des jobs, file `media_queue` réellement écoutée.
-- [ ] Tâches planifiées gérables depuis l'admin (équivalent Supabase Cron).
+- [x] Horizon : `laravel/horizon` installé, `config/horizon.php` avec un superviseur par famille de files (`app` : default/high/low, `media` : `media_queue`, `backups` : `SimpleBackupJob::QUEUE`), tableau de bord `/horizon` réservé aux administrateurs non bloqués (`HorizonServiceProvider`, sans contournement `local`, test `HorizonAccessTest`), `horizon:snapshot` planifié ; production : service s6 `horizon` à la place des deux `queue:work` (image tout-en-un, documenté dans `production/docker-compose.yaml`), assets copiés dans le Dockerfile.
+- [x] Historique des jobs : `job_statuses` complétée (uuid, connexion, durée, erreur, résumé de charge utile) et alimentée pour tout job par `RecordJobHistory` sur les événements de file (les Trackable gardent leur ligne unique) ; `GET /api/admin/jobs[/{id}]` (Form Request + Action + Resource, filtres statut/file/connexion/classe/propriétaire/période), tests `JobHistoryTest`.
+- [x] File `media_queue` réellement écoutée : superviseur Horizon `media` en production, `composer run dev` lance un `queue:listen --queue=media_queue` en local.
+- [x] Tâches planifiées gérables depuis l'admin (équivalent Supabase Cron, https://supabase.com/docs/guides/cron) : package `packages/cron` (tables `cron_jobs` / `cron_job_runs`, enregistrement dans le Scheduler depuis la table à chaque tick, exécution mise en file, liste blanche de commandes/jobs, `cron:prune`), `/api/cron/jobs` CRUD + exécution manuelle + historique réservés aux administrateurs, expression validée par `dragonmantank/cron-expression` (déjà présent), RLS admin seulement (`add_rls_policies_to_cron_tables`, test `CronTablePoliciesTest`), tests `CronJobApiTest` / `CronSchedulerTest` (horloge figée, fuseaux, liste blanche, 403).
+- [ ] Horizon : vérifier sur le serveur Dokploy que le service s6 `horizon` démarre (ext-pcntl/posix de l'image) et que `/horizon` répond derrière Nginx ; `horizon:terminate` n'est pas appelé au déploiement (le conteneur redémarre).
+- [ ] Historique des jobs : sous le pilote `sync` la file enregistrée est « sync » (`SyncJob::getQueue()`), le propriétaire n'est connu que par `JobQueued` (absent en `sync`) ; purge de `job_statuses` à prévoir (aucune rétention aujourd'hui).
+- [ ] Cron : aucune classe de job de l'application n'est encore dans `allowed_jobs` (constructeurs avec `User`) ; écran Angular d'administration des tâches et de l'historique des jobs à faire en phase 9.
 - [ ] Webhooks déclenchés par les changements de la base, signature HMAC.
 - [ ] Sauvegarde `pg_dump` planifiée et procédure de restauration testée.
 

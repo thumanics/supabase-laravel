@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Imtigger\LaravelJobStatus\JobStatus as BaseJobStatus;
 
 /**
@@ -15,6 +16,8 @@ use Imtigger\LaravelJobStatus\JobStatus as BaseJobStatus;
  * @property string|null $error
  * @property array<string, mixed>|null $payload
  * @property int|null $user_id
+ * @property Carbon|null $started_at
+ * @property Carbon|null $finished_at
  */
 class JobStatus extends BaseJobStatus
 {
@@ -45,6 +48,8 @@ class JobStatus extends BaseJobStatus
         'payload' => 'array',
         'attempts' => 'integer',
         'duration_ms' => 'integer',
+        'started_at' => 'datetime',
+        'finished_at' => 'datetime',
     ];
 
     public function user(): BelongsTo

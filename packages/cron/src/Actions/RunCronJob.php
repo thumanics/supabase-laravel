@@ -62,7 +62,7 @@ final class RunCronJob
             }
         } catch (Throwable $exception) {
             $error = get_class($exception).': '.$exception->getMessage();
-            $exitCode ??= 1;
+            $exitCode = 1;
         }
 
         $finishedAt = Carbon::now();

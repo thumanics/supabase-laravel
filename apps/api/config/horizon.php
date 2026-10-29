@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\SimpleBackupJob;
 use Illuminate\Support\Str;
 
 return [
@@ -236,7 +237,7 @@ return [
         ],
         'backups' => [
             'connection' => 'redis',
-            'queue' => [App\Jobs\SimpleBackupJob::QUEUE],
+            'queue' => [SimpleBackupJob::QUEUE],
             'balance' => 'false',
             'maxProcesses' => 1,
             'maxTime' => 0,
