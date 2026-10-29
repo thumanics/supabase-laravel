@@ -2,6 +2,7 @@
 
 namespace SupabaseLaravel\Rest\Operations;
 
+use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -30,13 +31,19 @@ class Reader
         private readonly OrionTranslator $translator,
     ) {}
 
-    public function select(Request $base, OrionGateway $gateway, RestQuery $query, Window $window, bool $count): ReadResult
+    /**
+     * @param  (Closure(Builder): void)|null  $tune  extra conditions, columns and ordering (applied before the `order=` terms and the key tie-breaker), e.g. a similarity search
+     */
+    public function select(Request $base, OrionGateway $gateway, RestQuery $query, Window $window, bool $count, ?Closure $tune = null): ReadResult
     {
         $request = $this->searchRequest($base, $gateway, $query, true);
         $perRowView = $this->authorizeListing($gateway, $query);
 
         $relations = $gateway->requestedRelations($request);
         $builder = $gateway->indexQuery($request, $relations);
+        if ($tune !== null) {
+            $tune($builder);
+        }
         $this->finishOrdering($builder, $gateway, $query);
 
         $this->guardHook($gateway->beforeIndex($request));

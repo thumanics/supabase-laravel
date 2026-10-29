@@ -1,0 +1,39 @@
+{
+    "name": "supabase-laravel/vector",
+    "description": "Supabase-style vectors for Laravel on PostgreSQL: pgvector extension, embedding columns and indexes from migrations, embedding providers (fake, Ollama, OpenAI-compatible) and embeddings kept up to date by a queued job when a row changes.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "postgresql", "pgvector", "embeddings", "semantic search", "supabase"],
+    "require": {
+        "php": "^8.3",
+        "ext-pdo_pgsql": "*",
+        "illuminate/bus": "^12.0|^13.0",
+        "illuminate/console": "^12.0|^13.0",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/queue": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "supabase-laravel/rls": "*"
+    },
+    "suggest": {
+        "supabase-laravel/rest": "Serves POST /rest/v1/rpc/match_{table}; this package then embeds its `query_text` argument."
+    },
+    "autoload": {
+        "psr-4": {
+            "SupabaseLaravel\\Vector\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "SupabaseLaravel\\Vector\\VectorServiceProvider"
+            ],
+            "aliases": {
+                "Vector": "SupabaseLaravel\\Vector\\Facades\\Vector"
+            }
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
