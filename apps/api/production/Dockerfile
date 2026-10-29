@@ -123,6 +123,9 @@ COPY --chown=www-data:www-data resources/ ./resources/
 # l'API renvoie les messages bruts ou en anglais en production.
 COPY --chown=www-data:www-data lang ./lang
 COPY --chown=www-data:www-data artisan artisan
+# Horizon dashboard assets (`php artisan horizon:publish` without booting the
+# application at build time): /horizon serves them from public/vendor/horizon.
+COPY --from=base --chown=www-data:www-data /var/www/html/vendor/laravel/horizon/public ./public/vendor/horizon
 
 
 # ... (Après la ligne 'COPY --chown=www-data:www-data artisan artisan')

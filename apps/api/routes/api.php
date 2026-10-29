@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\Admin\JobHistoryController;
 use App\Http\Controllers\AppSettingsController;
 use App\Http\Controllers\Auth\AuthenticateController;
 use App\Http\Controllers\Auth\EmailVerifyController;
@@ -104,6 +105,10 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             Route::post('/run', 'run')->middleware('throttle:5,1');
             Route::get('/status', 'getStatus');
         });
+
+        // Job history (job_statuses, every queued job): administrators only.
+        Route::get('/admin/jobs', [JobHistoryController::class, 'index'])->name('admin.jobs.index');
+        Route::get('/admin/jobs/{job}', [JobHistoryController::class, 'show'])->whereNumber('job')->name('admin.jobs.show');
     });
 
     // ---- Resources (authorization enforced per policy) ------------------------

@@ -201,6 +201,12 @@ return [
             // Links between entities and storage objects (users.photo...). Row
             // policies: migration add_rls_policies_to_storage_object_links_table.
             'storage_object_links' => ['authenticated'],
+            // packages/cron tables served by /api/cron (Supabase Cron
+            // equivalent). Row policies: migration add_rls_policies_to_cron_tables
+            // (administrators only, same grants); the scheduler and the queue
+            // worker write them as the connection role.
+            'cron_jobs' => ['authenticated'],
+            'cron_job_runs' => ['authenticated'],
         ],
 
         'internal' => [

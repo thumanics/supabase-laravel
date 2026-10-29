@@ -1,0 +1,11 @@
+#!/bin/sh
+
+# Laravel Horizon: one master process running the supervisors of
+# config/horizon.php (app: default/high/low, media: media_queue, backups:
+# SimpleBackupJob::QUEUE). It replaces the two plain `queue:work` services
+# (queue, queue-backups) that listened to default/high/low and backups and
+# left media_queue unheard. Dashboard: /horizon, administrators only
+# (App\Providers\HorizonServiceProvider). A deploy restarts the container,
+# which is the `horizon:terminate` of a classic deploy.
+cd /var/www/html
+exec php artisan horizon
