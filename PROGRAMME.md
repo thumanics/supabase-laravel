@@ -71,6 +71,7 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] Ajouter ESLint côté Angular : angular-eslint 17 dans la CI, 0 erreur, dette de 299 avertissements plafonnée (`maxWarnings`, à baisser à chaque remboursement).
 - [x] Build du front réparé en CI : `engine.io-client` figé en 6.6.6 tant que TypeScript reste en 5.2.
 - [ ] Réparer `ng test` : `karma.conf.js` charge `karma-coverage-istanbul-reporter`, absent de `package.json`.
+- [ ] Spec `ChangePasswordComponent should create` (`src/app/auth/change-password`) cassée : aucun fournisseur `HttpClient` dans son `TestBed` (vue en lançant les specs `auth/**` avec une config Karma hors dépôt).
 
 **Terminé quand** `docker compose up` démarre tout le socle et la CI est verte.
 

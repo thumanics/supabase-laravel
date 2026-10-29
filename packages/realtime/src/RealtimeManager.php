@@ -39,11 +39,6 @@ class RealtimeManager
     }
 
     /**
-     * Forget every table subscription of a user: call it when an account is
-     * blocked, so no change is even checked for it any more (the listener
-     * refuses an inactive account on every broadcast anyway).
-     */
-    /**
      * Close the websocket connections of a user on the realtime server
      * (Pusher `terminate_connections`): a blocked account stops receiving
      * anything at once, whatever its open channels. The Angular client then
@@ -56,6 +51,11 @@ class RealtimeManager
         $this->terminator->terminate($userId);
     }
 
+    /**
+     * Forget every table subscription of a user: call it when an account is
+     * blocked, so no change is even checked for it any more (the listener
+     * refuses an inactive account on every broadcast anyway).
+     */
     public function forgetUser(int|string $userId): int
     {
         return $this->subscriptions->forgetUser($userId);
