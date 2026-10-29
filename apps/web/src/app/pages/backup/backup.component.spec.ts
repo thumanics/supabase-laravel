@@ -6,6 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { IconsService } from 'src/app/core/icons/icons.service';
 import { WebsocketService } from 'src/app/services/websocket.service';
 
 import { BackupComponent } from './backup.component';
@@ -32,6 +33,10 @@ describe('BackupComponent', () => {
       ]
     })
     .compileComponents();
+
+    // Registers the `mat:` svgIcon resolver as the app does at bootstrap: the
+    // icon requests land in the HTTP testing backend instead of logging errors.
+    TestBed.inject(IconsService);
 
     fixture = TestBed.createComponent(BackupComponent);
     component = fixture.componentInstance;
