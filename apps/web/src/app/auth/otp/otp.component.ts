@@ -99,13 +99,17 @@ export class OtpComponent implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     // An account with an authenticator app (TOTP factor) is asked for its
-    // code first (/mfa); the e-mail stays available with ?method=email. The
-    // check runs before any code is e-mailed.
+    // code first (/mfa); the e-mail stays available with ?method=email when
+    // the account chose it too (OTP setting or e-mail factor). An account
+    // gated by its app alone never gets an e-mailed code: the API refuses
+    // it (403 email_otp_enabled: false). The check runs before any code is
+    // e-mailed.
     this.isloading = true;
     const { data } = await this.authClient.mfa.listFactors();
     this.hasAuthenticatorApp = (data?.totp.length ?? 0) > 0;
+    const hasEmailFactor = (data?.email.length ?? 0) > 0;
     this.isloading = false;
-    if (this.hasAuthenticatorApp && this.route.snapshot.queryParamMap.get('method') !== 'email') {
+    if (this.hasAuthenticatorApp && (!hasEmailFactor || this.route.snapshot.queryParamMap.get('method') !== 'email')) {
       void this.router.navigate(['/mfa'], { replaceUrl: true });
       return;
     }

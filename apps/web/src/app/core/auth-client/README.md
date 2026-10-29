@@ -44,7 +44,7 @@ Toutes les méthodes renvoient `{ data, error }` (`AuthError` avec un `code` mac
 
 ## Écrans
 
-- `/mfa` (`auth/mfa/mfa-challenge`) : second facteur de la connexion par application d'authentification. La page `/otp` y renvoie quand le compte a un facteur TOTP vérifié ; le code par e-mail reste possible (`/otp?method=email`).
+- `/mfa` (`auth/mfa/mfa-challenge`) : second facteur de la connexion par application d'authentification. La page `/otp` y renvoie quand le compte a un facteur TOTP vérifié ; le code par e-mail reste possible (`/otp?method=email`) **seulement si le compte l'a aussi choisi** (réglage OTP ou facteur `email`) : pour un compte gardé par son application seule, l'API refuse `/api/send-otp` et `/api/verify-otp` (403 `email_otp_enabled: false`), le code envoyé dans la boîte mail ne remplace pas l'application (codes de secours pour un appareil perdu).
 - Paramètres > « Application d'authentification (TOTP) » (`pages/settings/mfa-totp`) : ajout (QR code rendu sans librairie par `shared/qr-code`, clé secrète affichée), vérification, retrait.
 - `MfaStepUpService` : `run(() => action())` ouvre le challenge aal2 quand l'API répond `aal2_required`, puis rejoue l'action.
 

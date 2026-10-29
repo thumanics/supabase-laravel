@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use BenBjurstrom\Otpz\Enums\OtpStatus;
 use SupabaseLaravel\Auth\Models\AuditLog;
 use SupabaseLaravel\Auth\Models\AuthSession;
 use SupabaseLaravel\Auth\Models\MfaChallenge;
@@ -261,6 +262,55 @@ class MfaFactorsTest extends AuthTestCase
         $this->send($thiefBrowser, 'POST', '/auth/v1/factors', ['factor_type' => 'totp', 'friendly_name' => 'Tablet'])
             ->assertCreated()
             ->assertJsonPath('friendly_name', 'Tablet');
+    }
+
+    /**
+     * The e-mailed code of the application (/api/send-otp, /api/verify-otp)
+     * is a second factor of the accounts that enabled it only: a password
+     * plus the mailbox must not open an account gated by an authenticator
+     * app (that fallback would downgrade the factor its owner chose).
+     */
+    public function test_the_email_code_does_not_replace_the_authenticator_of_a_totp_only_account(): void
+    {
+        $user = $this->makeUser();
+        $secret = $this->enrollTotp($user);
+        $factorId = MfaFactor::query()->where('user_id', $user->id)->sole()->id;
+
+        $thief = $this->browserLogin($user);
+        $this->assertTrue($thief['otp_required']);
+        $this->assertNull($thief['otp_id']);
+
+        $this->send($thief, 'POST', '/api/send-otp')
+            ->assertStatus(403)
+            ->assertJsonPath('email_otp_enabled', false)
+            ->assertJsonMissingPath('otp_required');
+        $this->assertSame(0, $user->otps()->count(), 'no code was e-mailed');
+
+        // A code forged in the table (or left by an older flow) is refused too.
+        $otp = $user->otps()->create(['code' => '12345', 'status' => OtpStatus::ACTIVE, 'ip_address' => '127.0.0.1']);
+        $this->send($thief, 'POST', '/api/verify-otp', ['otp_id' => $otp->id, 'code' => '12345'])->assertStatus(403);
+
+        $this->send($thief, 'GET', '/api/user-menus')->assertStatus(403)->assertJsonPath('otp_required', true);
+        $this->send($thief, 'GET', '/api/authenticate')->assertOk()->assertJsonPath('otp_pending', true)->assertJsonPath('aal', 'aal1');
+        $this->assertSame(0, AuthSession::query()->where('user_id', $user->id)->active()->where('aal', 'aal2')->count());
+
+        // The authenticator still does.
+        $this->elevate($thief, $factorId, $secret);
+        $this->send($thief, 'GET', '/api/user-menus')->assertOk();
+
+        // An account that chose the e-mail code keeps it (with or without an app).
+        $emailAccount = $this->makeUser('user', true);
+        $emailDevice = $this->browserLogin($emailAccount);
+        $this->verifyEmailOtp($emailDevice, $emailAccount)->assertOk();
+        $this->send($emailDevice, 'GET', '/api/user-menus')->assertOk();
+
+        $both = $this->makeUser();
+        $this->enrollTotp($both);
+        $both->toggleOtp(true);
+        $bothDevice = $this->browserLogin($both);
+        $this->send($bothDevice, 'GET', '/api/user-menus')->assertStatus(403);
+        $this->verifyEmailOtp($bothDevice, $both)->assertOk();
+        $this->send($bothDevice, 'GET', '/api/user-menus')->assertOk();
     }
 
     /**
