@@ -174,6 +174,13 @@ commit ; l'ordre de livraison est celui des ids de l'outbox (ordre de réclamati
   lieu d'être rejoué sans fin. Les lignes publiées sont purgées après
   `retention_minutes`, les abonnements après `ttl_minutes`.
 - Un changement d'une table qui n'est plus déclarée est ignoré (et marqué publié).
+- **Autres consommateurs** : le contrat `Contracts\ChangeConsumer` (`consume(OutboxEntry,
+  Publication)`, `flush()`) reçoit chaque changement qui a passé le contrôle de publication,
+  dans le savepoint de l'entrée et avant la diffusion, qu'il y ait des abonnés ou non ;
+  `ChangeDispatcher::addConsumer()` l'enregistre (depuis un provider, via
+  `afterResolving(ChangeDispatcher::class, …)`). Le package webhooks s'y branche ainsi ;
+  un consommateur écrit des lignes et met des jobs en file `afterCommit()`, jamais de
+  travail lent dans le drain.
 
 ## Connexions d'un compte bloqué (Pusher user authentication)
 

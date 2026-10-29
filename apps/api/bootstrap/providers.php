@@ -13,6 +13,7 @@ use SupabaseLaravel\Realtime\RealtimeServiceProvider;
 use SupabaseLaravel\Rls\RlsServiceProvider;
 use SupabaseLaravel\Storage\StorageServiceProvider;
 use SupabaseLaravel\Vector\VectorServiceProvider;
+use SupabaseLaravel\Webhooks\WebhooksServiceProvider;
 
 return [
     AppServiceProvider::class,
@@ -28,4 +29,5 @@ return [
     SupabaseAuthServiceProvider::class,
     VectorServiceProvider::class,
     CronServiceProvider::class,
+    WebhooksServiceProvider::class,
 ];

@@ -1,0 +1,35 @@
+{
+    "name": "supabase-laravel/webhooks",
+    "description": "Supabase-style database webhooks for Laravel: every change of a published table (realtime outbox) is delivered as a signed HTTP POST (HMAC-SHA256), with retries, a delivery history and manual replay.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "postgresql", "webhooks", "hmac", "outbox", "supabase"],
+    "require": {
+        "php": "^8.3",
+        "illuminate/bus": "^12.0|^13.0",
+        "illuminate/console": "^12.0|^13.0",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/queue": "^12.0|^13.0",
+        "illuminate/routing": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "illuminate/validation": "^12.0|^13.0",
+        "supabase-laravel/realtime": "*",
+        "supabase-laravel/rls": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "SupabaseLaravel\\Webhooks\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "SupabaseLaravel\\Webhooks\\WebhooksServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
