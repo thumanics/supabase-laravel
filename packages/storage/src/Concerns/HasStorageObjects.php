@@ -8,6 +8,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use SupabaseLaravel\Storage\Contracts\DatabaseContext;
 use SupabaseLaravel\Storage\Contracts\LinksStorageObjects;
 use SupabaseLaravel\Storage\Models\StorageObject;
 use SupabaseLaravel\Storage\Models\StorageObjectLink;
@@ -30,6 +31,12 @@ use SupabaseLaravel\Storage\Support\ObjectRef;
  *
  * Deleting the model (a hard delete) detaches its objects; they are removed
  * later by `storage:prune-orphans`, never synchronously in the request.
+ *
+ * Links, objects and buckets are read as the service role
+ * (Contracts\DatabaseContext): the entity shows its attached objects
+ * whoever uploaded them (an administrator's object on a member's profile),
+ * and the bucket is read like Supabase Storage reads it, as superuser. A
+ * listing preloads them in three queries with preloadStorageObjects().
  *
  * @mixin Model
  */
@@ -60,9 +67,14 @@ trait HasStorageObjects // @phpstan-ignore trait.unused (used by the application
      */
     public function storageObjects(string $field): Collection
     {
+        /** @var Collection<int, StorageObjectLink> $links */
         $links = $this->relationLoaded('storageObjectLinks')
-            ? $this->getRelation('storageObjectLinks')->loadMissing('object')
-            : $this->storageObjectLinks()->with('object')->get();
+            ? $this->getRelation('storageObjectLinks')
+            : self::storageContext()->asService(fn (): Collection => $this->storageObjectLinks()->with('object.bucket')->get());
+
+        if ($links->contains(static fn (StorageObjectLink $link): bool => ! $link->relationLoaded('object') || ($link->object !== null && ! $link->object->relationLoaded('bucket')))) {
+            self::storageContext()->asService(static fn (): Collection => $links->loadMissing('object.bucket'));
+        }
 
         /** @var Collection<int, StorageObject> $objects */
         $objects = $links
@@ -77,6 +89,29 @@ trait HasStorageObjects // @phpstan-ignore trait.unused (used by the application
     public function storageObject(string $field): ?StorageObject
     {
         return $this->storageObjects($field)->first();
+    }
+
+    /**
+     * Loads the links, objects and buckets of several models at once (three
+     * queries, as the service role), so that a listing rendered by a resource
+     * does not query them per row. Models whose links are loaded are skipped.
+     *
+     * @param  iterable<int, Model>  $models
+     */
+    public static function preloadStorageObjects(iterable $models): void
+    {
+        $models = Collection::make($models)->filter(static fn (Model $model): bool => $model instanceof LinksStorageObjects);
+
+        if ($models->isEmpty()) {
+            return;
+        }
+
+        self::storageContext()->asService(static fn (): Collection => $models->loadMissing('storageObjectLinks.object.bucket'));
+    }
+
+    private static function storageContext(): DatabaseContext
+    {
+        return app(DatabaseContext::class);
     }
 
     /**

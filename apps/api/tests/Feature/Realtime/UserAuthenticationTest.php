@@ -73,6 +73,17 @@ class UserAuthenticationTest extends RealtimeTestCase
         $this->signIn()->assertForbidden();
     }
 
+    public function test_a_pending_second_factor_is_refused(): void
+    {
+        // OTP enabled, code not validated yet for this token / session
+        // (App\Services\SecondFactorSession): the socket is not signed in.
+        $user = $this->makeUser();
+        $user->forceFill(['otp_enabled' => true, 'otp_status_auth' => false])->save();
+        Sanctum::actingAs($user);
+
+        $this->signIn()->assertForbidden()->assertJsonPath('otp_required', true);
+    }
+
     public function test_the_endpoint_carries_the_gates_of_the_channel_authorization(): void
     {
         $routes = collect(Route::getRoutes()->getRoutes())

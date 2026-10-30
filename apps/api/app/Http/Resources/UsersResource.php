@@ -21,7 +21,8 @@ class UsersResource extends JsonResource
         // Photo attached as a storage object (packages/storage, users.photo
         // = bucket/path): its download URL, and the reference the Formly
         // `file` field (mode `storage`) reads back. Legacy media photo
-        // otherwise.
+        // otherwise. Links, object and bucket are preloaded for a listing by
+        // UsersController (User::preloadStorageObjects): no query per row.
         $photoObject = $this->resource instanceof User ? $this->resource->storageObject('photo') : null;
 
         $data = [

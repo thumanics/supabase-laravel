@@ -38,6 +38,9 @@ export function createEcho(http: HttpClient, authUrl: string, userAuthUrl: strin
 
   // pusher-js `channelAuthorization` / `userAuthentication` with a
   // customHandler; Echo only types the `endpoint`/`headers` form, hence the cast.
+  // `headers: {}` stays: laravel-echo writes
+  // options.userAuthentication.headers['X-CSRF-TOKEN'] (and the channel one)
+  // as soon as the page carries a csrf meta, a TypeError without the object.
   const options = {
     // pusher-js comes from the <script> of index.html (window.Pusher), as before.
     broadcaster: 'pusher',
@@ -53,6 +56,7 @@ export function createEcho(http: HttpClient, authUrl: string, userAuthUrl: strin
     channelAuthorization: {
       transport: 'ajax',
       endpoint: authUrl,
+      headers: {},
       customHandler: (
         { socketId, channelName }: { socketId: string; channelName: string },
         callback: (error: Error | null, data: { auth: string; channel_data?: string } | null) => void
@@ -66,6 +70,7 @@ export function createEcho(http: HttpClient, authUrl: string, userAuthUrl: strin
     userAuthentication: {
       transport: 'ajax',
       endpoint: userAuthUrl,
+      headers: {},
       customHandler: (
         { socketId }: { socketId: string },
         callback: (error: Error | null, data: { auth: string; user_data: string } | null) => void

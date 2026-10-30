@@ -13,6 +13,8 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -102,6 +104,30 @@ class UsersController extends Controller
     public function includes(): array
     {
         return ['roles', 'permissions', 'country'];
+    }
+
+    /**
+     * The profile photos of a listing (UsersResource: storageObject('photo'),
+     * its object and its bucket for the URL) are loaded in three queries
+     * before rendering, instead of three per row. Done on the response rather
+     * than in the fetch query: Orion unloads every relation that was not
+     * requested (`include=`) before the resource renders, and the links must
+     * not become an includable relation of /api or /rest/v1.
+     *
+     * @param  \Illuminate\Contracts\Pagination\LengthAwarePaginator|\Illuminate\Database\Eloquent\Collection<int, Model>  $entities
+     */
+    public function collectionResponse($entities): ResourceCollection
+    {
+        User::preloadStorageObjects($entities instanceof \Illuminate\Contracts\Pagination\Paginator ? $entities->getCollection() : $entities);
+
+        return parent::collectionResponse($entities);
+    }
+
+    public function entityResponse(Model $entity): JsonResource
+    {
+        User::preloadStorageObjects([$entity]);
+
+        return parent::entityResponse($entity);
     }
 
     /**
@@ -219,6 +245,7 @@ class UsersController extends Controller
         }
 
         $users = $query->orderBy('created_at', 'desc')->paginate($perPage);
+        User::preloadStorageObjects($users->getCollection());
 
         return response()->json([
             'data' => UsersResource::collection($users),
@@ -273,6 +300,7 @@ class UsersController extends Controller
         }
 
         $users = $query->orderBy('created_at', 'desc')->paginate($perPage);
+        User::preloadStorageObjects($users->getCollection());
 
         return response()->json([
             'data' => UsersResource::collection($users),
@@ -743,6 +771,7 @@ class UsersController extends Controller
     public function getRepresentants()
     {
         $users = User::role('user')->get();
+        User::preloadStorageObjects($users);
 
         return UsersResource::collection($users);
     }
