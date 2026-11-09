@@ -28,7 +28,7 @@ return [
         'enabled' => true,
         'prefix' => env('CRON_PREFIX', 'api/cron'),
         'middleware' => ['api'],
-        'auth_middleware' => ['auth:sanctum'],
+        'auth_middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'otp.verified'],
     ],
 
     /*
@@ -100,12 +100,18 @@ return [
     | `queue`: the queue the scheduler dispatches each due job on (null = the
     | default queue). `schedule:run` only enqueues; the queue worker runs the
     | command, records the run and keeps the scheduler tick fast.
+    | `timeout`: seconds a queued execution may run (the job's $timeout);
+    | the per-job overlap lock expires `timeout` + 60 s later, so a worker
+    | killed mid-run (timeout, OOM, redeploy) never leaves a job locked for
+    | good. A run skipped because the previous one still holds the lock is
+    | logged as a warning.
     | `timezone`: default timezone of the cron expressions (null = app.timezone).
     | `output_limit`: bytes of command output kept per run.
     | `retention_days`: runs older than this are removed by `cron:prune`.
     |
     */
     'queue' => env('CRON_QUEUE'),
+    'timeout' => (int) env('CRON_TIMEOUT', 3600),
     'timezone' => env('CRON_TIMEZONE'),
     'output_limit' => 65536,
     'retention_days' => (int) env('CRON_RETENTION_DAYS', 30),
