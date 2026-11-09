@@ -1,5 +1,5 @@
-import { Component, Inject, Input, OnDestroy } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
+import { Component, Input, OnDestroy, DOCUMENT, inject } from '@angular/core';
+
 
 @Component({
   selector: 'vex-sidebar',
@@ -11,10 +11,10 @@ import { DOCUMENT } from '@angular/common';
   standalone: true
 })
 export class VexSidebarComponent implements OnDestroy {
+  private document = inject<Document>(DOCUMENT);
+
   @Input() position: 'left' | 'right' = 'left';
   @Input() invisibleBackdrop: boolean = false;
-
-  constructor(@Inject(DOCUMENT) private document: Document) {}
 
   private _opened: boolean = false;
 

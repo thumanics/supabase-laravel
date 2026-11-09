@@ -53,6 +53,15 @@ export interface UserStats {
     ]
 })
 export class DashboardComponent implements OnInit, OnDestroy {
+  private authService = inject(AuthService);
+  router = inject(Router);
+  private genericApi = inject(GenericApiService);
+  private route = inject(ActivatedRoute);
+  private menuRealtimeService = inject(MenuRealtimeService);
+  private navigationLoader = inject(NavigationLoaderService);
+  private websocketService = inject(WebsocketService);
+  private permissionsService = inject(NgxPermissionsService);
+
   layoutCtrl = new UntypedFormControl('fullwidth');
 
   user: User | null = null;
@@ -88,17 +97,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   get isAdmin(): boolean {
     return this.rolesUser.includes(this.ADMIN);
   }
-
-  constructor(
-    private authService: AuthService,
-    public router: Router,
-    private genericApi: GenericApiService,
-    private route: ActivatedRoute,
-    private menuRealtimeService: MenuRealtimeService,
-    private navigationLoader: NavigationLoaderService,
-    private websocketService: WebsocketService,
-    private permissionsService: NgxPermissionsService
-  ) {}
   ngOnInit(): void {
     this.getUserInfo();
     this.loadMenusFromResolver();

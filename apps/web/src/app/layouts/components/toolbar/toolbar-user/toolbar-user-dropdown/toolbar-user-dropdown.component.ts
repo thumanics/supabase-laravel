@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  OnInit
-} from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { MenuItem } from '../interfaces/menu-item.interface';
 import { trackById } from '@vex/utils/track-by';
 import { VexPopoverRef } from '@vex/components/vex-popover/vex-popover-ref';
@@ -57,6 +52,15 @@ export interface OnlineStatus {
     ]
 })
 export class ToolbarUserDropdownComponent implements OnInit {
+  private cd = inject(ChangeDetectorRef);
+  private popoverRef = inject<VexPopoverRef<ToolbarUserDropdownComponent>>(VexPopoverRef);
+  private authService = inject(AuthService);
+  private snackbar = inject(MatSnackBar);
+  private router = inject(Router);
+  private http = inject(HttpClient);
+  private dialog = inject(MatDialog);
+  private websocketService = inject(WebsocketService);
+
   isPartnerOnline$: Observable<boolean> = of(false);
   items: MenuItem[] = [
     {
@@ -97,16 +101,9 @@ export class ToolbarUserDropdownComponent implements OnInit {
 
   trackById = trackById;
 
-  constructor(
-    private cd: ChangeDetectorRef,
-    private popoverRef: VexPopoverRef<ToolbarUserDropdownComponent>,
-    private authService: AuthService,
-    private snackbar: MatSnackBar,
-    private router: Router,
-    private http: HttpClient,
-    private dialog: MatDialog,
-    private websocketService: WebsocketService
-  ) {
+  constructor() {
+    const authService = this.authService;
+
     if (authService.user) {
       this.isPartnerOnline$ = this.websocketService.isUserOnline(
         authService.user.id

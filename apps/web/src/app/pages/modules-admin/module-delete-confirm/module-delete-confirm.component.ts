@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -25,11 +25,9 @@ import { ModuleDefinition } from 'src/app/core/modules/module.model';
     ]
 })
 export class ModuleDeleteConfirmComponent {
-  constructor(
-    @Inject(MAT_DIALOG_DATA)
-    public readonly defaults: ModuleDefinition | ModuleDefinition[],
-    private readonly dialogRef: MatDialogRef<ModuleDeleteConfirmComponent>
-  ) {}
+  readonly defaults = inject<ModuleDefinition | ModuleDefinition[]>(MAT_DIALOG_DATA);
+  private readonly dialogRef = inject<MatDialogRef<ModuleDeleteConfirmComponent>>(MatDialogRef);
+
 
   get isSingle(): boolean {
     return !Array.isArray(this.defaults);

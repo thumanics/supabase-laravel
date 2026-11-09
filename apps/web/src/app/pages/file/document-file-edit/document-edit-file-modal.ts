@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
@@ -34,18 +34,20 @@ import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner
     templateUrl: './document-edit-file-modal.component.html'
 })
 export class DocumentEditFileModalComponent implements OnInit {
+  dialogRef = inject<MatDialogRef<DocumentEditFileModalComponent>>(MatDialogRef);
+  data = inject<{
+    file: DocumentFileInfo;
+}>(MAT_DIALOG_DATA);
+  private genericApi = inject(GenericApiService);
+  private snackbar = inject(MatSnackBar);
+  private translate = inject(TranslateService);
+
   isLoading = false;
   form = new FormGroup({});
   model: { file?: File } = {};
   fields!: FormlyFieldConfig[];
 
-  constructor(
-    public dialogRef: MatDialogRef<DocumentEditFileModalComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: { file: DocumentFileInfo },
-    private genericApi: GenericApiService,
-    private snackbar: MatSnackBar,
-    private translate: TranslateService
-  ) {
+  constructor() {
     this.model = {};
   }
 

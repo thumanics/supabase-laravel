@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { map, Observable } from 'rxjs';
@@ -25,15 +25,15 @@ import { CdkTableModule } from "@angular/cdk/table";
     ]
 })
 export class AuthComponent implements OnInit {
+  private readonly router = inject(Router);
+  private readonly configService = inject(VexConfigService);
+
   readonly title$: Observable<string>;
   readonly imageUrl$: Observable<string | File | null>;
   isAdminLogin: boolean = false;
   redirectUrl: string = '/login';
 
-  constructor(
-    private readonly router: Router,
-    private readonly configService: VexConfigService
-  ) {
+  constructor() {
     this.title$ = this.configService.select((config) => config.sidenav.title);
     this.imageUrl$ = this.configService.config$.pipe(
       map((config) => config.sidenav.imageUrl)

@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  OnDestroy,
-  OnInit,
-  ViewChild,
-  ViewEncapsulation
-} from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, ViewEncapsulation, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -48,6 +40,14 @@ import { AuthClient } from 'src/app/core/auth-client';
     encapsulation: ViewEncapsulation.None
 })
 export class OtpComponent implements OnInit, OnDestroy {
+  private readonly router = inject(Router);
+  private readonly fb = inject(FormBuilder);
+  private readonly cd = inject(ChangeDetectorRef);
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly authService = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly authClient = inject(AuthClient);
+
   private static readonly DEFAULT_TIME_LEFT = 300; // 5 minutes
   private static readonly RESEND_LOCK_TIME = 840; // 14 minutes
   private static readonly ATTEMPTS_LOCK_TIME = 120; // 2 minutes
@@ -85,16 +85,6 @@ export class OtpComponent implements OnInit, OnDestroy {
 
   private otpString = '';
   private interval: any;
-
-  constructor(
-    private readonly router: Router,
-    private readonly fb: FormBuilder,
-    private readonly cd: ChangeDetectorRef,
-    private readonly snackbar: MatSnackBar,
-    private readonly authService: AuthService,
-    private readonly route: ActivatedRoute,
-    private readonly authClient: AuthClient
-  ) {}
 
   async ngOnInit(): Promise<void> {
     // An account with an authenticator app (TOTP factor) is asked for its

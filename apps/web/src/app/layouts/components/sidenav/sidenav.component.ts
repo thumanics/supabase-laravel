@@ -38,6 +38,16 @@ import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
     ]
 })
 export class SidenavComponent implements OnInit {
+  private navigationService = inject(NavigationService);
+  private layoutService = inject(VexLayoutService);
+  private configService = inject(VexConfigService);
+  private readonly popoverService = inject(VexPopoverService);
+  private readonly dialog = inject(MatDialog);
+  private setting_service = inject(SettingsService);
+  private websocketService = inject(WebsocketService);
+  private authService = inject(AuthService);
+  private menuRealtimeService = inject(MenuRealtimeService);
+
   @Input() collapsed: boolean = false;
   collapsedOpen$ = this.layoutService.sidenavCollapsedOpen$;
   title$ = this.configService.config$.pipe(
@@ -66,18 +76,6 @@ export class SidenavComponent implements OnInit {
   user$ = this.authService.user$;
 
   private readonly destroyRef = inject(DestroyRef);
-
-  constructor(
-    private navigationService: NavigationService,
-    private layoutService: VexLayoutService,
-    private configService: VexConfigService,
-    private readonly popoverService: VexPopoverService,
-    private readonly dialog: MatDialog,
-    private setting_service: SettingsService,
-    private websocketService: WebsocketService,
-    private authService: AuthService,
-    private menuRealtimeService: MenuRealtimeService
-  ) {}
 
   ngOnInit() {
     this.getSettingInfo();

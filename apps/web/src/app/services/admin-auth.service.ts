@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from 'src/environments/environment';
@@ -25,13 +25,11 @@ export interface AdminLoginResponse {
   providedIn: 'root'
 })
 export class AdminAuthService {
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+
   private apiUrl = environment.apiUrl;
   private adminUser: AdminUser | null = null;
-
-  constructor(
-    private readonly http: HttpClient,
-    private readonly router: Router
-  ) {}
 
   getCsrfToken(): Observable<any> {
     return this.http.get(`${this.apiUrl}/csrf-cookie`, {

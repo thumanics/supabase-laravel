@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgIf } from '@angular/common';
@@ -49,6 +49,10 @@ import { SharedModule } from 'src/app/shared/shared.module';
     ]
 })
 export class ResetPasswordComponent implements OnInit {
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly authService = inject(AuthService);
+  private readonly activatedRoute = inject(ActivatedRoute);
+
   /** Group bound to <formly-form>; passwordFormlyFields carries the rules (PASSWORD_MIN_LENGTH, format, match). */
   PasswordFormGroup = new FormGroup({});
   passwordModel: PasswordModel = {
@@ -66,11 +70,7 @@ export class ResetPasswordComponent implements OnInit {
   LoadingFormReset = true;
   mailmessage: string | undefined = '';
 
-  constructor(
-    private readonly snackbar: MatSnackBar,
-    private readonly authService: AuthService,
-    private readonly activatedRoute: ActivatedRoute
-  ) {
+  constructor() {
     this.params = this.getParametersFromUrl();
   }
 

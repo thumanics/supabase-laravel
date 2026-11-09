@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { environment } from 'src/environments/environment';
 import { ResponseGlobalServer } from '../interfaces/Response-globalServer';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
@@ -10,10 +10,10 @@ import { Auth } from '../classes/Auth';
   providedIn: 'root'
 })
 export class SettingsService {
+  private http = inject(HttpClient);
+
   private apiUrl = environment.apiUrl;
   private _settings$ = new BehaviorSubject<Setting | null>(null);
-
-  constructor(private http: HttpClient) {}
 
   getSettings(): Observable<Setting> {
     return this.http.get<Setting>(`${this.apiUrl}/settings`);

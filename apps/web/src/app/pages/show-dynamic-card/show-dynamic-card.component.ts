@@ -1,12 +1,4 @@
-import {
-  ChangeDetectorRef,
-  Component,
-  EventEmitter,
-  Input,
-  OnDestroy,
-  OnInit,
-  Output
-} from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { FormGroup, FormBuilder, UntypedFormControl } from '@angular/forms';
 import { ShowCardInformation } from 'src/app/interfaces/ShowCardInformation';
 import { CommonModule, NgFor, NgIf } from '@angular/common';
@@ -67,6 +59,11 @@ import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
     styleUrls: ['./show-dynamic-card.component.scss']
 })
 export class ShowDynamicCardComponent implements OnInit, OnDestroy {
+  private fb = inject(FormBuilder);
+  private cd = inject(ChangeDetectorRef);
+  private translate = inject(TranslateService);
+  private cdRef = inject(ChangeDetectorRef);
+
   @Input() title: string | undefined = '';
   @Input() breadcrumbs: string[] = ['Dashboard', 'Settings'];
   @Input() showLayoutToggle: boolean = true;
@@ -82,12 +79,7 @@ export class ShowDynamicCardComponent implements OnInit, OnDestroy {
   private _cachedImageUrls: { [key: string]: string } = {};
   private _lastPhotoRefs: { [key: string]: any } = {};
 
-  constructor(
-    private fb: FormBuilder,
-    private cd: ChangeDetectorRef,
-    private translate: TranslateService,
-    private cdRef: ChangeDetectorRef,
-  ) {
+  constructor() {
     this.form = this.fb.group({});
   }
 

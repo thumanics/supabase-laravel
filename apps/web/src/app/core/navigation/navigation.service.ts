@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {
   NavigationDropdown,
   NavigationItem,
@@ -13,14 +13,12 @@ import { NavigationLoaderService } from './navigation-loader.service';
   providedIn: 'root'
 })
 export class NavigationService {
+  private readonly navigationLoaderService = inject(NavigationLoaderService);
+
   items$: Observable<NavigationItem[]> = this.navigationLoaderService.items$;
 
   private _openChangeSubject = new Subject<NavigationDropdown>();
   openChange$ = this._openChangeSubject.asObservable();
-
-  constructor(
-    private readonly navigationLoaderService: NavigationLoaderService
-  ) {}
 
   triggerOpenChange(item: NavigationDropdown) {
     this._openChangeSubject.next(item);

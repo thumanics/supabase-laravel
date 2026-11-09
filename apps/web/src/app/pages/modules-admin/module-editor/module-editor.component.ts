@@ -38,7 +38,7 @@ import { FormlyMatInputModule } from '@ngx-formly/material/input';
 import { FormlyMatSelectModule } from '@ngx-formly/material/select';
 import { FormlyMatTextAreaModule } from '@ngx-formly/material/textarea';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Inject } from '@angular/core';
+
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 
@@ -118,6 +118,9 @@ const ACTION_KEYS: Array<keyof ModuleActions> = [
     ]
 })
 export class ModuleEditorComponent implements OnInit {
+  readonly data = inject<ModuleEditorData>(MAT_DIALOG_DATA);
+  private readonly dialogRef = inject<MatDialogRef<ModuleEditorComponent>>(MatDialogRef);
+
   private readonly fb = inject(FormBuilder);
   private readonly genericApi = inject(GenericApiService);
   private readonly modulesService = inject(ModulesAdminService);
@@ -168,11 +171,6 @@ export class ModuleEditorComponent implements OnInit {
   get headerLabel(): string {
     return String(this.identityModel['label'] ?? '');
   }
-
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public readonly data: ModuleEditorData,
-    private readonly dialogRef: MatDialogRef<ModuleEditorComponent>
-  ) {}
 
   // ------------------------------------------------------------------ set-up
 

@@ -1,12 +1,4 @@
-import {
-  AfterViewInit,
-  Component,
-  computed,
-  OnDestroy,
-  OnInit,
-  signal,
-  ViewChild
-} from '@angular/core';
+import { AfterViewInit, Component, computed, OnDestroy, OnInit, signal, ViewChild, inject } from '@angular/core';
 import { defaultChartOptions } from '@vex/utils/default-chart-options';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -64,6 +56,12 @@ import {
     ]
 })
 export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly dashboardService = inject(DashboardService);
+  private readonly websocketService = inject(WebsocketService);
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly translate = inject(TranslateService);
+  private readonly chartConfig = inject(ChartConfigService);
+
   logs: Log[] = [];
   dataSource: MatTableDataSource<Log> = new MatTableDataSource<Log>();
   searchCtrl = new UntypedFormControl();
@@ -129,14 +127,6 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
     bloques: 0
   });
   isLoadingUserDashboardStats = signal(false);
-
-  constructor(
-    private readonly dashboardService: DashboardService,
-    private readonly websocketService: WebsocketService,
-    private readonly snackbar: MatSnackBar,
-    private readonly translate: TranslateService,
-    private readonly chartConfig: ChartConfigService
-  ) {}
 
   uniqueUsersSeries: ApexAxisChartSeries = [{ name: 'Unique Users', data: [] }];
   uniqueUsersOptions: ApexOptions = defaultChartOptions({

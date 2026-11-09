@@ -1,4 +1,4 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -21,6 +21,10 @@ const SNACKBAR_DURATION = 3000;
     templateUrl: './roles.component.html'
 })
 export class RolesComponent {
+  private readonly genericApi = inject(GenericApiService);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackbar = inject(MatSnackBar);
+
   type = 'roles';
   formlyFields = rolesFormlyFields;
   dataService!: ResourceService<Role>;
@@ -28,11 +32,7 @@ export class RolesComponent {
   @ViewChild(GenericResourceListComponent)
   resourceList!: GenericResourceListComponent<Role>;
 
-  constructor(
-    private readonly genericApi: GenericApiService,
-    private readonly dialog: MatDialog,
-    private readonly snackbar: MatSnackBar
-  ) {
+  constructor() {
     this.dataService = Utils.createDataService<Role>(
       this.type,
       this.genericApi

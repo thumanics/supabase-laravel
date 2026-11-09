@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { ResponseGlobalServer } from 'src/app/interfaces/Response-globalServer';
 import { UserStatsWithHistory } from 'src/app/interfaces/UserStats';
@@ -20,9 +20,9 @@ export interface UserDashboardStats {
   providedIn: 'root' // The service is provided in the root injector (app-wide singleton)
 })
 export class DashboardService {
-  private apiUrl = environment.apiUrl; // Base API URL from environment configuration
+  private http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private apiUrl = environment.apiUrl;
 
   /**
    * Fetches the list of users from the server.

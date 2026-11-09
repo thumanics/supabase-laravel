@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
 import { Router, NavigationEnd, Event as RouterEvent } from '@angular/router';
 import { ShowCardInformation } from 'src/app/interfaces/ShowCardInformation';
 import { FormlyFieldConfig } from '@ngx-formly/core';
@@ -26,6 +26,10 @@ import { getSettingFormlyFields } from 'src/app/interfaces/setting'; // Ajustez 
     ]
 })
 export class ShowNotificationComponent implements OnInit, OnDestroy {
+  private router = inject(Router);
+  private cdRef = inject(ChangeDetectorRef);
+  private translate = inject(TranslateService);
+
   notificationCardData: ShowCardInformation[] | null = null;
   isLoading: boolean = true;
   errorMessage: string | null = null;
@@ -34,12 +38,6 @@ export class ShowNotificationComponent implements OnInit, OnDestroy {
   private currentModelData: any = null;
   private currentEntityType: string | null = null;
   private translationProcessingSubscription: Subscription | null = null;
-
-  constructor(
-    private router: Router,
-    private cdRef: ChangeDetectorRef,
-    private translate: TranslateService
-  ) {}
 
   ngOnInit(): void {
     this.router.events.pipe(

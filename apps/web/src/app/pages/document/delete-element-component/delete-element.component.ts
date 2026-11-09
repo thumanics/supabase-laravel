@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import {
   MAT_DIALOG_DATA,
   MatDialogModule,
@@ -23,10 +23,9 @@ import { Document } from 'src/app/interfaces/Document';
     styleUrl: './delete-element.component.scss'
 })
 export class DeleteElementComponent {
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public defaults: Document | Document[],
-    private dialogRef: MatDialogRef<DeleteElementComponent>
-  ) {}
+  defaults = inject<Document | Document[]>(MAT_DIALOG_DATA);
+  private dialogRef = inject<MatDialogRef<DeleteElementComponent>>(MatDialogRef);
+
 
   send() {
     this.dialogRef.close(this.defaults);

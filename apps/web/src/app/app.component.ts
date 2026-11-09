@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -19,6 +19,13 @@ import { JobProgressMonitorComponent } from './pages/components/shared/job-progr
     imports: [RouterOutlet, JobProgressMonitorComponent]
 })
 export class AppComponent implements OnInit, OnDestroy {
+  private readonly configService = inject(VexConfigService);
+  private readonly settingsService = inject(SettingsService);
+  private readonly bnIdle = inject(BnNgIdleService);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly snackbar = inject(MatSnackBar);
+
   private subscriptions: Subscription[] = [];
   private idleSub?: Subscription;
   // Durée courante du timer d'inactivité (en secondes) conservée pour pouvoir
@@ -26,14 +33,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private lastIdleSeconds = 0;
   private visibilityHandler?: () => void;
 
-  constructor(
-    private readonly configService: VexConfigService,
-    private readonly settingsService: SettingsService,
-    private readonly bnIdle: BnNgIdleService,
-    private readonly authService: AuthService,
-    private readonly router: Router,
-    private readonly snackbar: MatSnackBar
-  ) {
+  constructor() {
     this.configureTheme();
   }
 

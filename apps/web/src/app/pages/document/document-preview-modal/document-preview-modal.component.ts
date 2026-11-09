@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -18,12 +18,17 @@ import { NgxDocViewerModule, viewerType } from 'ngx-doc-viewer';
     styleUrl: './document-preview-modal.component.scss'
 })
 export class DocumentPreviewModalComponent {
+  data = inject<{
+    url: string;
+    name: string;
+    mimeType: string;
+}>(MAT_DIALOG_DATA);
+
   viewerType: viewerType = 'google'; // Viewer par défaut
 
-  constructor(
-    @Inject(MAT_DIALOG_DATA)
-    public data: { url: string; name: string; mimeType: string }
-  ) {
+  constructor() {
+    const data = this.data;
+
     this.viewerType = this.getViewerType(data.mimeType);
   }
   private getViewerType(mimeType: string): viewerType {

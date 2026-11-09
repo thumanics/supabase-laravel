@@ -55,6 +55,15 @@ import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
     templateUrl: './managemenu.component.html'
 })
 export class ManagemenuComponent implements OnInit, OnDestroy {
+  private readonly genericApi = inject(GenericApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly translate = inject(TranslateService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly menuRealtimeService = inject(MenuRealtimeService);
+  private readonly zone = inject(NgZone);
+
   @ViewChild(GenericResourceListComponent)
   public resourceList!: GenericResourceListComponent<Menu>;
 
@@ -85,16 +94,7 @@ export class ManagemenuComponent implements OnInit, OnDestroy {
     return categoryParam ? parseInt(categoryParam, 10) : null;
   }
 
-  constructor(
-    private readonly genericApi: GenericApiService,
-    private readonly route: ActivatedRoute,
-    private readonly router: Router,
-    private readonly snackbar: MatSnackBar,
-    private readonly translate: TranslateService,
-    private readonly cdr: ChangeDetectorRef,
-    private readonly menuRealtimeService: MenuRealtimeService,
-    private readonly zone: NgZone
-  ) {
+  constructor() {
     this.dataService = Utils.createDataService<Menu>(
       this.type,
       this.genericApi

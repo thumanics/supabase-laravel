@@ -79,6 +79,11 @@ import { BreadcrumbItem } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.
     providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
 })
 export class GenericResourceListComponent<T> implements OnInit, OnChanges {
+  private snackbar = inject(MatSnackBar);
+  private translate = inject(TranslateService);
+  private websocketService = inject(WebsocketService);
+  private cdr = inject(ChangeDetectorRef);
+
   // --- INPUTS : Ce qui configure notre composant ---
   @Input({ required: true }) type: string = '';
   @Input({ required: false }) formlyFields: FormlyFieldConfig[] = [];
@@ -130,13 +135,6 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
   private readonly destroyRef = inject(DestroyRef);
   private refreshData$ = new Subject<void>();
   private searchTerm$ = new Subject<string>();
-
-  constructor(
-    private snackbar: MatSnackBar,
-    private translate: TranslateService,
-    private websocketService: WebsocketService,
-    private cdr: ChangeDetectorRef
-  ) {}
 
   ngOnInit() {
     if (this.defaultPageSize && this.defaultPageSize > 0) {

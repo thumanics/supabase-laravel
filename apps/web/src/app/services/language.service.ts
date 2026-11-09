@@ -1,6 +1,6 @@
 import { registerLocaleData } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import localeFrench from '@angular/common/locales/fr';
@@ -15,18 +15,18 @@ import moment from 'moment';
   providedIn: 'root'
 })
 export class LanguageService {
+  private translateService = inject(TranslateService);
+  private stateStorageService = inject(StateStorageService);
+  private http = inject(HttpClient);
+  private dateAdapter = inject<DateAdapter<any>>(DateAdapter);
+  private translate = inject(TranslateService);
+
   // share data language and other component
   private shareLangues = new BehaviorSubject<string>('');
 
   private baseUrl = environment.apiUrl + '';
 
-  constructor(
-    private translateService: TranslateService,
-    private stateStorageService: StateStorageService,
-    private http: HttpClient,
-    private dateAdapter: DateAdapter<any>,
-    private translate: TranslateService
-  ) {
+  constructor() {
     this.dateAdapter.setLocale(this.getDateLocale());
   }
 

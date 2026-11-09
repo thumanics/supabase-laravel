@@ -54,6 +54,16 @@ import { TranslateService } from '@ngx-translate/core';
     ]
 })
 export class ToolbarComponent implements OnInit {
+  private readonly layoutService = inject(VexLayoutService);
+  private readonly configService = inject(VexConfigService);
+  private readonly navigationService = inject(NavigationService);
+  private readonly popoverService = inject(VexPopoverService);
+  private readonly router = inject(Router);
+  private websocketService = inject(WebsocketService);
+  private authService = inject(AuthService);
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly translate = inject(TranslateService);
+
   @HostBinding('class.shadow-b')
   showShadow: boolean = false;
 
@@ -95,18 +105,6 @@ export class ToolbarComponent implements OnInit {
    public unreadnotificationcount$ = this.websocketService.unreadCountNotificationSubject;
 
   recent_unread_list?: Notifications[] = [];
-
-  constructor(
-    private readonly layoutService: VexLayoutService,
-    private readonly configService: VexConfigService,
-    private readonly navigationService: NavigationService,
-    private readonly popoverService: VexPopoverService,
-    private readonly router: Router,
-    private websocketService: WebsocketService,
-    private authService: AuthService,
-    private readonly snackbar: MatSnackBar,
-    private readonly translate: TranslateService,
-  ) {}
 
   ngOnInit() {
     this.getUserNtofication();

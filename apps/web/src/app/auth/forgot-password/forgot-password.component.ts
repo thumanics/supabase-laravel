@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgIf } from '@angular/common';
@@ -46,6 +46,10 @@ import { SharedModule } from 'src/app/shared/shared.module';
     ]
 })
 export class ForgotPasswordComponent implements OnInit {
+  private readonly authService = inject(AuthService);
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly cd = inject(ChangeDetectorRef);
+
   forgotFormGroup = new FormGroup({});
   forgotModel: credentialsFormForgot = {
     email: ''
@@ -58,12 +62,6 @@ export class ForgotPasswordComponent implements OnInit {
   mailmessage: string | undefined = '';
   formMessage = false;
   isLoading = false;
-
-  constructor(
-    private readonly authService: AuthService,
-    private readonly snackbar: MatSnackBar,
-    private readonly cd: ChangeDetectorRef
-  ) {}
 
   ngOnInit(): void {}
 

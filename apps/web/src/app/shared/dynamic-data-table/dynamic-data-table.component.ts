@@ -1,12 +1,4 @@
-import {
-  Component,
-  Input,
-  Output,
-  EventEmitter,
-  ViewChild,
-  OnChanges,
-  SimpleChanges
-} from '@angular/core';
+import { Component, Input, Output, EventEmitter, ViewChild, OnChanges, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import {
@@ -62,6 +54,8 @@ import { environment } from 'src/environments/environment';
     animations: [fadeInUp400ms, stagger40ms]
 })
 export class DynamicDataTableComponent<T> implements OnChanges {
+  private uploadStatusService = inject(UploadStatusService);
+
   // --- INPUTS ---
   @Input({ required: true }) type: string = '';
   @Input({ required: true }) data: T[] = [];
@@ -106,8 +100,6 @@ export class DynamicDataTableComponent<T> implements OnChanges {
       }
     }
   }
-
-  constructor(private uploadStatusService: UploadStatusService) {}
 
   ngOnChanges(changes: SimpleChanges): void {
     // Générer les colonnes depuis les champs Formly si les champs changent ou si aucune colonne n'est fournie explicitement

@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -21,9 +21,9 @@ import { TranslateModule } from '@ngx-translate/core';
     templateUrl: './confirm-block-dialog.component.html',
     styleUrls: ['./confirm-block-dialog.component.scss']
 })
-export class ConfirmBlockDialogComponent {
-  constructor(
-    public dialogRef: MatDialogRef<ConfirmBlockDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: { isBlocked: boolean}
-  ) {}
+export class ConfirmBlockDialogComponent {  dialogRef = inject<MatDialogRef<ConfirmBlockDialogComponent>>(MatDialogRef);
+  data = inject<{
+    isBlocked: boolean;
+}>(MAT_DIALOG_DATA);
+
 }

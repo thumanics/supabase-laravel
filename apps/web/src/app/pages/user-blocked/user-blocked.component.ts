@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -26,12 +26,10 @@ import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner
     styleUrl: './user-blocked.component.scss'
 })
 export class UserBlockedComponent {
-  loading = false;
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
-  constructor(
-    private readonly authService: AuthService,
-    private readonly router: Router
-  ) {}
+  loading = false;
 
   logout(): void {
     this.loading = true;

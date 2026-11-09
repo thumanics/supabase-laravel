@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { NavigationService } from '../../../core/navigation/navigation.service';
 import { NavigationItemComponent } from './navigation-item/navigation-item.component';
 import { AsyncPipe, NgFor } from '@angular/common';
@@ -12,7 +12,7 @@ import { NavigationItem } from '../../../core/navigation/navigation-item.interfa
     imports: [NgFor, NavigationItemComponent, AsyncPipe]
 })
 export class NavigationComponent {
-  items$: Observable<NavigationItem[]> = this.navigationService.items$;
+  private navigationService = inject(NavigationService);
 
-  constructor(private navigationService: NavigationService) {}
+  items$: Observable<NavigationItem[]> = this.navigationService.items$;
 }

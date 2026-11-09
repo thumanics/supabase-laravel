@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, inject } from '@angular/core';
 import {
   NavigationItem,
   NavigationLink
@@ -35,6 +35,9 @@ import {
     ]
 })
 export class NavigationItemComponent implements OnInit {
+  private navigationService = inject(NavigationService);
+  private router = inject(Router);
+
   @Input({ required: true }) item!: NavigationItem;
 
   isActive$ = this.router.events.pipe(
@@ -47,11 +50,6 @@ export class NavigationItemComponent implements OnInit {
   isDropdown = this.navigationService.isDropdown;
   isSubheading = this.navigationService.isSubheading;
   trackByRoute = trackByRoute;
-
-  constructor(
-    private navigationService: NavigationService,
-    private router: Router
-  ) {}
 
   ngOnInit() {}
 

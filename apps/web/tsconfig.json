@@ -12,14 +12,19 @@
     "resolveJsonModule": true,
     "downlevelIteration": true,
     "experimentalDecorators": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "importHelpers": true,
     "target": "ES2022",
     "module": "es2020",
-    "lib": ["es2020", "dom"],
+    "lib": [
+      "es2020",
+      "dom"
+    ],
     "useDefineForClassFields": false,
     "paths": {
-      "@vex/*": ["./src/@vex/*"]
+      "@vex/*": [
+        "./src/@vex/*"
+      ]
     }
   },
   "angularCompilerOptions": {

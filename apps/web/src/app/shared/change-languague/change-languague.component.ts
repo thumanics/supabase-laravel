@@ -1,5 +1,5 @@
 import { NgIf, NgFor } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import {
   ReactiveFormsModule,
   UntypedFormBuilder,
@@ -39,6 +39,13 @@ type MessageType = 'error-snackbar' | 'success-snackbar';
     ]
 })
 export class ChangeLanguagueComponent {
+  private languageService = inject(LanguageService);
+  private snackBar = inject(MatSnackBar);
+  private fb = inject(UntypedFormBuilder);
+  private authservice = inject(AuthService);
+  private languaservice = inject(LanguageService);
+  private stateStorageService = inject(StateStorageService);
+
   languageKey: string = '';
   flag: string | undefined;
   languages: Language[] = [];
@@ -49,14 +56,7 @@ export class ChangeLanguagueComponent {
   preferred_lang: Language = {};
   usingDefaultLanguages: boolean = false;
 
-  constructor(
-    private languageService: LanguageService,
-    private snackBar: MatSnackBar,
-    private fb: UntypedFormBuilder,
-    private authservice: AuthService,
-    private languaservice: LanguageService,
-    private stateStorageService: StateStorageService
-  ) {
+  constructor() {
     // Vérifie si l'utilisateur a des langues définies
     const userLanguages = this.authservice.user?.languages as Language[];
     if (userLanguages && userLanguages.length > 0) {

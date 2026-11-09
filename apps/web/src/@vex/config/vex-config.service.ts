@@ -1,6 +1,6 @@
-import { Inject, Injectable } from '@angular/core';
+import { Injectable, DOCUMENT, inject } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
-import { DOCUMENT } from '@angular/common';
+
 import { DeepPartial } from '../interfaces/deep-partial.type';
 import { mergeDeep } from '../utils/merge-deep';
 import { VexLayoutService } from '../services/vex-layout.service';
@@ -20,16 +20,16 @@ import { VEX_CONFIG, VEX_THEMES } from '@vex/config/config.token';
   providedIn: 'root'
 })
 export class VexConfigService {
+  private readonly config = inject<VexConfig>(VEX_CONFIG);
+  private readonly themes = inject(VEX_THEMES);
+  private readonly document = inject<Document>(DOCUMENT);
+  private readonly layoutService = inject(VexLayoutService);
+
   readonly configMap: VexConfigs = vexConfigs;
   readonly configs: VexConfig[] = Object.values(this.configMap);
   private _configSubject = new BehaviorSubject<VexConfig>(this.config);
 
-  constructor(
-    @Inject(VEX_CONFIG) private readonly config: VexConfig,
-    @Inject(VEX_THEMES) private readonly themes: VexThemeProvider[],
-    @Inject(DOCUMENT) private readonly document: Document,
-    private readonly layoutService: VexLayoutService
-  ) {
+  constructor() {
     this.config$.subscribe((config) => this._updateConfig(config));
   }
 

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -31,10 +31,9 @@ export interface ModuleRecordDeleteDialogData {
     templateUrl: './module-record-delete-dialog.component.html'
 })
 export class ModuleRecordDeleteDialogComponent {
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public data: ModuleRecordDeleteDialogData,
-    private readonly dialogRef: MatDialogRef<ModuleRecordDeleteDialogComponent>
-  ) {}
+  data = inject<ModuleRecordDeleteDialogData>(MAT_DIALOG_DATA);
+  private readonly dialogRef = inject<MatDialogRef<ModuleRecordDeleteDialogComponent>>(MatDialogRef);
+
 
   get isSingle(): boolean {
     return (this.data?.count ?? 1) <= 1;

@@ -121,6 +121,10 @@ export class FormlyFieldFileComponent
   extends FieldType<FieldTypeConfig>
   implements OnInit
 {
+  private readonly translate = inject(TranslateService);
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly storage = inject(StorageClient);
+
   @ViewChild('pond') pondComponent?: FilePondComponent;
 
   pondOptions: FilePondOptions = FilepondOptionsConfig;
@@ -145,14 +149,6 @@ export class FormlyFieldFileComponent
   /** True while the field writes its own value (not an outside change). */
   private writing = false;
   private readonly destroyRef = inject(DestroyRef);
-
-  constructor(
-    private readonly translate: TranslateService,
-    private readonly snackbar: MatSnackBar,
-    private readonly storage: StorageClient
-  ) {
-    super();
-  }
 
   ngOnInit(): void {
     const accept: string[] | undefined =

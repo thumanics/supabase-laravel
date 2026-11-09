@@ -77,6 +77,10 @@ import { stagger40ms } from '@vex/animations/stagger.animation';
     providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
 })
 export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
+  private dashboardService = inject(DashboardService);
+  private snackbar = inject(MatSnackBar);
+  private translate = inject(TranslateService);
+
   logs: Log[] = [];
   dataSource: MatTableDataSource<Log> = new MatTableDataSource<Log>();
   searchCtrl = new UntypedFormControl();
@@ -139,12 +143,6 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
       .filter((column) => column.visible)
       .map((column) => column.property)
   );
-
-  constructor(
-    private dashboardService: DashboardService,
-    private snackbar: MatSnackBar,
-    private translate: TranslateService
-  ) {}
 
   ngOnInit() {
     this.fetchData(this.defaulPage);

@@ -1,6 +1,6 @@
 import { NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, signal, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -44,15 +44,13 @@ export type EmailVerifyState =
     ]
 })
 export class EmailVerifyComponent implements OnInit {
+  private readonly router = inject(Router);
+  private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly authService = inject(AuthService);
+
   readonly state = signal<EmailVerifyState>('loading');
   /** Server message (already localised through Accept-Language). */
   readonly serverMessage = signal<string>('');
-
-  constructor(
-    private readonly router: Router,
-    private readonly activatedRoute: ActivatedRoute,
-    private readonly authService: AuthService
-  ) {}
 
   ngOnInit(): void {
     const params = this.getParameterUrl(this.activatedRoute);

@@ -50,6 +50,11 @@ import { Observable } from 'rxjs';
     ]
 })
 export class SidenavItemComponent implements OnInit, OnChanges {
+  private router = inject(Router);
+  private cd = inject(ChangeDetectorRef);
+  private navigationService = inject(NavigationService);
+  private websocketService = inject(WebsocketService);
+
   @Input({ required: true }) item!: NavigationItem;
   @Input({ required: true }) level!: number;
   isOpen: boolean = false;
@@ -65,13 +70,6 @@ export class SidenavItemComponent implements OnInit, OnChanges {
     this.websocketService.unreadCountNotificationSubject;
 
   @Input() notificationCount$!: Observable<number>;
-
-  constructor(
-    private router: Router,
-    private cd: ChangeDetectorRef,
-    private navigationService: NavigationService,
-    private websocketService: WebsocketService,
-  ) {}
 
   @HostBinding('class')
   get levelClass() {

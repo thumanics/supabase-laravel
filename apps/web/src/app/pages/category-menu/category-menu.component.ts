@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -22,18 +22,18 @@ import { AuthService } from 'src/app/services/auth-service';
     styleUrl: './category-menu.component.scss'
 })
 export class CategoryMenuComponent implements OnInit {
+  private genericApi = inject(GenericApiService);
+  private dialog = inject(MatDialog);
+  private snackbar = inject(MatSnackBar);
+  private authService = inject(AuthService);
+
   type = 'categories';
   dataService: ResourceService<Category>;
   formlyFields: FormlyFieldConfig[] = [];
   @ViewChild(GenericResourceListComponent)
   resourceList!: GenericResourceListComponent<Category>;
 
-  constructor(
-    private genericApi: GenericApiService,
-    private dialog: MatDialog,
-    private snackbar: MatSnackBar,
-    private authService: AuthService
-  ) {
+  constructor() {
     this.dataService = Utils.createDataService<Category>(
       this.type,
       this.genericApi

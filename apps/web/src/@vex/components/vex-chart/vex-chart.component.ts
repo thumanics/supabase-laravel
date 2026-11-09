@@ -1,15 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  Input,
-  NgZone,
-  OnChanges,
-  OnDestroy,
-  OnInit,
-  SimpleChanges,
-  ViewChild
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { asapScheduler } from 'rxjs';
 // @ts-ignore
 import ApexCharts from 'apexcharts';
@@ -45,6 +34,8 @@ export interface ApexOptions {
   standalone: true
 })
 export class VexChartComponent implements OnInit, OnChanges, OnDestroy {
+  private ngZone = inject(NgZone);
+
   @Input() options: ApexOptions = {};
   @Input() series: ApexAxisChartSeries | ApexNonAxisChartSeries = [];
   @Input() autoUpdateSeries = true;
@@ -52,8 +43,6 @@ export class VexChartComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('chart', { static: true }) private chartElement?: ElementRef;
 
   private destroyed = false;
-
-  constructor(private ngZone: NgZone) {}
 
   ngOnInit() {
     asapScheduler.schedule(() => {

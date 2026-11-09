@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, OnDestroy } from '@angular/core';
+import { Component, Input, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -103,11 +103,11 @@ import {
   `
 })
 export class UploadStatusIndicatorComponent implements OnInit, OnDestroy {
+  private uploadStatusService = inject(UploadStatusService);
+
   @Input() documentId!: number;
   uploadStatus$!: Observable<UploadStatus | undefined>;
   private subscription?: Subscription;
-
-  constructor(private uploadStatusService: UploadStatusService) {}
 
   ngOnInit(): void {
     this.uploadStatus$ = this.uploadStatusService.getUploadStatus(

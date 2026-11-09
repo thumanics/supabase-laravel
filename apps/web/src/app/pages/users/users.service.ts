@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ResponseGlobalServer } from 'src/app/interfaces/Response-globalServer';
 import { environment } from 'src/environments/environment';
@@ -8,9 +8,9 @@ import { environment } from 'src/environments/environment';
   providedIn: 'root' // The service is provided in the root injector (app-wide singleton)
 })
 export class UsersService {
-  private readonly apiUrl = environment.apiUrl; // Base API URL from environment configuration
+  private readonly http = inject(HttpClient);
 
-  constructor(private readonly http: HttpClient) {}
+  private readonly apiUrl = environment.apiUrl;
 
   /**
    * Fetches the list of users from the server.

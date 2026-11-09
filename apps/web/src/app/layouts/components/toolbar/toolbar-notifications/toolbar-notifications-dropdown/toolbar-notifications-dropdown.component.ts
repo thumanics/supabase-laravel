@@ -32,20 +32,17 @@ import { TranslateModule } from '@ngx-translate/core';
     ]
 })
 export class ToolbarNotificationsDropdownComponent implements OnInit {
+  private readonly websocketService = inject(WebsocketService);
+  private readonly popoverRef = inject<VexPopoverRef<ToolbarNotificationsDropdownComponent>>(VexPopoverRef);
+  private readonly router = inject(Router);
+  private readonly notificationDisplayService = inject(NotificationDisplayService);
+
   notifications: Notifications[] = [];
   trackById = trackById;
   public unreadnotificationcount$ =
     this.websocketService.unreadCountNotificationSubject;
 
   private readonly destroyRef = inject(DestroyRef);
-
-  constructor(
-    private readonly websocketService: WebsocketService,
-    // Injectez la référence au popover dans lequel ce composant est affiché
-    private readonly popoverRef: VexPopoverRef<ToolbarNotificationsDropdownComponent>,
-    private readonly router: Router,
-    private readonly notificationDisplayService: NotificationDisplayService
-  ) {}
 
   ngOnInit() {
     this.getNotification();

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {
   NavigationDropdown,
   NavigationItem,
@@ -17,6 +17,9 @@ import { GenericApiService } from 'src/app/services/generic-api.service';
   providedIn: 'root'
 })
 export class NavigationLoaderService {
+  private translate = inject(TranslateService);
+  private genericApi = inject(GenericApiService);
+
   private readonly _items: BehaviorSubject<NavigationItem[]> =
     new BehaviorSubject<NavigationItem[]>([]);
 
@@ -146,11 +149,6 @@ export class NavigationLoaderService {
       return item;
     });
   }
-
-  constructor(
-    private translate: TranslateService,
-    private genericApi: GenericApiService
-  ) {}
 
   loadNavigation(
     rolesNames: string[],

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { VexPopoverRef } from '@vex/components/vex-popover/vex-popover-ref';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -22,6 +22,8 @@ export interface MegaMenuPage {
     imports: [MatButtonModule, NgFor, RouterLink, MatIconModule]
 })
 export class MegaMenuComponent implements OnInit {
+  private popoverRef = inject<VexPopoverRef<MegaMenuComponent>>(VexPopoverRef);
+
   features: MegaMenuFeature[] = [
     {
       icon: 'mat:layers',
@@ -97,8 +99,6 @@ export class MegaMenuComponent implements OnInit {
       route: '/apps/scrumboard'
     }
   ];
-
-  constructor(private popoverRef: VexPopoverRef<MegaMenuComponent>) {}
 
   ngOnInit() {}
 

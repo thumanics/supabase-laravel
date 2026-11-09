@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { TranslateService } from '@ngx-translate/core';
@@ -48,20 +48,18 @@ import { UploadStatusService } from 'src/app/services/upload-status.service';
     ]
 })
 export class DocumentCreateUpdateComponent implements OnInit {
+  private translate = inject(TranslateService);
+  private router = inject(Router);
+  private genericApiService = inject(GenericApiService);
+  private documentService = inject(DocumentService);
+  private snackbar = inject(MatSnackBar);
+  private uploadStatusService = inject(UploadStatusService);
+
   form = new FormGroup({});
   model: { files: File[] } = { files: [] };
   fields: FormlyFieldConfig[] = [];
   documentId: string | null = null;
   isLoading = false;
-
-  constructor(
-    private translate: TranslateService,
-    private router: Router,
-    private genericApiService: GenericApiService,
-    private documentService: DocumentService,
-    private snackbar: MatSnackBar,
-    private uploadStatusService: UploadStatusService
-  ) {}
 
   ngOnInit(): void {
     this.fields = getDocumentCreationFormlyFields(this.translate, this);

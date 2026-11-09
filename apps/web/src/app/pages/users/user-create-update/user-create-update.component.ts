@@ -1,5 +1,5 @@
 import { NgIf } from '@angular/common';
-import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -59,6 +59,13 @@ import { forkJoin } from 'rxjs';
     ]
 })
 export class UserCreateUpdateComponent implements OnInit, OnDestroy {
+  defaults = inject<UpdateData>(MAT_DIALOG_DATA);
+  private dialogRef = inject<MatDialogRef<UserCreateUpdateComponent>>(MatDialogRef);
+  private translate = inject(TranslateService);
+  private formUtils = inject(FormUtilsService);
+  private languageService = inject(LanguageService);
+  private genericApi = inject(GenericApiService);
+
   imageView: string | File | null = null;
   private _cachedImageUrl: string | null = null;
   private _lastPhotoRef: File | string | null = null;
@@ -86,17 +93,6 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
   // Map pour stocker les rôles par nom pour un accès rapide
   private rolesMap: Map<string, Roles> = new Map();
   private permissionsMap: Map<string, Permissions> = new Map();
-
-  constructor(
-
-    @Inject(MAT_DIALOG_DATA) public defaults: UpdateData,
-    private dialogRef: MatDialogRef<UserCreateUpdateComponent>,
-    private translate: TranslateService,
-        private formUtils: FormUtilsService, // Service externe injecté
-    private languageService: LanguageService,
-    private genericApi: GenericApiService
-
-  ) {}
 
   ngOnInit() {
     this.mode = this.init();

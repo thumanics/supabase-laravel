@@ -1,10 +1,4 @@
-import {
-  Component,
-  Input,
-  Output,
-  EventEmitter,
-  ChangeDetectorRef
-} from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -42,19 +36,17 @@ import { environment } from 'src/environments/environment';
     templateUrl: './media-card.component.html'
 })
 export class MediaCardComponent {
+  private translate = inject(TranslateService);
+  dialog = inject(MatDialog);
+  cdRef = inject(ChangeDetectorRef);
+  private http = inject(HttpClient);
+
   @Input() file!: DocumentFileInfo;
   @Output() fileDeleted = new EventEmitter<number>();
   @Output() fileUpdated = new EventEmitter<void>();
   @Output() updateStarted = new EventEmitter<void>();
   title = this.translate.instant('document.create_update.create_title');
   documentId: string | null = null;
-
-  constructor(
-    private translate: TranslateService,
-    public dialog: MatDialog,
-    public cdRef: ChangeDetectorRef,
-    private http: HttpClient
-  ) {}
 
   getFileIcon(mimeType: string) {
     return FormatFileIcon.getIconDocument(mimeType);

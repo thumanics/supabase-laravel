@@ -1,9 +1,4 @@
-import {
-  Component,
-  OnInit,
-  AfterViewInit,
-  ChangeDetectorRef
-} from '@angular/core';
+import { Component, OnInit, AfterViewInit, ChangeDetectorRef, inject } from '@angular/core';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -161,6 +156,8 @@ export class QuillEditorTypeComponent
   extends FieldType<FieldTypeConfig>
   implements OnInit, AfterViewInit
 {
+  private cdr = inject(ChangeDetectorRef);
+
   defaultModules = {
     toolbar: [
       ['bold', 'italic', 'underline', 'strike'],
@@ -175,10 +172,6 @@ export class QuillEditorTypeComponent
 
   private quillEditor: any;
   private isInitializing = false;
-
-  constructor(private cdr: ChangeDetectorRef) {
-    super();
-  }
 
   ngOnInit(): void {
     // Subscribe to formControl value changes to update Quill editor

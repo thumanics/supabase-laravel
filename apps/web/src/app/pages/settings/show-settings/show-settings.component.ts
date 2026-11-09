@@ -68,6 +68,16 @@ import { Authority } from 'src/static-data/authority.constants';
     ]
 })
 export class ShowSettingsComponent implements OnInit {
+  private readonly setting_service = inject(SettingsService);
+  private readonly authService = inject(AuthService);
+  private readonly userService = inject(UsersService);
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly translate = inject(TranslateService);
+  private readonly formUtils = inject(FormUtilsService);
+  private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly languageService = inject(LanguageService);
+  private readonly settingsCards = inject(SettingsCardsService);
+
   layoutCtrl = new UntypedFormControl('fullwidth');
   InformationCard: ShowCardInformation[] = [];
   userModel: UserModel = userModelCard;
@@ -93,18 +103,6 @@ export class ShowSettingsComponent implements OnInit {
     description: string;
     component: any;
   }> = [];
-
-  constructor(
-    private readonly setting_service: SettingsService,
-    private readonly authService: AuthService,
-    private readonly userService: UsersService,
-    private readonly snackbar: MatSnackBar,
-    private readonly translate: TranslateService,
-    private readonly formUtils: FormUtilsService,
-    private readonly activatedRoute: ActivatedRoute,
-    private readonly languageService: LanguageService,
-    private readonly settingsCards: SettingsCardsService
-  ) {}
   initLang() {
     this.translate
       .get([

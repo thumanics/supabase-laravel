@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  ElementRef,
-  Input,
-  OnInit,
-  ViewChild
-} from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, OnInit, ViewChild, inject } from '@angular/core';
 import { VexPopoverService } from '@vex/components/vex-popover/vex-popover.service';
 import { ToolbarNotificationsDropdownComponent } from './toolbar-notifications-dropdown/toolbar-notifications-dropdown.component';
 import { MatIconModule } from '@angular/material/icon';
@@ -24,20 +16,15 @@ import { DynamicIslandComponent } from './dynamic-island/dynamic-island.componen
     imports: [MatButtonModule, MatIconModule, AsyncPipe, DynamicIslandComponent]
 })
 export class ToolbarNotificationsComponent implements OnInit {
+  private popover = inject(VexPopoverService);
+  private cd = inject(ChangeDetectorRef);
+  private webservice = inject(WebsocketService);
+
   @ViewChild('originRef', { static: true, read: ElementRef })
   originRef?: ElementRef;
 
   dropdownOpen: boolean = false;
 @Input() unreadnotificationcount$: Observable<number> = of(0);
-
-
-  constructor(
-    private popover: VexPopoverService,
-    private cd: ChangeDetectorRef,
-    private webservice: WebsocketService
-  ) {
-    
-  }
 
   ngOnInit() {
     

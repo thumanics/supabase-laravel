@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import {
   MatIconRegistry,
@@ -9,10 +9,10 @@ import {
   providedIn: 'root'
 })
 export class IconsService {
-  constructor(
-    private readonly domSanitizer: DomSanitizer,
-    private readonly iconRegistry: MatIconRegistry
-  ) {
+  private readonly domSanitizer = inject(DomSanitizer);
+  private readonly iconRegistry = inject(MatIconRegistry);
+
+  constructor() {
     this.iconRegistry.addSvgIconResolver(
       (
         name: string,

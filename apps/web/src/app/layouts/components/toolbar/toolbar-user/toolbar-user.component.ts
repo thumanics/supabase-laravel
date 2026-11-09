@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  OnInit
-} from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { VexPopoverService } from '@vex/components/vex-popover/vex-popover.service';
 import { ToolbarUserDropdownComponent } from './toolbar-user-dropdown/toolbar-user-dropdown.component';
 import { MatIconModule } from '@angular/material/icon';
@@ -19,14 +14,12 @@ import { NgFor } from '@angular/common';
     imports: [MatRippleModule, MatIconModule, NgFor]
 })
 export class ToolbarUserComponent implements OnInit {
+  private popover = inject(VexPopoverService);
+  private cd = inject(ChangeDetectorRef);
+  private authService = inject(AuthService);
+
   dropdownOpen: boolean = false;
   user: User | null = null;
-
-  constructor(
-    private popover: VexPopoverService,
-    private cd: ChangeDetectorRef,
-    private authService: AuthService,
-  ) {}
 
   ngOnInit() {
     this.getUserInfo();

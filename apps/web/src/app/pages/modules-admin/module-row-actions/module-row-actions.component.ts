@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -38,10 +38,9 @@ export type ModuleRowAction = 'edit' | 'duplicate' | 'toggle' | 'open';
     ]
 })
 export class ModuleRowActionsComponent {
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public readonly module: ModuleDefinition,
-    private readonly dialogRef: MatDialogRef<ModuleRowActionsComponent>
-  ) {}
+  readonly module = inject<ModuleDefinition>(MAT_DIALOG_DATA);
+  private readonly dialogRef = inject<MatDialogRef<ModuleRowActionsComponent>>(MatDialogRef);
+
 
   get fieldCount(): number {
     return this.module?.fields?.length ?? 0;

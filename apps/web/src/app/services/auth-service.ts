@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { BehaviorSubject, catchError, from, map, Observable, Subscription, tap, throwError } from 'rxjs';
 import { Router } from '@angular/router';
@@ -32,6 +32,13 @@ import { AuthClient, AuthSession, AuthStateChange } from '../core/auth-client';
   providedIn: 'root'
 })
 export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly navigationLoader = inject(NavigationLoaderService);
+  private readonly configService = inject(VexConfigService);
+  private readonly router = inject(Router);
+  private readonly websocketService = inject(WebsocketService);
+  private readonly authClient = inject(AuthClient);
+
   private apiUrl = environment.apiUrl;
   private _user: User | null = null;
   private _response: ResponseGlobalServer | null = null;
@@ -63,14 +70,7 @@ export class AuthService {
   );
 
 
-  constructor(
-    private readonly http: HttpClient,
-    private readonly navigationLoader: NavigationLoaderService,
-    private readonly configService: VexConfigService,
-    private readonly router: Router,
-    private readonly websocketService: WebsocketService,
-    private readonly authClient: AuthClient
-  ) {
+  constructor() {
     this.authClient.changes$.subscribe((change) => this.syncFromAuthClient(change));
     if (this.authClient.ready()) {
       this.syncFromAuthClient({

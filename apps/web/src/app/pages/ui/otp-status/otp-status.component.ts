@@ -27,17 +27,13 @@ import { ConfirmDialogComponent } from '../confirm-dialog-component/confirm-dial
     styleUrl: './otp-status.component.scss'
 })
 export class OtpStatusComponent implements OnInit {
+  private authService = inject(AuthService);
+  private snackbar = inject(MatSnackBar);
+  private router = inject(Router);
+
   status: boolean | undefined = false;
   isLoading: boolean = false;
   private dialog = inject(MatDialog);
-    constructor(
-  
-      private authService: AuthService,
-     private snackbar: MatSnackBar,
-      private router: Router,
-      
-      
-    ) {}
 
     getResponseInfo() {
     // The account's own flag (always loaded by /authenticate); the guards'

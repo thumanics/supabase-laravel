@@ -1,5 +1,5 @@
 import { NgIf } from '@angular/common';
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -24,10 +24,9 @@ import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
     ]
 })
 export class DeleteElementComponent {
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public defaults: Permission | Permission[],
-    private dialogRef: MatDialogRef<DeleteElementComponent>
-  ) {}
+  defaults = inject<Permission | Permission[]>(MAT_DIALOG_DATA);
+  private dialogRef = inject<MatDialogRef<DeleteElementComponent>>(MatDialogRef);
+
 
   send() {
     this.dialogRef.close(this.defaults);

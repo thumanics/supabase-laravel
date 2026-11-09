@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -48,6 +48,9 @@ interface ValidationMessages {
     styleUrl: './select-options.component.scss'
 })
 export class SelectOptionsComponent extends FieldType<FieldTypeConfig> implements OnInit {
+  private readonly authservice = inject(AuthService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
   /**
    * Phone field: the national number typed by the user. The Formly control
    * receives the E.164 form (`+33612345678`), as the former ngx-mat-intl-tel-input
@@ -67,13 +70,6 @@ export class SelectOptionsComponent extends FieldType<FieldTypeConfig> implement
   allCountries: Country[] = [];
 
   private readonly countriesSource = new BehaviorSubject<Country[]>([]);
-
-  constructor(
-    private readonly authservice: AuthService,
-    private readonly cdr: ChangeDetectorRef,
-  ) {
-    super();
-  }
 
   private loadCountries(): void {
     this.authservice.getAllCountry().subscribe({

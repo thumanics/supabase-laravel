@@ -1,5 +1,5 @@
 import { CommonModule, NgIf } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
@@ -15,6 +15,8 @@ import { IslandState, Notifications } from 'src/app/interfaces/Notifications';
     imports: [CommonModule, MatIconModule, NgIf, TranslateModule]
 })
 export class DynamicIslandComponent implements OnInit, OnDestroy {
+  private cd = inject(ChangeDetectorRef);
+
   IslandState = IslandState;
   
   @Input() notifications: Notifications | null = null;
@@ -26,8 +28,6 @@ export class DynamicIslandComponent implements OnInit, OnDestroy {
 
   private notificationTimeout: any = null;
   private subscription: Subscription = new Subscription();
-
-  constructor(private cd: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     this.getValueUnreadCount();

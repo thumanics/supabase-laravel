@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import {
   LOADING_BAR_CONFIG,
   LoadingBarConfig,
@@ -31,11 +31,11 @@ import { LoadingBarRouterModule } from '@ngx-loading-bar/router';
     ]
 })
 export class VexProgressBarComponent {
+  loader = inject(LoadingBarService);
+
   value$: Observable<number> = this.loader
     .useRef('router')
     .value$.pipe(
       delayWhen((value) => (value === 0 ? interval(200) : of(undefined)))
     );
-
-  constructor(public loader: LoadingBarService) {}
 }

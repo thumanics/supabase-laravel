@@ -26,6 +26,15 @@ import { UploadStatusService } from 'src/app/services/upload-status.service';
     templateUrl: './document.component.html'
 })
 export class DocumentComponent implements OnInit {
+  private readonly genericApi = inject(GenericApiService);
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly translate = inject(TranslateService);
+  private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  private readonly websocketService = inject(WebsocketService);
+  private readonly uploadStatusService = inject(UploadStatusService);
+  private readonly documentService = inject(DocumentService);
+
   type = 'documents';
   isLoading = signal(true);
   dataService: ResourceService<Document>;
@@ -36,16 +45,7 @@ export class DocumentComponent implements OnInit {
 
   private readonly destroyRef = inject(DestroyRef);
 
-  constructor(
-    private readonly genericApi: GenericApiService,
-    private readonly snackbar: MatSnackBar,
-    private readonly translate: TranslateService,
-    private readonly router: Router,
-    private readonly dialog: MatDialog,
-    private readonly websocketService: WebsocketService,
-    private readonly uploadStatusService: UploadStatusService,
-    private readonly documentService: DocumentService
-  ) {
+  constructor() {
     this.dataService = Utils.createDataService<Document>(
       this.type,
       this.genericApi

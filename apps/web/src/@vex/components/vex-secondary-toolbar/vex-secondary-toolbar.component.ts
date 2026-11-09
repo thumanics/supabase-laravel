@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { VexConfigService } from '../../config/vex-config.service';
 import { map } from 'rxjs/operators';
 import { Observable } from 'rxjs';
@@ -29,6 +29,8 @@ import { AsyncPipe, NgClass, NgIf } from '@angular/common';
     imports: [NgClass, NgIf, AsyncPipe]
 })
 export class VexSecondaryToolbarComponent {
+  private readonly configService = inject(VexConfigService);
+
   @Input() current?: string;
 
   fixed$ = this.configService.config$.pipe(
@@ -38,6 +40,4 @@ export class VexSecondaryToolbarComponent {
   isVerticalLayout$: Observable<boolean> = this.configService
     .select((config) => config.layout)
     .pipe(map((layout) => layout === 'vertical'));
-
-  constructor(private readonly configService: VexConfigService) {}
 }

@@ -1,4 +1,4 @@
-import { Component, ViewChild, OnInit, signal } from '@angular/core';
+import { Component, ViewChild, OnInit, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -45,6 +45,13 @@ export interface UserTab {
     styleUrl: './users.component.scss'
 })
 export class UsersComponent implements OnInit {
+  private readonly genericApi = inject(GenericApiService);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly formDataBuilder = inject(FormDataBuilderService);
+  private readonly translate = inject(TranslateService);
+  readonly websocketService = inject(WebsocketService);
+
   type = 'users';
   dataService: ResourceService<User>;
   formlyFields = userFormlyFields;
@@ -72,14 +79,7 @@ export class UsersComponent implements OnInit {
   @ViewChild(GenericResourceListComponent)
   resourceList!: GenericResourceListComponent<User>;
 
-  constructor(
-    private readonly genericApi: GenericApiService,
-    private readonly dialog: MatDialog,
-    private readonly snackbar: MatSnackBar,
-    private readonly formDataBuilder: FormDataBuilderService,
-    private readonly translate: TranslateService,
-    public readonly websocketService: WebsocketService
-  ) {
+  constructor() {
     this.dataService = Utils.createDataService<User>(
       this.type,
       this.genericApi

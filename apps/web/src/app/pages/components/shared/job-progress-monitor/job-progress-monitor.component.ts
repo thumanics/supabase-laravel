@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatCardModule } from '@angular/material/card';
@@ -23,6 +23,11 @@ import { WebsocketService } from 'src/app/services/websocket.service';
     styleUrl: './job-progress-monitor.component.scss'
 })
 export class JobProgressMonitorComponent implements OnInit, OnDestroy {
+  private websocketService = inject(WebsocketService);
+  private translate = inject(TranslateService);
+  private cdr = inject(ChangeDetectorRef);
+  private snackBar = inject(MatSnackBar);
+
   activeJobs: JobStatus[] = [];
   activeJobs$: Observable<JobStatus[]>;
   estimatedTime: string | null = null;
@@ -33,12 +38,7 @@ export class JobProgressMonitorComponent implements OnInit, OnDestroy {
     { lastUpdate: number; isStale: boolean }
   >();
 
-  constructor(
-    private websocketService: WebsocketService,
-    private translate: TranslateService,
-    private cdr: ChangeDetectorRef,
-    private snackBar: MatSnackBar
-  ) {
+  constructor() {
     this.activeJobs$ = this.websocketService.activeJobs$;
   }
 

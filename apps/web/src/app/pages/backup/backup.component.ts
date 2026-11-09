@@ -1,6 +1,6 @@
 import { trigger, transition, style, animate } from '@angular/animations';
 import { NgIf, NgClass } from '@angular/common';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -48,6 +48,11 @@ import { SharedModule } from 'src/app/shared/shared.module';
     styleUrl: './backup.component.scss'
 })
 export class BackupComponent implements OnInit, OnDestroy {
+  private backupService = inject(BackupService);
+  private realtime = inject(RealtimeClient);
+  private cdRef = inject(ChangeDetectorRef);
+  private translateService = inject(TranslateService);
+
   isLoading = false;
   uiState: UiBackupState = { status: 'idle', message: this.translateService.instant('card.backup.backup_ready')   }; // Message initial
 
@@ -55,12 +60,7 @@ export class BackupComponent implements OnInit, OnDestroy {
 
 
 
-  constructor(
-    private backupService: BackupService,
-    private realtime: RealtimeClient,
-    private cdRef: ChangeDetectorRef,
-    private translateService: TranslateService
-  ) {
+  constructor() {
      this.translateService.get([
           'card.backup.backup_ready',
         ]).subscribe(translations => {

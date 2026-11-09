@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpEvent, HttpInterceptor, HttpHandler, HttpRequest, HttpErrorResponse } from '@angular/common/http';
 import { EMPTY, Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -33,6 +33,14 @@ const GUEST_ENDPOINTS = [
 
 @Injectable()
 export class ErrorInterceptor implements HttpInterceptor {
+  private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+  private readonly websocketService = inject(WebsocketService);
+  private readonly permissionsService = inject(NgxPermissionsService);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly translate = inject(TranslateService);
+  private readonly authClient = inject(AuthClient);
+
   /** Legacy English text of the "account suspended" answer (kept for old APIs). */
   private readonly ACCOUNT_SUSPENDED_MESSAGE =
     'Your account has been suspended. Please contact support.';
@@ -42,16 +50,6 @@ export class ErrorInterceptor implements HttpInterceptor {
 
   /** Same for the "OTP code pending" answer. */
   private handlingOtpPending = false;
-
-  constructor(
-    private readonly router: Router,
-    private readonly authService: AuthService,
-    private readonly websocketService: WebsocketService,
-    private readonly permissionsService: NgxPermissionsService,
-    private readonly snackBar: MatSnackBar,
-    private readonly translate: TranslateService,
-    private readonly authClient: AuthClient
-  ) {}
 
   intercept(
     request: HttpRequest<any>,

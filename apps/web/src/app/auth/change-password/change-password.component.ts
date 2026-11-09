@@ -1,11 +1,6 @@
 import { NgFor, NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectorRef,
-  Component,
-  OnInit,
-  Output
-} from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, Output, inject } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -70,6 +65,15 @@ export const fadeInUp = trigger('fadeInUp', [
     ]
 })
 export class ChangePasswordComponent implements OnInit {
+  private cd = inject(ChangeDetectorRef);
+  private snackbar = inject(MatSnackBar);
+  private authService = inject(AuthService);
+  private activatedRoute = inject(ActivatedRoute);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private authservice = inject(AuthService);
+  private dialog = inject(MatDialog);
+
   passwordInputType = 'password';
   RestPasswordModel: ParamsPassword | null = null;
   ResendeModel: credentialsFormForgot | null = null;
@@ -86,20 +90,6 @@ export class ChangePasswordComponent implements OnInit {
   showPasswordForm = false;
   errorMessage = false;
   @Output() cancelled = new EventEmitter<void>();
-  constructor(
-    private cd: ChangeDetectorRef,
-    private snackbar: MatSnackBar,
-    private authService: AuthService,
-    private activatedRoute: ActivatedRoute,
-    private router: Router,
-    private route: ActivatedRoute,
-    private authservice: AuthService,
-    private dialog: MatDialog
-  ) {
-    // Récupère les paramètres de l'URL (id, email, token)
-
-    // Récupérer le token et l'email depuis l'URL
-  }
   togglePasswordForm() {
     this.showPasswordForm = !this.showPasswordForm;
     this.cd.detectChanges(); // Force la détection des changements si nécessaire

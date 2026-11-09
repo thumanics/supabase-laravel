@@ -1,4 +1,4 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component, ViewChild, inject } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AsyncPipe, NgFor, NgIf } from '@angular/common';
@@ -54,6 +54,11 @@ import { SharedModule } from 'src/app/shared/shared.module';
     ]
 })
 export class RegisterComponent {
+  private readonly snackbar = inject(MatSnackBar);
+  readonly authService = inject(AuthService);
+  private readonly breakpointObserver = inject(BreakpointObserver);
+  private readonly translateService = inject(TranslateService);
+
   accountFormGroup = new FormGroup({});
   accountModel: AccountModel = {
     first_name: '',
@@ -85,12 +90,7 @@ export class RegisterComponent {
 
   @ViewChild('stepper') stepper?: MatStepper;
 
-  constructor(
-    private readonly snackbar: MatSnackBar,
-    public readonly authService: AuthService,
-    private readonly breakpointObserver: BreakpointObserver,
-    private readonly translateService: TranslateService
-  ) {
+  constructor() {
     this.isSmallScreen$ = this.breakpointObserver
       .observe(['(max-width: 767.98px)'])
       .pipe(

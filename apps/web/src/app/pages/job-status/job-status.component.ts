@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, signal } from '@angular/core'; // Added OnInit
+import { Component, OnInit, ViewChild, signal, inject } from '@angular/core'; // Added OnInit
 import { CommonModule } from '@angular/common';
 import { GenericResourceListComponent } from 'src/app/shared/generic-resource-list/generic-resource-list.component';
 import { ActionEvent } from 'src/app/shared/dynamic-data-table/Dynamic-Table-Interface';
@@ -19,6 +19,10 @@ import { ResponseGenericApi } from 'src/app/interfaces/responseGenericApi';
     styleUrl: './job-status.component.scss'
 })
 export class JobStatusComponent implements OnInit {
+  private genericApi = inject(GenericApiService);
+  private translate = inject(TranslateService);
+  private documentService = inject(DocumentService);
+
   type = 'user-jobs';
   isLoading = signal(true);
   dataService: ResourceService<JobStatus>;
@@ -27,11 +31,7 @@ export class JobStatusComponent implements OnInit {
   resourceList!: GenericResourceListComponent<JobStatus>;
   formlyFields: FormlyFieldConfig[] = [];
 
-  constructor(
-    private genericApi: GenericApiService,
-    private translate: TranslateService,
-    private documentService: DocumentService
-  ) {
+  constructor() {
    this.dataService = {
      getAll: (page: number, perPage: number) =>
         this.genericApi.getAll<JobStatus>(this.type, page, perPage),

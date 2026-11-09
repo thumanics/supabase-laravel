@@ -1,4 +1,4 @@
-import { Inject, Injectable, NgZone } from '@angular/core';
+import { Injectable, NgZone, inject } from '@angular/core';
 import Echo from 'laravel-echo';
 import { environment } from 'src/environments/environment';
 import { REALTIME_ECHO } from '../core/realtime-client/realtime-echo';
@@ -33,6 +33,10 @@ interface PresenceUser extends User {
   providedIn: 'root'
 })
 export class WebsocketService {
+  private readonly zone = inject(NgZone);
+  private readonly http = inject(HttpClient);
+  private readonly echo = inject<Echo<'pusher'>>(REALTIME_ECHO);
+
   private readonly apiUrl = environment.apiUrl;
   private readonly presenceChannelName = 'presence-online-users';
 
@@ -80,12 +84,6 @@ export class WebsocketService {
   private readonly STALE_JOB_MS = 3 * 60 * 1000;
   private readonly PRUNE_INTERVAL_MS = 30 * 1000;
   private pruneTimer: ReturnType<typeof setInterval> | null = null;
-
-  constructor(
-    private readonly zone: NgZone,
-    private readonly http: HttpClient,
-    @Inject(REALTIME_ECHO) private readonly echo: Echo<'pusher'>
-  ) {}
 
   /**
    * Abonne l'utilisateur à ses canaux temps réel. authenticate() est appelé à

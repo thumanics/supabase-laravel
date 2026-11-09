@@ -1,5 +1,5 @@
 import { NgFor, NgIf, AsyncPipe, DatePipe } from '@angular/common';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -69,6 +69,11 @@ import { SharedModule } from 'src/app/shared/shared.module';
     ]
 })
 export class AllNotificationsComponent implements OnInit, OnDestroy {
+  private route = inject(ActivatedRoute);
+  private websocketService = inject(WebsocketService);
+  private authService = inject(AuthService);
+  private cd = inject(ChangeDetectorRef);
+
   title: string | undefined = '';
   activeCategory: string = 'all';
   pagination = {
@@ -105,12 +110,7 @@ export class AllNotificationsComponent implements OnInit, OnDestroy {
 
   trackById = trackById;
 
-  constructor(
-    private route: ActivatedRoute,
-    private websocketService: WebsocketService,
-    private authService: AuthService,
-    private cd: ChangeDetectorRef
-  ) {
+  constructor() {
     // On initialise l'observable dans le constructeur.
     this.notifications$ = this.paginationSubject.pipe(
       tap(() => this.isLoading = true), // 1. Activer le spinner

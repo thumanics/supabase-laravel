@@ -1,5 +1,5 @@
 import { NgIf } from '@angular/common';
-import { Component, Inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -70,6 +70,11 @@ export interface CategoryUpdateModel {
     ]
 })
 export class CategoryCreateUpdateComponent implements OnInit {
+  defaults = inject<CategoryUpdateData>(MAT_DIALOG_DATA);
+  private dialogRef = inject<MatDialogRef<CategoryCreateUpdateComponent>>(MatDialogRef);
+  private translate = inject(TranslateService);
+  private cdr = inject(ChangeDetectorRef);
+
   form = new FormGroup({});
   model: CategoryCreateUpdateModel = {
     name: '',
@@ -81,13 +86,6 @@ export class CategoryCreateUpdateComponent implements OnInit {
   };
   fields: FormlyFieldConfig[] = [];
   mode: 'create' | 'update' = 'create';
-
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public defaults: CategoryUpdateData,
-    private dialogRef: MatDialogRef<CategoryCreateUpdateComponent>,
-    private translate: TranslateService,
-    private cdr: ChangeDetectorRef
-  ) {}
 
   ngOnInit() {
     this.mode = this.init();
