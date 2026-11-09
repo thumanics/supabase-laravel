@@ -1,8 +1,17 @@
 import { Injectable, NgZone } from '@angular/core';
-import { Observable, Subject, Subscription, debounceTime, map } from 'rxjs';
+import { Observable, Subject, Subscription, debounceTime, filter, map } from 'rxjs';
 import { WebsocketService } from './websocket.service';
 import { AuthService } from './auth-service';
 import { NavigationLoaderService } from '../core/navigation/navigation-loader.service';
+import { AuthClient } from '../core/auth-client/auth-client.service';
+import { RealtimeClient } from '../core/realtime-client/realtime-client.service';
+
+/** Payload of App\Events\MenuTreeChanged on the private `menus` channel. */
+interface MenuTreeChangedPayload {
+  action?: string;
+  exclude_user_id?: number;
+  timestamp?: string;
+}
 
 /** A change of the menu tree, pushed on the private `menus` channel. */
 export interface MenuChange {
@@ -17,6 +26,10 @@ export interface MenuChange {
  * the reader's own menus. A burst of changes (a multi-row write, a module and
  * its menu entry) is collapsed into one reload, after the last one, so the
  * sidebar never stays on an intermediate state.
+ *
+ * The channel is read through the RealtimeClient: joined once the session is
+ * open, left on sign-out, joined again at the next sign-in. The author of
+ * the change (`exclude_user_id`) already reloaded its own sidebar.
  */
 @Injectable({
   providedIn: 'root'
@@ -32,6 +45,8 @@ export class MenuRealtimeService {
   constructor(
     private readonly websocketService: WebsocketService,
     private readonly authService: AuthService,
+    private readonly authClient: AuthClient,
+    private readonly realtime: RealtimeClient,
     private readonly navigationLoader: NavigationLoaderService,
     private readonly zone: NgZone
   ) {
@@ -39,10 +54,15 @@ export class MenuRealtimeService {
   }
 
   private initMenuUpdatesListener(): void {
-    this.wsSubscription = this.websocketService
-      .listenForMenuUpdates()
+    this.wsSubscription = this.realtime
+      .channel('menus', { kind: 'private' })
+      .on<MenuTreeChangedPayload>('broadcast', { event: 'menus.updated' })
       .pipe(
-        map((event): MenuChange => ({ action: event.action || 'updated' })),
+        filter((message) => {
+          const userId = this.authClient.user()?.id;
+          return !(userId && message.payload?.exclude_user_id === userId);
+        }),
+        map((message): MenuChange => ({ action: message.payload?.action || 'updated' })),
         debounceTime(MenuRealtimeService.RELOAD_DELAY_MS)
       )
       .subscribe({

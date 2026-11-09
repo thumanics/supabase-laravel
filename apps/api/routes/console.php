@@ -20,3 +20,34 @@ Artisan::command('inspire', function () {
 if (app()->providerIsLoaded(TelescopeServiceProvider::class)) {
     Schedule::command('telescope:prune --hours=48')->daily();
 }
+
+// packages/storage: objects of the buckets listed in
+// supabase-storage.links.pruned_buckets that no entity links any more
+// (users.photo replaced or cleared, upload never attached) are removed
+// after supabase-storage.links.orphan_ttl_hours.
+Schedule::command('storage:prune-orphans')->hourly();
+// Horizon metrics (throughput, runtime per job and per queue) are sampled by
+// this snapshot; without it the Metrics tab stays empty. Redis only: the
+// command needs the Horizon Redis store (tests and `sync` setups skip it).
+Schedule::command('horizon:snapshot')->everyFiveMinutes()
+    ->when(fn (): bool => config('queue.default') === 'redis');
+
+// The scheduled jobs of packages/cron (table cron_jobs, /api/cron) are
+// registered by SupabaseLaravel\Cron\Scheduling\ScheduleRegistrar when the
+// scheduler is resolved: nothing to declare here. Their run history is
+// pruned daily (cron.retention_days).
+Schedule::command('cron:prune')->dailyAt('03:30');
+// Scheduled backups (config/backup.php `schedule`): clean the old archives
+// first (retention of config `cleanup`), then dump the database (and the
+// files unless BACKUP_ONLY_DB) to the backup disk. Restoring: docs/RESTAURATION.md.
+if ((bool) config('backup.schedule.enabled')) {
+    Schedule::command('backup:clean')
+        ->dailyAt((string) config('backup.schedule.clean_at', '01:30'))
+        ->withoutOverlapping();
+    Schedule::command('backup:run'.((bool) config('backup.schedule.only_db') ? ' --only-db' : ''))
+        ->dailyAt((string) config('backup.schedule.run_at', '02:00'))
+        ->withoutOverlapping(180)
+        ->runInBackground();
+}
+
+Schedule::command('webhooks:prune')->dailyAt('03:00');

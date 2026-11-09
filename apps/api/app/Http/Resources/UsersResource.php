@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Http\Resources\Collections\PermissionsCollection;
 use App\Http\Resources\Collections\RolesCollection;
+use App\Models\User;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class UsersResource extends JsonResource
@@ -17,6 +18,12 @@ class UsersResource extends JsonResource
     {
         $dataNotifications = $this->getDataNotification();
         $preferred_language = $this->getPreferredLanguageUser();
+        // Photo attached as a storage object (packages/storage, users.photo
+        // = bucket/path): its download URL, and the reference the Formly
+        // `file` field (mode `storage`) reads back. Legacy media photo
+        // otherwise. Links, object and bucket are preloaded for a listing by
+        // UsersController (User::preloadStorageObjects): no query per row.
+        $photoObject = $this->resource instanceof User ? $this->resource->storageObject('photo') : null;
 
         $data = [
             'id' => $this->id,
@@ -32,7 +39,8 @@ class UsersResource extends JsonResource
             'confirmed' => (bool) $this->confirmed,
             'is_blocked' => (bool) $this->is_blocked,
             'otp_enabled' => (bool) $this->otp_enabled,
-            'photo' => $this->photo,
+            'photo' => $photoObject?->url() ?? $this->photo,
+            'photo_ref' => $photoObject?->toRef()->toArray(),
             'birthday' => $this->birthday?->format(__('dateformat.datekey')),
             'phone' => $this->phone,
             'preferred_language' => $preferred_language,

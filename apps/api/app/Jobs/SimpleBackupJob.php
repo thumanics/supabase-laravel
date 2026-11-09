@@ -33,10 +33,10 @@ class SimpleBackupJob implements ShouldQueue
 
     /**
      * A backup can run for many minutes: it has its own queue, consumed by a
-     * dedicated worker (s6 service "queue-backups" in production,
-     * `php artisan queue:work --queue=backups --timeout=3600 --tries=1` locally),
-     * so the default worker (600 s timeout) keeps sending the e-mails and
-     * notifications and never kills a long backup.
+     * dedicated worker (Horizon supervisor "backups" of config/horizon.php in
+     * production, `php artisan queue:work --queue=backups --timeout=3600 --tries=1`
+     * locally), so the default worker (600 s timeout) keeps sending the e-mails
+     * and notifications and never kills a long backup.
      */
     const QUEUE = 'backups';
 

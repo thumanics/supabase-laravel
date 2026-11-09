@@ -117,7 +117,8 @@ Soketi ne sait pas qui a le droit de voir quoi ; la base, si. Deux modes :
 
 Côté client, s'abonner à une table en mode `row` = rejoindre `private-realtime.{table}`
 (enregistre l'abonnement) **et** `private-realtime.user.{id}` (reçoit les données) ;
-le futur `RealtimeClient` Angular le fera en une seule opération.
+le `RealtimeClient` Angular (`apps/web/src/app/core/realtime-client`) le fait en une seule
+opération (`channel('x').on('postgres_changes', {table})`).
 
 Le protocole Pusher ne signale pas la sortie d'un canal privé : un abonnement expire
 après `subscriptions.ttl_minutes` (24 h) ; un client ré-autorise à chaque reconnexion.
@@ -173,6 +174,27 @@ commit ; l'ordre de livraison est celui des ids de l'outbox (ordre de réclamati
   lieu d'être rejoué sans fin. Les lignes publiées sont purgées après
   `retention_minutes`, les abonnements après `ttl_minutes`.
 - Un changement d'une table qui n'est plus déclarée est ignoré (et marqué publié).
+- **Autres consommateurs** : le contrat `Contracts\ChangeConsumer` (`consume(OutboxEntry,
+  Publication)`, `flush()`) reçoit chaque changement qui a passé le contrôle de publication,
+  dans le savepoint de l'entrée et avant la diffusion, qu'il y ait des abonnés ou non ;
+  `ChangeDispatcher::addConsumer()` l'enregistre (depuis un provider, via
+  `afterResolving(ChangeDispatcher::class, …)`). Le package webhooks s'y branche ainsi ;
+  un consommateur écrit des lignes et met des jobs en file `afterCommit()`, jamais de
+  travail lent dans le drain.
+
+## Connexions d'un compte bloqué (Pusher user authentication)
+
+Le client s'authentifie aussi en tant qu'**utilisateur** auprès de Soketi
+(`pusher.signin()`, https://pusher.com/docs/channels/using_channels/user-authentication/) :
+`POST /api/broadcasting/user-auth` (`Broadcast::userRoutes`, mêmes gardes que
+`/api/broadcasting/auth` : `auth:sanctum`, `user.is.blocked`, `otp.verified`, compte vérifié)
+signe `{id}` pour le socket. Le blocage d'un compte (`App\Actions\Users\HandleBlockStatusChange`)
+appelle alors `Realtime::terminateConnections($id)` → `ConnectionTerminator`
+(`PusherConnectionTerminator` : `POST /apps/{app}/users/{id}/terminate_connections` par le client
+Pusher du broadcaster `realtime.terminate.connection`, défaut `pusher`), sous try/catch journalisé :
+un Soketi injoignable ne laisse pas le compte débloqué. `REALTIME_TERMINATE_CONNECTION=null`
+(phpunit.xml) branche `NullConnectionTerminator`. Tests : `UserAuthenticationTest`,
+`TerminateConnectionsTest` (client Pusher sur un `MockHandler` Guzzle via `client_options.handler`).
 
 ## Présence et broadcast entre clients
 

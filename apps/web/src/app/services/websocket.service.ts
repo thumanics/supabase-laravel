@@ -1,6 +1,7 @@
-import { Injectable, NgZone } from '@angular/core';
+import { Inject, Injectable, NgZone } from '@angular/core';
 import Echo from 'laravel-echo';
 import { environment } from 'src/environments/environment';
+import { REALTIME_ECHO } from '../core/realtime-client/realtime-echo';
 import {
   NotificationResponse,
   Notifications
@@ -16,18 +17,23 @@ import {
   throwError
 } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
-import { BackupCompletionNotification } from './BackupService';
 import { JobStatus } from '../interfaces/JobStatus';
 import { User } from '../interfaces/User';
 interface PresenceUser extends User {
   first_name: string;
 }
+/**
+ * Legacy realtime service: notifications, job progress, block status and
+ * the online-users presence of the application, on the ONE Laravel Echo
+ * connection shared with the RealtimeClient (core/realtime-client). The
+ * `menus` and `global-backup-status` channels moved to the RealtimeClient
+ * (MenuRealtimeService, BackupComponent).
+ */
 @Injectable({
   providedIn: 'root'
 })
 export class WebsocketService {
   private readonly apiUrl = environment.apiUrl;
-  private readonly echo: Echo<any>;
   private readonly presenceChannelName = 'presence-online-users';
 
   private readonly _onlineUsers = new BehaviorSubject<PresenceUser[]>([]);
@@ -45,9 +51,6 @@ export class WebsocketService {
 
   private readonly _jobFinished = new Subject<JobStatus>();
   readonly jobFinished$ = this._jobFinished.asObservable();
-
-  private readonly _menuUpdated = new Subject<{ action: string }>();
-  readonly menuUpdated$ = this._menuUpdated.asObservable();
 
   private readonly _blockStatusUpdate = new Subject<{ is_blocked: boolean }>();
   readonly blockStatusUpdate$ = this._blockStatusUpdate.asObservable();
@@ -80,60 +83,9 @@ export class WebsocketService {
 
   constructor(
     private readonly zone: NgZone,
-    private readonly http: HttpClient
-  ) {
-    const { host, port } = WebsocketService.splitHost(environment.pusher_host);
-    this.echo = new Echo({
-      broadcaster: 'pusher',
-      key: environment.pusher_app_key,
-      wsHost: host,
-      wsPort: port ?? (environment.production
-        ? environment.pusher_port_prod
-        : environment.pusher_port_dev),
-      // Utilisé quand la page est servie en https (pusher-js bascule en wss).
-      wssPort: port ?? environment.pusher_port_prod,
-      forceTLS: environment.pusher_force_tls,
-      disableStats: true,
-      enabledTransports: environment.pusher_force_tls ? ['wss'] : ['ws', 'wss'],
-      cluster: environment.cluster,
-      authorizer: (channel: any, options: any) => {
-        return {
-          authorize: (
-            socketId: string,
-            callback: (error: unknown, authData: unknown) => void
-          ) => {
-            // Utilise HttpClient pour passer par les interceptors (JwtInterceptor : CSRF + headers + withCredentials)
-            this.http
-              .post(
-                `${environment.apiUrl}/broadcasting/auth`,
-                {
-                  socket_id: socketId,
-                  channel_name: channel.name
-                },
-                { withCredentials: true }
-              )
-              .subscribe({
-                next: (data) => callback(null, data),
-                error: (err) => callback(err, null)
-              });
-          }
-        };
-      }
-    });
-  }
-
-  /**
-   * pusher-js construit l'URL `ws://{wsHost}:{wsPort}` : un hôte qui contient
-   * déjà le port (« 192.168.1.13:6001 ») donne une URL invalide et la connexion
-   * reste « unavailable ». On accepte donc les deux formes.
-   */
-  private static splitHost(raw: string): { host: string; port?: number } {
-    const match = /^(?:wss?:\/\/)?([^/:]+)(?::(\d+))?\/?$/.exec((raw || '').trim());
-    if (!match) {
-      return { host: raw };
-    }
-    return { host: match[1], port: match[2] ? Number(match[2]) : undefined };
-  }
+    private readonly http: HttpClient,
+    @Inject(REALTIME_ECHO) private readonly echo: Echo<'pusher'>
+  ) {}
 
   /**
    * Abonne l'utilisateur à ses canaux temps réel. authenticate() est appelé à
@@ -153,7 +105,6 @@ export class WebsocketService {
     this.restoreJobsFromStorage();
     this.initBlockStatusListener(userId);
     this.listenForJobStatusUpdates(userId);
-    this.initMenuUpdates(userId);
     this.listenForUserNotifications(userId);
     this.startJobPruneTimer();
   }
@@ -162,7 +113,6 @@ export class WebsocketService {
     this.echo.leave(this.presenceChannelName);
     this.echo.leave(`App.Models.User.${userId}`);
     this.echo.leave(`user.${userId}`);
-    this.echo.leave('menus');
     if (this.listenersUserId === userId) {
       this.listenersUserId = null;
     }
@@ -406,44 +356,6 @@ export class WebsocketService {
   get initialLoadDone(): boolean {
     return this._initialLoadDone;
   }
-  /**
-   * Canal privé (`private-global-backup-status`) : autorisé aux seuls
-   * administrateurs par /api/broadcasting/auth (routes/channels.php).
-   */
-  public listenForBackupCompletion(): Observable<BackupCompletionNotification> {
-    const channelName = 'global-backup-status';
-    return new Observable<BackupCompletionNotification>((observer) => {
-      try {
-        this.echo
-          .private(channelName)
-          .listenToAll((eventName: string, data: any) => {
-            this.zone.run(() => {
-              observer.next({
-                status: data.status as BackupCompletionNotification['status'],
-                message: data.message,
-                backup_identifier: data.backup_identifier
-              });
-            });
-          })
-          // Refused subscription (pusher:subscription_error, e.g. 403 from
-          // /api/broadcasting/auth for a non-admin): surface it to the caller
-          // instead of leaving the stream silently empty.
-          .error((err: unknown) => {
-            this.zone.run(() => observer.error(err));
-          });
-        return () => {
-          this.echo.leave(channelName);
-        };
-      } catch (error) {
-        console.error(
-          `[WebSocket Service] Error in listenForBackupCompletion for ${channelName}:`,
-          error
-        );
-        observer.error(error);
-      }
-    });
-  }
-
   loadNotifications(
     page: number,
     unread: boolean = false
@@ -579,38 +491,5 @@ export class WebsocketService {
   public clearJobsCache(): void {
     this.clearJobsStorage();
     this._activeJobs.next([]);
-  }
-
-  /** Canal privé (`private-menus`) : tout compte vérifié, voir routes/channels.php. */
-  private initMenuUpdates(userId: number): void {
-    const channelName = 'menus';
-    const eventName = 'menus.updated';
-
-    this.echo
-      .private(channelName)
-      .listen(
-        `.${eventName}`,
-        // Payload of App\Events\MenuTreeChanged: no menu, the reader reloads
-        // its own menus (see MenuRealtimeService).
-        (event: {
-          action: string;
-          exclude_user_id: number;
-          timestamp: string;
-        }) => {
-          this.zone.run(() => {
-            if (userId && event.exclude_user_id === userId) {
-              return;
-            }
-
-            this._menuUpdated.next({
-              action: event.action || 'updated'
-            });
-          });
-        }
-      );
-  }
-
-  public listenForMenuUpdates(): Observable<{ action: string }> {
-    return this.menuUpdated$;
   }
 }

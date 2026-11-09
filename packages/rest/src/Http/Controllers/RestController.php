@@ -3,27 +3,19 @@
 namespace SupabaseLaravel\Rest\Http\Controllers;
 
 use Closure;
-use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Routing\MiddlewareNameResolver;
-use Illuminate\Routing\Pipeline;
-use Illuminate\Routing\Router;
-use SupabaseLaravel\Rest\Exceptions\HookResponded;
 use SupabaseLaravel\Rest\Exceptions\RestException;
 use SupabaseLaravel\Rest\Http\Preferences;
+use SupabaseLaravel\Rest\Http\RowsResponder;
+use SupabaseLaravel\Rest\Http\TablePipeline;
 use SupabaseLaravel\Rest\Operations\Reader;
 use SupabaseLaravel\Rest\Operations\Window;
 use SupabaseLaravel\Rest\Operations\Writer;
-use SupabaseLaravel\Rest\Orion\GatewayFactory;
 use SupabaseLaravel\Rest\Orion\OrionGateway;
-use SupabaseLaravel\Rest\Orion\OrionRequestFactory;
 use SupabaseLaravel\Rest\Query\OrionTranslator;
-use SupabaseLaravel\Rest\Query\QueryStringParser;
 use SupabaseLaravel\Rest\Query\RestQuery;
 use SupabaseLaravel\Rest\Registry\ResourceRegistry;
-use SupabaseLaravel\Rest\Support\Representation;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -32,16 +24,11 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class RestController
 {
-    private const OBJECT_MEDIA_TYPE = 'application/vnd.pgrst.object+json';
-
     public function __construct(
-        private readonly Container $container,
         private readonly ResourceRegistry $registry,
-        private readonly GatewayFactory $gateways,
-        private readonly QueryStringParser $parser,
+        private readonly TablePipeline $pipeline,
         private readonly OrionTranslator $translator,
-        private readonly OrionRequestFactory $requests,
-        private readonly Representation $representation,
+        private readonly RowsResponder $responder,
         private readonly Reader $reader,
         private readonly Writer $writer,
     ) {}
@@ -55,9 +42,9 @@ class RestController
 
             $status = $result->isPartial() ? 206 : 200;
 
-            return $this->rowsResponse($request, $gateway, $query, $result->entities, $status, [
+            return $this->responder->respond($request, $gateway, $query, $result->entities, $status, [
                 'Content-Range' => $result->contentRange(),
-            ], $preferences);
+            ]);
         });
     }
 
@@ -105,32 +92,7 @@ class RestController
     {
         $definition = $this->registry->find($table) ?? throw RestException::tableNotFound($table);
 
-        return (new Pipeline($this->container))
-            ->send($request)
-            ->through($this->resolveMiddleware($definition->middleware))
-            ->then(function (Request $request) use ($definition, $operation): Response {
-                $gateway = $this->gateways->make($definition);
-                $query = $this->parser->parse((string) $request->server->get('QUERY_STRING', ''));
-                $preferences = Preferences::fromRequest($request);
-
-                try {
-                    $response = $gateway->model()->getConnection()->transaction(
-                        fn (): Response => $operation($gateway, $query, $preferences),
-                    );
-                } catch (HookResponded $hook) {
-                    if ($hook->response->getStatusCode() >= 400) {
-                        throw $hook;
-                    }
-
-                    return $hook->response;
-                }
-
-                if ($applied = $preferences->applied()) {
-                    $response->headers->set('Preference-Applied', $applied);
-                }
-
-                return $response;
-            });
+        return $this->pipeline->run($request, $definition, $operation);
     }
 
     /**
@@ -160,32 +122,7 @@ class RestController
             $entities->loadMissing($embeds);
         }
 
-        return $this->rowsResponse($request, $gateway, $query, $entities, $status, [], $preferences);
-    }
-
-    /**
-     * @param  array<string, string>  $headers
-     */
-    private function rowsResponse(Request $request, OrionGateway $gateway, RestQuery $query, Collection $entities, int $status, array $headers, Preferences $preferences): Response
-    {
-        $rows = $this->representation->rows(
-            $entities,
-            $query->select,
-            $gateway->resourceClass(),
-            $this->requests->forSerialization($request),
-        );
-
-        if (str_contains((string) $request->headers->get('Accept'), self::OBJECT_MEDIA_TYPE)) {
-            if (count($rows) !== 1) {
-                throw RestException::notSingular(count($rows));
-            }
-
-            return new JsonResponse($rows[0], $status === 206 ? 200 : $status, $headers + [
-                'Content-Type' => self::OBJECT_MEDIA_TYPE.'; charset=utf-8',
-            ]);
-        }
-
-        return new JsonResponse($rows, $status, $headers);
+        return $this->responder->respond($request, $gateway, $query, $entities, $status);
     }
 
     /**
@@ -216,20 +153,5 @@ class RestController
         }
 
         return $body;
-    }
-
-    /**
-     * @param  list<string>  $names
-     * @return list<string>
-     */
-    private function resolveMiddleware(array $names): array
-    {
-        $router = $this->container->make(Router::class);
-
-        return collect($names)
-            ->map(fn (string $name): array => (array) MiddlewareNameResolver::resolve($name, $router->getMiddleware(), $router->getMiddlewareGroups()))
-            ->flatten()
-            ->values()
-            ->all();
     }
 }

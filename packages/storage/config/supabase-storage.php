@@ -140,6 +140,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Object references and orphans (Concerns\HasStorageObjects)
+    |--------------------------------------------------------------------------
+    |
+    | Entities attach objects through the `storage_object_links` table. An
+    | object of one of `pruned_buckets` that no entity links any more
+    | (uploaded, or detached by a replacement, more than `orphan_ttl_hours`
+    | ago) is deleted by `php artisan storage:prune-orphans`. Buckets that
+    | are not listed are never pruned: their objects may live without a link.
+    */
+    'links' => [
+        'orphan_ttl_hours' => (int) env('SUPABASE_STORAGE_ORPHAN_TTL_HOURS', 24),
+        'pruned_buckets' => array_values(array_filter(array_map('trim', explode(',', (string) env('SUPABASE_STORAGE_PRUNED_BUCKETS', ''))))),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Image transformations
     |--------------------------------------------------------------------------
     |

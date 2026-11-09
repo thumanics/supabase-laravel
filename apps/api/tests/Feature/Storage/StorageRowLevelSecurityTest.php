@@ -65,6 +65,12 @@ class StorageRowLevelSecurityTest extends StorageTestCase
             'storage_buckets_select_public',
             'storage_buckets_service_role',
             'storage_buckets_update_admin',
+            // storage_object_links: migration add_rls_policies_to_storage_object_links_table (StorageObjectLinksTest).
+            'storage_object_links_delete_owner_or_admin',
+            'storage_object_links_insert_owner_or_admin',
+            'storage_object_links_select_owner_or_admin',
+            'storage_object_links_service_role',
+            'storage_object_links_update_owner_or_admin',
             'storage_objects_delete_owner_or_admin',
             'storage_objects_insert_owner',
             'storage_objects_select_owner_or_admin',

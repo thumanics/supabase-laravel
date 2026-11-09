@@ -11,9 +11,12 @@ use SupabaseLaravel\Realtime\Authorization\AuthenticatedRoomAuthorizer;
 use SupabaseLaravel\Realtime\Authorization\RlsTableAccess;
 use SupabaseLaravel\Realtime\Authorization\RlsVisibility;
 use SupabaseLaravel\Realtime\Broadcasting\ChangeDispatcher;
+use SupabaseLaravel\Realtime\Broadcasting\NullConnectionTerminator;
 use SupabaseLaravel\Realtime\Broadcasting\PayloadBuilder;
+use SupabaseLaravel\Realtime\Broadcasting\PusherConnectionTerminator;
 use SupabaseLaravel\Realtime\Console\ListenCommand;
 use SupabaseLaravel\Realtime\Console\SyncPublicationsCommand;
+use SupabaseLaravel\Realtime\Contracts\ConnectionTerminator;
 use SupabaseLaravel\Realtime\Contracts\RoomAuthorizer;
 use SupabaseLaravel\Realtime\Contracts\TableAccessAuthorizer;
 use SupabaseLaravel\Realtime\Contracts\Visibility;
@@ -40,6 +43,14 @@ class RealtimeServiceProvider extends ServiceProvider
         $this->app->alias(RealtimeManager::class, 'realtime');
 
         $this->app->bindIf(Visibility::class, RlsVisibility::class);
+
+        $this->app->bindIf(ConnectionTerminator::class, function (Application $app): ConnectionTerminator {
+            $connection = $app->make(Repository::class)->get('realtime.terminate.connection');
+
+            return is_string($connection) && $connection !== ''
+                ? $app->make(PusherConnectionTerminator::class)
+                : new NullConnectionTerminator;
+        });
 
         $this->app->bindIf(TableAccessAuthorizer::class, function (Application $app): TableAccessAuthorizer {
             /** @var class-string<TableAccessAuthorizer> $class */

@@ -150,9 +150,38 @@ accepter les dépôts des membres (`allow_member_uploads: true`) ou appartenir �
 l'upload répond 403 / 404. Le champ affiche aussi une valeur posée après sa création (`patchValue` d'un
 formulaire d'édition), conserve les références d'un autre bucket (mode `multiple`), suit l'ordre de
 FilePond et annule la requête (TUS : arrêt et `DELETE` de l'upload) quand l'upload est annulé
-(`signal` du `StorageClient`). Côté API, aucune
-entité ne consomme encore ces références (règle de validation « l'objet existe et appartient à
-l'utilisateur », rattachement à l'entité, nettoyage des objets orphelins) : à écrire par entité.
+(`signal` du `StorageClient`).
+
+Côté API, une entité consomme ces références ainsi (première entité branchée : la photo de profil,
+`users.photo`, par `/api/users` et `/rest/v1/users`) :
+
+- `Rules\StorageObjectRef` (`StorageObjectRef::make()->inBuckets(...)->mimeTypes(['image/*'])->maxSize(...)`)
+  : la valeur a la forme `{bucket, path, ...}`, l'objet existe dans ce bucket et appartient à l'appelant,
+  lu sous son rôle (`Contracts\DatabaseContext::asUser`, donc sous les politiques RLS quel que soit le
+  chemin, /api ou /rest/v1) : un objet d'un autre compte, inconnu, ou vu seulement parce que le bucket est
+  public répond 422 sur le champ (aucune divulgation d'existence). Un administrateur ne rattache que ses
+  propres objets.
+- `Concerns\HasStorageObjects` + `Contracts\LinksStorageObjects` sur le modèle : `syncStorageObjects('photo',
+  [$ref], $user)`, `storageObject('photo')`, `storageObjectRefs('photo')`, `detachStorageObjects()`.
+  Table de liaison polymorphe `storage_object_links` (object_id, linkable_type/id, field, position,
+  created_at, detached_at) plutôt qu'une colonne jsonb par entité : un seul endroit pour trouver les
+  objets que plus personne ne référence, clé étrangère qui suit l'objet, horodatage `detached_at` qui
+  dit depuis quand un objet est orphelin, et un seul jeu de politiques RLS (migration applicative
+  `add_rls_policies_to_storage_object_links_table` : le lien suit son objet, propriétaire ou admin,
+  service_role tout). L'entité peut garder une colonne simple (`users.photo` = `bucket/path`) pour les
+  listes et `/rest/v1`, le lien fait foi. Remplacement : l'ancien lien reçoit `detached_at`
+  (l'objet devient orphelin), l'objet remplaçant obtient son lien, dans la transaction de l'écriture.
+  La suppression (dure) du modèle détache ses objets.
+- `php artisan storage:prune-orphans [--bucket=… --hours=N --dry-run]` (planifié toutes les heures dans
+  `routes/console.php` d'apps/api) : supprime, sous le rôle service, les objets des buckets
+  `supabase-storage.links.pruned_buckets` (`SUPABASE_STORAGE_PRUNED_BUCKETS`, liste vide par défaut : un
+  bucket non listé n'est jamais purgé, ses objets peuvent vivre sans lien) sans lien actif, dont le dépôt
+  ou le dernier détachement date de plus de `links.orphan_ttl_hours` (`SUPABASE_STORAGE_ORPHAN_TTL_HOURS`,
+  24). Lignes puis octets, via `ObjectStore::delete`.
+- `UsersResource` renvoie `photo` (URL de téléchargement, publique ou `object/authenticated`) et
+  `photo_ref` (la référence à redonner au champ `file`).
+
+Tests : `tests/Feature/Storage/StorageObjectLinksTest.php` (/api, /rest/v1, remplacement, purge, SQL direct).
 
 ## Transformations d'images
 

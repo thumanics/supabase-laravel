@@ -63,7 +63,59 @@ l'API répond une erreur (jamais d'ignorance silencieuse). La clé primaire et
 
 Non pris en charge (erreur `PGRST100`) : filtres/ordre/limite sur ressource
 embarquée, `!inner` et indices de FK, spread `...`, casts `::`, chemins JSON,
-agrégats, plein texte et opérateurs tableaux/ranges, RPC, CSV, `PUT`.
+agrégats, plein texte et opérateurs tableaux/ranges, RPC autre que
+`match_{table}` (404 `PGRST202`), CSV, `PUT`.
+
+## RPC : recherche par similarité (`POST /rest/v1/rpc/match_{table}`)
+
+Repris de la recherche sémantique de Supabase
+(https://supabase.com/docs/guides/ai/semantic-search) : la fonction SQL
+`match_documents(query_embedding, match_threshold, match_count)` appelée par
+`supabase.rpc('match_documents', {...})`. Ici la fonction est **virtuelle** : il
+en existe une par table exposée qui possède une colonne `vector` (pgvector), sans
+rien à écrire en SQL. Pourquoi un endpoint RPC plutôt qu'un paramètre de requête
+(`order=embedding.similarity(...)`) : c'est l'appel que font déjà supabase-js et
+la doc Supabase (même nom, mêmes arguments), un vecteur de 1536 nombres n'a pas
+sa place dans une URL, et PostgREST réserve de toute façon `rpc/` aux fonctions.
+La réponse garde tout le reste du dialecte : `select=`, filtres, `Range`,
+`Prefer: count=exact`, objet unique, format d'erreur.
+
+```http
+POST /rest/v1/rpc/match_documents?select=id,title,similarity&topic=eq.food
+{"query_text": "gâteau au chocolat", "match_count": 5, "match_threshold": 0.7}
+```
+
+| Argument | Rôle |
+| --- | --- |
+| `query_embedding` | vecteur de requête (tableau de nombres finis, dimension de la colonne) |
+| `query_text` | texte plongé côté serveur par le contrat `QueryEmbedder` (fourni par `packages/vector`) ; au plus `rest.rpc.query_text_max_length` caractères (8000) ; exclusif avec `query_embedding` ; sans package vector : 501 `PT501` |
+| `match_threshold` | similarité minimale (strictement supérieure), optionnel |
+| `match_count` | nombre de lignes (défaut 10, plafonné par `max_limit` / `rest.max_rows`) |
+| `column` | colonne `vector` à comparer, obligatoire seulement si la table en a plusieurs |
+| `metric` | `cosine` (défaut, `<=>`, similarité `1 - distance`), `l2` (`<->`, `1 / (1 + distance)`), `inner_product` (`<#>`, `-distance`) |
+
+La requête passe par le pipeline de la table (middleware `rls`, policy Orion,
+scopes, filtres de la query string) puis ajoute `where <col> is not null`,
+`order by <col> <op> query`, `limit match_count` : une ligne cachée par une
+politique RLS n'apparaît jamais. Chaque ligne porte une colonne calculée
+`similarity` (projetable par `select=`). `order=` est refusé (`PGRST100`) :
+les lignes viennent triées par similarité. Erreurs : table sans colonne vector,
+nom inconnu ou argument inconnu → 404 `PGRST202` ; argument invalide → 400
+`22023` avec `details` = JSON `{argument: [messages]}` ; mauvaise dimension →
+400 `22000`. Table d'exemple et scénario complet : `apps/api/tests/Feature/Vector`.
+
+**Coût et déni de service.** Chaque `query_text` part chez le fournisseur
+d'embeddings (facturé au jeton) et la fonction d'une table `public` est joignable
+sans compte. Le texte est plafonné (`rest.rpc.query_text_max_length`, 8000
+caractères, 400 `22023` au-delà) mais le limiteur `api` de l'application exempte
+les invités : **un throttle est attendu devant `rpc/` pour les tables publiques**.
+Le package n'a pas de middleware propre à `rpc/` ; ajoutez par exemple
+`'throttle:60,1'` à `rest.public_middleware` (toutes les routes publiques) ou
+placez un limiteur dédié devant la route `rest.public.rpc` dans l'application.
+Il n'est pas activé par défaut : `throttle:60,1` compte par adresse IP et
+l'application ne configure pas de proxy de confiance (derrière Traefik, tous
+les clients partagent l'adresse du proxy : un seul budget global, cf.
+`AppServiceProvider::configureRateLimiting()`).
 
 ## Authentification et RLS
 

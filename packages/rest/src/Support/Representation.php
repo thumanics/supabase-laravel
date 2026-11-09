@@ -2,6 +2,7 @@
 
 namespace SupabaseLaravel\Rest\Support;
 
+use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -30,13 +31,18 @@ class Representation
      * @param  iterable<Model>  $entities
      * @param  list<SelectField>  $select
      * @param  class-string  $resourceClass
+     * @param  array<string, Closure(Model): mixed>  $computed  columns added to every row (after the resource, before `select=`), e.g. the `similarity` of a match
      * @return list<array<string, mixed>>
      */
-    public function rows(iterable $entities, array $select, string $resourceClass, Request $request): array
+    public function rows(iterable $entities, array $select, string $resourceClass, Request $request, array $computed = []): array
     {
         $rows = [];
         foreach ($entities as $entity) {
-            $rows[] = $this->project($entity, $this->serialize($entity, $resourceClass, $request), $select, $request);
+            $row = $this->serialize($entity, $resourceClass, $request);
+            foreach ($computed as $name => $value) {
+                $row[$name] = $value($entity);
+            }
+            $rows[] = $this->project($entity, $row, $select, $request);
         }
 
         return $rows;

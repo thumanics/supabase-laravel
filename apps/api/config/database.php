@@ -114,6 +114,14 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
+            // spatie/laravel-backup (backup:run) and backup:restore: directory
+            // of pg_dump / psql when they are not in PATH (same major version
+            // as the server: pg_dump 17 refuses a server 18), trailing slash
+            // optional.
+            'dump' => [
+                'dump_binary_path' => env('DB_DUMP_BINARY_PATH', ''),
+                'timeout' => (int) env('DB_DUMP_TIMEOUT', 3600),
+            ],
         ],
 
         'sqlsrv' => [
