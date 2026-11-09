@@ -23,9 +23,10 @@ que des en-têtes fixes) ; elle reprend le schéma documenté par Stripe
 | `ChangeWebhookConsumer` | second consommateur de l'outbox realtime (`ChangeConsumer`, branché sur `ChangeDispatcher::addConsumer()`) : crée la livraison et met le job en file **après commit** de la transaction de réclamation |
 | `DeliverWebhook` (job, file `webhooks.delivery.queue`) et `WebhookDeliverer` | une tentative : signature, `POST`, enregistrement du résultat, tentative suivante (nouvelle ligne + job retardé) après `backoff[n-1]` jusqu'à `max_attempts` |
 | `Signature::sign()` / `Signature::verify()` | `X-Webhook-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "t.corps")>` ; vérification à temps constant avec tolérance (300 s) |
-| `UrlPolicy` et règle `WebhookUrl` | anti-SSRF : https obligatoire hors local, pas d'identifiants dans l'URL, pas d'adresse loopback / privée / link-local (métadonnées cloud) / CGNAT / multicast, pas de `localhost`, `*.local`, `*.internal`, nom sans point ; résolution DNS optionnelle ; redirections jamais suivies ; vérifié à l'enregistrement **et** avant chaque envoi |
+| `UrlPolicy` et règle `WebhookUrl` | anti-SSRF : https obligatoire hors local, pas d'identifiants dans l'URL, pas d'adresse loopback / privée / link-local (métadonnées cloud) / CGNAT / multicast, pas de littéral numérique non canonique (`127.1`, `0x7f.0.0.1`, `0177.0.0.1` : curl les connecte à 127.0.0.1), pas de `localhost`, `*.local`, `*.internal`, nom sans point ; résolution DNS optionnelle (hôte sans réponse : refusé) ; redirections jamais suivies ; vérifié à l'enregistrement **et** avant chaque envoi |
 | `/api/webhooks` (CRUD admin) | voir plus bas ; Gate `manage-webhooks` (rôles `admin_roles`) |
 | `php artisan webhooks:prune [--days=]` | purge des livraisons terminées plus vieilles que `retention_days` (planifiée à 03:00 dans `routes/console.php`) |
+| `php artisan webhooks:sweep [--minutes=]` | remet en file les livraisons `pending` dont le job a été perdu (worker tué, entrée de file perdue : `DeliverWebhook` ne fait qu'une tentative), `scheduled_at` plus vieux que `delivery.stale_after` minutes (15) ; planifiée toutes les dix minutes par le package |
 
 ## Installation (monorepo)
 

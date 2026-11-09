@@ -256,6 +256,47 @@ class WebhookDeliveryTest extends WebhookTestCase
         $this->assertSame(WebhookDelivery::PENDING, WebhookDelivery::query()->sole()->status);
     }
 
+    public function test_the_sweep_requeues_the_stale_pending_deliveries_only(): void
+    {
+        Http::fake([self::URL => Http::response('ok', 200)]);
+        $this->createWebhook();
+        $this->insertNote($this->makeUser(), 'lost job');
+        $this->insertNote($this->makeUser(), 'fresh job');
+
+        // The jobs are queued but never run: the worker died.
+        Queue::fake();
+        Realtime::drain();
+        Queue::assertPushed(DeliverWebhook::class, 2);
+        [$stale, $fresh] = WebhookDelivery::query()->orderBy('id')->get();
+        $stale->forceFill(['scheduled_at' => now()->subMinutes(20)])->save();
+
+        Queue::fake();
+        $this->artisan('webhooks:sweep')->expectsOutputToContain('1 pending')->assertSuccessful();
+
+        Queue::assertPushed(DeliverWebhook::class, 1);
+        Queue::assertPushed(DeliverWebhook::class, static fn (DeliverWebhook $job): bool => $job->deliveryId === $stale->id);
+        $this->assertEqualsWithDelta(now()->timestamp, $stale->fresh()->scheduled_at->timestamp, 2);
+        $this->assertSame(WebhookDelivery::PENDING, $stale->fresh()->status);
+
+        // Re-queued just now: the next sweep leaves it alone.
+        Queue::fake();
+        $this->artisan('webhooks:sweep')->expectsOutputToContain('0 pending')->assertSuccessful();
+        Queue::assertNothingPushed();
+
+        // --minutes overrides the configured delay (floored to one minute).
+        $fresh->forceFill(['scheduled_at' => now()->subMinutes(2)])->save();
+        $stale->forceFill(['scheduled_at' => now()->subMinutes(2)])->save();
+        Queue::fake();
+        $this->artisan('webhooks:sweep', ['--minutes' => 1])->assertSuccessful();
+        Queue::assertPushed(DeliverWebhook::class, 2);
+
+        // The re-queued job delivers the row as usual.
+        app(WebhookDeliverer::class)->deliver($stale->id);
+        Http::assertSentCount(1);
+        $this->assertSame(WebhookDelivery::SUCCEEDED, $stale->fresh()->status);
+        $this->assertSame(WebhookDelivery::PENDING, $fresh->fresh()->status);
+    }
+
     private function firstPendingAfterDrain(): int
     {
         Realtime::drain();

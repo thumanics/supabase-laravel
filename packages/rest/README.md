@@ -112,6 +112,10 @@ les invités : **un throttle est attendu devant `rpc/` pour les tables publiques
 Le package n'a pas de middleware propre à `rpc/` ; ajoutez par exemple
 `'throttle:60,1'` à `rest.public_middleware` (toutes les routes publiques) ou
 placez un limiteur dédié devant la route `rest.public.rpc` dans l'application.
+Il n'est pas activé par défaut : `throttle:60,1` compte par adresse IP et
+l'application ne configure pas de proxy de confiance (derrière Traefik, tous
+les clients partagent l'adresse du proxy : un seul budget global, cf.
+`AppServiceProvider::configureRateLimiting()`).
 
 ## Authentification et RLS
 
