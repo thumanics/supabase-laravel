@@ -44,7 +44,9 @@ return [
     |  - allow_private : loopback, link-local (169.254.x, the cloud metadata
     |                    address), private (10/8, 172.16/12, 192.168/16,
     |                    fc00::/7), CGNAT and `localhost`/`.local`/`.internal`
-    |                    hosts are refused (default: refused in production);
+    |                    hosts are refused (default: allowed in `local` and
+    |                    `testing` only; staging and any other environment
+    |                    refuse them);
     |  - resolve_dns   : the host is resolved and every answer must pass the
     |                    same check (default: production only).
     | Credentials in the URL (user:pass@host) are always refused.
@@ -53,7 +55,7 @@ return [
     */
     'url' => [
         'require_https' => env('WEBHOOKS_REQUIRE_HTTPS', env('APP_ENV', 'production') !== 'local'),
-        'allow_private' => env('WEBHOOKS_ALLOW_PRIVATE_URLS', env('APP_ENV', 'production') !== 'production'),
+        'allow_private' => env('WEBHOOKS_ALLOW_PRIVATE_URLS', in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)),
         'resolve_dns' => env('WEBHOOKS_RESOLVE_DNS', env('APP_ENV', 'production') === 'production'),
     ],
 
@@ -83,9 +85,13 @@ return [
     | Deliveries are queued jobs (`queue`). A 2xx answer is a success;
     | anything else (or a connection error) is retried after backoff[n-1]
     | seconds, n being the attempt that failed, until `max_attempts`.
-    | `response_body_limit` bytes of the answer are kept in the history.
-    | Succeeded and exhausted deliveries older than `retention_days` are
-    | deleted by `php artisan webhooks:prune`.
+    | `response_body_limit` bytes of the answer are read (streamed, the rest
+    | is never downloaded) and kept in the history. Succeeded and exhausted
+    | deliveries older than `retention_days` are deleted by
+    | `php artisan webhooks:prune`. A row still `pending` `stale_after`
+    | minutes after its `scheduled_at` (worker killed, queue entry lost) is
+    | re-queued by `php artisan webhooks:sweep`, scheduled every ten minutes
+    | by the package.
     |
     */
     'delivery' => [
@@ -96,6 +102,7 @@ return [
         'backoff' => [10, 60, 300, 1800, 7200],
         'response_body_limit' => 2000,
         'retention_days' => (int) env('WEBHOOKS_RETENTION_DAYS', 30),
+        'stale_after' => (int) env('WEBHOOKS_STALE_AFTER_MINUTES', 15),
         'user_agent' => 'supabase-laravel-webhooks/1.0',
     ],
 

@@ -17,12 +17,16 @@ use Illuminate\Contracts\Config\Repository;
  * off; no credentials in the URL; the host must not be a loopback,
  * link-local, private, CGNAT, multicast or reserved address, nor
  * `localhost` / `*.localhost` / `*.local` / `*.internal` / `*.home.arpa`,
- * nor a bare single-label name, unless `allow_private` is on; with
- * `resolve_dns`, every A/AAAA answer for the host must pass the same
- * address check. The check runs when the URL is saved and again right
- * before each delivery, so a later DNS change is caught too (a rebinding
- * between that check and the connection itself is not: isolate the
- * worker's network when that matters).
+ * nor a bare single-label name, unless `allow_private` is on; a host
+ * made of numeric labels only (`127.1`, `0x7f.0.0.1`, `0177.0.0.1`: the
+ * shorthands curl and the resolver accept) is an address, refused unless
+ * it is the canonical dotted-quad form and public; with `resolve_dns`,
+ * the host must resolve and every A/AAAA answer must pass the same
+ * address check (no answer: refused, fail closed). The check runs when
+ * the URL is saved and again right before each delivery, so a later DNS
+ * change is caught too (a rebinding between that check and the
+ * connection itself is not: isolate the worker's network when that
+ * matters).
  *
  * https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html
  */
@@ -72,7 +76,13 @@ class UrlPolicy
         }
 
         if ($resolve ?? $this->resolveDns()) {
-            foreach ($this->resolve($host) as $address) {
+            $addresses = $this->resolve($host);
+
+            if ($addresses === []) {
+                return 'The host does not resolve to any address.';
+            }
+
+            foreach ($addresses as $address) {
                 if ($this->isPrivateAddress($address)) {
                     return "The host resolves to a private or reserved address ({$address}).";
                 }
@@ -92,6 +102,10 @@ class UrlPolicy
             return $this->isPrivateAddress($host) ? "The address {$host} is private or reserved." : null;
         }
 
+        if ($this->looksLikeAddress($host)) {
+            return "The address {$host} is not in canonical form (use a.b.c.d or a domain name).";
+        }
+
         if ($host === 'localhost' || ! str_contains($host, '.')) {
             return 'The host must be a public domain name.';
         }
@@ -103,6 +117,28 @@ class UrlPolicy
         }
 
         return null;
+    }
+
+    /**
+     * Every label is decimal, octal (leading 0) or hexadecimal (0x): the
+     * numeric shorthands inet_aton() accepts (`127.1`, `0x7f.0.0.1`,
+     * `0177.0.0.1`, `2130706433`), which curl connects to 127.0.0.1 while
+     * FILTER_VALIDATE_IP sees a domain name. A real domain name always
+     * ends with an alphabetic top-level label (RFC 3696 §2).
+     */
+    public function looksLikeAddress(string $host): bool
+    {
+        if ($host === '' || str_contains($host, ':')) {
+            return false;
+        }
+
+        foreach (explode('.', $host) as $label) {
+            if (preg_match('/^(?:0x[0-9a-f]*|[0-9]+)$/i', $label) !== 1) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function isPrivateAddress(string $address): bool

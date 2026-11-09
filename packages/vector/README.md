@@ -82,7 +82,10 @@ rôle `service_role` (la RLS ne doit pas la cacher), hache les sources, ne fait
 rien si le hash stocké est identique, écrit `NULL` quand toutes les sources sont
 vides, sinon demande le vecteur au driver, vérifie sa dimension et écrit vecteur
 + hash par une requête directe (aucun événement de modèle, donc pas de boucle).
-Les lignes écrites par SQL ou seeder sont rattrapées par `vector:sync`.
+Les lignes écrites par SQL ou seeder sont rattrapées par `vector:sync`. Un échec
+du fournisseur (réseau, statut HTTP) est rejoué 3 fois avec backoff ; un vecteur
+de mauvaise dimension est une erreur de configuration (colonne ≠ modèle) : le job
+échoue immédiatement (`failed_jobs`), sans nouvelle tentative.
 
 Pourquoi un listener Eloquent plutôt que l'outbox du package realtime : l'outbox
 est opt-in par table et ne porte que les colonnes visibles au rôle courant ; un

@@ -88,7 +88,7 @@ POST /rest/v1/rpc/match_documents?select=id,title,similarity&topic=eq.food
 | Argument | Rôle |
 | --- | --- |
 | `query_embedding` | vecteur de requête (tableau de nombres finis, dimension de la colonne) |
-| `query_text` | texte plongé côté serveur par le contrat `QueryEmbedder` (fourni par `packages/vector`) ; sans package vector : 501 `PT501` |
+| `query_text` | texte plongé côté serveur par le contrat `QueryEmbedder` (fourni par `packages/vector`) ; au plus `rest.rpc.query_text_max_length` caractères (8000) ; exclusif avec `query_embedding` ; sans package vector : 501 `PT501` |
 | `match_threshold` | similarité minimale (strictement supérieure), optionnel |
 | `match_count` | nombre de lignes (défaut 10, plafonné par `max_limit` / `rest.max_rows`) |
 | `column` | colonne `vector` à comparer, obligatoire seulement si la table en a plusieurs |
@@ -103,6 +103,19 @@ les lignes viennent triées par similarité. Erreurs : table sans colonne vector
 nom inconnu ou argument inconnu → 404 `PGRST202` ; argument invalide → 400
 `22023` avec `details` = JSON `{argument: [messages]}` ; mauvaise dimension →
 400 `22000`. Table d'exemple et scénario complet : `apps/api/tests/Feature/Vector`.
+
+**Coût et déni de service.** Chaque `query_text` part chez le fournisseur
+d'embeddings (facturé au jeton) et la fonction d'une table `public` est joignable
+sans compte. Le texte est plafonné (`rest.rpc.query_text_max_length`, 8000
+caractères, 400 `22023` au-delà) mais le limiteur `api` de l'application exempte
+les invités : **un throttle est attendu devant `rpc/` pour les tables publiques**.
+Le package n'a pas de middleware propre à `rpc/` ; ajoutez par exemple
+`'throttle:60,1'` à `rest.public_middleware` (toutes les routes publiques) ou
+placez un limiteur dédié devant la route `rest.public.rpc` dans l'application.
+Il n'est pas activé par défaut : `throttle:60,1` compte par adresse IP et
+l'application ne configure pas de proxy de confiance (derrière Traefik, tous
+les clients partagent l'adresse du proxy : un seul budget global, cf.
+`AppServiceProvider::configureRateLimiting()`).
 
 ## Authentification et RLS
 

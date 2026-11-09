@@ -43,6 +43,16 @@ return [
     // php artisan rest:openapi --types=../web/src/app/core/data-client/database.types.ts
     'openapi_mode' => env('REST_OPENAPI_MODE', 'follow-privileges'),
 
+    // POST /rest/v1/rpc/match_{table}: `query_text` is sent to the embedding
+    // provider (billed per token) and the function of a `public` table is
+    // reachable without an account. Longer texts answer 400 (22023). The
+    // `api` limiter exempts guests: when a public table carries a vector
+    // column, put a throttle in front of it (e.g. 'throttle:60,1' in
+    // `public_middleware`, see packages/rest/README.md).
+    'rpc' => [
+        'query_text_max_length' => (int) env('REST_RPC_QUERY_TEXT_MAX_LENGTH', 8000),
+    ],
+
     'resources' => [
         'users' => UsersController::class,
         'roles' => RolesController::class,

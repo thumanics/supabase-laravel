@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace SupabaseLaravel\Webhooks;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use SupabaseLaravel\Realtime\Broadcasting\ChangeDispatcher;
 use SupabaseLaravel\Webhooks\Console\PruneDeliveriesCommand;
+use SupabaseLaravel\Webhooks\Console\SweepDeliveriesCommand;
 use SupabaseLaravel\Webhooks\Delivery\ChangeWebhookConsumer;
 use SupabaseLaravel\Webhooks\Delivery\WebhookDeliverer;
 use SupabaseLaravel\Webhooks\Support\UrlPolicy;
@@ -41,7 +43,16 @@ class WebhooksServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__.'/../config/webhooks.php' => config_path('webhooks.php')], 'webhooks-config');
             $this->publishes([__DIR__.'/../database/migrations' => database_path('migrations')], 'webhooks-migrations');
-            $this->commands([PruneDeliveriesCommand::class]);
+            $this->commands([PruneDeliveriesCommand::class, SweepDeliveriesCommand::class]);
+
+            // Orphaned pending rows (worker killed, queue entry lost) are
+            // re-queued by the package itself; `webhooks:prune` is scheduled
+            // by the application (routes/console.php) like the other purges.
+            $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+                if ((bool) config('webhooks.enabled', true)) {
+                    $schedule->command('webhooks:sweep')->everyTenMinutes()->withoutOverlapping();
+                }
+            });
         }
 
         Gate::define(self::ABILITY, static function (Authenticatable $user): bool {

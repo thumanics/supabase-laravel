@@ -12,6 +12,8 @@ use RuntimeException;
  */
 class EmbeddingException extends RuntimeException
 {
+    private bool $dimensionMismatch = false;
+
     public static function provider(string $driver, string $reason): self
     {
         return new self("Embedding provider [{$driver}]: {$reason}");
@@ -19,6 +21,18 @@ class EmbeddingException extends RuntimeException
 
     public static function dimensions(string $table, string $column, int $expected, int $actual): self
     {
-        return new self("{$table}.{$column} expects {$expected} dimensions, the provider returned {$actual}.");
+        $exception = new self("{$table}.{$column} expects {$expected} dimensions, the provider returned {$actual}.");
+        $exception->dimensionMismatch = true;
+
+        return $exception;
+    }
+
+    /**
+     * A configuration error (column dimension vs. model), not a transient
+     * failure: retrying the same call cannot succeed.
+     */
+    public function isDimensionMismatch(): bool
+    {
+        return $this->dimensionMismatch;
     }
 }

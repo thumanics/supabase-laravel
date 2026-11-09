@@ -25,6 +25,9 @@ use Throwable;
  *
  * A 2xx answer is the only success; a 3xx is not followed (redirects are
  * disabled so a target cannot bounce the request to an internal address).
+ * The answer is streamed and only `response_body_limit` bytes of it are
+ * read, so a target cannot make the worker buffer an arbitrarily large
+ * body.
  */
 class WebhookDeliverer
 {
@@ -75,6 +78,7 @@ class WebhookDeliverer
                 ->timeout($timeout)
                 ->connectTimeout(min(5, $timeout))
                 ->withoutRedirecting()
+                ->withOptions(['stream' => true])
                 ->withBody($body, 'application/json')
                 ->post($webhook->url);
         } catch (Throwable $exception) {
@@ -85,7 +89,7 @@ class WebhookDeliverer
 
         $delivery->duration_ms = $this->elapsed($start);
         $delivery->response_status = $response->status();
-        $delivery->response_body = $this->truncate($response->body());
+        $delivery->response_body = $this->readBody($response);
 
         if ($response->successful()) {
             $delivery->forceFill(['status' => WebhookDelivery::SUCCEEDED, 'error' => null, 'completed_at' => Carbon::now()])->save();
@@ -155,9 +159,34 @@ class WebhookDeliverer
         return max(1, (int) $this->config->get('webhooks.delivery.timeout', 10));
     }
 
-    protected function truncate(string $body): string
+    /**
+     * The first `response_body_limit` bytes of the streamed answer (valid
+     * UTF-8, a cut multibyte sequence is scrubbed), then the stream is
+     * closed: the rest is never downloaded.
+     */
+    protected function readBody(Response $response): string
     {
-        return mb_substr($body, 0, max(0, (int) $this->config->get('webhooks.delivery.response_body_limit', 2000)));
+        $limit = max(0, (int) $this->config->get('webhooks.delivery.response_body_limit', 2000));
+        $stream = $response->toPsrResponse()->getBody();
+        $body = '';
+
+        try {
+            while ($limit > strlen($body) && ! $stream->eof()) {
+                $chunk = $stream->read($limit - strlen($body));
+
+                if ($chunk === '') {
+                    break;
+                }
+
+                $body .= $chunk;
+            }
+        } catch (Throwable) {
+            // A body that cannot be read is not a failure of the delivery.
+        } finally {
+            $stream->close();
+        }
+
+        return mb_scrub(substr($body, 0, $limit));
     }
 
     protected function elapsed(int|float $start): int

@@ -51,6 +51,8 @@ class MatchArgumentsTest extends TestCase
         yield 'vector of strings' => [['query_embedding' => ['1', '2']], ['query_embedding' => ['invalid input syntax for type vector: every component must be a finite number']]];
         yield 'object instead of vector' => [['query_embedding' => ['x' => 1]], ['query_embedding' => ['expected a non-empty array of numbers']]];
         yield 'blank text' => [['query_text' => '  '], ['query_text' => ['expected a non-empty string']]];
+        yield 'text longer than the cap' => [['query_text' => str_repeat('é', 8001)], ['query_text' => ['expected at most 8000 characters']]];
+        yield 'vector and text together' => [['query_embedding' => [1, 2], 'query_text' => 'x'], ['query_text' => ['query_embedding and query_text are exclusive']]];
         yield 'bad count and threshold' => [['query_text' => 'x', 'match_count' => '5', 'match_threshold' => '0.5'], ['match_threshold' => ['expected a number'], 'match_count' => ['expected a positive integer']]];
         yield 'bad column and metric' => [['query_text' => 'x', 'column' => 'embedding; drop', 'metric' => 'cosine_distance'], ['column' => ['expected a column name'], 'metric' => ['expected one of cosine, l2, inner_product']]];
     }
@@ -74,6 +76,22 @@ class MatchArgumentsTest extends TestCase
             ], $exception->toArray());
             $this->assertSame(400, $exception->status);
         }
+    }
+
+    public function test_the_query_text_cap_comes_from_the_configuration(): void
+    {
+        $this->assertSame(str_repeat('x', 8000), MatchArguments::fromBody('match_documents', ['query_text' => str_repeat('x', 8000)])->queryText);
+
+        config(['rest.rpc.query_text_max_length' => 10]);
+
+        try {
+            MatchArguments::fromBody('match_documents', ['query_text' => str_repeat('x', 11)]);
+            $this->fail('expected a RestException');
+        } catch (RestException $exception) {
+            $this->assertSame(json_encode(['query_text' => ['expected at most 10 characters']]), $exception->toArray()['details']);
+        }
+
+        $this->assertSame('short', MatchArguments::fromBody('match_documents', ['query_text' => 'short'])->queryText);
     }
 
     public function test_unknown_arguments_mean_no_such_function_like_postgrest(): void
