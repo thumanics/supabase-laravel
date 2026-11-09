@@ -130,6 +130,68 @@ class StorageObjectLinksTest extends StorageTestCase
         $this->assertTrue($this->disk()->exists($second->diskKey()));
     }
 
+    public function test_replacing_a_photo_set_by_an_administrator_detaches_their_object(): void
+    {
+        // The administrator sets the member's photo with their own object
+        // (through /rest/v1, under their row context); the member, who does
+        // not see that object nor its link, replaces it: the former link is
+        // detached all the same (ObjectLinker runs as the service role),
+        // the object becomes an orphan and is pruned after the delay.
+        $this->upload($this->admin, 'avatars', 'official.png');
+        $this->upload($this->owner, 'avatars', 'mine.png');
+        $official = StorageObject::query()->where('name', 'official.png')->firstOrFail();
+        $mine = StorageObject::query()->where('name', 'mine.png')->firstOrFail();
+
+        $this->rest($this->admin, "users?id=eq.{$this->owner->id}", ['photo' => $this->ref('avatars', 'official.png')], $this->owner)->assertNoContent();
+        $this->assertSame('avatars/official.png', $this->owner->fresh()?->photo);
+        $this->assertSame(1, $this->activeLinks($this->owner, $official)->count());
+
+        $this->travel(2)->hours();
+        $this->rest($this->owner, "users?id=eq.{$this->owner->id}", ['photo' => $this->ref('avatars', 'mine.png')])->assertNoContent();
+
+        $this->assertSame('avatars/mine.png', $this->owner->fresh()?->photo);
+        $this->assertSame(0, $this->activeLinks($this->owner, $official)->count());
+        $this->assertNotNull(StorageObjectLink::query()->where('object_id', $official->id)->firstOrFail()->detached_at);
+        $this->assertSame(1, $this->activeLinks($this->owner, $mine)->count());
+        $this->assertSame(1, StorageObjectLink::query()->whereNull('detached_at')->where('linkable_id', (string) $this->owner->id)->count());
+
+        $this->actAs($this->owner)->getJson('/api/users/'.$this->owner->slug)
+            ->assertOk()
+            ->assertJsonPath('data.photo_ref.path', 'mine.png')
+            ->assertJsonPath('data.photo', url('storage/v1/object/authenticated/avatars/mine.png'));
+
+        $this->artisan('storage:prune-orphans')->expectsOutputToContain('0 orphan object(s) removed.')->assertSuccessful();
+        $this->travel(2)->hours();
+        $this->artisan('storage:prune-orphans')->expectsOutputToContain('1 orphan object(s) removed.')->assertSuccessful();
+
+        $this->assertDatabaseMissing('storage_objects', ['id' => $official->id]);
+        $this->assertFalse($this->disk()->exists($official->diskKey()));
+        $this->assertDatabaseHas('storage_objects', ['id' => $mine->id]);
+    }
+
+    public function test_a_listing_loads_the_photos_in_three_queries(): void
+    {
+        $members = [$this->owner, $this->other, $this->makeUser('user')];
+
+        foreach ($members as $index => $member) {
+            $this->upload($member, 'avatars', "photo-{$index}.png");
+            $this->patchProfile($member, ['photo' => $this->ref('avatars', "photo-{$index}.png")])->assertOk();
+        }
+
+        DB::enableQueryLog();
+        $response = $this->actAs($this->admin)->getJson('/api/users?limit=50')->assertOk();
+        $queries = array_column(DB::getQueryLog(), 'query');
+        DB::disableQueryLog();
+
+        $photos = collect($response->json('data'))->pluck('photo_ref.path')->filter()->sort()->values()->all();
+        $this->assertSame(['photo-0.png', 'photo-1.png', 'photo-2.png'], $photos);
+
+        foreach (['storage_object_links', 'storage_objects', 'storage_buckets'] as $table) {
+            $count = count(array_filter($queries, static fn (string $sql): bool => str_contains($sql, "\"{$table}\"")));
+            $this->assertLessThanOrEqual(1, $count, "{$count} queries on {$table}:\n".implode("\n", $queries));
+        }
+    }
+
     public function test_clearing_the_photo_detaches_the_object(): void
     {
         $this->upload($this->owner, 'avatars', 'me.png');
@@ -263,12 +325,14 @@ class StorageObjectLinksTest extends StorageTestCase
     /**
      * @param  array<string, mixed>  $body
      */
-    private function rest(User $user, string $path, array $body): TestResponse
+    private function rest(User $user, string $path, array $body, ?User $target = null): TestResponse
     {
+        $target ??= $user;
+
         return $this->actAs($user)->patchJson('/rest/v1/'.$path, array_merge([
-            'first_name' => $user->first_name,
-            'last_name' => $user->last_name,
-            'email' => $user->email,
+            'first_name' => $target->first_name,
+            'last_name' => $target->last_name,
+            'email' => $target->email,
         ], $body));
     }
 
