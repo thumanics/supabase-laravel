@@ -8,18 +8,25 @@ use App\Notifications\JobStatusUpdatedNotification;
 use Imtigger\LaravelJobStatus\JobStatus;
 
 /**
- * Pushes a websocket notification to the job owner on every JobStatus create
- * or update. Complements the Trackable trait (which already notifies on
- * `progress_now` / `status` changes from the Trackable-using job itself) by
- * catching updates done directly on the model, e.g. cross-job progress bumps
- * performed via `->update(['progress_now' => …])` on another job's row.
+ * Pushes the owner's live job list (websocket) on the transitions the
+ * frontend needs, and on those only:
  *
- * Without this observer, those inter-job progress updates never reach the
- * frontend and the live progress bar appears frozen between "queued" and
- * "finished".
+ * - created: the job enters the list (a Trackable job's own row, or the
+ *   row App\Services\Jobs\JobHistoryRecorder writes when the job is queued);
+ * - updated to a terminal status (finished, failed): the job leaves it;
+ * - updated with a new `progress_now`: cross-job progress bumps done
+ *   directly on another job's row (`->update(['progress_now' => …])`),
+ *   which the Trackable trait cannot see.
+ *
+ * Every other save stays silent: the recorder saves each job three times
+ * (queued, executing, finished) and the queued -> executing step, or a
+ * duration / attempts update, is not worth a push. The Trackable trait
+ * notifies the status changes it makes itself (App\Traits\Trackable).
  */
 class JobStatusObserver
 {
+    private const TERMINAL = [AppJobStatus::STATUS_FINISHED, AppJobStatus::STATUS_FAILED];
+
     public function created(JobStatus $jobStatus): void
     {
         $this->broadcast($jobStatus);
@@ -27,7 +34,18 @@ class JobStatusObserver
 
     public function updated(JobStatus $jobStatus): void
     {
-        $this->broadcast($jobStatus);
+        if ($this->isUsefulTransition($jobStatus)) {
+            $this->broadcast($jobStatus);
+        }
+    }
+
+    private function isUsefulTransition(JobStatus $jobStatus): bool
+    {
+        if ($jobStatus->wasChanged('progress_now')) {
+            return true;
+        }
+
+        return $jobStatus->wasChanged('status') && in_array($jobStatus->status, self::TERMINAL, true);
     }
 
     private function broadcast(JobStatus $jobStatus): void

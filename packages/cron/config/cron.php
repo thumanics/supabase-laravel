@@ -21,7 +21,10 @@ return [
     | Administration API, served under `prefix` (/api/cron/jobs: pg_cron is
     | driven through SQL, here through /cron/jobs). `middleware` wraps every
     | route, `auth_middleware` is added on top: every route needs a signed-in
-    | administrator (see `admin_roles`).
+    | administrator (see `admin_roles`). Put the application's account gates
+    | there too (blocked account, verified e-mail, second factor...): the
+    | admin resolver only refuses a blocked user, the rest is the
+    | application's own middleware.
     |
     */
     'routes' => [

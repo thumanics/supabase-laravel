@@ -6,14 +6,17 @@ namespace App\Services\Jobs;
 
 use App\Models\JobStatus;
 use App\Traits\Trackable;
+use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Queue\Job;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\JobQueued;
 use Illuminate\Support\Carbon;
+use SupabaseLaravel\Rls\RlsManager;
 use Throwable;
 
 /**
@@ -30,13 +33,71 @@ use Throwable;
  *
  * The payload summary never contains the serialized command (models,
  * secrets): display name, class, tries, timeout, backoff, tags.
+ *
+ * Every write runs under the service role when an RLS context is applied
+ * (a job dispatched under the `rls` middleware or inside Rls::asUser() runs
+ * as `authenticated`, SELECT-only on job_statuses) and inside a savepoint:
+ * a failed INSERT or UPDATE is rolled back to that savepoint and never
+ * leaves the enclosing PostgreSQL transaction aborted (25P02) for the rest
+ * of the request. See write().
  */
 final class JobHistoryRecorder
 {
     /** @var array<string, float> uuid => microtime of the processing start */
     private array $startedAt = [];
 
+    public function __construct(
+        private readonly ConnectionResolverInterface $connections,
+        private readonly RlsManager $rls,
+    ) {}
+
     public function queued(JobQueued $event): void
+    {
+        $this->write(fn () => $this->recordQueued($event));
+    }
+
+    public function processing(JobProcessing $event): void
+    {
+        $this->write(fn () => $this->recordProcessing($event));
+    }
+
+    public function processed(JobProcessed $event): void
+    {
+        $this->finish($event->job, JobStatus::STATUS_FINISHED, null);
+    }
+
+    public function exceptionOccurred(JobExceptionOccurred $event): void
+    {
+        $job = $event->job;
+        $maxTries = $job->maxTries();
+        $failed = $job->hasFailed() || ($maxTries !== null && $job->attempts() >= $maxTries && $job->retryUntil() === null);
+
+        $this->finish($job, $failed ? JobStatus::STATUS_FAILED : JobStatus::STATUS_RETRYING, $event->exception);
+    }
+
+    public function failed(JobFailed $event): void
+    {
+        $this->finish($event->job, JobStatus::STATUS_FAILED, $event->exception);
+    }
+
+    /**
+     * Service role when a context is active (Rls::asService() nests its own
+     * savepoint and re-applies the outer role afterwards), otherwise the
+     * connection's transaction(): a savepoint inside an open transaction, a
+     * plain transaction outside one.
+     */
+    private function write(Closure $record): void
+    {
+        if ($this->rls->active()) {
+            $this->rls->asService($record);
+
+            return;
+        }
+
+        $this->connections->connection()->transaction($record);
+    }
+
+    private function recordQueued(JobQueued $event): void
     {
         $payload = $event->payload();
         $uuid = $this->uuid($payload);
@@ -63,7 +124,7 @@ final class JobHistoryRecorder
         $row->save();
     }
 
-    public function processing(JobProcessing $event): void
+    private function recordProcessing(JobProcessing $event): void
     {
         $job = $event->job;
         $uuid = $job->uuid();
@@ -92,33 +153,18 @@ final class JobHistoryRecorder
         $row->save();
     }
 
-    public function processed(JobProcessed $event): void
-    {
-        $this->finish($event->job, JobStatus::STATUS_FINISHED, null);
-    }
-
-    public function exceptionOccurred(JobExceptionOccurred $event): void
-    {
-        $job = $event->job;
-        $maxTries = $job->maxTries();
-        $failed = $job->hasFailed() || ($maxTries !== null && $job->attempts() >= $maxTries && $job->retryUntil() === null);
-
-        $this->finish($job, $failed ? JobStatus::STATUS_FAILED : JobStatus::STATUS_RETRYING, $event->exception);
-    }
-
-    public function failed(JobFailed $event): void
-    {
-        $this->finish($event->job, JobStatus::STATUS_FAILED, $event->exception);
-    }
-
     private function finish(Job $job, string $status, ?Throwable $exception): void
     {
-        $uuid = $job->uuid();
-
-        if ($uuid === null) {
+        if ($job->uuid() === null) {
             return;
         }
 
+        $this->write(fn () => $this->recordFinish($job, $status, $exception));
+    }
+
+    private function recordFinish(Job $job, string $status, ?Throwable $exception): void
+    {
+        $uuid = (string) $job->uuid();
         $row = $this->rowForJob($uuid, $job, $job->payload());
         $now = Carbon::now();
         $started = $this->startedAt[$uuid] ?? null;

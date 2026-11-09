@@ -6,11 +6,16 @@ namespace Tests\Feature\Jobs;
 
 use App\Models\JobStatus;
 use App\Models\User;
+use App\Notifications\JobStatusUpdatedNotification;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use SupabaseLaravel\Rls\Facades\Rls;
 use Tests\Feature\Jobs\Support\HistoryProbeJob;
 use Tests\Feature\Jobs\Support\TrackedProbeJob;
 use Tests\TestCase;
@@ -142,6 +147,80 @@ class JobHistoryTest extends TestCase
             ->assertJsonPath('data.id', $owned->id)
             ->assertJsonPath('data.user.id', $member->id);
         $this->getJson('/api/admin/jobs/999999')->assertStatus(404);
+    }
+
+    /**
+     * Under an RLS context (the `rls` middleware, Rls::asUser()) the
+     * connection runs as `authenticated`, SELECT-only on job_statuses: the
+     * history is written under the service role, in a savepoint, so the
+     * request's transaction is never left aborted (25P02) and the row exists.
+     */
+    public function test_the_history_of_a_job_dispatched_under_an_rls_context_is_written_and_the_transaction_goes_on(): void
+    {
+        $member = $this->makeUser('user');
+
+        $count = Rls::asUser($member, function () use ($member): int {
+            HistoryProbeJob::dispatch();
+            $this->assertSame(Rls::roleName('authenticated'), Rls::role(), 'the member context is restored after the write');
+
+            return DB::table('users')->where('id', $member->id)->count();
+        });
+
+        $this->assertSame(1, $count, 'the next query of the same transaction succeeds');
+        $this->assertFalse(Rls::active());
+
+        $row = JobStatus::query()->where('type', HistoryProbeJob::class)->sole();
+        $this->assertSame(JobStatus::STATUS_FINISHED, $row->status);
+        $this->assertNotNull($row->finished_at);
+    }
+
+    public function test_a_history_write_that_fails_never_aborts_the_enclosing_transaction(): void
+    {
+        $member = $this->makeUser('user');
+
+        // The member context is authenticated, SELECT-only: a direct INSERT fails...
+        $count = Rls::asUser($member, function () use ($member): int {
+            try {
+                DB::transaction(fn () => DB::table('job_statuses')->insert(['type' => 'x', 'status' => 'queued', 'created_at' => now(), 'updated_at' => now()]));
+                $this->fail('the authenticated role may not insert into job_statuses');
+            } catch (QueryException) {
+            }
+
+            // ...and, rolled back to its savepoint, leaves the transaction usable.
+            return DB::table('users')->where('id', $member->id)->count();
+        });
+
+        $this->assertSame(1, $count);
+    }
+
+    /**
+     * The owner's live job list is pushed on the useful transitions only:
+     * the row is created, the job ends (finished / failed) or its progress
+     * moves; not on the queued -> executing save of the recorder nor on a
+     * bookkeeping update.
+     */
+    public function test_the_owner_is_notified_on_the_useful_transitions_only(): void
+    {
+        Notification::fake();
+        $member = $this->makeUser('user');
+
+        $row = JobStatus::query()->create(['type' => 'App\\Jobs\\OwnedJob', 'status' => JobStatus::STATUS_QUEUED, 'queue' => 'high', 'connection' => 'redis', 'user_id' => $member->id]);
+        Notification::assertSentToTimes($member, JobStatusUpdatedNotification::class, 1);
+
+        $row->forceFill(['status' => JobStatus::STATUS_EXECUTING, 'attempts' => 1, 'started_at' => now()])->save();
+        $row->forceFill(['attempts' => 2])->save();
+        Notification::assertSentToTimes($member, JobStatusUpdatedNotification::class, 1);
+
+        $row->forceFill(['progress_max' => 4, 'progress_now' => 2])->save();
+        Notification::assertSentToTimes($member, JobStatusUpdatedNotification::class, 2);
+
+        $row->forceFill(['status' => JobStatus::STATUS_FINISHED, 'finished_at' => now()])->save();
+        Notification::assertSentToTimes($member, JobStatusUpdatedNotification::class, 3);
+
+        $failed = JobStatus::query()->create(['type' => 'App\\Jobs\\OwnedJob', 'status' => JobStatus::STATUS_QUEUED, 'user_id' => $member->id]);
+        $failed->forceFill(['status' => JobStatus::STATUS_EXECUTING])->save();
+        $failed->forceFill(['status' => JobStatus::STATUS_FAILED, 'error' => 'boom'])->save();
+        Notification::assertSentToTimes($member, JobStatusUpdatedNotification::class, 5);
     }
 
     private function makeUser(string $role): User

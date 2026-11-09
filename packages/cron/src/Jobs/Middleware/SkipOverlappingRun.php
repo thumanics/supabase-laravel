@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SupabaseLaravel\Cron\Jobs\Middleware;
 
 use Illuminate\Container\Container;
-use Illuminate\Contracts\Cache\Repository as Cache;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Psr\Log\LoggerInterface;
 
@@ -19,7 +19,7 @@ final class SkipOverlappingRun extends WithoutOverlapping
 {
     public function __construct(string $key, int $expiresAfter)
     {
-        parent::__construct($key, null, $expiresAfter);
+        parent::__construct($key, null, max(1, $expiresAfter));
     }
 
     /**
@@ -28,7 +28,9 @@ final class SkipOverlappingRun extends WithoutOverlapping
      */
     public function handle($job, $next): void
     {
-        $lock = Container::getInstance()->make(Cache::class)->lock($this->getLockKey($job), $this->expiresAfter);
+        $container = Container::getInstance();
+        $key = $this->getLockKey($job);
+        $lock = $container->make(CacheFactory::class)->store()->lock($key, $this->expiresAfter);
 
         if ($lock->get()) {
             try {
@@ -40,9 +42,9 @@ final class SkipOverlappingRun extends WithoutOverlapping
             return;
         }
 
-        Container::getInstance()->make(LoggerInterface::class)->warning(
+        $container->make(LoggerInterface::class)->warning(
             'Cron execution skipped: the previous run still holds the lock',
-            ['lock' => $this->key, 'expires_after' => $this->expiresAfter],
+            ['lock' => $key, 'expires_after' => $this->expiresAfter],
         );
     }
 }
