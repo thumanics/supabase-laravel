@@ -10,6 +10,9 @@ use App\Models\User;
 use App\Notifications\sendEmailNotification;
 use App\Policies\UserPolicy;
 use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -114,11 +117,11 @@ class UsersController extends Controller
      * requested (`include=`) before the resource renders, and the links must
      * not become an includable relation of /api or /rest/v1.
      *
-     * @param  \Illuminate\Contracts\Pagination\LengthAwarePaginator|\Illuminate\Database\Eloquent\Collection<int, Model>  $entities
+     * @param  LengthAwarePaginator|Collection<int, Model>  $entities
      */
     public function collectionResponse($entities): ResourceCollection
     {
-        User::preloadStorageObjects($entities instanceof \Illuminate\Contracts\Pagination\Paginator ? $entities->getCollection() : $entities);
+        User::preloadStorageObjects($entities instanceof Paginator ? $entities->getCollection() : $entities);
 
         return parent::collectionResponse($entities);
     }
