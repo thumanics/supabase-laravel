@@ -22,18 +22,17 @@ import {
 } from 'src/app/models/permission.model';
 
 @Component({
-  selector: 'vex-permission-create-update',
-  standalone: true,
-  imports: [
-    NgIf,
-    ReactiveFormsModule,
-    MatButtonModule,
-    MatIconModule,
-    MatDialogModule,
-    FormlyModule,
-    FormlyMaterialModule
-  ],
-  templateUrl: './permission-create-update.component.html'
+    selector: 'vex-permission-create-update',
+    imports: [
+        NgIf,
+        ReactiveFormsModule,
+        MatButtonModule,
+        MatIconModule,
+        MatDialogModule,
+        FormlyModule,
+        FormlyMaterialModule
+    ],
+    templateUrl: './permission-create-update.component.html'
 })
 export class PermissionCreateUpdateComponent implements OnInit {
   form = new FormGroup({});

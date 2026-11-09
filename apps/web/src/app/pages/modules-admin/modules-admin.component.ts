@@ -37,10 +37,9 @@ const EDITOR_WIDTH = '900px';
  * `GenericApiService`, and `MatDialog` for every write.
  */
 @Component({
-  selector: 'vex-modules-admin',
-  standalone: true,
-  templateUrl: './modules-admin.component.html',
-  imports: [CommonModule, GenericResourceListComponent, TranslateModule]
+    selector: 'vex-modules-admin',
+    templateUrl: './modules-admin.component.html',
+    imports: [CommonModule, GenericResourceListComponent, TranslateModule]
 })
 export class ModulesAdminComponent {
   private readonly modulesService = inject(ModulesAdminService);

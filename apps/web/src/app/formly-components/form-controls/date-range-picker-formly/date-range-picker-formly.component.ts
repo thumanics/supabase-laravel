@@ -9,23 +9,21 @@ import { MatInputModule } from '@angular/material/input';
 import { FieldType, FieldTypeConfig, FormlyModule } from '@ngx-formly/core';
 
 @Component({
-  selector: 'vex-date-range-picker-formly',
-  standalone: true,
-  imports: [
-     MatFormFieldModule,
-           MatInputModule,
-           MatIconModule,
-           ReactiveFormsModule,
-           FormlyModule,
-           ReactiveFormsModule,
-           MatButtonModule,
-           NgIf,
-           MatDatepickerModule
-          
-  ],
-  templateUrl: './date-range-picker-formly.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './date-range-picker-formly.component.scss'
+    selector: 'vex-date-range-picker-formly',
+    imports: [
+        MatFormFieldModule,
+        MatInputModule,
+        MatIconModule,
+        ReactiveFormsModule,
+        FormlyModule,
+        ReactiveFormsModule,
+        MatButtonModule,
+        NgIf,
+        MatDatepickerModule
+    ],
+    templateUrl: './date-range-picker-formly.component.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: './date-range-picker-formly.component.scss'
 })
 export class DateRangePickerFormlyComponent extends FieldType<FieldTypeConfig> implements OnInit {
   rangeGroup = new FormGroup({

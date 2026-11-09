@@ -7,19 +7,18 @@ import { FieldType, FieldTypeConfig, FormlyModule } from '@ngx-formly/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  selector: 'vex-datepicker-formly',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatDatepickerModule,
-    FormlyModule
-  ],
-  templateUrl: './datepicker-formly.component.html',
-  styleUrls: ['./datepicker-formly.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'vex-datepicker-formly',
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatDatepickerModule,
+        FormlyModule
+    ],
+    templateUrl: './datepicker-formly.component.html',
+    styleUrls: ['./datepicker-formly.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DatepickerFormlyComponent extends FieldType<FieldTypeConfig> {
   // Optionnel: pour définir des valeurs min/max

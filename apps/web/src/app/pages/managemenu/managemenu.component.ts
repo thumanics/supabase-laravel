@@ -39,21 +39,20 @@ import { TranslateService } from '@ngx-translate/core';
 import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
 
 @Component({
-  selector: 'app-managemenu',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatTabsModule,
-    MatIconModule,
-    MatSelectModule,
-    MatFormFieldModule,
-    TranslateModule,
-    FormlyModule,
-    FormlyMaterialModule,
-    ReactiveFormsModule,
-    GenericResourceListComponent
-  ],
-  templateUrl: './managemenu.component.html'
+    selector: 'app-managemenu',
+    imports: [
+        CommonModule,
+        MatTabsModule,
+        MatIconModule,
+        MatSelectModule,
+        MatFormFieldModule,
+        TranslateModule,
+        FormlyModule,
+        FormlyMaterialModule,
+        ReactiveFormsModule,
+        GenericResourceListComponent
+    ],
+    templateUrl: './managemenu.component.html'
 })
 export class ManagemenuComponent implements OnInit, OnDestroy {
   @ViewChild(GenericResourceListComponent)

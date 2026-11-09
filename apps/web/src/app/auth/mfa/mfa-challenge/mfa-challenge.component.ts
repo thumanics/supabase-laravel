@@ -14,14 +14,13 @@ import { MfaChallengeFormComponent } from '../mfa-challenge-form/mfa-challenge-f
  * The e-mailed code stays available (/otp?method=email).
  */
 @Component({
-  selector: 'vex-mfa-challenge',
-  standalone: true,
-  animations: [fadeInUp400ms],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  encapsulation: ViewEncapsulation.None,
-  imports: [MatButtonModule, RouterLink, TranslateModule, MfaChallengeFormComponent],
-  styleUrl: '../../auth.component.scss',
-  template: `
+    selector: 'vex-mfa-challenge',
+    animations: [fadeInUp400ms],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    encapsulation: ViewEncapsulation.None,
+    imports: [MatButtonModule, RouterLink, TranslateModule, MfaChallengeFormComponent],
+    styleUrl: '../../auth.component.scss',
+    template: `
     <div class="w-full h-full bg-pattern flex flex-col items-center justify-center">
       <div [@fadeInUp] class="card overflow-hidden w-full max-w-lg">
         <div class="p-6 flex flex-col gap-4">

@@ -19,20 +19,19 @@ import { MatCardModule } from '@angular/material/card';
 import { ResponseGenericApi } from 'src/app/interfaces/responseGenericApi';
 
 @Component({
-  selector: 'app-create-update-menu',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    FormlyModule,
-    FormlyMaterialModule,
-    MatButtonModule,
-    MatIconModule,
-    MatCardModule,
-    TranslateModule
-  ],
-  templateUrl: './create-update-menu.component.html',
-  styleUrls: ['./create-update-menu.component.scss']
+    selector: 'app-create-update-menu',
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        FormlyModule,
+        FormlyMaterialModule,
+        MatButtonModule,
+        MatIconModule,
+        MatCardModule,
+        TranslateModule
+    ],
+    templateUrl: './create-update-menu.component.html',
+    styleUrls: ['./create-update-menu.component.scss']
 })
 export class CreateUpdateMenuComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);

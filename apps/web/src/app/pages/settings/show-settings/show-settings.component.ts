@@ -46,27 +46,26 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { Authority } from 'src/static-data/authority.constants';
 
 @Component({
-  selector: 'vex-show-settings',
-  templateUrl: './show-settings.component.html',
-  styleUrls: ['./show-settings.component.scss'],
-  animations: [fadeInUp400ms, fadeInRight400ms, scaleIn400ms, stagger40ms],
-  standalone: true,
-  imports: [
-    MatButtonModule,
-    MatIconModule,
-    VexPageLayoutContentDirective,
-    NgIf,
-    ShowDynamicCardComponent,
-    FormlyModule,
-    SharedModule,
-    FormlyMatDatepickerModule,
-    VexPageLayoutContentDirective,
-    CardWithIconActionComponent,
-    VexBreadcrumbsComponent,
-    TranslateModule,
-    MatExpansionModule,
-    VexSecondaryToolbarComponent
-  ]
+    selector: 'vex-show-settings',
+    templateUrl: './show-settings.component.html',
+    styleUrls: ['./show-settings.component.scss'],
+    animations: [fadeInUp400ms, fadeInRight400ms, scaleIn400ms, stagger40ms],
+    imports: [
+        MatButtonModule,
+        MatIconModule,
+        VexPageLayoutContentDirective,
+        NgIf,
+        ShowDynamicCardComponent,
+        FormlyModule,
+        SharedModule,
+        FormlyMatDatepickerModule,
+        VexPageLayoutContentDirective,
+        CardWithIconActionComponent,
+        VexBreadcrumbsComponent,
+        TranslateModule,
+        MatExpansionModule,
+        VexSecondaryToolbarComponent
+    ]
 })
 export class ShowSettingsComponent implements OnInit {
   layoutCtrl = new UntypedFormControl('fullwidth');

@@ -10,20 +10,19 @@ import { ChangeLanguagueComponent } from '../shared/change-languague/change-lang
 import { CdkTableModule } from "@angular/cdk/table";
 
 @Component({
-  selector: 'vex-auth',
-  standalone: true,
-  templateUrl: './auth.component.html',
-  styleUrls: ['./auth.component.scss'],
-  encapsulation: ViewEncapsulation.None,
-  imports: [
-    CommonModule,
-    RouterOutlet,
-    MatIconModule,
-    MatButtonModule,
-    SharedModule,
-    ChangeLanguagueComponent,
-    CdkTableModule
-  ]
+    selector: 'vex-auth',
+    templateUrl: './auth.component.html',
+    styleUrls: ['./auth.component.scss'],
+    encapsulation: ViewEncapsulation.None,
+    imports: [
+        CommonModule,
+        RouterOutlet,
+        MatIconModule,
+        MatButtonModule,
+        SharedModule,
+        ChangeLanguagueComponent,
+        CdkTableModule
+    ]
 })
 export class AuthComponent implements OnInit {
   readonly title$: Observable<string>;

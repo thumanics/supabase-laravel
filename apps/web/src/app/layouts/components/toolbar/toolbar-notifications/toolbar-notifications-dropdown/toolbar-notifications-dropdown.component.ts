@@ -16,21 +16,20 @@ import { NotificationDisplayService } from 'src/app/services/notification-displa
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
-  selector: 'vex-toolbar-notifications-dropdown',
-  templateUrl: './toolbar-notifications-dropdown.component.html',
-  styleUrls: ['./toolbar-notifications-dropdown.component.scss'],
-  standalone: true,
-  imports: [
-    MatButtonModule,
-    MatMenuModule,
-    MatIconModule,
-    NgFor,
-    NgIf,
-    MatRippleModule,
-    RouterLink,
-    AsyncPipe,
-    TranslateModule
-  ]
+    selector: 'vex-toolbar-notifications-dropdown',
+    templateUrl: './toolbar-notifications-dropdown.component.html',
+    styleUrls: ['./toolbar-notifications-dropdown.component.scss'],
+    imports: [
+        MatButtonModule,
+        MatMenuModule,
+        MatIconModule,
+        NgFor,
+        NgIf,
+        MatRippleModule,
+        RouterLink,
+        AsyncPipe,
+        TranslateModule
+    ]
 })
 export class ToolbarNotificationsDropdownComponent implements OnInit {
   notifications: Notifications[] = [];

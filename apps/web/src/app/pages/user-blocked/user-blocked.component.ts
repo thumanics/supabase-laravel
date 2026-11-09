@@ -13,18 +13,17 @@ import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner
  * à la connexion, sinon /login renverrait aussitôt vers l'application.
  */
 @Component({
-  selector: 'vex-user-blocked',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatButtonModule,
-    MatIconModule,
-    RouterModule,
-    TranslateModule,
-    LoadingSpinnerComponent
-  ],
-  templateUrl: './user-blocked.component.html',
-  styleUrl: './user-blocked.component.scss'
+    selector: 'vex-user-blocked',
+    imports: [
+        CommonModule,
+        MatButtonModule,
+        MatIconModule,
+        RouterModule,
+        TranslateModule,
+        LoadingSpinnerComponent
+    ],
+    templateUrl: './user-blocked.component.html',
+    styleUrl: './user-blocked.component.scss'
 })
 export class UserBlockedComponent {
   loading = false;

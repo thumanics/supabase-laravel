@@ -14,17 +14,16 @@ import { TranslateService, LangChangeEvent } from '@ngx-translate/core';
 import { getSettingFormlyFields } from 'src/app/interfaces/setting'; // Ajustez le chemin
 
 @Component({
-  selector: 'app-show-notification',
-  templateUrl: './show-notification.component.html',
-  styleUrls: ['./show-notification.component.scss'],
-  standalone: true,
-  imports: [
-    CommonModule,
-    ShowDynamicCardComponent,
-    MatProgressSpinnerModule,
-    MatIconModule,
-    MatButtonModule
-  ]
+    selector: 'app-show-notification',
+    templateUrl: './show-notification.component.html',
+    styleUrls: ['./show-notification.component.scss'],
+    imports: [
+        CommonModule,
+        ShowDynamicCardComponent,
+        MatProgressSpinnerModule,
+        MatIconModule,
+        MatButtonModule
+    ]
 })
 export class ShowNotificationComponent implements OnInit, OnDestroy {
   notificationCardData: ShowCardInformation[] | null = null;

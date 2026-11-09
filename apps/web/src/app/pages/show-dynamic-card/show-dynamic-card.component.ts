@@ -29,46 +29,42 @@ import { trigger, transition, style, animate } from '@angular/animations';
 import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
 
 @Component({
-  selector: 'vex-show-dynamic-card',
-  standalone: true,
-  animations: [
-    fadeInUp400ms,
-    fadeInRight400ms,
-    scaleIn400ms,
-    stagger40ms,
-    trigger('fadeInRight', [
-      transition(':enter', [
-        style({ opacity: 0, transform: 'translateX(20px)' }),
-        animate(
-          '300ms ease-out',
-          style({ opacity: 1, transform: 'translateX(0)' })
-        )
-      ])
-    ]),
-    trigger('scaleIn', [
-      transition(':enter', [
-        style({ opacity: 0, transform: 'scale(0.5)' }),
-        animate('300ms ease-out', style({ opacity: 1, transform: 'scale(1)' }))
-      ])
-    ])
-  ],
-  imports: [
-    CommonModule,
-    FormlyModule,
-    FormlyMaterialModule,
-    MatIconModule,
-    NgIf,
-    NgFor,
-    MatProgressSpinnerModule,
-    MatButtonModule,
-    MatTooltipModule,
-    SharedModule,
-    MatExpansionModule,
-    FormlyMatDatepickerModule,
-    TranslateModule
-  ],
-  templateUrl: './show-dynamic-card.component.html',
-  styleUrls: ['./show-dynamic-card.component.scss']
+    selector: 'vex-show-dynamic-card',
+    animations: [
+        fadeInUp400ms,
+        fadeInRight400ms,
+        scaleIn400ms,
+        stagger40ms,
+        trigger('fadeInRight', [
+            transition(':enter', [
+                style({ opacity: 0, transform: 'translateX(20px)' }),
+                animate('300ms ease-out', style({ opacity: 1, transform: 'translateX(0)' }))
+            ])
+        ]),
+        trigger('scaleIn', [
+            transition(':enter', [
+                style({ opacity: 0, transform: 'scale(0.5)' }),
+                animate('300ms ease-out', style({ opacity: 1, transform: 'scale(1)' }))
+            ])
+        ])
+    ],
+    imports: [
+        CommonModule,
+        FormlyModule,
+        FormlyMaterialModule,
+        MatIconModule,
+        NgIf,
+        NgFor,
+        MatProgressSpinnerModule,
+        MatButtonModule,
+        MatTooltipModule,
+        SharedModule,
+        MatExpansionModule,
+        FormlyMatDatepickerModule,
+        TranslateModule
+    ],
+    templateUrl: './show-dynamic-card.component.html',
+    styleUrls: ['./show-dynamic-card.component.scss']
 })
 export class ShowDynamicCardComponent implements OnInit, OnDestroy {
   @Input() title: string | undefined = '';

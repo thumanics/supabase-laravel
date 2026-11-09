@@ -54,28 +54,27 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { stagger40ms } from '@vex/animations/stagger.animation';
 
 @Component({
-  selector: 'vex-activity-logs',
-  standalone: true,
-  imports: [
-    PageHeaderComponent,
-    WidgetTableComponent,
-    MatFormFieldModule,
-    MatInputModule,
-    ReactiveFormsModule,
-    MatDatepickerModule,
-    MatNativeDateModule,
-    MatProgressSpinnerModule,
-    NgIf,
-    NgFor,
-    CommonModule,
-    NgSwitch,
-    MatIconModule,
-    SharedModule,
-    TranslateModule
-  ],
-  templateUrl: './activity-logs.component.html',
-  styleUrl: './activity-logs.component.scss',
-  providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
+    selector: 'vex-activity-logs',
+    imports: [
+        PageHeaderComponent,
+        WidgetTableComponent,
+        MatFormFieldModule,
+        MatInputModule,
+        ReactiveFormsModule,
+        MatDatepickerModule,
+        MatNativeDateModule,
+        MatProgressSpinnerModule,
+        NgIf,
+        NgFor,
+        CommonModule,
+        NgSwitch,
+        MatIconModule,
+        SharedModule,
+        TranslateModule
+    ],
+    templateUrl: './activity-logs.component.html',
+    styleUrl: './activity-logs.component.scss',
+    providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
 })
 export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
   logs: Log[] = [];

@@ -8,12 +8,11 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { stagger40ms } from '@vex/animations/stagger.animation';
 
 @Component({
-  selector: 'vex-menu-card',
-  standalone: true,
-  imports: [CommonModule, MatIconModule, MatTooltipModule, TranslateModule],
-  templateUrl: './menu-card.component.html',
-  styleUrls: ['./menu-card.component.scss'],
-  animations: [fadeInUp400ms, stagger40ms]
+    selector: 'vex-menu-card',
+    imports: [CommonModule, MatIconModule, MatTooltipModule, TranslateModule],
+    templateUrl: './menu-card.component.html',
+    styleUrls: ['./menu-card.component.scss'],
+    animations: [fadeInUp400ms, stagger40ms]
 })
 export class MenuCardComponent {
   @Input() menus: Menu[] = [];

@@ -16,11 +16,10 @@ import { FormlyFieldConfig } from '@ngx-formly/core';
 import { AuthService } from 'src/app/services/auth-service';
 
 @Component({
-  selector: 'vex-category-menu',
-  standalone: true,
-  imports: [CommonModule, GenericResourceListComponent, TranslateModule],
-  templateUrl: './category-menu.component.html',
-  styleUrl: './category-menu.component.scss'
+    selector: 'vex-category-menu',
+    imports: [CommonModule, GenericResourceListComponent, TranslateModule],
+    templateUrl: './category-menu.component.html',
+    styleUrl: './category-menu.component.scss'
 })
 export class CategoryMenuComponent implements OnInit {
   type = 'categories';

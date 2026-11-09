@@ -14,10 +14,9 @@ import { AuthService } from './services/auth-service';
 import { JobProgressMonitorComponent } from './pages/components/shared/job-progress-monitor/job-progress-monitor.component';
 
 @Component({
-  selector: 'vex-root',
-  templateUrl: './app.component.html',
-  standalone: true,
-  imports: [RouterOutlet, JobProgressMonitorComponent]
+    selector: 'vex-root',
+    templateUrl: './app.component.html',
+    imports: [RouterOutlet, JobProgressMonitorComponent]
 })
 export class AppComponent implements OnInit, OnDestroy {
   private subscriptions: Subscription[] = [];

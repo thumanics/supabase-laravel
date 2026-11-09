@@ -10,18 +10,17 @@ import { JobStatus } from 'src/app/interfaces/JobStatus';
 import { WebsocketService } from 'src/app/services/websocket.service';
 
 @Component({
-  selector: 'vex-job-progress-monitor',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatProgressBarModule,
-    MatCardModule,
-    MatSnackBarModule,
-    MatProgressSpinnerModule,
-    TranslateModule
-  ],
-  templateUrl: './job-progress-monitor.component.html',
-  styleUrl: './job-progress-monitor.component.scss'
+    selector: 'vex-job-progress-monitor',
+    imports: [
+        CommonModule,
+        MatProgressBarModule,
+        MatCardModule,
+        MatSnackBarModule,
+        MatProgressSpinnerModule,
+        TranslateModule
+    ],
+    templateUrl: './job-progress-monitor.component.html',
+    styleUrl: './job-progress-monitor.component.scss'
 })
 export class JobProgressMonitorComponent implements OnInit, OnDestroy {
   activeJobs: JobStatus[] = [];

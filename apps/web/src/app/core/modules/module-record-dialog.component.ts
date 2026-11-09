@@ -32,20 +32,19 @@ export interface ModuleRecordDialogData {
  * collects a model and closes with it, the caller performs the HTTP call.
  */
 @Component({
-  selector: 'vex-module-record-dialog',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatButtonModule,
-    MatIconModule,
-    MatDialogModule,
-    MatDividerModule,
-    FormlyModule,
-    FormlyMaterialModule,
-    TranslateModule
-  ],
-  templateUrl: './module-record-dialog.component.html'
+    selector: 'vex-module-record-dialog',
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        MatButtonModule,
+        MatIconModule,
+        MatDialogModule,
+        MatDividerModule,
+        FormlyModule,
+        FormlyMaterialModule,
+        TranslateModule
+    ],
+    templateUrl: './module-record-dialog.component.html'
 })
 export class ModuleRecordDialogComponent implements OnInit {
   form = new FormGroup({});

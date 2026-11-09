@@ -8,19 +8,18 @@ import { NgIf } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 
 @Component({
-  selector: 'vex-passwordformly-type',
-  standalone: true,
-  imports: [
-    MatFormFieldModule,
-    MatInputModule,
-    MatIconModule,
-    ReactiveFormsModule,
-    FormlyModule,
-    ReactiveFormsModule,
-    MatButtonModule,
-    NgIf
-  ],
-  templateUrl: './passwordformly-type.component.html',
+    selector: 'vex-passwordformly-type',
+    imports: [
+        MatFormFieldModule,
+        MatInputModule,
+        MatIconModule,
+        ReactiveFormsModule,
+        FormlyModule,
+        ReactiveFormsModule,
+        MatButtonModule,
+        NgIf
+    ],
+    templateUrl: './passwordformly-type.component.html'
 })
 export class PasswordformlyTypeComponent extends FieldType<FieldTypeConfig>  implements OnInit {
   visible = false;

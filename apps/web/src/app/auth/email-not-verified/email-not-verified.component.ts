@@ -13,23 +13,22 @@ import { TranslateModule } from '@ngx-translate/core';
 import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
 
 @Component({
-  selector: 'vex-email-not-verified',
-  templateUrl: './email-not-verified.component.html',
-  styleUrls: ['../auth.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush, // Changé à OnPush car nous utilisons des Signals
-  animations: [fadeInUp400ms],
-  standalone: true,
-  imports: [
-    MatButtonModule,
-    MatIconModule,
-    MatSnackBarModule,
-    NgIf,
-    NgClass,
-    MatStepperModule,
-    MatProgressSpinnerModule,
-    LoadingSpinnerComponent,
-    TranslateModule
-  ]
+    selector: 'vex-email-not-verified',
+    templateUrl: './email-not-verified.component.html',
+    styleUrls: ['../auth.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush, // Changé à OnPush car nous utilisons des Signals
+    animations: [fadeInUp400ms],
+    imports: [
+        MatButtonModule,
+        MatIconModule,
+        MatSnackBarModule,
+        NgIf,
+        NgClass,
+        MatStepperModule,
+        MatProgressSpinnerModule,
+        LoadingSpinnerComponent,
+        TranslateModule
+    ]
 })
 export class EmailNotVerifiedComponent implements OnInit {
   // Input signals

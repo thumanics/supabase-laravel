@@ -7,17 +7,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
 
 @Component({
-  selector: 'vex-delete-element',
-  templateUrl: './delete-element.component.html',
-  styleUrl: './delete-element.component.scss',
-  standalone: true,
-  imports: [
-    MatDialogModule,
-    NgIf,
-    MatButtonModule,
-    MatIconModule,
-    MatDividerModule,
-  ]
+    selector: 'vex-delete-element',
+    templateUrl: './delete-element.component.html',
+    styleUrl: './delete-element.component.scss',
+    imports: [
+        MatDialogModule,
+        NgIf,
+        MatButtonModule,
+        MatIconModule,
+        MatDividerModule,
+    ]
 })
 export class DeleteElementComponent {
   

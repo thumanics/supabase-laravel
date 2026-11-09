@@ -38,33 +38,32 @@ import { SharedModule } from 'src/app/shared/shared.module';
 import { switchMap } from 'rxjs';
 
 @Component({
-  selector: 'vex-login',
-  templateUrl: './login.component.html',
-  styleUrls: ['../auth.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: [fadeInUp400ms],
-  standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    NgIf,
-    MatButtonModule,
-    MatTooltipModule,
-    MatIconModule,
-    MatCheckboxModule,
-    MatSnackBarModule,
-    MatProgressBarModule,
-    MatProgressSpinnerModule,
-    FormlyModule,
-    FormlyMatInputModule,
-    FormlyMatCheckboxModule,
-    FormlyMatToggleModule,
-    EmailNotVerifiedComponent,
-    LoadingSpinnerComponent,
-    AsyncPipe,
-    SharedModule
-  ]
+    selector: 'vex-login',
+    templateUrl: './login.component.html',
+    styleUrls: ['../auth.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    animations: [fadeInUp400ms],
+    imports: [
+        ReactiveFormsModule,
+        MatFormFieldModule,
+        MatInputModule,
+        NgIf,
+        MatButtonModule,
+        MatTooltipModule,
+        MatIconModule,
+        MatCheckboxModule,
+        MatSnackBarModule,
+        MatProgressBarModule,
+        MatProgressSpinnerModule,
+        FormlyModule,
+        FormlyMatInputModule,
+        FormlyMatCheckboxModule,
+        FormlyMatToggleModule,
+        EmailNotVerifiedComponent,
+        LoadingSpinnerComponent,
+        AsyncPipe,
+        SharedModule
+    ]
 })
 export class LoginComponent implements OnInit {
   // Services injectés

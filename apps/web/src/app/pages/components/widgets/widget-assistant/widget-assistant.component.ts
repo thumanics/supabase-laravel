@@ -6,11 +6,10 @@ import { User } from 'src/app/interfaces/User';
 import { AuthService } from 'src/app/services/auth-service';
 
 @Component({
-  selector: 'vex-widget-assistant',
-  templateUrl: './widget-assistant.component.html',
-  styleUrls: ['./widget-assistant.component.scss'],
-  standalone: true,
-  imports: [MatIconModule, TranslateModule, RouterLink]
+    selector: 'vex-widget-assistant',
+    templateUrl: './widget-assistant.component.html',
+    styleUrls: ['./widget-assistant.component.scss'],
+    imports: [MatIconModule, TranslateModule, RouterLink]
 })
 export class WidgetAssistantComponent implements OnInit {
 

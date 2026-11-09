@@ -26,32 +26,31 @@ import { UserUpdateModel } from 'src/app/interfaces/User';
 import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
 
 @Component({
-  selector: 'vex-role-create-update',
-  standalone: true,
-  imports: [
-    MatButtonToggleModule,
-    ReactiveFormsModule,
-    NgIf,
-    MatButtonModule,
-    MatTooltipModule,
-    MatIconModule,
-    MatMenuModule,
-    MatTableModule,
-    MatSortModule,
-    MatCheckboxModule,
-    NgFor,
-    NgClass,
-    MatPaginatorModule,
-    FormsModule,
-    MatDialogModule,
-    MatInputModule,
-    MatProgressSpinnerModule,
-    MatSnackBarModule,
-    FormlyModule,
-    FormlyMaterialModule
-  ],
-  templateUrl: './role-create-update.component.html',
-  styleUrl: './role-create-update.component.scss'
+    selector: 'vex-role-create-update',
+    imports: [
+        MatButtonToggleModule,
+        ReactiveFormsModule,
+        NgIf,
+        MatButtonModule,
+        MatTooltipModule,
+        MatIconModule,
+        MatMenuModule,
+        MatTableModule,
+        MatSortModule,
+        MatCheckboxModule,
+        NgFor,
+        NgClass,
+        MatPaginatorModule,
+        FormsModule,
+        MatDialogModule,
+        MatInputModule,
+        MatProgressSpinnerModule,
+        MatSnackBarModule,
+        FormlyModule,
+        FormlyMaterialModule
+    ],
+    templateUrl: './role-create-update.component.html',
+    styleUrl: './role-create-update.component.scss'
 })
 export class RoleCreateUpdateComponent implements OnInit {
   form = new FormGroup({});

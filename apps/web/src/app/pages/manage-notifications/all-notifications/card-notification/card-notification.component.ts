@@ -6,17 +6,16 @@ import { DatePipe } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
-  selector: 'vex-card-notification',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatIconModule,
-    MatButtonModule,
-    DatePipe,
-    TranslateModule
-  ],
-  templateUrl: './card-notification.component.html',
-  styleUrl: './card-notification.component.scss'
+    selector: 'vex-card-notification',
+    imports: [
+        CommonModule,
+        MatIconModule,
+        MatButtonModule,
+        DatePipe,
+        TranslateModule
+    ],
+    templateUrl: './card-notification.component.html',
+    styleUrl: './card-notification.component.scss'
 })
 export class CardNotificationComponent {
   @Input() notification: any;

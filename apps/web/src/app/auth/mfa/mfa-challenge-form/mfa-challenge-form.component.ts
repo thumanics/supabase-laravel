@@ -16,11 +16,10 @@ import { mfaErrorKey, normalizeTotpCode } from '../mfa-errors';
  * Supabase flow: https://supabase.com/docs/guides/auth/auth-mfa/totp
  */
 @Component({
-  selector: 'vex-mfa-challenge-form',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule, TranslateModule],
-  template: `
+    selector: 'vex-mfa-challenge-form',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule, TranslateModule],
+    template: `
     @if (loading()) {
       <div class="flex justify-center py-6">
         <mat-progress-spinner mode="indeterminate" diameter="36"></mat-progress-spinner>

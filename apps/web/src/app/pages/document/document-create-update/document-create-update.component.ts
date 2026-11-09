@@ -24,29 +24,28 @@ import { DocumentService } from '../document.service';
 import { UploadStatusService } from 'src/app/services/upload-status.service';
 
 @Component({
-  selector: 'vex-document-create-update',
-  templateUrl: './document-create-update.component.html',
-  styleUrls: ['./document-create-update.component.scss'],
-  standalone: true,
-  animations: [
-    scaleIn400ms,
-    fadeInRight400ms,
-    stagger40ms,
-    fadeInUp400ms,
-    scaleFadeIn400ms
-  ],
-  imports: [
-    CommonModule,
-    MatButtonModule,
-    MatIconModule,
-    FormlyMaterialModule,
-    FormlyModule,
-    SharedModule,
-    ReactiveFormsModule,
-    MatProgressSpinnerModule,
-    MatProgressBarModule,
-    LoadingSpinnerComponent
-  ]
+    selector: 'vex-document-create-update',
+    templateUrl: './document-create-update.component.html',
+    styleUrls: ['./document-create-update.component.scss'],
+    animations: [
+        scaleIn400ms,
+        fadeInRight400ms,
+        stagger40ms,
+        fadeInUp400ms,
+        scaleFadeIn400ms
+    ],
+    imports: [
+        CommonModule,
+        MatButtonModule,
+        MatIconModule,
+        FormlyMaterialModule,
+        FormlyModule,
+        SharedModule,
+        ReactiveFormsModule,
+        MatProgressSpinnerModule,
+        MatProgressBarModule,
+        LoadingSpinnerComponent
+    ]
 })
 export class DocumentCreateUpdateComponent implements OnInit {
   form = new FormGroup({});

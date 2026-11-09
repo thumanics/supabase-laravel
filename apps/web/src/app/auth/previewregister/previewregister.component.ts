@@ -12,18 +12,17 @@ import { AuthService } from 'src/app/services/auth-service';
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
-  selector: 'vex-previewregister',
-  templateUrl: './previewregister.component.html',
-  styleUrls: ['../auth.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: [fadeInUp400ms],
-  standalone: true,
-  imports: [
-    NgIf,
-    MatButtonModule,
-    AsyncPipe,
-    SharedModule
-  ]
+    selector: 'vex-previewregister',
+    templateUrl: './previewregister.component.html',
+    styleUrls: ['../auth.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    animations: [fadeInUp400ms],
+    imports: [
+        NgIf,
+        MatButtonModule,
+        AsyncPipe,
+        SharedModule
+    ]
 })
 export class PreviewregisterComponent implements OnInit {
   private readonly router = inject(Router);

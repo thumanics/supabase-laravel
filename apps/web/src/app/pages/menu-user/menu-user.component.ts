@@ -8,13 +8,11 @@ import { stagger40ms } from '@vex/animations/stagger.animation';
 import { Menu } from 'src/app/interfaces/Menu';
 
 @Component({
-  selector: 'vex-menu-user',
-  standalone: true,
-  templateUrl: './menu-user.component.html',
-  styleUrl: './menu-user.component.scss',
-    imports: [CommonModule, MatTooltipModule, MatIconModule,TranslateModule],
-  animations: [fadeInUp400ms, stagger40ms],
-
+    selector: 'vex-menu-user',
+    templateUrl: './menu-user.component.html',
+    styleUrl: './menu-user.component.scss',
+    imports: [CommonModule, MatTooltipModule, MatIconModule, TranslateModule],
+    animations: [fadeInUp400ms, stagger40ms]
 })
 export class MenuUserComponent {
   @Input() apps: Menu[] = [];

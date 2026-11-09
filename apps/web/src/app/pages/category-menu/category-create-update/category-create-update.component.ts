@@ -48,27 +48,26 @@ export interface CategoryUpdateModel {
 }
 
 @Component({
-  selector: 'vex-category-create-update',
-  templateUrl: './category-create-update.component.html',
-  styleUrls: ['./category-create-update.component.scss'],
-  standalone: true,
-  imports: [
-    MatButtonToggleModule,
-    NgIf,
-    MatButtonModule,
-    MatTooltipModule,
-    MatIconModule,
-    MatDialogModule,
-    MatInputModule,
-    FormlyModule,
-    FormlyMatInputModule,
-    FormlyMatCheckboxModule,
-    MatDividerModule,
-    MatProgressSpinnerModule,
-    FormlyMatSelectModule,
-    SharedModule,
-    TranslateModule
-  ]
+    selector: 'vex-category-create-update',
+    templateUrl: './category-create-update.component.html',
+    styleUrls: ['./category-create-update.component.scss'],
+    imports: [
+        MatButtonToggleModule,
+        NgIf,
+        MatButtonModule,
+        MatTooltipModule,
+        MatIconModule,
+        MatDialogModule,
+        MatInputModule,
+        FormlyModule,
+        FormlyMatInputModule,
+        FormlyMatCheckboxModule,
+        MatDividerModule,
+        MatProgressSpinnerModule,
+        FormlyMatSelectModule,
+        SharedModule,
+        TranslateModule
+    ]
 })
 export class CategoryCreateUpdateComponent implements OnInit {
   form = new FormGroup({});

@@ -13,11 +13,10 @@ import { JobStatus } from 'src/app/interfaces/JobStatus';
 import { ResponseGenericApi } from 'src/app/interfaces/responseGenericApi';
 
 @Component({
-  selector: 'vex-job-status',
-  standalone: true,
-  imports: [CommonModule, GenericResourceListComponent, TranslateModule],
-  templateUrl: './job-status.component.html',
-  styleUrl: './job-status.component.scss'
+    selector: 'vex-job-status',
+    imports: [CommonModule, GenericResourceListComponent, TranslateModule],
+    templateUrl: './job-status.component.html',
+    styleUrl: './job-status.component.scss'
 })
 export class JobStatusComponent implements OnInit {
   type = 'user-jobs';

@@ -16,25 +16,24 @@ import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-s
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 @Component({
-  selector: 'vex-email-not-verify-expiry',
-  templateUrl: './email-not-verify-expiry.component.html',
-  styleUrls: ['../auth.component.scss', './email-not-verify-expiry.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: [fadeInUp400ms],
-  standalone: true,
-  imports: [
-    MatButtonModule,
-    MatIconModule,
-    MatSnackBarModule,
-    MatInputModule,
-    MatFormFieldModule,
-    ReactiveFormsModule,
-    NgIf,
-    NgClass,
-    MatProgressSpinnerModule,
-    LoadingSpinnerComponent,
-    TranslateModule
-  ]
+    selector: 'vex-email-not-verify-expiry',
+    templateUrl: './email-not-verify-expiry.component.html',
+    styleUrls: ['../auth.component.scss', './email-not-verify-expiry.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    animations: [fadeInUp400ms],
+    imports: [
+        MatButtonModule,
+        MatIconModule,
+        MatSnackBarModule,
+        MatInputModule,
+        MatFormFieldModule,
+        ReactiveFormsModule,
+        NgIf,
+        NgClass,
+        MatProgressSpinnerModule,
+        LoadingSpinnerComponent,
+        TranslateModule
+    ]
 })
 export class EmailNotVerifyExpiryComponent {
   // Component state signals

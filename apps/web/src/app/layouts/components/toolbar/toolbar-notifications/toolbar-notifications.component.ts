@@ -17,12 +17,11 @@ import { WebsocketService } from 'src/app/services/websocket.service';
 import { DynamicIslandComponent } from './dynamic-island/dynamic-island.component';
 
 @Component({
-  selector: 'vex-toolbar-notifications',
-  templateUrl: './toolbar-notifications.component.html',
-  styleUrls: ['./toolbar-notifications.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
-  imports: [MatButtonModule, MatIconModule, AsyncPipe,DynamicIslandComponent]
+    selector: 'vex-toolbar-notifications',
+    templateUrl: './toolbar-notifications.component.html',
+    styleUrls: ['./toolbar-notifications.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [MatButtonModule, MatIconModule, AsyncPipe, DynamicIslandComponent]
 })
 export class ToolbarNotificationsComponent implements OnInit {
   @ViewChild('originRef', { static: true, read: ElementRef })

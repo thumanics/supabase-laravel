@@ -35,27 +35,26 @@ export interface OnlineStatus {
 }
 
 @Component({
-  selector: 'vex-toolbar-user-dropdown',
-  templateUrl: './toolbar-user-dropdown.component.html',
-  styleUrls: ['./toolbar-user-dropdown.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
-  imports: [
-    MatIconModule,
-    MatButtonModule,
-    MatTooltipModule,
-    MatMenuModule,
-    NgFor,
-    MatRippleModule,
-    RouterLink,
-    NgClass,
-    NgIf,
-    MatSnackBarModule,
-    MatSlideToggleModule,
-    MatProgressSpinnerModule,
-    SharedModule,
-    TranslateModule
-  ]
+    selector: 'vex-toolbar-user-dropdown',
+    templateUrl: './toolbar-user-dropdown.component.html',
+    styleUrls: ['./toolbar-user-dropdown.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [
+        MatIconModule,
+        MatButtonModule,
+        MatTooltipModule,
+        MatMenuModule,
+        NgFor,
+        MatRippleModule,
+        RouterLink,
+        NgClass,
+        NgIf,
+        MatSnackBarModule,
+        MatSlideToggleModule,
+        MatProgressSpinnerModule,
+        SharedModule,
+        TranslateModule
+    ]
 })
 export class ToolbarUserDropdownComponent implements OnInit {
   isPartnerOnline$: Observable<boolean> = of(false);

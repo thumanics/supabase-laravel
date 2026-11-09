@@ -32,27 +32,26 @@ import {
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
-  selector: 'vex-register',
-  templateUrl: './register.component.html',
-  styleUrls: ['../auth.component.scss'],
-  animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
-  standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    FormlyMatFormFieldModule,
-    FormlyMatInputModule,
-    MatButtonModule,
-    MatTooltipModule,
-    NgIf,
-    NgFor,
-    MatIconModule,
-    FormlyMatCheckboxModule,
-    MatStepperModule,
-    MatProgressSpinnerModule,
-    FormlyModule,
-    AsyncPipe,
-    SharedModule
-  ]
+    selector: 'vex-register',
+    templateUrl: './register.component.html',
+    styleUrls: ['../auth.component.scss'],
+    animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
+    imports: [
+        ReactiveFormsModule,
+        FormlyMatFormFieldModule,
+        FormlyMatInputModule,
+        MatButtonModule,
+        MatTooltipModule,
+        NgIf,
+        NgFor,
+        MatIconModule,
+        FormlyMatCheckboxModule,
+        MatStepperModule,
+        MatProgressSpinnerModule,
+        FormlyModule,
+        AsyncPipe,
+        SharedModule
+    ]
 })
 export class RegisterComponent {
   accountFormGroup = new FormGroup({});

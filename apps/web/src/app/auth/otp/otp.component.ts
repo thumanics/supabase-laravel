@@ -27,26 +27,25 @@ import { Authority } from 'src/static-data/authority.constants';
 import { AuthClient } from 'src/app/core/auth-client';
 
 @Component({
-  selector: 'vex-otp',
-  standalone: true,
-  animations: [fadeInUp400ms],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    ReactiveFormsModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    NgIf,
-    MatButtonModule,
-    CommonModule,
-    NgxOtpInputComponent,
-    SharedModule,
-    LoadingSpinnerComponent,
-    RouterLink
-  ],
-  templateUrl: './otp.component.html',
-  styleUrl: '../auth.component.scss',
-  encapsulation: ViewEncapsulation.None
+    selector: 'vex-otp',
+    animations: [fadeInUp400ms],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [
+        ReactiveFormsModule,
+        MatFormFieldModule,
+        MatIconModule,
+        MatInputModule,
+        NgIf,
+        MatButtonModule,
+        CommonModule,
+        NgxOtpInputComponent,
+        SharedModule,
+        LoadingSpinnerComponent,
+        RouterLink
+    ],
+    templateUrl: './otp.component.html',
+    styleUrl: '../auth.component.scss',
+    encapsulation: ViewEncapsulation.None
 })
 export class OtpComponent implements OnInit, OnDestroy {
   private static readonly DEFAULT_TIME_LEFT = 300; // 5 minutes

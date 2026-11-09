@@ -48,27 +48,26 @@ export const fadeInUp = trigger('fadeInUp', [
 ]);
 
 @Component({
-  selector: 'vex-change-password',
-  standalone: true,
-  templateUrl: './change-password.component.html',
-  animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
-  styleUrl: '../auth.component.scss',
-  imports: [
-    ReactiveFormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatTooltipModule,
-    NgIf,
-    MatIconModule,
-    MatCheckboxModule,
-    MatStepperModule,
-    MatProgressSpinnerModule,
-    MatProgressSpinnerModule,
-    FormlyMatCheckboxModule,
-    FormlyModule,
-    SharedModule
-  ]
+    selector: 'vex-change-password',
+    templateUrl: './change-password.component.html',
+    animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
+    styleUrl: '../auth.component.scss',
+    imports: [
+        ReactiveFormsModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatButtonModule,
+        MatTooltipModule,
+        NgIf,
+        MatIconModule,
+        MatCheckboxModule,
+        MatStepperModule,
+        MatProgressSpinnerModule,
+        MatProgressSpinnerModule,
+        FormlyMatCheckboxModule,
+        FormlyModule,
+        SharedModule
+    ]
 })
 export class ChangePasswordComponent implements OnInit {
   passwordInputType = 'password';

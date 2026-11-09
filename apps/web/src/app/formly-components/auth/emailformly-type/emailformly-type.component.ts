@@ -9,20 +9,19 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { FieldType, FieldTypeConfig, FormlyModule } from '@ngx-formly/core';
 
 @Component({
-  selector: 'vex-emailformly-type',
-  standalone: true,
-  imports: [
-      MatFormFieldModule,
-       MatInputModule,
-       MatIconModule,
-       ReactiveFormsModule,
-       FormlyModule,
-       ReactiveFormsModule,
-       MatButtonModule,
-       NgIf
-  ],
-  templateUrl: './emailformly-type.component.html',
-  styles: ``
+    selector: 'vex-emailformly-type',
+    imports: [
+        MatFormFieldModule,
+        MatInputModule,
+        MatIconModule,
+        ReactiveFormsModule,
+        FormlyModule,
+        ReactiveFormsModule,
+        MatButtonModule,
+        NgIf
+    ],
+    templateUrl: './emailformly-type.component.html',
+    styles: ``
 })
 export class EmailformlyTypeComponent extends FieldType<FieldTypeConfig> {
 

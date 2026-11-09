@@ -40,27 +40,26 @@ import { UploadStatusService } from 'src/app/services/upload-status.service';
 import { environment } from 'src/environments/environment';
 
 @Component({
-  selector: 'vex-dynamic-data-table',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatTableModule,
-    MatPaginatorModule,
-    MatSortModule,
-    MatCheckboxModule,
-    MatProgressSpinnerModule,
-    MatIconModule,
-    MatButtonModule,
-    MatMenuModule,
-    MatTooltipModule,
-    MatSlideToggleModule,
-    TranslateModule,
-    LoadingSpinnerComponent,
-    UploadStatusIndicatorComponent
-  ],
-  templateUrl: './dynamic-data-table.component.html',
-  styleUrl: './dynamic-data-table.component.scss',
-  animations: [fadeInUp400ms, stagger40ms]
+    selector: 'vex-dynamic-data-table',
+    imports: [
+        CommonModule,
+        MatTableModule,
+        MatPaginatorModule,
+        MatSortModule,
+        MatCheckboxModule,
+        MatProgressSpinnerModule,
+        MatIconModule,
+        MatButtonModule,
+        MatMenuModule,
+        MatTooltipModule,
+        MatSlideToggleModule,
+        TranslateModule,
+        LoadingSpinnerComponent,
+        UploadStatusIndicatorComponent
+    ],
+    templateUrl: './dynamic-data-table.component.html',
+    styleUrl: './dynamic-data-table.component.scss',
+    animations: [fadeInUp400ms, stagger40ms]
 })
 export class DynamicDataTableComponent<T> implements OnChanges {
   // --- INPUTS ---

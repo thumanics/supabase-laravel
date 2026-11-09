@@ -37,37 +37,36 @@ import { TranslateModule } from '@ngx-translate/core';
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
-  selector: 'vex-all-notifications',
-  templateUrl: './all-notifications.component.html',
-  styleUrl: './all-notifications.component.scss',
-  animations: [
-    scaleIn400ms,
-    fadeInRight400ms,
-    stagger40ms,
-    fadeInUp400ms,
-    scaleFadeIn400ms
-  ],
-  standalone: true,
-  imports: [
-    MatIconModule,
-    MatTabsModule,
-    NgFor,
-    RouterLinkActive,
-    RouterLink,
-    MatButtonModule,
-    MatTooltipModule,
-    NgIf,
-    AsyncPipe,
-    MatDividerModule,
-    MatListModule,
-    MatProgressSpinnerModule,
-    DatePipe,
-    CardNotificationComponent,
-    MatPaginatorModule,
-    PageHeaderComponent,
-    SharedModule,
-    TranslateModule
-  ]
+    selector: 'vex-all-notifications',
+    templateUrl: './all-notifications.component.html',
+    styleUrl: './all-notifications.component.scss',
+    animations: [
+        scaleIn400ms,
+        fadeInRight400ms,
+        stagger40ms,
+        fadeInUp400ms,
+        scaleFadeIn400ms
+    ],
+    imports: [
+        MatIconModule,
+        MatTabsModule,
+        NgFor,
+        RouterLinkActive,
+        RouterLink,
+        MatButtonModule,
+        MatTooltipModule,
+        NgIf,
+        AsyncPipe,
+        MatDividerModule,
+        MatListModule,
+        MatProgressSpinnerModule,
+        DatePipe,
+        CardNotificationComponent,
+        MatPaginatorModule,
+        PageHeaderComponent,
+        SharedModule,
+        TranslateModule
+    ]
 })
 export class AllNotificationsComponent implements OnInit, OnDestroy {
   title: string | undefined = '';

@@ -19,17 +19,16 @@ export interface ModuleRecordDeleteDialogData {
 
 /** Confirmation dialog shared by the `delete` and `deleteAll` actions. */
 @Component({
-  selector: 'vex-module-record-delete-dialog',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatDialogModule,
-    MatButtonModule,
-    MatIconModule,
-    MatDividerModule,
-    TranslateModule
-  ],
-  templateUrl: './module-record-delete-dialog.component.html'
+    selector: 'vex-module-record-delete-dialog',
+    imports: [
+        CommonModule,
+        MatDialogModule,
+        MatButtonModule,
+        MatIconModule,
+        MatDividerModule,
+        TranslateModule
+    ],
+    templateUrl: './module-record-delete-dialog.component.html'
 })
 export class ModuleRecordDeleteDialogComponent {
   constructor(

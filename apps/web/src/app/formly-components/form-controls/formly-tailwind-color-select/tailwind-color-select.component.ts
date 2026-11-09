@@ -12,20 +12,19 @@ import {
 } from 'src/static-data/static-data-color';
 
 @Component({
-  selector: 'vex-tailwind-color-select',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatOptionModule,
-    MatIconModule,
-    NgFor,
-    NgIf
-  ],
-  templateUrl: './tailwind-color-select.component.html',
-  styleUrl: './tailwind-color-select.component.scss'
+    selector: 'vex-tailwind-color-select',
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        MatFormFieldModule,
+        MatSelectModule,
+        MatOptionModule,
+        MatIconModule,
+        NgFor,
+        NgIf
+    ],
+    templateUrl: './tailwind-color-select.component.html',
+    styleUrl: './tailwind-color-select.component.scss'
 })
 export class TailwindColorSelectComponent
   extends FieldType<FieldTypeConfig>

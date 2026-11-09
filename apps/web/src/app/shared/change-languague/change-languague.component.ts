@@ -22,22 +22,21 @@ import { StateStorageService } from 'src/app/services/stateStorage.service';
 type MessageType = 'error-snackbar' | 'success-snackbar';
 
 @Component({
-  selector: 'vex-change-languague',
-  templateUrl: './change-languague.component.html',
-  styleUrls: ['./change-languague.component.scss'],
-  standalone: true,
-  imports: [
-    NgIf,
-    NgFor,
-    MatButtonModule,
-    MatTooltipModule,
-    MatIconModule,
-    MatMenuModule,
-    SharedModule,
-    MatSnackBarModule,
-    MatFormFieldModule,
-    ReactiveFormsModule
-  ]
+    selector: 'vex-change-languague',
+    templateUrl: './change-languague.component.html',
+    styleUrls: ['./change-languague.component.scss'],
+    imports: [
+        NgIf,
+        NgFor,
+        MatButtonModule,
+        MatTooltipModule,
+        MatIconModule,
+        MatMenuModule,
+        SharedModule,
+        MatSnackBarModule,
+        MatFormFieldModule,
+        ReactiveFormsModule
+    ]
 })
 export class ChangeLanguagueComponent {
   languageKey: string = '';

@@ -34,24 +34,23 @@ export interface UserStats {
 }
 
 @Component({
-  selector: 'vex-dashboard',
-  templateUrl: './dashboard.component.html',
-  styleUrl: './dashboard.component.scss',
-  standalone: true,
-  animations: [fadeInUp400ms, stagger40ms],
-  imports: [
-    CommonModule,
-    VexSecondaryToolbarComponent,
-    VexBreadcrumbsComponent,
-    MatButtonModule,
-    MatIconModule,
-    NgxPermissionsModule,
-    SharedModule,
-    TranslateModule,
-    MenuUserComponent,
-    MenuCardComponent,
-    LoadingSpinnerComponent
-  ]
+    selector: 'vex-dashboard',
+    templateUrl: './dashboard.component.html',
+    styleUrl: './dashboard.component.scss',
+    animations: [fadeInUp400ms, stagger40ms],
+    imports: [
+        CommonModule,
+        VexSecondaryToolbarComponent,
+        VexBreadcrumbsComponent,
+        MatButtonModule,
+        MatIconModule,
+        NgxPermissionsModule,
+        SharedModule,
+        TranslateModule,
+        MenuUserComponent,
+        MenuCardComponent,
+        LoadingSpinnerComponent
+    ]
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   layoutCtrl = new UntypedFormControl('fullwidth');

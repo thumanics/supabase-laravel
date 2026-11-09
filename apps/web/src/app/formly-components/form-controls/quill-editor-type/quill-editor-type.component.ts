@@ -11,10 +11,9 @@ import { QuillModule } from 'ngx-quill';
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
-  selector: 'formly-quill-editor-type',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, QuillModule, TranslateModule],
-  template: `
+    selector: 'formly-quill-editor-type',
+    imports: [CommonModule, ReactiveFormsModule, QuillModule, TranslateModule],
+    template: `
     <div class="w-full">
       <label
         *ngIf="props['label']"
@@ -43,8 +42,8 @@ import { TranslateModule } from '@ngx-translate/core';
       </p>
     </div>
   `,
-  styles: [
-    `
+    styles: [
+        `
       :host ::ng-deep quill-editor {
         display: block;
         width: 100%;
@@ -156,7 +155,7 @@ import { TranslateModule } from '@ngx-translate/core';
         }
       }
     `
-  ]
+    ]
 })
 export class QuillEditorTypeComponent
   extends FieldType<FieldTypeConfig>

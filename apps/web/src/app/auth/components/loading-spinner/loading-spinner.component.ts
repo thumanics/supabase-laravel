@@ -4,15 +4,14 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
-  selector: 'vex-loading-spinner',
-  standalone: true,
-  imports: [
-   MatProgressBarModule,
-    MatProgressSpinnerModule,
-    SharedModule
-  ],
-  templateUrl: './loading-spinner.component.html',
-  styleUrls: ['../../auth.component.scss']
+    selector: 'vex-loading-spinner',
+    imports: [
+        MatProgressBarModule,
+        MatProgressSpinnerModule,
+        SharedModule
+    ],
+    templateUrl: './loading-spinner.component.html',
+    styleUrls: ['../../auth.component.scss']
 })
 export class LoadingSpinnerComponent {
 

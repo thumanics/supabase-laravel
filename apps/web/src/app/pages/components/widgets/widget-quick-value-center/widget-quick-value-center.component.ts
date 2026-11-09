@@ -10,17 +10,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { NgClass, NgIf } from '@angular/common';
 
 @Component({
-  selector: 'vex-widget-quick-value-center',
-  templateUrl: './widget-quick-value-center.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
-  imports: [
-    NgClass,
-    MatIconModule,
-    NgIf,
-    MatButtonModule,
-    MatTooltipModule
-  ]
+    selector: 'vex-widget-quick-value-center',
+    templateUrl: './widget-quick-value-center.component.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [
+        NgClass,
+        MatIconModule,
+        NgIf,
+        MatButtonModule,
+        MatTooltipModule
+    ]
 })
 export class WidgetQuickValueCenterComponent implements OnInit {
   @Input({ required: true }) icon!: string;

@@ -7,16 +7,15 @@ import { FieldTypeConfig, FormlyModule } from '@ngx-formly/core';
 import { FieldType } from '@ngx-formly/material';
 
 @Component({
-  standalone: true,
-  selector: 'formly-button-type',
-  imports: [
-    CommonModule,
-     FormlyModule,
-     MatButtonModule,
-     MatIconModule
-  ],
-  templateUrl: './button-type.component.html',
-  styles: [`
+    selector: 'formly-button-type',
+    imports: [
+        CommonModule,
+        FormlyModule,
+        MatButtonModule,
+        MatIconModule
+    ],
+    templateUrl: './button-type.component.html',
+    styles: [`
     .button-container {
       display: flex;
       justify-content: flex-end;

@@ -11,16 +11,15 @@ import {
 } from 'src/app/services/upload-status.service';
 
 @Component({
-  selector: 'app-upload-status-indicator',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatProgressSpinnerModule,
-    MatProgressBarModule,
-    MatIconModule,
-    TranslateModule
-  ],
-  template: `
+    selector: 'app-upload-status-indicator',
+    imports: [
+        CommonModule,
+        MatProgressSpinnerModule,
+        MatProgressBarModule,
+        MatIconModule,
+        TranslateModule
+    ],
+    template: `
     <div
       *ngIf="uploadStatus$ | async as status"
       class="flex items-center space-x-2 min-h-[24px]">

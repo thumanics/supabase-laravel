@@ -34,28 +34,27 @@ import { TranslateModule } from '@ngx-translate/core';
 import { ConfirmationDialogComponent } from '../../file/confirm-dialog/confirmation-dialog.component';
 
 @Component({
-  selector: 'vex-document-show',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatIconModule,
-    MatButtonModule,
-    FilePondModule,
-    MediaCardComponent,
-    ReactiveFormsModule,
-    FormlyModule,
-    LoadingSpinnerComponent,
-    TranslateModule
-  ],
-  animations: [
-    scaleIn400ms,
-    fadeInRight400ms,
-    stagger40ms,
-    fadeInUp400ms,
-    scaleFadeIn400ms
-  ],
-  templateUrl: './document-show.component.html',
-  styleUrl: './document-show.component.scss'
+    selector: 'vex-document-show',
+    imports: [
+        CommonModule,
+        MatIconModule,
+        MatButtonModule,
+        FilePondModule,
+        MediaCardComponent,
+        ReactiveFormsModule,
+        FormlyModule,
+        LoadingSpinnerComponent,
+        TranslateModule
+    ],
+    animations: [
+        scaleIn400ms,
+        fadeInRight400ms,
+        stagger40ms,
+        fadeInUp400ms,
+        scaleFadeIn400ms
+    ],
+    templateUrl: './document-show.component.html',
+    styleUrl: './document-show.component.scss'
 })
 export class DocumentShowComponent implements OnInit {
   document = signal<Document | null>(null);

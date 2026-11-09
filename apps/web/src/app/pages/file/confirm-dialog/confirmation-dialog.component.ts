@@ -11,16 +11,15 @@ export interface ConfirmationDialogData {
 }
 
 @Component({
-  selector: 'app-confirmation-dialog',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatDialogModule,
-    MatButtonModule,
-    MatIconModule,
-    MatDividerModule
-  ],
-  templateUrl: './confirmation-dialog.component.html'
+    selector: 'app-confirmation-dialog',
+    imports: [
+        CommonModule,
+        MatDialogModule,
+        MatButtonModule,
+        MatIconModule,
+        MatDividerModule
+    ],
+    templateUrl: './confirmation-dialog.component.html'
 })
 export class ConfirmationDialogComponent {
   // Injection de MatDialogRef pour contrôler la boîte de dialogue (par ex. la fermer)

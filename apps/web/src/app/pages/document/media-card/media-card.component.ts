@@ -25,22 +25,21 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
 
 @Component({
-  selector: 'vex-media-card',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatIconModule,
-    MatButtonModule,
-    MatTooltipModule,
-    MatSelectModule,
-    SharedModule,
-    ReactiveFormsModule,
-    FormlyModule,
-    FormlyMatInputModule,
-    SharedModule,
-    MatProgressSpinnerModule
-  ],
-  templateUrl: './media-card.component.html'
+    selector: 'vex-media-card',
+    imports: [
+        CommonModule,
+        MatIconModule,
+        MatButtonModule,
+        MatTooltipModule,
+        MatSelectModule,
+        SharedModule,
+        ReactiveFormsModule,
+        FormlyModule,
+        FormlyMatInputModule,
+        SharedModule,
+        MatProgressSpinnerModule
+    ],
+    templateUrl: './media-card.component.html'
 })
 export class MediaCardComponent {
   @Input() file!: DocumentFileInfo;

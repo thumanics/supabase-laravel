@@ -23,9 +23,8 @@ function deferred<T>(): Deferred<T> {
 const ref = (path: string, bucket = 'docs'): StorageObjectRef => ({ bucket, path, name: path, size: 3, type: 'text/plain' });
 
 @Component({
-  standalone: true,
-  imports: [ReactiveFormsModule, FormlyModule],
-  template: `<form [formGroup]="form"><formly-form [form]="form" [fields]="fields" [model]="model"></formly-form></form>`
+    imports: [ReactiveFormsModule, FormlyModule],
+    template: `<form [formGroup]="form"><formly-form [form]="form" [fields]="fields" [model]="model"></formly-form></form>`
 })
 class HostComponent {
   form: FormGroup = new FormGroup({});

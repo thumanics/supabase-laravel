@@ -98,11 +98,10 @@ const DEFAULT_RESUMABLE_FROM = 6 * 1024 * 1024;
  * - `onChange`     – callback called with the new value.
  */
 @Component({
-  selector: 'vex-formly-field-file',
-  standalone: true,
-  imports: [NgIf, FilePondModule, MatSnackBarModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
+    selector: 'vex-formly-field-file',
+    imports: [NgIf, FilePondModule, MatSnackBarModule],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
     <div class="w-full" [style.max-width]="props['maxWidth'] || '100%'">
       <span *ngIf="props.label" class="block mb-2 text-sm font-medium">
         {{ props.label }}<span *ngIf="props.required"> *</span>

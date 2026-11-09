@@ -9,18 +9,17 @@ import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
 
 @Component({
-  selector: 'vex-search-bar',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    FormlyModule,
-    FormlyMatInputModule,
-    MatInputModule,
-    MatIconModule
-  ],
-  templateUrl: './search-bar.component.html',
-  styleUrl: './search-bar.component.scss'
+    selector: 'vex-search-bar',
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        FormlyModule,
+        FormlyMatInputModule,
+        MatInputModule,
+        MatIconModule
+    ],
+    templateUrl: './search-bar.component.html',
+    styleUrl: './search-bar.component.scss'
 })
 export class SearchBarComponent implements OnChanges, OnInit {
   @Input() placeholder: string = '';

@@ -46,23 +46,22 @@ import {
 } from 'src/app/config/chart-config.service';
 
 @Component({
-  selector: 'vex-dashboard-analytics',
-  templateUrl: './dashboard-analytics.component.html',
-  styleUrls: ['./dashboard-analytics.component.scss'],
-  standalone: true,
-  imports: [
-    VexSecondaryToolbarComponent,
-    VexBreadcrumbsComponent,
-    MatButtonModule,
-    MatIconModule,
-    WidgetAssistantComponent,
-    WidgetQuickLineChartComponent,
-    WidgetQuickValueCenterComponent,
-    WidgetLargeChartComponent,
-    MatProgressSpinnerModule,
-    NgIf,
-    TranslateModule
-  ]
+    selector: 'vex-dashboard-analytics',
+    templateUrl: './dashboard-analytics.component.html',
+    styleUrls: ['./dashboard-analytics.component.scss'],
+    imports: [
+        VexSecondaryToolbarComponent,
+        VexBreadcrumbsComponent,
+        MatButtonModule,
+        MatIconModule,
+        WidgetAssistantComponent,
+        WidgetQuickLineChartComponent,
+        WidgetQuickValueCenterComponent,
+        WidgetLargeChartComponent,
+        MatProgressSpinnerModule,
+        NgIf,
+        TranslateModule
+    ]
 })
 export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
   logs: Log[] = [];

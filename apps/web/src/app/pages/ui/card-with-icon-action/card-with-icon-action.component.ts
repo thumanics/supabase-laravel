@@ -9,38 +9,31 @@ import { trigger, transition, style, animate } from '@angular/animations';
 import { MatExpansionModule } from '@angular/material/expansion';
 
 @Component({
-  selector: 'vex-card-with-icon-action',
-  standalone: true,
-  imports: [
-    MatIconModule,
-    MatProgressBarModule,
-    MatButtonModule,
-    NgIf,
-    NgComponentOutlet,
-    SharedModule,
-    TranslateModule,
-    MatExpansionModule
-  ],
-  templateUrl: './card-with-icon-action.component.html',
-  styleUrl: './card-with-icon-action.component.scss',
-  animations: [
-    trigger('fadeInUp', [
-      transition(':enter', [
-        style({ opacity: 0, transform: 'translateY(20px)' }),
-        animate(
-          '300ms ease-out',
-          style({ opacity: 1, transform: 'translateY(0)' })
-        )
-      ]),
-      transition(':leave', [
-        style({ opacity: 1, transform: 'translateY(0)' }),
-        animate(
-          '200ms ease-in',
-          style({ opacity: 0, transform: 'translateY(20px)' })
-        )
-      ])
-    ])
-  ]
+    selector: 'vex-card-with-icon-action',
+    imports: [
+        MatIconModule,
+        MatProgressBarModule,
+        MatButtonModule,
+        NgIf,
+        NgComponentOutlet,
+        SharedModule,
+        TranslateModule,
+        MatExpansionModule
+    ],
+    templateUrl: './card-with-icon-action.component.html',
+    styleUrl: './card-with-icon-action.component.scss',
+    animations: [
+        trigger('fadeInUp', [
+            transition(':enter', [
+                style({ opacity: 0, transform: 'translateY(20px)' }),
+                animate('300ms ease-out', style({ opacity: 1, transform: 'translateY(0)' }))
+            ]),
+            transition(':leave', [
+                style({ opacity: 1, transform: 'translateY(0)' }),
+                animate('200ms ease-in', style({ opacity: 0, transform: 'translateY(20px)' }))
+            ])
+        ])
+    ]
 })
 export class CardWithIconActionComponent {
   @Input() icon: string = '';

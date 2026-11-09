@@ -14,17 +14,16 @@ export interface ConfirmDialogData {
 }
 
 @Component({
-  selector: 'vex-confirm-dialog',
-  standalone: true,
-  imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatIconModule,
-    MatDividerModule,
-    TranslateModule
-  ],
-  templateUrl: './confirm-dialog-component.component.html',
-  styleUrl: './confirm-dialog-component.component.scss'
+    selector: 'vex-confirm-dialog',
+    imports: [
+        MatDialogModule,
+        MatButtonModule,
+        MatIconModule,
+        MatDividerModule,
+        TranslateModule
+    ],
+    templateUrl: './confirm-dialog-component.component.html',
+    styleUrl: './confirm-dialog-component.component.scss'
 })
 export class ConfirmDialogComponent {
   constructor(

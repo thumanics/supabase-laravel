@@ -29,20 +29,19 @@ export type EmailVerifyState =
  * of the raw JSON the API returns.
  */
 @Component({
-  selector: 'vex-email-verify',
-  templateUrl: './email-verify.component.html',
-  styleUrls: ['../auth.component.scss'],
-  animations: [fadeInUp400ms],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
-  imports: [
-    MatIconModule,
-    NgIf,
-    MatButtonModule,
-    MatProgressSpinnerModule,
-    EmailNotVerifyExpiryComponent,
-    TranslateModule
-  ]
+    selector: 'vex-email-verify',
+    templateUrl: './email-verify.component.html',
+    styleUrls: ['../auth.component.scss'],
+    animations: [fadeInUp400ms],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [
+        MatIconModule,
+        NgIf,
+        MatButtonModule,
+        MatProgressSpinnerModule,
+        EmailNotVerifyExpiryComponent,
+        TranslateModule
+    ]
 })
 export class EmailVerifyComponent implements OnInit {
   readonly state = signal<EmailVerifyState>('loading');

@@ -21,10 +21,9 @@ import { WebsocketService } from 'src/app/services/websocket.service';
 import { UploadStatusService } from 'src/app/services/upload-status.service';
 
 @Component({
-  selector: 'vex-document',
-  standalone: true,
-  imports: [CommonModule, GenericResourceListComponent, TranslateModule],
-  templateUrl: './document.component.html'
+    selector: 'vex-document',
+    imports: [CommonModule, GenericResourceListComponent, TranslateModule],
+    templateUrl: './document.component.html'
 })
 export class DocumentComponent implements OnInit {
   type = 'documents';

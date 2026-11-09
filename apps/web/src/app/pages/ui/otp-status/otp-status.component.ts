@@ -13,18 +13,18 @@ import { ConfirmDialogComponent } from '../confirm-dialog-component/confirm-dial
 
 
 @Component({
-  selector: 'vex-otp-status',
-  standalone: true,
-  imports: [ 
-    NgClass,
-      NgIf,
-      MatSnackBarModule,
-      MatSlideToggleModule,
-      MatProgressSpinnerModule,
-      SharedModule,
-      TranslateModule],
-  templateUrl: './otp-status.component.html',
-  styleUrl: './otp-status.component.scss'
+    selector: 'vex-otp-status',
+    imports: [
+        NgClass,
+        NgIf,
+        MatSnackBarModule,
+        MatSlideToggleModule,
+        MatProgressSpinnerModule,
+        SharedModule,
+        TranslateModule
+    ],
+    templateUrl: './otp-status.component.html',
+    styleUrl: './otp-status.component.scss'
 })
 export class OtpStatusComponent implements OnInit {
   status: boolean | undefined = false;

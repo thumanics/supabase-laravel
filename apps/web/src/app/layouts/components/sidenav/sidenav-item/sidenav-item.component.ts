@@ -33,22 +33,21 @@ import { WebsocketService } from 'src/app/services/websocket.service';
 import { Observable } from 'rxjs';
 
 @Component({
-  selector: 'vex-sidenav-item',
-  templateUrl: './sidenav-item.component.html',
-  styleUrls: ['./sidenav-item.component.scss'],
-  animations: [dropdownAnimation],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
-  imports: [
-    NgIf,
-    MatRippleModule,
-    RouterLinkActive,
-    RouterLink,
-    MatIconModule,
-    NgClass,
-    NgFor,
-    AsyncPipe
-  ]
+    selector: 'vex-sidenav-item',
+    templateUrl: './sidenav-item.component.html',
+    styleUrls: ['./sidenav-item.component.scss'],
+    animations: [dropdownAnimation],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [
+        NgIf,
+        MatRippleModule,
+        RouterLinkActive,
+        RouterLink,
+        MatIconModule,
+        NgClass,
+        NgFor,
+        AsyncPipe
+    ]
 })
 export class SidenavItemComponent implements OnInit, OnChanges {
   @Input({ required: true }) item!: NavigationItem;

@@ -8,19 +8,18 @@ import { VexPageLayoutComponent } from '@vex/components/vex-page-layout/vex-page
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
-  selector: 'vex-page-header',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatButtonToggleModule,
-    VexBreadcrumbsComponent,
-    VexPageLayoutHeaderDirective,
-    FormsModule,
-    ReactiveFormsModule,
-    SharedModule
-  ],
-  templateUrl: './page-header.component.html',
-  styleUrl: './page-header.component.scss'
+    selector: 'vex-page-header',
+    imports: [
+        CommonModule,
+        MatButtonToggleModule,
+        VexBreadcrumbsComponent,
+        VexPageLayoutHeaderDirective,
+        FormsModule,
+        ReactiveFormsModule,
+        SharedModule
+    ],
+    templateUrl: './page-header.component.html',
+    styleUrl: './page-header.component.scss'
 })
 export class PageHeaderComponent {
   @Input() title: string | undefined = '';

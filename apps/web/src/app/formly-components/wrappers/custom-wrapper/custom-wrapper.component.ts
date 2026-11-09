@@ -4,10 +4,9 @@ import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
-  selector: 'formly-wrapper-custom',
-  standalone: true,
-  imports: [CommonModule, TranslateModule],
-  template: `
+    selector: 'formly-wrapper-custom',
+    imports: [CommonModule, TranslateModule],
+    template: `
     <div class="flex items-center justify-between gap-4 p-4 sm:p-6 bg-gray-50 rounded-lg">
       <div class="flex-1">
         <h3 *ngIf="shouldShowLabel()" class="text-lg sm:text-xl font-semibold">
@@ -32,7 +31,7 @@ import { TranslateModule } from '@ngx-translate/core';
       </div>
     </div>
   `,
-  styles: []
+    styles: []
 })
 export class CustomWrapperComponent extends FieldWrapper {
   getDescriptionKey(): string {

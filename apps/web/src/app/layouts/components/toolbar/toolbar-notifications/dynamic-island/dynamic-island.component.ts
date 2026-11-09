@@ -7,13 +7,12 @@ import { Observable, of, Subscription } from 'rxjs';
 import { IslandState, Notifications } from 'src/app/interfaces/Notifications';
 
 @Component({
-  selector: 'vex-dynamic-island',
-  standalone: true,
-  templateUrl: './dynamic-island.component.html',
-  styleUrl: './dynamic-island.component.scss',
-  animations: [fadeInUp400ms],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, MatIconModule, NgIf, TranslateModule],
+    selector: 'vex-dynamic-island',
+    templateUrl: './dynamic-island.component.html',
+    styleUrl: './dynamic-island.component.scss',
+    animations: [fadeInUp400ms],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [CommonModule, MatIconModule, NgIf, TranslateModule]
 })
 export class DynamicIslandComponent implements OnInit, OnDestroy {
   IslandState = IslandState;

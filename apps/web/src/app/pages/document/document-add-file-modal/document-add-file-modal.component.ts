@@ -18,20 +18,19 @@ import { getFieldAddNewFile } from 'src/app/models/document.model';
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
-  selector: 'vex-document-add-file-modal',
-  templateUrl: './document-add-file-modal.component.html',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    FormlyModule,
-    MatButtonModule,
-    MatIconModule,
-    MatDividerModule,
-    MatDialogModule,
-    MatMenuModule,
-    SharedModule
-  ]
+    selector: 'vex-document-add-file-modal',
+    templateUrl: './document-add-file-modal.component.html',
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        FormlyModule,
+        MatButtonModule,
+        MatIconModule,
+        MatDividerModule,
+        MatDialogModule,
+        MatMenuModule,
+        SharedModule
+    ]
 })
 export class DocumentAddFileModalComponent implements OnInit {
   form = new FormGroup({});

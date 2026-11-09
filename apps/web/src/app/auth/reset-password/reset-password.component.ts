@@ -26,28 +26,27 @@ import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-s
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
-  selector: 'vex-reset-password',
-  standalone: true,
-  templateUrl: './reset-password.component.html',
-  animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
-  styleUrl: '../auth.component.scss',
-  imports: [
-    ReactiveFormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatTooltipModule,
-    NgIf,
-    MatIconModule,
-    MatCheckboxModule,
-    MatStepperModule,
-    MatProgressSpinnerModule,
-    MatProgressSpinnerModule,
-    FormlyMatCheckboxModule,
-    FormlyModule,
-    LoadingSpinnerComponent,
-    SharedModule
-  ]
+    selector: 'vex-reset-password',
+    templateUrl: './reset-password.component.html',
+    animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
+    styleUrl: '../auth.component.scss',
+    imports: [
+        ReactiveFormsModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatButtonModule,
+        MatTooltipModule,
+        NgIf,
+        MatIconModule,
+        MatCheckboxModule,
+        MatStepperModule,
+        MatProgressSpinnerModule,
+        MatProgressSpinnerModule,
+        FormlyMatCheckboxModule,
+        FormlyModule,
+        LoadingSpinnerComponent,
+        SharedModule
+    ]
 })
 export class ResetPasswordComponent implements OnInit {
   /** Group bound to <formly-form>; passwordFormlyFields carries the rules (PASSWORD_MIN_LENGTH, format, match). */

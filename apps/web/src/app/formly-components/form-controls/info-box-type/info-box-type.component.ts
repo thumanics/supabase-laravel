@@ -4,10 +4,9 @@ import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
-  selector: 'formly-info-box-type',
-  standalone: true,
-  imports: [CommonModule, TranslateModule],
-  template: `
+    selector: 'formly-info-box-type',
+    imports: [CommonModule, TranslateModule],
+    template: `
     <div [class]="props['className'] || 'bg-blue-50 rounded-lg p-4 sm:p-6'">
       <h4 *ngIf="props['title']" class="font-semibold mb-3 text-base sm:text-lg">
         <ng-container *ngIf="props['translate']">
@@ -37,7 +36,7 @@ import { TranslateModule } from '@ngx-translate/core';
       </div>
     </div>
   `,
-  styles: []
+    styles: []
 })
 export class InfoBoxTypeComponent extends FieldType<FieldTypeConfig> {
   // Ce composant est utilisé uniquement pour l'affichage, pas de logique FormControl nécessaire

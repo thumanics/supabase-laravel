@@ -56,28 +56,27 @@ import { SearchBarComponent } from 'src/app/pages/components/shared/search-bar/s
 import { BreadcrumbItem } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
 
 @Component({
-  selector: 'vex-generic-resource-list',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    VexPageLayoutContentDirective,
-    PageHeaderComponent,
-    DynamicDataTableComponent,
-    TranslateModule,
-    MatInputModule,
-    MatIconModule,
-    MatTooltipModule,
-    FormlyMatInputModule,
-    SearchBarComponent,
-    MatSelectModule,
-    MatFormFieldModule,
-    FormsModule,
-    MatButtonModule
-  ],
-  templateUrl: './generic-resource-list.component.html', // Le template unifié
-  styleUrls: ['./generic-resource-list.component.scss'],
-  providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
+    selector: 'vex-generic-resource-list',
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        VexPageLayoutContentDirective,
+        PageHeaderComponent,
+        DynamicDataTableComponent,
+        TranslateModule,
+        MatInputModule,
+        MatIconModule,
+        MatTooltipModule,
+        FormlyMatInputModule,
+        SearchBarComponent,
+        MatSelectModule,
+        MatFormFieldModule,
+        FormsModule,
+        MatButtonModule
+    ],
+    templateUrl: './generic-resource-list.component.html', // Le template unifié
+    styleUrls: ['./generic-resource-list.component.scss'],
+    providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
 })
 export class GenericResourceListComponent<T> implements OnInit, OnChanges {
   // --- INPUTS : Ce qui configure notre composant ---

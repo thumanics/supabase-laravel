@@ -39,11 +39,10 @@ export interface UserTab {
 }
 
 @Component({
-  selector: 'vex-users',
-  standalone: true,
-  imports: [CommonModule, GenericResourceListComponent, TranslateModule, MatIconModule],
-  templateUrl: './users.component.html',
-  styleUrl: './users.component.scss'
+    selector: 'vex-users',
+    imports: [CommonModule, GenericResourceListComponent, TranslateModule, MatIconModule],
+    templateUrl: './users.component.html',
+    styleUrl: './users.component.scss'
 })
 export class UsersComponent implements OnInit {
   type = 'users';

@@ -54,10 +54,9 @@ interface ModuleView {
  * (and the shared list re-created, via the `trackBy` on the slug) each time.
  */
 @Component({
-  selector: 'vex-module-page',
-  standalone: true,
-  imports: [CommonModule, GenericResourceListComponent, TranslateModule],
-  templateUrl: './module-page.component.html'
+    selector: 'vex-module-page',
+    imports: [CommonModule, GenericResourceListComponent, TranslateModule],
+    templateUrl: './module-page.component.html'
 })
 export class ModulePageComponent implements OnInit {
   /** Single-element list: `*ngFor` + `trackBy` re-creates the list on change. */

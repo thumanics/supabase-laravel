@@ -16,38 +16,36 @@ import { RealtimeClient } from 'src/app/core/realtime-client/realtime-client.ser
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
-  selector: 'vex-backup',
-  standalone: true,
-  animations: [
-    trigger('fadeInUp400ms', [
-      transition(':enter', [
-        style({
-          opacity: 0,
-          transform: 'translateY(20px)'
-        }),
-        animate('400ms cubic-bezier(0.4, 0.0, 0.2, 1)', style({
-          opacity: 1,
-          transform: 'translateY(0)'
-        }))
-      ])
-    ])
-  ],
-  imports: [
-    MatIconModule,
-    MatProgressBarModule,
-    MatButtonModule,
-    VexPageLayoutComponent,
-    VexPageLayoutHeaderDirective,
-    VexPageLayoutContentDirective,
-    NgIf,
-    NgClass,
-    SharedModule,
-    TranslateModule,
-    MatProgressSpinnerModule,
-    
-  ],
-  templateUrl: './backup.component.html',
-  styleUrl: './backup.component.scss'
+    selector: 'vex-backup',
+    animations: [
+        trigger('fadeInUp400ms', [
+            transition(':enter', [
+                style({
+                    opacity: 0,
+                    transform: 'translateY(20px)'
+                }),
+                animate('400ms cubic-bezier(0.4, 0.0, 0.2, 1)', style({
+                    opacity: 1,
+                    transform: 'translateY(0)'
+                }))
+            ])
+        ])
+    ],
+    imports: [
+        MatIconModule,
+        MatProgressBarModule,
+        MatButtonModule,
+        VexPageLayoutComponent,
+        VexPageLayoutHeaderDirective,
+        VexPageLayoutContentDirective,
+        NgIf,
+        NgClass,
+        SharedModule,
+        TranslateModule,
+        MatProgressSpinnerModule,
+    ],
+    templateUrl: './backup.component.html',
+    styleUrl: './backup.component.scss'
 })
 export class BackupComponent implements OnInit, OnDestroy {
   isLoading = false;

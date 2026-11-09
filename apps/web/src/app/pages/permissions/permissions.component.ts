@@ -16,10 +16,9 @@ import { DeleteElementComponent } from './delete-element/delete-element.componen
 const SNACKBAR_DURATION = 3000;
 
 @Component({
-  selector: 'vex-permissions',
-  standalone: true,
-  imports: [CommonModule, GenericResourceListComponent],
-  templateUrl: './permissions.component.html'
+    selector: 'vex-permissions',
+    imports: [CommonModule, GenericResourceListComponent],
+    templateUrl: './permissions.component.html'
 })
 export class PermissionsComponent {
   type = 'permissions';

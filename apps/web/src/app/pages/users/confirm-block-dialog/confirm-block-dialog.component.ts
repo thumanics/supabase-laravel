@@ -10,17 +10,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
-  selector: 'vex-confirm-block-dialog',
-  standalone: true,
-  imports: [
-    MatDialogModule,
-    TranslateModule,
-    MatDividerModule,
-    MatIconModule,
-    MatButtonModule 
-  ],
-  templateUrl: './confirm-block-dialog.component.html',
-  styleUrls: ['./confirm-block-dialog.component.scss']
+    selector: 'vex-confirm-block-dialog',
+    imports: [
+        MatDialogModule,
+        TranslateModule,
+        MatDividerModule,
+        MatIconModule,
+        MatButtonModule
+    ],
+    templateUrl: './confirm-block-dialog.component.html',
+    styleUrls: ['./confirm-block-dialog.component.scss']
 })
 export class ConfirmBlockDialogComponent {
   constructor(

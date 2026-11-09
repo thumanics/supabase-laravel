@@ -35,29 +35,28 @@ import { GenericApiService } from 'src/app/services/generic-api.service';
 import { forkJoin } from 'rxjs';
 
 @Component({
-  selector: 'vex-user-create-update',
-  templateUrl: './user-create-update.component.html',
-  styleUrls: ['./user-create-update.component.scss'],
-  standalone: true,
-  imports: [
-    MatButtonToggleModule,
-    NgIf,
-    MatButtonModule,
-    MatTooltipModule,
-    MatIconModule,
-    MatDialogModule,
-    MatInputModule,
-    FormlyModule,
-    FormlyMatInputModule,
-    FormlyMatCheckboxModule,
-    MatDividerModule,
-    MatProgressSpinnerModule,
-    FormlyMatSelectModule,
-    SharedModule,
-    TranslateModule,
-    FormlyMatDatepickerModule,
-    MatMomentDateModule,
-  ]
+    selector: 'vex-user-create-update',
+    templateUrl: './user-create-update.component.html',
+    styleUrls: ['./user-create-update.component.scss'],
+    imports: [
+        MatButtonToggleModule,
+        NgIf,
+        MatButtonModule,
+        MatTooltipModule,
+        MatIconModule,
+        MatDialogModule,
+        MatInputModule,
+        FormlyModule,
+        FormlyMatInputModule,
+        FormlyMatCheckboxModule,
+        MatDividerModule,
+        MatProgressSpinnerModule,
+        FormlyMatSelectModule,
+        SharedModule,
+        TranslateModule,
+        FormlyMatDatepickerModule,
+        MatMomentDateModule,
+    ]
 })
 export class UserCreateUpdateComponent implements OnInit, OnDestroy {
   imageView: string | File | null = null;

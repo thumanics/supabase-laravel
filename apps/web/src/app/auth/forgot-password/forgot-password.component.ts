@@ -22,29 +22,28 @@ import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-s
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
-  selector: 'vex-forgot-password',
-  templateUrl: './forgot-password.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['../auth.component.scss'],
-  animations: [fadeInUp400ms],
-  standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    NgIf,
-    MatButtonModule,
-    MatProgressBarModule,
-    EmailNotVerifiedComponent,
-    MatProgressSpinnerModule,
-    FormlyModule,
-    FormlyMatInputModule,
-    FormlyMatCheckboxModule,
-    FormlyMatToggleModule,
-    LoadingSpinnerComponent,
-    SharedModule
-  ]
+    selector: 'vex-forgot-password',
+    templateUrl: './forgot-password.component.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrls: ['../auth.component.scss'],
+    animations: [fadeInUp400ms],
+    imports: [
+        ReactiveFormsModule,
+        MatFormFieldModule,
+        MatIconModule,
+        MatInputModule,
+        NgIf,
+        MatButtonModule,
+        MatProgressBarModule,
+        EmailNotVerifiedComponent,
+        MatProgressSpinnerModule,
+        FormlyModule,
+        FormlyMatInputModule,
+        FormlyMatCheckboxModule,
+        FormlyMatToggleModule,
+        LoadingSpinnerComponent,
+        SharedModule
+    ]
 })
 export class ForgotPasswordComponent implements OnInit {
   forgotFormGroup = new FormGroup({});

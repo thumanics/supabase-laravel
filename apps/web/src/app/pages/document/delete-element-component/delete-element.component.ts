@@ -11,17 +11,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { Document } from 'src/app/interfaces/Document';
 
 @Component({
-  selector: 'vex-delete-element-component',
-  standalone: true,
-  imports: [
-    MatDialogModule,
-    NgIf,
-    MatButtonModule,
-    MatIconModule,
-    MatDividerModule
-  ],
-  templateUrl: './delete-element.component.html',
-  styleUrl: './delete-element.component.scss'
+    selector: 'vex-delete-element-component',
+    imports: [
+        MatDialogModule,
+        NgIf,
+        MatButtonModule,
+        MatIconModule,
+        MatDividerModule
+    ],
+    templateUrl: './delete-element.component.html',
+    styleUrl: './delete-element.component.scss'
 })
 export class DeleteElementComponent {
   constructor(

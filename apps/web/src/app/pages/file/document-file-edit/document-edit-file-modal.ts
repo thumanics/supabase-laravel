@@ -19,20 +19,19 @@ import { MatIconModule } from '@angular/material/icon';
 import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner/loading-spinner.component';
 
 @Component({
-  selector: 'vex-document-edit-file-modal',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    FormlyModule,
-    FormlyMatInputModule,
-    MatButtonModule,
-    TranslateModule,
-    MatDialogModule,
-    MatIconModule,
-    LoadingSpinnerComponent
-  ],
-  templateUrl: './document-edit-file-modal.component.html'
+    selector: 'vex-document-edit-file-modal',
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        FormlyModule,
+        FormlyMatInputModule,
+        MatButtonModule,
+        TranslateModule,
+        MatDialogModule,
+        MatIconModule,
+        LoadingSpinnerComponent
+    ],
+    templateUrl: './document-edit-file-modal.component.html'
 })
 export class DocumentEditFileModalComponent implements OnInit {
   isLoading = false;

@@ -21,23 +21,22 @@ import { TranslateModule } from '@ngx-translate/core';
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
-  selector: 'vex-widget-table',
-  templateUrl: './widget-table.component.html',
-  standalone: true,
-  animations: [fadeInUp400ms, stagger40ms],
-  imports: [
-    MatButtonModule,
-    MatIconModule,
-    MatTableModule,
-    MatSortModule,
-    NgFor,
-    NgIf,
-    NgClass,
-    MatTooltipModule,
-    MatPaginatorModule,
-    SharedModule,
-    TranslateModule
-  ]
+    selector: 'vex-widget-table',
+    templateUrl: './widget-table.component.html',
+    animations: [fadeInUp400ms, stagger40ms],
+    imports: [
+        MatButtonModule,
+        MatIconModule,
+        MatTableModule,
+        MatSortModule,
+        NgFor,
+        NgIf,
+        NgClass,
+        MatTooltipModule,
+        MatPaginatorModule,
+        SharedModule,
+        TranslateModule
+    ]
 })
 export class WidgetTableComponent<T>
   implements OnInit, OnChanges, AfterViewInit

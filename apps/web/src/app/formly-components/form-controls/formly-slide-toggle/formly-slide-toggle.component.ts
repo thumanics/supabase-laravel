@@ -7,17 +7,16 @@ import { FieldType, FieldTypeConfig, FormlyModule } from '@ngx-formly/core';
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
-  selector: 'app-formly-slide-toggle',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatSlideToggleModule,
-    MatFormFieldModule,
-    FormlyModule,
-    TranslateModule
-  ],
-  template: `
+    selector: 'app-formly-slide-toggle',
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        MatSlideToggleModule,
+        MatFormFieldModule,
+        FormlyModule,
+        TranslateModule
+    ],
+    template: `
     <mat-slide-toggle
       [formControl]="formControl"
       [formlyAttributes]="field"

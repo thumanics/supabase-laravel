@@ -25,18 +25,17 @@ export type ModuleRowAction = 'edit' | 'duplicate' | 'toggle' | 'open';
  * remaining operations (duplicate, enable/disable, open the runtime screen).
  */
 @Component({
-  selector: 'vex-module-row-actions',
-  standalone: true,
-  templateUrl: './module-row-actions.component.html',
-  imports: [
-    CommonModule,
-    MatButtonModule,
-    MatDialogModule,
-    MatDividerModule,
-    MatIconModule,
-    MatListModule,
-    TranslateModule
-  ]
+    selector: 'vex-module-row-actions',
+    templateUrl: './module-row-actions.component.html',
+    imports: [
+        CommonModule,
+        MatButtonModule,
+        MatDialogModule,
+        MatDividerModule,
+        MatIconModule,
+        MatListModule,
+        TranslateModule
+    ]
 })
 export class ModuleRowActionsComponent {
   constructor(

@@ -9,11 +9,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 
 @Component({
-  selector: 'vex-widget-large-chart',
-  templateUrl: './widget-large-chart.component.html',
-  styleUrls: ['./widget-large-chart.component.scss'],
-  standalone: true,
-  imports: [MatButtonModule, MatIconModule, VexChartComponent]
+    selector: 'vex-widget-large-chart',
+    templateUrl: './widget-large-chart.component.html',
+    styleUrls: ['./widget-large-chart.component.scss'],
+    imports: [MatButtonModule, MatIconModule, VexChartComponent]
 })
 export class WidgetLargeChartComponent implements OnInit {
   @Input() title?:string = '';

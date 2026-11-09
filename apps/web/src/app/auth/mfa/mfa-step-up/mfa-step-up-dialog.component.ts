@@ -10,11 +10,10 @@ import { MfaChallengeFormComponent } from '../mfa-challenge-form/mfa-challenge-f
  * middleware). Closes with `true` once the session reached aal2.
  */
 @Component({
-  selector: 'vex-mfa-step-up-dialog',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatDialogModule, MatIconModule, TranslateModule, MfaChallengeFormComponent],
-  template: `
+    selector: 'vex-mfa-step-up-dialog',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [MatButtonModule, MatDialogModule, MatIconModule, TranslateModule, MfaChallengeFormComponent],
+    template: `
     <div class="flex items-center gap-3 p-6 pb-2">
       <mat-icon svgIcon="mat:verified_user" class="text-primary-600"></mat-icon>
       <h2 class="headline m-0 text-xl font-semibold">{{ 'mfa.step_up.title' | translate }}</h2>

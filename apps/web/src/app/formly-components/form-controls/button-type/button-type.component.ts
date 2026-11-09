@@ -8,17 +8,16 @@ import { FieldType } from '@ngx-formly/material';
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
-  standalone: true,
-  selector: 'formly-button-type',
-  imports: [
-    CommonModule,
-     FormlyModule,
-     MatButtonModule,
-     MatIconModule,
-     TranslateModule
-  ],
-  templateUrl: './button-type.component.html',
-  styles: [`
+    selector: 'formly-button-type',
+    imports: [
+        CommonModule,
+        FormlyModule,
+        MatButtonModule,
+        MatIconModule,
+        TranslateModule
+    ],
+    templateUrl: './button-type.component.html',
+    styles: [`
     .button-container {
       display: flex;
       justify-content: flex-end;

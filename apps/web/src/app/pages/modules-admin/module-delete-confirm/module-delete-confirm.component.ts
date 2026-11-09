@@ -13,17 +13,16 @@ import { TranslateModule } from '@ngx-translate/core';
 import { ModuleDefinition } from 'src/app/core/modules/module.model';
 
 @Component({
-  selector: 'vex-module-delete-confirm',
-  standalone: true,
-  templateUrl: './module-delete-confirm.component.html',
-  imports: [
-    CommonModule,
-    MatButtonModule,
-    MatDialogModule,
-    MatDividerModule,
-    MatIconModule,
-    TranslateModule
-  ]
+    selector: 'vex-module-delete-confirm',
+    templateUrl: './module-delete-confirm.component.html',
+    imports: [
+        CommonModule,
+        MatButtonModule,
+        MatDialogModule,
+        MatDividerModule,
+        MatIconModule,
+        TranslateModule
+    ]
 })
 export class ModuleDeleteConfirmComponent {
   constructor(

@@ -16,10 +16,9 @@ import { DeleteElementComponent } from './delete-element/delete-element.componen
 const SNACKBAR_DURATION = 3000;
 
 @Component({
-  selector: 'vex-roles',
-  standalone: true,
-  imports: [CommonModule, GenericResourceListComponent],
-  templateUrl: './roles.component.html'
+    selector: 'vex-roles',
+    imports: [CommonModule, GenericResourceListComponent],
+    templateUrl: './roles.component.html'
 })
 export class RolesComponent {
   type = 'roles';

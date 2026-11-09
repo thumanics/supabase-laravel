@@ -13,9 +13,8 @@ import { TranslateModule } from '@ngx-translate/core';
  * `/index/settings/modules`.
  */
 @Component({
-  selector: 'vex-modules-admin-entry',
-  standalone: true,
-  template: `
+    selector: 'vex-modules-admin-entry',
+    template: `
     <div class="flex flex-col gap-4">
       <p class="text-secondary m-0">{{ 'modules.entry.description' | translate }}</p>
       <div>
@@ -26,6 +25,6 @@ import { TranslateModule } from '@ngx-translate/core';
       </div>
     </div>
   `,
-  imports: [CommonModule, MatButtonModule, MatIconModule, RouterModule, TranslateModule]
+    imports: [CommonModule, MatButtonModule, MatIconModule, RouterModule, TranslateModule]
 })
 export class ModulesAdminEntryComponent {}

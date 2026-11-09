@@ -10,8 +10,8 @@ export interface BreadcrumbItem {
 }
 
 @Component({
-  selector: 'vex-breadcrumbs',
-  template: `
+    selector: 'vex-breadcrumbs',
+    template: `
     <div class="flex items-center gap-2">
       <vex-breadcrumb>
         <a [routerLink]="['/index']" class="cursor-pointer">
@@ -27,8 +27,7 @@ export interface BreadcrumbItem {
       </ng-container>
     </div>
   `,
-  standalone: true,
-  imports: [VexBreadcrumbComponent, RouterLink, NgFor, NgIf, MatIconModule]
+    imports: [VexBreadcrumbComponent, RouterLink, NgFor, NgIf, MatIconModule]
 })
 export class VexBreadcrumbsComponent {
   @Input() crumbs: (string | BreadcrumbItem)[] = [];

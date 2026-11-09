@@ -13,11 +13,10 @@ import { AuthService } from 'src/app/services/auth-service';
 import { NgFor } from '@angular/common';
 
 @Component({
-  selector: 'vex-toolbar-user',
-  templateUrl: './toolbar-user.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
-  imports: [MatRippleModule, MatIconModule, NgFor]
+    selector: 'vex-toolbar-user',
+    templateUrl: './toolbar-user.component.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [MatRippleModule, MatIconModule, NgFor]
 })
 export class ToolbarUserComponent implements OnInit {
   dropdownOpen: boolean = false;
