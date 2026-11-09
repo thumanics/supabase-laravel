@@ -13,16 +13,16 @@
   <div
     class="p-4 text-center hover:bg-hover transition duration-400 ease-out-swift cursor-pointer relative">
     <mat-icon
-      [svgIcon]="getFileIcon(file.mime_type)"
+      [svgIcon]="getFileIcon(file().mime_type)"
       class="w-16 h-16 text-gray-400 mx-auto"></mat-icon>
-    <h2 class="title mb-1 mt-3 truncate w-full" [matTooltip]="file.name">
-      {{ file.name }}
+    <h2 class="title mb-1 mt-3 truncate w-full" [matTooltip]="file().name">
+      {{ file().name }}
     </h2>
     <div class="body-2 text-secondary flex items-center justify-center">
       <mat-icon
         class="ltr:mr-1 rtl:ml-1 icon-xs"
         svgIcon="mat:storage"></mat-icon>
-      <span>{{ formatBytes(file.size) }}</span>
+      <span>{{ formatBytes(file().size) }}</span>
     </div>
     <div class="bg-app-bar p-2 flex items-center justify-around">
       <button
@@ -48,7 +48,7 @@
         mat-icon-button
         type="button"
         [matTooltip]="'Supprimer'"
-        (click)="fileDeleted.emit(file.id)">
+        (click)="fileDeleted.emit(file().id!)">
         <mat-icon svgIcon="mat:delete"></mat-icon>
       </button>
     </div>

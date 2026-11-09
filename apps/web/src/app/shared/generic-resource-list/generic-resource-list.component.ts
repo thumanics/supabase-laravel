@@ -2,15 +2,16 @@ import {
   Component,
   Input,
   OnInit,
-  Output,
-  EventEmitter,
   inject,
   DestroyRef,
   signal,
   TemplateRef,
   OnChanges,
   ChangeDetectorRef,
-  SimpleChanges
+  SimpleChanges,
+  ChangeDetectionStrategy,
+  input,
+  output
 } from '@angular/core';
 import { UntypedFormControl, ReactiveFormsModule } from '@angular/forms';
 import { SelectionModel } from '@angular/cdk/collections';
@@ -75,6 +76,7 @@ import { BreadcrumbItem } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.
   ],
   templateUrl: './generic-resource-list.component.html', // Le template unifié
   styleUrls: ['./generic-resource-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
 })
 export class GenericResourceListComponent<T> implements OnInit, OnChanges {
@@ -84,17 +86,17 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
   private cdr = inject(ChangeDetectorRef);
 
   // --- INPUTS : Ce qui configure notre composant ---
-  @Input({ required: true }) type: string = '';
-  @Input({ required: false }) formlyFields: FormlyFieldConfig[] = [];
-  @Input({ required: true }) dataService!: ResourceService<T>;
-  @Input() columns?: TableColumn<T>[];
-  @Input() activeJobsCount: number = 0;
+  readonly type = input.required<string>();
+  readonly formlyFields = input<FormlyFieldConfig[]>([]);
+  readonly dataService = input.required<ResourceService<T>>();
+  readonly columns = input<TableColumn<T>[]>();
+  readonly activeJobsCount = input<number>(0);
   @Input() disableCreateButton: boolean = false;
-  @Input() disableSelection: boolean = false;
-  @Input() disableEdit: boolean = false;
-  @Input() disableDelete: boolean = false;
+  readonly disableSelection = input<boolean>(false);
+  readonly disableEdit = input<boolean>(false);
+  readonly disableDelete = input<boolean>(false);
   /** Override the default page size (env default = 5). */
-  @Input() defaultPageSize?: number;
+  readonly defaultPageSize = input<number>();
   @Input() customTitle?: string; // Titre personnalisé optionnel
   @Input() externalFilters: {
     [key: string]: string | number | boolean | null;
@@ -112,7 +114,7 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
   selectedFilterValue: any = null;
 
   // --- OUTPUT : Pour remonter les actions au parent ---
-  @Output() action = new EventEmitter<ActionEvent<T>>();
+  readonly action = output<ActionEvent<T>>();
 
   // --- Propriétés internes (logique copiée depuis Roles/Permissions) ---
   layoutCtrl = new UntypedFormControl('fullwidth');
@@ -136,8 +138,9 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
   private searchTerm$ = new Subject<string>();
 
   ngOnInit() {
-    if (this.defaultPageSize && this.defaultPageSize > 0) {
-      this.pagination.per_page = this.defaultPageSize;
+    const defaultPageSize = this.defaultPageSize();
+    if (defaultPageSize && defaultPageSize > 0) {
+      this.pagination.per_page = defaultPageSize;
     }
 
     this.translate.onLangChange
@@ -146,16 +149,13 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
         this.setNoDataMessage();
       });
     this.setNoDataMessage();
-    if (
-      this.type === 'roles' ||
-      this.type === 'permissions' ||
-      this.type === 'user-jobs'
-    ) {
+    const type = this.type();
+    if (type === 'roles' || type === 'permissions' || type === 'user-jobs') {
       this.disableCreateButton = true;
     }
 
     if (!this.createButtonTranslationKey) {
-      const baseType = this.type.split('/')[0];
+      const baseType = type.split('/')[0];
       const singularType = baseType.endsWith('s')
         ? baseType.slice(0, -1)
         : baseType;
@@ -218,7 +218,9 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
   }
 
   setNoDataMessage() {
-    const translatedType = this.translate.instant('global.types.' + this.type);
+    const translatedType = this.translate.instant(
+      'global.types.' + this.type()
+    );
     this.noDataMessage = this.translate.instant('global.no_data', {
       type: translatedType
     });
@@ -273,7 +275,7 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
           // Utiliser l'endpoint search si on a un terme de recherche OU des filtres actifs
           if (term || hasFilters) {
             const combinedFilters = { ...this.externalFilters };
-            return this.dataService
+            return this.dataService()
               .search(
                 term || '',
                 combinedFilters,
@@ -293,7 +295,7 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
               startWith(null),
               // Utilise le service injecté via l'interface
               switchMap(() =>
-                this.dataService
+                this.dataService()
                   .getAll(
                     this.pagination.current_page,
                     this.pagination.per_page,
@@ -320,7 +322,7 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
           this.data = (response.data as T[]) || [];
           this.title =
             response.message ||
-            this.type.charAt(0).toUpperCase() + this.type.slice(1);
+            this.type().charAt(0).toUpperCase() + this.type().slice(1);
 
           if (response.pagination) {
             this.pagination = response.pagination;
@@ -387,7 +389,7 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
     const dashboardLabel = this.translate.instant('menu.dashboards');
     const currentPageLabel = this.customTitle
       ? this.translate.instant(this.customTitle)
-      : this.translate.instant('menu.' + this.type);
+      : this.translate.instant('menu.' + this.type());
 
     return [
       // First breadcrumb: Dashboard with link

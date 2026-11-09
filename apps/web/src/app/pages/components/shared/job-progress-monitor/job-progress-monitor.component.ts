@@ -1,4 +1,11 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatCardModule } from '@angular/material/card';
@@ -10,17 +17,18 @@ import { JobStatus } from 'src/app/interfaces/JobStatus';
 import { WebsocketService } from 'src/app/services/websocket.service';
 
 @Component({
-    selector: 'vex-job-progress-monitor',
-    imports: [
-        CommonModule,
-        MatProgressBarModule,
-        MatCardModule,
-        MatSnackBarModule,
-        MatProgressSpinnerModule,
-        TranslateModule
-    ],
-    templateUrl: './job-progress-monitor.component.html',
-    styleUrl: './job-progress-monitor.component.scss'
+  selector: 'vex-job-progress-monitor',
+  imports: [
+    CommonModule,
+    MatProgressBarModule,
+    MatCardModule,
+    MatSnackBarModule,
+    MatProgressSpinnerModule,
+    TranslateModule
+  ],
+  templateUrl: './job-progress-monitor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './job-progress-monitor.component.scss'
 })
 export class JobProgressMonitorComponent implements OnInit, OnDestroy {
   private websocketService = inject(WebsocketService);

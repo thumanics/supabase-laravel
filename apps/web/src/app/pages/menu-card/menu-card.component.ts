@@ -1,4 +1,10 @@
-import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
+import {
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+  input,
+  output
+} from '@angular/core';
 
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -12,11 +18,12 @@ import { stagger40ms } from '@vex/animations/stagger.animation';
   imports: [MatIconModule, MatTooltipModule, TranslateModule],
   templateUrl: './menu-card.component.html',
   styleUrls: ['./menu-card.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [fadeInUp400ms, stagger40ms]
 })
 export class MenuCardComponent {
-  @Input() menus: Menu[] = [];
-  @Output() menuClick = new EventEmitter<Menu>();
+  readonly menus = input<Menu[]>([]);
+  readonly menuClick = output<Menu>();
 
   private translate = inject(TranslateService);
 

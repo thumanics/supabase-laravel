@@ -1,4 +1,9 @@
-import { Component, ViewChild, inject } from '@angular/core';
+import {
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
+} from '@angular/core';
 
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -18,6 +23,7 @@ const SNACKBAR_DURATION = 3000;
 @Component({
   selector: 'vex-roles',
   imports: [GenericResourceListComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './roles.component.html'
 })
 export class RolesComponent {
@@ -29,8 +35,7 @@ export class RolesComponent {
   formlyFields = rolesFormlyFields;
   dataService!: ResourceService<Role>;
 
-  @ViewChild(GenericResourceListComponent)
-  resourceList!: GenericResourceListComponent<Role>;
+  readonly resourceList = viewChild.required(GenericResourceListComponent);
 
   constructor() {
     this.dataService = Utils.createDataService<Role>(
@@ -80,7 +85,7 @@ export class RolesComponent {
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
-                this.resourceList.refresh();
+                this.resourceList().refresh();
               }
             },
             error: (_error) => {
@@ -116,7 +121,7 @@ export class RolesComponent {
                     'OK',
                     { duration: SNACKBAR_DURATION }
                   );
-                  this.resourceList.refresh();
+                  this.resourceList().refresh();
                 }
               },
               error: (_error) => {
@@ -137,8 +142,8 @@ export class RolesComponent {
       .afterClosed()
       .subscribe((confirmed) => {
         if (confirmed) {
-          const originalData = [...this.resourceList.data];
-          this.resourceList.data = this.resourceList.data.filter(
+          const originalData = [...this.resourceList().data];
+          this.resourceList().data = this.resourceList().data.filter(
             (r) => r.id !== role.id
           );
 
@@ -153,7 +158,7 @@ export class RolesComponent {
               }
             },
             error: (_error) => {
-              this.resourceList.data = originalData;
+              this.resourceList().data = originalData;
               this.snackbar.open(
                 'Error deleting role. Please try again.',
                 'OK',
@@ -181,7 +186,7 @@ export class RolesComponent {
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
-                this.resourceList.refresh();
+                this.resourceList().refresh();
               }
             },
             error: (_error) => {

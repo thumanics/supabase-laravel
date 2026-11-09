@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input } from '@angular/core';
 import { VexBreadcrumbComponent } from './vex-breadcrumb/vex-breadcrumb.component';
 import { RouterLink } from '@angular/router';
 
@@ -33,13 +33,14 @@ export interface BreadcrumbItem {
       }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [VexBreadcrumbComponent, RouterLink, MatIconModule]
 })
 export class VexBreadcrumbsComponent {
-  @Input() crumbs: (string | BreadcrumbItem)[] = [];
+  readonly crumbs = input<(string | BreadcrumbItem)[]>([]);
 
   get normalizedCrumbs(): BreadcrumbItem[] {
-    return this.crumbs.map((crumb) => {
+    return this.crumbs().map((crumb) => {
       if (typeof crumb === 'string') {
         // String breadcrumbs are non-clickable by default
         // Use BreadcrumbItem object with explicit link if clickable breadcrumb is needed

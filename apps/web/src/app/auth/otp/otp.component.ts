@@ -4,9 +4,9 @@ import {
   Component,
   OnDestroy,
   OnInit,
-  ViewChild,
   ViewEncapsulation,
-  inject
+  inject,
+  viewChild
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -64,7 +64,7 @@ export class OtpComponent implements OnInit, OnDestroy {
   private static readonly ATTEMPTS_LOCK_TIME = 120; // 2 minutes
   private static readonly TIME_LEFT_KEY = 'timeLeft';
 
-  @ViewChild('otpInput') otpInput!: NgxOtpInputComponent;
+  readonly otpInput = viewChild.required<NgxOtpInputComponent>('otpInput');
 
   formOTP = this.fb.group({
     codeOtp: ['']
@@ -210,7 +210,7 @@ export class OtpComponent implements OnInit, OnDestroy {
 
   private resetForm(): void {
     // Not rendered yet while the first code is being requested (spinner).
-    this.otpInput?.reset();
+    this.otpInput()?.reset();
   }
 
   /**

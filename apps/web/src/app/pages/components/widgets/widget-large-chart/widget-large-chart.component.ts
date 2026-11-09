@@ -1,4 +1,9 @@
-import { Component, Input, OnInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ChangeDetectionStrategy,
+  input
+} from '@angular/core';
 import {
   ApexOptions,
   VexChartComponent
@@ -9,62 +14,65 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 
 @Component({
-    selector: 'vex-widget-large-chart',
-    templateUrl: './widget-large-chart.component.html',
-    styleUrls: ['./widget-large-chart.component.scss'],
-    imports: [MatButtonModule, MatIconModule, VexChartComponent]
+  selector: 'vex-widget-large-chart',
+  templateUrl: './widget-large-chart.component.html',
+  styleUrls: ['./widget-large-chart.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [MatButtonModule, MatIconModule, VexChartComponent]
 })
 export class WidgetLargeChartComponent implements OnInit {
-  @Input() title?:string = '';
-  @Input() series: ApexNonAxisChartSeries | ApexAxisChartSeries = [];
-  @Input() options: ApexOptions = defaultChartOptions({
-    grid: {
-      show: true,
-      strokeDashArray: 3,
-      padding: {
-        left: 16
-      }
-    },
-    chart: {
-      type: 'line',
-      height: 384,
-      sparkline: {
-        enabled: false
+  readonly title = input<string | undefined>('');
+  readonly series = input<ApexNonAxisChartSeries | ApexAxisChartSeries>([]);
+  readonly options = input<ApexOptions>(
+    defaultChartOptions({
+      grid: {
+        show: true,
+        strokeDashArray: 3,
+        padding: {
+          left: 16
+        }
       },
-      zoom: {
-        enabled: false
+      chart: {
+        type: 'line',
+        height: 384,
+        sparkline: {
+          enabled: false
+        },
+        zoom: {
+          enabled: false
+        }
+      },
+      fill: {
+        type: 'gradient',
+        gradient: {
+          shadeIntensity: 0.9,
+          opacityFrom: 0.7,
+          opacityTo: 0.5,
+          stops: [0, 90, 100]
+        }
+      },
+      colors: ['#008ffb', '#ff9800'],
+      labels: createDateArray(12),
+      xaxis: {
+        type: 'datetime',
+        labels: {
+          show: true
+        }
+      },
+      yaxis: {
+        labels: {
+          show: true
+        }
+      },
+      legend: {
+        show: true,
+        itemMargin: {
+          horizontal: 4,
+          vertical: 4
+        }
       }
-    },
-    fill: {
-      type: 'gradient',
-      gradient: {
-        shadeIntensity: 0.9,
-        opacityFrom: 0.7,
-        opacityTo: 0.5,
-        stops: [0, 90, 100]
-      }
-    },
-    colors: ['#008ffb', '#ff9800'],
-    labels: createDateArray(12),
-    xaxis: {
-      type: 'datetime',
-      labels: {
-        show: true
-      }
-    },
-    yaxis: {
-      labels: {
-        show: true
-      }
-    },
-    legend: {
-      show: true,
-      itemMargin: {
-        horizontal: 4,
-        vertical: 4
-      }
-    }
-  });
+    })
+  );
 
   constructor() {}
 

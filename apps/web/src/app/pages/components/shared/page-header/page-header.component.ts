@@ -1,4 +1,10 @@
-import { Component, Input, signal } from '@angular/core';
+import {
+  Component,
+  Input,
+  signal,
+  ChangeDetectionStrategy,
+  input
+} from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import {
   VexBreadcrumbsComponent,
@@ -21,11 +27,12 @@ import { SharedModule } from 'src/app/shared/shared.module';
     SharedModule
   ],
   templateUrl: './page-header.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './page-header.component.scss'
 })
 export class PageHeaderComponent {
-  @Input() title: string | undefined = '';
-  @Input() breadcrumbs: (string | BreadcrumbItem)[] = ['Dashboard'];
-  @Input() showLayoutToggle: boolean = true;
+  readonly title = input<string | undefined>('');
+  readonly breadcrumbs = input<(string | BreadcrumbItem)[]>(['Dashboard']);
+  readonly showLayoutToggle = input<boolean>(true);
   @Input() layoutControl: any;
 }

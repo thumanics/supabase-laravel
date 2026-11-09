@@ -1,4 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -30,6 +35,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
   templateUrl: './reset-password.component.html',
   animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
   styleUrl: '../auth.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,

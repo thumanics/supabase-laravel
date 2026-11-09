@@ -40,7 +40,9 @@
     @for (child of item.children; track child) {
       @if (isLink(child) && !isFunction(child.route)) {
         <a
-          [ngClass]="{ 'text-primary-600': (isActive$ | async)?.(child) }"
+          [ngClass]="{
+            'text-primary-600': (isActive$ | async)?.(child)
+          }"
           [routerLink]="child.route"
           class="navigation-menu-item"
           mat-menu-item>
@@ -61,7 +63,9 @@
       @if (isDropdown(child)) {
         <button
           [matMenuTriggerFor]="level1"
-          [ngClass]="{ 'text-primary-600': (isActive$ | async)?.(child) }"
+          [ngClass]="{
+            'text-primary-600': (isActive$ | async)?.(child)
+          }"
           class="navigation-menu-item"
           mat-menu-item>
           @if (child.icon) {
@@ -77,7 +81,9 @@
             @if (isDropdown(item)) {
               <button
                 [matMenuTriggerFor]="level2"
-                [ngClass]="{ 'text-primary-600': (isActive$ | async)?.(item) }"
+                [ngClass]="{
+                  'text-primary-600': (isActive$ | async)?.(item)
+                }"
                 class="navigation-menu-item"
                 mat-menu-item>
                 {{ item.label }}
@@ -123,9 +129,8 @@
                                 <button
                                   [matMenuTriggerFor]="level5"
                                   [ngClass]="{
-                                    'text-primary-600': (isActive$ | async)?.(
-                                      child
-                                    )
+                                    'text-primary-600':
+                                      (isActive$ | async)?.(child)
                                   }"
                                   class="navigation-menu-item"
                                   mat-menu-item>
@@ -158,7 +163,9 @@
   <ng-template #linkTemplate let-item="item">
     @if (isLink(item) && !isFunction(item.route)) {
       <a
-        [ngClass]="{ 'text-primary-600': (isActive$ | async)?.(item) }"
+        [ngClass]="{
+          'text-primary-600': (isActive$ | async)?.(item)
+        }"
         [routerLink]="item.route"
         class="navigation-menu-item"
         mat-menu-item
@@ -168,7 +175,9 @@
     @if (isLink(item) && isFunction(item.route)) {
       <div
         (click)="item.route()"
-        [ngClass]="{ 'text-primary-600': (isActive$ | async)?.(item) }"
+        [ngClass]="{
+          'text-primary-600': (isActive$ | async)?.(item)
+        }"
         class="navigation-menu-item"
         mat-menu-item>
         {{ item.label }}

@@ -1,4 +1,10 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  inject,
+  OnInit,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -90,6 +96,7 @@ const ACTION_KEYS: Array<keyof ModuleActions> = [
   selector: 'vex-module-editor',
   templateUrl: './module-editor.component.html',
   styleUrl: './module-editor.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     ReactiveFormsModule,
     CdkDropList,

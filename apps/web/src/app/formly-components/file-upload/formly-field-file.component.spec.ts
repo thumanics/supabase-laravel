@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
@@ -6,7 +6,10 @@ import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { FilePond } from 'filepond';
 import { StorageClient } from 'src/app/core/storage-client';
-import { FormlyFieldFileComponent, StorageObjectRef } from './formly-field-file.component';
+import {
+  FormlyFieldFileComponent,
+  StorageObjectRef
+} from './formly-field-file.component';
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -20,11 +23,20 @@ function deferred<T>(): Deferred<T> {
   return { promise, resolve };
 }
 
-const ref = (path: string, bucket = 'docs'): StorageObjectRef => ({ bucket, path, name: path, size: 3, type: 'text/plain' });
+const ref = (path: string, bucket = 'docs'): StorageObjectRef => ({
+  bucket,
+  path,
+  name: path,
+  size: 3,
+  type: 'text/plain'
+});
 
 @Component({
-    imports: [ReactiveFormsModule, FormlyModule],
-    template: `<form [formGroup]="form"><formly-form [form]="form" [fields]="fields" [model]="model"></formly-form></form>`
+  imports: [ReactiveFormsModule, FormlyModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `<form [formGroup]="form">
+    <formly-form [form]="form" [fields]="fields" [model]="model"></formly-form>
+  </form>`
 })
 class HostComponent {
   form: FormGroup = new FormGroup({});
@@ -54,10 +66,17 @@ describe('FormlyFieldFileComponent (storage mode)', () => {
     },
     uploadResumable: () => Promise.resolve({ data: null, error: null }),
     remove: () => Promise.resolve({ data: [], error: null }),
-    download: () => Promise.resolve({ data: new Blob(['abc'], { type: 'text/plain' }), error: null })
+    download: () =>
+      Promise.resolve({
+        data: new Blob(['abc'], { type: 'text/plain' }),
+        error: null
+      })
   };
 
-  async function waitFor(condition: () => boolean, timeout = 5000): Promise<void> {
+  async function waitFor(
+    condition: () => boolean,
+    timeout = 5000
+  ): Promise<void> {
     const start = Date.now();
     while (!condition()) {
       if (Date.now() - start > timeout) {
@@ -69,18 +88,33 @@ describe('FormlyFieldFileComponent (storage mode)', () => {
   }
 
   const field = (): FormlyFieldFileComponent =>
-    fixture.debugElement.query((el) => el.componentInstance instanceof FormlyFieldFileComponent)
-      .componentInstance as FormlyFieldFileComponent;
+    fixture.debugElement.query(
+      (el) => el.componentInstance instanceof FormlyFieldFileComponent
+    ).componentInstance as FormlyFieldFileComponent;
 
-  const pond = (): FilePond => field().pondComponent?.['pond'] as FilePond;
+  const pond = (): FilePond => field().pondComponent()?.['pond'] as FilePond;
 
   const value = (): unknown => host.form.get('files')?.value;
-  const sources = (): unknown[] => pond().getFiles().map((item) => item.source);
-  const names = (): string[] => ((value() as StorageObjectRef[] | null) ?? []).map((item) => item.name);
+  const sources = (): unknown[] =>
+    pond()
+      .getFiles()
+      .map((item) => item.source);
+  const names = (): string[] =>
+    ((value() as StorageObjectRef[] | null) ?? []).map((item) => item.name);
 
   async function create(initial: unknown): Promise<void> {
     host.model = { files: initial };
-    host.fields = [{ key: 'files', type: 'file', props: { multiple: true, accept: ['text/plain'], storage: { bucket: 'docs' } } }];
+    host.fields = [
+      {
+        key: 'files',
+        type: 'file',
+        props: {
+          multiple: true,
+          accept: ['text/plain'],
+          storage: { bucket: 'docs' }
+        }
+      }
+    ];
     fixture.detectChanges();
     await waitFor(() => !!pond());
   }
@@ -94,7 +128,9 @@ describe('FormlyFieldFileComponent (storage mode)', () => {
         HostComponent,
         NoopAnimationsModule,
         TranslateModule.forRoot(),
-        FormlyModule.forRoot({ types: [{ name: 'file', component: FormlyFieldFileComponent }] })
+        FormlyModule.forRoot({
+          types: [{ name: 'file', component: FormlyFieldFileComponent }]
+        })
       ],
       providers: [{ provide: StorageClient, useValue: { from: () => api } }]
     });
@@ -139,9 +175,13 @@ describe('FormlyFieldFileComponent (storage mode)', () => {
     await create([]);
 
     void pond().addFile(new File(['one'], 'first.txt', { type: 'text/plain' }));
-    void pond().addFile(new File(['two'], 'second.txt', { type: 'text/plain' }));
+    void pond().addFile(
+      new File(['two'], 'second.txt', { type: 'text/plain' })
+    );
     await waitFor(() => uploads.size === 2);
-    const shown = pond().getFiles().map((item) => item.filename);
+    const shown = pond()
+      .getFiles()
+      .map((item) => item.filename);
 
     // The file shown last finishes first.
     uploads.get(shown[1])?.resolve({ data: {}, error: null });
@@ -160,7 +200,9 @@ describe('FormlyFieldFileComponent (storage mode)', () => {
   it('aborts the request when the upload is cancelled', async () => {
     await create([]);
 
-    const item = await pond().addFile(new File(['one'], 'first.txt', { type: 'text/plain' }));
+    const item = await pond().addFile(
+      new File(['one'], 'first.txt', { type: 'text/plain' })
+    );
     await waitFor(() => signals.length === 1);
 
     // The cancel button of FilePond while the file is uploading.

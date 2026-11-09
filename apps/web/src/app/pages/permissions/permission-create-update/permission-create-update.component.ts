@@ -1,4 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import {
   FormGroup,
   ReactiveFormsModule,
@@ -30,6 +35,7 @@ import {
     FormlyModule,
     FormlyMaterialModule
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './permission-create-update.component.html'
 })
 export class PermissionCreateUpdateComponent implements OnInit {

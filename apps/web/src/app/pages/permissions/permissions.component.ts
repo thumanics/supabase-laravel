@@ -1,4 +1,9 @@
-import { Component, ViewChild, inject } from '@angular/core';
+import {
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
+} from '@angular/core';
 
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -18,6 +23,7 @@ const SNACKBAR_DURATION = 3000;
 @Component({
   selector: 'vex-permissions',
   imports: [GenericResourceListComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './permissions.component.html'
 })
 export class PermissionsComponent {
@@ -29,8 +35,7 @@ export class PermissionsComponent {
   formlyFields = PermissionsFormlyFields;
   dataService!: ResourceService<Permission>;
 
-  @ViewChild(GenericResourceListComponent)
-  resourceList!: GenericResourceListComponent<Permission>;
+  readonly resourceList = viewChild.required(GenericResourceListComponent);
 
   constructor() {
     this.dataService = Utils.createDataService<Permission>(
@@ -85,7 +90,7 @@ export class PermissionsComponent {
                     'OK',
                     { duration: SNACKBAR_DURATION }
                   );
-                  this.resourceList.refresh();
+                  this.resourceList().refresh();
                 }
               },
               error: (_error) => {
@@ -128,7 +133,7 @@ export class PermissionsComponent {
                     'OK',
                     { duration: SNACKBAR_DURATION }
                   );
-                  this.resourceList.refresh();
+                  this.resourceList().refresh();
                 }
               },
               error: (_error) => {
@@ -149,8 +154,8 @@ export class PermissionsComponent {
       .afterClosed()
       .subscribe((confirmed) => {
         if (confirmed) {
-          const originalData = [...this.resourceList.data];
-          this.resourceList.data = this.resourceList.data.filter(
+          const originalData = [...this.resourceList().data];
+          this.resourceList().data = this.resourceList().data.filter(
             (p) => p.id !== permission.id
           );
 
@@ -167,7 +172,7 @@ export class PermissionsComponent {
                 }
               },
               error: (_error) => {
-                this.resourceList.data = originalData;
+                this.resourceList().data = originalData;
                 this.snackbar.open(
                   'Error deleting permission. Please try again.',
                   'OK',
@@ -195,7 +200,7 @@ export class PermissionsComponent {
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
-                this.resourceList.refresh();
+                this.resourceList().refresh();
               }
             },
             error: (_error) => {

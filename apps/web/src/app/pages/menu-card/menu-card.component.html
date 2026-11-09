@@ -1,5 +1,5 @@
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-  @for (menu of menus; track menu.id; let i = $index) {
+  @for (menu of menus(); track menu.id; let i = $index) {
     <div
       @fadeInUp
       [style.animation-delay]="i * 50 + 'ms'"
@@ -7,7 +7,6 @@
       [class]="menu.disable === 1 ? 'menu-card-enabled' : 'menu-card-disabled'"
       class="menu-card group relative bg-white rounded-xl border-2 border-gray-100 shadow-lg transition-all duration-300"
       [style.--menu-color]="getMenuColor(menu)">
-
       <div class="p-5">
         <div class="flex items-start gap-4">
           <!-- Icon Container -->
@@ -26,8 +25,9 @@
 
           <!-- Content -->
           <div class="flex-1 min-w-0">
-            <h3 class="text-base font-semibold text-gray-800 truncate mb-1 transition-colors duration-300 group-hover:text-gray-900">
-              {{ 'menu.' + menu.name | translate }}
+            <h3
+              class="text-base font-semibold text-gray-800 truncate mb-1 transition-colors duration-300 group-hover:text-gray-900">
+              {{ "menu." + menu.name | translate }}
             </h3>
 
             @if (getMenuDescription(menu)) {
@@ -36,7 +36,7 @@
               </p>
             } @else {
               <p class="text-sm text-gray-400">
-                {{ 'global.no_description' | translate }}
+                {{ "global.no_description" | translate }}
               </p>
             }
           </div>
@@ -57,8 +57,9 @@
         <!-- Disabled Badge -->
         @if (menu.disable === 0) {
           <div class="mt-3 pt-3 border-t border-gray-100">
-            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-500">
-              {{ 'menu.disabled' | translate }}
+            <span
+              class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-500">
+              {{ "menu.disabled" | translate }}
             </span>
           </div>
         }

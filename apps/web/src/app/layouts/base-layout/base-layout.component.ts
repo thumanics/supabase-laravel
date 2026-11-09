@@ -1,31 +1,24 @@
 import {
   AfterViewInit,
   Component,
-  ContentChild,
   DestroyRef,
   inject,
   OnInit,
-  DOCUMENT
+  DOCUMENT,
+  ChangeDetectionStrategy,
+  contentChild
 } from '@angular/core';
 import { VexLayoutService } from '@vex/services/vex-layout.service';
 import {
   MatSidenavContainer,
   MatSidenavModule
 } from '@angular/material/sidenav';
-import {
-  Event,
-  NavigationEnd,
-  Router,
-  RouterOutlet,
-  Scroll
-} from '@angular/router';
+import { Event, NavigationEnd, Router, Scroll } from '@angular/router';
 import { filter, map, startWith, withLatestFrom } from 'rxjs/operators';
 import { combineLatest, Observable } from 'rxjs';
 import { checkRouterChildsData } from '@vex/utils/check-router-childs-data';
-import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { VexConfigService } from '@vex/config/vex-config.service';
-import { SearchComponent } from '../components/toolbar/search/search.component';
-import { VexProgressBarComponent } from '@vex/components/vex-progress-bar/vex-progress-bar.component';
 import { isNil } from '@vex/utils/is-nil';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { VexConfig } from '@vex/config/vex-config.interface';
@@ -34,12 +27,9 @@ import { VexConfig } from '@vex/config/vex-config.interface';
   selector: 'vex-base-layout',
   templateUrl: './base-layout.component.html',
   styleUrls: ['./base-layout.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    VexProgressBarComponent,
-    SearchComponent,
     MatSidenavModule,
-    NgTemplateOutlet,
-    RouterOutlet,
     AsyncPipe
   ]
 })
@@ -97,8 +87,7 @@ export class BaseLayoutComponent implements OnInit, AfterViewInit {
 
   searchOpen$ = this.layoutService.searchOpen$;
 
-  @ContentChild(MatSidenavContainer, { static: true })
-  sidenavContainer!: MatSidenavContainer;
+  readonly sidenavContainer = contentChild.required(MatSidenavContainer);
 
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
 
@@ -146,7 +135,7 @@ export class BaseLayoutComponent implements OnInit, AfterViewInit {
       .subscribe((e) => {
         if (e.position) {
           // backward navigation
-          this.sidenavContainer.scrollable.scrollTo({
+          this.sidenavContainer().scrollable.scrollTo({
             start: e.position[0],
             top: e.position[1]
           });
@@ -154,7 +143,7 @@ export class BaseLayoutComponent implements OnInit, AfterViewInit {
           // anchor navigation
 
           const scroll = (anchor: HTMLElement) =>
-            this.sidenavContainer.scrollable.scrollTo({
+            this.sidenavContainer().scrollable.scrollTo({
               behavior: 'smooth',
               top: anchor.offsetTop,
               left: anchor.offsetLeft
@@ -181,7 +170,7 @@ export class BaseLayoutComponent implements OnInit, AfterViewInit {
           }
         } else {
           // forward navigation
-          this.sidenavContainer.scrollable.scrollTo({
+          this.sidenavContainer().scrollable.scrollTo({
             top: 0,
             start: 0
           });

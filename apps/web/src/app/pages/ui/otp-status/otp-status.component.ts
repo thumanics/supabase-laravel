@@ -1,6 +1,10 @@
-import { NgClass } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnInit,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import {
@@ -17,7 +21,6 @@ import { ConfirmDialogComponent } from '../confirm-dialog-component/confirm-dial
 @Component({
   selector: 'vex-otp-status',
   imports: [
-    NgClass,
     MatSnackBarModule,
     MatSlideToggleModule,
     MatProgressSpinnerModule,
@@ -25,6 +28,7 @@ import { ConfirmDialogComponent } from '../confirm-dialog-component/confirm-dial
     TranslateModule
   ],
   templateUrl: './otp-status.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './otp-status.component.scss'
 })
 export class OtpStatusComponent implements OnInit {

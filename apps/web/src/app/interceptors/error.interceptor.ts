@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpEvent, HttpInterceptor, HttpHandler, HttpRequest, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { EMPTY, Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { Router } from '@angular/router';
@@ -31,8 +31,13 @@ const GUEST_ENDPOINTS = [
   '/csrf-cookie'
 ];
 
-@Injectable()
-export class ErrorInterceptor implements HttpInterceptor {
+/**
+ * Centralised handling of the API errors that end or suspend the session:
+ * blocked account, OTP code pending, session expired. Kept as a service so
+ * that its "handle once" flags live for the whole application.
+ */
+@Injectable({ providedIn: 'root' })
+export class SessionErrorHandler {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly websocketService = inject(WebsocketService);
@@ -51,45 +56,42 @@ export class ErrorInterceptor implements HttpInterceptor {
   /** Same for the "OTP code pending" answer. */
   private handlingOtpPending = false;
 
-  intercept(
-    request: HttpRequest<any>,
-    next: HttpHandler
-  ): Observable<HttpEvent<any>> {
-    return next.handle(request).pipe(
-      catchError((error: HttpErrorResponse) => {
-        if (this.isAccountSuspended(error)) {
-          if (!this.router.url.startsWith('/user-blocked')) {
-            this.router.navigate(['/user-blocked']);
-          }
-          return throwError(() => error);
-        }
+  /**
+   * Returns the observable the failed request resolves to: the error itself
+   * (re-thrown), or EMPTY when the page is left for another one.
+   */
+  handle(url: string, error: HttpErrorResponse): Observable<never> {
+    if (this.isAccountSuspended(error)) {
+      if (!this.router.url.startsWith('/user-blocked')) {
+        this.router.navigate(['/user-blocked']);
+      }
+      return throwError(() => error);
+    }
 
-        if (this.isAuthApiRejection(request.url, error)) {
-          // A wrong MFA code, an unknown factor, a step-up (aal2) or a recent
-          // password required: answers of /auth/v1 the AuthClient returns to
-          // its caller as `{ error }`, never a reason to leave the page.
-          return throwError(() => error);
-        }
+    if (this.isAuthApiRejection(url, error)) {
+      // A wrong MFA code, an unknown factor, a step-up (aal2) or a recent
+      // password required: answers of /auth/v1 the AuthClient returns to
+      // its caller as `{ error }`, never a reason to leave the page.
+      return throwError(() => error);
+    }
 
-        if (this.isOtpPending(error)) {
-          this.handleOtpPending();
-          // The page is left for the OTP page: no error message of its own.
-          return EMPTY;
-        }
+    if (this.isOtpPending(error)) {
+      this.handleOtpPending();
+      // The page is left for the OTP page: no error message of its own.
+      return EMPTY;
+    }
 
-        // The store knows a session (open, or waiting for its second factor on
-        // /otp or /mfa, where AuthService.user is still unset): a 401 means it
-        // ended on the server.
-        const knownSession = this.authService.user !== null || this.authClient.session() !== null;
-        if (error.status === 401 && knownSession && !this.isGuestEndpoint(request.url)) {
-          this.handleExpiredSession();
-          // The page is left: its own "Erreur lors de…" message would only mislead.
-          return EMPTY;
-        }
+    // The store knows a session (open, or waiting for its second factor on
+    // /otp or /mfa, where AuthService.user is still unset): a 401 means it
+    // ended on the server.
+    const knownSession = this.authService.user !== null || this.authClient.session() !== null;
+    if (error.status === 401 && knownSession && !this.isGuestEndpoint(url)) {
+      this.handleExpiredSession();
+      // The page is left: its own "Erreur lors de…" message would only mislead.
+      return EMPTY;
+    }
 
-        return throwError(() => error);
-      })
-    );
+    return throwError(() => error);
   }
 
   /**
@@ -192,3 +194,11 @@ export class ErrorInterceptor implements HttpInterceptor {
       });
   }
 }
+
+/** Routes every failed response through the SessionErrorHandler. */
+export const errorInterceptor: HttpInterceptorFn = (request, next) => {
+  const handler = inject(SessionErrorHandler);
+  return next(request).pipe(
+    catchError((error: HttpErrorResponse) => handler.handle(request.url, error))
+  );
+};

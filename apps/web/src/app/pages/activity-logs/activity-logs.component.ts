@@ -4,11 +4,12 @@ import {
   computed,
   DestroyRef,
   inject,
-  Input,
   OnDestroy,
   OnInit,
   signal,
-  ViewChild
+  ChangeDetectionStrategy,
+  input,
+  viewChild
 } from '@angular/core';
 import { PageHeaderComponent } from '../components/shared/page-header/page-header.component';
 import {
@@ -64,6 +65,7 @@ import { stagger40ms } from '@vex/animations/stagger.animation';
   ],
   templateUrl: './activity-logs.component.html',
   styleUrl: './activity-logs.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
 })
 export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -82,8 +84,8 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
     total: PaginationStandard.total
   };
 
-  @ViewChild(MatPaginator) paginator?: MatPaginator;
-  @ViewChild(MatSort) sort?: MatSort;
+  readonly paginator = viewChild(MatPaginator);
+  readonly sort = viewChild(MatSort);
   layoutCtrl = new UntypedFormControl('fullwidth');
   private readonly destroyRef = inject(DestroyRef);
   private destroy$ = new Subject<void>();
@@ -96,8 +98,7 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
   isLoading = signal(false);
   tableData = signal<Log[]>([]);
 
-  @Input()
-  columns: TableColumn<Log>[] = [
+  readonly columns = input<TableColumn<Log>[]>([
     {
       label: 'log.description',
       property: 'description',
@@ -126,10 +127,10 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
       icon: 'calendar_today',
       visible: true
     }
-  ];
+  ]);
 
   visibleColumns = computed(() =>
-    this.columns
+    this.columns()
       .filter((column) => column.visible)
       .map((column) => column.property)
   );
@@ -170,8 +171,9 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   fetchData(page: number = 1, search: string = '') {
-    const sort = this.sort?.active;
-    const order = this.sort?.direction;
+    const sortValue = this.sort();
+    const sort = sortValue?.active;
+    const order = sortValue?.direction;
     const start = this.rangeGroup.get('start')?.value;
     const end = this.rangeGroup.get('end')?.value;
 
@@ -271,11 +273,13 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit() {
-    if (this.paginator) this.dataSource.paginator = this.paginator;
-    if (this.sort) {
-      this.dataSource.sort = this.sort;
+    const paginator = this.paginator();
+    if (paginator) this.dataSource.paginator = paginator;
+    const sort = this.sort();
+    if (sort) {
+      this.dataSource.sort = sort;
 
-      this.sort.sortChange.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      sort.sortChange.pipe(takeUntil(this.destroy$)).subscribe(() => {
         this.fetchData(1, this.searchCtrl.value); // Recharger au tri
       });
     }

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -14,6 +14,7 @@ import { ModuleDefinition } from 'src/app/core/modules/module.model';
 @Component({
   selector: 'vex-module-delete-confirm',
   templateUrl: './module-delete-confirm.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     MatButtonModule,
     MatDialogModule,

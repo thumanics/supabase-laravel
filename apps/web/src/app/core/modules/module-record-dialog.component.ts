@@ -1,4 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import {
@@ -42,6 +47,7 @@ export interface ModuleRecordDialogData {
     FormlyMaterialModule,
     TranslateModule
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './module-record-dialog.component.html'
 })
 export class ModuleRecordDialogComponent implements OnInit {

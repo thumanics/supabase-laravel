@@ -1,4 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
@@ -30,6 +35,7 @@ import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner
     MatIconModule,
     LoadingSpinnerComponent
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './document-edit-file-modal.component.html'
 })
 export class DocumentEditFileModalComponent implements OnInit {

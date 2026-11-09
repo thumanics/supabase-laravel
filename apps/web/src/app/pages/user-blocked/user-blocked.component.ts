@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -22,6 +22,7 @@ import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner
     LoadingSpinnerComponent
   ],
   templateUrl: './user-blocked.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './user-blocked.component.scss'
 })
 export class UserBlockedComponent {

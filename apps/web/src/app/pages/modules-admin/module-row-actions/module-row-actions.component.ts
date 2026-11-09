@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -26,6 +26,7 @@ export type ModuleRowAction = 'edit' | 'duplicate' | 'toggle' | 'open';
 @Component({
   selector: 'vex-module-row-actions',
   templateUrl: './module-row-actions.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     MatButtonModule,
     MatDialogModule,

@@ -1,5 +1,5 @@
 <mat-accordion class="w-full">
-  @for (cardData of data; track trackByFn($index, cardData)) {
+  @for (cardData of data(); track trackByFn($index, cardData)) {
     <mat-expansion-panel
       [expanded]="cardData.isExpanded"
       (opened)="cardData.isExpanded = true"
@@ -47,7 +47,7 @@
       @if (!cardData.isLoading) {
         <!-- Header interne avec bouton d'édition -->
         <div class="px-10 pt-6 pb-3 flex justify-end border-b border-gray-100">
-          @if (showEditButton && !cardData.isLoading && cardData.isExpanded) {
+          @if (showEditButton() && !cardData.isLoading && cardData.isExpanded) {
             <button
               mat-icon-button
               class="text-gray-500 hover:text-primary-600 hover:bg-gray-100 rounded-full p-1 transition-colors duration-200"

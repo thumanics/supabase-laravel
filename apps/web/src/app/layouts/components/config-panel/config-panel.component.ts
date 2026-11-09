@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { VexConfigService } from '@vex/config/vex-config.service';
 import {
   MatSlideToggleChange,
@@ -6,12 +6,7 @@ import {
 } from '@angular/material/slide-toggle';
 import { map } from 'rxjs/operators';
 import { MatRadioChange, MatRadioModule } from '@angular/material/radio';
-import {
-  AsyncPipe,
-  KeyValuePipe,
-  NgClass,
-  UpperCasePipe
-} from '@angular/common';
+import { AsyncPipe, NgClass, UpperCasePipe } from '@angular/common';
 import { Observable } from 'rxjs';
 import {
   VexColorScheme,
@@ -31,6 +26,7 @@ import { VEX_THEMES } from '@vex/config/config.token';
   selector: 'vex-config-panel',
   templateUrl: './config-panel.component.html',
   styleUrls: ['./config-panel.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     MatIconModule,
     MatRippleModule,
@@ -39,8 +35,7 @@ import { VEX_THEMES } from '@vex/config/config.token';
     MatSlideToggleModule,
     MatRadioModule,
     AsyncPipe,
-    UpperCasePipe,
-    KeyValuePipe
+    UpperCasePipe
   ]
 })
 export class ConfigPanelComponent {

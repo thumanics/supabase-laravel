@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  NgZone,
+  OnChanges,
+  OnDestroy,
+  OnInit,
+  SimpleChanges,
+  inject,
+  input,
+  viewChild
+} from '@angular/core';
 import { asapScheduler } from 'rxjs';
 // @ts-ignore
 import ApexCharts from 'apexcharts';
@@ -36,11 +48,11 @@ export interface ApexOptions {
 export class VexChartComponent implements OnInit, OnChanges, OnDestroy {
   private ngZone = inject(NgZone);
 
-  @Input() options: ApexOptions = {};
-  @Input() series: ApexAxisChartSeries | ApexNonAxisChartSeries = [];
-  @Input() autoUpdateSeries = true;
+  readonly options = input<ApexOptions>({});
+  readonly series = input<ApexAxisChartSeries | ApexNonAxisChartSeries>([]);
+  readonly autoUpdateSeries = input(true);
   public chart?: ApexCharts;
-  @ViewChild('chart', { static: true }) private chartElement?: ElementRef;
+  private readonly chartElement = viewChild<ElementRef>('chart');
 
   private destroyed = false;
 
@@ -67,10 +79,10 @@ export class VexChartComponent implements OnInit, OnChanges, OnDestroy {
         return;
       }
       if (
-        this.autoUpdateSeries &&
+        this.autoUpdateSeries() &&
         Object.keys(changes).filter((c) => c !== 'series').length === 0
       ) {
-        this.chart?.updateSeries(this.series, true);
+        this.chart?.updateSeries(this.series(), true);
         return;
       }
 
@@ -86,8 +98,9 @@ export class VexChartComponent implements OnInit, OnChanges, OnDestroy {
     if (this.destroyed) {
       return;
     }
-    if (this.series) {
-      this.options.series = this.series;
+    const series = this.series();
+    if (series) {
+      this.options().series = series;
     }
 
     if (this.chart) {
@@ -95,38 +108,43 @@ export class VexChartComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     // Skip rendering if series is empty or invalid
-    if (!this.series || (Array.isArray(this.series) && this.series.length === 0)) {
+    if (!series || (Array.isArray(series) && series.length === 0)) {
       return;
     }
 
     // Validate series data to prevent NaN errors
-    const hasValidData = this.validateSeriesData(this.series);
+    const hasValidData = this.validateSeriesData(series);
     if (!hasValidData) {
       return;
     }
 
     this.ngZone.runOutsideAngular(() => {
-      if (!this.chartElement) {
+      const chartElement = this.chartElement();
+      if (!chartElement) {
         return;
       }
 
       this.chart = new ApexCharts(
-        this.chartElement.nativeElement,
-        this.options
+        chartElement.nativeElement,
+        this.options()
       );
 
       this.render();
     });
   }
 
-  private validateSeriesData(series: ApexAxisChartSeries | ApexNonAxisChartSeries): boolean {
+  private validateSeriesData(
+    series: ApexAxisChartSeries | ApexNonAxisChartSeries
+  ): boolean {
     if (!series || !Array.isArray(series)) {
       return false;
     }
 
     // For non-axis charts (pie, donut, radialBar) - series is number[]
     if (series.length > 0 && typeof series[0] === 'number') {
-      return series.every((val) => typeof val === 'number' && !isNaN(val as number));
+      return series.every(
+        (val) => typeof val === 'number' && !isNaN(val as number)
+      );
     }
 
     // For axis charts - series is { name: string, data: any[] }[]

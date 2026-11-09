@@ -1,4 +1,11 @@
-import { Component, OnInit, ViewChild, signal, inject } from '@angular/core'; // Added OnInit
+import {
+  Component,
+  OnInit,
+  signal,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
+} from '@angular/core'; // Added OnInit
 import { CommonModule } from '@angular/common';
 import { GenericResourceListComponent } from 'src/app/shared/generic-resource-list/generic-resource-list.component';
 import { ActionEvent } from 'src/app/shared/dynamic-data-table/Dynamic-Table-Interface';
@@ -13,10 +20,11 @@ import { JobStatus } from 'src/app/interfaces/JobStatus';
 import { ResponseGenericApi } from 'src/app/interfaces/responseGenericApi';
 
 @Component({
-    selector: 'vex-job-status',
-    imports: [CommonModule, GenericResourceListComponent, TranslateModule],
-    templateUrl: './job-status.component.html',
-    styleUrl: './job-status.component.scss'
+  selector: 'vex-job-status',
+  imports: [CommonModule, GenericResourceListComponent, TranslateModule],
+  templateUrl: './job-status.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './job-status.component.scss'
 })
 export class JobStatusComponent implements OnInit {
   private genericApi = inject(GenericApiService);
@@ -27,16 +35,17 @@ export class JobStatusComponent implements OnInit {
   isLoading = signal(true);
   dataService: ResourceService<JobStatus>;
   activeJobsCount$: Observable<number>;
-  @ViewChild(GenericResourceListComponent)
-  resourceList!: GenericResourceListComponent<JobStatus>;
+  readonly resourceList = viewChild.required(GenericResourceListComponent);
   formlyFields: FormlyFieldConfig[] = [];
 
   constructor() {
-   this.dataService = {
-     getAll: (page: number, perPage: number) =>
+    this.dataService = {
+      getAll: (page: number, perPage: number) =>
         this.genericApi.getAll<JobStatus>(this.type, page, perPage),
-     getAllSimple: (ressource = this.type) =>
-        this.genericApi.getAllSimple<ResponseGenericApi<JobStatus[]>>(ressource),
+      getAllSimple: (ressource = this.type) =>
+        this.genericApi.getAllSimple<ResponseGenericApi<JobStatus[]>>(
+          ressource
+        ),
       search: (term) => this.genericApi.search<JobStatus>(this.type, term)
     };
     this.activeJobsCount$ = this.documentService.activeJobsCount$;

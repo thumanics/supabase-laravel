@@ -1,4 +1,11 @@
-import { Component, ViewChild, OnInit, signal, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  signal,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
+} from '@angular/core';
 
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -45,6 +52,7 @@ export interface UserTab {
   selector: 'vex-users',
   imports: [GenericResourceListComponent, TranslateModule, MatIconModule],
   templateUrl: './users.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './users.component.scss'
 })
 export class UsersComponent implements OnInit {
@@ -94,8 +102,7 @@ export class UsersComponent implements OnInit {
   ];
 
   // On récupère une référence au composant générique pour pouvoir le rafraîchir
-  @ViewChild(GenericResourceListComponent)
-  resourceList!: GenericResourceListComponent<User>;
+  readonly resourceList = viewChild.required(GenericResourceListComponent);
 
   constructor() {
     this.dataService = Utils.createDataService<User>(
@@ -230,7 +237,7 @@ export class UsersComponent implements OnInit {
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
-                this.resourceList.refresh();
+                this.resourceList().refresh();
               }
             },
             error: (err) => {
@@ -257,14 +264,14 @@ export class UsersComponent implements OnInit {
       .afterClosed()
       .subscribe((updatedCustomer: UserUpdateModel) => {
         if (updatedCustomer && updatedCustomer.model) {
-          const userIndex = this.resourceList.data.findIndex(
+          const userIndex = this.resourceList().data.findIndex(
             (u) => u.slug === user.slug
           );
           if (userIndex === -1) {
             return;
           }
 
-          const originalUser = this.resourceList.data[userIndex];
+          const originalUser = this.resourceList().data[userIndex];
           const optimisticUser = {
             ...originalUser,
             ...updatedCustomer.model
@@ -283,9 +290,9 @@ export class UsersComponent implements OnInit {
             );
           }
 
-          const currentData = [...this.resourceList.data];
+          const currentData = [...this.resourceList().data];
           currentData[userIndex] = optimisticUser;
-          this.resourceList.data = currentData;
+          this.resourceList().data = currentData;
 
           const formData = this.formDataBuilder.createUserFormData(
             updatedCustomer.model
@@ -299,9 +306,9 @@ export class UsersComponent implements OnInit {
                   if (updatedCustomer.model.photo instanceof File) {
                     updatedUserFromServer.photo = optimisticUser.photo;
                   }
-                  const currentData = [...this.resourceList.data];
+                  const currentData = [...this.resourceList().data];
                   currentData[userIndex] = updatedUserFromServer;
-                  this.resourceList.data = currentData;
+                  this.resourceList().data = currentData;
                   this.snackbar.open(
                     res.message ??
                       this.translate.instant('user.messages.update_success'),
@@ -312,9 +319,9 @@ export class UsersComponent implements OnInit {
                   if (optimisticBlobUrl) {
                     URL.revokeObjectURL(optimisticBlobUrl);
                   }
-                  const currentData = [...this.resourceList.data];
+                  const currentData = [...this.resourceList().data];
                   currentData[userIndex] = originalUser;
-                  this.resourceList.data = currentData;
+                  this.resourceList().data = currentData;
                   this.snackbar.open(
                     this.translate.instant('user.messages.unexpected_error'),
                     'OK',
@@ -328,9 +335,9 @@ export class UsersComponent implements OnInit {
                 if (optimisticBlobUrl) {
                   URL.revokeObjectURL(optimisticBlobUrl);
                 }
-                const currentData = [...this.resourceList.data];
+                const currentData = [...this.resourceList().data];
                 currentData[userIndex] = originalUser;
-                this.resourceList.data = currentData;
+                this.resourceList().data = currentData;
                 this.snackbar.open(
                   this.translate.instant('user.messages.update_error'),
                   'OK',
@@ -349,8 +356,8 @@ export class UsersComponent implements OnInit {
       .subscribe((confirmed) => {
         if (confirmed) {
           // Optimistic update: remove the user from the local list immediately
-          const originalData = [...this.resourceList.data]; // Save original data for rollback
-          this.resourceList.data = this.resourceList.data.filter(
+          const originalData = [...this.resourceList().data]; // Save original data for rollback
+          this.resourceList().data = this.resourceList().data.filter(
             (u) => u.slug !== user.slug
           );
 
@@ -366,7 +373,7 @@ export class UsersComponent implements OnInit {
               }
             },
             error: (err) => {
-              this.resourceList.data = originalData;
+              this.resourceList().data = originalData;
               this.snackbar.open(
                 this.translate.instant('user.messages.delete_error'),
                 'OK',
@@ -396,11 +403,11 @@ export class UsersComponent implements OnInit {
                 this.snackbar.open(res.message ?? '', 'OK', {
                   duration: SNACKBAR_DURATION
                 });
-                this.resourceList.refresh();
+                this.resourceList().refresh();
               }
             },
             error: (err) => {
-              this.resourceList.refresh();
+              this.resourceList().refresh();
               this.snackbar.open(
                 err.error?.message ??
                   this.translate.instant('user.messages.delete_error'),
@@ -417,12 +424,12 @@ export class UsersComponent implements OnInit {
    * Helper method to update user block status in the list
    */
   private updateUserBlockStatus(user: User, isBlocked: boolean): void {
-    const userIndex = this.resourceList.data.findIndex(
+    const userIndex = this.resourceList().data.findIndex(
       (u) => u.slug === user.slug
     );
 
     if (userIndex !== -1) {
-      const currentData = [...this.resourceList.data];
+      const currentData = [...this.resourceList().data];
       const currentUser = currentData[userIndex];
 
       // Create a new User instance to preserve the name getter
@@ -431,7 +438,7 @@ export class UsersComponent implements OnInit {
         is_blocked: isBlocked
       });
 
-      this.resourceList.data = currentData;
+      this.resourceList().data = currentData;
     }
   }
 
@@ -536,7 +543,7 @@ export class UsersComponent implements OnInit {
             // The user leaves the "actifs" / "bloqués" tab it was listed in:
             // refresh the counters and the current list.
             this.loadUserStatistics();
-            this.resourceList?.refresh();
+            this.resourceList()?.refresh();
           }
         },
         error: (err) => {

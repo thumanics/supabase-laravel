@@ -5,7 +5,8 @@ import {
   Component,
   OnDestroy,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -13,9 +14,6 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { VexPageLayoutContentDirective } from '@vex/components/vex-page-layout/vex-page-layout-content.directive';
-import { VexPageLayoutHeaderDirective } from '@vex/components/vex-page-layout/vex-page-layout-header.directive';
-import { VexPageLayoutComponent } from '@vex/components/vex-page-layout/vex-page-layout.component';
 import {
   catchError,
   interval,
@@ -57,15 +55,13 @@ import { SharedModule } from 'src/app/shared/shared.module';
     MatIconModule,
     MatProgressBarModule,
     MatButtonModule,
-    VexPageLayoutComponent,
-    VexPageLayoutHeaderDirective,
-    VexPageLayoutContentDirective,
     NgClass,
     SharedModule,
     TranslateModule,
     MatProgressSpinnerModule
   ],
   templateUrl: './backup.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './backup.component.scss'
 })
 export class BackupComponent implements OnInit, OnDestroy {

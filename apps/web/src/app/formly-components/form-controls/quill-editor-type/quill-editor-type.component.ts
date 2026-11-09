@@ -3,7 +3,8 @@ import {
   OnInit,
   AfterViewInit,
   ChangeDetectorRef,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
 
@@ -45,6 +46,7 @@ import { TranslateModule } from '@ngx-translate/core';
       }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       :host ::ng-deep quill-editor {

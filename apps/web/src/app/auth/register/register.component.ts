@@ -1,4 +1,9 @@
-import { Component, ViewChild, inject } from '@angular/core';
+import {
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
+} from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AsyncPipe } from '@angular/common';
@@ -36,6 +41,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
   templateUrl: './register.component.html',
   styleUrls: ['../auth.component.scss'],
   animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     ReactiveFormsModule,
     FormlyMatFormFieldModule,
@@ -86,7 +92,7 @@ export class RegisterComponent {
   mailmessage: string | undefined = '';
   isSmallScreen$: Observable<boolean>;
 
-  @ViewChild('stepper') stepper?: MatStepper;
+  readonly stepper = viewChild<MatStepper>('stepper');
 
   constructor() {
     this.isSmallScreen$ = this.breakpointObserver
@@ -167,8 +173,9 @@ export class RegisterComponent {
       }
     });
 
-    if (Number.isFinite(firstStep) && this.stepper) {
-      this.stepper.selectedIndex = firstStep;
+    const stepper = this.stepper();
+    if (Number.isFinite(firstStep) && stepper) {
+      stepper.selectedIndex = firstStep;
     }
   }
 

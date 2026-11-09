@@ -5,8 +5,9 @@ import {
   OnDestroy,
   OnInit,
   signal,
-  ViewChild,
-  inject
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
 } from '@angular/core';
 import { defaultChartOptions } from '@vex/utils/default-chart-options';
 import { MatIconModule } from '@angular/material/icon';
@@ -50,6 +51,7 @@ import {
   selector: 'vex-dashboard-analytics',
   templateUrl: './dashboard-analytics.component.html',
   styleUrls: ['./dashboard-analytics.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     VexSecondaryToolbarComponent,
     VexBreadcrumbsComponent,
@@ -115,8 +117,8 @@ export class DashboardAnalyticsComponent
     total: PaginationStandard.total
   };
 
-  @ViewChild(MatPaginator) paginator?: MatPaginator;
-  @ViewChild(MatSort) sort?: MatSort;
+  readonly paginator = viewChild(MatPaginator);
+  readonly sort = viewChild(MatSort);
 
   private destroy$ = new Subject<void>();
 
@@ -697,12 +699,14 @@ export class DashboardAnalyticsComponent
   }
 
   ngAfterViewInit() {
-    if (this.paginator) {
-      this.dataSource.paginator = this.paginator;
+    const paginator = this.paginator();
+    if (paginator) {
+      this.dataSource.paginator = paginator;
     }
 
-    if (this.sort) {
-      this.dataSource.sort = this.sort;
+    const sort = this.sort();
+    if (sort) {
+      this.dataSource.sort = sort;
     }
   }
 }

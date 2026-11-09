@@ -2,9 +2,10 @@ import {
   Component,
   DestroyRef,
   OnInit,
-  ViewChild,
   inject,
-  signal
+  signal,
+  ChangeDetectionStrategy,
+  viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
@@ -55,6 +56,7 @@ interface ModuleView {
 @Component({
   selector: 'vex-module-page',
   imports: [GenericResourceListComponent, TranslateModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './module-page.component.html'
 })
 export class ModulePageComponent implements OnInit {
@@ -62,8 +64,7 @@ export class ModulePageComponent implements OnInit {
   readonly views = signal<ModuleView[]>([]);
   readonly notFound = signal(false);
 
-  @ViewChild(GenericResourceListComponent)
-  resourceList?: GenericResourceListComponent<ModuleRow>;
+  readonly resourceList = viewChild(GenericResourceListComponent);
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -200,7 +201,7 @@ export class ModulePageComponent implements OnInit {
   }
 
   private createRecord(view: ModuleView, model: Record<string, unknown>): void {
-    this.resourceList?.isLoading.set(true);
+    this.resourceList()?.isLoading.set(true);
     this.genericApi
       .createJson(
         moduleRecordsResource(view.slug),
@@ -209,10 +210,10 @@ export class ModulePageComponent implements OnInit {
       .subscribe({
         next: (res) => {
           this.showMessage(res?.message);
-          this.resourceList?.refresh();
+          this.resourceList()?.refresh();
         },
         error: (err) => {
-          this.resourceList?.isLoading.set(false);
+          this.resourceList()?.isLoading.set(false);
           this.showMessage(err?.error?.message);
         }
       });
@@ -223,7 +224,7 @@ export class ModulePageComponent implements OnInit {
     row: ModuleRow,
     model: Record<string, unknown>
   ): void {
-    this.resourceList?.isLoading.set(true);
+    this.resourceList()?.isLoading.set(true);
     this.genericApi
       .patchJson(
         moduleRecordsResource(view.slug),
@@ -233,10 +234,10 @@ export class ModulePageComponent implements OnInit {
       .subscribe({
         next: (res) => {
           this.showMessage(res?.message);
-          this.resourceList?.refresh();
+          this.resourceList()?.refresh();
         },
         error: (err) => {
-          this.resourceList?.isLoading.set(false);
+          this.resourceList()?.isLoading.set(false);
           this.showMessage(err?.error?.message);
         }
       });
@@ -262,7 +263,7 @@ export class ModulePageComponent implements OnInit {
     const resource = moduleRecordsResource(view.slug);
     const ids = rows.map((row) => String(row.id));
 
-    this.resourceList?.isLoading.set(true);
+    this.resourceList()?.isLoading.set(true);
 
     const request$ =
       ids.length > 1
@@ -272,11 +273,12 @@ export class ModulePageComponent implements OnInit {
     request$.subscribe({
       next: (res) => {
         this.showMessage(res?.message);
-        this.resourceList?.clearSelection();
-        this.resourceList?.refresh();
+        const resourceList = this.resourceList();
+        resourceList?.clearSelection();
+        resourceList?.refresh();
       },
       error: (err) => {
-        this.resourceList?.isLoading.set(false);
+        this.resourceList()?.isLoading.set(false);
         this.showMessage(err?.error?.message);
       }
     });

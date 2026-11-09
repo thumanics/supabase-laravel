@@ -3,12 +3,11 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
-  EventEmitter,
-  Input,
   OnDestroy,
   OnInit,
-  Output,
-  inject
+  inject,
+  input,
+  output
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
@@ -29,9 +28,9 @@ export class DynamicIslandComponent implements OnInit, OnDestroy {
 
   IslandState = IslandState;
 
-  @Input() notifications: Notifications | null = null;
-  @Input() unreadnotificationcount$: Observable<number> = of(0);
-  @Output() islandClick = new EventEmitter<void>();
+  readonly notifications = input<Notifications | null>(null);
+  readonly unreadnotificationcount$ = input<Observable<number>>(of(0));
+  readonly islandClick = output<void>();
 
   unreadCount: number = 0;
   currentState = IslandState.Pill;
@@ -50,7 +49,7 @@ export class DynamicIslandComponent implements OnInit, OnDestroy {
 
   getValueUnreadCount(): void {
     // Ajouter la subscription au container pour éviter les fuites mémoire
-    this.unreadnotificationcount$.subscribe((count) => {
+    this.unreadnotificationcount$().subscribe((count) => {
       // Stocker la valeur AVANT de vérifier
       this.unreadCount = count;
 

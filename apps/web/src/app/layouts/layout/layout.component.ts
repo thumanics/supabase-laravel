@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { VexLayoutService } from '@vex/services/vex-layout.service';
 import { combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -6,7 +6,7 @@ import { RouterOutlet } from '@angular/router';
 import { VexConfigService } from '@vex/config/vex-config.service';
 import { VexSidebarComponent } from '@vex/components/vex-sidebar/vex-sidebar.component';
 
-import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { SidenavComponent } from '../components/sidenav/sidenav.component';
 import { ToolbarComponent } from '../components/toolbar/toolbar.component';
 import { FooterComponent } from '../components/footer/footer.component';
@@ -24,6 +24,7 @@ import { VexConfig } from '@vex/config/vex-config.interface';
   selector: 'vex-layout',
   templateUrl: './layout.component.html',
   styleUrls: ['./layout.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     BaseLayoutComponent,
     AsyncPipe,
@@ -36,7 +37,6 @@ import { VexConfig } from '@vex/config/vex-config.interface';
     ConfigPanelComponent,
     MatDialogModule,
     MatSidenavModule,
-    NgTemplateOutlet,
     RouterOutlet,
     SearchComponent,
     VexProgressBarComponent

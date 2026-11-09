@@ -3,8 +3,9 @@ import {
   ChangeDetectorRef,
   Component,
   OnInit,
-  Output,
-  inject
+  inject,
+  ChangeDetectionStrategy,
+  output
 } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -35,7 +36,7 @@ import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-s
 import { credentialsFormForgot } from 'src/app/interfaces/Credentials-form-forgot';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { trigger, style, animate, transition } from '@angular/animations';
-import { EventEmitter } from '@angular/core';
+
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from 'src/app/pages/ui/confirm-dialog-component/confirm-dialog-component.component';
 
@@ -58,6 +59,7 @@ export const fadeInUp = trigger('fadeInUp', [
   templateUrl: './change-password.component.html',
   animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
   styleUrl: '../auth.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -99,7 +101,7 @@ export class ChangePasswordComponent implements OnInit {
   mailmessagError: string | undefined = '';
   showPasswordForm = false;
   errorMessage = false;
-  @Output() cancelled = new EventEmitter<void>();
+  readonly cancelled = output<void>();
   togglePasswordForm() {
     this.showPasswordForm = !this.showPasswordForm;
     this.cd.detectChanges(); // Force la détection des changements si nécessaire

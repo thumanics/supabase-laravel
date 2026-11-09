@@ -1,4 +1,8 @@
-import { Component, ChangeDetectorRef } from '@angular/core';
+import {
+  Component,
+  ChangeDetectorRef,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -15,6 +19,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
     SharedModule
   ],
   templateUrl: './formly-repeat-document.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './formly-repeat-document.component.scss'
 })
 export class FormlyRepeatDocumentComponent extends FieldArrayType {}

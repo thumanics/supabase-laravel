@@ -1,4 +1,9 @@
-import { Component, SecurityContext, inject } from '@angular/core';
+import {
+  Component,
+  SecurityContext,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
 
 import { DomSanitizer } from '@angular/platform-browser';
@@ -7,6 +12,7 @@ import { DomSanitizer } from '@angular/platform-browser';
   selector: 'formly-custom-html-type',
   imports: [],
   template: ` <div [innerHTML]="getSafeHtml()"></div> `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: []
 })
 export class CustomHtmlTypeComponent extends FieldType<FieldTypeConfig> {

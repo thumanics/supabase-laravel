@@ -59,8 +59,10 @@
           <span> {{ "user.status.online" | translate }} </span>
         </span>
       } @else {
-        <mat-icon class="text-gray-600" svgIcon="mat:offline_bolt"></mat-icon>
-        <span>{{ "user.status.offline" | translate }}</span>
+        <span>
+          <mat-icon class="text-gray-600" svgIcon="mat:offline_bolt"></mat-icon>
+          <span>{{ "user.status.offline" | translate }}</span>
+        </span>
       }
 
       <!-- Statut hors ligne (gris) -->

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, Input, computed, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Input,
+  computed,
+  signal,
+  input
+} from '@angular/core';
 import { encodeQr, qrToSvgPath, QrErrorCorrection } from './qr-code';
 
 const QUIET_ZONE = 4;
@@ -18,10 +25,10 @@ const QUIET_ZONE = 4;
         xmlns="http://www.w3.org/2000/svg"
         role="img"
         shape-rendering="crispEdges"
-        [attr.aria-label]="label"
+        [attr.aria-label]="label()"
         [attr.viewBox]="'0 0 ' + code.extent + ' ' + code.extent"
-        [attr.width]="sizePx"
-        [attr.height]="sizePx">
+        [attr.width]="sizePx()"
+        [attr.height]="sizePx()">
         <rect width="100%" height="100%" fill="#ffffff" />
         <path [attr.d]="code.path" fill="#000000" />
       </svg>
@@ -29,8 +36,8 @@ const QUIET_ZONE = 4;
   `
 })
 export class QrCodeComponent {
-  @Input() label = 'QR code';
-  @Input() sizePx = 192;
+  readonly label = input('QR code');
+  readonly sizePx = input(192);
 
   @Input({ required: true }) set value(value: string) {
     this.text.set(value ?? '');
@@ -50,7 +57,10 @@ export class QrCodeComponent {
     }
     try {
       const code = encodeQr(value, this.level());
-      return { extent: code.size + 2 * QUIET_ZONE, path: qrToSvgPath(code, QUIET_ZONE) };
+      return {
+        extent: code.size + 2 * QUIET_ZONE,
+        path: qrToSvgPath(code, QUIET_ZONE)
+      };
     } catch {
       return null;
     }

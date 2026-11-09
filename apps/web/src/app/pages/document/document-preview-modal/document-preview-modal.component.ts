@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,6 +14,7 @@ import { NgxDocViewerModule, viewerType } from 'ngx-doc-viewer';
     NgxDocViewerModule
   ],
   templateUrl: './document-preview-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './document-preview-modal.component.scss'
 })
 export class DocumentPreviewModalComponent {

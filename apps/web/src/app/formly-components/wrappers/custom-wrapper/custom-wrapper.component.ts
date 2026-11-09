@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FieldWrapper } from '@ngx-formly/core';
 
 import { TranslateModule } from '@ngx-translate/core';
@@ -34,6 +34,7 @@ import { TranslateModule } from '@ngx-translate/core';
       </div>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: []
 })
 export class CustomWrapperComponent extends FieldWrapper {

@@ -1,4 +1,11 @@
-import { Component, Input, OnInit, OnDestroy, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  inject,
+  ChangeDetectionStrategy,
+  input
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -19,6 +26,7 @@ import {
     MatIconModule,
     TranslateModule
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (uploadStatus$ | async; as status) {
       <div class="flex items-center space-x-2 min-h-[24px]">
@@ -105,13 +113,13 @@ import {
 export class UploadStatusIndicatorComponent implements OnInit, OnDestroy {
   private uploadStatusService = inject(UploadStatusService);
 
-  @Input() documentId!: number;
+  readonly documentId = input.required<number>();
   uploadStatus$!: Observable<UploadStatus | undefined>;
   private subscription?: Subscription;
 
   ngOnInit(): void {
     this.uploadStatus$ = this.uploadStatusService.getUploadStatus(
-      `doc-${this.documentId}`
+      `doc-${this.documentId()}`
     );
 
     // Debug: Log status changes

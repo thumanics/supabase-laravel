@@ -1,11 +1,12 @@
 import {
   AfterViewInit,
   Component,
-  Input,
   OnChanges,
   OnInit,
   SimpleChanges,
-  ViewChild
+  ChangeDetectionStrategy,
+  input,
+  viewChild
 } from '@angular/core';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
@@ -24,6 +25,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
   selector: 'vex-widget-table',
   templateUrl: './widget-table.component.html',
   animations: [fadeInUp400ms, stagger40ms],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     MatButtonModule,
     MatIconModule,
@@ -39,15 +41,15 @@ import { SharedModule } from 'src/app/shared/shared.module';
 export class WidgetTableComponent<T>
   implements OnInit, OnChanges, AfterViewInit
 {
-  @Input({ required: true }) data!: T[];
-  @Input({ required: true }) columns!: TableColumn<T>[];
-  @Input() pageSize = 6;
+  readonly data = input.required<T[]>();
+  readonly columns = input.required<TableColumn<T>[]>();
+  readonly pageSize = input(6);
 
   visibleColumns!: Array<keyof T | string>;
   dataSource = new MatTableDataSource<T>();
 
-  @ViewChild(MatPaginator, { static: true }) paginator?: MatPaginator;
-  @ViewChild(MatSort, { static: true }) sort?: MatSort;
+  readonly paginator = viewChild(MatPaginator);
+  readonly sort = viewChild(MatSort);
 
   constructor() {}
 
@@ -55,21 +57,23 @@ export class WidgetTableComponent<T>
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['columns']) {
-      this.visibleColumns = this.columns.map((column) => column.property);
+      this.visibleColumns = this.columns().map((column) => column.property);
     }
 
     if (changes['data']) {
-      this.dataSource.data = this.data;
+      this.dataSource.data = this.data();
     }
   }
 
   ngAfterViewInit() {
-    if (this.paginator) {
-      this.dataSource.paginator = this.paginator;
+    const paginator = this.paginator();
+    if (paginator) {
+      this.dataSource.paginator = paginator;
     }
 
-    if (this.sort) {
-      this.dataSource.sort = this.sort;
+    const sort = this.sort();
+    if (sort) {
+      this.dataSource.sort = sort;
     }
   }
 }

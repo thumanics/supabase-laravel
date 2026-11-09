@@ -1,4 +1,13 @@
-import { AfterContentInit, Component, ElementRef, Input, NgZone, OnDestroy, inject } from '@angular/core';
+import {
+  AfterContentInit,
+  Component,
+  ElementRef,
+  NgZone,
+  OnDestroy,
+  inject,
+  ChangeDetectionStrategy,
+  input
+} from '@angular/core';
 import SimpleBar from 'simplebar';
 
 @Component({
@@ -8,13 +17,14 @@ import SimpleBar from 'simplebar';
   host: {
     class: 'vex-scrollbar'
   },
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true
 })
 export class VexScrollbarComponent implements AfterContentInit, OnDestroy {
   private _element = inject(ElementRef);
   private zone = inject(NgZone);
 
-  @Input() options?: Partial<any>;
+  readonly options = input<Partial<any>>();
 
   scrollbarRef?: SimpleBar;
 
@@ -22,7 +32,7 @@ export class VexScrollbarComponent implements AfterContentInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       this.scrollbarRef = new SimpleBar(
         this._element.nativeElement,
-        this.options
+        this.options()
       );
     });
   }

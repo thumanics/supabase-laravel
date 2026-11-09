@@ -26,10 +26,11 @@ import {
   DestroyRef,
   OnDestroy,
   OnInit,
-  ViewChild,
   ChangeDetectorRef,
   NgZone,
-  inject
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Utils } from 'src/app/classes/Utils';
@@ -50,6 +51,7 @@ import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
     ReactiveFormsModule,
     GenericResourceListComponent
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './managemenu.component.html'
 })
 export class ManagemenuComponent implements OnInit, OnDestroy {
@@ -62,8 +64,7 @@ export class ManagemenuComponent implements OnInit, OnDestroy {
   private readonly menuRealtimeService = inject(MenuRealtimeService);
   private readonly zone = inject(NgZone);
 
-  @ViewChild(GenericResourceListComponent)
-  public resourceList!: GenericResourceListComponent<Menu>;
+  public readonly resourceList = viewChild.required(GenericResourceListComponent);
 
   type = 'menus';
   currentFilters: { [key: string]: any } = {};
@@ -209,8 +210,9 @@ export class ManagemenuComponent implements OnInit, OnDestroy {
 
       this.searchTerm = '';
 
-      if (this.resourceList && !this.isFirstLoad) {
-        this.resourceList.refresh();
+      const resourceList = this.resourceList();
+      if (resourceList && !this.isFirstLoad) {
+        resourceList.refresh();
       }
       this.isFirstLoad = false;
     });
@@ -277,8 +279,9 @@ export class ManagemenuComponent implements OnInit, OnDestroy {
     this.menuUpdateSub = this.menuRealtimeService.getMenuUpdates().subscribe({
       next: (data) => {
         this.zone.run(() => {
-          if (this.resourceList) {
-            this.resourceList.refresh();
+          const resourceList = this.resourceList();
+          if (resourceList) {
+            resourceList.refresh();
 
             let actionMessage: string;
             switch (data.action) {

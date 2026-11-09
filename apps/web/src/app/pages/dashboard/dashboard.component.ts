@@ -1,12 +1,17 @@
-import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  inject,
+  signal,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { UntypedFormControl } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Router, ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { VexBreadcrumbsComponent } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
-import { VexSecondaryToolbarComponent } from '@vex/components/vex-secondary-toolbar/vex-secondary-toolbar.component';
 import { NgxPermissionsModule, NgxPermissionsService } from 'ngx-permissions';
 import { User } from 'src/app/interfaces/User';
 import { AuthService } from 'src/app/services/auth-service';
@@ -15,14 +20,12 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { stagger40ms } from '@vex/animations/stagger.animation';
 import { Menu } from 'src/app/interfaces/Menu';
 import { GenericApiService } from 'src/app/services/generic-api.service';
-import { MenuUserComponent } from '../menu-user/menu-user.component';
 import { MenuCardComponent } from '../menu-card/menu-card.component';
 import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner/loading-spinner.component';
 import { tap, Subscription, forkJoin } from 'rxjs';
 import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
 import { NavigationLoaderService } from 'src/app/core/navigation/navigation-loader.service';
 import { WebsocketService } from 'src/app/services/websocket.service';
-
 
 export type DashboardStats = Record<string, never>;
 
@@ -34,23 +37,21 @@ export interface UserStats {
 }
 
 @Component({
-    selector: 'vex-dashboard',
-    templateUrl: './dashboard.component.html',
-    styleUrl: './dashboard.component.scss',
-    animations: [fadeInUp400ms, stagger40ms],
-    imports: [
-        CommonModule,
-        VexSecondaryToolbarComponent,
-        VexBreadcrumbsComponent,
-        MatButtonModule,
-        MatIconModule,
-        NgxPermissionsModule,
-        SharedModule,
-        TranslateModule,
-        MenuUserComponent,
-        MenuCardComponent,
-        LoadingSpinnerComponent
-    ]
+  selector: 'vex-dashboard',
+  templateUrl: './dashboard.component.html',
+  styleUrl: './dashboard.component.scss',
+  animations: [fadeInUp400ms, stagger40ms],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [
+    CommonModule,
+    MatButtonModule,
+    MatIconModule,
+    NgxPermissionsModule,
+    SharedModule,
+    TranslateModule,
+    MenuCardComponent,
+    LoadingSpinnerComponent
+  ]
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   private authService = inject(AuthService);
@@ -74,8 +75,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   public openApps: string[] = ['finder', 'safari'];
 
   // Statistics
-  stats: DashboardStats = {
-  };
+  stats: DashboardStats = {};
 
   // User Statistics
   userStats: UserStats = {
@@ -191,8 +191,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
     return '';
   }
-
-
 
   private loadUserStatistics(): void {
     this.isLoadingUserStats.set(true);

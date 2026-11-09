@@ -1,4 +1,12 @@
-import { Component, DestroyRef, OnInit, ViewChild, inject, signal } from '@angular/core'; // Added OnInit
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+  viewChild
+} from '@angular/core'; // Added OnInit
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -21,9 +29,10 @@ import { WebsocketService } from 'src/app/services/websocket.service';
 import { UploadStatusService } from 'src/app/services/upload-status.service';
 
 @Component({
-    selector: 'vex-document',
-    imports: [CommonModule, GenericResourceListComponent, TranslateModule],
-    templateUrl: './document.component.html'
+  selector: 'vex-document',
+  imports: [CommonModule, GenericResourceListComponent, TranslateModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  templateUrl: './document.component.html'
 })
 export class DocumentComponent implements OnInit {
   private readonly genericApi = inject(GenericApiService);
@@ -39,8 +48,7 @@ export class DocumentComponent implements OnInit {
   isLoading = signal(true);
   dataService: ResourceService<Document>;
   activeJobsCount$: Observable<number>;
-  @ViewChild(GenericResourceListComponent)
-  resourceList!: GenericResourceListComponent<Document>;
+  readonly resourceList = viewChild.required(GenericResourceListComponent);
   formlyFields: FormlyFieldConfig[] = [];
 
   private readonly destroyRef = inject(DestroyRef);
@@ -96,8 +104,9 @@ export class DocumentComponent implements OnInit {
       .subscribe((newDocument) => {
         // Actualiser la liste après un petit délai pour voir le preloader
         setTimeout(() => {
-          if (this.resourceList) {
-            this.resourceList.refresh();
+          const resourceList = this.resourceList();
+          if (resourceList) {
+            resourceList.refresh();
           }
         }, 500);
       });
@@ -146,13 +155,14 @@ export class DocumentComponent implements OnInit {
       .afterClosed()
       .subscribe((confirmed) => {
         if (confirmed) {
-          const originalData = [...this.resourceList.data];
-          this.resourceList.data = this.resourceList.data.filter(
+          const originalData = [...this.resourceList().data];
+          const resourceList = this.resourceList();
+          resourceList.data = resourceList.data.filter(
             (d) => d.slug !== document.slug
           );
 
           if (document.slug) {
-            this.resourceList.isLoading.set(true);
+            resourceList.isLoading.set(true);
             this.genericApi
               .delete(this.type, document.slug)
               .pipe(
@@ -167,13 +177,14 @@ export class DocumentComponent implements OnInit {
                 next: (res) => {
                   if (res) {
                     this.showMessage(res.message);
-                    this.resourceList.refresh();
+                    this.resourceList().refresh();
                   }
                 },
                 error: (err) => {
-                  this.resourceList.data = originalData;
+                  const resourceListValue = this.resourceList();
+                  resourceListValue.data = originalData;
                   this.showMessage(err.error.message);
-                  this.resourceList.refresh();
+                  resourceListValue.refresh();
                 }
               });
           }
@@ -187,22 +198,20 @@ export class DocumentComponent implements OnInit {
       .subscribe((confirmed) => {
         if (confirmed) {
           const slugs = documents.map((document) => document.slug);
-          this.resourceList.isLoading.set(true);
-          this.genericApi
-            .deleteAll(this.type, slugs)
-            .subscribe({
-              next: (res) => {
-                if (res) {
-                  this.showMessage(res.message);
-                }
-                this.resourceList.isLoading.set(false);
-                this.resourceList.refresh();
-              },
-              error: (err) => {
-                this.resourceList.isLoading.set(false);
-                this.showMessage(err.error?.message);
+          this.resourceList().isLoading.set(true);
+          this.genericApi.deleteAll(this.type, slugs).subscribe({
+            next: (res) => {
+              if (res) {
+                this.showMessage(res.message);
               }
-            });
+              this.resourceList().isLoading.set(false);
+              this.resourceList().refresh();
+            },
+            error: (err) => {
+              this.resourceList().isLoading.set(false);
+              this.showMessage(err.error?.message);
+            }
+          });
         }
       });
   }

@@ -1,4 +1,10 @@
-import { Component, OnInit, ViewChild, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
+} from '@angular/core';
 
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -19,6 +25,7 @@ import { AuthService } from 'src/app/services/auth-service';
   selector: 'vex-category-menu',
   imports: [GenericResourceListComponent, TranslateModule],
   templateUrl: './category-menu.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './category-menu.component.scss'
 })
 export class CategoryMenuComponent implements OnInit {
@@ -30,8 +37,7 @@ export class CategoryMenuComponent implements OnInit {
   type = 'categories';
   dataService: ResourceService<Category>;
   formlyFields: FormlyFieldConfig[] = [];
-  @ViewChild(GenericResourceListComponent)
-  resourceList!: GenericResourceListComponent<Category>;
+  readonly resourceList = viewChild.required(GenericResourceListComponent);
 
   constructor() {
     this.dataService = Utils.createDataService<Category>(
@@ -60,7 +66,7 @@ export class CategoryMenuComponent implements OnInit {
   openCreateCategoryDialog() {
     const dialogData = {
       mode: 'create',
-      existingCategories: this.resourceList.data
+      existingCategories: this.resourceList().data
     };
 
     this.dialog
@@ -78,7 +84,7 @@ export class CategoryMenuComponent implements OnInit {
                     'OK',
                     { duration: 3000 }
                   );
-                  this.resourceList.refresh();
+                  this.resourceList().refresh();
                 }
               },
               error: (err) => {
@@ -93,7 +99,7 @@ export class CategoryMenuComponent implements OnInit {
     const dialogData = {
       mode: 'update',
       category: category,
-      existingCategories: this.resourceList.data.filter(
+      existingCategories: this.resourceList().data.filter(
         (c) => c.id !== category.id
       )
     };
@@ -103,22 +109,22 @@ export class CategoryMenuComponent implements OnInit {
       .afterClosed()
       .subscribe((updatedCategory) => {
         if (updatedCategory && updatedCategory.model) {
-          const categoryIndex = this.resourceList.data.findIndex(
+          const categoryIndex = this.resourceList().data.findIndex(
             (c) => c.id === category.id
           );
           if (categoryIndex === -1) {
             return;
           }
 
-          const originalCategory = this.resourceList.data[categoryIndex];
+          const originalCategory = this.resourceList().data[categoryIndex];
           const optimisticCategory = {
             ...originalCategory,
             ...updatedCategory.model
           } as Category;
 
-          const currentData = [...this.resourceList.data];
+          const currentData = [...this.resourceList().data];
           currentData[categoryIndex] = optimisticCategory;
-          this.resourceList.data = currentData;
+          this.resourceList().data = currentData;
 
           this.genericApi
             .update<Category>(
@@ -130,10 +136,11 @@ export class CategoryMenuComponent implements OnInit {
               next: (res) => {
                 if (res && res.data && !Array.isArray(res.data)) {
                   const updatedCategoryFromServer = res.data as Category;
-                  const currentData = [...this.resourceList.data];
+                  const currentData = [...this.resourceList().data];
                   currentData[categoryIndex] = updatedCategoryFromServer;
-                  this.resourceList.data = currentData;
-                  this.resourceList.refresh();
+                  const resourceList = this.resourceList();
+                  resourceList.data = currentData;
+                  resourceList.refresh();
                   setTimeout(() => {
                     const userRoles = this.authService.getRolesNames();
                     this.authService.getMenuByRole(userRoles);
@@ -141,15 +148,15 @@ export class CategoryMenuComponent implements OnInit {
 
                   this.showMessage(res.message || '');
                 } else {
-                  const currentData = [...this.resourceList.data];
+                  const currentData = [...this.resourceList().data];
                   currentData[categoryIndex] = originalCategory;
-                  this.resourceList.data = currentData;
+                  this.resourceList().data = currentData;
                 }
               },
               error: (err) => {
-                const currentData = [...this.resourceList.data];
+                const currentData = [...this.resourceList().data];
                 currentData[categoryIndex] = originalCategory;
-                this.resourceList.data = currentData;
+                this.resourceList().data = currentData;
                 this.showMessage(err.error?.message || '');
               }
             });

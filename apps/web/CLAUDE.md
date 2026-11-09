@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Angular 17 admin frontend built on the **Vex** dashboard template. Standalone-components app, Tailwind + Angular Material UI, Formly-driven dynamic forms, Laravel Echo + Pusher/Soketi for realtime, `ngx-permissions` for RBAC, `@ngx-translate` (fr / en / pt) for i18n. Talks to a Laravel backend at `http://localhost:8000/api` by default.
+Angular 22 admin frontend (TypeScript 6, `@angular/build` application builder, Node ≥ 22.22) built on the **Vex** dashboard template. Standalone-components app, Tailwind + Angular Material 22 UI, Formly 11 dynamic forms, Laravel Echo + Pusher/Soketi for realtime, `ngx-permissions` for RBAC, `@ngx-translate` (fr / en / pt) for i18n. Talks to a Laravel backend at `http://localhost:8000/api` by default.
 
 This repository is the **starting template** every project of the group is cloned from; its Laravel counterpart is `ressurex-back-init`. The package is still named `vex` in `package.json` (the Vex dashboard theme it is built on) — a clone renames it. The default route prefix for the authenticated app is `/index`.
 
@@ -17,11 +17,16 @@ npm start
 # Production build (outputs to dist/vex, 8GB heap, 5MB initial budget)
 npm run build
 
-# Karma unit tests
+# Karma unit tests (@angular/build:karma builder, karma.conf.js, src/test.ts)
 npm test                       # full run
 ng test --include='**/foo.spec.ts'   # single spec
+npm test -- --watch=false --browsers=ChromeHeadless   # one-shot (CI uses ChromeHeadlessCI)
 
-# Lint (angular-eslint 17, config in .eslintrc.json, src/@vex excluded).
+# Type-check without building (CI runs the spec one)
+npx tsc --noEmit -p tsconfig.app.json
+npx tsc --noEmit -p tsconfig.spec.json
+
+# Lint (angular-eslint 22, ESLint 9 flat config in eslint.config.js, src/@vex excluded).
 # Errors fail the run (and CI); legacy debt rules are "warn" — do not add to them:
 # the lint target's "maxWarnings" (angular.json) fails the run above the current
 # total. Lower it in the same change whenever you remove warnings.
@@ -60,9 +65,9 @@ so there is no npm command to run and no file to commit when a module is added.
 ### Guards / interceptors
 
 - Guards (`src/app/guards/`): `auth.guard` (also exports `saveReturnUrl`/`getAndClearRedirectUrl` for post-login redirect via `localStorage.returnUrl`), `otp.guard`, `menu.guard`, `permission.guard`, `module-enabled.guard`, `no-auth.guard`. All are functional `CanActivateFn`s using `inject()` — match this pattern when adding new guards.
-- HTTP interceptors (`src/app/interceptors/index.ts`, registered as `HTTP_INTERCEPTORS` multi-providers):
-  - `JwtInterceptor` — on first request, primes Sanctum CSRF via `AuthService.getCsrfToken()`, then stamps every request with `withCredentials: true`, `Accept-Language`, and `X-XSRF-TOKEN` read from the `XSRF-TOKEN` cookie.
-  - `ErrorInterceptor` — centralised error handling.
+- HTTP interceptors are functional (`HttpInterceptorFn`), listed in order in `src/app/interceptors/index.ts` (`httpInterceptors`) and registered with `provideHttpClient(withXhr(), withInterceptors(httpInterceptors))` in `app.config.ts` (the specs that need them do the same):
+  - `jwtInterceptor` — on first request, primes Sanctum CSRF via `AuthService.getCsrfToken()` (`CsrfCookiePrimer`, root service holding the shared call), then stamps every request with `withCredentials: true`, `Accept-Language`, and `X-XSRF-TOKEN` read from the `XSRF-TOKEN` cookie.
+  - `errorInterceptor` — routes every failed response through `SessionErrorHandler` (root service: blocked account, OTP pending, expired session; its "handle once" flags live for the whole app).
 
 ### Data layer
 
@@ -113,11 +118,17 @@ Translation JSON lives at `src/assets/i18n/{en,fr,pt}.json`. The module generato
 
 ## Conventions worth knowing
 
-- **Functional guards only** — class-based guards have been migrated. Use `CanActivateFn` + `inject()`.
-- **`readonly` on injected deps** — house style for services.
+- **Functional guards and interceptors only** — class-based ones have been migrated. Use `CanActivateFn` / `HttpInterceptorFn` + `inject()`.
+- **`inject()` everywhere, `readonly` on injected deps** — constructor injection was migrated with `ng generate @angular/core:inject`; angular-eslint's `prefer-inject` is an error.
+- **Built-in control flow only** (`@if` / `@for` / `@switch`): `*ngIf` / `*ngFor` / `*ngSwitch` are gone from `src/app` and `src/@vex`; do not import `NgIf` / `NgFor` (Angular 19+ reports unused standalone imports, NG8113).
+- **Signals where the official schematics could do it**: `input()` (72 of 95 inputs; the 23 left are written to from the class or used in two-way bindings), `viewChild()` / `viewChildren()` / `contentChild()` queries, `output()`. New code uses them. RxJS services are untouched on purpose.
+- **Change detection**: Angular 22 defaults to `OnPush`; the migration stamped the 95 existing components with `ChangeDetectionStrategy.Eager` (the former Default). angular-eslint's `prefer-on-push-component-change-detection` reports each as a warning (part of the `maxWarnings` ratchet): move a component to `OnPush` only after checking its mutations / `markForCheck`, and never add `Eager` to a new component.
+- **Deprecated but kept** (no replacement without a refactor): `@angular/animations` / `provideAnimations()` (Vex triggers `fadeInUp`, `stagger`, …; deprecated since Angular 20.2, no removal planned), the Sass `@import` rules of the Vex styles (Dart Sass 3 will drop them), the CommonJS modules listed in `allowedCommonJsDependencies` (moment, filepond, apexcharts, luxon, quill, simplebar).
+- **Builders**: `@angular/build:application` (esbuild; output kept at `dist/vex` through `outputPath.browser: ""`, which the `Dockerfile` copies) and `@angular/build:karma`. The webpack builders of `@angular-devkit/build-angular` are deprecated and no longer installed.
+- **TypeScript 6**: `baseUrl` is gone (deprecated), the non-relative imports `src/...` and `@vex/...` are `paths` in `tsconfig.json`; `skipLibCheck` is on (apexcharts 3 types do not parse under TS 6).
 - **Prefer a runtime module** over a new hand-written CRUD page. If you must hand-roll, mirror the `roles` module.
 - **TypeScript is strict** (`strict: true`, `strictTemplates: true`, `noPropertyAccessFromIndexSignature: true`). Index access on dynamic objects needs bracket notation with explicit typing.
 - **Path alias**: `@vex/*` → `src/@vex/*`. App code imports from `src/app/...` relatively.
-- **Legacy peer deps required** — `Dockerfile` installs with `--legacy-peer-deps`; do the same locally if `npm install` complains.
-- **`overrides.engine.io-client` is pinned to 6.6.6** — 6.6.7 types use `MapIterator`, which needs TypeScript ≥ 5.6; the project is on 5.2, so `tsc` and the production build fail without the pin. Remove the override when TypeScript moves to ≥ 5.6 (Angular upgrade).
+- **Legacy peer deps required** — `Dockerfile` and CI install with `--legacy-peer-deps`: `mat-select-search` (peer `@angular/core ^14`), `ngx-filepond`, `bn-ng-idle`, `ngx-otp-input` 1.x (peers `>=14`) are unmaintained but work; `ngx-permissions` 19 and `@ngx-translate` 16 declare open ranges. Do the same locally if `npm install` complains. `@typescript-eslint/*` is pulled by `typescript-eslint`/`angular-eslint`.
+- **Phone field** (`SelectOptionsComponent`, Formly type `selecte`, key `phone`): a dial-code select + tel input parsed by `libphonenumber-js`; it replaced `ngx-mat-intl-tel-input`, which died with Material 19.
 - **Production bundle budget** is 5MB (warn at 4MB) — be deliberate about new heavy dependencies.

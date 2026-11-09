@@ -3,8 +3,8 @@ import {
   Component,
   DestroyRef,
   OnInit,
-  ViewChild,
-  inject
+  inject,
+  viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -141,7 +141,7 @@ export class FormlyFieldFileComponent
   private readonly snackbar = inject(MatSnackBar);
   private readonly storage = inject(StorageClient);
 
-  @ViewChild('pond') pondComponent?: FilePondComponent;
+  readonly pondComponent = viewChild<FilePondComponent>('pond');
 
   pondOptions: FilePondOptions = FilepondOptionsConfig;
   /**
@@ -307,7 +307,7 @@ export class FormlyFieldFileComponent
   }
 
   private pond(): FilePond.FilePond | undefined {
-    return this.pondComponent?.['pond'] as FilePond.FilePond | undefined;
+    return this.pondComponent()?.['pond'] as FilePond.FilePond | undefined;
   }
 
   private notify(key: string, params: Record<string, unknown>): void {

@@ -1,10 +1,11 @@
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
   OnDestroy,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -38,7 +39,6 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatListModule } from '@angular/material/list';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { PageHeaderComponent } from '../../components/shared/page-header/page-header.component';
 import { AuthService } from 'src/app/services/auth-service';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { CardNotificationComponent } from './card-notification/card-notification.component';
@@ -56,6 +56,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
     fadeInUp400ms,
     scaleFadeIn400ms
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     MatIconModule,
     MatTabsModule,
@@ -67,10 +68,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
     MatDividerModule,
     MatListModule,
     MatProgressSpinnerModule,
-    DatePipe,
     CardNotificationComponent,
     MatPaginatorModule,
-    PageHeaderComponent,
     SharedModule,
     TranslateModule
   ]

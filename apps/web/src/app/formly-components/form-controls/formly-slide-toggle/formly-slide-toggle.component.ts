@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -15,6 +15,7 @@ import { TranslateModule } from '@ngx-translate/core';
     FormlyModule,
     TranslateModule
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <mat-slide-toggle
       [formControl]="formControl"

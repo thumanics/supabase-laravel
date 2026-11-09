@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import {
   MAT_DIALOG_DATA,
   MatDialogModule,
@@ -14,6 +14,7 @@ import { Document } from 'src/app/interfaces/Document';
   selector: 'vex-delete-element-component',
   imports: [MatDialogModule, MatButtonModule, MatIconModule, MatDividerModule],
   templateUrl: './delete-element.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './delete-element.component.scss'
 })
 export class DeleteElementComponent {

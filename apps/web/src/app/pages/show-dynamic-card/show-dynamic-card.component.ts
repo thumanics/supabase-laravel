@@ -1,12 +1,12 @@
 import {
   ChangeDetectorRef,
   Component,
-  EventEmitter,
-  Input,
   OnDestroy,
   OnInit,
-  Output,
-  inject
+  inject,
+  ChangeDetectionStrategy,
+  input,
+  output
 } from '@angular/core';
 import { FormGroup, FormBuilder, UntypedFormControl } from '@angular/forms';
 import { ShowCardInformation } from 'src/app/interfaces/ShowCardInformation';
@@ -65,6 +65,7 @@ import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
     TranslateModule
   ],
   templateUrl: './show-dynamic-card.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./show-dynamic-card.component.scss']
 })
 export class ShowDynamicCardComponent implements OnInit, OnDestroy {
@@ -73,16 +74,16 @@ export class ShowDynamicCardComponent implements OnInit, OnDestroy {
   private translate = inject(TranslateService);
   private cdRef = inject(ChangeDetectorRef);
 
-  @Input() title: string | undefined = '';
-  @Input() breadcrumbs: string[] = ['Dashboard', 'Settings'];
-  @Input() showLayoutToggle: boolean = true;
-  @Input() layoutControl: any;
+  readonly title = input<string | undefined>('');
+  readonly breadcrumbs = input<string[]>(['Dashboard', 'Settings']);
+  readonly showLayoutToggle = input<boolean>(true);
+  readonly layoutControl = input<any>();
   layoutCtrl = new UntypedFormControl('fullwidth');
 
-  @Input() data: ShowCardInformation[] = [];
-  @Input() showEditButton: boolean = true;
-  @Output() editToggle = new EventEmitter<ShowCardInformation>();
-  @Output() submitData = new EventEmitter<ShowCardInformation>();
+  readonly data = input<ShowCardInformation[]>([]);
+  readonly showEditButton = input<boolean>(true);
+  readonly editToggle = output<ShowCardInformation>();
+  readonly submitData = output<ShowCardInformation>();
 
   form: FormGroup;
   private _cachedImageUrls: { [key: string]: string } = {};
@@ -95,7 +96,7 @@ export class ShowDynamicCardComponent implements OnInit, OnDestroy {
   // Initialisation de l'état ouvert/fermé pour chaque carte
   ngOnInit() {
     // Initialiser l'état isExpanded si non défini
-    this.data.forEach((card) => {
+    this.data().forEach((card) => {
       if (card.isExpanded === undefined) {
         card.isExpanded = false; // Par défaut, les cartes sont fermées
       }
@@ -166,7 +167,7 @@ export class ShowDynamicCardComponent implements OnInit, OnDestroy {
   // Méthode utilitaire pour formater la date en YYYY-MM-DD
 
   isAnyCardEditing(): boolean {
-    return this.data.some((card) => card.editing === true);
+    return this.data().some((card) => card.editing === true);
   }
 
   submitForm(event: MouseEvent, cardData: ShowCardInformation): void {

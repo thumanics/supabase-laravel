@@ -1,4 +1,10 @@
-import { Component, OnInit, ViewEncapsulation, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ViewEncapsulation,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { map, Observable } from 'rxjs';
@@ -7,22 +13,23 @@ import { MatIconModule } from '@angular/material/icon';
 import { VexConfigService } from '@vex/config/vex-config.service';
 import { SharedModule } from '../shared/shared.module';
 import { ChangeLanguagueComponent } from '../shared/change-languague/change-languague.component';
-import { CdkTableModule } from "@angular/cdk/table";
+import { CdkTableModule } from '@angular/cdk/table';
 
 @Component({
-    selector: 'vex-auth',
-    templateUrl: './auth.component.html',
-    styleUrls: ['./auth.component.scss'],
-    encapsulation: ViewEncapsulation.None,
-    imports: [
-        CommonModule,
-        RouterOutlet,
-        MatIconModule,
-        MatButtonModule,
-        SharedModule,
-        ChangeLanguagueComponent,
-        CdkTableModule
-    ]
+  selector: 'vex-auth',
+  templateUrl: './auth.component.html',
+  styleUrls: ['./auth.component.scss'],
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [
+    CommonModule,
+    RouterOutlet,
+    MatIconModule,
+    MatButtonModule,
+    SharedModule,
+    ChangeLanguagueComponent,
+    CdkTableModule
+  ]
 })
 export class AuthComponent implements OnInit {
   private readonly router = inject(Router);

@@ -1,9 +1,9 @@
-@if (type === "menus" || type === "categories") {
+@if (type() === "menus" || type() === "categories") {
   <div class="p-4"></div>
 } @else {
   <vex-page-header
     [title]="
-      customTitle ? (customTitle | translate) : ('menu.' + type | translate)
+      customTitle ? (customTitle | translate) : ('menu.' + type() | translate)
     "
     [breadcrumbs]="getBreadcrumbs()"
     [layoutControl]="layoutCtrl">
@@ -14,13 +14,13 @@
   [class.container]="layoutCtrl.value === 'boxed'"
   [class.px-6]="layoutCtrl.value === 'fullwidth'"
   class="-mt-6">
-  <div class="card overflow-auto" [class.-mt-16]="activeJobsCount === 0">
+  <div class="card overflow-auto" [class.-mt-16]="activeJobsCount() === 0">
     <!-- Barre de recherche et header -->
     <div class="bg-app-bar px-6 h-16 border-b sticky left-0 flex items-center">
       @if (
-        !(type === "roles" || type === "permissions") &&
-        !disableSelection &&
-        !disableDelete
+        !(type() === "roles" || type() === "permissions") &&
+        !disableSelection() &&
+        !disableDelete()
       ) {
         <div>
           @if (selection.hasValue() && !isLoading()) {
@@ -88,17 +88,17 @@
 
     <!-- NOTRE COMPOSANT DE TABLE DYNAMIQUE -->
     <vex-dynamic-data-table
-      [type]="type"
+      [type]="type()"
       [data]="data"
-      [columns]="columns || []"
-      [dynamicFormlyFields]="formlyFields"
+      [columns]="columns() || []"
+      [dynamicFormlyFields]="formlyFields()"
       [pagination]="pagination"
       [isLoading]="isLoading()"
-      [selection]="disableSelection ? undefined : selection"
+      [selection]="disableSelection() ? undefined : selection"
       [noDataMessage]="noDataMessage"
       [externalFilters]="externalFilters"
-      [disableEdit]="disableEdit"
-      [disableDelete]="disableDelete"
+      [disableEdit]="disableEdit()"
+      [disableDelete]="disableDelete()"
       (pageChange)="onPageChange($event)"
       (action)="handleAction($event)">
     </vex-dynamic-data-table>

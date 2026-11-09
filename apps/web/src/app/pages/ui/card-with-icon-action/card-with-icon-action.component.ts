@@ -1,5 +1,11 @@
 import { NgComponentOutlet } from '@angular/common';
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import {
+  Component,
+  Input,
+  ChangeDetectionStrategy,
+  input,
+  output
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -21,6 +27,7 @@ import { MatExpansionModule } from '@angular/material/expansion';
   ],
   templateUrl: './card-with-icon-action.component.html',
   styleUrl: './card-with-icon-action.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [
     trigger('fadeInUp', [
       transition(':enter', [
@@ -41,13 +48,13 @@ import { MatExpansionModule } from '@angular/material/expansion';
   ]
 })
 export class CardWithIconActionComponent {
-  @Input() icon: string = '';
-  @Input() title: string = '';
+  readonly icon = input<string>('');
+  readonly title = input<string>('');
   @Input() description: string = '';
-  @Input() component: any;
-  @Input() actionText: string = 'Modifier';
+  readonly component = input<any>();
+  readonly actionText = input<string>('Modifier');
 
-  @Output() cancelled = new EventEmitter<void>();
+  readonly cancelled = output<void>();
 
   showComponent = false;
   toggleComponent() {

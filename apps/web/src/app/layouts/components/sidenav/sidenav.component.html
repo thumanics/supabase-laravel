@@ -1,8 +1,8 @@
 <div
   (mouseenter)="collapseOpenSidenav()"
   (mouseleave)="collapseCloseSidenav()"
-  [class.collapsed]="collapsed"
-  [class.open]="collapsed && (collapsedOpen$ | async)"
+  [class.collapsed]="collapsed()"
+  [class.open]="collapsed() && (collapsedOpen$ | async)"
   class="vex-sidenav flex flex-col">
   <div class="vex-sidenav-toolbar__container">
     <div class="sidenav-toolbar flex-none flex items-center">
@@ -22,12 +22,12 @@
           class="vex-sidenav-toolbar__collapse-toggle -mr-4 leading-none flex-none hidden lg:block"
           mat-icon-button
           type="button">
-          @if (!collapsed) {
+          @if (!collapsed()) {
             <mat-icon
               class="icon-xs"
               svgIcon="mat:radio_button_checked"></mat-icon>
           }
-          @if (collapsed) {
+          @if (collapsed()) {
             <mat-icon
               class="icon-xs"
               svgIcon="mat:radio_button_unchecked"></mat-icon>
@@ -63,8 +63,7 @@
         <vex-sidenav-item
           [item]="item"
           [level]="0"
-          [notificationCount$]="notificationCount$"
-        >
+          [notificationCount$]="notificationCount$">
         </vex-sidenav-item>
       }
     </div>
@@ -97,7 +96,9 @@
           src="../../../../assets/img/avatars/1.jpg" />
         <div class="vex-sidenav-user__content flex-auto">
           @if (user$ | async; as user) {
-            <div class="vex-sidenav-user__title">{{ user.first_name }} {{ user.last_name }}</div>
+            <div class="vex-sidenav-user__title">
+              {{ user.first_name }} {{ user.last_name }}
+            </div>
             <div class="vex-sidenav-user__subtitle">{{ user.email }}</div>
           }
         </div>

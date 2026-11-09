@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'vex-breadcrumb',
@@ -8,6 +8,7 @@ import { Component } from '@angular/core';
     class:
       'vex-breadcrumb body-2 text-hint leading-none hover:text-primary-600 no-underline transition duration-400 ease-out-swift'
   },
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true
 })
 export class VexBreadcrumbComponent {}

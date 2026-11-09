@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -26,6 +26,7 @@ export interface ModuleRecordDeleteDialogData {
     MatDividerModule,
     TranslateModule
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './module-record-delete-dialog.component.html'
 })
 export class ModuleRecordDeleteDialogComponent {

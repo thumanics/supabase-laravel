@@ -1,5 +1,12 @@
-import { Component, Input, OnDestroy, DOCUMENT, inject } from '@angular/core';
-
+import {
+  Component,
+  Input,
+  OnDestroy,
+  DOCUMENT,
+  inject,
+  ChangeDetectionStrategy,
+  input
+} from '@angular/core';
 
 @Component({
   selector: 'vex-sidebar',
@@ -8,13 +15,14 @@ import { Component, Input, OnDestroy, DOCUMENT, inject } from '@angular/core';
   host: {
     class: 'vex-sidebar'
   },
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true
 })
 export class VexSidebarComponent implements OnDestroy {
   private document = inject<Document>(DOCUMENT);
 
-  @Input() position: 'left' | 'right' = 'left';
-  @Input() invisibleBackdrop: boolean = false;
+  readonly position = input<'left' | 'right'>('left');
+  readonly invisibleBackdrop = input<boolean>(false);
 
   private _opened: boolean = false;
 
@@ -28,11 +36,11 @@ export class VexSidebarComponent implements OnDestroy {
   }
 
   get positionLeft() {
-    return this.position === 'left';
+    return this.position() === 'left';
   }
 
   get positionRight() {
-    return this.position === 'right';
+    return this.position() === 'right';
   }
 
   enableScrollblock() {

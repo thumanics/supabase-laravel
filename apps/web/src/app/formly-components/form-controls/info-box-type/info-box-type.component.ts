@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
 
 import { TranslateModule } from '@ngx-translate/core';
@@ -44,6 +44,7 @@ import { TranslateModule } from '@ngx-translate/core';
       }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: []
 })
 export class InfoBoxTypeComponent extends FieldType<FieldTypeConfig> {

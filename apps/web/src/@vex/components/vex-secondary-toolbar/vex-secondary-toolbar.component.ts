@@ -1,4 +1,9 @@
-import { Component, Input, inject } from '@angular/core';
+import {
+  Component,
+  Input,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { VexConfigService } from '../../config/vex-config.service';
 import { map } from 'rxjs/operators';
 import { Observable } from 'rxjs';
@@ -27,6 +32,7 @@ import { AsyncPipe, NgClass } from '@angular/common';
     </div>
   `,
   styleUrls: ['./vex-secondary-toolbar.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [NgClass, AsyncPipe]
 })
 export class VexSecondaryToolbarComponent {

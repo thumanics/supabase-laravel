@@ -1,8 +1,14 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DateTime } from 'luxon';
 import { trackById } from '@vex/utils/track-by';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { MatRippleModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -19,12 +25,12 @@ import { TranslateModule } from '@ngx-translate/core';
   selector: 'vex-toolbar-notifications-dropdown',
   templateUrl: './toolbar-notifications-dropdown.component.html',
   styleUrls: ['./toolbar-notifications-dropdown.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     MatButtonModule,
     MatMenuModule,
     MatIconModule,
     MatRippleModule,
-    RouterLink,
     AsyncPipe,
     TranslateModule
   ]

@@ -22,7 +22,7 @@
     The actual rendered columns are set as a property on the row definition" -->
 
       <!-- Model Properties Column -->
-      @for (column of columns; track column) {
+      @for (column of columns(); track column) {
         @if (column.type === "text") {
           <ng-container [matColumnDef]="column.property">
             <th *matHeaderCellDef mat-header-cell mat-sort-header>
@@ -68,5 +68,5 @@
     </table>
   </div>
 
-  <mat-paginator [pageSize]="pageSize" class="paginator"></mat-paginator>
+  <mat-paginator [pageSize]="pageSize()" class="paginator"></mat-paginator>
 </div>

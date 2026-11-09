@@ -3,7 +3,8 @@ import {
   OnInit,
   OnDestroy,
   ChangeDetectorRef,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Router, NavigationEnd, Event as RouterEvent } from '@angular/router';
 import { ShowCardInformation } from 'src/app/interfaces/ShowCardInformation';
@@ -31,6 +32,7 @@ import { getSettingFormlyFields } from 'src/app/interfaces/setting'; // Ajustez 
   selector: 'app-show-notification',
   templateUrl: './show-notification.component.html',
   styleUrls: ['./show-notification.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     ShowDynamicCardComponent,
     MatProgressSpinnerModule,

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -19,6 +19,7 @@ import { FieldType, FieldTypeConfig, FormlyModule } from '@ngx-formly/core';
     MatButtonModule
   ],
   templateUrl: './emailformly-type.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: ``
 })
 export class EmailformlyTypeComponent extends FieldType<FieldTypeConfig> {

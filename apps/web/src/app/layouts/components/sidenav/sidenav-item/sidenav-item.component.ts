@@ -8,7 +8,8 @@ import {
   Input,
   OnChanges,
   OnInit,
-  SimpleChanges
+  SimpleChanges,
+  input
 } from '@angular/core';
 import {
   NavigationDropdown,
@@ -54,7 +55,7 @@ export class SidenavItemComponent implements OnInit, OnChanges {
   private websocketService = inject(WebsocketService);
 
   @Input({ required: true }) item!: NavigationItem;
-  @Input({ required: true }) level!: number;
+  readonly level = input.required<number>();
   isOpen: boolean = false;
   isActive: boolean = false;
 
@@ -67,11 +68,11 @@ export class SidenavItemComponent implements OnInit, OnChanges {
   public unreadnotificationcount$ =
     this.websocketService.unreadCountNotificationSubject;
 
-  @Input() notificationCount$!: Observable<number>;
+  readonly notificationCount$ = input<Observable<number>>();
 
   @HostBinding('class')
   get levelClass() {
-    return `item-level-${this.level}`;
+    return `item-level-${this.level()}`;
   }
 
   ngOnInit() {
@@ -171,7 +172,7 @@ export class SidenavItemComponent implements OnInit, OnChanges {
 
     // Sinon, utiliser les observables spécifiques basés sur la route
     if ('route' in item && item.route === '/index/notifications/all') {
-      return this.notificationCount$;
+      return this.notificationCount$();
     }
     return undefined;
   }

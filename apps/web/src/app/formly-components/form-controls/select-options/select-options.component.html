@@ -9,7 +9,6 @@
           (selectionChange)="onCountrySelected($event.value)"
           [compareWith]="compareCountries"
           class="w-full">
-
           <!-- Option de recherche -->
           <mat-option>
             <lib-mat-select-search
@@ -24,10 +23,17 @@
           @for (country of filteredCountries; track country.id) {
             <mat-option [value]="country">
               <span class="flex items-center">
-                <img [src]="country.image_url" class="align-middle mr-4 shadow-lg h-6 inline-block" alt="" />
+                <img
+                  [src]="country.image_url"
+                  class="align-middle mr-4 shadow-lg h-6 inline-block"
+                  alt="" />
                 <span class="flex flex-col">
-                  <span class="body-1 leading-snug">{{ country.country_name }}</span>
-                  <span class="caption text-secondary">{{ country.dial_code }}</span>
+                  <span class="body-1 leading-snug">{{
+                    country.country_name
+                  }}</span>
+                  <span class="caption text-secondary">{{
+                    country.dial_code
+                  }}</span>
                 </span>
               </span>
             </mat-option>
@@ -35,7 +41,7 @@
         </mat-select>
         @if (showError) {
           <mat-error>
-            {{ field.validation?.messages || 'Ce champ est requis' }}
+            {{ field.validation?.messages || "Ce champ est requis" }}
           </mat-error>
         }
       </mat-form-field>
@@ -45,7 +51,7 @@
     @if (isPhoneField()) {
       <div class="flex gap-2 w-full">
         <mat-form-field appearance="outline" class="w-44 flex-none">
-          <mat-label>{{ 'global.country' | translate }}</mat-label>
+          <mat-label>{{ "global.country" | translate }}</mat-label>
           <mat-select
             [formControl]="phoneCountryCtrl"
             [compareWith]="compareCountries"
@@ -53,7 +59,12 @@
             <mat-select-trigger>
               <span class="flex items-center">
                 @if (phoneCountryCtrl.value?.image_url) {
-                  <img [src]="phoneCountryCtrl.value?.image_url" class="h-4 mr-2 inline-block" alt="" />
+                  <img
+                    [src]="
+                      phoneCountryCtrl.value?.image_url
+                    "
+                    class="h-4 mr-2 inline-block"
+                    alt="" />
                 }
                 {{ phoneCountryCtrl.value?.dial_code }}
               </span>
@@ -61,7 +72,11 @@
             <mat-option>
               <lib-mat-select-search
                 [list]="countriesAsRecords"
-                [searchProperties]="['country_name', 'country_code', 'dial_code']"
+                [searchProperties]="[
+                  'country_name',
+                  'country_code',
+                  'dial_code'
+                ]"
                 (filtered)="onPhoneCountriesFiltered($event)"
                 [clearSearchInput]="false">
               </lib-mat-select-search>
@@ -69,10 +84,17 @@
             @for (country of filteredPhoneCountries; track country.id) {
               <mat-option [value]="country">
                 <span class="flex items-center">
-                  <img [src]="country.image_url" class="align-middle mr-4 shadow-lg h-6 inline-block" alt="" />
+                  <img
+                    [src]="country.image_url"
+                    class="align-middle mr-4 shadow-lg h-6 inline-block"
+                    alt="" />
                   <span class="flex flex-col">
-                    <span class="body-1 leading-snug">{{ country.country_name }}</span>
-                    <span class="caption text-secondary">{{ country.dial_code }}</span>
+                    <span class="body-1 leading-snug">{{
+                      country.country_name
+                    }}</span>
+                    <span class="caption text-secondary">{{
+                      country.dial_code
+                    }}</span>
                   </span>
                 </span>
               </mat-option>
@@ -88,7 +110,7 @@
             name="phone"
             autocomplete="tel-national"
             [formControl]="phoneControl" />
-          @if (phoneControl.hasError('validatePhoneNumber')) {
+          @if (phoneControl.hasError("validatePhoneNumber")) {
             <mat-error>{{ phoneErrorMessage }}</mat-error>
           }
         </mat-form-field>

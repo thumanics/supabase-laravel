@@ -6,15 +6,15 @@
 }
 
 <!-- État sans données -->
-@if (!isLoading && data.length === 0) {
+@if (!isLoading && data().length === 0) {
   <div class="flex flex-col items-center justify-center p-10">
     <img class="m-12 h-64" src="assets/img/illustrations/idea.svg" />
-    <h2 class="headline m-0 text-center">{{ noDataMessage }}</h2>
+    <h2 class="headline m-0 text-center">{{ noDataMessage() }}</h2>
   </div>
 }
 
 <!-- Table et paginateur -->
-@if (!isLoading && data.length > 0) {
+@if (!isLoading && data().length > 0) {
   <div class="overflow-auto">
     <table @stagger mat-table [dataSource]="dataSource" matSort class="w-full">
       <!-- Boucle sur les définitions de colonnes -->
@@ -241,7 +241,7 @@
               <div
                 class="flex items-center justify-end space-x-2 min-w-[120px]">
                 <!-- Template pour les documents -->
-                @if (type === "documents") {
+                @if (type() === "documents") {
                   <!-- Indicateur de statut d'upload -->
                   <app-upload-status-indicator
                     [documentId]="row.id"
@@ -267,7 +267,7 @@
                           class="mr-2"></mat-icon>
                         {{ "menu_action.show" | translate }}
                       </button>
-                      @if (selection && !disableDelete) {
+                      @if (selection && !disableDelete()) {
                         <button
                           mat-menu-item
                           (click)="emitAction('delete', row)"
@@ -282,7 +282,7 @@
                   }
                 }
                 <!-- Template pour menus et categories (seulement edit) -->
-                @if (type === "menus" || type === "categories") {
+                @if (type() === "menus" || type() === "categories") {
                   <!-- Bouton Hamburger -->
                   <button
                     mat-icon-button
@@ -303,9 +303,9 @@
                 }
                 <!-- Template par défaut pour les autres types -->
                 @if (
-                  type !== "documents" &&
-                  type !== "menus" &&
-                  type !== "categories"
+                  type() !== "documents" &&
+                  type() !== "menus" &&
+                  type() !== "categories"
                 ) {
                   <!-- Bouton Hamburger -->
                   <button
@@ -325,7 +325,7 @@
                         class="mr-2"></mat-icon>
                       {{ "menu_action.show" | translate }}
                     </button>
-                    @if (!disableEdit) {
+                    @if (!disableEdit()) {
                       <button
                         mat-menu-item
                         (click)="emitAction('edit', row)"
@@ -334,7 +334,7 @@
                         {{ "menu_action.edit" | translate }}
                       </button>
                     }
-                    @if (selection && !disableDelete) {
+                    @if (selection && !disableDelete()) {
                       <button
                         mat-menu-item
                         (click)="emitAction('delete', row)"
@@ -360,9 +360,9 @@
         class="hover:bg-hover transition duration-400 ease-out-swift cursor-pointer"></tr>
     </table>
     <mat-paginator
-      [length]="pagination.total"
-      [pageIndex]="pagination.current_page - 1"
-      [pageSize]="pagination.per_page"
+      [length]="pagination().total"
+      [pageIndex]="pagination().current_page - 1"
+      [pageSize]="pagination().per_page"
       (page)="pageChange.emit($event)"
       class="sticky left-0">
     </mat-paginator>

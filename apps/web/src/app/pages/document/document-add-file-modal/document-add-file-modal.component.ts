@@ -1,4 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
   MatDialogRef,
@@ -20,6 +25,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
 @Component({
   selector: 'vex-document-add-file-modal',
   templateUrl: './document-add-file-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     ReactiveFormsModule,
     FormlyModule,

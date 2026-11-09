@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import {
   ReactiveFormsModule,
   UntypedFormBuilder,
@@ -24,6 +24,7 @@ type MessageType = 'error-snackbar' | 'success-snackbar';
   selector: 'vex-change-languague',
   templateUrl: './change-languague.component.html',
   styleUrls: ['./change-languague.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     MatButtonModule,
     MatTooltipModule,

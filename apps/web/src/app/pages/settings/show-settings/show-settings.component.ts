@@ -1,4 +1,10 @@
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { UntypedFormControl } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -54,6 +60,7 @@ import { Authority } from 'src/static-data/authority.constants';
   templateUrl: './show-settings.component.html',
   styleUrls: ['./show-settings.component.scss'],
   animations: [fadeInUp400ms, fadeInRight400ms, scaleIn400ms, stagger40ms],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     MatButtonModule,
     MatIconModule,

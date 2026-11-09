@@ -1,13 +1,18 @@
 import {
-  APP_INITIALIZER,
   ApplicationConfig,
   importProvidersFrom,
-  LOCALE_ID
+  inject,
+  LOCALE_ID,
+  provideAppInitializer
 } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { appRoutes } from './app.routes';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import {
+  provideHttpClient,
+  withInterceptors,
+  withXhr
+} from '@angular/common/http';
 import {
   provideRouter,
   withDebugTracing,
@@ -23,7 +28,7 @@ import { provideVex } from '@vex/vex.provider';
 import { provideNavigation } from './core/navigation/navigation.provider';
 import { vexConfigs } from '@vex/config/vex-configs';
 import { provideQuillConfig } from 'ngx-quill';
-import { httpInterceptorProviders } from './interceptors';
+import { httpInterceptors } from './interceptors';
 import { FORMLY_CONFIG, FormlyModule } from '@ngx-formly/core';
 import { ValidationFormly } from './interfaces/ValidationFormly';
 import { NgxPermissionsModule } from 'ngx-permissions';
@@ -75,19 +80,17 @@ export const appConfig: ApplicationConfig = {
         onSameUrlNavigation: 'reload' // Options: 'reload' ou 'ignore' (défaut)
       })
     ),
+    // @angular/animations is deprecated since Angular 20.2 (no removal
+    // planned): the Vex triggers (fadeInUp, stagger, …) still rely on it.
     provideAnimations(),
-    provideHttpClient(withInterceptorsFromDi()),
-    httpInterceptorProviders,
+    provideHttpClient(withXhr(), withInterceptors(httpInterceptors)),
     // Sign-out in one tab = sign-out in every tab (AuthClient BroadcastChannel).
     provideAuthTabSync(),
     // Load the active i18n file before the first route renders, so that
     // translate.instant() works on a cold load (direct URL / refresh).
-    {
-      provide: APP_INITIALIZER,
-      multi: true,
-      useFactory: waitForTranslationsFactory,
-      deps: [TranslateService]
-    },
+    provideAppInitializer(() =>
+      waitForTranslationsFactory(inject(TranslateService))()
+    ),
     {
       provide: FORMLY_CONFIG,
       multi: true,

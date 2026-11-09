@@ -1,4 +1,11 @@
-import { Component, DestroyRef, inject, Input, OnInit } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+  ChangeDetectionStrategy,
+  input
+} from '@angular/core';
 import { NavigationService } from '../../../core/navigation/navigation.service';
 import { VexLayoutService } from '@vex/services/vex-layout.service';
 import { VexConfigService } from '@vex/config/vex-config.service';
@@ -23,17 +30,18 @@ import { AuthService } from 'src/app/services/auth-service';
 import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
 
 @Component({
-    selector: 'vex-sidenav',
-    templateUrl: './sidenav.component.html',
-    styleUrls: ['./sidenav.component.scss'],
-    imports: [
-        MatButtonModule,
-        MatIconModule,
-        MatRippleModule,
-        VexScrollbarComponent,
-        SidenavItemComponent,
-        AsyncPipe
-    ]
+  selector: 'vex-sidenav',
+  templateUrl: './sidenav.component.html',
+  styleUrls: ['./sidenav.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    MatRippleModule,
+    VexScrollbarComponent,
+    SidenavItemComponent,
+    AsyncPipe
+  ]
 })
 export class SidenavComponent implements OnInit {
   private navigationService = inject(NavigationService);
@@ -46,7 +54,7 @@ export class SidenavComponent implements OnInit {
   private authService = inject(AuthService);
   private menuRealtimeService = inject(MenuRealtimeService);
 
-  @Input() collapsed: boolean = false;
+  readonly collapsed = input<boolean>(false);
   collapsedOpen$ = this.layoutService.sidenavCollapsedOpen$;
   title$ = this.configService.config$.pipe(
     map((config) => config.sidenav.title)
@@ -86,18 +94,17 @@ export class SidenavComponent implements OnInit {
     // Les badges sont maintenant préchargés par le resolver, donc les valeurs sont déjà disponibles
     const userRoles = this.authService.getRolesNames();
     if (userRoles && userRoles.length > 0) {
-      this.authService.getMenuByRole(
-        userRoles,
-        this.notificationCount$,
-      );
+      this.authService.getMenuByRole(userRoles, this.notificationCount$);
     }
   }
 
   private watchForBadgeUpdates() {
     // Écouter les changements des badges en temps réel pour les mises à jour dynamiques
-    this.notificationCount$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.updateNavigationWithBadges();
-    });
+    this.notificationCount$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.updateNavigationWithBadges();
+      });
   }
   isString(value: any): boolean {
     return typeof value === 'string';
@@ -107,16 +114,18 @@ export class SidenavComponent implements OnInit {
     this.layoutService.collapseOpenSidenav();
   }
   getSettingInfo() {
-    this.setting_service.settings$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
-      this.settings = data;
-    });
+    this.setting_service.settings$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((data) => {
+        this.settings = data;
+      });
   }
   collapseCloseSidenav() {
     this.layoutService.collapseCloseSidenav();
   }
 
   toggleCollapse() {
-    if (this.collapsed) {
+    if (this.collapsed()) {
       this.layoutService.expandSidenav();
     } else {
       this.layoutService.collapseSidenav();
@@ -138,15 +147,18 @@ export class SidenavComponent implements OnInit {
   }
 
   private watchForMenuUpdates(): void {
-    this.menuRealtimeService.getMenuUpdates().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        // MenuRealtimeService gère déjà la mise à jour des menus
-        // Pas besoin de recharger ici pour éviter les boucles
-      },
-      error: (error) => {
-        console.error('Error watching menu updates in sidenav:', error);
-      }
-    });
+    this.menuRealtimeService
+      .getMenuUpdates()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          // MenuRealtimeService gère déjà la mise à jour des menus
+          // Pas besoin de recharger ici pour éviter les boucles
+        },
+        error: (error) => {
+          console.error('Error watching menu updates in sidenav:', error);
+        }
+      });
   }
 
   openProfileMenu(origin: HTMLDivElement): void {

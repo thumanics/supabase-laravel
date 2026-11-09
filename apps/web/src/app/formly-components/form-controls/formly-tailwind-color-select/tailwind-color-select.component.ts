@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
@@ -21,6 +21,7 @@ import {
     MatIconModule
   ],
   templateUrl: './tailwind-color-select.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './tailwind-color-select.component.scss'
 })
 export class TailwindColorSelectComponent

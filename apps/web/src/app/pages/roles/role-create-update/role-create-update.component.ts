@@ -1,5 +1,9 @@
-import { NgClass } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -37,7 +41,6 @@ import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
     MatTableModule,
     MatSortModule,
     MatCheckboxModule,
-    NgClass,
     MatPaginatorModule,
     FormsModule,
     MatDialogModule,
@@ -48,6 +51,7 @@ import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
     FormlyMaterialModule
   ],
   templateUrl: './role-create-update.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './role-create-update.component.scss'
 })
 export class RoleCreateUpdateComponent implements OnInit {

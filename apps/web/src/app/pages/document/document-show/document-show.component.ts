@@ -1,4 +1,11 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { ActivatedRoute, Router } from '@angular/router';
@@ -53,6 +60,7 @@ import { ConfirmationDialogComponent } from '../../file/confirm-dialog/confirmat
     scaleFadeIn400ms
   ],
   templateUrl: './document-show.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './document-show.component.scss'
 })
 export class DocumentShowComponent implements OnInit {
