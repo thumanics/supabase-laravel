@@ -213,6 +213,6 @@ class UrlPolicy
 
     protected function resolveDns(): bool
     {
-        return (bool) $this->config->get('webhooks.url.resolve_dns', false);
+        return (bool) $this->config->get('webhooks.url.resolve_dns', true);
     }
 }
