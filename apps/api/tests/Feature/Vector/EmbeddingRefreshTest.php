@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Vector;
 
+use Illuminate\Contracts\Queue\Job as QueueJob;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use SupabaseLaravel\Vector\Contracts\EmbeddingProvider;
-use Illuminate\Contracts\Queue\Job as QueueJob;
 use SupabaseLaravel\Vector\Embeddings\EmbeddingManager;
 use SupabaseLaravel\Vector\Embeddings\FakeEmbeddingProvider;
 use SupabaseLaravel\Vector\Embeddings\VectorLiteral;
