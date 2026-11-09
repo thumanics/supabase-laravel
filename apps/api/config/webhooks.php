@@ -17,7 +17,7 @@ return [
 
     'url' => [
         'require_https' => env('WEBHOOKS_REQUIRE_HTTPS', env('APP_ENV', 'production') !== 'local'),
-        'allow_private' => env('WEBHOOKS_ALLOW_PRIVATE_URLS', env('APP_ENV', 'production') !== 'production'),
+        'allow_private' => env('WEBHOOKS_ALLOW_PRIVATE_URLS', in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)),
         'resolve_dns' => env('WEBHOOKS_RESOLVE_DNS', env('APP_ENV', 'production') === 'production'),
     ],
 
@@ -34,6 +34,7 @@ return [
         'backoff' => [10, 60, 300, 1800, 7200],
         'response_body_limit' => 2000,
         'retention_days' => (int) env('WEBHOOKS_RETENTION_DAYS', 30),
+        'stale_after' => (int) env('WEBHOOKS_STALE_AFTER_MINUTES', 15),
         'user_agent' => 'supabase-laravel-webhooks/1.0',
     ],
 

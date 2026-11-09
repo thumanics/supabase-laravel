@@ -7,6 +7,7 @@ namespace Tests\Feature\Vector;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use SupabaseLaravel\Vector\Contracts\EmbeddingProvider;
+use Illuminate\Contracts\Queue\Job as QueueJob;
 use SupabaseLaravel\Vector\Embeddings\EmbeddingManager;
 use SupabaseLaravel\Vector\Embeddings\FakeEmbeddingProvider;
 use SupabaseLaravel\Vector\Embeddings\VectorLiteral;
@@ -158,6 +159,21 @@ class EmbeddingRefreshTest extends VectorTestCase
         }
 
         $this->assertNull($this->stored($id)->embedding_hash);
+    }
+
+    public function test_a_wrong_dimension_fails_the_queued_job_at_once_instead_of_retrying(): void
+    {
+        config(['vector.drivers.fake.dimensions' => 8]);
+        app()->forgetInstance(EmbeddingManager::class);
+        $id = $this->insertArticle($this->makeUser('user'), 'Hello', 'world');
+
+        $queued = $this->createMock(QueueJob::class);
+        $queued->expects($this->once())->method('fail')->with($this->isInstanceOf(EmbeddingException::class));
+        $job = new RefreshEmbedding(self::ARTICLES, $id);
+        $job->setJob($queued);
+
+        $this->expectException(EmbeddingException::class);
+        $job->handle(app(EmbeddedTableRegistry::class), app(RefreshRowEmbedding::class));
     }
 
     public function test_the_sync_command_catches_up_the_stale_rows(): void

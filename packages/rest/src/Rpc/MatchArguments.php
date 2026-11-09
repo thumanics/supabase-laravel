@@ -16,6 +16,13 @@ final class MatchArguments
 {
     public const ARGUMENTS = ['query_embedding', 'query_text', 'match_threshold', 'match_count', 'column', 'metric'];
 
+    /**
+     * Upper bound of `query_text` (config rest.rpc.query_text_max_length):
+     * the text goes to the embedding provider, which bills per token, and
+     * the function of a public table is reachable without an account.
+     */
+    public const DEFAULT_QUERY_TEXT_MAX_LENGTH = 8000;
+
     private const IDENTIFIER = '/^[A-Za-z_][A-Za-z0-9_]*$/';
 
     /**
@@ -32,9 +39,12 @@ final class MatchArguments
 
     /**
      * @param  array<int|string, mixed>  $body
+     * @param  int|null  $queryTextMaxLength  null: config rest.rpc.query_text_max_length
      */
-    public static function fromBody(string $function, array $body): self
+    public static function fromBody(string $function, array $body, ?int $queryTextMaxLength = null): self
     {
+        $queryTextMaxLength ??= max(1, (int) config('rest.rpc.query_text_max_length', self::DEFAULT_QUERY_TEXT_MAX_LENGTH));
+
         $unknown = array_diff(array_keys($body), self::ARGUMENTS);
         if ($unknown !== [] || ($body !== [] && array_is_list($body))) {
             throw RestException::functionNotFound(
@@ -67,6 +77,14 @@ final class MatchArguments
         $text = $body['query_text'] ?? null;
         if ($text !== null && (! is_string($text) || trim($text) === '')) {
             $errors['query_text'][] = 'expected a non-empty string';
+            $text = null;
+        } elseif ($text !== null && mb_strlen($text) > $queryTextMaxLength) {
+            $errors['query_text'][] = "expected at most {$queryTextMaxLength} characters";
+            $text = null;
+        }
+
+        if (($body['query_embedding'] ?? null) !== null && ($body['query_text'] ?? null) !== null) {
+            $errors['query_text'][] = 'query_embedding and query_text are exclusive';
             $text = null;
         }
 
