@@ -577,7 +577,7 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
 
         const dateKey = date.toISOString().split('T')[0];
         logsByDate[dateKey] = (logsByDate[dateKey] || 0) + 1;
-      } catch (e) {
+      } catch {
         // Invalid date, skip this log
       }
     });

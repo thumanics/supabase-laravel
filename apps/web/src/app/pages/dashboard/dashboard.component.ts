@@ -24,8 +24,7 @@ import { NavigationLoaderService } from 'src/app/core/navigation/navigation-load
 import { WebsocketService } from 'src/app/services/websocket.service';
 
 
-export interface DashboardStats {
-}
+export type DashboardStats = Record<string, never>;
 
 export interface UserStats {
   inscrits: number;

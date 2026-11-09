@@ -201,7 +201,7 @@ export class QuillEditorTypeComponent
               if (selection && selection.index !== null) {
                 try {
                   this.quillEditor.setSelection(selection.index, selection.length);
-                } catch (e) {
+                } catch {
                   // Ignore selection errors - content was updated successfully
                   this.quillEditor.blur();
                 }

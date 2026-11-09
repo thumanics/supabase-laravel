@@ -455,7 +455,7 @@ export class WebsocketService {
       } else {
         this.clearJobsStorage();
       }
-    } catch (error) {
+    } catch {
       this.clearJobsStorage();
     }
   }

@@ -49,17 +49,17 @@ export class CardWithIconActionComponent {
   @Input() component: any;
   @Input() actionText: string = 'Modifier';
 
-  @Output() cancel = new EventEmitter<void>();
+  @Output() cancelled = new EventEmitter<void>();
 
   showComponent = false;
   toggleComponent() {
     this.showComponent = !this.showComponent;
     if (!this.showComponent) {
-      this.cancel.emit();
+      this.cancelled.emit();
     }
   }
   onPanelClosed() {
     this.showComponent = false;
-    this.cancel.emit();
+    this.cancelled.emit();
   }
 }

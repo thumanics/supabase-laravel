@@ -203,7 +203,7 @@ export class ShowNotificationComponent implements OnInit, OnDestroy {
     try {
       this.notificationCardData = this.transformModelToCardData(modelData, formlyConfig);
       this.errorMessage = null;
-    } catch (error) {
+    } catch {
       this.showError("Erreur lors de la transformation des données pour l'affichage");
       return;
     }

@@ -7,11 +7,7 @@ import {
 import { BrowserModule } from '@angular/platform-browser';
 import { appRoutes } from './app.routes';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import {
-  HttpClientModule,
-  provideHttpClient,
-  withInterceptorsFromDi
-} from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import {
   provideRouter,
   withDebugTracing,
@@ -58,7 +54,6 @@ export const appConfig: ApplicationConfig = {
       MatDialogModule,
       MatBottomSheetModule,
       MatNativeDateModule,
-      HttpClientModule,
       NgxPermissionsModule.forRoot(),
       FormlyModule.forChild(ValidationFormly),
       MatFormFieldModule,

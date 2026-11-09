@@ -499,9 +499,11 @@ export class DynamicDataTableComponent<T> implements OnChanges {
 
   masterToggle(): void {
     if (!this.selection) return;
-    this.isAllSelected()
-      ? this.selection.clear()
-      : this.dataSource.data.forEach((row) => this.selection!.select(row));
+    if (this.isAllSelected()) {
+      this.selection.clear();
+    } else {
+      this.dataSource.data.forEach((row) => this.selection!.select(row));
+    }
   }
 
   emitAction(action: string, row: T): void {

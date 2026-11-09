@@ -121,9 +121,11 @@ export class SidenavComponent implements OnInit {
   }
 
   toggleCollapse() {
-    this.collapsed
-      ? this.layoutService.expandSidenav()
-      : this.layoutService.collapseSidenav();
+    if (this.collapsed) {
+      this.layoutService.expandSidenav();
+    } else {
+      this.layoutService.collapseSidenav();
+    }
   }
 
   trackByRoute(index: number, item: NavigationItem): string {
