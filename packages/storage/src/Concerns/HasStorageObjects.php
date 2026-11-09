@@ -100,13 +100,32 @@ trait HasStorageObjects // @phpstan-ignore trait.unused (used by the application
      */
     public static function preloadStorageObjects(iterable $models): void
     {
-        $models = Collection::make($models)->filter(static fn (Model $model): bool => $model instanceof LinksStorageObjects);
+        $models = Collection::make($models)->filter(
+            static fn (Model $model): bool => $model instanceof LinksStorageObjects && ! $model->relationLoaded('storageObjectLinks'),
+        );
 
         if ($models->isEmpty()) {
             return;
         }
 
-        self::storageContext()->asService(static fn (): Collection => $models->loadMissing('storageObjectLinks.object.bucket'));
+        // Not loadMissing(): eager loading a morphMany from an integer-keyed
+        // model inlines the keys (`linkable_id in (1, 2)`), and PostgreSQL
+        // refuses to compare the varchar column with integers. The keys are
+        // bound as strings here, as the per-model query does.
+        self::storageContext()->asService(static function () use ($models): void {
+            foreach ($models->groupBy(static fn (Model $model): string => $model->getMorphClass()) as $type => $group) {
+                $links = StorageObjectLink::query()
+                    ->where('linkable_type', $type)
+                    ->whereIn('linkable_id', $group->map(static fn (Model $model): string => (string) $model->getKey())->all())
+                    ->with('object.bucket')
+                    ->get()
+                    ->groupBy('linkable_id');
+
+                foreach ($group as $model) {
+                    $model->setRelation('storageObjectLinks', $links->get((string) $model->getKey(), new Collection));
+                }
+            }
+        });
     }
 
     private static function storageContext(): DatabaseContext

@@ -179,7 +179,7 @@ class StorageObjectLinksTest extends StorageTestCase
         }
 
         DB::enableQueryLog();
-        $response = $this->actAs($this->admin)->getJson('/api/users?limit=50')->assertOk();
+        $response = $this->actAs($this->admin)->getJson('/api/users?per_page=50')->assertOk();
         $queries = array_column(DB::getQueryLog(), 'query');
         DB::disableQueryLog();
 
