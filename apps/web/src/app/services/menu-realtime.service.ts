@@ -1,4 +1,4 @@
-import { Injectable, NgZone } from '@angular/core';
+import { Injectable, NgZone, inject } from '@angular/core';
 import { Observable, Subject, Subscription, debounceTime, filter, map } from 'rxjs';
 import { WebsocketService } from './websocket.service';
 import { AuthService } from './auth-service';
@@ -35,6 +35,13 @@ export interface MenuChange {
   providedIn: 'root'
 })
 export class MenuRealtimeService {
+  private readonly websocketService = inject(WebsocketService);
+  private readonly authService = inject(AuthService);
+  private readonly authClient = inject(AuthClient);
+  private readonly realtime = inject(RealtimeClient);
+  private readonly navigationLoader = inject(NavigationLoaderService);
+  private readonly zone = inject(NgZone);
+
   private static readonly RELOAD_DELAY_MS = 300;
 
   private readonly _menuUpdated = new Subject<MenuChange>();
@@ -42,14 +49,7 @@ export class MenuRealtimeService {
 
   private wsSubscription: Subscription | null = null;
 
-  constructor(
-    private readonly websocketService: WebsocketService,
-    private readonly authService: AuthService,
-    private readonly authClient: AuthClient,
-    private readonly realtime: RealtimeClient,
-    private readonly navigationLoader: NavigationLoaderService,
-    private readonly zone: NgZone
-  ) {
+  constructor() {
     this.initMenuUpdatesListener();
   }
 

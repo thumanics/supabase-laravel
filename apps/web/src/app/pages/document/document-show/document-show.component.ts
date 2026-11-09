@@ -1,6 +1,13 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -35,9 +42,7 @@ import { ConfirmationDialogComponent } from '../../file/confirm-dialog/confirmat
 
 @Component({
   selector: 'vex-document-show',
-  standalone: true,
   imports: [
-    CommonModule,
     MatIconModule,
     MatButtonModule,
     FilePondModule,
@@ -55,36 +60,37 @@ import { ConfirmationDialogComponent } from '../../file/confirm-dialog/confirmat
     scaleFadeIn400ms
   ],
   templateUrl: './document-show.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './document-show.component.scss'
 })
 export class DocumentShowComponent implements OnInit {
+  private activatedRoute = inject(ActivatedRoute);
+  private router = inject(Router);
+  private genericApi = inject(GenericApiService);
+  private snackbar = inject(MatSnackBar);
+  dialog = inject(MatDialog);
+
   document = signal<Document | null>(null);
   isLoading = signal(true);
   isGlobalUpdating = signal(false);
   name: string | null = null;
   private readonly destroyRef = inject(DestroyRef);
 
-  constructor(
-    private activatedRoute: ActivatedRoute,
-    private router: Router,
-    private genericApi: GenericApiService,
-    private snackbar: MatSnackBar,
-    public dialog: MatDialog
-  ) {}
-
   ngOnInit(): void {
     this.getParamsRouter();
   }
   getParamsRouter() {
-    this.activatedRoute.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const slug = params.get('slug');
-      if (!slug) {
-        this.router.navigate(['index/document']);
-        return;
-      }
-      this.name = slug;
-      this.loadDocument(this.name);
-    });
+    this.activatedRoute.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const slug = params.get('slug');
+        if (!slug) {
+          this.router.navigate(['index/document']);
+          return;
+        }
+        this.name = slug;
+        this.loadDocument(this.name);
+      });
   }
   loadDocument(slug: string): void {
     this.isLoading.set(true);

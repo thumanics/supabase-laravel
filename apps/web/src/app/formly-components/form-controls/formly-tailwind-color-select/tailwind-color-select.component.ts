@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { CommonModule, NgFor, NgIf } from '@angular/common';
+
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatOptionModule } from '@angular/material/core';
@@ -13,18 +13,15 @@ import {
 
 @Component({
   selector: 'vex-tailwind-color-select',
-  standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatFormFieldModule,
     MatSelectModule,
     MatOptionModule,
-    MatIconModule,
-    NgFor,
-    NgIf
+    MatIconModule
   ],
   templateUrl: './tailwind-color-select.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './tailwind-color-select.component.scss'
 })
 export class TailwindColorSelectComponent

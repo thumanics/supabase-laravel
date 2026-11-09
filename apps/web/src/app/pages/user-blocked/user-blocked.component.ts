@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterModule } from '@angular/router';
@@ -14,9 +14,7 @@ import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner
  */
 @Component({
   selector: 'vex-user-blocked',
-  standalone: true,
   imports: [
-    CommonModule,
     MatButtonModule,
     MatIconModule,
     RouterModule,
@@ -24,15 +22,14 @@ import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner
     LoadingSpinnerComponent
   ],
   templateUrl: './user-blocked.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './user-blocked.component.scss'
 })
 export class UserBlockedComponent {
-  loading = false;
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
-  constructor(
-    private readonly authService: AuthService,
-    private readonly router: Router
-  ) {}
+  loading = false;
 
   logout(): void {
     this.loading = true;

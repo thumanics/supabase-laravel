@@ -1,5 +1,10 @@
-import { Component, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
+} from '@angular/core';
+
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
@@ -17,23 +22,22 @@ const SNACKBAR_DURATION = 3000;
 
 @Component({
   selector: 'vex-permissions',
-  standalone: true,
-  imports: [CommonModule, GenericResourceListComponent],
+  imports: [GenericResourceListComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './permissions.component.html'
 })
 export class PermissionsComponent {
+  private readonly genericApi = inject(GenericApiService);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackbar = inject(MatSnackBar);
+
   type = 'permissions';
   formlyFields = PermissionsFormlyFields;
   dataService!: ResourceService<Permission>;
 
-  @ViewChild(GenericResourceListComponent)
-  resourceList!: GenericResourceListComponent<Permission>;
+  readonly resourceList = viewChild.required(GenericResourceListComponent);
 
-  constructor(
-    private readonly genericApi: GenericApiService,
-    private readonly dialog: MatDialog,
-    private readonly snackbar: MatSnackBar
-  ) {
+  constructor() {
     this.dataService = Utils.createDataService<Permission>(
       this.type,
       this.genericApi
@@ -69,29 +73,34 @@ export class PermissionsComponent {
     };
 
     this.dialog
-      .open(PermissionCreateUpdateComponent, { data: dialogData, width: '650px' })
+      .open(PermissionCreateUpdateComponent, {
+        data: dialogData,
+        width: '650px'
+      })
       .afterClosed()
       .subscribe((result) => {
         if (result && result.model) {
-          this.genericApi.create<Permission>(this.type, result.model).subscribe({
-            next: (res) => {
-              if (res) {
+          this.genericApi
+            .create<Permission>(this.type, result.model)
+            .subscribe({
+              next: (res) => {
+                if (res) {
+                  this.snackbar.open(
+                    res.message ?? 'Permission created successfully!',
+                    'OK',
+                    { duration: SNACKBAR_DURATION }
+                  );
+                  this.resourceList().refresh();
+                }
+              },
+              error: (_error) => {
                 this.snackbar.open(
-                  res.message ?? 'Permission created successfully!',
+                  'Error creating permission. Please try again.',
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
-                this.resourceList.refresh();
               }
-            },
-            error: (_error) => {
-              this.snackbar.open(
-                'Error creating permission. Please try again.',
-                'OK',
-                { duration: SNACKBAR_DURATION }
-              );
-            }
-          });
+            });
         }
       });
   }
@@ -103,29 +112,38 @@ export class PermissionsComponent {
     };
 
     this.dialog
-      .open(PermissionCreateUpdateComponent, { data: dialogData, width: '650px' })
+      .open(PermissionCreateUpdateComponent, {
+        data: dialogData,
+        width: '650px'
+      })
       .afterClosed()
       .subscribe((result) => {
         if (result && result.model) {
-          this.genericApi.update<Permission>(this.type, permission.id.toString(), result.model).subscribe({
-            next: (res) => {
-              if (res) {
+          this.genericApi
+            .update<Permission>(
+              this.type,
+              permission.id.toString(),
+              result.model
+            )
+            .subscribe({
+              next: (res) => {
+                if (res) {
+                  this.snackbar.open(
+                    res.message ?? 'Permission updated successfully!',
+                    'OK',
+                    { duration: SNACKBAR_DURATION }
+                  );
+                  this.resourceList().refresh();
+                }
+              },
+              error: (_error) => {
                 this.snackbar.open(
-                  res.message ?? 'Permission updated successfully!',
+                  'Error updating permission. Please try again.',
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
-                this.resourceList.refresh();
               }
-            },
-            error: (_error) => {
-              this.snackbar.open(
-                'Error updating permission. Please try again.',
-                'OK',
-                { duration: SNACKBAR_DURATION }
-              );
-            }
-          });
+            });
         }
       });
   }
@@ -136,30 +154,32 @@ export class PermissionsComponent {
       .afterClosed()
       .subscribe((confirmed) => {
         if (confirmed) {
-          const originalData = [...this.resourceList.data];
-          this.resourceList.data = this.resourceList.data.filter(
+          const originalData = [...this.resourceList().data];
+          this.resourceList().data = this.resourceList().data.filter(
             (p) => p.id !== permission.id
           );
 
-          this.genericApi.delete(this.type, permission.id.toString()).subscribe({
-            next: (res) => {
-              if (res) {
+          this.genericApi
+            .delete(this.type, permission.id.toString())
+            .subscribe({
+              next: (res) => {
+                if (res) {
+                  this.snackbar.open(
+                    res.message ?? 'Permission deleted successfully!',
+                    'OK',
+                    { duration: SNACKBAR_DURATION }
+                  );
+                }
+              },
+              error: (_error) => {
+                this.resourceList().data = originalData;
                 this.snackbar.open(
-                  res.message ?? 'Permission deleted successfully!',
+                  'Error deleting permission. Please try again.',
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
               }
-            },
-            error: (_error) => {
-              this.resourceList.data = originalData;
-              this.snackbar.open(
-                'Error deleting permission. Please try again.',
-                'OK',
-                { duration: SNACKBAR_DURATION }
-              );
-            }
-          });
+            });
         }
       });
   }
@@ -180,7 +200,7 @@ export class PermissionsComponent {
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
-                this.resourceList.refresh();
+                this.resourceList().refresh();
               }
             },
             error: (_error) => {

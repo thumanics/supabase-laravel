@@ -1,15 +1,16 @@
 import {
   ChangeDetectorRef,
   Component,
-  EventEmitter,
-  Input,
   OnDestroy,
   OnInit,
-  Output
+  inject,
+  ChangeDetectionStrategy,
+  input,
+  output
 } from '@angular/core';
 import { FormGroup, FormBuilder, UntypedFormControl } from '@angular/forms';
 import { ShowCardInformation } from 'src/app/interfaces/ShowCardInformation';
-import { CommonModule, NgFor, NgIf } from '@angular/common';
+
 import { FormlyModule } from '@ngx-formly/core';
 import { FormlyMaterialModule } from '@ngx-formly/material';
 import { MatIconModule } from '@angular/material/icon';
@@ -30,7 +31,6 @@ import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
 
 @Component({
   selector: 'vex-show-dynamic-card',
-  standalone: true,
   animations: [
     fadeInUp400ms,
     fadeInRight400ms,
@@ -53,12 +53,9 @@ import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
     ])
   ],
   imports: [
-    CommonModule,
     FormlyModule,
     FormlyMaterialModule,
     MatIconModule,
-    NgIf,
-    NgFor,
     MatProgressSpinnerModule,
     MatButtonModule,
     MatTooltipModule,
@@ -68,37 +65,38 @@ import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
     TranslateModule
   ],
   templateUrl: './show-dynamic-card.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./show-dynamic-card.component.scss']
 })
 export class ShowDynamicCardComponent implements OnInit, OnDestroy {
-  @Input() title: string | undefined = '';
-  @Input() breadcrumbs: string[] = ['Dashboard', 'Settings'];
-  @Input() showLayoutToggle: boolean = true;
-  @Input() layoutControl: any;
+  private fb = inject(FormBuilder);
+  private cd = inject(ChangeDetectorRef);
+  private translate = inject(TranslateService);
+  private cdRef = inject(ChangeDetectorRef);
+
+  readonly title = input<string | undefined>('');
+  readonly breadcrumbs = input<string[]>(['Dashboard', 'Settings']);
+  readonly showLayoutToggle = input<boolean>(true);
+  readonly layoutControl = input<any>();
   layoutCtrl = new UntypedFormControl('fullwidth');
 
-  @Input() data: ShowCardInformation[] = [];
-  @Input() showEditButton: boolean = true;
-  @Output() editToggle = new EventEmitter<ShowCardInformation>();
-  @Output() submitData = new EventEmitter<ShowCardInformation>();
+  readonly data = input<ShowCardInformation[]>([]);
+  readonly showEditButton = input<boolean>(true);
+  readonly editToggle = output<ShowCardInformation>();
+  readonly submitData = output<ShowCardInformation>();
 
   form: FormGroup;
   private _cachedImageUrls: { [key: string]: string } = {};
   private _lastPhotoRefs: { [key: string]: any } = {};
 
-  constructor(
-    private fb: FormBuilder,
-    private cd: ChangeDetectorRef,
-    private translate: TranslateService,
-    private cdRef: ChangeDetectorRef,
-  ) {
+  constructor() {
     this.form = this.fb.group({});
   }
 
   // Initialisation de l'état ouvert/fermé pour chaque carte
   ngOnInit() {
     // Initialiser l'état isExpanded si non défini
-    this.data.forEach((card) => {
+    this.data().forEach((card) => {
       if (card.isExpanded === undefined) {
         card.isExpanded = false; // Par défaut, les cartes sont fermées
       }
@@ -169,7 +167,7 @@ export class ShowDynamicCardComponent implements OnInit, OnDestroy {
   // Méthode utilitaire pour formater la date en YYYY-MM-DD
 
   isAnyCardEditing(): boolean {
-    return this.data.some((card) => card.editing === true);
+    return this.data().some((card) => card.editing === true);
   }
 
   submitForm(event: MouseEvent, cardData: ShowCardInformation): void {
@@ -211,7 +209,9 @@ export class ShowDynamicCardComponent implements OnInit, OnDestroy {
     }
 
     if (!this._cachedImageUrls[cardId]) {
-      const actualPhoto = Array.isArray(photoValue) ? photoValue[0] : photoValue;
+      const actualPhoto = Array.isArray(photoValue)
+        ? photoValue[0]
+        : photoValue;
       if (actualPhoto instanceof File) {
         this._cachedImageUrls[cardId] = URL.createObjectURL(actualPhoto);
       } else if (typeof photoValue === 'string' && photoValue) {

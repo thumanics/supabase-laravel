@@ -1,7 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { NgIf } from '@angular/common';
+
 import { ActivatedRoute } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatButtonModule } from '@angular/material/button';
@@ -27,17 +32,16 @@ import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
   selector: 'vex-reset-password',
-  standalone: true,
   templateUrl: './reset-password.component.html',
   animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
   styleUrl: '../auth.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
     MatTooltipModule,
-    NgIf,
     MatIconModule,
     MatCheckboxModule,
     MatStepperModule,
@@ -50,6 +54,10 @@ import { SharedModule } from 'src/app/shared/shared.module';
   ]
 })
 export class ResetPasswordComponent implements OnInit {
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly authService = inject(AuthService);
+  private readonly activatedRoute = inject(ActivatedRoute);
+
   /** Group bound to <formly-form>; passwordFormlyFields carries the rules (PASSWORD_MIN_LENGTH, format, match). */
   PasswordFormGroup = new FormGroup({});
   passwordModel: PasswordModel = {
@@ -67,11 +75,7 @@ export class ResetPasswordComponent implements OnInit {
   LoadingFormReset = true;
   mailmessage: string | undefined = '';
 
-  constructor(
-    private readonly snackbar: MatSnackBar,
-    private readonly authService: AuthService,
-    private readonly activatedRoute: ActivatedRoute
-  ) {
+  constructor() {
     this.params = this.getParametersFromUrl();
   }
 

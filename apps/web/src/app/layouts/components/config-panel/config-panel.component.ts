@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { VexConfigService } from '@vex/config/vex-config.service';
 import {
   MatSlideToggleChange,
@@ -6,14 +6,7 @@ import {
 } from '@angular/material/slide-toggle';
 import { map } from 'rxjs/operators';
 import { MatRadioChange, MatRadioModule } from '@angular/material/radio';
-import {
-  AsyncPipe,
-  KeyValuePipe,
-  NgClass,
-  NgFor,
-  NgIf,
-  UpperCasePipe
-} from '@angular/common';
+import { AsyncPipe, NgClass, UpperCasePipe } from '@angular/common';
 import { Observable } from 'rxjs';
 import {
   VexColorScheme,
@@ -33,22 +26,22 @@ import { VEX_THEMES } from '@vex/config/config.token';
   selector: 'vex-config-panel',
   templateUrl: './config-panel.component.html',
   styleUrls: ['./config-panel.component.scss'],
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    NgIf,
     MatIconModule,
     MatRippleModule,
-    NgFor,
     MatButtonModule,
     NgClass,
     MatSlideToggleModule,
     MatRadioModule,
     AsyncPipe,
-    UpperCasePipe,
-    KeyValuePipe
+    UpperCasePipe
   ]
 })
 export class ConfigPanelComponent {
+  private readonly configService = inject(VexConfigService);
+  readonly themes = inject(VEX_THEMES);
+
   configs: VexConfig[] = this.configService.configs;
   config$: Observable<VexConfig> = this.configService.config$;
 
@@ -109,11 +102,6 @@ export class ConfigPanelComponent {
   ];
 
   roundedButtonValue: CSSValue = defaultRoundedButtonBorderRadius;
-
-  constructor(
-    private readonly configService: VexConfigService,
-    @Inject(VEX_THEMES) public readonly themes: VexThemeProvider[]
-  ) {}
 
   setConfig(layout: VexConfigName, colorScheme: VexColorScheme): void {
     this.configService.setConfig(layout);

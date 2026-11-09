@@ -3,16 +3,16 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
-  Input,
   OnInit,
-  ViewChild
+  inject,
+  input,
+  viewChild
 } from '@angular/core';
 import { VexPopoverService } from '@vex/components/vex-popover/vex-popover.service';
 import { ToolbarNotificationsDropdownComponent } from './toolbar-notifications-dropdown/toolbar-notifications-dropdown.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { Observable, of } from 'rxjs';
-import { AsyncPipe } from '@angular/common';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { DynamicIslandComponent } from './dynamic-island/dynamic-island.component';
 
@@ -21,40 +21,32 @@ import { DynamicIslandComponent } from './dynamic-island/dynamic-island.componen
   templateUrl: './toolbar-notifications.component.html',
   styleUrls: ['./toolbar-notifications.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
-  imports: [MatButtonModule, MatIconModule, AsyncPipe,DynamicIslandComponent]
+  imports: [MatButtonModule, MatIconModule, DynamicIslandComponent]
 })
 export class ToolbarNotificationsComponent implements OnInit {
-  @ViewChild('originRef', { static: true, read: ElementRef })
-  originRef?: ElementRef;
+  private popover = inject(VexPopoverService);
+  private cd = inject(ChangeDetectorRef);
+  private webservice = inject(WebsocketService);
+
+  readonly originRef = viewChild('originRef', { read: ElementRef });
 
   dropdownOpen: boolean = false;
-@Input() unreadnotificationcount$: Observable<number> = of(0);
+  readonly unreadnotificationcount$ = input<Observable<number>>(of(0));
 
-
-  constructor(
-    private popover: VexPopoverService,
-    private cd: ChangeDetectorRef,
-    private webservice: WebsocketService
-  ) {
-    
-  }
-
-  ngOnInit() {
-    
-  }
+  ngOnInit() {}
 
   showPopover() {
     this.dropdownOpen = true;
     this.cd.markForCheck();
 
-    if (!this.originRef) {
+    const originRef = this.originRef();
+    if (!originRef) {
       throw new Error('originRef undefined!');
     }
 
     const popoverRef = this.popover.open({
       content: ToolbarNotificationsDropdownComponent,
-      origin: this.originRef,
+      origin: originRef,
       offsetY: 12,
       position: [
         {

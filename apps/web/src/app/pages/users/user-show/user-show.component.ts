@@ -1,5 +1,9 @@
-import { NgFor, NgIf } from '@angular/common';
-import { Component, Inject, OnInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import {
@@ -19,9 +23,8 @@ import { TranslateModule } from '@ngx-translate/core';
   selector: 'vex-user-show',
   templateUrl: './user-show.component.html',
   styleUrls: ['./user-show.component.scss'],
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    NgIf,
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
@@ -31,13 +34,11 @@ import { TranslateModule } from '@ngx-translate/core';
   ]
 })
 export class UserShowComponent {
+  defaults = inject<User>(MAT_DIALOG_DATA);
+  private dialogRef = inject<MatDialogRef<UserShowComponent>>(MatDialogRef);
+
   private _cachedImageUrl: string | null = null;
   private _lastPhotoRef: File | string | null = null;
-
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public defaults: User,
-    private dialogRef: MatDialogRef<UserShowComponent>
-  ) {}
 
   get imageUrl(): string {
     // Si la photo a changé, on nettoie l'ancien cache

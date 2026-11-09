@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -11,20 +11,20 @@ import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-confirm-block-dialog',
-  standalone: true,
   imports: [
     MatDialogModule,
     TranslateModule,
     MatDividerModule,
     MatIconModule,
-    MatButtonModule 
+    MatButtonModule
   ],
   templateUrl: './confirm-block-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./confirm-block-dialog.component.scss']
 })
 export class ConfirmBlockDialogComponent {
-  constructor(
-    public dialogRef: MatDialogRef<ConfirmBlockDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: { isBlocked: boolean}
-  ) {}
+  dialogRef = inject<MatDialogRef<ConfirmBlockDialogComponent>>(MatDialogRef);
+  data = inject<{
+    isBlocked: boolean;
+  }>(MAT_DIALOG_DATA);
 }

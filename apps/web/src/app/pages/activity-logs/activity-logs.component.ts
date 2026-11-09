@@ -4,11 +4,12 @@ import {
   computed,
   DestroyRef,
   inject,
-  Input,
   OnDestroy,
   OnInit,
   signal,
-  ViewChild
+  ChangeDetectionStrategy,
+  input,
+  viewChild
 } from '@angular/core';
 import { PageHeaderComponent } from '../components/shared/page-header/page-header.component';
 import {
@@ -38,13 +39,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
-import {
-  CommonModule,
-  formatDate,
-  NgFor,
-  NgIf,
-  NgSwitch
-} from '@angular/common';
+import { formatDate } from '@angular/common';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
 import { CustomPaginatorIntl } from 'src/app/services/CustomPaginatorIntl';
@@ -55,7 +50,6 @@ import { stagger40ms } from '@vex/animations/stagger.animation';
 
 @Component({
   selector: 'vex-activity-logs',
-  standalone: true,
   imports: [
     PageHeaderComponent,
     WidgetTableComponent,
@@ -65,19 +59,20 @@ import { stagger40ms } from '@vex/animations/stagger.animation';
     MatDatepickerModule,
     MatNativeDateModule,
     MatProgressSpinnerModule,
-    NgIf,
-    NgFor,
-    CommonModule,
-    NgSwitch,
     MatIconModule,
     SharedModule,
     TranslateModule
   ],
   templateUrl: './activity-logs.component.html',
   styleUrl: './activity-logs.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
 })
 export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
+  private dashboardService = inject(DashboardService);
+  private snackbar = inject(MatSnackBar);
+  private translate = inject(TranslateService);
+
   logs: Log[] = [];
   dataSource: MatTableDataSource<Log> = new MatTableDataSource<Log>();
   searchCtrl = new UntypedFormControl();
@@ -89,8 +84,8 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
     total: PaginationStandard.total
   };
 
-  @ViewChild(MatPaginator) paginator?: MatPaginator;
-  @ViewChild(MatSort) sort?: MatSort;
+  readonly paginator = viewChild(MatPaginator);
+  readonly sort = viewChild(MatSort);
   layoutCtrl = new UntypedFormControl('fullwidth');
   private readonly destroyRef = inject(DestroyRef);
   private destroy$ = new Subject<void>();
@@ -103,8 +98,7 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
   isLoading = signal(false);
   tableData = signal<Log[]>([]);
 
-  @Input()
-  columns: TableColumn<Log>[] = [
+  readonly columns = input<TableColumn<Log>[]>([
     {
       label: 'log.description',
       property: 'description',
@@ -133,19 +127,13 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
       icon: 'calendar_today',
       visible: true
     }
-  ];
+  ]);
 
   visibleColumns = computed(() =>
-    this.columns
+    this.columns()
       .filter((column) => column.visible)
       .map((column) => column.property)
   );
-
-  constructor(
-    private dashboardService: DashboardService,
-    private snackbar: MatSnackBar,
-    private translate: TranslateService
-  ) {}
 
   ngOnInit() {
     this.fetchData(this.defaulPage);
@@ -153,7 +141,9 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
     // The event/description labels are computed: recompute them on a language switch.
     this.translate.onLangChange
       .pipe(takeUntil(this.destroy$))
-      .subscribe(() => this.tableData.set(this.logs.map((log) => this.toDisplayRow(log))));
+      .subscribe(() =>
+        this.tableData.set(this.logs.map((log) => this.toDisplayRow(log)))
+      );
   }
   ngOnDestroy() {
     this.destroy$.next();
@@ -181,8 +171,9 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   fetchData(page: number = 1, search: string = '') {
-    const sort = this.sort?.active;
-    const order = this.sort?.direction;
+    const sortValue = this.sort();
+    const sort = sortValue?.active;
+    const order = sortValue?.direction;
     const start = this.rangeGroup.get('start')?.value;
     const end = this.rangeGroup.get('end')?.value;
 
@@ -267,7 +258,8 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Translation of a code, or the code made readable; free text is returned unchanged. */
   private codeLabel(prefix: string, code: string): string {
-    const isCode = /^[A-Za-z][A-Za-z_.\- ]{0,40}$/.test(code) && !/[.!?]$/.test(code);
+    const isCode =
+      /^[A-Za-z][A-Za-z_.\- ]{0,40}$/.test(code) && !/[.!?]$/.test(code);
     if (!isCode) {
       return code;
     }
@@ -281,11 +273,13 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit() {
-    if (this.paginator) this.dataSource.paginator = this.paginator;
-    if (this.sort) {
-      this.dataSource.sort = this.sort;
+    const paginator = this.paginator();
+    if (paginator) this.dataSource.paginator = paginator;
+    const sort = this.sort();
+    if (sort) {
+      this.dataSource.sort = sort;
 
-      this.sort.sortChange.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      sort.sortChange.pipe(takeUntil(this.destroy$)).subscribe(() => {
         this.fetchData(1, this.searchCtrl.value); // Recharger au tri
       });
     }

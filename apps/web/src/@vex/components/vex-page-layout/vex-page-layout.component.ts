@@ -1,8 +1,9 @@
 import {
   Component,
   HostBinding,
-  Input,
-  ViewEncapsulation
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+  input
 } from '@angular/core';
 
 @Component({
@@ -13,20 +14,21 @@ import {
   },
   encapsulation: ViewEncapsulation.None,
   styleUrls: ['./vex-page-layout.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true
 })
 export class VexPageLayoutComponent {
-  @Input() mode: 'card' | 'simple' = 'simple';
+  readonly mode = input<'card' | 'simple'>('simple');
 
   constructor() {}
 
   @HostBinding('class.vex-page-layout-card')
   get isCard() {
-    return this.mode === 'card';
+    return this.mode() === 'card';
   }
 
   @HostBinding('class.vex-page-layout-simple')
   get isSimple() {
-    return this.mode === 'simple';
+    return this.mode() === 'simple';
   }
 }

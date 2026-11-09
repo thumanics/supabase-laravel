@@ -1,8 +1,22 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
-import { AUTH_BROADCAST_CHANNEL, AUTH_STATUS_URL, AuthStatusPayload } from '../core/auth-client';
+import { provideHttpClient, withXhr } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting
+} from '@angular/common/http/testing';
+import {
+  ActivatedRouteSnapshot,
+  CanActivateFn,
+  Router,
+  RouterStateSnapshot,
+  UrlTree,
+  provideRouter
+} from '@angular/router';
+import {
+  AUTH_BROADCAST_CHANNEL,
+  AUTH_STATUS_URL,
+  AuthStatusPayload
+} from '../core/auth-client';
 import { AuthService } from '../services/auth-service';
 import { authGuard } from './auth.guard';
 import { noAuthGuard } from './no-auth.guard';
@@ -16,13 +30,22 @@ const OPEN: AuthStatusPayload = {
   aal: 'aal1',
   mfa_required: false
 };
-const PENDING: AuthStatusPayload = { status: true, user: { first_name: 'U', roles: [] }, otp_pending: true, aal: 'aal1', mfa_required: true };
+const PENDING: AuthStatusPayload = {
+  status: true,
+  user: { first_name: 'U', roles: [] },
+  otp_pending: true,
+  aal: 'aal1',
+  mfa_required: true
+};
 const GUEST: AuthStatusPayload = { status: false, user: null };
 
 describe('auth guards (AuthClient store)', () => {
   let http: HttpTestingController;
   let router: Router;
-  const authService = jasmine.createSpyObj<AuthService>('AuthService', ['getRolesNames', 'getMenuByRole']);
+  const authService = jasmine.createSpyObj<AuthService>('AuthService', [
+    'getRolesNames',
+    'getMenuByRole'
+  ]);
 
   beforeEach(() => {
     authService.getRolesNames.and.returnValue(['user']);
@@ -30,10 +53,13 @@ describe('auth guards (AuthClient store)', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         { provide: AUTH_STATUS_URL, useValue: statusUrl },
-        { provide: AUTH_BROADCAST_CHANNEL, useValue: 'guards-' + Math.random() },
+        {
+          provide: AUTH_BROADCAST_CHANNEL,
+          useValue: 'guards-' + Math.random()
+        },
         { provide: AuthService, useValue: authService }
       ]
     });
@@ -43,9 +69,16 @@ describe('auth guards (AuthClient store)', () => {
 
   afterEach(() => http.verify());
 
-  function run(guard: CanActivateFn, url = '/index'): Promise<boolean | UrlTree> {
+  function run(
+    guard: CanActivateFn,
+    url = '/index'
+  ): Promise<boolean | UrlTree> {
     return TestBed.runInInjectionContext(
-      () => guard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot) as Promise<boolean | UrlTree>
+      () =>
+        guard(
+          {} as ActivatedRouteSnapshot,
+          { url } as RouterStateSnapshot
+        ) as Promise<boolean | UrlTree>
     );
   }
 
@@ -89,7 +122,9 @@ describe('auth guards (AuthClient store)', () => {
   it('treats an unreachable server as signed out', async () => {
     const result = run(authGuard);
     await Promise.resolve();
-    http.expectOne(statusUrl).flush(null, { status: 500, statusText: 'Server Error' });
+    http
+      .expectOne(statusUrl)
+      .flush(null, { status: 500, statusText: 'Server Error' });
     expect(target(await result)).toBe('/login');
   });
 });

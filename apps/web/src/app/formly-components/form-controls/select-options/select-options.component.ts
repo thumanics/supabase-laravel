@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -11,14 +11,13 @@ import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { FieldType, FieldTypeConfig, FormlyModule } from '@ngx-formly/core';
+import { TranslateModule } from '@ngx-translate/core';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { stagger60ms } from '@vex/animations/stagger.animation';
+import { CountryCode, parsePhoneNumberFromString, PhoneNumber } from 'libphonenumber-js';
 import { MatSelectSearchModule } from 'mat-select-search';
 import { Country } from 'src/app/models/country.model';
 import { AuthService } from 'src/app/services/auth-service';
-import { NgxMatIntlTelInputComponent } from 'ngx-mat-intl-tel-input';
-import { AsyncPipe, NgFor, NgIf } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { BehaviorSubject, filter } from 'rxjs';
 
 interface ValidationMessages {
@@ -26,53 +25,54 @@ interface ValidationMessages {
 }
 
 @Component({
-  selector: 'vex-select-options',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: [stagger60ms, fadeInUp400ms],
-  imports: [ 
-    MatFormFieldModule,
-    MatInputModule,
-    MatIconModule,
-    ReactiveFormsModule,
-    FormlyModule,
-    MatButtonModule,
-    NgIf,
-    MatSelectModule, 
-    MatOptionModule,
-    NgFor,
-    MatDatepickerModule,
-    MatRadioModule,
-    MatSlideToggleModule,
-    MatCheckboxModule,
-    AsyncPipe,
-    MatSelectSearchModule,
-    NgxMatIntlTelInputComponent
-  ],
-  templateUrl: './select-options.component.html',
-  styleUrl: './select-options.component.scss'
+    selector: 'vex-select-options',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    animations: [stagger60ms, fadeInUp400ms],
+    imports: [
+        MatFormFieldModule,
+        MatInputModule,
+        MatIconModule,
+        ReactiveFormsModule,
+        FormlyModule,
+        MatButtonModule,
+        MatSelectModule,
+        MatOptionModule,
+        MatDatepickerModule,
+        MatRadioModule,
+        MatSlideToggleModule,
+        MatCheckboxModule,
+        MatSelectSearchModule,
+        TranslateModule
+    ],
+    templateUrl: './select-options.component.html',
+    styleUrl: './select-options.component.scss'
 })
 export class SelectOptionsComponent extends FieldType<FieldTypeConfig> implements OnInit {
-  @ViewChild('phoneInput') phoneInput?: NgxMatIntlTelInputComponent;
-   phoneControl = new FormControl(''); 
-  
+  private readonly authservice = inject(AuthService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  /**
+   * Phone field: the national number typed by the user. The Formly control
+   * receives the E.164 form (`+33612345678`), as the former ngx-mat-intl-tel-input
+   * widget did (dropped with Angular 19: it relied on Material mixins removed in v19).
+   */
+  phoneControl = new FormControl('');
+  /** Phone field: the country giving the dial code. */
+  phoneCountryCtrl = new FormControl<Country | null>(null);
+  // Countries with a dial code, preferred ones first: the list the phone
+  // select filters from (filteredPhoneCountries keeps that order).
+  private phoneCountries: Country[] = [];
+  filteredPhoneCountries: Country[] = [];
+
   countryCtrl = new FormControl();
   filteredCountries: Country[] = [];
   userCountry: Country | null = null;
   countriesAsRecords: Record<string, string>[] = [];
   /** Preferred dial codes (the first one is the default; the user's country is put first when known). */
   preferredCountries: string[] = ['fr', 'us', 'gb'];
-  onlyCountries: string[] = [];
   allCountries: Country[] = [];
 
   private readonly countriesSource = new BehaviorSubject<Country[]>([]);
-
-  constructor(
-    private readonly authservice: AuthService,
-    private readonly cdr: ChangeDetectorRef,
-  ) {
-    super();
-  }
 
   private loadCountries(): void {
     this.authservice.getAllCountry().subscribe({
@@ -93,7 +93,7 @@ ngOnInit() {
       this.filteredCountries = [...this.allCountries];
       this.countriesAsRecords = this.getCountriesAsRecords();
       // Country fields only: run on the phone field it wrote a Country object
-      // into the phone control, which ngx-mat-intl-tel-input then parsed
+      // into the phone control, which the phone parser then choked on
       // ("TypeError: A text for parsing must be a string").
       if (!this.isPhoneField()) {
         this.initializeCountries();
@@ -108,10 +108,10 @@ ngOnInit() {
     }
 }
  private initializePhoneControl() {
-    // Initial value: only a phone number (string) can be parsed by the widget.
+    // Initial value: only a phone number (string) can be parsed.
     const phone = this.field.model?.phone;
     if (typeof phone === 'string' && phone.trim() !== '') {
-      this.phoneControl.setValue(phone);
+      this.phoneControl.setValue(phone, { emitEvent: false });
     } else if (phone && typeof phone !== 'string') {
       this.formControl.setValue('');
     }
@@ -126,9 +126,35 @@ ngOnInit() {
     }
 
     // Synchronisation avec le formControl parent
-    this.phoneControl.valueChanges.subscribe(value => {
-      this.formControl.setValue(value);
-    });
+    this.phoneControl.valueChanges.subscribe(() => this.onPhoneNumberChange());
+    this.phoneCountryCtrl.valueChanges.subscribe(() => this.onPhoneNumberChange());
+  }
+
+  /** Recomputes the E.164 value from the dial code and the national number. */
+  private onPhoneNumberChange(): void {
+    const raw = (this.phoneControl.value ?? '').trim();
+    if (!raw) {
+      this.phoneControl.setErrors(null);
+      this.formControl.setValue('');
+      return;
+    }
+    const parsed = this.parsePhone(raw);
+    this.phoneControl.setErrors(parsed?.isValid() ? null : { validatePhoneNumber: true });
+    this.formControl.setValue(parsed?.number ?? raw);
+  }
+
+  private parsePhone(raw: string): PhoneNumber | undefined {
+    const iso = this.phoneCountryCtrl.value?.country_code?.toUpperCase() as CountryCode | undefined;
+    try {
+      return parsePhoneNumberFromString(raw, iso);
+    } catch {
+      return undefined;
+    }
+  }
+
+  private findCountryByIso(iso: string | undefined): Country | undefined {
+    if (!iso) return undefined;
+    return this.allCountries.find((c) => c.country_code?.toLowerCase() === iso.toLowerCase());
   }
 
 
@@ -163,9 +189,9 @@ ngOnInit() {
   private findMatchingCountry(countryData: any): Country | undefined {
     if (!countryData || !this.allCountries.length) return undefined;
 
-    return this.allCountries.find(country => 
+    return this.allCountries.find(country =>
       (country.id && countryData.id && country.id === countryData.id) ||
-      (country.country_code && countryData.country_code && 
+      (country.country_code && countryData.country_code &&
        country.country_code.toLowerCase() === countryData.country_code.toLowerCase())
     );
   }
@@ -182,12 +208,35 @@ ngOnInit() {
     }
   }
 
+  /**
+   * Phone field, once the countries are known: preferred countries first in
+   * the list, and the selected country read from the stored E.164 number when
+   * there is one (its national part then fills the input), else the first
+   * preferred country.
+   */
   initializePhoneField() {
-    if (this.allCountries.length > 0) {
-      this.onlyCountries = this.allCountries
-        .filter(c => c.country_code)
-        .map(c => c.country_code!.toLowerCase());
+    if (!this.isPhoneField() || !this.allCountries.length) return;
+
+    const withDialCode = this.allCountries.filter((c) => c.country_code && c.dial_code);
+    const preferred = this.preferredCountries
+      .map((iso) => withDialCode.find((c) => c.country_code?.toLowerCase() === iso))
+      .filter((c): c is Country => !!c);
+    this.phoneCountries = [
+      ...preferred,
+      ...withDialCode.filter((c) => !preferred.includes(c))
+    ];
+    this.filteredPhoneCountries = [...this.phoneCountries];
+
+    const parsed = this.parsePhone(this.phoneControl.value ?? '');
+    const fromNumber = this.findCountryByIso(parsed?.country);
+    if (parsed && fromNumber) {
+      this.phoneControl.setValue(parsed.nationalNumber, { emitEvent: false });
     }
+    const initial = fromNumber
+      ?? this.findCountryByIso(this.preferredCountries[0])
+      ?? this.filteredPhoneCountries[0]
+      ?? null;
+    this.phoneCountryCtrl.setValue(initial, { emitEvent: false });
   }
 
   getCountriesAsRecords(): Record<string, string>[] {
@@ -202,7 +251,15 @@ ngOnInit() {
 
   onCountriesFiltered(filteredRecords: Record<string, string>[]) {
     const filteredIds = new Set(filteredRecords.map(record => record['id']));
-    this.filteredCountries = this.allCountries.filter(c => 
+    this.filteredCountries = this.allCountries.filter(c =>
+      filteredIds.has(c.id?.toString() as string)
+    );
+    this.cdr.markForCheck();
+  }
+
+  onPhoneCountriesFiltered(filteredRecords: Record<string, string>[]) {
+    const filteredIds = new Set(filteredRecords.map(record => record['id']));
+    this.filteredPhoneCountries = this.phoneCountries.filter(c =>
       filteredIds.has(c.id?.toString() as string)
     );
     this.cdr.markForCheck();

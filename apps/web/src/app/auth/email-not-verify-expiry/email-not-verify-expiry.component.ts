@@ -1,13 +1,23 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  signal
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { NgClass, NgIf } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators
+} from '@angular/forms';
 import { Router } from '@angular/router';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
@@ -18,10 +28,12 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'vex-email-not-verify-expiry',
   templateUrl: './email-not-verify-expiry.component.html',
-  styleUrls: ['../auth.component.scss', './email-not-verify-expiry.component.scss'],
+  styleUrls: [
+    '../auth.component.scss',
+    './email-not-verify-expiry.component.scss'
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [fadeInUp400ms],
-  standalone: true,
   imports: [
     MatButtonModule,
     MatIconModule,
@@ -29,7 +41,6 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
     MatInputModule,
     MatFormFieldModule,
     ReactiveFormsModule,
-    NgIf,
     NgClass,
     MatProgressSpinnerModule,
     LoadingSpinnerComponent,
@@ -87,7 +98,8 @@ export class EmailNotVerifyExpiryComponent {
         console.log('Response from resendVerification:', response);
         this.isLoading.set(false);
         this.isSuccess.set(true);
-        const sent = response.message || this.translate.instant('email_resend.sent');
+        const sent =
+          response.message || this.translate.instant('email_resend.sent');
         this.message.set(sent);
         this.showMessage(sent);
 
@@ -96,7 +108,8 @@ export class EmailNotVerifyExpiryComponent {
       },
       error: (error: HttpErrorResponse) => {
         this.isLoading.set(false);
-        const errorMessage = error.error?.message || this.translate.instant('email_resend.error');
+        const errorMessage =
+          error.error?.message || this.translate.instant('email_resend.error');
         this.showMessage(errorMessage, true);
       }
     });

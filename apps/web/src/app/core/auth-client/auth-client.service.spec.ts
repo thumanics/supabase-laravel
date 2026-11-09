@@ -1,11 +1,28 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { AUTH_BROADCAST_CHANNEL, AUTH_STATUS_URL, AUTH_URL } from './auth-client.config';
+import { provideHttpClient, withXhr } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting
+} from '@angular/common/http/testing';
+import {
+  AUTH_BROADCAST_CHANNEL,
+  AUTH_STATUS_URL,
+  AUTH_URL
+} from './auth-client.config';
 import { AuthClient, deriveEvent, toSession } from './auth-client.service';
-import { AuthChangeEvent, AuthSession, AuthStatusPayload } from './auth-client.types';
+import {
+  AuthChangeEvent,
+  AuthSession,
+  AuthStatusPayload
+} from './auth-client.types';
 
-const SIGNED_OUT: AuthStatusPayload = { status: false, user: null, otp_pending: false, aal: null, mfa_required: false };
+const SIGNED_OUT: AuthStatusPayload = {
+  status: false,
+  user: null,
+  otp_pending: false,
+  aal: null,
+  mfa_required: false
+};
 const PENDING: AuthStatusPayload = {
   status: true,
   user: { first_name: 'Ada', last_name: 'L', roles: [{ name: 'user' }] },
@@ -17,7 +34,13 @@ const PENDING: AuthStatusPayload = {
 };
 const OPEN: AuthStatusPayload = {
   status: true,
-  user: { id: 7, email: 'ada@example.com', first_name: 'Ada', last_name: 'L', roles: [{ name: 'user' }] },
+  user: {
+    id: 7,
+    email: 'ada@example.com',
+    first_name: 'Ada',
+    last_name: 'L',
+    roles: [{ name: 'user' }]
+  },
   otp_pending: false,
   aal: 'aal2',
   mfa_required: true
@@ -34,7 +57,7 @@ describe('AuthClient', () => {
     channelName = 'auth-test-' + Math.random().toString(36).slice(2);
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         { provide: AUTH_URL, useValue: authUrl },
         { provide: AUTH_STATUS_URL, useValue: statusUrl },
@@ -68,7 +91,9 @@ describe('AuthClient', () => {
     expect(events).toEqual(['INITIAL_SESSION']);
 
     // Cached: no request.
-    expect((await auth.getSession()).data?.session?.user.email).toBe('ada@example.com');
+    expect((await auth.getSession()).data?.session?.user.email).toBe(
+      'ada@example.com'
+    );
   });
 
   it('asks the server again after invalidate() and emits the transition', async () => {
@@ -112,7 +137,10 @@ describe('AuthClient', () => {
     await Promise.resolve();
     http
       .expectOne(statusUrl)
-      .flush({ message: 'Unauthenticated.', session_expired: true }, { status: 401, statusText: 'Unauthorized' });
+      .flush(
+        { message: 'Unauthenticated.', session_expired: true },
+        { status: 401, statusText: 'Unauthorized' }
+      );
 
     const { data, error } = await result;
     expect(error).toBeNull();
@@ -137,11 +165,18 @@ describe('AuthClient', () => {
   it('follows a sign-out announced by another tab', async () => {
     auth.getSession();
     await flushStatus(OPEN);
-    const changes: Array<{ event: AuthChangeEvent; fromOtherTab: boolean }> = [];
-    auth.changes$.subscribe((change) => changes.push({ event: change.event, fromOtherTab: change.fromOtherTab }));
+    const changes: Array<{ event: AuthChangeEvent; fromOtherTab: boolean }> =
+      [];
+    auth.changes$.subscribe((change) =>
+      changes.push({ event: change.event, fromOtherTab: change.fromOtherTab })
+    );
 
     const otherTab = new BroadcastChannel(channelName);
-    otherTab.postMessage({ type: 'auth', event: 'SIGNED_OUT', sender: 'other-tab' });
+    otherTab.postMessage({
+      type: 'auth',
+      event: 'SIGNED_OUT',
+      sender: 'other-tab'
+    });
     await new Promise((resolve) => setTimeout(resolve, 50));
     otherTab.close();
 
@@ -153,13 +188,21 @@ describe('AuthClient', () => {
     auth.getSession();
     await flushStatus(PENDING);
 
-    const result = auth.mfa.challengeAndVerify({ factorId: 'f-1', code: '123456' });
+    const result = auth.mfa.challengeAndVerify({
+      factorId: 'f-1',
+      code: '123456'
+    });
     await Promise.resolve();
-    http.expectOne(`${authUrl}/factors/f-1/challenge`).flush({ id: 'c-1', type: 'totp', expires_at: 0 });
+    http
+      .expectOne(`${authUrl}/factors/f-1/challenge`)
+      .flush({ id: 'c-1', type: 'totp', expires_at: 0 });
     await new Promise((resolve) => setTimeout(resolve));
 
     const verify = http.expectOne(`${authUrl}/factors/f-1/verify`);
-    expect(verify.request.body).toEqual({ code: '123456', challenge_id: 'c-1' });
+    expect(verify.request.body).toEqual({
+      code: '123456',
+      challenge_id: 'c-1'
+    });
     verify.flush({ factor_id: 'f-1', aal: 'aal2', session_id: 's-1' });
     await new Promise((resolve) => setTimeout(resolve));
     await flushStatus(OPEN);
@@ -173,7 +216,10 @@ describe('AuthClient', () => {
     await Promise.resolve();
     http
       .expectOne(`${authUrl}/factors/f-1/verify`)
-      .flush({ message: 'Invalid code.', code: 'invalid_code' }, { status: 401, statusText: 'Unauthorized' });
+      .flush(
+        { message: 'Invalid code.', code: 'invalid_code' },
+        { status: 401, statusText: 'Unauthorized' }
+      );
 
     const { data, error } = await result;
     expect(data).toBeNull();
@@ -184,7 +230,10 @@ describe('AuthClient', () => {
     await Promise.resolve();
     http
       .expectOne(`${authUrl}/factors/f-1`)
-      .flush({ message: 'OTP required', otp_required: true, aal_required: 'aal2' }, { status: 403, statusText: 'Forbidden' });
+      .flush(
+        { message: 'OTP required', otp_required: true, aal_required: 'aal2' },
+        { status: 403, statusText: 'Forbidden' }
+      );
     expect((await removal).error?.code).toBe('aal2_required');
   });
 
@@ -197,8 +246,15 @@ describe('AuthClient', () => {
 
     expect(deriveEvent(null, pending)).toBe('SIGNED_IN');
     expect(deriveEvent(pending, open)).toBe('MFA_CHALLENGE_VERIFIED');
-    expect(deriveEvent(open, { ...open, checkedAt: 0 })).toBe('TOKEN_REFRESHED');
-    expect(deriveEvent(open, { ...open, user: { ...open.user, first_name: 'Grace' } })).toBe('USER_UPDATED');
+    expect(deriveEvent(open, { ...open, checkedAt: 0 })).toBe(
+      'TOKEN_REFRESHED'
+    );
+    expect(
+      deriveEvent(open, {
+        ...open,
+        user: { ...open.user, first_name: 'Grace' }
+      })
+    ).toBe('USER_UPDATED');
     expect(deriveEvent(open, null)).toBe('SIGNED_OUT');
     expect(deriveEvent(null, null)).toBeNull();
   });

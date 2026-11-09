@@ -24,20 +24,19 @@ import { QrCodeComponent } from 'src/app/shared/qr-code/qr-code.component';
  * verified, every new login of the account needs a code (aal2).
  */
 @Component({
-  selector: 'vex-mfa-totp-settings',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    DatePipe,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatProgressSpinnerModule,
-    TranslateModule,
-    QrCodeComponent
-  ],
-  template: `
+    selector: 'vex-mfa-totp-settings',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [
+        DatePipe,
+        MatButtonModule,
+        MatFormFieldModule,
+        MatIconModule,
+        MatInputModule,
+        MatProgressSpinnerModule,
+        TranslateModule,
+        QrCodeComponent
+    ],
+    template: `
     <div class="flex flex-col gap-4 py-2">
       @if (loading()) {
         <div class="flex justify-center py-4">

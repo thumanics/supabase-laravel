@@ -1,7 +1,15 @@
 import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { HttpClient, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpClient,
+  provideHttpClient,
+  withInterceptors,
+  withXhr
+} from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting
+} from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
@@ -10,9 +18,13 @@ import { NgxPermissionsModule } from 'ngx-permissions';
 import { Subject, firstValueFrom, of } from 'rxjs';
 import { VexConfigService } from '@vex/config/vex-config.service';
 import { environment } from 'src/environments/environment';
-import { AUTH_BROADCAST_CHANNEL, AuthClient, AuthStatusPayload } from '../core/auth-client';
+import {
+  AUTH_BROADCAST_CHANNEL,
+  AuthClient,
+  AuthStatusPayload
+} from '../core/auth-client';
 import { NavigationLoaderService } from '../core/navigation/navigation-loader.service';
-import { httpInterceptorProviders } from '../interceptors';
+import { httpInterceptors } from '../interceptors';
 import { AuthService } from './auth-service';
 import { LanguageService } from './language.service';
 import { WebsocketService } from './websocket.service';
@@ -43,21 +55,42 @@ describe('AuthService on top of AuthClient', () => {
   let websocket: jasmine.SpyObj<WebsocketService>;
 
   beforeEach(() => {
-    websocket = jasmine.createSpyObj<WebsocketService>('WebsocketService', ['initListeners', 'disconnectListeners'], {
-      blockStatusUpdate$: new Subject<{ is_blocked: boolean }>()
-    });
+    websocket = jasmine.createSpyObj<WebsocketService>(
+      'WebsocketService',
+      ['initListeners', 'disconnectListeners'],
+      {
+        blockStatusUpdate$: new Subject<{ is_blocked: boolean }>()
+      }
+    );
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideNoopAnimations(),
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptors(httpInterceptors)),
         provideHttpClientTesting(),
-        httpInterceptorProviders,
-        importProvidersFrom(TranslateModule.forRoot(), NgxPermissionsModule.forRoot(), MatSnackBarModule),
-        { provide: AUTH_BROADCAST_CHANNEL, useValue: 'wiring-' + Math.random() },
+        importProvidersFrom(
+          TranslateModule.forRoot(),
+          NgxPermissionsModule.forRoot(),
+          MatSnackBarModule
+        ),
+        {
+          provide: AUTH_BROADCAST_CHANNEL,
+          useValue: 'wiring-' + Math.random()
+        },
         { provide: WebsocketService, useValue: websocket },
-        { provide: NavigationLoaderService, useValue: jasmine.createSpyObj('NavigationLoaderService', ['loadNavigation']) },
-        { provide: VexConfigService, useValue: { select: () => of(''), config$: of({ sidenav: { imageUrl: '' } }) } },
+        {
+          provide: NavigationLoaderService,
+          useValue: jasmine.createSpyObj('NavigationLoaderService', [
+            'loadNavigation'
+          ])
+        },
+        {
+          provide: VexConfigService,
+          useValue: {
+            select: () => of(''),
+            config$: of({ sidenav: { imageUrl: '' } })
+          }
+        },
         { provide: LanguageService, useValue: { getLangueCode: () => 'fr' } }
       ]
     });
@@ -91,8 +124,16 @@ describe('AuthService on top of AuthClient', () => {
   it('turns the 401 of an expired session into SIGNED_OUT for the store', async () => {
     const auth = await signIn();
 
-    const request = firstValueFrom(TestBed.inject(HttpClient).get(`${api}/user-menus`), { defaultValue: null });
-    http.expectOne(`${api}/user-menus`).flush({ message: 'Unauthenticated.' }, { status: 401, statusText: 'Unauthorized' });
+    const request = firstValueFrom(
+      TestBed.inject(HttpClient).get(`${api}/user-menus`),
+      { defaultValue: null }
+    );
+    http
+      .expectOne(`${api}/user-menus`)
+      .flush(
+        { message: 'Unauthenticated.' },
+        { status: 401, statusText: 'Unauthorized' }
+      );
     await request;
 
     expect(auth.status()).toBe('signed_out');
@@ -116,7 +157,10 @@ describe('AuthService on top of AuthClient', () => {
     await Promise.resolve();
     http
       .expectOne(`${api.replace(/\/api$/, '')}/auth/v1/factors`)
-      .flush({ message: 'Unauthenticated.', session_expired: true }, { status: 401, statusText: 'Unauthorized' });
+      .flush(
+        { message: 'Unauthenticated.', session_expired: true },
+        { status: 401, statusText: 'Unauthorized' }
+      );
 
     expect((await result).error?.code).toBe('session_expired');
     expect(auth.status()).toBe('signed_out');
@@ -134,8 +178,15 @@ describe('AuthService on top of AuthClient', () => {
     expect(auth.status()).toBe('mfa_pending');
 
     // "Log out" on the second-factor page: the session had expired meanwhile.
-    const logout = firstValueFrom(TestBed.inject(AuthService).logout(), { defaultValue: null }).catch((error) => error);
-    http.expectOne(`${api}/logout`).flush({ message: 'Unauthenticated.' }, { status: 401, statusText: 'Unauthorized' });
+    const logout = firstValueFrom(TestBed.inject(AuthService).logout(), {
+      defaultValue: null
+    }).catch((error) => error);
+    http
+      .expectOne(`${api}/logout`)
+      .flush(
+        { message: 'Unauthenticated.' },
+        { status: 401, statusText: 'Unauthorized' }
+      );
 
     expect(await logout).toBeInstanceOf(Object);
     expect(auth.status()).toBe('signed_out');
@@ -148,8 +199,16 @@ describe('AuthService on top of AuthClient', () => {
     const router = TestBed.inject(Router);
     spyOnProperty(router, 'url', 'get').and.returnValue('/mfa');
 
-    const request = firstValueFrom(TestBed.inject(HttpClient).get(`${api}/user-menus`), { defaultValue: 'left' });
-    http.expectOne(`${api}/user-menus`).flush({ message: 'OTP required', otp_required: true }, { status: 403, statusText: 'Forbidden' });
+    const request = firstValueFrom(
+      TestBed.inject(HttpClient).get(`${api}/user-menus`),
+      { defaultValue: 'left' }
+    );
+    http
+      .expectOne(`${api}/user-menus`)
+      .flush(
+        { message: 'OTP required', otp_required: true },
+        { status: 403, statusText: 'Forbidden' }
+      );
 
     expect(await request).toBe('left');
     expect(router.navigate).not.toHaveBeenCalledWith(['/otp']);
@@ -160,10 +219,16 @@ describe('AuthService on top of AuthClient', () => {
     const auth = await signIn();
     const router = TestBed.inject(Router);
 
-    const request = firstValueFrom(TestBed.inject(HttpClient).delete(`${api}/sensitive/1`), { defaultValue: 'left' });
+    const request = firstValueFrom(
+      TestBed.inject(HttpClient).delete(`${api}/sensitive/1`),
+      { defaultValue: 'left' }
+    );
     http
       .expectOne(`${api}/sensitive/1`)
-      .flush({ message: 'OTP required', otp_required: true, aal_required: 'aal2' }, { status: 403, statusText: 'Forbidden' });
+      .flush(
+        { message: 'OTP required', otp_required: true, aal_required: 'aal2' },
+        { status: 403, statusText: 'Forbidden' }
+      );
 
     await expectAsync(request).toBeRejected();
     expect(router.navigate).not.toHaveBeenCalled();
@@ -177,7 +242,10 @@ describe('AuthService on top of AuthClient', () => {
     await Promise.resolve();
     http
       .expectOne(`${api.replace(/\/api$/, '')}/auth/v1/factors/f-1/verify`)
-      .flush({ message: 'Invalid code.', code: 'invalid_code' }, { status: 401, statusText: 'Unauthorized' });
+      .flush(
+        { message: 'Invalid code.', code: 'invalid_code' },
+        { status: 401, statusText: 'Unauthorized' }
+      );
 
     expect((await result).error?.code).toBe('invalid_code');
     expect(auth.status()).toBe('signed_in');

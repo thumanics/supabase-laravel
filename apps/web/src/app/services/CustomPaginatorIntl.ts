@@ -1,11 +1,13 @@
 // Create a new file: custom-paginator-intl.ts
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { TranslateService } from '@ngx-translate/core';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 
 @Injectable()
 export class CustomPaginatorIntl extends MatPaginatorIntl {
-  constructor(private translate: TranslateService) {
+  private translate = inject(TranslateService);
+
+  constructor() {
     super();
     
     this.getTranslations();

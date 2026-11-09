@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, OnInit, Output, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  output
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -17,24 +25,43 @@ import { mfaErrorKey, normalizeTotpCode } from '../mfa-errors';
  */
 @Component({
   selector: 'vex-mfa-challenge-form',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule, TranslateModule],
+  imports: [
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+    MatSelectModule,
+    TranslateModule
+  ],
   template: `
     @if (loading()) {
       <div class="flex justify-center py-6">
-        <mat-progress-spinner mode="indeterminate" diameter="36"></mat-progress-spinner>
+        <mat-progress-spinner
+          mode="indeterminate"
+          diameter="36"></mat-progress-spinner>
       </div>
     } @else if (factors().length === 0) {
-      <p class="text-secondary" role="status">{{ 'mfa.challenge.no_factor' | translate }}</p>
+      <p class="text-secondary" role="status">
+        {{ 'mfa.challenge.no_factor' | translate }}
+      </p>
     } @else {
-      <form class="flex flex-col gap-2" (submit)="$event.preventDefault(); verify()">
+      <form
+        class="flex flex-col gap-2"
+        (submit)="$event.preventDefault(); verify()">
         @if (factors().length > 1) {
           <mat-form-field class="w-full">
-            <mat-label>{{ 'mfa.challenge.factor_label' | translate }}</mat-label>
-            <mat-select [value]="factorId()" (selectionChange)="factorId.set($event.value)">
+            <mat-label>{{
+              'mfa.challenge.factor_label' | translate
+            }}</mat-label>
+            <mat-select
+              [value]="factorId()"
+              (selectionChange)="factorId.set($event.value)">
               @for (factor of factors(); track factor.id) {
-                <mat-option [value]="factor.id">{{ factor.friendly_name || ('mfa.settings.default_name' | translate) }}</mat-option>
+                <mat-option [value]="factor.id">{{
+                  factor.friendly_name ||
+                    ('mfa.settings.default_name' | translate)
+                }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
@@ -52,15 +79,23 @@ import { mfaErrorKey, normalizeTotpCode } from '../mfa-errors';
             required
             [value]="code()"
             [disabled]="busy()"
-            (input)="code.set(normalize(codeInput.value)); codeInput.value = code()" />
+            (input)="
+              code.set(normalize(codeInput.value)); codeInput.value = code()
+            " />
           <mat-hint>{{ 'mfa.code_hint' | translate }}</mat-hint>
         </mat-form-field>
 
         @if (errorKey(); as key) {
-          <p class="text-red-600 text-sm m-0" role="alert">{{ key | translate }}</p>
+          <p class="text-red-600 text-sm m-0" role="alert">
+            {{ key | translate }}
+          </p>
         }
 
-        <button mat-raised-button color="primary" type="submit" [disabled]="!canSubmit()">
+        <button
+          mat-raised-button
+          color="primary"
+          type="submit"
+          [disabled]="!canSubmit()">
           {{ 'mfa.challenge.submit' | translate }}
         </button>
       </form>
@@ -69,7 +104,7 @@ import { mfaErrorKey, normalizeTotpCode } from '../mfa-errors';
 })
 export class MfaChallengeFormComponent implements OnInit {
   /** The session is now aal2. */
-  @Output() readonly verified = new EventEmitter<void>();
+  readonly verified = output<void>();
 
   private readonly authClient = inject(AuthClient);
 
@@ -79,7 +114,9 @@ export class MfaChallengeFormComponent implements OnInit {
   readonly factorId = signal<string | null>(null);
   readonly code = signal('');
   readonly errorKey = signal<string | null>(null);
-  readonly canSubmit = computed(() => !this.busy() && this.factorId() !== null && this.code().length === 6);
+  readonly canSubmit = computed(
+    () => !this.busy() && this.factorId() !== null && this.code().length === 6
+  );
 
   readonly normalize = normalizeTotpCode;
 
@@ -100,7 +137,10 @@ export class MfaChallengeFormComponent implements OnInit {
     this.busy.set(true);
     this.errorKey.set(null);
 
-    const { error } = await this.authClient.mfa.challengeAndVerify({ factorId, code: this.code() });
+    const { error } = await this.authClient.mfa.challengeAndVerify({
+      factorId,
+      code: this.code()
+    });
 
     this.busy.set(false);
     if (error) {

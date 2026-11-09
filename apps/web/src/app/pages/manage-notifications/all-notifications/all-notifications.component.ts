@@ -1,5 +1,12 @@
-import { NgFor, NgIf, AsyncPipe, DatePipe } from '@angular/common';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -24,12 +31,14 @@ import {
 import { trackById } from '@vex/utils/track-by';
 import { Link } from '@vex/interfaces/link.interface';
 import { UntypedFormControl } from '@angular/forms';
-import { NotificationParams, Notifications } from 'src/app/interfaces/Notifications';
+import {
+  NotificationParams,
+  Notifications
+} from 'src/app/interfaces/Notifications';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatListModule } from '@angular/material/list';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { PageHeaderComponent } from '../../components/shared/page-header/page-header.component';
 import { AuthService } from 'src/app/services/auth-service';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { CardNotificationComponent } from './card-notification/card-notification.component';
@@ -47,29 +56,30 @@ import { SharedModule } from 'src/app/shared/shared.module';
     fadeInUp400ms,
     scaleFadeIn400ms
   ],
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     MatIconModule,
     MatTabsModule,
-    NgFor,
     RouterLinkActive,
     RouterLink,
     MatButtonModule,
     MatTooltipModule,
-    NgIf,
     AsyncPipe,
     MatDividerModule,
     MatListModule,
     MatProgressSpinnerModule,
-    DatePipe,
     CardNotificationComponent,
     MatPaginatorModule,
-    PageHeaderComponent,
     SharedModule,
     TranslateModule
   ]
 })
 export class AllNotificationsComponent implements OnInit, OnDestroy {
+  private route = inject(ActivatedRoute);
+  private websocketService = inject(WebsocketService);
+  private authService = inject(AuthService);
+  private cd = inject(ChangeDetectorRef);
+
   title: string | undefined = '';
   activeCategory: string = 'all';
   pagination = {
@@ -91,11 +101,11 @@ export class AllNotificationsComponent implements OnInit, OnDestroy {
 
   links: Link[] = [
     {
-      label: 'notification_onglet.non_lues', 
+      label: 'notification_onglet.non_lues',
       route: '../all'
     },
     {
-      label: 'notification_onglet.histories', 
+      label: 'notification_onglet.histories',
       route: '../histories'
     }
   ];
@@ -106,27 +116,36 @@ export class AllNotificationsComponent implements OnInit, OnDestroy {
 
   trackById = trackById;
 
-  constructor(
-    private route: ActivatedRoute,
-    private websocketService: WebsocketService,
-    private authService: AuthService,
-    private cd: ChangeDetectorRef
-  ) {
+  constructor() {
     // On initialise l'observable dans le constructeur.
     this.notifications$ = this.paginationSubject.pipe(
-      tap(() => this.isLoading = true), // 1. Activer le spinner
-      switchMap(params =>   
+      tap(() => (this.isLoading = true)), // 1. Activer le spinner
+      switchMap((params) =>
         // 2. Lancer l'appel API. switchMap annule les requêtes précédentes.
-        this.websocketService.loadNotifications(params.page, params.unreadOnly).pipe(
-          catchError(error => {
-            console.error('Erreur lors du chargement des notifications', error);
-            // En cas d'erreur, on arrête le chargement et on retourne un tableau vide.
-            this.isLoading = false; 
-            return of({ data: [], meta: { total: 0, current_page: 1, per_page: 5, unreadnotificationcount: 0 }, message: 'Erreur de chargement' });
-          })
-        )
+        this.websocketService
+          .loadNotifications(params.page, params.unreadOnly)
+          .pipe(
+            catchError((error) => {
+              console.error(
+                'Erreur lors du chargement des notifications',
+                error
+              );
+              // En cas d'erreur, on arrête le chargement et on retourne un tableau vide.
+              this.isLoading = false;
+              return of({
+                data: [],
+                meta: {
+                  total: 0,
+                  current_page: 1,
+                  per_page: 5,
+                  unreadnotificationcount: 0
+                },
+                message: 'Erreur de chargement'
+              });
+            })
+          )
       ),
-      tap(response => {
+      tap((response) => {
         // 3. Mettre à jour les "effets de bord" : pagination, titre, etc.
         this.pagination.total = response.meta.total;
         this.pagination.current_page = response.meta.current_page;
@@ -136,7 +155,7 @@ export class AllNotificationsComponent implements OnInit, OnDestroy {
         this.isLoading = false; // 4. Arrêter le spinner
         this.cd.detectChanges(); // Forcer la détection de changement si nécessaire
       }),
-      map(response => response.data) // 5. Finalement, on ne retourne que le tableau de données pour le template.
+      map((response) => response.data) // 5. Finalement, on ne retourne que le tableau de données pour le template.
     );
   }
 
@@ -155,7 +174,7 @@ export class AllNotificationsComponent implements OnInit, OnDestroy {
     this.pagination.current_page = event.pageIndex + 1;
     this.pagination.per_page = event.pageSize;
     const unreadOnly = this.activeCategory === 'all';
-    
+
     // Déclencher le rechargement en publiant les nouveaux paramètres
     this.paginationSubject.next({
       page: this.pagination.current_page,
@@ -205,7 +224,7 @@ export class AllNotificationsComponent implements OnInit, OnDestroy {
       error: (err) => console.error('Erreur lors du marquage comme lue', err)
     });
   }
-  
+
   // Fonction utilitaire pour rafraîchir les données de la vue actuelle
   private refreshData() {
     this.paginationSubject.next(this.paginationSubject.value);

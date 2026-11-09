@@ -5,7 +5,9 @@ import {
   OnDestroy,
   OnInit,
   signal,
-  ViewChild
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
 } from '@angular/core';
 import { defaultChartOptions } from '@vex/utils/default-chart-options';
 import { MatIconModule } from '@angular/material/icon';
@@ -33,7 +35,7 @@ import {
   UserHistoricalDataPoint,
   UserStatsWithHistory
 } from 'src/app/interfaces/UserStats';
-import { NgIf } from '@angular/common';
+
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ApexOptions } from 'src/@vex/components/vex-chart/vex-chart.component';
 import { WebsocketService } from 'src/app/services/websocket.service';
@@ -49,7 +51,7 @@ import {
   selector: 'vex-dashboard-analytics',
   templateUrl: './dashboard-analytics.component.html',
   styleUrls: ['./dashboard-analytics.component.scss'],
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     VexSecondaryToolbarComponent,
     VexBreadcrumbsComponent,
@@ -60,11 +62,18 @@ import {
     WidgetQuickValueCenterComponent,
     WidgetLargeChartComponent,
     MatProgressSpinnerModule,
-    NgIf,
     TranslateModule
   ]
 })
-export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
+export class DashboardAnalyticsComponent
+  implements OnInit, AfterViewInit, OnDestroy
+{
+  private readonly dashboardService = inject(DashboardService);
+  private readonly websocketService = inject(WebsocketService);
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly translate = inject(TranslateService);
+  private readonly chartConfig = inject(ChartConfigService);
+
   logs: Log[] = [];
   dataSource: MatTableDataSource<Log> = new MatTableDataSource<Log>();
   searchCtrl = new UntypedFormControl();
@@ -77,7 +86,10 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
   rolesAndPermissionsOptions = signal<ApexOptions | null>(null);
 
   isRolesChartReady = computed(() => {
-    return this.rolesAndPermissionsSeries() !== null && this.rolesAndPermissionsOptions() !== null;
+    return (
+      this.rolesAndPermissionsSeries() !== null &&
+      this.rolesAndPermissionsOptions() !== null
+    );
   });
   // NOUVELLES PROPRIÉTÉS POUR LE CHART DES LOGS
   logActivitySeries: ApexAxisChartSeries = [];
@@ -105,8 +117,8 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
     total: PaginationStandard.total
   };
 
-  @ViewChild(MatPaginator) paginator?: MatPaginator;
-  @ViewChild(MatSort) sort?: MatSort;
+  readonly paginator = viewChild(MatPaginator);
+  readonly sort = viewChild(MatSort);
 
   private destroy$ = new Subject<void>();
 
@@ -130,14 +142,6 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
     bloques: 0
   });
   isLoadingUserDashboardStats = signal(false);
-
-  constructor(
-    private readonly dashboardService: DashboardService,
-    private readonly websocketService: WebsocketService,
-    private readonly snackbar: MatSnackBar,
-    private readonly translate: TranslateService,
-    private readonly chartConfig: ChartConfigService
-  ) {}
 
   uniqueUsersSeries: ApexAxisChartSeries = [{ name: 'Unique Users', data: [] }];
   uniqueUsersOptions: ApexOptions = defaultChartOptions({
@@ -243,7 +247,7 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
     this.destroy$.complete();
   }
 
-  translateLabelTooltip(){
+  translateLabelTooltip() {
     this.translatedUsersLabel = this.translate.instant('menu.users');
     this.translatedLogsLabel = this.translate.instant('dashboard_analytic.log');
   }
@@ -273,9 +277,13 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
           this.title = response.message;
         },
         error: (error: HttpErrorResponse) => {
-          this.snackbar.open(this.translate.instant('dashboard.load_error'), this.translate.instant('global.close'), {
-            duration: SNACKBAR_DURATION
-          });
+          this.snackbar.open(
+            this.translate.instant('dashboard.load_error'),
+            this.translate.instant('global.close'),
+            {
+              duration: SNACKBAR_DURATION
+            }
+          );
           this.isLoading.set(false);
         }
       });
@@ -300,9 +308,13 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
           }, CHART_UPDATE_DELAY);
         },
         error: (_error) => {
-          this.snackbar.open(this.translate.instant('dashboard.load_error'), this.translate.instant('global.close'), {
-            duration: SNACKBAR_DURATION
-          });
+          this.snackbar.open(
+            this.translate.instant('dashboard.load_error'),
+            this.translate.instant('global.close'),
+            {
+              duration: SNACKBAR_DURATION
+            }
+          );
           this.userStats.set({
             total_users: 0,
             recent_users: 0,
@@ -326,9 +338,13 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
           this.isLoadingUserDashboardStats.set(false);
         },
         error: (_error) => {
-          this.snackbar.open(this.translate.instant('dashboard.load_error'), this.translate.instant('global.close'), {
-            duration: SNACKBAR_DURATION
-          });
+          this.snackbar.open(
+            this.translate.instant('dashboard.load_error'),
+            this.translate.instant('global.close'),
+            {
+              duration: SNACKBAR_DURATION
+            }
+          );
           this.isLoadingUserDashboardStats.set(false);
         }
       });
@@ -412,9 +428,13 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
           });
         },
         error: (_error) => {
-          this.snackbar.open(this.translate.instant('dashboard.load_error'), this.translate.instant('global.close'), {
-            duration: SNACKBAR_DURATION
-          });
+          this.snackbar.open(
+            this.translate.instant('dashboard.load_error'),
+            this.translate.instant('global.close'),
+            {
+              duration: SNACKBAR_DURATION
+            }
+          );
         }
       });
   }
@@ -442,7 +462,9 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
       return;
     }
 
-    const translatedName = this.translate.instant('dashboard_analytic.unique_users');
+    const translatedName = this.translate.instant(
+      'dashboard_analytic.unique_users'
+    );
 
     this.uniqueUsersSeries = [
       {
@@ -577,7 +599,7 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
 
         const dateKey = date.toISOString().split('T')[0];
         logsByDate[dateKey] = (logsByDate[dateKey] || 0) + 1;
-      } catch (e) {
+      } catch {
         // Invalid date, skip this log
       }
     });
@@ -597,7 +619,9 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
       return;
     }
 
-    const translatedName = this.translate.instant('dashboard_analytic.logs_label');
+    const translatedName = this.translate.instant(
+      'dashboard_analytic.logs_label'
+    );
 
     this.logActivitySeries = [
       {
@@ -666,22 +690,23 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
   }
 
   formatDateByLang(date: Date | number): string {
-  const lang = this.translate.currentLang || 'fr';
-  return new Intl.DateTimeFormat(lang, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit'
-  }).format(date);
-}
-
+    const lang = this.translate.currentLang || 'fr';
+    return new Intl.DateTimeFormat(lang, {
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit'
+    }).format(date);
+  }
 
   ngAfterViewInit() {
-    if (this.paginator) {
-      this.dataSource.paginator = this.paginator;
+    const paginator = this.paginator();
+    if (paginator) {
+      this.dataSource.paginator = paginator;
     }
 
-    if (this.sort) {
-      this.dataSource.sort = this.sort;
+    const sort = this.sort();
+    if (sort) {
+      this.dataSource.sort = sort;
     }
   }
 }

@@ -8,17 +8,23 @@
     [placeholder]="props.placeholder || ''"
     [min]="minDate"
     [max]="maxDate"
-    [required]="props.required || false">
+    [required]="props.required || false" />
   <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
   <mat-datepicker #picker></mat-datepicker>
 
-  <mat-error *ngIf="formControl.hasError('required')">
-    {{ props['errorMessages']?.['required'] || 'This field is required' }}
-  </mat-error>
-  <mat-error *ngIf="formControl.hasError('matDatepickerMin')">
-    {{ props['errorMessages']?.['minDate'] || 'Date is too early' }}
-  </mat-error>
-  <mat-error *ngIf="formControl.hasError('matDatepickerMax')">
-    {{ props['errorMessages']?.['maxDate'] || 'Date is too late' }}
-  </mat-error>
+  @if (formControl.hasError("required")) {
+    <mat-error>
+      {{ props["errorMessages"]?.["required"] || "This field is required" }}
+    </mat-error>
+  }
+  @if (formControl.hasError("matDatepickerMin")) {
+    <mat-error>
+      {{ props["errorMessages"]?.["minDate"] || "Date is too early" }}
+    </mat-error>
+  }
+  @if (formControl.hasError("matDatepickerMax")) {
+    <mat-error>
+      {{ props["errorMessages"]?.["maxDate"] || "Date is too late" }}
+    </mat-error>
+  }
 </mat-form-field>

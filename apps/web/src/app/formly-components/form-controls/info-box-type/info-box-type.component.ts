@@ -1,42 +1,50 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
-import { CommonModule } from '@angular/common';
+
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'formly-info-box-type',
-  standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [TranslateModule],
   template: `
     <div [class]="props['className'] || 'bg-blue-50 rounded-lg p-4 sm:p-6'">
-      <h4 *ngIf="props['title']" class="font-semibold mb-3 text-base sm:text-lg">
-        <ng-container *ngIf="props['translate']">
-          {{ props['title'] | translate }}
-        </ng-container>
-        <ng-container *ngIf="!props['translate']">
-          {{ props['title'] }}
-        </ng-container>
-      </h4>
-      <ul *ngIf="props['items'] && props['items'].length > 0" class="list-disc list-inside text-sm sm:text-base space-y-2">
-        <li *ngFor="let item of props['items']">
-          <ng-container *ngIf="props['translate']">
-            {{ item | translate }}
-          </ng-container>
-          <ng-container *ngIf="!props['translate']">
-            {{ item }}
-          </ng-container>
-        </li>
-      </ul>
-      <div *ngIf="props['content']">
-        <ng-container *ngIf="props['translate']">
-          {{ props['content'] | translate }}
-        </ng-container>
-        <ng-container *ngIf="!props['translate']">
-          {{ props['content'] }}
-        </ng-container>
-      </div>
+      @if (props['title']) {
+        <h4 class="font-semibold mb-3 text-base sm:text-lg">
+          @if (props['translate']) {
+            {{ props['title'] | translate }}
+          }
+          @if (!props['translate']) {
+            {{ props['title'] }}
+          }
+        </h4>
+      }
+      @if (props['items'] && props['items'].length > 0) {
+        <ul class="list-disc list-inside text-sm sm:text-base space-y-2">
+          @for (item of props['items']; track item) {
+            <li>
+              @if (props['translate']) {
+                {{ item | translate }}
+              }
+              @if (!props['translate']) {
+                {{ item }}
+              }
+            </li>
+          }
+        </ul>
+      }
+      @if (props['content']) {
+        <div>
+          @if (props['translate']) {
+            {{ props['content'] | translate }}
+          }
+          @if (!props['translate']) {
+            {{ props['content'] }}
+          }
+        </div>
+      }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: []
 })
 export class InfoBoxTypeComponent extends FieldType<FieldTypeConfig> {

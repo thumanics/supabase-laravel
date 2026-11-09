@@ -4,19 +4,23 @@ import {
   Component,
   OnDestroy,
   OnInit,
-  ViewChild,
-  ViewEncapsulation
+  ViewEncapsulation,
+  inject,
+  viewChild
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { CommonModule, NgIf } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { NgxOtpInputComponent, NgxOtpInputComponentOptions } from 'ngx-otp-input';
+import {
+  NgxOtpInputComponent,
+  NgxOtpInputComponentOptions
+} from 'ngx-otp-input';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
 import { credentialsFormOtp } from 'src/app/interfaces/Credentials-form-otp';
@@ -28,7 +32,6 @@ import { AuthClient } from 'src/app/core/auth-client';
 
 @Component({
   selector: 'vex-otp',
-  standalone: true,
   animations: [fadeInUp400ms],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -36,7 +39,6 @@ import { AuthClient } from 'src/app/core/auth-client';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    NgIf,
     MatButtonModule,
     CommonModule,
     NgxOtpInputComponent,
@@ -49,12 +51,20 @@ import { AuthClient } from 'src/app/core/auth-client';
   encapsulation: ViewEncapsulation.None
 })
 export class OtpComponent implements OnInit, OnDestroy {
+  private readonly router = inject(Router);
+  private readonly fb = inject(FormBuilder);
+  private readonly cd = inject(ChangeDetectorRef);
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly authService = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly authClient = inject(AuthClient);
+
   private static readonly DEFAULT_TIME_LEFT = 300; // 5 minutes
   private static readonly RESEND_LOCK_TIME = 840; // 14 minutes
   private static readonly ATTEMPTS_LOCK_TIME = 120; // 2 minutes
   private static readonly TIME_LEFT_KEY = 'timeLeft';
 
-  @ViewChild('otpInput') otpInput!: NgxOtpInputComponent;
+  readonly otpInput = viewChild<NgxOtpInputComponent>('otpInput');
 
   formOTP = this.fb.group({
     codeOtp: ['']
@@ -87,16 +97,6 @@ export class OtpComponent implements OnInit, OnDestroy {
   private otpString = '';
   private interval: any;
 
-  constructor(
-    private readonly router: Router,
-    private readonly fb: FormBuilder,
-    private readonly cd: ChangeDetectorRef,
-    private readonly snackbar: MatSnackBar,
-    private readonly authService: AuthService,
-    private readonly route: ActivatedRoute,
-    private readonly authClient: AuthClient
-  ) {}
-
   async ngOnInit(): Promise<void> {
     // An account with an authenticator app (TOTP factor) is asked for its
     // code first (/mfa); the e-mail stays available with ?method=email when
@@ -109,7 +109,11 @@ export class OtpComponent implements OnInit, OnDestroy {
     this.hasAuthenticatorApp = (data?.totp.length ?? 0) > 0;
     const hasEmailFactor = (data?.email.length ?? 0) > 0;
     this.isloading = false;
-    if (this.hasAuthenticatorApp && (!hasEmailFactor || this.route.snapshot.queryParamMap.get('method') !== 'email')) {
+    if (
+      this.hasAuthenticatorApp &&
+      (!hasEmailFactor ||
+        this.route.snapshot.queryParamMap.get('method') !== 'email')
+    ) {
       void this.router.navigate(['/mfa'], { replaceUrl: true });
       return;
     }
@@ -165,7 +169,10 @@ export class OtpComponent implements OnInit, OnDestroy {
     this.interval = setInterval(() => {
       if (this.timeLeft > 0) {
         this.timeLeft--;
-        localStorage.setItem(OtpComponent.TIME_LEFT_KEY, this.timeLeft.toString());
+        localStorage.setItem(
+          OtpComponent.TIME_LEFT_KEY,
+          this.timeLeft.toString()
+        );
         this.cd.detectChanges();
       } else {
         this.handleTimerExpired();
@@ -203,7 +210,7 @@ export class OtpComponent implements OnInit, OnDestroy {
 
   private resetForm(): void {
     // Not rendered yet while the first code is being requested (spinner).
-    this.otpInput?.reset();
+    this.otpInput()?.reset();
   }
 
   /**

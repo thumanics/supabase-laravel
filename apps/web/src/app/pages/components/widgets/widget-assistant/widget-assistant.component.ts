@@ -1,4 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -9,24 +14,20 @@ import { AuthService } from 'src/app/services/auth-service';
   selector: 'vex-widget-assistant',
   templateUrl: './widget-assistant.component.html',
   styleUrls: ['./widget-assistant.component.scss'],
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [MatIconModule, TranslateModule, RouterLink]
 })
 export class WidgetAssistantComponent implements OnInit {
+  private authService = inject(AuthService);
+  private router = inject(Router);
 
-    user: User | null = null;
-  
-  constructor(
-    private authService: AuthService,
-    private router: Router
-  ) {}
+  user: User | null = null;
 
   ngOnInit() {
     this.getUserInfo();
   }
 
-  getUserInfo(){
-    this.user = this.authService.user;                
+  getUserInfo() {
+    this.user = this.authService.user;
   }
-
 }

@@ -1,4 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { TranslateService } from '@ngx-translate/core';
@@ -6,7 +11,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { FormlyMaterialModule } from '@ngx-formly/material';
 import { FormlyModule } from '@ngx-formly/core';
-import { CommonModule } from '@angular/common';
+
 import { getDocumentCreationFormlyFields } from 'src/app/models/document.model';
 import { Router } from '@angular/router';
 import { GenericApiService } from 'src/app/services/generic-api.service';
@@ -27,7 +32,6 @@ import { UploadStatusService } from 'src/app/services/upload-status.service';
   selector: 'vex-document-create-update',
   templateUrl: './document-create-update.component.html',
   styleUrls: ['./document-create-update.component.scss'],
-  standalone: true,
   animations: [
     scaleIn400ms,
     fadeInRight400ms,
@@ -35,8 +39,8 @@ import { UploadStatusService } from 'src/app/services/upload-status.service';
     fadeInUp400ms,
     scaleFadeIn400ms
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     MatButtonModule,
     MatIconModule,
     FormlyMaterialModule,
@@ -49,20 +53,18 @@ import { UploadStatusService } from 'src/app/services/upload-status.service';
   ]
 })
 export class DocumentCreateUpdateComponent implements OnInit {
+  private translate = inject(TranslateService);
+  private router = inject(Router);
+  private genericApiService = inject(GenericApiService);
+  private documentService = inject(DocumentService);
+  private snackbar = inject(MatSnackBar);
+  private uploadStatusService = inject(UploadStatusService);
+
   form = new FormGroup({});
   model: { files: File[] } = { files: [] };
   fields: FormlyFieldConfig[] = [];
   documentId: string | null = null;
   isLoading = false;
-
-  constructor(
-    private translate: TranslateService,
-    private router: Router,
-    private genericApiService: GenericApiService,
-    private documentService: DocumentService,
-    private snackbar: MatSnackBar,
-    private uploadStatusService: UploadStatusService
-  ) {}
 
   ngOnInit(): void {
     this.fields = getDocumentCreationFormlyFields(this.translate, this);

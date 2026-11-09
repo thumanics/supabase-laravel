@@ -1,9 +1,22 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { BnNgIdleService } from 'bn-ng-idle';
-import { catchError, distinctUntilChanged, map, Observable, of, Subscription } from 'rxjs';
+import {
+  catchError,
+  distinctUntilChanged,
+  map,
+  Observable,
+  of,
+  Subscription
+} from 'rxjs';
 import {
   VexColorScheme,
   VexConfigName
@@ -16,10 +29,17 @@ import { JobProgressMonitorComponent } from './pages/components/shared/job-progr
 @Component({
   selector: 'vex-root',
   templateUrl: './app.component.html',
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterOutlet, JobProgressMonitorComponent]
 })
 export class AppComponent implements OnInit, OnDestroy {
+  private readonly configService = inject(VexConfigService);
+  private readonly settingsService = inject(SettingsService);
+  private readonly bnIdle = inject(BnNgIdleService);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly snackbar = inject(MatSnackBar);
+
   private subscriptions: Subscription[] = [];
   private idleSub?: Subscription;
   // Durée courante du timer d'inactivité (en secondes) conservée pour pouvoir
@@ -27,14 +47,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private lastIdleSeconds = 0;
   private visibilityHandler?: () => void;
 
-  constructor(
-    private readonly configService: VexConfigService,
-    private readonly settingsService: SettingsService,
-    private readonly bnIdle: BnNgIdleService,
-    private readonly authService: AuthService,
-    private readonly router: Router,
-    private readonly snackbar: MatSnackBar
-  ) {
+  constructor() {
     this.configureTheme();
   }
 
@@ -109,11 +122,13 @@ export class AppComponent implements OnInit, OnDestroy {
       // First call: bn-ng-idle hasn't started yet, stopTimer would throw.
     }
 
-    this.idleSub = this.bnIdle.startWatching(seconds).subscribe((isTimedOut: boolean) => {
-      if (isTimedOut) {
-        this.handleIdleTimeout();
-      }
-    });
+    this.idleSub = this.bnIdle
+      .startWatching(seconds)
+      .subscribe((isTimedOut: boolean) => {
+        if (isTimedOut) {
+          this.handleIdleTimeout();
+        }
+      });
   }
 
   // When bn-ng-idle's expired$ fires we DO NOT log out blindly. The timer may
@@ -162,9 +177,9 @@ export class AppComponent implements OnInit, OnDestroy {
           this.settingsService.setting?.site_description || 'site description',
         informations:
           this.settingsService.setting?.site_informations ||
-          'site informations', 
+          'site informations',
         accept_terms:
-          this.settingsService.setting?.accept_terms || 'accept terms', 
+          this.settingsService.setting?.accept_terms || 'accept terms',
         imageUrl:
           this.settingsService.setting?.site_logo || 'assets/img/logo/logo.png',
         showCollapsePin: true,
@@ -196,9 +211,9 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private getUserSessionTimeout(): Observable<number> {
-    return this.authService.getuserItemsinfos().pipe(
-      map((user) => user?.session_user_second || 0)
-    );
+    return this.authService
+      .getuserItemsinfos()
+      .pipe(map((user) => user?.session_user_second || 0));
   }
 
   private showMessage(message: string | undefined): void {

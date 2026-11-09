@@ -1,11 +1,12 @@
 import {
   Component,
-  Input,
-  Output,
-  EventEmitter,
-  ChangeDetectorRef
+  ChangeDetectorRef,
+  inject,
+  ChangeDetectionStrategy,
+  input,
+  output
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -26,9 +27,7 @@ import { environment } from 'src/environments/environment';
 
 @Component({
   selector: 'vex-media-card',
-  standalone: true,
   imports: [
-    CommonModule,
     MatIconModule,
     MatButtonModule,
     MatTooltipModule,
@@ -40,22 +39,21 @@ import { environment } from 'src/environments/environment';
     SharedModule,
     MatProgressSpinnerModule
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './media-card.component.html'
 })
 export class MediaCardComponent {
-  @Input() file!: DocumentFileInfo;
-  @Output() fileDeleted = new EventEmitter<number>();
-  @Output() fileUpdated = new EventEmitter<void>();
-  @Output() updateStarted = new EventEmitter<void>();
+  private translate = inject(TranslateService);
+  dialog = inject(MatDialog);
+  cdRef = inject(ChangeDetectorRef);
+  private http = inject(HttpClient);
+
+  readonly file = input.required<DocumentFileInfo>();
+  readonly fileDeleted = output<number>();
+  readonly fileUpdated = output<void>();
+  readonly updateStarted = output<void>();
   title = this.translate.instant('document.create_update.create_title');
   documentId: string | null = null;
-
-  constructor(
-    private translate: TranslateService,
-    public dialog: MatDialog,
-    public cdRef: ChangeDetectorRef,
-    private http: HttpClient
-  ) {}
 
   getFileIcon(mimeType: string) {
     return FormatFileIcon.getIconDocument(mimeType);
@@ -70,7 +68,8 @@ export class MediaCardComponent {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
   }
   previewFile(): void {
-    if (!this.file || !this.file.url) {
+    const file = this.file();
+    if (!file || !file.url) {
       console.error('Impossible de prévisualiser : fichier ou URL manquant.');
       return;
     }
@@ -80,9 +79,9 @@ export class MediaCardComponent {
       height: '90vh',
       maxWidth: '1200px',
       data: {
-        url: this.file.url,
-        name: this.file.file_name,
-        mimeType: this.file.mime_type
+        url: file.url,
+        name: file.file_name,
+        mimeType: file.mime_type
       }
     });
   }
@@ -91,7 +90,7 @@ export class MediaCardComponent {
     const dialogRef = this.dialog.open(DocumentEditFileModalComponent, {
       disableClose: true,
       width: '400px',
-      data: { file: this.file }
+      data: { file: this.file() }
     });
 
     dialogRef.afterClosed().subscribe((result) => {
@@ -103,33 +102,35 @@ export class MediaCardComponent {
   }
 
   isWordDocument(): boolean {
-    if (!this.file?.mime_type) return false;
+    const file = this.file();
+    if (!file?.mime_type) return false;
     const wordMimeTypes = [
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       'application/vnd.ms-word.document.macroEnabled.12'
     ];
 
-    return wordMimeTypes.includes(this.file.mime_type);
+    return wordMimeTypes.includes(file.mime_type);
   }
 
   downloadFile() {
     // `url` is the ownership-checked route (documents.serve) built by the backend from
     // the document SLUG; numeric ids are no longer accepted there.
-    const fileUrl = this.file.url;
+    const fileUrl = this.file().url;
 
     this.http
       .get(fileUrl, {
         responseType: 'blob',
         headers: {
-          Accept: this.file.mime_type
+          Accept: this.file().mime_type
         }
       })
       .subscribe((blob) => {
         const url = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = this.file.file_name || this.file.name || 'document';
+        const file = this.file();
+        link.download = file.file_name || file.name || 'document';
         link.click();
         window.URL.revokeObjectURL(url);
       });

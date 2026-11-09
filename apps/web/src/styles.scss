@@ -1,15 +1,13 @@
-@import "~simplebar/dist/simplebar.css";
+@import "simplebar/dist/simplebar.css";
 // Vex Core
 @import "./@vex/styles/core";
 
-@import '~filepond/dist/filepond.min.css';
-@import '~filepond-plugin-image-preview/dist/filepond-plugin-image-preview.css';
+@import "filepond/dist/filepond.min.css";
+@import "filepond-plugin-image-preview/dist/filepond-plugin-image-preview.css";
 
 // Quill Editor Styles
-@import '~quill/dist/quill.core.css';
-@import '~quill/dist/quill.snow.css';
-
-
+@import "quill/dist/quill.core.css";
+@import "quill/dist/quill.snow.css";
 
 /*
   You can override any CSS Variable or style here
@@ -36,4 +34,3 @@ html {
   // --vex-color-warn: yellow;
   // --vex-color-warn-contrast: black;
 }
-

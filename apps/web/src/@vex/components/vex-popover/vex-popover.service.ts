@@ -1,4 +1,4 @@
-import { ElementRef, Injectable, Injector } from '@angular/core';
+import { ElementRef, Injectable, Injector, inject } from '@angular/core';
 import {
   ConnectedPosition,
   ConnectionPositionPair,
@@ -26,10 +26,9 @@ export interface VexPopoverParams<T> {
   providedIn: 'root'
 })
 export class VexPopoverService {
-  constructor(
-    private overlay: Overlay,
-    private injector: Injector
-  ) {}
+  private overlay = inject(Overlay);
+  private injector = inject(Injector);
+
 
   open<T>({
     origin,

@@ -1,27 +1,28 @@
-import { Component, OnInit, TemplateRef } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  TemplateRef,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { VexPopoverContent, VexPopoverRef } from './vex-popover-ref';
 import { popoverAnimation } from '../../animations/popover.animation';
-import {
-  NgComponentOutlet,
-  NgSwitch,
-  NgSwitchCase,
-  NgTemplateOutlet
-} from '@angular/common';
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 
 @Component({
   selector: 'vex-popover',
   templateUrl: './vex-popover.component.html',
   styleUrls: ['./vex-popover.component.scss'],
   animations: [popoverAnimation],
-  standalone: true,
-  imports: [NgSwitch, NgSwitchCase, NgTemplateOutlet, NgComponentOutlet]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [NgTemplateOutlet, NgComponentOutlet]
 })
 export class VexPopoverComponent implements OnInit {
+  private popoverRef = inject(VexPopoverRef);
+
   renderMethod: 'template' | 'component' | 'text' = 'component';
   content: VexPopoverContent;
   context: any;
-
-  constructor(private popoverRef: VexPopoverRef) {}
 
   ngOnInit() {
     this.content = this.popoverRef.content;

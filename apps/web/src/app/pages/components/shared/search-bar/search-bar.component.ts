@@ -1,7 +1,15 @@
-import { Component, Input, Output, EventEmitter, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  OnChanges,
+  OnInit,
+  SimpleChanges,
+  ChangeDetectionStrategy,
+  input,
+  output
+} from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
-import { CommonModule } from '@angular/common';
+
 import { ReactiveFormsModule } from '@angular/forms';
 import { FormlyModule } from '@ngx-formly/core';
 import { FormlyMatInputModule } from '@ngx-formly/material/input';
@@ -10,9 +18,7 @@ import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'vex-search-bar',
-  standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     FormlyModule,
     FormlyMatInputModule,
@@ -20,12 +26,13 @@ import { MatIconModule } from '@angular/material/icon';
     MatIconModule
   ],
   templateUrl: './search-bar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-bar.component.scss'
 })
 export class SearchBarComponent implements OnChanges, OnInit {
-  @Input() placeholder: string = '';
-  @Input() value: string = '';
-  @Output() searchChange = new EventEmitter<string>();
+  readonly placeholder = input<string>('');
+  readonly value = input<string>('');
+  readonly searchChange = output<string>();
 
   form = new FormGroup({});
   model = { search: '' };
@@ -35,7 +42,7 @@ export class SearchBarComponent implements OnChanges, OnInit {
       key: 'search',
       type: 'input',
       props: {
-        placeholder: this.placeholder,
+        placeholder: this.placeholder(),
         appearance: 'outline',
         floatLabel: 'always',
         hideRequiredMarker: true,
@@ -49,15 +56,17 @@ export class SearchBarComponent implements OnChanges, OnInit {
 
   ngOnInit() {
     // Mettre à jour le placeholder si il est fourni en input
-    if (this.placeholder && this.fields[0].props) {
-      this.fields[0].props!.placeholder = this.placeholder;
+    const placeholder = this.placeholder();
+    if (placeholder && this.fields[0].props) {
+      this.fields[0].props!.placeholder = placeholder;
     }
   }
 
   ngOnChanges(changes: SimpleChanges) {
     // Réinitialiser le model quand la valeur change depuis l'extérieur
-    if (changes['value'] && this.model.search !== this.value) {
-      this.model = { search: this.value };
+    const value = this.value();
+    if (changes['value'] && this.model.search !== value) {
+      this.model = { search: value };
     }
   }
 

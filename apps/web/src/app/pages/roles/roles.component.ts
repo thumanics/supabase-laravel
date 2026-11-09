@@ -1,5 +1,10 @@
-import { Component, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
+} from '@angular/core';
+
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
@@ -17,23 +22,22 @@ const SNACKBAR_DURATION = 3000;
 
 @Component({
   selector: 'vex-roles',
-  standalone: true,
-  imports: [CommonModule, GenericResourceListComponent],
+  imports: [GenericResourceListComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './roles.component.html'
 })
 export class RolesComponent {
+  private readonly genericApi = inject(GenericApiService);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackbar = inject(MatSnackBar);
+
   type = 'roles';
   formlyFields = rolesFormlyFields;
   dataService!: ResourceService<Role>;
 
-  @ViewChild(GenericResourceListComponent)
-  resourceList!: GenericResourceListComponent<Role>;
+  readonly resourceList = viewChild.required(GenericResourceListComponent);
 
-  constructor(
-    private readonly genericApi: GenericApiService,
-    private readonly dialog: MatDialog,
-    private readonly snackbar: MatSnackBar
-  ) {
+  constructor() {
     this.dataService = Utils.createDataService<Role>(
       this.type,
       this.genericApi
@@ -81,7 +85,7 @@ export class RolesComponent {
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
-                this.resourceList.refresh();
+                this.resourceList().refresh();
               }
             },
             error: (_error) => {
@@ -107,25 +111,27 @@ export class RolesComponent {
       .afterClosed()
       .subscribe((result) => {
         if (result && result.model) {
-          this.genericApi.update<Role>(this.type, role.id.toString(), result.model).subscribe({
-            next: (res) => {
-              if (res) {
+          this.genericApi
+            .update<Role>(this.type, role.id.toString(), result.model)
+            .subscribe({
+              next: (res) => {
+                if (res) {
+                  this.snackbar.open(
+                    res.message ?? 'Role updated successfully!',
+                    'OK',
+                    { duration: SNACKBAR_DURATION }
+                  );
+                  this.resourceList().refresh();
+                }
+              },
+              error: (_error) => {
                 this.snackbar.open(
-                  res.message ?? 'Role updated successfully!',
+                  'Error updating role. Please try again.',
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
-                this.resourceList.refresh();
               }
-            },
-            error: (_error) => {
-              this.snackbar.open(
-                'Error updating role. Please try again.',
-                'OK',
-                { duration: SNACKBAR_DURATION }
-              );
-            }
-          });
+            });
         }
       });
   }
@@ -136,8 +142,8 @@ export class RolesComponent {
       .afterClosed()
       .subscribe((confirmed) => {
         if (confirmed) {
-          const originalData = [...this.resourceList.data];
-          this.resourceList.data = this.resourceList.data.filter(
+          const originalData = [...this.resourceList().data];
+          this.resourceList().data = this.resourceList().data.filter(
             (r) => r.id !== role.id
           );
 
@@ -152,7 +158,7 @@ export class RolesComponent {
               }
             },
             error: (_error) => {
-              this.resourceList.data = originalData;
+              this.resourceList().data = originalData;
               this.snackbar.open(
                 'Error deleting role. Please try again.',
                 'OK',
@@ -180,7 +186,7 @@ export class RolesComponent {
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
-                this.resourceList.refresh();
+                this.resourceList().refresh();
               }
             },
             error: (_error) => {

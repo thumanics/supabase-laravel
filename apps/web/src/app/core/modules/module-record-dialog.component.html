@@ -2,13 +2,23 @@
   <!-- Header -->
   <div class="flex items-center justify-between" mat-dialog-title>
     <h2 class="text-xl font-medium m-0">
-      <ng-container [ngSwitch]="mode">
-        <span *ngSwitchCase="'create'">{{ 'global.create' | translate }} — {{ title }}</span>
-        <span *ngSwitchCase="'update'">{{ 'menu_action.edit' | translate }} — {{ title }}</span>
-        <span *ngSwitchDefault>{{ 'menu_action.show' | translate }} — {{ title }}</span>
-      </ng-container>
+      @switch (mode) {
+        @case ("create") {
+          <span>{{ "global.create" | translate }} — {{ title }}</span>
+        }
+        @case ("update") {
+          <span>{{ "menu_action.edit" | translate }} — {{ title }}</span>
+        }
+        @default {
+          <span>{{ "menu_action.show" | translate }} — {{ title }}</span>
+        }
+      }
     </h2>
-    <button class="text-secondary" mat-dialog-close mat-icon-button type="button">
+    <button
+      class="text-secondary"
+      mat-dialog-close
+      mat-icon-button
+      type="button">
       <mat-icon svgIcon="mat:close"></mat-icon>
     </button>
   </div>
@@ -17,31 +27,32 @@
 
   <!-- Form -->
   <mat-dialog-content class="mt-6">
-    <p *ngIf="fields.length === 0" class="text-secondary">
-      {{ 'global.no_data' | translate: { type: title } }}
-    </p>
-    <formly-form
-      *ngIf="fields.length > 0"
-      [form]="form"
-      [model]="model"
-      [fields]="fields">
-    </formly-form>
+    @if (fields.length === 0) {
+      <p class="text-secondary">
+        {{ "global.no_data" | translate: { type: title } }}
+      </p>
+    }
+    @if (fields.length > 0) {
+      <formly-form [form]="form" [model]="model" [fields]="fields">
+      </formly-form>
+    }
   </mat-dialog-content>
 
   <!-- Actions -->
   <mat-dialog-actions align="end">
     <button mat-button mat-dialog-close type="button">
-      {{ 'global.cancel' | translate }}
+      {{ "global.cancel" | translate }}
     </button>
-    <button
-      *ngIf="!isReadOnly"
-      mat-raised-button
-      color="primary"
-      type="button"
-      class="ml-2"
-      [disabled]="form.invalid"
-      (click)="submit()">
-      {{ (mode === 'create' ? 'global.create' : 'global.save') | translate }}
-    </button>
+    @if (!isReadOnly) {
+      <button
+        mat-raised-button
+        color="primary"
+        type="button"
+        class="ml-2"
+        [disabled]="form.invalid"
+        (click)="submit()">
+        {{ (mode === "create" ? "global.create" : "global.save") | translate }}
+      </button>
+    }
   </mat-dialog-actions>
 </div>

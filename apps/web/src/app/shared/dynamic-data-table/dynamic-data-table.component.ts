@@ -1,11 +1,13 @@
 import {
   Component,
   Input,
-  Output,
-  EventEmitter,
   ViewChild,
   OnChanges,
-  SimpleChanges
+  SimpleChanges,
+  inject,
+  ChangeDetectionStrategy,
+  input,
+  output
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
@@ -41,7 +43,6 @@ import { environment } from 'src/environments/environment';
 
 @Component({
   selector: 'vex-dynamic-data-table',
-  standalone: true,
   imports: [
     CommonModule,
     MatTableModule,
@@ -60,28 +61,31 @@ import { environment } from 'src/environments/environment';
   ],
   templateUrl: './dynamic-data-table.component.html',
   styleUrl: './dynamic-data-table.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [fadeInUp400ms, stagger40ms]
 })
 export class DynamicDataTableComponent<T> implements OnChanges {
+  private uploadStatusService = inject(UploadStatusService);
+
   // --- INPUTS ---
-  @Input({ required: true }) type: string = '';
-  @Input({ required: true }) data: T[] = [];
+  readonly type = input.required<string>();
+  readonly data = input.required<T[]>();
   @Input() columns: TableColumn<T>[] = [];
-  @Input() dynamicFormlyFields: FormlyFieldConfig[] = [];
-  @Input() externalFilters: {
+  readonly dynamicFormlyFields = input<FormlyFieldConfig[]>([]);
+  readonly externalFilters = input<{
     [key: string]: string | number | boolean | null;
-  } = {};
-  @Input({ required: true }) pagination!: PaginationConfig;
+  }>({});
+  readonly pagination = input.required<PaginationConfig>();
   @Input() isLoading: boolean = false;
   @Input() selection?: SelectionModel<T>; // Optionnel, pour les tables avec sélection
-  @Input() noDataMessage: string = 'Aucune donnée disponible.';
-  @Input() disableEdit: boolean = false;
-  @Input() disableDelete: boolean = false;
+  readonly noDataMessage = input<string>('Aucune donnée disponible.');
+  readonly disableEdit = input<boolean>(false);
+  readonly disableDelete = input<boolean>(false);
 
   // --- OUTPUTS ---
-  @Output() pageChange = new EventEmitter<PageEvent>();
-  @Output() sortChange = new EventEmitter<Sort>();
-  @Output() action = new EventEmitter<ActionEvent<T>>();
+  readonly pageChange = output<PageEvent>();
+  readonly sortChange = output<Sort>();
+  readonly action = output<ActionEvent<T>>();
 
   // --- INTERNALS ---
   dataSource = new MatTableDataSource<T>();
@@ -108,28 +112,28 @@ export class DynamicDataTableComponent<T> implements OnChanges {
     }
   }
 
-  constructor(private uploadStatusService: UploadStatusService) {}
-
   ngOnChanges(changes: SimpleChanges): void {
     // Générer les colonnes depuis les champs Formly si les champs changent ou si aucune colonne n'est fournie explicitement
+    const dynamicFormlyFields = this.dynamicFormlyFields();
     const shouldGenerateColumns =
       changes['dynamicFormlyFields'] ||
-      (this.dynamicFormlyFields &&
-        this.dynamicFormlyFields.length > 0 &&
+      (dynamicFormlyFields &&
+        dynamicFormlyFields.length > 0 &&
         (!this.columns || this.columns.length === 0));
 
+    const dynamicFormlyFieldsValue = this.dynamicFormlyFields();
     if (
       shouldGenerateColumns &&
-      this.dynamicFormlyFields &&
-      this.dynamicFormlyFields.length > 0
+      dynamicFormlyFieldsValue &&
+      dynamicFormlyFieldsValue.length > 0
     ) {
-      this.columns = this.generateColumnsFromFields(this.dynamicFormlyFields);
+      this.columns = this.generateColumnsFromFields(dynamicFormlyFieldsValue);
     }
 
     this.updateVisibleColumns();
 
     if (changes['data']) {
-      this.dataSource.data = this.data;
+      this.dataSource.data = this.data();
     }
     if (changes['externalFilters']) {
       this.updateVisibleColumns();
@@ -137,9 +141,11 @@ export class DynamicDataTableComponent<T> implements OnChanges {
   }
 
   private updateVisibleColumns(): void {
-    const hasRoleFilter = this.externalFilters && this.externalFilters['roles'];
+    const externalFilters = this.externalFilters();
+    const hasRoleFilter = externalFilters && externalFilters['roles'];
+    const externalFiltersValue = this.externalFilters();
     const hasCategoryFilter =
-      this.externalFilters && this.externalFilters['category_id'];
+      externalFiltersValue && externalFiltersValue['category_id'];
 
     const properties = this.columns
       .filter((col) => {
@@ -150,7 +156,7 @@ export class DynamicDataTableComponent<T> implements OnChanges {
         // Cacher la colonne category_id dans le tableau managemenu
         if (
           (col.property === 'category_id' || col.property === 'category') &&
-          this.type === 'menus'
+          this.type() === 'menus'
         ) {
           return false;
         }
@@ -181,12 +187,13 @@ export class DynamicDataTableComponent<T> implements OnChanges {
     const staticStartColumns: TableColumn<T>[] = [];
 
     // Ajouter la colonne checkbox seulement si selection est défini
+    const type = this.type();
     if (this.selection) {
       staticStartColumns.push({
         label: 'Checkbox',
         property: 'checkbox',
         type: 'checkbox',
-        visible: this.type !== 'roles' && this.type !== 'permissions'
+        visible: type !== 'roles' && type !== 'permissions'
       });
     }
 
@@ -203,11 +210,11 @@ export class DynamicDataTableComponent<T> implements OnChanges {
     }
     // For path-based types like 'users/actifs', use the full path for translations
     // Only apply singular conversion for simple types like 'users' -> 'user'
-    const singularType = this.type.includes('/')
-      ? this.type
-      : this.type.endsWith('s')
-        ? this.type.slice(0, -1)
-        : this.type;
+    const singularType = type.includes('/')
+      ? type
+      : type.endsWith('s')
+        ? type.slice(0, -1)
+        : type;
 
     const imageColumn: TableColumn<T>[] = imageField
       ? [
@@ -222,7 +229,8 @@ export class DynamicDataTableComponent<T> implements OnChanges {
       : [];
 
     // NOUVEAU: Vérifier si un filtre de rôle est actif
-    const hasRoleFilter = this.externalFilters && this.externalFilters['roles'];
+    const externalFilters = this.externalFilters();
+    const hasRoleFilter = externalFilters && externalFilters['roles'];
 
     // Génération des colonnes dynamiques
     const dynamicColumns = flattenedFields.map((field) => {
@@ -249,6 +257,7 @@ export class DynamicDataTableComponent<T> implements OnChanges {
       }
 
       // NOUVEAU: Traitement spécial pour les champs de type file-upload
+      const typeValue = this.type();
       if (field.type === 'file-upload') {
         columnType = 'icon';
         columnProperty = 'media'; // Les fichiers sont stockés dans la propriété 'media' par Spatie Media Library
@@ -301,7 +310,12 @@ export class DynamicDataTableComponent<T> implements OnChanges {
           return '0 Bytes';
         };
         columnProperty = key; // Use the field key as the property name
-      } else if (this.type === 'users' || this.type === 'users/actifs' || this.type === 'users/trashed' || this.type === 'users/bloques') {
+      } else if (
+        typeValue === 'users' ||
+        typeValue === 'users/actifs' ||
+        typeValue === 'users/trashed' ||
+        typeValue === 'users/bloques'
+      ) {
         if (key === 'roles') {
           // Use roles_display string from backend if available
           columnProperty = 'roles_display';
@@ -343,7 +357,7 @@ export class DynamicDataTableComponent<T> implements OnChanges {
             return '-';
           };
         }
-      } else if (this.type === 'menus') {
+      } else if (typeValue === 'menus') {
         if (key === 'roles') {
           // Use roles_display string from backend for menus
           columnProperty = 'roles_display';
@@ -390,7 +404,7 @@ export class DynamicDataTableComponent<T> implements OnChanges {
           };
           columnProperty = `description_${lang}`; // Virtual property for display
         }
-      } else if (this.type === 'roles' || this.type === 'permissions') {
+      } else if (typeValue === 'roles' || typeValue === 'permissions') {
         formatter = (
           value: string | number | boolean | string[] | object | null
         ) => {
@@ -404,8 +418,6 @@ export class DynamicDataTableComponent<T> implements OnChanges {
           }
           return '';
         };
-
-
       }
       // Use label from formly props if available (for translated labels), otherwise generate default
       const label =
@@ -432,7 +444,7 @@ export class DynamicDataTableComponent<T> implements OnChanges {
     });
 
     // Ajout de la colonne pour le nombre de fichiers si le type est 'documents'
-    if (this.type === 'documents') {
+    if (type === 'documents') {
       const fileCountColumn = {
         label: 'document.label.file_count',
         property: 'file_count',
@@ -473,7 +485,7 @@ export class DynamicDataTableComponent<T> implements OnChanges {
             label: 'table.actions',
             property: 'actions',
             type: 'button',
-            visible: this.type !== 'roles' && this.type !== 'permissions',
+            visible: type !== 'roles' && type !== 'permissions',
             sortable: false
           }
         ];
@@ -499,9 +511,11 @@ export class DynamicDataTableComponent<T> implements OnChanges {
 
   masterToggle(): void {
     if (!this.selection) return;
-    this.isAllSelected()
-      ? this.selection.clear()
-      : this.dataSource.data.forEach((row) => this.selection!.select(row));
+    if (this.isAllSelected()) {
+      this.selection.clear();
+    } else {
+      this.dataSource.data.forEach((row) => this.selection!.select(row));
+    }
   }
 
   emitAction(action: string, row: T): void {
@@ -570,11 +584,12 @@ export class DynamicDataTableComponent<T> implements OnChanges {
    * Get actions defined in Formly configuration for the actions column
    */
   getActionsFromFormly(): any[] {
-    if (!this.dynamicFormlyFields || this.dynamicFormlyFields.length === 0) {
+    const dynamicFormlyFields = this.dynamicFormlyFields();
+    if (!dynamicFormlyFields || dynamicFormlyFields.length === 0) {
       return [];
     }
 
-    const actionsField = this.dynamicFormlyFields.find(
+    const actionsField = dynamicFormlyFields.find(
       (field) => field.props?.['isActions'] === true
     );
 
@@ -589,7 +604,7 @@ export class DynamicDataTableComponent<T> implements OnChanges {
   isBlockToggleColumn(property: string | number | symbol): boolean {
     return (
       property === 'is_blocked' &&
-      ['users', 'users/actifs', 'users/bloques'].includes(this.type)
+      ['users', 'users/actifs', 'users/bloques'].includes(this.type())
     );
   }
 
@@ -612,5 +627,4 @@ export class DynamicDataTableComponent<T> implements OnChanges {
 
     return column.badgeLabels?.[value] ?? value;
   }
-
 }

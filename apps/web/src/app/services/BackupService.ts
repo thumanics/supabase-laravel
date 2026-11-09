@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject, throwError } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
@@ -41,6 +41,9 @@ export interface UiBackupState {
   providedIn: 'root'
 })
 export class BackupService {
+  private readonly http = inject(HttpClient);
+  private readonly translate = inject(TranslateService);
+
   private apiUrl = `${environment.apiUrl}/backup`;
 
   private uiStateSubject = new BehaviorSubject<UiBackupState>({
@@ -49,8 +52,6 @@ export class BackupService {
   });
 
   public readonly uiState$: Observable<UiBackupState> = this.uiStateSubject.asObservable();
-
-  constructor(private readonly http: HttpClient, private readonly translate: TranslateService) {}
 
   runBackup(): Observable<BackupDispatchResponse> {
     return this.http.post<BackupDispatchResponse>(`${this.apiUrl}/run`, {}).pipe(

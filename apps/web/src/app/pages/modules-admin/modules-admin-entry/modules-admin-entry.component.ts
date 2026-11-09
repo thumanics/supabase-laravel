@@ -1,5 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterModule } from '@angular/router';
@@ -14,10 +13,11 @@ import { TranslateModule } from '@ngx-translate/core';
  */
 @Component({
   selector: 'vex-modules-admin-entry',
-  standalone: true,
   template: `
     <div class="flex flex-col gap-4">
-      <p class="text-secondary m-0">{{ 'modules.entry.description' | translate }}</p>
+      <p class="text-secondary m-0">
+        {{ 'modules.entry.description' | translate }}
+      </p>
       <div>
         <a mat-flat-button color="primary" routerLink="/index/settings/modules">
           <mat-icon svgIcon="mat:widgets"></mat-icon>
@@ -26,6 +26,7 @@ import { TranslateModule } from '@ngx-translate/core';
       </div>
     </div>
   `,
-  imports: [CommonModule, MatButtonModule, MatIconModule, RouterModule, TranslateModule]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [MatButtonModule, MatIconModule, RouterModule, TranslateModule]
 })
 export class ModulesAdminEntryComponent {}

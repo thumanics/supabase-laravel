@@ -1,4 +1,10 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ViewEncapsulation,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { map, Observable } from 'rxjs';
@@ -7,14 +13,14 @@ import { MatIconModule } from '@angular/material/icon';
 import { VexConfigService } from '@vex/config/vex-config.service';
 import { SharedModule } from '../shared/shared.module';
 import { ChangeLanguagueComponent } from '../shared/change-languague/change-languague.component';
-import { CdkTableModule } from "@angular/cdk/table";
+import { CdkTableModule } from '@angular/cdk/table';
 
 @Component({
   selector: 'vex-auth',
-  standalone: true,
   templateUrl: './auth.component.html',
   styleUrls: ['./auth.component.scss'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     RouterOutlet,
@@ -26,15 +32,15 @@ import { CdkTableModule } from "@angular/cdk/table";
   ]
 })
 export class AuthComponent implements OnInit {
+  private readonly router = inject(Router);
+  private readonly configService = inject(VexConfigService);
+
   readonly title$: Observable<string>;
   readonly imageUrl$: Observable<string | File | null>;
   isAdminLogin: boolean = false;
   redirectUrl: string = '/login';
 
-  constructor(
-    private readonly router: Router,
-    private readonly configService: VexConfigService
-  ) {
+  constructor() {
     this.title$ = this.configService.select((config) => config.sidenav.title);
     this.imageUrl$ = this.configService.config$.pipe(
       map((config) => config.sidenav.imageUrl)

@@ -1,6 +1,6 @@
 // src/app/services/generic-api.service.ts
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { ResponseGenericApi } from '../interfaces/responseGenericApi';
@@ -21,9 +21,9 @@ const BATCH_ENDPOINT_SUFFIX = '/batch/';
   providedIn: 'root'
 })
 export class GenericApiService {
-  private readonly apiUrl = environment.apiUrl;
+  private readonly http = inject(HttpClient);
 
-  constructor(private readonly http: HttpClient) {}
+  private readonly apiUrl = environment.apiUrl;
 
   /**
    * Get paginated list of resources with optional filters

@@ -1,73 +1,71 @@
-import {
-  HttpInterceptor,
-  HttpRequest,
-  HttpHandler,
-  HttpEvent
-} from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap, shareReplay, catchError, throwError } from 'rxjs';
-import { environment } from 'src/environments/environment';
 import { AuthService } from '../services/auth-service';
 import { LanguageService } from '../services/language.service';
 
-@Injectable({
-  providedIn: 'root'
-})
-export class JwtInterceptor implements HttpInterceptor {
-  private readonly apiUrl = environment.apiUrl;
-  private csrfToken$: Observable<any> | null = null;
+/**
+ * Primes the Sanctum CSRF cookie once per application: the first request
+ * triggers the call and waits for it; the later ones (the cookie request
+ * itself included, which also goes through the interceptor) are sent as they
+ * come. A failure resets the cache so the next request retries.
+ */
+@Injectable({ providedIn: 'root' })
+export class CsrfCookiePrimer {
+  private readonly authService = inject(AuthService);
+  private csrfToken$: Observable<unknown> | null = null;
 
-  constructor(
-    private readonly authService: AuthService,
-    private readonly languageService: LanguageService
-  ) {}
-
-  intercept(
-    request: HttpRequest<any>,
-    next: HttpHandler
-  ): Observable<HttpEvent<any>> {
-    if (!this.csrfToken$) {
-      this.csrfToken$ = this.authService.getCsrfToken().pipe(
-        shareReplay(1),
-        catchError((err) => {
-          // Reset pour permettre un retry à la prochaine requête
-          this.csrfToken$ = null;
-          return throwError(() => err);
-        })
-      );
-      return this.csrfToken$.pipe(
-        switchMap(() => this.handleRequestWithCsrf(request, next))
-      );
+  /** The priming call to wait for, or null when it is already started. */
+  prime(): Observable<unknown> | null {
+    if (this.csrfToken$) {
+      return null;
     }
-    return this.handleRequestWithCsrf(request, next);
+    this.csrfToken$ = this.authService.getCsrfToken().pipe(
+      shareReplay(1),
+      catchError((err) => {
+        // Reset pour permettre un retry à la prochaine requête
+        this.csrfToken$ = null;
+        return throwError(() => err);
+      })
+    );
+    return this.csrfToken$;
   }
+}
 
-  private handleRequestWithCsrf(
-    request: HttpRequest<any>,
-    next: HttpHandler
-  ): Observable<HttpEvent<any>> {
-    const xsrfToken = this.getXSRFToken();
+/**
+ * Stamps every request for the Laravel API: cookie session
+ * (`withCredentials`), `Accept-Language`, and the `X-XSRF-TOKEN` header read
+ * from the `XSRF-TOKEN` cookie, which the first request primes.
+ */
+export const jwtInterceptor: HttpInterceptorFn = (request, next) => {
+  const primer = inject(CsrfCookiePrimer);
+  const languageService = inject(LanguageService);
 
-    request = request.clone({
+  const withCsrf = (req: HttpRequest<unknown>): HttpRequest<unknown> => {
+    const xsrfToken = getXSRFToken();
+    return req.clone({
       withCredentials: true,
       setHeaders: {
-        'Accept-Language': this.languageService.getLangueCode(),
+        'Accept-Language': languageService.getLangueCode(),
         Accept: 'application/json, multipart/form-data',
         ...(xsrfToken ? { 'X-XSRF-TOKEN': xsrfToken } : {})
       }
     });
+  };
 
-    return next.handle(request);
-  }
+  const priming = primer.prime();
+  return priming
+    ? priming.pipe(switchMap(() => next(withCsrf(request))))
+    : next(withCsrf(request));
+};
 
-  private getXSRFToken(): string | null {
-    const cookies = document.cookie.split(';');
-    for (const cookie of cookies) {
-      const [name, value] = cookie.trim().split('=');
-      if (name === 'XSRF-TOKEN') {
-        return decodeURIComponent(value);
-      }
+function getXSRFToken(): string | null {
+  const cookies = document.cookie.split(';');
+  for (const cookie of cookies) {
+    const [name, value] = cookie.trim().split('=');
+    if (name === 'XSRF-TOKEN') {
+      return decodeURIComponent(value);
     }
-    return null;
   }
+  return null;
 }

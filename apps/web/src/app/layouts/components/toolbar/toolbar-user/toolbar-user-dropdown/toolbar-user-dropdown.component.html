@@ -23,24 +23,27 @@
   </div>
 
   <div class="dropdown-content">
-    <a
-      *ngFor="let item of items; trackBy: trackById"
-      [routerLink]="item.route"
-      class="notification flex items-center"
-      matRipple
-      (click)="navigateAndClose()">
-      <mat-icon
-        [ngClass]="item.colorClass"
-        [svgIcon]="item.icon"
-        class="notification-icon flex-none"></mat-icon>
-      <div class="flex-auto">
-        <div class="notification-label">{{ item.label | translate }}</div>
-        <div class="notification-description">{{ item.description | translate}}</div>
-      </div>
-      <mat-icon
-        class="notification-chevron flex-none"
-        svgIcon="mat:chevron_right"></mat-icon>
-    </a>
+    @for (item of items; track trackById($index, item)) {
+      <a
+        [routerLink]="item.route"
+        class="notification flex items-center"
+        matRipple
+        (click)="navigateAndClose()">
+        <mat-icon
+          [ngClass]="item.colorClass"
+          [svgIcon]="item.icon"
+          class="notification-icon flex-none"></mat-icon>
+        <div class="flex-auto">
+          <div class="notification-label">{{ item.label | translate }}</div>
+          <div class="notification-description">
+            {{ item.description | translate }}
+          </div>
+        </div>
+        <mat-icon
+          class="notification-chevron flex-none"
+          svgIcon="mat:chevron_right"></mat-icon>
+      </a>
+    }
   </div>
 
   <div class="dropdown-footer flex items-center justify-between">
@@ -48,16 +51,21 @@
       <!-- Optionnel : désactive le bouton pour indiquer qu'il n'est pas cliquable -->
 
       <!-- Statut en ligne (vert) -->
-      <span *ngIf="isPartnerOnline$ | async; else offlineStatus">
-        <mat-icon class="text-green-600" svgIcon="mat:check_circle"></mat-icon>
-        <span> {{ "user.status.online" | translate }} </span>
-      </span>
+      @if (isPartnerOnline$ | async) {
+        <span>
+          <mat-icon
+            class="text-green-600"
+            svgIcon="mat:check_circle"></mat-icon>
+          <span> {{ "user.status.online" | translate }} </span>
+        </span>
+      } @else {
+        <span>
+          <mat-icon class="text-gray-600" svgIcon="mat:offline_bolt"></mat-icon>
+          <span>{{ "user.status.offline" | translate }}</span>
+        </span>
+      }
 
       <!-- Statut hors ligne (gris) -->
-      <ng-template #offlineStatus>
-        <mat-icon class="text-gray-600" svgIcon="mat:offline_bolt"></mat-icon>
-        <span>{{ "user.status.offline" | translate }}</span>
-      </ng-template>
     </button>
     <a (click)="close()" color="primary" mat-button rxTranslate="global.logout"
       >Logout</a
@@ -66,13 +74,14 @@
 </div>
 
 <mat-menu #statusMenu="matMenu" xPosition="before" yPosition="below">
-  <button
-    (click)="setStatus(status)"
-    *ngFor="let status of statuses; trackBy: trackById"
-    mat-menu-item>
-    <mat-icon [ngClass]="status.colorClass" [svgIcon]="status.icon"></mat-icon>
-    <span>{{ status.label }}</span>
-  </button>
+  @for (status of statuses; track trackById($index, status)) {
+    <button (click)="setStatus(status)" mat-menu-item>
+      <mat-icon
+        [ngClass]="status.colorClass"
+        [svgIcon]="status.icon"></mat-icon>
+      <span>{{ status.label }}</span>
+    </button>
+  }
 </mat-menu>
 
 <mat-menu #settingsMenu="matMenu" xPosition="before" yPosition="below">

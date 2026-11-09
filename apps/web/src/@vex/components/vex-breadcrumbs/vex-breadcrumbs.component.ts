@@ -1,7 +1,7 @@
-import { Component, Input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input } from '@angular/core';
 import { VexBreadcrumbComponent } from './vex-breadcrumb/vex-breadcrumb.component';
 import { RouterLink } from '@angular/router';
-import { NgFor, NgIf } from '@angular/common';
+
 import { MatIconModule } from '@angular/material/icon';
 
 export interface BreadcrumbItem {
@@ -18,23 +18,29 @@ export interface BreadcrumbItem {
           <mat-icon svgIcon="mat:home" class="icon-sm"></mat-icon>
         </a>
       </vex-breadcrumb>
-      <ng-container *ngFor="let crumb of normalizedCrumbs; trackBy: trackByLabel">
+      @for (crumb of normalizedCrumbs; track trackByLabel($index, crumb)) {
         <div class="w-1 h-1 bg-gray-600 rounded-full"></div>
         <vex-breadcrumb>
-          <a *ngIf="crumb.link" [routerLink]="crumb.link" class="cursor-pointer">{{ crumb.label }}</a>
-          <span *ngIf="!crumb.link" class="cursor-default">{{ crumb.label }}</span>
+          @if (crumb.link) {
+            <a [routerLink]="crumb.link" class="cursor-pointer">{{
+              crumb.label
+            }}</a>
+          }
+          @if (!crumb.link) {
+            <span class="cursor-default">{{ crumb.label }}</span>
+          }
         </vex-breadcrumb>
-      </ng-container>
+      }
     </div>
   `,
-  standalone: true,
-  imports: [VexBreadcrumbComponent, RouterLink, NgFor, NgIf, MatIconModule]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [VexBreadcrumbComponent, RouterLink, MatIconModule]
 })
 export class VexBreadcrumbsComponent {
-  @Input() crumbs: (string | BreadcrumbItem)[] = [];
+  readonly crumbs = input<(string | BreadcrumbItem)[]>([]);
 
   get normalizedCrumbs(): BreadcrumbItem[] {
-    return this.crumbs.map((crumb) => {
+    return this.crumbs().map((crumb) => {
       if (typeof crumb === 'string') {
         // String breadcrumbs are non-clickable by default
         // Use BreadcrumbItem object with explicit link if clickable breadcrumb is needed

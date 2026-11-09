@@ -1,5 +1,11 @@
-import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+  input,
+  output
+} from '@angular/core';
+
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -9,15 +15,15 @@ import { stagger40ms } from '@vex/animations/stagger.animation';
 
 @Component({
   selector: 'vex-menu-card',
-  standalone: true,
-  imports: [CommonModule, MatIconModule, MatTooltipModule, TranslateModule],
+  imports: [MatIconModule, MatTooltipModule, TranslateModule],
   templateUrl: './menu-card.component.html',
   styleUrls: ['./menu-card.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [fadeInUp400ms, stagger40ms]
 })
 export class MenuCardComponent {
-  @Input() menus: Menu[] = [];
-  @Output() menuClick = new EventEmitter<Menu>();
+  readonly menus = input<Menu[]>([]);
+  readonly menuClick = output<Menu>();
 
   private translate = inject(TranslateService);
 
@@ -39,9 +45,11 @@ export class MenuCardComponent {
     const descriptions = menu.description as MenuDescription;
 
     // Return description for current language, fallback to French, then null
-    return descriptions[currentLang as keyof MenuDescription] ||
-           descriptions['fr'] ||
-           null;
+    return (
+      descriptions[currentLang as keyof MenuDescription] ||
+      descriptions['fr'] ||
+      null
+    );
   }
 
   getMenuColor(menu: Menu): string {

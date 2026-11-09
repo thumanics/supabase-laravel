@@ -1,5 +1,11 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
+} from '@angular/core';
+
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
@@ -17,24 +23,23 @@ import { AuthService } from 'src/app/services/auth-service';
 
 @Component({
   selector: 'vex-category-menu',
-  standalone: true,
-  imports: [CommonModule, GenericResourceListComponent, TranslateModule],
+  imports: [GenericResourceListComponent, TranslateModule],
   templateUrl: './category-menu.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './category-menu.component.scss'
 })
 export class CategoryMenuComponent implements OnInit {
+  private genericApi = inject(GenericApiService);
+  private dialog = inject(MatDialog);
+  private snackbar = inject(MatSnackBar);
+  private authService = inject(AuthService);
+
   type = 'categories';
   dataService: ResourceService<Category>;
   formlyFields: FormlyFieldConfig[] = [];
-  @ViewChild(GenericResourceListComponent)
-  resourceList!: GenericResourceListComponent<Category>;
+  readonly resourceList = viewChild.required(GenericResourceListComponent);
 
-  constructor(
-    private genericApi: GenericApiService,
-    private dialog: MatDialog,
-    private snackbar: MatSnackBar,
-    private authService: AuthService
-  ) {
+  constructor() {
     this.dataService = Utils.createDataService<Category>(
       this.type,
       this.genericApi
@@ -61,7 +66,7 @@ export class CategoryMenuComponent implements OnInit {
   openCreateCategoryDialog() {
     const dialogData = {
       mode: 'create',
-      existingCategories: this.resourceList.data
+      existingCategories: this.resourceList().data
     };
 
     this.dialog
@@ -79,7 +84,7 @@ export class CategoryMenuComponent implements OnInit {
                     'OK',
                     { duration: 3000 }
                   );
-                  this.resourceList.refresh();
+                  this.resourceList().refresh();
                 }
               },
               error: (err) => {
@@ -94,7 +99,9 @@ export class CategoryMenuComponent implements OnInit {
     const dialogData = {
       mode: 'update',
       category: category,
-      existingCategories: this.resourceList.data.filter(c => c.id !== category.id)
+      existingCategories: this.resourceList().data.filter(
+        (c) => c.id !== category.id
+      )
     };
 
     this.dialog
@@ -102,22 +109,22 @@ export class CategoryMenuComponent implements OnInit {
       .afterClosed()
       .subscribe((updatedCategory) => {
         if (updatedCategory && updatedCategory.model) {
-          const categoryIndex = this.resourceList.data.findIndex(
+          const categoryIndex = this.resourceList().data.findIndex(
             (c) => c.id === category.id
           );
           if (categoryIndex === -1) {
             return;
           }
 
-          const originalCategory = this.resourceList.data[categoryIndex];
+          const originalCategory = this.resourceList().data[categoryIndex];
           const optimisticCategory = {
             ...originalCategory,
             ...updatedCategory.model
           } as Category;
 
-          const currentData = [...this.resourceList.data];
+          const currentData = [...this.resourceList().data];
           currentData[categoryIndex] = optimisticCategory;
-          this.resourceList.data = currentData;
+          this.resourceList().data = currentData;
 
           this.genericApi
             .update<Category>(
@@ -129,10 +136,11 @@ export class CategoryMenuComponent implements OnInit {
               next: (res) => {
                 if (res && res.data && !Array.isArray(res.data)) {
                   const updatedCategoryFromServer = res.data as Category;
-                  const currentData = [...this.resourceList.data];
+                  const currentData = [...this.resourceList().data];
                   currentData[categoryIndex] = updatedCategoryFromServer;
-                  this.resourceList.data = currentData;
-                  this.resourceList.refresh();
+                  const resourceList = this.resourceList();
+                  resourceList.data = currentData;
+                  resourceList.refresh();
                   setTimeout(() => {
                     const userRoles = this.authService.getRolesNames();
                     this.authService.getMenuByRole(userRoles);
@@ -140,15 +148,15 @@ export class CategoryMenuComponent implements OnInit {
 
                   this.showMessage(res.message || '');
                 } else {
-                  const currentData = [...this.resourceList.data];
+                  const currentData = [...this.resourceList().data];
                   currentData[categoryIndex] = originalCategory;
-                  this.resourceList.data = currentData;
+                  this.resourceList().data = currentData;
                 }
               },
               error: (err) => {
-                const currentData = [...this.resourceList.data];
+                const currentData = [...this.resourceList().data];
                 currentData[categoryIndex] = originalCategory;
-                this.resourceList.data = currentData;
+                this.resourceList().data = currentData;
                 this.showMessage(err.error?.message || '');
               }
             });
@@ -165,14 +173,17 @@ export class CategoryMenuComponent implements OnInit {
       'navigation_type',
       category.navigation_type || 'subheading'
     );
-    
+
     if (category.position_reference_id) {
-      formData.append('position_reference_id', category.position_reference_id.toString());
+      formData.append(
+        'position_reference_id',
+        category.position_reference_id.toString()
+      );
     }
     if (category.position_type) {
       formData.append('position_type', category.position_type);
     }
-    
+
     return formData;
   }
 

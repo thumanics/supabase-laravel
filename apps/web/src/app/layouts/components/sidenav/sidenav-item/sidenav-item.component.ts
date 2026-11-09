@@ -9,6 +9,7 @@ import {
   OnChanges,
   OnInit,
   SimpleChanges,
+  input
 } from '@angular/core';
 import {
   NavigationDropdown,
@@ -27,7 +28,7 @@ import { NavigationService } from '../../../../core/navigation/navigation.servic
 
 import { MatIconModule } from '@angular/material/icon';
 import { MatRippleModule } from '@angular/material/core';
-import { AsyncPipe, NgClass, NgFor, NgIf } from '@angular/common';
+import { AsyncPipe, NgClass } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { Observable } from 'rxjs';
@@ -38,21 +39,23 @@ import { Observable } from 'rxjs';
   styleUrls: ['./sidenav-item.component.scss'],
   animations: [dropdownAnimation],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
   imports: [
-    NgIf,
     MatRippleModule,
     RouterLinkActive,
     RouterLink,
     MatIconModule,
     NgClass,
-    NgFor,
     AsyncPipe
   ]
 })
 export class SidenavItemComponent implements OnInit, OnChanges {
+  private router = inject(Router);
+  private cd = inject(ChangeDetectorRef);
+  private navigationService = inject(NavigationService);
+  private websocketService = inject(WebsocketService);
+
   @Input({ required: true }) item!: NavigationItem;
-  @Input({ required: true }) level!: number;
+  readonly level = input.required<number>();
   isOpen: boolean = false;
   isActive: boolean = false;
 
@@ -65,18 +68,11 @@ export class SidenavItemComponent implements OnInit, OnChanges {
   public unreadnotificationcount$ =
     this.websocketService.unreadCountNotificationSubject;
 
-  @Input() notificationCount$!: Observable<number>;
-
-  constructor(
-    private router: Router,
-    private cd: ChangeDetectorRef,
-    private navigationService: NavigationService,
-    private websocketService: WebsocketService,
-  ) {}
+  readonly notificationCount$ = input<Observable<number>>();
 
   @HostBinding('class')
   get levelClass() {
-    return `item-level-${this.level}`;
+    return `item-level-${this.level()}`;
   }
 
   ngOnInit() {
@@ -176,7 +172,7 @@ export class SidenavItemComponent implements OnInit, OnChanges {
 
     // Sinon, utiliser les observables spécifiques basés sur la route
     if ('route' in item && item.route === '/index/notifications/all') {
-      return this.notificationCount$;
+      return this.notificationCount$();
     }
     return undefined;
   }

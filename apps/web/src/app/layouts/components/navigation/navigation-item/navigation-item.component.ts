@@ -1,4 +1,10 @@
-import { Component, Input, OnInit } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import {
   NavigationItem,
   NavigationLink
@@ -10,32 +16,27 @@ import { trackByRoute } from '@vex/utils/track-by';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatRippleModule } from '@angular/material/core';
-import {
-  AsyncPipe,
-  NgClass,
-  NgFor,
-  NgIf,
-  NgTemplateOutlet
-} from '@angular/common';
+import { AsyncPipe, NgClass, NgTemplateOutlet } from '@angular/common';
 
 @Component({
   selector: 'vex-navigation-item',
   templateUrl: './navigation-item.component.html',
   styleUrls: ['./navigation-item.component.scss'],
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    NgIf,
     MatRippleModule,
     NgClass,
     RouterLink,
     MatMenuModule,
-    NgFor,
     MatIconModule,
     NgTemplateOutlet,
     AsyncPipe
   ]
 })
 export class NavigationItemComponent implements OnInit {
+  private navigationService = inject(NavigationService);
+  private router = inject(Router);
+
   @Input({ required: true }) item!: NavigationItem;
 
   isActive$ = this.router.events.pipe(
@@ -48,11 +49,6 @@ export class NavigationItemComponent implements OnInit {
   isDropdown = this.navigationService.isDropdown;
   isSubheading = this.navigationService.isSubheading;
   trackByRoute = trackByRoute;
-
-  constructor(
-    private navigationService: NavigationService,
-    private router: Router
-  ) {}
 
   ngOnInit() {}
 

@@ -1,5 +1,9 @@
-import { NgIf } from '@angular/common';
-import { Component, Inject, OnInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import {
   FormGroup,
   ReactiveFormsModule,
@@ -23,9 +27,7 @@ import {
 
 @Component({
   selector: 'vex-permission-create-update',
-  standalone: true,
   imports: [
-    NgIf,
     ReactiveFormsModule,
     MatButtonModule,
     MatIconModule,
@@ -33,9 +35,14 @@ import {
     FormlyModule,
     FormlyMaterialModule
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './permission-create-update.component.html'
 })
 export class PermissionCreateUpdateComponent implements OnInit {
+  defaults = inject<Permission>(MAT_DIALOG_DATA);
+  private dialogRef =
+    inject<MatDialogRef<PermissionCreateUpdateComponent>>(MatDialogRef);
+
   form = new FormGroup({});
 
   model: PermissionCreateUpdateModel = {
@@ -46,11 +53,6 @@ export class PermissionCreateUpdateComponent implements OnInit {
   mode: 'create' | 'update' = 'create';
 
   fields: FormlyFieldConfig[] = permissionFormlyFields;
-
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public defaults: Permission,
-    private dialogRef: MatDialogRef<PermissionCreateUpdateComponent>
-  ) {}
 
   ngOnInit() {
     if (this.defaults) {

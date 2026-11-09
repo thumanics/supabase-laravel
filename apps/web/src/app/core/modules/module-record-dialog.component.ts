@@ -1,5 +1,9 @@
-import { CommonModule } from '@angular/common';
-import { Component, Inject, OnInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import {
@@ -33,9 +37,7 @@ export interface ModuleRecordDialogData {
  */
 @Component({
   selector: 'vex-module-record-dialog',
-  standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatButtonModule,
     MatIconModule,
@@ -45,9 +47,14 @@ export interface ModuleRecordDialogData {
     FormlyMaterialModule,
     TranslateModule
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './module-record-dialog.component.html'
 })
 export class ModuleRecordDialogComponent implements OnInit {
+  data = inject<ModuleRecordDialogData>(MAT_DIALOG_DATA);
+  private readonly dialogRef =
+    inject<MatDialogRef<ModuleRecordDialogComponent>>(MatDialogRef);
+
   form = new FormGroup({});
   fields: FormlyFieldConfig[] = [];
   model: Record<string, unknown> = {};
@@ -63,11 +70,6 @@ export class ModuleRecordDialogComponent implements OnInit {
   get title(): string {
     return this.data.module.labelSingular || this.data.module.label;
   }
-
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public data: ModuleRecordDialogData,
-    private readonly dialogRef: MatDialogRef<ModuleRecordDialogComponent>
-  ) {}
 
   ngOnInit(): void {
     const moduleFields = this.data.module.fields ?? [];

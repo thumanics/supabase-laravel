@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ChangePasswordComponent } from 'src/app/auth/change-password/change-password.component';
 import { ChangeLanguagueComponent } from 'src/app/shared/change-languague/change-languague.component';
@@ -23,10 +23,9 @@ export interface SettingsCard {
  */
 @Injectable({ providedIn: 'root' })
 export class SettingsCardsService {
-  constructor(
-    private readonly authService: AuthService,
-    private readonly translate: TranslateService
-  ) {}
+  private readonly authService = inject(AuthService);
+  private readonly translate = inject(TranslateService);
+
 
   /**
    * All cards available to any authenticated (non-admin) user.

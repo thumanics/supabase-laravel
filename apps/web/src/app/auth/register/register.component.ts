@@ -1,7 +1,12 @@
-import { Component, ViewChild } from '@angular/core';
+import {
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
+} from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AsyncPipe, NgFor, NgIf } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
@@ -36,15 +41,13 @@ import { SharedModule } from 'src/app/shared/shared.module';
   templateUrl: './register.component.html',
   styleUrls: ['../auth.component.scss'],
   animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     ReactiveFormsModule,
     FormlyMatFormFieldModule,
     FormlyMatInputModule,
     MatButtonModule,
     MatTooltipModule,
-    NgIf,
-    NgFor,
     MatIconModule,
     FormlyMatCheckboxModule,
     MatStepperModule,
@@ -55,6 +58,11 @@ import { SharedModule } from 'src/app/shared/shared.module';
   ]
 })
 export class RegisterComponent {
+  private readonly snackbar = inject(MatSnackBar);
+  readonly authService = inject(AuthService);
+  private readonly breakpointObserver = inject(BreakpointObserver);
+  private readonly translateService = inject(TranslateService);
+
   accountFormGroup = new FormGroup({});
   accountModel: AccountModel = {
     first_name: '',
@@ -84,14 +92,9 @@ export class RegisterComponent {
   mailmessage: string | undefined = '';
   isSmallScreen$: Observable<boolean>;
 
-  @ViewChild('stepper') stepper?: MatStepper;
+  readonly stepper = viewChild<MatStepper>('stepper');
 
-  constructor(
-    private readonly snackbar: MatSnackBar,
-    public readonly authService: AuthService,
-    private readonly breakpointObserver: BreakpointObserver,
-    private readonly translateService: TranslateService
-  ) {
+  constructor() {
     this.isSmallScreen$ = this.breakpointObserver
       .observe(['(max-width: 767.98px)'])
       .pipe(
@@ -133,11 +136,13 @@ export class RegisterComponent {
    */
   private processError(response: HttpErrorResponse): void {
     this.errorMessages = [];
-    const errors: Record<string, string[] | string> | undefined = response.error?.errors;
+    const errors: Record<string, string[] | string> | undefined =
+      response.error?.errors;
 
     if (!errors || typeof errors !== 'object') {
       this.errorMessages = [
-        response.error?.message || this.translateService.instant('register.errors.generic')
+        response.error?.message ||
+          this.translateService.instant('register.errors.generic')
       ];
       return;
     }
@@ -151,7 +156,9 @@ export class RegisterComponent {
 
     Object.entries(errors).forEach(([apiField, raw]) => {
       const messages = Array.isArray(raw) ? raw : [raw];
-      messages.filter(Boolean).forEach((msg) => this.errorMessages.push(String(msg)));
+      messages
+        .filter(Boolean)
+        .forEach((msg) => this.errorMessages.push(String(msg)));
 
       const field = apiField.split('.')[0];
       const step = stepGroups.findIndex((group) => !!group.get(field));
@@ -166,8 +173,9 @@ export class RegisterComponent {
       }
     });
 
-    if (Number.isFinite(firstStep) && this.stepper) {
-      this.stepper.selectedIndex = firstStep;
+    const stepper = this.stepper();
+    if (Number.isFinite(firstStep) && stepper) {
+      stepper.selectedIndex = firstStep;
     }
   }
 

@@ -1,6 +1,6 @@
-import { Inject, Injectable } from '@angular/core';
+import { Injectable, DOCUMENT, inject } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
-import { DOCUMENT } from '@angular/common';
+
 import { filter, take } from 'rxjs/operators';
 import { animate, AnimationBuilder, style } from '@angular/animations';
 
@@ -8,13 +8,13 @@ import { animate, AnimationBuilder, style } from '@angular/animations';
   providedIn: 'root'
 })
 export class VexSplashScreenService {
+  private router = inject(Router);
+  private document = inject<Document>(DOCUMENT);
+  private animationBuilder = inject(AnimationBuilder);
+
   splashScreenElem?: HTMLElement;
 
-  constructor(
-    private router: Router,
-    @Inject(DOCUMENT) private document: Document,
-    private animationBuilder: AnimationBuilder
-  ) {
+  constructor() {
     this.splashScreenElem =
       this.document.body.querySelector('#vex-splash-screen') ?? undefined;
 

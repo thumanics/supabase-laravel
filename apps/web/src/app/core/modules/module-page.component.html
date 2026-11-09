@@ -1,4 +1,4 @@
-<ng-container *ngFor="let vm of views(); trackBy: trackBySlug">
+@for (vm of views(); track trackBySlug($index, vm)) {
   <vex-generic-resource-list
     [type]="vm.slug"
     [dataService]="vm.dataService"
@@ -12,4 +12,4 @@
     [disableSelection]="!vm.selectable"
     (action)="handleAction($event)">
   </vex-generic-resource-list>
-</ng-container>
+}

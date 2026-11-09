@@ -1,5 +1,4 @@
-import { NgIf } from '@angular/common';
-import { Component, Inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -15,20 +14,13 @@ import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
   selector: 'vex-delete-element',
   templateUrl: './delete-element.component.html',
   styleUrl: './delete-element.component.scss',
-  standalone: true,
-  imports: [
-    MatDialogModule,
-    NgIf,
-    MatButtonModule,
-    MatIconModule,
-    MatDividerModule
-  ]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatDividerModule]
 })
 export class DeleteElementComponent {
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public defaults: Permission | Permission[],
-    private dialogRef: MatDialogRef<DeleteElementComponent>
-  ) {}
+  defaults = inject<Permission | Permission[]>(MAT_DIALOG_DATA);
+  private dialogRef =
+    inject<MatDialogRef<DeleteElementComponent>>(MatDialogRef);
 
   send() {
     this.dialogRef.close(this.defaults);

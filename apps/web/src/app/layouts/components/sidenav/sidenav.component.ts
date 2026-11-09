@@ -1,4 +1,11 @@
-import { Component, DestroyRef, inject, Input, OnInit } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+  ChangeDetectionStrategy,
+  input
+} from '@angular/core';
 import { NavigationService } from '../../../core/navigation/navigation.service';
 import { VexLayoutService } from '@vex/services/vex-layout.service';
 import { VexConfigService } from '@vex/config/vex-config.service';
@@ -15,7 +22,7 @@ import { VexScrollbarComponent } from '@vex/components/vex-scrollbar/vex-scrollb
 import { MatRippleModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { AsyncPipe, NgFor, NgIf } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { Setting } from 'src/app/interfaces/setting';
 import { SettingsService } from 'src/app/services/settings.service';
 import { WebsocketService } from 'src/app/services/websocket.service';
@@ -26,20 +33,28 @@ import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
   selector: 'vex-sidenav',
   templateUrl: './sidenav.component.html',
   styleUrls: ['./sidenav.component.scss'],
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    NgIf,
     MatButtonModule,
     MatIconModule,
     MatRippleModule,
     VexScrollbarComponent,
-    NgFor,
     SidenavItemComponent,
     AsyncPipe
   ]
 })
 export class SidenavComponent implements OnInit {
-  @Input() collapsed: boolean = false;
+  private navigationService = inject(NavigationService);
+  private layoutService = inject(VexLayoutService);
+  private configService = inject(VexConfigService);
+  private readonly popoverService = inject(VexPopoverService);
+  private readonly dialog = inject(MatDialog);
+  private setting_service = inject(SettingsService);
+  private websocketService = inject(WebsocketService);
+  private authService = inject(AuthService);
+  private menuRealtimeService = inject(MenuRealtimeService);
+
+  readonly collapsed = input<boolean>(false);
   collapsedOpen$ = this.layoutService.sidenavCollapsedOpen$;
   title$ = this.configService.config$.pipe(
     map((config) => config.sidenav.title)
@@ -68,18 +83,6 @@ export class SidenavComponent implements OnInit {
 
   private readonly destroyRef = inject(DestroyRef);
 
-  constructor(
-    private navigationService: NavigationService,
-    private layoutService: VexLayoutService,
-    private configService: VexConfigService,
-    private readonly popoverService: VexPopoverService,
-    private readonly dialog: MatDialog,
-    private setting_service: SettingsService,
-    private websocketService: WebsocketService,
-    private authService: AuthService,
-    private menuRealtimeService: MenuRealtimeService
-  ) {}
-
   ngOnInit() {
     this.getSettingInfo();
     this.updateNavigationWithBadges();
@@ -91,18 +94,17 @@ export class SidenavComponent implements OnInit {
     // Les badges sont maintenant préchargés par le resolver, donc les valeurs sont déjà disponibles
     const userRoles = this.authService.getRolesNames();
     if (userRoles && userRoles.length > 0) {
-      this.authService.getMenuByRole(
-        userRoles,
-        this.notificationCount$,
-      );
+      this.authService.getMenuByRole(userRoles, this.notificationCount$);
     }
   }
 
   private watchForBadgeUpdates() {
     // Écouter les changements des badges en temps réel pour les mises à jour dynamiques
-    this.notificationCount$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.updateNavigationWithBadges();
-    });
+    this.notificationCount$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.updateNavigationWithBadges();
+      });
   }
   isString(value: any): boolean {
     return typeof value === 'string';
@@ -112,18 +114,22 @@ export class SidenavComponent implements OnInit {
     this.layoutService.collapseOpenSidenav();
   }
   getSettingInfo() {
-    this.setting_service.settings$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
-      this.settings = data;
-    });
+    this.setting_service.settings$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((data) => {
+        this.settings = data;
+      });
   }
   collapseCloseSidenav() {
     this.layoutService.collapseCloseSidenav();
   }
 
   toggleCollapse() {
-    this.collapsed
-      ? this.layoutService.expandSidenav()
-      : this.layoutService.collapseSidenav();
+    if (this.collapsed()) {
+      this.layoutService.expandSidenav();
+    } else {
+      this.layoutService.collapseSidenav();
+    }
   }
 
   trackByRoute(index: number, item: NavigationItem): string {
@@ -141,15 +147,18 @@ export class SidenavComponent implements OnInit {
   }
 
   private watchForMenuUpdates(): void {
-    this.menuRealtimeService.getMenuUpdates().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        // MenuRealtimeService gère déjà la mise à jour des menus
-        // Pas besoin de recharger ici pour éviter les boucles
-      },
-      error: (error) => {
-        console.error('Error watching menu updates in sidenav:', error);
-      }
-    });
+    this.menuRealtimeService
+      .getMenuUpdates()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          // MenuRealtimeService gère déjà la mise à jour des menus
+          // Pas besoin de recharger ici pour éviter les boucles
+        },
+        error: (error) => {
+          console.error('Error watching menu updates in sidenav:', error);
+        }
+      });
   }
 
   openProfileMenu(origin: HTMLDivElement): void {

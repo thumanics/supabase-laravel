@@ -1,7 +1,7 @@
 <!-- <vex-page-header
-  [title]="title"
-  [breadcrumbs]="['Dashboard', 'Notifications']"
-  [layoutControl]="layoutCtrl">
+[title]="title"
+[breadcrumbs]="['Dashboard', 'Notifications']"
+[layoutControl]="layoutCtrl">
 </vex-page-header> -->
 
 <div class="h-full flex flex-col min-h-0">
@@ -19,16 +19,17 @@
 
       <div class="flex items-center">
         <nav [tabPanel]="tabPanel" class="border-0 flex-auto" mat-tab-nav-bar>
-          <a
-            #rla="routerLinkActive"
-            *ngFor="let link of links"
-            [active]="rla.isActive"
-            [disabled]="link.disabled || isLoading"
-            [routerLink]="link.route"
-            mat-tab-link
-            routerLinkActive="">
-            {{ link.label | translate }}
-          </a>
+          @for (link of links; track link) {
+            <a
+              #rla="routerLinkActive"
+              [active]="rla.isActive"
+              [disabled]="link.disabled || isLoading"
+              [routerLink]="link.route"
+              mat-tab-link
+              routerLinkActive="">
+              {{ link.label | translate }}
+            </a>
+          }
         </nav>
         <mat-tab-nav-panel #tabPanel></mat-tab-nav-panel>
       </div>
@@ -38,49 +39,49 @@
   <!-- Main Content Body (Relative for spinner positioning) -->
   <div class="relative flex-1 min-h-0 flex flex-col">
     <!-- Spinner Overlay -->
-    <div
-      *ngIf="isLoading"
-      class="absolute inset-0 flex items-center justify-center z-10 bg-white bg-opacity-75">
-      <mat-spinner diameter="50"></mat-spinner>
-    </div>
+    @if (isLoading) {
+      <div
+        class="absolute inset-0 flex items-center justify-center z-10 bg-white bg-opacity-75">
+        <mat-spinner diameter="50"></mat-spinner>
+      </div>
+    }
 
     <div
       class="flex-1 min-h-0 flex flex-col"
       [class.opacity-0]="isLoading"
       [class.invisible]="isLoading">
-      <ng-container *ngIf="notifications$ | async as notifications">
+      @if (notifications$ | async; as notifications) {
         <!-- Scrollable Content Area -->
         <div class="flex-1 min-h-0 overflow-y-auto">
           <div class="p-6">
-            <div
-              *ngIf="notifications.length > 0; else noNotifications"
-              @stagger
-              class="container px-0 mx-auto space-y-4">
-              <vex-card-notification
-                @fadeInUp
-                *ngFor="
-                  let notification of notifications;
-                  trackBy: trackById
-                "
-                [notification]="notification"
-                (markAsRead)="markAsRead(notification)">
-              </vex-card-notification>
-            </div>
-
-            <!-- "No Notifications" Template -->
-            <ng-template #noNotifications>
+            @if (notifications.length > 0) {
+              <div @stagger class="container px-0 mx-auto space-y-4">
+                @for (
+                  notification of notifications;
+                  track trackById($index, notification)
+                ) {
+                  <vex-card-notification
+                    @fadeInUp
+                    [notification]="notification"
+                    (markAsRead)="markAsRead(notification)">
+                  </vex-card-notification>
+                }
+              </div>
+            } @else {
               <div
                 @scaleFadeIn
                 class="min-h-[400px] flex flex-col items-center justify-center">
                 <img
                   class="m-12 h-64"
                   src="assets/img/illustrations/idea.svg" />
-                <h2 class="headline m-0 text-center">{{ 'notifications.no_notifications' | translate }}</h2>
+                <h2 class="headline m-0 text-center">
+                  {{ "notifications.no_notifications" | translate }}
+                </h2>
               </div>
-            </ng-template>
+            }
+            <!-- "No Notifications" Template -->
           </div>
         </div>
-
         <!-- Pagination (Stays at the bottom) -->
         <div class="flex-shrink-0 border-t bg-white">
           <mat-paginator
@@ -91,7 +92,7 @@
             aria-label="Sélectionner une page">
           </mat-paginator>
         </div>
-      </ng-container>
+      }
     </div>
   </div>
 </div>

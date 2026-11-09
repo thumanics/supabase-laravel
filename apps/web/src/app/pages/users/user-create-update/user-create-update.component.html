@@ -1,20 +1,23 @@
 <div class="flex flex-col h-full">
   <!-- Header avec titre et boutons -->
   <div class="flex items-center" mat-dialog-title>
-    <div *ngIf="imageUrl">
-      <img [src]="imageUrl" class="avatar mr-5" />
-    </div>
+    @if (imageUrl) {
+      <div>
+        <img [src]="imageUrl" class="avatar mr-5" />
+      </div>
+    }
 
-    <h2
-      *ngIf="model.first_name || model.last_name"
-      class="headline m-0 flex-auto">
-      {{ model.first_name }} {{ model.last_name }}
-    </h2>
+    @if (model.first_name || model.last_name) {
+      <h2 class="headline m-0 flex-auto">
+        {{ model.first_name }} {{ model.last_name }}
+      </h2>
+    }
 
-    <h2 *ngIf="!model.first_name && !model.last_name" class="headline m-0 flex-auto" rxTranslate="user.user_create">
-
-      New User
-    </h2>
+    @if (!model.first_name && !model.last_name) {
+      <h2 class="headline m-0 flex-auto" rxTranslate="user.user_create">
+        New User
+      </h2>
+    }
     <button
       class="text-secondary"
       mat-dialog-close
@@ -31,16 +34,21 @@
     <formly-form [form]="form" [model]="model" [fields]="fields"></formly-form>
   </mat-dialog-content>
 
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close type="button" rxTranslate="user.cancel">Cancel</button>
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close type="button" rxTranslate="user.cancel">
+      Cancel
+    </button>
+    @if (isCreateMode() || isUpdateMode()) {
       <button
-      [disabled]="form.invalid"
-        *ngIf="isCreateMode() || isUpdateMode()"
+        [disabled]="form.invalid"
         (click)="save()"
         color="primary"
         mat-flat-button>
-        <span>{{ (isCreateMode() ? 'user.create_button' : 'user.update_button') | translate }}</span>
+        <span>{{
+          (isCreateMode() ? "user.create_button" : "user.update_button")
+            | translate
+        }}</span>
       </button>
-    </mat-dialog-actions>
-
+    }
+  </mat-dialog-actions>
 </div>

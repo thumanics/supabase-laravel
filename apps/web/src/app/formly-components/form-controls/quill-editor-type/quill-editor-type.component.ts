@@ -2,30 +2,31 @@ import {
   Component,
   OnInit,
   AfterViewInit,
-  ChangeDetectorRef
+  ChangeDetectorRef,
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
-import { CommonModule } from '@angular/common';
+
 import { ReactiveFormsModule } from '@angular/forms';
 import { QuillModule } from 'ngx-quill';
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'formly-quill-editor-type',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, QuillModule, TranslateModule],
+  imports: [ReactiveFormsModule, QuillModule, TranslateModule],
   template: `
     <div class="w-full">
-      <label
-        *ngIf="props['label']"
-        class="block text-sm font-medium text-gray-700 mb-2">
-        <ng-container *ngIf="props['translate']">
-          {{ props['label'] | translate }}
-        </ng-container>
-        <ng-container *ngIf="!props['translate']">
-          {{ props['label'] }}
-        </ng-container>
-      </label>
+      @if (props['label']) {
+        <label class="block text-sm font-medium text-gray-700 mb-2">
+          @if (props['translate']) {
+            {{ props['label'] | translate }}
+          }
+          @if (!props['translate']) {
+            {{ props['label'] }}
+          }
+        </label>
+      }
       <quill-editor
         [placeholder]="getPlaceholder()"
         [modules]="props['modules'] || defaultModules"
@@ -33,16 +34,19 @@ import { TranslateModule } from '@ngx-translate/core';
         (onContentChanged)="onContentChanged($event)"
         class="bg-white w-full">
       </quill-editor>
-      <p *ngIf="props['hint']" class="text-xs text-gray-500 mt-2">
-        <ng-container *ngIf="props['translate']">
-          {{ props['hint'] | translate }}
-        </ng-container>
-        <ng-container *ngIf="!props['translate']">
-          {{ props['hint'] }}
-        </ng-container>
-      </p>
+      @if (props['hint']) {
+        <p class="text-xs text-gray-500 mt-2">
+          @if (props['translate']) {
+            {{ props['hint'] | translate }}
+          }
+          @if (!props['translate']) {
+            {{ props['hint'] }}
+          }
+        </p>
+      }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       :host ::ng-deep quill-editor {
@@ -162,6 +166,8 @@ export class QuillEditorTypeComponent
   extends FieldType<FieldTypeConfig>
   implements OnInit, AfterViewInit
 {
+  private cdr = inject(ChangeDetectorRef);
+
   defaultModules = {
     toolbar: [
       ['bold', 'italic', 'underline', 'strike'],
@@ -177,10 +183,6 @@ export class QuillEditorTypeComponent
   private quillEditor: any;
   private isInitializing = false;
 
-  constructor(private cdr: ChangeDetectorRef) {
-    super();
-  }
-
   ngOnInit(): void {
     // Subscribe to formControl value changes to update Quill editor
     if (this.formControl) {
@@ -195,13 +197,19 @@ export class QuillEditorTypeComponent
               const selection = this.quillEditor.getSelection();
 
               // Update content
-              this.quillEditor.clipboard.dangerouslyPasteHTML(value || '', 'silent');
+              this.quillEditor.clipboard.dangerouslyPasteHTML(
+                value || '',
+                'silent'
+              );
 
               // Restore selection if it was valid
               if (selection && selection.index !== null) {
                 try {
-                  this.quillEditor.setSelection(selection.index, selection.length);
-                } catch (e) {
+                  this.quillEditor.setSelection(
+                    selection.index,
+                    selection.length
+                  );
+                } catch {
                   // Ignore selection errors - content was updated successfully
                   this.quillEditor.blur();
                 }

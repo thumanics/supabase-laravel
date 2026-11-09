@@ -1,6 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, Input, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  Input,
+  OnInit,
+  signal
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { NgClass, NgIf } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,12 +25,10 @@ import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-s
   styleUrls: ['../auth.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush, // Changé à OnPush car nous utilisons des Signals
   animations: [fadeInUp400ms],
-  standalone: true,
   imports: [
     MatButtonModule,
     MatIconModule,
     MatSnackBarModule,
-    NgIf,
     NgClass,
     MatStepperModule,
     MatProgressSpinnerModule,

@@ -1,15 +1,21 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DateTime } from 'luxon';
 import { trackById } from '@vex/utils/track-by';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { MatRippleModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatButtonModule } from '@angular/material/button';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { Notifications } from 'src/app/interfaces/Notifications';
-import { AsyncPipe, NgFor, NgIf } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { VexPopoverRef } from '@vex/components/vex-popover/vex-popover-ref';
 import { BehaviorSubject } from 'rxjs';
 import { NotificationDisplayService } from 'src/app/services/notification-display.service';
@@ -19,34 +25,31 @@ import { TranslateModule } from '@ngx-translate/core';
   selector: 'vex-toolbar-notifications-dropdown',
   templateUrl: './toolbar-notifications-dropdown.component.html',
   styleUrls: ['./toolbar-notifications-dropdown.component.scss'],
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     MatButtonModule,
     MatMenuModule,
     MatIconModule,
-    NgFor,
-    NgIf,
     MatRippleModule,
-    RouterLink,
     AsyncPipe,
     TranslateModule
   ]
 })
 export class ToolbarNotificationsDropdownComponent implements OnInit {
+  private readonly websocketService = inject(WebsocketService);
+  private readonly popoverRef =
+    inject<VexPopoverRef<ToolbarNotificationsDropdownComponent>>(VexPopoverRef);
+  private readonly router = inject(Router);
+  private readonly notificationDisplayService = inject(
+    NotificationDisplayService
+  );
+
   notifications: Notifications[] = [];
   trackById = trackById;
   public unreadnotificationcount$ =
     this.websocketService.unreadCountNotificationSubject;
 
   private readonly destroyRef = inject(DestroyRef);
-
-  constructor(
-    private readonly websocketService: WebsocketService,
-    // Injectez la référence au popover dans lequel ce composant est affiché
-    private readonly popoverRef: VexPopoverRef<ToolbarNotificationsDropdownComponent>,
-    private readonly router: Router,
-    private readonly notificationDisplayService: NotificationDisplayService
-  ) {}
 
   ngOnInit() {
     this.getNotification();
@@ -62,7 +65,7 @@ export class ToolbarNotificationsDropdownComponent implements OnInit {
   onNotificationClick(notification: Notifications) {
     if (
       notification.data.notification_type === 'user' ||
-      notification.data.notification_type === 'setting'||
+      notification.data.notification_type === 'setting' ||
       notification.data.notification_type === 'user_block_status'
     ) {
       this.markAsRead(notification);
@@ -85,7 +88,7 @@ export class ToolbarNotificationsDropdownComponent implements OnInit {
   markAsRead(notification: Notifications) {
     this.websocketService.markAsRead(notification.id).subscribe({
       next: () => {
-         this.popoverRef.close();
+        this.popoverRef.close();
       },
       error: (err) => {
         console.error('Erreur lors du marquage comme lue', err);
@@ -103,28 +106,28 @@ export class ToolbarNotificationsDropdownComponent implements OnInit {
   }
 
   extractSenderName(notification: any): string {
-  // Essaye d'extraire le nom du message formaté
-  const message = notification.data.message;
-  const prefix = 'Nouveau message de ';
-  const enPrefix = 'New message from ';
-  
-  if (message.startsWith(prefix)) {
-    return message.substring(prefix.length).split(':')[0].trim();
-  } else if (message.startsWith(enPrefix)) {
-    return message.substring(enPrefix.length).split(':')[0].trim();
-  }
-  
-  return 'Unknown'; // Fallback
-}
+    // Essaye d'extraire le nom du message formaté
+    const message = notification.data.message;
+    const prefix = 'Nouveau message de ';
+    const enPrefix = 'New message from ';
 
-extractPreview(notification: any): string | null {
-  const message = notification.data.message;
-  const parts = message.split(': "');
-  
-  if (parts.length > 1) {
-    return parts[1].replace(/"/g, '');
+    if (message.startsWith(prefix)) {
+      return message.substring(prefix.length).split(':')[0].trim();
+    } else if (message.startsWith(enPrefix)) {
+      return message.substring(enPrefix.length).split(':')[0].trim();
+    }
+
+    return 'Unknown'; // Fallback
   }
-  
-  return null;
-}
+
+  extractPreview(notification: any): string | null {
+    const message = notification.data.message;
+    const parts = message.split(': "');
+
+    if (parts.length > 1) {
+      return parts[1].replace(/"/g, '');
+    }
+
+    return null;
+  }
 }

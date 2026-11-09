@@ -1,5 +1,9 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, ViewChild } from '@angular/core';
+import {
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild
+} from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
@@ -38,9 +42,9 @@ const EDITOR_WIDTH = '900px';
  */
 @Component({
   selector: 'vex-modules-admin',
-  standalone: true,
   templateUrl: './modules-admin.component.html',
-  imports: [CommonModule, GenericResourceListComponent, TranslateModule]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [GenericResourceListComponent, TranslateModule]
 })
 export class ModulesAdminComponent {
   private readonly modulesService = inject(ModulesAdminService);
@@ -53,8 +57,7 @@ export class ModulesAdminComponent {
   readonly dataService: ResourceService<ModuleDefinition>;
   readonly columns: TableColumn<ModuleDefinition>[];
 
-  @ViewChild(GenericResourceListComponent)
-  resourceList!: GenericResourceListComponent<ModuleDefinition>;
+  readonly resourceList = viewChild.required(GenericResourceListComponent);
 
   constructor() {
     this.dataService = this.modulesService.createDataService();
@@ -178,7 +181,11 @@ export class ModulesAdminComponent {
   /** Create / edit / duplicate all go through the same dialog. */
   private openEditor(data: ModuleEditorData): void {
     this.dialog
-      .open(ModuleEditorComponent, { data, width: EDITOR_WIDTH, maxWidth: '95vw' })
+      .open(ModuleEditorComponent, {
+        data,
+        width: EDITOR_WIDTH,
+        maxWidth: '95vw'
+      })
       .afterClosed()
       .subscribe((result) => {
         if (!result) {
@@ -189,7 +196,7 @@ export class ModulesAdminComponent {
             ? 'modules.messages.updated'
             : 'modules.messages.created'
         );
-        this.resourceList?.refresh();
+        this.resourceList().refresh();
       });
   }
 
@@ -233,7 +240,7 @@ export class ModulesAdminComponent {
         this.notify(
           next ? 'modules.messages.enabled' : 'modules.messages.disabled'
         );
-        this.resourceList?.refresh();
+        this.resourceList().refresh();
       },
       error: (error: unknown) => this.notifyError(error)
     });
@@ -250,7 +257,7 @@ export class ModulesAdminComponent {
         this.modulesService.remove(module.id).subscribe({
           next: () => {
             this.notify('modules.messages.deleted');
-            this.resourceList?.refresh();
+            this.resourceList().refresh();
           },
           error: (error: unknown) => this.notifyError(error)
         });
@@ -270,8 +277,9 @@ export class ModulesAdminComponent {
           .subscribe({
             next: () => {
               this.notify('modules.messages.deleted_many');
-              this.resourceList?.clearSelection();
-              this.resourceList?.refresh();
+              const resourceList = this.resourceList();
+              resourceList.clearSelection();
+              resourceList.refresh();
             },
             error: (error: unknown) => this.notifyError(error)
           });

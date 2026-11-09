@@ -1,5 +1,9 @@
-import { NgIf, NgFor, NgClass } from '@angular/common';
-import { Component, Inject, OnInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -27,11 +31,9 @@ import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
 
 @Component({
   selector: 'vex-role-create-update',
-  standalone: true,
   imports: [
     MatButtonToggleModule,
     ReactiveFormsModule,
-    NgIf,
     MatButtonModule,
     MatTooltipModule,
     MatIconModule,
@@ -39,8 +41,6 @@ import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
     MatTableModule,
     MatSortModule,
     MatCheckboxModule,
-    NgFor,
-    NgClass,
     MatPaginatorModule,
     FormsModule,
     MatDialogModule,
@@ -51,9 +51,14 @@ import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
     FormlyMaterialModule
   ],
   templateUrl: './role-create-update.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './role-create-update.component.scss'
 })
 export class RoleCreateUpdateComponent implements OnInit {
+  defaults = inject<Role>(MAT_DIALOG_DATA);
+  private dialogRef =
+    inject<MatDialogRef<RoleCreateUpdateComponent>>(MatDialogRef);
+
   form = new FormGroup({});
   model: RoleCreateUpdateModel = {
     id: 0,
@@ -64,11 +69,6 @@ export class RoleCreateUpdateComponent implements OnInit {
   mode: 'create' | 'update' = 'create';
 
   fields: FormlyFieldConfig[] = rolesFormlyFields;
-
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public defaults: Role,
-    private dialogRef: MatDialogRef<RoleCreateUpdateComponent>
-  ) {}
 
   ngOnInit() {
     if (this.defaults) {

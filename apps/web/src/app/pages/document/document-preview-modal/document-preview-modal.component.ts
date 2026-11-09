@@ -1,5 +1,5 @@
-import { Component, Inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -7,24 +7,28 @@ import { NgxDocViewerModule, viewerType } from 'ngx-doc-viewer';
 
 @Component({
   selector: 'vex-document-preview-modal',
-  standalone: true,
   imports: [
-    CommonModule,
     MatDialogModule,
     MatButtonModule,
     MatIconModule,
     NgxDocViewerModule
   ],
   templateUrl: './document-preview-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './document-preview-modal.component.scss'
 })
 export class DocumentPreviewModalComponent {
+  data = inject<{
+    url: string;
+    name: string;
+    mimeType: string;
+  }>(MAT_DIALOG_DATA);
+
   viewerType: viewerType = 'google'; // Viewer par défaut
 
-  constructor(
-    @Inject(MAT_DIALOG_DATA)
-    public data: { url: string; name: string; mimeType: string }
-  ) {
+  constructor() {
+    const data = this.data;
+
     this.viewerType = this.getViewerType(data.mimeType);
   }
   private getViewerType(mimeType: string): viewerType {

@@ -1,4 +1,9 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
   MatDialogRef,
@@ -9,7 +14,7 @@ import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { TranslateService } from '@ngx-translate/core';
 import { GenericApiService } from 'src/app/services/generic-api.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { CommonModule } from '@angular/common';
+
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
@@ -20,9 +25,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
 @Component({
   selector: 'vex-document-add-file-modal',
   templateUrl: './document-add-file-modal.component.html',
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     FormlyModule,
     MatButtonModule,
@@ -34,15 +38,15 @@ import { SharedModule } from 'src/app/shared/shared.module';
   ]
 })
 export class DocumentAddFileModalComponent implements OnInit {
+  dialogRef = inject<MatDialogRef<DocumentAddFileModalComponent>>(MatDialogRef);
+  data = inject<{
+    slug: string;
+  }>(MAT_DIALOG_DATA);
+  private translate = inject(TranslateService);
+
   form = new FormGroup({});
   model: { files?: File[] } = {};
   fields: FormlyFieldConfig[] = [];
-
-  constructor(
-    public dialogRef: MatDialogRef<DocumentAddFileModalComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: { slug: string },
-    private translate: TranslateService
-  ) {}
 
   ngOnInit(): void {
     this.initializeForm();

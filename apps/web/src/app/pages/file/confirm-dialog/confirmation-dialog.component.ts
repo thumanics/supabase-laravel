@@ -1,7 +1,11 @@
-import { Component, Inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import {
+  MatDialogModule,
+  MatDialogRef,
+  MAT_DIALOG_DATA
+} from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
 
@@ -12,23 +16,13 @@ export interface ConfirmationDialogData {
 
 @Component({
   selector: 'app-confirmation-dialog',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatDialogModule,
-    MatButtonModule,
-    MatIconModule,
-    MatDividerModule
-  ],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatDividerModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './confirmation-dialog.component.html'
 })
 export class ConfirmationDialogComponent {
-  // Injection de MatDialogRef pour contrôler la boîte de dialogue (par ex. la fermer)
-  // Injection de MAT_DIALOG_DATA pour recevoir les données passées par le composant parent
-  constructor(
-    public dialogRef: MatDialogRef<ConfirmationDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: ConfirmationDialogData
-  ) {}
+  dialogRef = inject<MatDialogRef<ConfirmationDialogComponent>>(MatDialogRef);
+  data = inject<ConfirmationDialogData>(MAT_DIALOG_DATA);
 
   // Méthode appelée lors du clic sur le bouton "Annuler"
   onCancel(): void {

@@ -1,8 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { VexPopoverRef } from '@vex/components/vex-popover/vex-popover-ref';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { NgFor } from '@angular/common';
+
 import { MatButtonModule } from '@angular/material/button';
 
 export interface MegaMenuFeature {
@@ -19,10 +24,12 @@ export interface MegaMenuPage {
 @Component({
   selector: 'vex-mega-menu',
   templateUrl: './mega-menu.component.html',
-  standalone: true,
-  imports: [MatButtonModule, NgFor, RouterLink, MatIconModule]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [MatButtonModule, RouterLink, MatIconModule]
 })
 export class MegaMenuComponent implements OnInit {
+  private popoverRef = inject<VexPopoverRef<MegaMenuComponent>>(VexPopoverRef);
+
   features: MegaMenuFeature[] = [
     {
       icon: 'mat:layers',
@@ -98,8 +105,6 @@ export class MegaMenuComponent implements OnInit {
       route: '/apps/scrumboard'
     }
   ];
-
-  constructor(private popoverRef: VexPopoverRef<MegaMenuComponent>) {}
 
   ngOnInit() {}
 

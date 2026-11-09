@@ -1,5 +1,10 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  inject,
+  OnInit,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -38,7 +43,7 @@ import { FormlyMatInputModule } from '@ngx-formly/material/input';
 import { FormlyMatSelectModule } from '@ngx-formly/material/select';
 import { FormlyMatTextAreaModule } from '@ngx-formly/material/textarea';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Inject } from '@angular/core';
+
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 
@@ -89,11 +94,10 @@ const ACTION_KEYS: Array<keyof ModuleActions> = [
 
 @Component({
   selector: 'vex-module-editor',
-  standalone: true,
   templateUrl: './module-editor.component.html',
   styleUrl: './module-editor.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     CdkDropList,
     CdkDrag,
@@ -119,6 +123,10 @@ const ACTION_KEYS: Array<keyof ModuleActions> = [
   ]
 })
 export class ModuleEditorComponent implements OnInit {
+  readonly data = inject<ModuleEditorData>(MAT_DIALOG_DATA);
+  private readonly dialogRef =
+    inject<MatDialogRef<ModuleEditorComponent>>(MatDialogRef);
+
   private readonly fb = inject(FormBuilder);
   private readonly genericApi = inject(GenericApiService);
   private readonly modulesService = inject(ModulesAdminService);
@@ -170,11 +178,6 @@ export class ModuleEditorComponent implements OnInit {
     return String(this.identityModel['label'] ?? '');
   }
 
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public readonly data: ModuleEditorData,
-    private readonly dialogRef: MatDialogRef<ModuleEditorComponent>
-  ) {}
-
   // ------------------------------------------------------------------ set-up
 
   ngOnInit(): void {
@@ -203,9 +206,7 @@ export class ModuleEditorComponent implements OnInit {
 
     this.actionsForm = this.fb.group(
       ACTION_KEYS.reduce<Record<string, unknown>>((acc, key) => {
-        acc[key] = [
-          source.actions?.[key] ?? DEFAULT_MODULE_ACTIONS[key]
-        ];
+        acc[key] = [source.actions?.[key] ?? DEFAULT_MODULE_ACTIONS[key]];
         return acc;
       }, {})
     );
@@ -445,7 +446,9 @@ export class ModuleEditorComponent implements OnInit {
         type: 'textarea',
         props: {
           label: this.translate.instant('modules.label.description'),
-          placeholder: this.translate.instant('modules.placeholder.description'),
+          placeholder: this.translate.instant(
+            'modules.placeholder.description'
+          ),
           rows: 3
         }
       },
@@ -536,7 +539,9 @@ export class ModuleEditorComponent implements OnInit {
     return group;
   }
 
-  private uniqueKeyValidator(control: AbstractControl): ValidationErrors | null {
+  private uniqueKeyValidator(
+    control: AbstractControl
+  ): ValidationErrors | null {
     const group = control.parent as FormGroup | null;
     const array = group?.parent as FormArray | null;
     if (!array || !control.value) {
@@ -801,7 +806,11 @@ export class ModuleEditorComponent implements OnInit {
     request.subscribe({
       next: (saved) => {
         this.saving = false;
-        this.dialogRef.close({ mode: this.mode, module: saved, input: payload });
+        this.dialogRef.close({
+          mode: this.mode,
+          module: saved,
+          input: payload
+        });
       },
       error: (error: unknown) => {
         this.saving = false;
@@ -909,9 +918,5 @@ export class ModuleEditorComponent implements OnInit {
     return (
       MODULE_FIELD_TYPES.find((entry) => entry.value === type)?.labelKey ?? type
     );
-  }
-
-  trackByIndex(index: number): number {
-    return index;
   }
 }

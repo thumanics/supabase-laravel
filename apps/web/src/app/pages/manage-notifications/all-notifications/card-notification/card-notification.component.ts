@@ -1,4 +1,9 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  input,
+  output
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -7,7 +12,6 @@ import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-card-notification',
-  standalone: true,
   imports: [
     CommonModule,
     MatIconModule,
@@ -16,15 +20,16 @@ import { TranslateModule } from '@ngx-translate/core';
     TranslateModule
   ],
   templateUrl: './card-notification.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './card-notification.component.scss'
 })
 export class CardNotificationComponent {
-  @Input() notification: any;
-  @Input() showMarkAsRead: boolean = true;
-  @Output() markAsRead = new EventEmitter<void>();
+  readonly notification = input<any>();
+  readonly showMarkAsRead = input<boolean>(true);
+  readonly markAsRead = output<void>();
 
   onMarkAsRead() {
-    this.notification.is_read = true;
+    this.notification().is_read = true;
     this.markAsRead.emit();
   }
 

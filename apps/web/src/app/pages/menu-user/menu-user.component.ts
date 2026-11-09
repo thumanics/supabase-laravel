@@ -1,5 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy
+} from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
@@ -9,12 +15,11 @@ import { Menu } from 'src/app/interfaces/Menu';
 
 @Component({
   selector: 'vex-menu-user',
-  standalone: true,
   templateUrl: './menu-user.component.html',
   styleUrl: './menu-user.component.scss',
-    imports: [CommonModule, MatTooltipModule, MatIconModule,TranslateModule],
-  animations: [fadeInUp400ms, stagger40ms],
-
+  imports: [CommonModule, MatTooltipModule, MatIconModule, TranslateModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  animations: [fadeInUp400ms, stagger40ms]
 })
 export class MenuUserComponent {
   @Input() apps: Menu[] = [];

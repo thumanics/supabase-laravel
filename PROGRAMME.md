@@ -67,9 +67,9 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 - [x] Docker Compose de développement : PostgreSQL 18 + pgvector, Redis, MinIO, Mailpit, Soketi.
 - [x] CI sur chaque PR : tests API sur Postgres, build du front, gitleaks, Pint, Larastan.
 - [x] Larastan installé, baseline générée (285 erreurs existantes) ; packages au niveau 8.
-- [ ] Monter Angular à la dernière version stable : intercepteurs fonctionnels, signaux, nouveau control flow.
+- [x] Monter Angular à la dernière version stable : 17 → 22.2 (TypeScript 6, builder `@angular/build`, Material 22, Formly 11), une majeure par commit ; intercepteurs fonctionnels, `inject()`, nouveau control flow partout (`src/app` et `src/@vex`), `input()`/`output()`/`viewChild()` par les schematics officiels. Reste : passer les ~100 composants `ChangeDetectionStrategy.Eager` en `OnPush`, ESLint 10 et `@types/node` 22, mat-select-search / ngx-otp-input 1.x toujours en `--legacy-peer-deps`.
 - [x] Ajouter ESLint côté Angular : angular-eslint 17 dans la CI, 0 erreur, dette de 299 avertissements plafonnée (`maxWarnings`, à baisser à chaque remboursement).
-- [x] Build du front réparé en CI : `engine.io-client` figé en 6.6.6 tant que TypeScript reste en 5.2.
+- [x] Build du front réparé en CI : `engine.io-client` avait été figé en 6.6.6 pour TypeScript 5.2 ; l'ancrage est retiré depuis la montée en TypeScript 6.
 - [x] Réparer `ng test` : `karma.conf.js` aligné sur les plugins du builder Angular (plus de `karma-coverage-istanbul-reporter`), 5 specs réparées (HttpClient, TranslateStore, Router, stubs AuthService / WebsocketService), `npm test -- --watch=false --browsers=ChromeHeadlessCI` dans le job web de la CI.
 - [ ] Couverture `ng test --code-coverage` : exige `karma-coverage` (non installé, aucune nouvelle dépendance pour l'instant).
 - [ ] Réparer `ng test` : `karma.conf.js` charge `karma-coverage-istanbul-reporter`, absent de `package.json`.

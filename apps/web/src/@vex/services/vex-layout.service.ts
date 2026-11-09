@@ -8,6 +8,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   providedIn: 'root'
 })
 export class VexLayoutService {
+  private readonly breakpointObserver = inject(BreakpointObserver);
+
   private _quickpanelOpenSubject = new BehaviorSubject<boolean>(false);
   quickpanelOpen$ = this._quickpanelOpenSubject.asObservable();
 
@@ -50,7 +52,7 @@ export class VexLayoutService {
   isMobile = () => this.breakpointObserver.isMatched(`(max-width: 599px)`);
   configPanelOpen$ = this._configPanelOpenSubject.asObservable();
 
-  constructor(private readonly breakpointObserver: BreakpointObserver) {
+  constructor() {
     /**
      * Expand Sidenav when we switch from mobile to desktop view
      */

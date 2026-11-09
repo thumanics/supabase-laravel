@@ -8,7 +8,7 @@ import {
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AsyncPipe, NgIf } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
@@ -26,7 +26,10 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
 import { AdminAuthService } from 'src/app/services/admin-auth.service';
 import { SettingsService } from 'src/app/services/settings.service';
-import { getAndClearRedirectUrl, isReturnUrlAllowed } from 'src/app/guards/auth.guard';
+import {
+  getAndClearRedirectUrl,
+  isReturnUrlAllowed
+} from 'src/app/guards/auth.guard';
 import { GenericApiService } from 'src/app/services/generic-api.service';
 import { Menu } from 'src/app/interfaces/Menu';
 import { credentialsFormLogin } from 'src/app/interfaces/Credentials-form-login';
@@ -43,12 +46,10 @@ import { switchMap } from 'rxjs';
   styleUrls: ['../auth.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [fadeInUp400ms],
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
-    NgIf,
     MatButtonModule,
     MatTooltipModule,
     MatIconModule,
@@ -105,7 +106,7 @@ export class LoginComponent implements OnInit {
 
   getAdminAuthority(): void {
     // Vérifier si c'est un login admin via les données de la route
-      this.isAdminLogin = this.router.url.includes('/admin/login');
+    this.isAdminLogin = this.router.url.includes('/admin/login');
 
     this.loginfields = loginFormFormlyFields().map((field) => {
       if (this.isAdminLogin && field.fieldGroupClassName) {
@@ -179,7 +180,9 @@ export class LoginComponent implements OnInit {
     this.genericApi.getAlls<Menu>('user-menus').subscribe({
       next: (response) => {
         const menus = (response?.data as Menu[] | undefined) ?? [];
-        this.navigateAfterLogin(isReturnUrlAllowed(redirectUrl, menus) ? redirectUrl : '/index');
+        this.navigateAfterLogin(
+          isReturnUrlAllowed(redirectUrl, menus) ? redirectUrl : '/index'
+        );
       },
       error: () => this.navigateAfterLogin('/index')
     });

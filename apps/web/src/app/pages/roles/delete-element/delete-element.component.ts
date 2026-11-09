@@ -1,7 +1,10 @@
-import { NgIf } from '@angular/common';
-import { Component, Inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialogModule,
+  MatDialogRef
+} from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
@@ -10,21 +13,13 @@ import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
   selector: 'vex-delete-element',
   templateUrl: './delete-element.component.html',
   styleUrl: './delete-element.component.scss',
-  standalone: true,
-  imports: [
-    MatDialogModule,
-    NgIf,
-    MatButtonModule,
-    MatIconModule,
-    MatDividerModule,
-  ]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatDividerModule]
 })
 export class DeleteElementComponent {
-  
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public defaults: Role | Role[],
-    private dialogRef: MatDialogRef<DeleteElementComponent>,
-  ) {}
+  defaults = inject<Role | Role[]>(MAT_DIALOG_DATA);
+  private dialogRef =
+    inject<MatDialogRef<DeleteElementComponent>>(MatDialogRef);
 
   send() {
     this.dialogRef.close(this.defaults);
@@ -40,6 +35,6 @@ export class DeleteElementComponent {
       return `${role.name}`;
     }
     const roles = this.defaults as Role[];
-    return roles.length+'';
+    return roles.length + '';
   }
 }
