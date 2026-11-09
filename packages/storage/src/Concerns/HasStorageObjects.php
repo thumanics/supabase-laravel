@@ -12,6 +12,7 @@ use SupabaseLaravel\Storage\Contracts\DatabaseContext;
 use SupabaseLaravel\Storage\Contracts\LinksStorageObjects;
 use SupabaseLaravel\Storage\Models\StorageObject;
 use SupabaseLaravel\Storage\Models\StorageObjectLink;
+use SupabaseLaravel\Storage\Relations\StringKeyedMorphMany;
 use SupabaseLaravel\Storage\Support\ObjectLinker;
 use SupabaseLaravel\Storage\Support\ObjectRef;
 
@@ -55,11 +56,18 @@ trait HasStorageObjects // @phpstan-ignore trait.unused (used by the application
     }
 
     /**
+     * `linkable_id` is a varchar: a relation that binds the keys as strings
+     * when it eager loads (see StringKeyedMorphMany), whatever the key type of
+     * the model.
+     *
      * @return MorphMany<StorageObjectLink, $this>
      */
     public function storageObjectLinks(): MorphMany
     {
-        return $this->morphMany(StorageObjectLink::class, 'linkable');
+        $instance = $this->newRelatedInstance(StorageObjectLink::class);
+        $table = $instance->getTable();
+
+        return new StringKeyedMorphMany($instance->newQuery(), $this, "{$table}.linkable_type", "{$table}.linkable_id", $this->getKeyName());
     }
 
     /**
@@ -108,24 +116,7 @@ trait HasStorageObjects // @phpstan-ignore trait.unused (used by the application
             return;
         }
 
-        // Not loadMissing(): eager loading a morphMany from an integer-keyed
-        // model inlines the keys (`linkable_id in (1, 2)`), and PostgreSQL
-        // refuses to compare the varchar column with integers. The keys are
-        // bound as strings here, as the per-model query does.
-        self::storageContext()->asService(static function () use ($models): void {
-            foreach ($models->groupBy(static fn (Model $model): string => $model->getMorphClass()) as $type => $group) {
-                $links = StorageObjectLink::query()
-                    ->where('linkable_type', $type)
-                    ->whereIn('linkable_id', $group->map(static fn (Model $model): string => (string) $model->getKey())->all())
-                    ->with('object.bucket')
-                    ->get()
-                    ->groupBy('linkable_id');
-
-                foreach ($group as $model) {
-                    $model->setRelation('storageObjectLinks', $links->get((string) $model->getKey(), new Collection));
-                }
-            }
-        });
+        self::storageContext()->asService(static fn (): Collection => $models->loadMissing('storageObjectLinks.object.bucket'));
     }
 
     private static function storageContext(): DatabaseContext
