@@ -14,6 +14,7 @@ use SupabaseLaravel\Cron\Models\CronJob;
 use SupabaseLaravel\Cron\Models\CronJobRun;
 use SupabaseLaravel\Cron\Support\AllowList;
 use SupabaseLaravel\Cron\Support\CronSchedule;
+use SupabaseLaravel\Cron\Support\JobArguments;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Throwable;
 
@@ -21,9 +22,11 @@ use Throwable;
  * Executes one scheduled job and records the run (pg_cron
  * `cron.job_run_details`: status, return_message, start_time, end_time).
  *
- * The allow list is checked again right before running: a row written
- * outside the API (SQL, a stale config) never runs anything else. A failure
- * is recorded, never rethrown: the scheduler and the queue worker keep going.
+ * The allow list and the shape of the arguments (Support\JobArguments) are
+ * checked again right before running: a row written outside the API (SQL,
+ * a stale config) never runs anything else, nor with anything else. A
+ * failure is recorded, never rethrown: the scheduler and the queue worker
+ * keep going.
  */
 final class RunCronJob
 {
@@ -52,6 +55,12 @@ final class RunCronJob
         try {
             if (! $this->allowList->allows($job->type, $job->target)) {
                 throw new \RuntimeException("The {$job->type} \"{$job->target}\" is not in the cron allow list");
+            }
+
+            $violations = JobArguments::violations($job->arguments);
+
+            if ($violations !== []) {
+                throw new \RuntimeException('Invalid arguments: '.implode(' ', $violations));
             }
 
             if ($job->type === CronJob::TYPE_COMMAND) {

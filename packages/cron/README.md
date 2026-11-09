@@ -38,9 +38,14 @@ Scheduler et le worker écrivent comme rôle de connexion, hors contexte RLS. Ri
    (`schedule:run`, `schedule:work`, `schedule:list`) : une ligne ajoutée ou désactivée par l'API vaut au tick
    suivant, sans déploiement (`Scheduling\ScheduleRegistrar`). Expression invalide ou cible hors liste blanche :
    ligne ignorée, avertissement dans le journal.
-2. Une tâche due est **mise en file** (`Jobs\ExecuteCronJob`, file `cron.queue`, sans chevauchement par tâche) :
-   le tick reste court, le worker exécute et enregistre.
-3. `Actions\RunCronJob` revérifie la liste blanche, lance la commande (`Artisan::call` avec sortie capturée)
+2. Une tâche due est **mise en file** (`Jobs\ExecuteCronJob`, file `cron.queue`) : le tick reste court, le
+   worker exécute et enregistre. Une exécution par tâche à la fois (`Jobs\Middleware\SkipOverlappingRun`) :
+   le verrou expire après `cron.timeout` + 60 s (le `$timeout` du job), donc un worker tué en pleine
+   exécution (timeout Horizon, OOM, redéploiement) ne bloque jamais la tâche pour de bon ; une exécution
+   abandonnée parce que le verrou est pris est journalisée (`Log::warning`).
+3. `Actions\RunCronJob` revérifie la liste blanche et la forme des `arguments` (`Support\JobArguments`,
+   mêmes règles qu'à l'écriture : une ligne écrite en SQL n'atteint jamais une commande ou un constructeur
+   avec autre chose), lance la commande (`Artisan::call` avec sortie capturée)
    ou construit la classe de job par le conteneur (`arguments` = paramètres nommés du constructeur) et la
    dispatche en synchrone ; puis écrit la ligne `cron_job_runs` et met à jour `last_*` / `next_run_at`.
    Un échec est enregistré, jamais relancé : le Scheduler continue.
@@ -48,7 +53,12 @@ Scheduler et le worker écrivent comme rôle de connexion, hors contexte RLS. Ri
    (planifié chaque nuit dans `routes/console.php`, et dans la liste blanche pour pouvoir être planifié
    depuis l'admin).
 
-## Routes (préfixe `api/cron`, groupe `api` + `auth:sanctum`, administrateurs seulement)
+## Routes (préfixe `api/cron`, groupe `api` + `routes.auth_middleware`, administrateurs seulement)
+
+`routes.auth_middleware` porte `auth:sanctum` **et** les gardes de compte de l'application (dans apps/api :
+`user.is.blocked`, `verified`, `otp.verified`, comme le groupe admin de `routes/api.php`) : un administrateur
+bloqué, non vérifié ou dont le second facteur est en attente ne planifie rien. Défense en profondeur :
+`Authorization\RoleAdminResolver` refuse de lui-même un utilisateur bloqué.
 
 | Méthode | Chemin | Rôle |
 | --- | --- | --- |
@@ -76,10 +86,12 @@ détails par champ (`schedule`, `target` hors liste blanche…), 409 `disabled` 
 | `rls.enabled`, `rls.middleware` | ajoute le middleware `rls` de packages/rls aux routes |
 | `admin_roles` | rôles administrateurs (`hasAnyRole`) ; autre règle : lier `Contracts\AdminResolver` |
 | `allowed_commands`, `allowed_jobs` | liste blanche ; une classe de job doit être constructible par le conteneur depuis `arguments` seuls |
-| `queue`, `timezone`, `output_limit`, `retention_days` | file d'exécution, fuseau par défaut, sortie conservée, rétention |
+| `queue`, `timeout`, `timezone`, `output_limit`, `retention_days` | file d'exécution, durée maximale d'une exécution (verrou de chevauchement = `timeout` + 60 s), fuseau par défaut, sortie conservée, rétention |
 
 ## Tests (`apps/api/tests/Feature/Cron`, `tests/Feature/Rls/CronTablePoliciesTest`)
 
 Planification lue de la table, `schedule:run` à horloge figée (fuseaux compris), liste blanche respectée à
 l'écriture comme à l'exécution (une ligne écrite en SQL hors liste n'exécute rien), 403 pour un
-non-administrateur, validation de l'expression, exécution manuelle, historique, purge, politiques RLS.
+non-administrateur, 403 / 400 pour un administrateur bloqué, non vérifié ou en attente d'OTP, validation de
+l'expression et des arguments (revérifiés à l'exécution), verrou de chevauchement qui expire, exécution
+manuelle, historique, purge, politiques RLS.

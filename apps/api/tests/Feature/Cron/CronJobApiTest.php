@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Cron;
 
 use Illuminate\Support\Carbon;
+use SupabaseLaravel\Cron\Contracts\AdminResolver;
 use SupabaseLaravel\Cron\Models\CronJob;
 use SupabaseLaravel\Cron\Models\CronJobRun;
 
@@ -212,5 +213,76 @@ class CronJobApiTest extends CronTestCase
         $this->postJson("/api/cron/jobs/{$job->id}/run")->assertStatus(202)->assertJsonPath('data.last_status', 'succeeded');
 
         $this->assertSame([['from-cron', 2]], Support\RecordingJob::$runs);
+    }
+
+    public function test_the_arguments_of_a_row_are_validated_again_at_execution(): void
+    {
+        // Written by hand (SQL), after the API checks: a nested value never reaches the job constructor.
+        $this->actAs($this->admin);
+        config(['cron.allowed_jobs' => [Support\RecordingJob::class]]);
+        Support\RecordingJob::$runs = [];
+        $job = $this->cronJob(['type' => CronJob::TYPE_JOB, 'target' => Support\RecordingJob::class, 'arguments' => ['label' => ['nested' => 'x'], 'bad name' => 1]]);
+
+        $this->postJson("/api/cron/jobs/{$job->id}/run")->assertStatus(202)->assertJsonPath('data.last_status', CronJobRun::STATUS_FAILED);
+
+        $this->assertSame([], Support\RecordingJob::$runs);
+        $run = CronJobRun::query()->sole();
+        $this->assertSame(CronJobRun::STATUS_FAILED, $run->status);
+        $this->assertStringContainsString('Invalid arguments', (string) $run->error);
+        $this->assertStringContainsString('"label" must be a scalar or a list of scalars', (string) $run->error);
+        $this->assertStringContainsString('"bad name" is invalid', (string) $run->error);
+    }
+
+    /**
+     * The routes carry the account gates of the admin group of routes/api.php
+     * (user.is.blocked, verified, otp.verified): an administrator who is
+     * blocked, whose e-mail is not verified or whose second factor is still
+     * pending schedules nothing.
+     */
+    public function test_a_blocked_an_unverified_and_an_otp_pending_administrator_are_refused(): void
+    {
+        $job = $this->cronJob();
+        $body = ['name' => 'x', 'schedule' => '* * * * *', 'type' => 'command', 'target' => 'cron:prune'];
+
+        $blocked = $this->makeUser('admin');
+        $blocked->forceFill(['is_blocked' => true])->save();
+        $this->actAs($blocked);
+        $this->getJson('/api/cron/jobs')->assertStatus(403)->assertJsonPath('is_blocked', true);
+        $this->postJson('/api/cron/jobs', $body)->assertStatus(403);
+        $this->postJson("/api/cron/jobs/{$job->id}/run")->assertStatus(403);
+        $this->deleteJson("/api/cron/jobs/{$job->id}")->assertStatus(403);
+
+        // The application's `verified` gate answers 400 (ResponseServer::emailVerifyFailed).
+        $unverified = $this->makeUser('admin');
+        $unverified->forceFill(['email_verified_at' => null])->save();
+        $this->actAs($unverified);
+        $this->getJson('/api/cron/jobs')->assertStatus(400)->assertJsonPath('email_verified', false);
+        $this->postJson('/api/cron/jobs', $body)->assertStatus(400);
+        $this->postJson("/api/cron/jobs/{$job->id}/run")->assertStatus(400);
+
+        $otpPending = $this->makeUser('admin');
+        $otpPending->forceFill(['otp_enabled' => true])->save();
+        $this->actAs($otpPending);
+        $this->getJson('/api/cron/jobs')->assertStatus(403)->assertJsonPath('otp_required', true);
+        $this->postJson('/api/cron/jobs', $body)->assertStatus(403);
+        $this->postJson("/api/cron/jobs/{$job->id}/run")->assertStatus(403);
+
+        $this->assertDatabaseCount('cron_jobs', 1);
+        $this->assertDatabaseCount('cron_job_runs', 0);
+    }
+
+    /**
+     * Defence in depth: the resolver itself refuses a blocked administrator,
+     * whatever route or command reaches it.
+     */
+    public function test_the_admin_resolver_refuses_a_blocked_administrator(): void
+    {
+        $resolver = app(AdminResolver::class);
+        $this->assertTrue($resolver->isAdmin($this->admin));
+        $this->assertFalse($resolver->isAdmin($this->member));
+        $this->assertFalse($resolver->isAdmin(null));
+
+        $this->admin->forceFill(['is_blocked' => true])->save();
+        $this->assertFalse($resolver->isAdmin($this->admin->fresh()));
     }
 }
