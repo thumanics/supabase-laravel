@@ -64,7 +64,7 @@ export class OtpComponent implements OnInit, OnDestroy {
   private static readonly ATTEMPTS_LOCK_TIME = 120; // 2 minutes
   private static readonly TIME_LEFT_KEY = 'timeLeft';
 
-  readonly otpInput = viewChild.required<NgxOtpInputComponent>('otpInput');
+  readonly otpInput = viewChild<NgxOtpInputComponent>('otpInput');
 
   formOTP = this.fb.group({
     codeOtp: ['']

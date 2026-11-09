@@ -143,10 +143,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          check-latest: true # @angular/cli 22 needs Node >= 22.22.3
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci --legacy-peer-deps
-      # ESLint (angular-eslint, config in apps/web/.eslintrc.json). Fails on
+      # ESLint (angular-eslint, flat config in apps/web/eslint.config.js). Fails on
       # errors, and on warnings above the "maxWarnings" ratchet of the lint
       # target in apps/web/angular.json (the legacy debt may shrink, not grow).
       - run: npm run lint

@@ -196,7 +196,7 @@ export class ModulesAdminComponent {
             ? 'modules.messages.updated'
             : 'modules.messages.created'
         );
-        this.resourceList()?.refresh();
+        this.resourceList().refresh();
       });
   }
 
@@ -240,7 +240,7 @@ export class ModulesAdminComponent {
         this.notify(
           next ? 'modules.messages.enabled' : 'modules.messages.disabled'
         );
-        this.resourceList()?.refresh();
+        this.resourceList().refresh();
       },
       error: (error: unknown) => this.notifyError(error)
     });
@@ -257,7 +257,7 @@ export class ModulesAdminComponent {
         this.modulesService.remove(module.id).subscribe({
           next: () => {
             this.notify('modules.messages.deleted');
-            this.resourceList()?.refresh();
+            this.resourceList().refresh();
           },
           error: (error: unknown) => this.notifyError(error)
         });
@@ -278,8 +278,8 @@ export class ModulesAdminComponent {
             next: () => {
               this.notify('modules.messages.deleted_many');
               const resourceList = this.resourceList();
-              resourceList?.clearSelection();
-              resourceList?.refresh();
+              resourceList.clearSelection();
+              resourceList.refresh();
             },
             error: (error: unknown) => this.notifyError(error)
           });

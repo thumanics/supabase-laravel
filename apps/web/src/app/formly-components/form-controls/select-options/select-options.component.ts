@@ -59,6 +59,9 @@ export class SelectOptionsComponent extends FieldType<FieldTypeConfig> implement
   phoneControl = new FormControl('');
   /** Phone field: the country giving the dial code. */
   phoneCountryCtrl = new FormControl<Country | null>(null);
+  // Countries with a dial code, preferred ones first: the list the phone
+  // select filters from (filteredPhoneCountries keeps that order).
+  private phoneCountries: Country[] = [];
   filteredPhoneCountries: Country[] = [];
 
   countryCtrl = new FormControl();
@@ -218,10 +221,11 @@ ngOnInit() {
     const preferred = this.preferredCountries
       .map((iso) => withDialCode.find((c) => c.country_code?.toLowerCase() === iso))
       .filter((c): c is Country => !!c);
-    this.filteredPhoneCountries = [
+    this.phoneCountries = [
       ...preferred,
       ...withDialCode.filter((c) => !preferred.includes(c))
     ];
+    this.filteredPhoneCountries = [...this.phoneCountries];
 
     const parsed = this.parsePhone(this.phoneControl.value ?? '');
     const fromNumber = this.findCountryByIso(parsed?.country);
@@ -255,8 +259,8 @@ ngOnInit() {
 
   onPhoneCountriesFiltered(filteredRecords: Record<string, string>[]) {
     const filteredIds = new Set(filteredRecords.map(record => record['id']));
-    this.filteredPhoneCountries = this.allCountries.filter(c =>
-      c.dial_code && filteredIds.has(c.id?.toString() as string)
+    this.filteredPhoneCountries = this.phoneCountries.filter(c =>
+      filteredIds.has(c.id?.toString() as string)
     );
     this.cdr.markForCheck();
   }
