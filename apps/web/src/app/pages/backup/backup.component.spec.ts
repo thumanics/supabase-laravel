@@ -7,7 +7,7 @@ import { provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { IconsService } from 'src/app/core/icons/icons.service';
-import { WebsocketService } from 'src/app/services/websocket.service';
+import { RealtimeClient } from 'src/app/core/realtime-client/realtime-client.service';
 
 import { BackupComponent } from './backup.component';
 
@@ -17,9 +17,9 @@ describe('BackupComponent', () => {
 
   beforeEach(async () => {
     // BackupService (real, HttpClient + TranslateService) and the realtime
-    // service (stubbed: no Soketi in the test runner).
-    const websocket = jasmine.createSpyObj<WebsocketService>('WebsocketService', ['listenForBackupCompletion']);
-    websocket.listenForBackupCompletion.and.returnValue(of());
+    // client (stubbed: no Soketi in the test runner): channel().on() never emits.
+    const realtime = jasmine.createSpyObj<RealtimeClient>('RealtimeClient', ['channel']);
+    realtime.channel.and.returnValue({ on: () => of() } as unknown as ReturnType<RealtimeClient['channel']>);
 
     await TestBed.configureTestingModule({
       imports: [BackupComponent],
@@ -29,7 +29,7 @@ describe('BackupComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
-        { provide: WebsocketService, useValue: websocket }
+        { provide: RealtimeClient, useValue: realtime }
       ]
     })
     .compileComponents();
