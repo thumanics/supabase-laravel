@@ -1,5 +1,5 @@
 import { Component, ViewChild, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
@@ -16,9 +16,9 @@ import { DeleteElementComponent } from './delete-element/delete-element.componen
 const SNACKBAR_DURATION = 3000;
 
 @Component({
-    selector: 'vex-permissions',
-    imports: [CommonModule, GenericResourceListComponent],
-    templateUrl: './permissions.component.html'
+  selector: 'vex-permissions',
+  imports: [GenericResourceListComponent],
+  templateUrl: './permissions.component.html'
 })
 export class PermissionsComponent {
   private readonly genericApi = inject(GenericApiService);
@@ -68,29 +68,34 @@ export class PermissionsComponent {
     };
 
     this.dialog
-      .open(PermissionCreateUpdateComponent, { data: dialogData, width: '650px' })
+      .open(PermissionCreateUpdateComponent, {
+        data: dialogData,
+        width: '650px'
+      })
       .afterClosed()
       .subscribe((result) => {
         if (result && result.model) {
-          this.genericApi.create<Permission>(this.type, result.model).subscribe({
-            next: (res) => {
-              if (res) {
+          this.genericApi
+            .create<Permission>(this.type, result.model)
+            .subscribe({
+              next: (res) => {
+                if (res) {
+                  this.snackbar.open(
+                    res.message ?? 'Permission created successfully!',
+                    'OK',
+                    { duration: SNACKBAR_DURATION }
+                  );
+                  this.resourceList.refresh();
+                }
+              },
+              error: (_error) => {
                 this.snackbar.open(
-                  res.message ?? 'Permission created successfully!',
+                  'Error creating permission. Please try again.',
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
-                this.resourceList.refresh();
               }
-            },
-            error: (_error) => {
-              this.snackbar.open(
-                'Error creating permission. Please try again.',
-                'OK',
-                { duration: SNACKBAR_DURATION }
-              );
-            }
-          });
+            });
         }
       });
   }
@@ -102,29 +107,38 @@ export class PermissionsComponent {
     };
 
     this.dialog
-      .open(PermissionCreateUpdateComponent, { data: dialogData, width: '650px' })
+      .open(PermissionCreateUpdateComponent, {
+        data: dialogData,
+        width: '650px'
+      })
       .afterClosed()
       .subscribe((result) => {
         if (result && result.model) {
-          this.genericApi.update<Permission>(this.type, permission.id.toString(), result.model).subscribe({
-            next: (res) => {
-              if (res) {
+          this.genericApi
+            .update<Permission>(
+              this.type,
+              permission.id.toString(),
+              result.model
+            )
+            .subscribe({
+              next: (res) => {
+                if (res) {
+                  this.snackbar.open(
+                    res.message ?? 'Permission updated successfully!',
+                    'OK',
+                    { duration: SNACKBAR_DURATION }
+                  );
+                  this.resourceList.refresh();
+                }
+              },
+              error: (_error) => {
                 this.snackbar.open(
-                  res.message ?? 'Permission updated successfully!',
+                  'Error updating permission. Please try again.',
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
-                this.resourceList.refresh();
               }
-            },
-            error: (_error) => {
-              this.snackbar.open(
-                'Error updating permission. Please try again.',
-                'OK',
-                { duration: SNACKBAR_DURATION }
-              );
-            }
-          });
+            });
         }
       });
   }
@@ -140,25 +154,27 @@ export class PermissionsComponent {
             (p) => p.id !== permission.id
           );
 
-          this.genericApi.delete(this.type, permission.id.toString()).subscribe({
-            next: (res) => {
-              if (res) {
+          this.genericApi
+            .delete(this.type, permission.id.toString())
+            .subscribe({
+              next: (res) => {
+                if (res) {
+                  this.snackbar.open(
+                    res.message ?? 'Permission deleted successfully!',
+                    'OK',
+                    { duration: SNACKBAR_DURATION }
+                  );
+                }
+              },
+              error: (_error) => {
+                this.resourceList.data = originalData;
                 this.snackbar.open(
-                  res.message ?? 'Permission deleted successfully!',
+                  'Error deleting permission. Please try again.',
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
               }
-            },
-            error: (_error) => {
-              this.resourceList.data = originalData;
-              this.snackbar.open(
-                'Error deleting permission. Please try again.',
-                'OK',
-                { duration: SNACKBAR_DURATION }
-              );
-            }
-          });
+            });
         }
       });
   }

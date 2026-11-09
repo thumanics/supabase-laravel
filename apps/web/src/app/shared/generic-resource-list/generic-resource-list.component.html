@@ -1,69 +1,116 @@
-<ng-container *ngIf="type === 'menus' || type === 'categories'; else NoMenu">
-    <div class="p-4"></div>
-</ng-container>
-<ng-template #NoMenu>
-    <vex-page-header [title]="customTitle ? (customTitle | translate) : (('menu.' + type) | translate)" [breadcrumbs]="getBreadcrumbs()"
-        [layoutControl]="layoutCtrl">
-    </vex-page-header>
-</ng-template>
+@if (type === "menus" || type === "categories") {
+  <div class="p-4"></div>
+} @else {
+  <vex-page-header
+    [title]="
+      customTitle ? (customTitle | translate) : ('menu.' + type | translate)
+    "
+    [breadcrumbs]="getBreadcrumbs()"
+    [layoutControl]="layoutCtrl">
+  </vex-page-header>
+}
 
-
-<vex-page-layout-content [class.container]="layoutCtrl.value === 'boxed'"
-    [class.px-6]="layoutCtrl.value === 'fullwidth'" class="-mt-6">
-    <div class="card overflow-auto" [class.-mt-16]="activeJobsCount === 0">
-        <!-- Barre de recherche et header -->
-        <div class="bg-app-bar px-6 h-16 border-b sticky left-0 flex items-center">
-            <div *ngIf="!(type === 'roles' || type === 'permissions') && !disableSelection && !disableDelete">
-                <div *ngIf="selection.hasValue() && !isLoading()" class="mr-4 pr-4 border-r flex-none">
-                    <button (click)="triggerDeletAction()" mat-icon-button
-                        [matTooltip]="'menu_action.delete' | translate" type="button">
-                        <mat-icon svgIcon="mat:delete"></mat-icon>
-                    </button>
-                </div>
+<vex-page-layout-content
+  [class.container]="layoutCtrl.value === 'boxed'"
+  [class.px-6]="layoutCtrl.value === 'fullwidth'"
+  class="-mt-6">
+  <div class="card overflow-auto" [class.-mt-16]="activeJobsCount === 0">
+    <!-- Barre de recherche et header -->
+    <div class="bg-app-bar px-6 h-16 border-b sticky left-0 flex items-center">
+      @if (
+        !(type === "roles" || type === "permissions") &&
+        !disableSelection &&
+        !disableDelete
+      ) {
+        <div>
+          @if (selection.hasValue() && !isLoading()) {
+            <div class="mr-4 pr-4 border-r flex-none">
+              <button
+                (click)="triggerDeletAction()"
+                mat-icon-button
+                [matTooltip]="'menu_action.delete' | translate"
+                type="button">
+                <mat-icon svgIcon="mat:delete"></mat-icon>
+              </button>
             </div>
-            <div *ngIf="shouldShowSearchBar()" class="flex items-center gap-4">
-                <vex-search-bar
-                    [placeholder]="'user.search' | translate"
-                    [value]="searchTerm"
-                    (searchChange)="onSearchChange($event)">
-                </vex-search-bar>
-
-                <!-- Barre de filtre (si filterOptions est fourni avec des items) -->
-                <mat-form-field *ngIf="filterOptions && filterOptions.items && filterOptions.items.length > 0" appearance="outline" class="filter-select" subscriptSizing="dynamic">
-                    <mat-select [(ngModel)]="selectedFilterValue" (selectionChange)="onFilterChange($event.value)"
-                        [placeholder]="filterOptions.placeholder | translate">
-                        <mat-option [value]="null">{{ 'common.all_types' | translate }}</mat-option>
-                        <mat-option *ngFor="let item of filterOptions.items" [value]="item[filterOptions.valueKey]">
-                            {{ item[filterOptions.labelKey] }}
-                        </mat-option>
-                    </mat-select>
-                </mat-form-field>
-            </div>
-
-            <span class="flex-1"></span>
-
-
-
-            <button *ngIf="!isLoading()" (click)="triggerCreateAction()"
-                class="ml-4 flex-none bg-blue-700 hover:bg-blue-800 w-8 h-8 text-white rounded-full" type="button"
-                [hidden]="disableCreateButton" mat-mini-fab [matTooltip]="createButtonTranslationKey | translate">
-                <mat-icon svgIcon="mat:add" class="text-white w-6 h-6"></mat-icon>
-            </button>
+          }
         </div>
-
-        <!-- NOTRE COMPOSANT DE TABLE DYNAMIQUE -->
-        <vex-dynamic-data-table [type]="type" [data]="data" [columns]="columns || []"
-            [dynamicFormlyFields]="formlyFields" [pagination]="pagination" [isLoading]="isLoading()"
-            [selection]="disableSelection ? undefined : selection" [noDataMessage]="noDataMessage" [externalFilters]="externalFilters" [disableEdit]="disableEdit" [disableDelete]="disableDelete" (pageChange)="onPageChange($event)"
-            (action)="handleAction($event)">
-        </vex-dynamic-data-table>
-
-        <!-- Bouton de réinitialisation des filtres quand pas de résultats -->
-        <div *ngIf="!isLoading() && data.length === 0 && hasActiveFilters()" class="flex justify-center pb-6 -mt-4">
-            <button mat-raised-button color="primary" (click)="resetFilters()">
-                <mat-icon svgIcon="mat:refresh"></mat-icon>
-                {{ 'common.reset_filters' | translate }}
-            </button>
+      }
+      @if (shouldShowSearchBar()) {
+        <div class="flex items-center gap-4">
+          <vex-search-bar
+            [placeholder]="'user.search' | translate"
+            [value]="searchTerm"
+            (searchChange)="onSearchChange($event)">
+          </vex-search-bar>
+          <!-- Barre de filtre (si filterOptions est fourni avec des items) -->
+          @if (
+            filterOptions &&
+            filterOptions.items &&
+            filterOptions.items.length > 0
+          ) {
+            <mat-form-field
+              appearance="outline"
+              class="filter-select"
+              subscriptSizing="dynamic">
+              <mat-select
+                [(ngModel)]="selectedFilterValue"
+                (selectionChange)="onFilterChange($event.value)"
+                [placeholder]="filterOptions.placeholder | translate">
+                <mat-option [value]="null">{{
+                  "common.all_types" | translate
+                }}</mat-option>
+                @for (item of filterOptions.items; track item) {
+                  <mat-option [value]="item[filterOptions.valueKey]">
+                    {{ item[filterOptions.labelKey] }}
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
         </div>
+      }
+
+      <span class="flex-1"></span>
+
+      @if (!isLoading()) {
+        <button
+          (click)="triggerCreateAction()"
+          class="ml-4 flex-none bg-blue-700 hover:bg-blue-800 w-8 h-8 text-white rounded-full"
+          type="button"
+          [hidden]="disableCreateButton"
+          mat-mini-fab
+          [matTooltip]="createButtonTranslationKey | translate">
+          <mat-icon svgIcon="mat:add" class="text-white w-6 h-6"></mat-icon>
+        </button>
+      }
     </div>
+
+    <!-- NOTRE COMPOSANT DE TABLE DYNAMIQUE -->
+    <vex-dynamic-data-table
+      [type]="type"
+      [data]="data"
+      [columns]="columns || []"
+      [dynamicFormlyFields]="formlyFields"
+      [pagination]="pagination"
+      [isLoading]="isLoading()"
+      [selection]="disableSelection ? undefined : selection"
+      [noDataMessage]="noDataMessage"
+      [externalFilters]="externalFilters"
+      [disableEdit]="disableEdit"
+      [disableDelete]="disableDelete"
+      (pageChange)="onPageChange($event)"
+      (action)="handleAction($event)">
+    </vex-dynamic-data-table>
+
+    <!-- Bouton de réinitialisation des filtres quand pas de résultats -->
+    @if (!isLoading() && data.length === 0 && hasActiveFilters()) {
+      <div class="flex justify-center pb-6 -mt-4">
+        <button mat-raised-button color="primary" (click)="resetFilters()">
+          <mat-icon svgIcon="mat:refresh"></mat-icon>
+          {{ "common.reset_filters" | translate }}
+        </button>
+      </div>
+    }
+  </div>
 </vex-page-layout-content>

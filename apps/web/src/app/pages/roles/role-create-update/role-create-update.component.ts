@@ -1,4 +1,4 @@
-import { NgIf, NgFor, NgClass } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -26,35 +26,34 @@ import { UserUpdateModel } from 'src/app/interfaces/User';
 import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
 
 @Component({
-    selector: 'vex-role-create-update',
-    imports: [
-        MatButtonToggleModule,
-        ReactiveFormsModule,
-        NgIf,
-        MatButtonModule,
-        MatTooltipModule,
-        MatIconModule,
-        MatMenuModule,
-        MatTableModule,
-        MatSortModule,
-        MatCheckboxModule,
-        NgFor,
-        NgClass,
-        MatPaginatorModule,
-        FormsModule,
-        MatDialogModule,
-        MatInputModule,
-        MatProgressSpinnerModule,
-        MatSnackBarModule,
-        FormlyModule,
-        FormlyMaterialModule
-    ],
-    templateUrl: './role-create-update.component.html',
-    styleUrl: './role-create-update.component.scss'
+  selector: 'vex-role-create-update',
+  imports: [
+    MatButtonToggleModule,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatTooltipModule,
+    MatIconModule,
+    MatMenuModule,
+    MatTableModule,
+    MatSortModule,
+    MatCheckboxModule,
+    NgClass,
+    MatPaginatorModule,
+    FormsModule,
+    MatDialogModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+    MatSnackBarModule,
+    FormlyModule,
+    FormlyMaterialModule
+  ],
+  templateUrl: './role-create-update.component.html',
+  styleUrl: './role-create-update.component.scss'
 })
 export class RoleCreateUpdateComponent implements OnInit {
   defaults = inject<Role>(MAT_DIALOG_DATA);
-  private dialogRef = inject<MatDialogRef<RoleCreateUpdateComponent>>(MatDialogRef);
+  private dialogRef =
+    inject<MatDialogRef<RoleCreateUpdateComponent>>(MatDialogRef);
 
   form = new FormGroup({});
   model: RoleCreateUpdateModel = {

@@ -1,7 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { NgIf } from '@angular/common';
+
 import { ActivatedRoute } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatButtonModule } from '@angular/material/button';
@@ -26,27 +26,26 @@ import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-s
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
-    selector: 'vex-reset-password',
-    templateUrl: './reset-password.component.html',
-    animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
-    styleUrl: '../auth.component.scss',
-    imports: [
-        ReactiveFormsModule,
-        MatFormFieldModule,
-        MatInputModule,
-        MatButtonModule,
-        MatTooltipModule,
-        NgIf,
-        MatIconModule,
-        MatCheckboxModule,
-        MatStepperModule,
-        MatProgressSpinnerModule,
-        MatProgressSpinnerModule,
-        FormlyMatCheckboxModule,
-        FormlyModule,
-        LoadingSpinnerComponent,
-        SharedModule
-    ]
+  selector: 'vex-reset-password',
+  templateUrl: './reset-password.component.html',
+  animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
+  styleUrl: '../auth.component.scss',
+  imports: [
+    ReactiveFormsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatTooltipModule,
+    MatIconModule,
+    MatCheckboxModule,
+    MatStepperModule,
+    MatProgressSpinnerModule,
+    MatProgressSpinnerModule,
+    FormlyMatCheckboxModule,
+    FormlyModule,
+    LoadingSpinnerComponent,
+    SharedModule
+  ]
 })
 export class ResetPasswordComponent implements OnInit {
   private readonly snackbar = inject(MatSnackBar);

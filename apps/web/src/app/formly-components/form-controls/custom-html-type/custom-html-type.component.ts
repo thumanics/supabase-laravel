@@ -1,19 +1,16 @@
 import { Component, SecurityContext, inject } from '@angular/core';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
-import { CommonModule } from '@angular/common';
+
 import { DomSanitizer } from '@angular/platform-browser';
 
 @Component({
-    selector: 'formly-custom-html-type',
-    imports: [CommonModule],
-    template: `
-    <div [innerHTML]="getSafeHtml()"></div>
-  `,
-    styles: []
+  selector: 'formly-custom-html-type',
+  imports: [],
+  template: ` <div [innerHTML]="getSafeHtml()"></div> `,
+  styles: []
 })
 export class CustomHtmlTypeComponent extends FieldType<FieldTypeConfig> {
   private readonly sanitizer = inject(DomSanitizer);
-
 
   getSafeHtml(): string {
     const content = (this.props['content'] as string | undefined) ?? '';

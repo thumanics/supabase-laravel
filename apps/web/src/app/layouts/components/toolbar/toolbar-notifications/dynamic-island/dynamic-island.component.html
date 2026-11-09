@@ -13,24 +13,26 @@
           currentState === IslandState.Notification
       }">
       <!-- Badge pour unreadCount (visible en mode Pill pour tous les écrans) -->
-      <div
-        *ngIf="unreadCount > 0"
-        class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full min-w-[1.25rem] h-5 flex items-center justify-center px-1 transition-opacity duration-300 z-10"
-        [ngClass]="{
-          'opacity-100': currentState === IslandState.Pill,
-          'opacity-0 pointer-events-none': currentState !== IslandState.Pill
-        }">
-        {{ unreadCount > 99 ? "99+" : (unreadCount > 9 ? "9+" : unreadCount) }}
-      </div>
-      <div
-        *ngIf="unreadCount === 0"
-        class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full min-w-[1.25rem] h-5 flex items-center justify-center px-1 transition-opacity duration-300 z-10"
-        [ngClass]="{
-          'opacity-100': currentState === IslandState.Pill,
-          'opacity-0 pointer-events-none': currentState !== IslandState.Pill
-        }">
-        0
-      </div>
+      @if (unreadCount > 0) {
+        <div
+          class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full min-w-[1.25rem] h-5 flex items-center justify-center px-1 transition-opacity duration-300 z-10"
+          [ngClass]="{
+            'opacity-100': currentState === IslandState.Pill,
+            'opacity-0 pointer-events-none': currentState !== IslandState.Pill
+          }">
+          {{ unreadCount > 99 ? "99+" : unreadCount > 9 ? "9+" : unreadCount }}
+        </div>
+      }
+      @if (unreadCount === 0) {
+        <div
+          class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full min-w-[1.25rem] h-5 flex items-center justify-center px-1 transition-opacity duration-300 z-10"
+          [ngClass]="{
+            'opacity-100': currentState === IslandState.Pill,
+            'opacity-0 pointer-events-none': currentState !== IslandState.Pill
+          }">
+          0
+        </div>
+      }
       <!-- Contenu "Pill" (état de base) -->
       <div
         class="absolute inset-0 flex items-center justify-center transition-opacity duration-300"
@@ -61,20 +63,25 @@
             svgIcon="mat:notifications_active"
             class="text-sm sm:text-lg text-white"></mat-icon>
           <!-- Badge intégré dans l'icône pour l'état notification (visible sur tous les écrans) -->
-          <div
-            *ngIf="unreadCount > 0"
-            class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full min-w-[1rem] h-4 flex items-center justify-center px-1 sm:min-w-[1.125rem] sm:h-4">
-            {{
-              unreadCount > 99 ? "99+" : (unreadCount > 9 ? "9+" : unreadCount)
-            }}
-          </div>
+          @if (unreadCount > 0) {
+            <div
+              class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full min-w-[1rem] h-4 flex items-center justify-center px-1 sm:min-w-[1.125rem] sm:h-4">
+              {{
+                unreadCount > 99 ? "99+" : unreadCount > 9 ? "9+" : unreadCount
+              }}
+            </div>
+          }
         </div>
         <div class="min-w-0 flex-1">
           <span
             class="text-xs sm:text-sm md:text-sm lg:text-sm font-light sm:font-normal md:font-medium text-white truncate">
-            {{ !unreadCount ? ('notifications.no_notifications' | translate)
-            : unreadCount === 1 ? ('notifications.singular' | translate)
-            : ('notifications.plural' | translate:{count: unreadCount}) }}
+            {{
+              !unreadCount
+                ? ("notifications.no_notifications" | translate)
+                : unreadCount === 1
+                  ? ("notifications.singular" | translate)
+                  : ("notifications.plural" | translate: { count: unreadCount })
+            }}
           </span>
         </div>
       </div>

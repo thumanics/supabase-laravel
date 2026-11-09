@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
@@ -39,20 +38,19 @@ import { TranslateService } from '@ngx-translate/core';
 import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
 
 @Component({
-    selector: 'app-managemenu',
-    imports: [
-        CommonModule,
-        MatTabsModule,
-        MatIconModule,
-        MatSelectModule,
-        MatFormFieldModule,
-        TranslateModule,
-        FormlyModule,
-        FormlyMaterialModule,
-        ReactiveFormsModule,
-        GenericResourceListComponent
-    ],
-    templateUrl: './managemenu.component.html'
+  selector: 'app-managemenu',
+  imports: [
+    MatTabsModule,
+    MatIconModule,
+    MatSelectModule,
+    MatFormFieldModule,
+    TranslateModule,
+    FormlyModule,
+    FormlyMaterialModule,
+    ReactiveFormsModule,
+    GenericResourceListComponent
+  ],
+  templateUrl: './managemenu.component.html'
 })
 export class ManagemenuComponent implements OnInit, OnDestroy {
   private readonly genericApi = inject(GenericApiService);

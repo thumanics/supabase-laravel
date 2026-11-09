@@ -9,33 +9,34 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatButtonModule } from '@angular/material/button';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { Notifications } from 'src/app/interfaces/Notifications';
-import { AsyncPipe, NgFor, NgIf } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { VexPopoverRef } from '@vex/components/vex-popover/vex-popover-ref';
 import { BehaviorSubject } from 'rxjs';
 import { NotificationDisplayService } from 'src/app/services/notification-display.service';
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
-    selector: 'vex-toolbar-notifications-dropdown',
-    templateUrl: './toolbar-notifications-dropdown.component.html',
-    styleUrls: ['./toolbar-notifications-dropdown.component.scss'],
-    imports: [
-        MatButtonModule,
-        MatMenuModule,
-        MatIconModule,
-        NgFor,
-        NgIf,
-        MatRippleModule,
-        RouterLink,
-        AsyncPipe,
-        TranslateModule
-    ]
+  selector: 'vex-toolbar-notifications-dropdown',
+  templateUrl: './toolbar-notifications-dropdown.component.html',
+  styleUrls: ['./toolbar-notifications-dropdown.component.scss'],
+  imports: [
+    MatButtonModule,
+    MatMenuModule,
+    MatIconModule,
+    MatRippleModule,
+    RouterLink,
+    AsyncPipe,
+    TranslateModule
+  ]
 })
 export class ToolbarNotificationsDropdownComponent implements OnInit {
   private readonly websocketService = inject(WebsocketService);
-  private readonly popoverRef = inject<VexPopoverRef<ToolbarNotificationsDropdownComponent>>(VexPopoverRef);
+  private readonly popoverRef =
+    inject<VexPopoverRef<ToolbarNotificationsDropdownComponent>>(VexPopoverRef);
   private readonly router = inject(Router);
-  private readonly notificationDisplayService = inject(NotificationDisplayService);
+  private readonly notificationDisplayService = inject(
+    NotificationDisplayService
+  );
 
   notifications: Notifications[] = [];
   trackById = trackById;
@@ -58,7 +59,7 @@ export class ToolbarNotificationsDropdownComponent implements OnInit {
   onNotificationClick(notification: Notifications) {
     if (
       notification.data.notification_type === 'user' ||
-      notification.data.notification_type === 'setting'||
+      notification.data.notification_type === 'setting' ||
       notification.data.notification_type === 'user_block_status'
     ) {
       this.markAsRead(notification);
@@ -81,7 +82,7 @@ export class ToolbarNotificationsDropdownComponent implements OnInit {
   markAsRead(notification: Notifications) {
     this.websocketService.markAsRead(notification.id).subscribe({
       next: () => {
-         this.popoverRef.close();
+        this.popoverRef.close();
       },
       error: (err) => {
         console.error('Erreur lors du marquage comme lue', err);
@@ -99,28 +100,28 @@ export class ToolbarNotificationsDropdownComponent implements OnInit {
   }
 
   extractSenderName(notification: any): string {
-  // Essaye d'extraire le nom du message formaté
-  const message = notification.data.message;
-  const prefix = 'Nouveau message de ';
-  const enPrefix = 'New message from ';
-  
-  if (message.startsWith(prefix)) {
-    return message.substring(prefix.length).split(':')[0].trim();
-  } else if (message.startsWith(enPrefix)) {
-    return message.substring(enPrefix.length).split(':')[0].trim();
-  }
-  
-  return 'Unknown'; // Fallback
-}
+    // Essaye d'extraire le nom du message formaté
+    const message = notification.data.message;
+    const prefix = 'Nouveau message de ';
+    const enPrefix = 'New message from ';
 
-extractPreview(notification: any): string | null {
-  const message = notification.data.message;
-  const parts = message.split(': "');
-  
-  if (parts.length > 1) {
-    return parts[1].replace(/"/g, '');
+    if (message.startsWith(prefix)) {
+      return message.substring(prefix.length).split(':')[0].trim();
+    } else if (message.startsWith(enPrefix)) {
+      return message.substring(enPrefix.length).split(':')[0].trim();
+    }
+
+    return 'Unknown'; // Fallback
   }
-  
-  return null;
-}
+
+  extractPreview(notification: any): string | null {
+    const message = notification.data.message;
+    const parts = message.split(': "');
+
+    if (parts.length > 1) {
+      return parts[1].replace(/"/g, '');
+    }
+
+    return null;
+  }
 }

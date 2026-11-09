@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
@@ -13,21 +12,22 @@ import { TranslateModule } from '@ngx-translate/core';
 import { ModuleDefinition } from 'src/app/core/modules/module.model';
 
 @Component({
-    selector: 'vex-module-delete-confirm',
-    templateUrl: './module-delete-confirm.component.html',
-    imports: [
-        CommonModule,
-        MatButtonModule,
-        MatDialogModule,
-        MatDividerModule,
-        MatIconModule,
-        TranslateModule
-    ]
+  selector: 'vex-module-delete-confirm',
+  templateUrl: './module-delete-confirm.component.html',
+  imports: [
+    MatButtonModule,
+    MatDialogModule,
+    MatDividerModule,
+    MatIconModule,
+    TranslateModule
+  ]
 })
 export class ModuleDeleteConfirmComponent {
-  readonly defaults = inject<ModuleDefinition | ModuleDefinition[]>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<ModuleDeleteConfirmComponent>>(MatDialogRef);
-
+  readonly defaults = inject<ModuleDefinition | ModuleDefinition[]>(
+    MAT_DIALOG_DATA
+  );
+  private readonly dialogRef =
+    inject<MatDialogRef<ModuleDeleteConfirmComponent>>(MatDialogRef);
 
   get isSingle(): boolean {
     return !Array.isArray(this.defaults);

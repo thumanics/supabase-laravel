@@ -1,7 +1,13 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject
+} from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { NgIf } from '@angular/common';
+
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatInputModule } from '@angular/material/input';
@@ -22,28 +28,27 @@ import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-s
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
-    selector: 'vex-forgot-password',
-    templateUrl: './forgot-password.component.html',
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    styleUrls: ['../auth.component.scss'],
-    animations: [fadeInUp400ms],
-    imports: [
-        ReactiveFormsModule,
-        MatFormFieldModule,
-        MatIconModule,
-        MatInputModule,
-        NgIf,
-        MatButtonModule,
-        MatProgressBarModule,
-        EmailNotVerifiedComponent,
-        MatProgressSpinnerModule,
-        FormlyModule,
-        FormlyMatInputModule,
-        FormlyMatCheckboxModule,
-        FormlyMatToggleModule,
-        LoadingSpinnerComponent,
-        SharedModule
-    ]
+  selector: 'vex-forgot-password',
+  templateUrl: './forgot-password.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['../auth.component.scss'],
+  animations: [fadeInUp400ms],
+  imports: [
+    ReactiveFormsModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatButtonModule,
+    MatProgressBarModule,
+    EmailNotVerifiedComponent,
+    MatProgressSpinnerModule,
+    FormlyModule,
+    FormlyMatInputModule,
+    FormlyMatCheckboxModule,
+    FormlyMatToggleModule,
+    LoadingSpinnerComponent,
+    SharedModule
+  ]
 })
 export class ForgotPasswordComponent implements OnInit {
   private readonly authService = inject(AuthService);

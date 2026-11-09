@@ -1,14 +1,26 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, ViewEncapsulation, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  ViewEncapsulation,
+  inject
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { CommonModule, NgIf } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { NgxOtpInputComponent, NgxOtpInputComponentOptions } from 'ngx-otp-input';
+import {
+  NgxOtpInputComponent,
+  NgxOtpInputComponentOptions
+} from 'ngx-otp-input';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
 import { credentialsFormOtp } from 'src/app/interfaces/Credentials-form-otp';
@@ -19,25 +31,24 @@ import { Authority } from 'src/static-data/authority.constants';
 import { AuthClient } from 'src/app/core/auth-client';
 
 @Component({
-    selector: 'vex-otp',
-    animations: [fadeInUp400ms],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [
-        ReactiveFormsModule,
-        MatFormFieldModule,
-        MatIconModule,
-        MatInputModule,
-        NgIf,
-        MatButtonModule,
-        CommonModule,
-        NgxOtpInputComponent,
-        SharedModule,
-        LoadingSpinnerComponent,
-        RouterLink
-    ],
-    templateUrl: './otp.component.html',
-    styleUrl: '../auth.component.scss',
-    encapsulation: ViewEncapsulation.None
+  selector: 'vex-otp',
+  animations: [fadeInUp400ms],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatButtonModule,
+    CommonModule,
+    NgxOtpInputComponent,
+    SharedModule,
+    LoadingSpinnerComponent,
+    RouterLink
+  ],
+  templateUrl: './otp.component.html',
+  styleUrl: '../auth.component.scss',
+  encapsulation: ViewEncapsulation.None
 })
 export class OtpComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
@@ -98,7 +109,11 @@ export class OtpComponent implements OnInit, OnDestroy {
     this.hasAuthenticatorApp = (data?.totp.length ?? 0) > 0;
     const hasEmailFactor = (data?.email.length ?? 0) > 0;
     this.isloading = false;
-    if (this.hasAuthenticatorApp && (!hasEmailFactor || this.route.snapshot.queryParamMap.get('method') !== 'email')) {
+    if (
+      this.hasAuthenticatorApp &&
+      (!hasEmailFactor ||
+        this.route.snapshot.queryParamMap.get('method') !== 'email')
+    ) {
       void this.router.navigate(['/mfa'], { replaceUrl: true });
       return;
     }
@@ -154,7 +169,10 @@ export class OtpComponent implements OnInit, OnDestroy {
     this.interval = setInterval(() => {
       if (this.timeLeft > 0) {
         this.timeLeft--;
-        localStorage.setItem(OtpComponent.TIME_LEFT_KEY, this.timeLeft.toString());
+        localStorage.setItem(
+          OtpComponent.TIME_LEFT_KEY,
+          this.timeLeft.toString()
+        );
         this.cd.detectChanges();
       } else {
         this.handleTimerExpired();

@@ -1,6 +1,6 @@
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -34,27 +34,26 @@ import { TranslateModule } from '@ngx-translate/core';
 import { ConfirmationDialogComponent } from '../../file/confirm-dialog/confirmation-dialog.component';
 
 @Component({
-    selector: 'vex-document-show',
-    imports: [
-        CommonModule,
-        MatIconModule,
-        MatButtonModule,
-        FilePondModule,
-        MediaCardComponent,
-        ReactiveFormsModule,
-        FormlyModule,
-        LoadingSpinnerComponent,
-        TranslateModule
-    ],
-    animations: [
-        scaleIn400ms,
-        fadeInRight400ms,
-        stagger40ms,
-        fadeInUp400ms,
-        scaleFadeIn400ms
-    ],
-    templateUrl: './document-show.component.html',
-    styleUrl: './document-show.component.scss'
+  selector: 'vex-document-show',
+  imports: [
+    MatIconModule,
+    MatButtonModule,
+    FilePondModule,
+    MediaCardComponent,
+    ReactiveFormsModule,
+    FormlyModule,
+    LoadingSpinnerComponent,
+    TranslateModule
+  ],
+  animations: [
+    scaleIn400ms,
+    fadeInRight400ms,
+    stagger40ms,
+    fadeInUp400ms,
+    scaleFadeIn400ms
+  ],
+  templateUrl: './document-show.component.html',
+  styleUrl: './document-show.component.scss'
 })
 export class DocumentShowComponent implements OnInit {
   private activatedRoute = inject(ActivatedRoute);
@@ -73,15 +72,17 @@ export class DocumentShowComponent implements OnInit {
     this.getParamsRouter();
   }
   getParamsRouter() {
-    this.activatedRoute.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const slug = params.get('slug');
-      if (!slug) {
-        this.router.navigate(['index/document']);
-        return;
-      }
-      this.name = slug;
-      this.loadDocument(this.name);
-    });
+    this.activatedRoute.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const slug = params.get('slug');
+        if (!slug) {
+          this.router.navigate(['index/document']);
+          return;
+        }
+        this.name = slug;
+        this.loadDocument(this.name);
+      });
   }
   loadDocument(slug: string): void {
     this.isLoading.set(true);

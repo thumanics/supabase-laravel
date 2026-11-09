@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { Menu, getMenuFormlyFields } from 'src/app/interfaces/Menu';
-import { CommonModule } from '@angular/common';
+
 import { ReactiveFormsModule } from '@angular/forms';
 import { FormlyModule } from '@ngx-formly/core';
 import { FormlyMaterialModule } from '@ngx-formly/material';
@@ -19,19 +19,18 @@ import { MatCardModule } from '@angular/material/card';
 import { ResponseGenericApi } from 'src/app/interfaces/responseGenericApi';
 
 @Component({
-    selector: 'app-create-update-menu',
-    imports: [
-        CommonModule,
-        ReactiveFormsModule,
-        FormlyModule,
-        FormlyMaterialModule,
-        MatButtonModule,
-        MatIconModule,
-        MatCardModule,
-        TranslateModule
-    ],
-    templateUrl: './create-update-menu.component.html',
-    styleUrls: ['./create-update-menu.component.scss']
+  selector: 'app-create-update-menu',
+  imports: [
+    ReactiveFormsModule,
+    FormlyModule,
+    FormlyMaterialModule,
+    MatButtonModule,
+    MatIconModule,
+    MatCardModule,
+    TranslateModule
+  ],
+  templateUrl: './create-update-menu.component.html',
+  styleUrls: ['./create-update-menu.component.scss']
 })
 export class CreateUpdateMenuComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);

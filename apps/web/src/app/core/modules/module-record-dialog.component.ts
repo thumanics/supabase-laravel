@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -32,23 +31,23 @@ export interface ModuleRecordDialogData {
  * collects a model and closes with it, the caller performs the HTTP call.
  */
 @Component({
-    selector: 'vex-module-record-dialog',
-    imports: [
-        CommonModule,
-        ReactiveFormsModule,
-        MatButtonModule,
-        MatIconModule,
-        MatDialogModule,
-        MatDividerModule,
-        FormlyModule,
-        FormlyMaterialModule,
-        TranslateModule
-    ],
-    templateUrl: './module-record-dialog.component.html'
+  selector: 'vex-module-record-dialog',
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatIconModule,
+    MatDialogModule,
+    MatDividerModule,
+    FormlyModule,
+    FormlyMaterialModule,
+    TranslateModule
+  ],
+  templateUrl: './module-record-dialog.component.html'
 })
 export class ModuleRecordDialogComponent implements OnInit {
   data = inject<ModuleRecordDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<ModuleRecordDialogComponent>>(MatDialogRef);
+  private readonly dialogRef =
+    inject<MatDialogRef<ModuleRecordDialogComponent>>(MatDialogRef);
 
   form = new FormGroup({});
   fields: FormlyFieldConfig[] = [];

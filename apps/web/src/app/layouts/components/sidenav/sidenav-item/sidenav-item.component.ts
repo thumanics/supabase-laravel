@@ -8,7 +8,7 @@ import {
   Input,
   OnChanges,
   OnInit,
-  SimpleChanges,
+  SimpleChanges
 } from '@angular/core';
 import {
   NavigationDropdown,
@@ -27,27 +27,25 @@ import { NavigationService } from '../../../../core/navigation/navigation.servic
 
 import { MatIconModule } from '@angular/material/icon';
 import { MatRippleModule } from '@angular/material/core';
-import { AsyncPipe, NgClass, NgFor, NgIf } from '@angular/common';
+import { AsyncPipe, NgClass } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { Observable } from 'rxjs';
 
 @Component({
-    selector: 'vex-sidenav-item',
-    templateUrl: './sidenav-item.component.html',
-    styleUrls: ['./sidenav-item.component.scss'],
-    animations: [dropdownAnimation],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [
-        NgIf,
-        MatRippleModule,
-        RouterLinkActive,
-        RouterLink,
-        MatIconModule,
-        NgClass,
-        NgFor,
-        AsyncPipe
-    ]
+  selector: 'vex-sidenav-item',
+  templateUrl: './sidenav-item.component.html',
+  styleUrls: ['./sidenav-item.component.scss'],
+  animations: [dropdownAnimation],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    MatRippleModule,
+    RouterLinkActive,
+    RouterLink,
+    MatIconModule,
+    NgClass,
+    AsyncPipe
+  ]
 })
 export class SidenavItemComponent implements OnInit, OnChanges {
   private router = inject(Router);

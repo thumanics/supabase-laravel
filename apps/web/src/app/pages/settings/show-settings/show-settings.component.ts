@@ -13,7 +13,7 @@ import {
   SettingModel
 } from 'src/app/interfaces/setting';
 import { SettingsService } from 'src/app/services/settings.service';
-import { NgIf } from '@angular/common';
+
 import {
   appSettingsCardInformation,
   createCardInfo,
@@ -25,7 +25,11 @@ import {
 import { ShowDynamicCardComponent } from '../../show-dynamic-card/show-dynamic-card.component';
 import { FormlyModule } from '@ngx-formly/core';
 import { AuthService } from 'src/app/services/auth-service';
-import { getUserFormlyFields, User, UserModel } from 'src/app/models/user.model';
+import {
+  getUserFormlyFields,
+  User,
+  UserModel
+} from 'src/app/models/user.model';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { finalize, map, Observable, Subject } from 'rxjs';
 import { UsersService } from '../../users/users.service';
@@ -46,26 +50,25 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { Authority } from 'src/static-data/authority.constants';
 
 @Component({
-    selector: 'vex-show-settings',
-    templateUrl: './show-settings.component.html',
-    styleUrls: ['./show-settings.component.scss'],
-    animations: [fadeInUp400ms, fadeInRight400ms, scaleIn400ms, stagger40ms],
-    imports: [
-        MatButtonModule,
-        MatIconModule,
-        VexPageLayoutContentDirective,
-        NgIf,
-        ShowDynamicCardComponent,
-        FormlyModule,
-        SharedModule,
-        FormlyMatDatepickerModule,
-        VexPageLayoutContentDirective,
-        CardWithIconActionComponent,
-        VexBreadcrumbsComponent,
-        TranslateModule,
-        MatExpansionModule,
-        VexSecondaryToolbarComponent
-    ]
+  selector: 'vex-show-settings',
+  templateUrl: './show-settings.component.html',
+  styleUrls: ['./show-settings.component.scss'],
+  animations: [fadeInUp400ms, fadeInRight400ms, scaleIn400ms, stagger40ms],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    VexPageLayoutContentDirective,
+    ShowDynamicCardComponent,
+    FormlyModule,
+    SharedModule,
+    FormlyMatDatepickerModule,
+    VexPageLayoutContentDirective,
+    CardWithIconActionComponent,
+    VexBreadcrumbsComponent,
+    TranslateModule,
+    MatExpansionModule,
+    VexSecondaryToolbarComponent
+  ]
 })
 export class ShowSettingsComponent implements OnInit {
   private readonly setting_service = inject(SettingsService);
@@ -143,7 +146,7 @@ export class ShowSettingsComponent implements OnInit {
     return user.roles.some((role) => role.name === Authority.ADMIN);
   }
 
-   isUser(): boolean {
+  isUser(): boolean {
     const user = this.authService.user;
     if (!user || !user.roles) return false;
     return user.roles.some((role) => role.name === Authority.USER);
@@ -155,11 +158,13 @@ export class ShowSettingsComponent implements OnInit {
     this.initData();
     this.createCards();
 
-    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.InformationCard = [];
-      this.createCards();
-      this.initLang();
-    });
+    this.translate.onLangChange
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.InformationCard = [];
+        this.createCards();
+        this.initLang();
+      });
   }
 
   getData() {
@@ -228,16 +233,13 @@ export class ShowSettingsComponent implements OnInit {
       }
     );
 
-    const appSettings: ShowCardInformation = createCardInfo(
-      this.translate,
-      {
-        ...appSettingsCardInformation,
-        model: this.settingModel,
-        form: getSettingFormlyFields(this.translate).flatMap(
-          (f) => f.fieldGroup ?? [f]
-        )
-      }
-    );
+    const appSettings: ShowCardInformation = createCardInfo(this.translate, {
+      ...appSettingsCardInformation,
+      model: this.settingModel,
+      form: getSettingFormlyFields(this.translate).flatMap(
+        (f) => f.fieldGroup ?? [f]
+      )
+    });
 
     this.InformationCard = [];
     if (profileSettings.model) this.InformationCard.push(profileSettings);

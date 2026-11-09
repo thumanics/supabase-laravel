@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
@@ -19,21 +18,20 @@ export interface ModuleRecordDeleteDialogData {
 
 /** Confirmation dialog shared by the `delete` and `deleteAll` actions. */
 @Component({
-    selector: 'vex-module-record-delete-dialog',
-    imports: [
-        CommonModule,
-        MatDialogModule,
-        MatButtonModule,
-        MatIconModule,
-        MatDividerModule,
-        TranslateModule
-    ],
-    templateUrl: './module-record-delete-dialog.component.html'
+  selector: 'vex-module-record-delete-dialog',
+  imports: [
+    MatDialogModule,
+    MatButtonModule,
+    MatIconModule,
+    MatDividerModule,
+    TranslateModule
+  ],
+  templateUrl: './module-record-delete-dialog.component.html'
 })
 export class ModuleRecordDeleteDialogComponent {
   data = inject<ModuleRecordDeleteDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<ModuleRecordDeleteDialogComponent>>(MatDialogRef);
-
+  private readonly dialogRef =
+    inject<MatDialogRef<ModuleRecordDeleteDialogComponent>>(MatDialogRef);
 
   get isSingle(): boolean {
     return (this.data?.count ?? 1) <= 1;

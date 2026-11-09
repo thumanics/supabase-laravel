@@ -1,10 +1,16 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject
+} from '@angular/core';
 import { MenuItem } from '../interfaces/menu-item.interface';
 import { trackById } from '@vex/utils/track-by';
 import { VexPopoverRef } from '@vex/components/vex-popover/vex-popover-ref';
 import { Router, RouterLink } from '@angular/router';
 import { MatRippleModule } from '@angular/material/core';
-import { NgClass, NgFor, NgIf } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
@@ -30,30 +36,29 @@ export interface OnlineStatus {
 }
 
 @Component({
-    selector: 'vex-toolbar-user-dropdown',
-    templateUrl: './toolbar-user-dropdown.component.html',
-    styleUrls: ['./toolbar-user-dropdown.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [
-        MatIconModule,
-        MatButtonModule,
-        MatTooltipModule,
-        MatMenuModule,
-        NgFor,
-        MatRippleModule,
-        RouterLink,
-        NgClass,
-        NgIf,
-        MatSnackBarModule,
-        MatSlideToggleModule,
-        MatProgressSpinnerModule,
-        SharedModule,
-        TranslateModule
-    ]
+  selector: 'vex-toolbar-user-dropdown',
+  templateUrl: './toolbar-user-dropdown.component.html',
+  styleUrls: ['./toolbar-user-dropdown.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    MatIconModule,
+    MatButtonModule,
+    MatTooltipModule,
+    MatMenuModule,
+    MatRippleModule,
+    RouterLink,
+    NgClass,
+    MatSnackBarModule,
+    MatSlideToggleModule,
+    MatProgressSpinnerModule,
+    SharedModule,
+    TranslateModule
+  ]
 })
 export class ToolbarUserDropdownComponent implements OnInit {
   private cd = inject(ChangeDetectorRef);
-  private popoverRef = inject<VexPopoverRef<ToolbarUserDropdownComponent>>(VexPopoverRef);
+  private popoverRef =
+    inject<VexPopoverRef<ToolbarUserDropdownComponent>>(VexPopoverRef);
   private authService = inject(AuthService);
   private snackbar = inject(MatSnackBar);
   private router = inject(Router);
@@ -78,7 +83,7 @@ export class ToolbarUserDropdownComponent implements OnInit {
       description: 'profile.notifications_description',
       colorClass: 'text-amber-600',
       route: '/index/notifications'
-    },
+    }
   ];
 
   statuses: OnlineStatus[] = [
@@ -124,7 +129,9 @@ export class ToolbarUserDropdownComponent implements OnInit {
     this.popoverRef.close();
 
     // Vérifier si l'utilisateur est admin avant la déconnexion
-    const isAdmin = this.authService.user?.roles?.some(role => role.name === Authority.ADMIN);
+    const isAdmin = this.authService.user?.roles?.some(
+      (role) => role.name === Authority.ADMIN
+    );
 
     this.authService.logout().subscribe({
       next: (response) => {

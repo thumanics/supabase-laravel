@@ -6,97 +6,105 @@
   class="vex-sidenav flex flex-col">
   <div class="vex-sidenav-toolbar__container">
     <div class="sidenav-toolbar flex-none flex items-center">
-      <ng-container *ngIf="settings && settings.site_logo && isString(settings.site_logo); else noLogo">
-             <img alt="Logo" class="w-16 select-none" [src]="settings.site_logo" />
-      </ng-container>
-      <ng-template #noLogo>
-        <img alt="Logo" class="w-16 select-none" *ngIf="imageUrl$| async as logo" [src]="logo" />
-      </ng-template>
+      @if (settings && settings.site_logo && isString(settings.site_logo)) {
+        <img alt="Logo" class="w-16 select-none" [src]="settings.site_logo" />
+      } @else {
+        @if (imageUrl$ | async; as logo) {
+          <img alt="Logo" class="w-16 select-none" [src]="logo" />
+        }
+      }
       <h2 class="vex-sidenav-toolbar__headline flex-auto">
         {{ settings?.site_name }}
       </h2>
-      <button
-        (click)="toggleCollapse()"
-        *ngIf="showCollapsePin$ | async"
-        class="vex-sidenav-toolbar__collapse-toggle -mr-4 leading-none flex-none hidden lg:block"
-        mat-icon-button
-        type="button">
-        <mat-icon
-          *ngIf="!collapsed"
-          class="icon-xs"
-          svgIcon="mat:radio_button_checked"></mat-icon>
-        <mat-icon
-          *ngIf="collapsed"
-          class="icon-xs"
-          svgIcon="mat:radio_button_unchecked"></mat-icon>
-      </button>
+      @if (showCollapsePin$ | async) {
+        <button
+          (click)="toggleCollapse()"
+          class="vex-sidenav-toolbar__collapse-toggle -mr-4 leading-none flex-none hidden lg:block"
+          mat-icon-button
+          type="button">
+          @if (!collapsed) {
+            <mat-icon
+              class="icon-xs"
+              svgIcon="mat:radio_button_checked"></mat-icon>
+          }
+          @if (collapsed) {
+            <mat-icon
+              class="icon-xs"
+              svgIcon="mat:radio_button_unchecked"></mat-icon>
+          }
+        </button>
+      }
     </div>
 
-    <div *ngIf="searchVisible$ | async" class="vex-sidenav-search__container">
-      <div
-        (click)="openSearch()"
-        class="vex-sidenav-search relative"
-        matRipple
-        matRippleColor="var(--vex-sidenav-item-ripple-color)">
-        <mat-icon
-          class="flex-none vex-sidenav-search__icon"
-          svgIcon="mat:search"></mat-icon>
-        <div class="flex-auto vex-sidenav-search__placeholder">
-          Quick Search
+    @if (searchVisible$ | async) {
+      <div class="vex-sidenav-search__container">
+        <div
+          (click)="openSearch()"
+          class="vex-sidenav-search relative"
+          matRipple
+          matRippleColor="var(--vex-sidenav-item-ripple-color)">
+          <mat-icon
+            class="flex-none vex-sidenav-search__icon"
+            svgIcon="mat:search"></mat-icon>
+          <div class="flex-auto vex-sidenav-search__placeholder">
+            Quick Search
+          </div>
+          <div class="flex-none vex-sidenav-search__keybind">Ctrl K</div>
         </div>
-        <div class="flex-none vex-sidenav-search__keybind">Ctrl K</div>
       </div>
-    </div>
+    }
 
     <div class="vex-sidenav-toolbar__divider"></div>
   </div>
 
   <vex-scrollbar class="flex-1 flex flex-col">
     <div class="pt-6 flex-1">
-      <vex-sidenav-item
-        *ngFor="let item of items$ | async; trackBy: trackByRoute"
-        [item]="item"
-        [level]="0"
-        [notificationCount$]="notificationCount$"
-      >
-      </vex-sidenav-item>
+      @for (item of items$ | async; track trackByRoute($index, item)) {
+        <vex-sidenav-item
+          [item]="item"
+          [level]="0"
+          [notificationCount$]="notificationCount$"
+        >
+        </vex-sidenav-item>
+      }
     </div>
 
     <div
       class="vex-sidenav-footer flex items-center justify-center opacity-20 px-6 py-6 select-none flex-none">
-      <ng-container *ngIf="settings && settings.site_logo && isString(settings.site_logo); else noLogo">
-           <img alt="Logo" class="w-8 select-none" [src]="settings.site_logo" />
-      </ng-container>
-      <ng-template #noLogo>
-        <img alt="Logo" class="w-8 select-none" *ngIf="imageUrl$| async as logo" [src]="logo" />
-      </ng-template>
+      @if (settings && settings.site_logo && isString(settings.site_logo)) {
+        <img alt="Logo" class="w-8 select-none" [src]="settings.site_logo" />
+      } @else {
+        @if (imageUrl$ | async; as logo) {
+          <img alt="Logo" class="w-8 select-none" [src]="logo" />
+        }
+      }
       <p class="m-0 caption text-hint">logo</p>
     </div>
   </vex-scrollbar>
 
-  <div
-    *ngIf="userVisible$ | async"
-    class="vex-sidenav-user__container flex-none">
-    <div
-      #userProfileMenuOriginRef
-      (click)="openProfileMenu(userProfileMenuOriginRef)"
-      [class.vex-sidenav-user--open]="userMenuOpen$ | async"
-      class="vex-sidenav-user flex items-center"
-      matRipple
-      matRippleColor="var(--vex-sidenav-item-ripple-color)">
-      <img
-        alt="User Avatar"
-        class="vex-sidenav-user__image flex-none"
-        src="../../../../assets/img/avatars/1.jpg" />
-      <div class="vex-sidenav-user__content flex-auto">
-        @if (user$ | async; as user) {
-          <div class="vex-sidenav-user__title">{{ user.first_name }} {{ user.last_name }}</div>
-          <div class="vex-sidenav-user__subtitle">{{ user.email }}</div>
-        }
+  @if (userVisible$ | async) {
+    <div class="vex-sidenav-user__container flex-none">
+      <div
+        #userProfileMenuOriginRef
+        (click)="openProfileMenu(userProfileMenuOriginRef)"
+        [class.vex-sidenav-user--open]="userMenuOpen$ | async"
+        class="vex-sidenav-user flex items-center"
+        matRipple
+        matRippleColor="var(--vex-sidenav-item-ripple-color)">
+        <img
+          alt="User Avatar"
+          class="vex-sidenav-user__image flex-none"
+          src="../../../../assets/img/avatars/1.jpg" />
+        <div class="vex-sidenav-user__content flex-auto">
+          @if (user$ | async; as user) {
+            <div class="vex-sidenav-user__title">{{ user.first_name }} {{ user.last_name }}</div>
+            <div class="vex-sidenav-user__subtitle">{{ user.email }}</div>
+          }
+        </div>
+        <mat-icon
+          class="vex-sidenav-user__dropdown-icon flex-none"
+          svgIcon="mat:arrow_drop_down"></mat-icon>
       </div>
-      <mat-icon
-        class="vex-sidenav-user__dropdown-icon flex-none"
-        svgIcon="mat:arrow_drop_down"></mat-icon>
     </div>
-  </div>
+  }
 </div>

@@ -1,4 +1,3 @@
-import { NgFor, NgIf } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,18 +15,17 @@ import { User } from 'src/app/interfaces/User';
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
-    selector: 'vex-user-show',
-    templateUrl: './user-show.component.html',
-    styleUrls: ['./user-show.component.scss'],
-    imports: [
-        NgIf,
-        MatButtonModule,
-        MatIconModule,
-        MatMenuModule,
-        MatDialogModule,
-        MatDividerModule,
-        TranslateModule
-    ]
+  selector: 'vex-user-show',
+  templateUrl: './user-show.component.html',
+  styleUrls: ['./user-show.component.scss'],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    MatMenuModule,
+    MatDialogModule,
+    MatDividerModule,
+    TranslateModule
+  ]
 })
 export class UserShowComponent {
   defaults = inject<User>(MAT_DIALOG_DATA);

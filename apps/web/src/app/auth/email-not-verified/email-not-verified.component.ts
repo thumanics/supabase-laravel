@@ -1,6 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, Input, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  Input,
+  OnInit,
+  signal
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { NgClass, NgIf } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -13,22 +20,21 @@ import { TranslateModule } from '@ngx-translate/core';
 import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
 
 @Component({
-    selector: 'vex-email-not-verified',
-    templateUrl: './email-not-verified.component.html',
-    styleUrls: ['../auth.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush, // Changé à OnPush car nous utilisons des Signals
-    animations: [fadeInUp400ms],
-    imports: [
-        MatButtonModule,
-        MatIconModule,
-        MatSnackBarModule,
-        NgIf,
-        NgClass,
-        MatStepperModule,
-        MatProgressSpinnerModule,
-        LoadingSpinnerComponent,
-        TranslateModule
-    ]
+  selector: 'vex-email-not-verified',
+  templateUrl: './email-not-verified.component.html',
+  styleUrls: ['../auth.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush, // Changé à OnPush car nous utilisons des Signals
+  animations: [fadeInUp400ms],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    MatSnackBarModule,
+    NgClass,
+    MatStepperModule,
+    MatProgressSpinnerModule,
+    LoadingSpinnerComponent,
+    TranslateModule
+  ]
 })
 export class EmailNotVerifiedComponent implements OnInit {
   // Input signals

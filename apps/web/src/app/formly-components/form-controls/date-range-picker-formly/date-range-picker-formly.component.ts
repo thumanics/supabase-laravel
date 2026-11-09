@@ -1,4 +1,3 @@
-import { NgIf } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,23 +8,25 @@ import { MatInputModule } from '@angular/material/input';
 import { FieldType, FieldTypeConfig, FormlyModule } from '@ngx-formly/core';
 
 @Component({
-    selector: 'vex-date-range-picker-formly',
-    imports: [
-        MatFormFieldModule,
-        MatInputModule,
-        MatIconModule,
-        ReactiveFormsModule,
-        FormlyModule,
-        ReactiveFormsModule,
-        MatButtonModule,
-        NgIf,
-        MatDatepickerModule
-    ],
-    templateUrl: './date-range-picker-formly.component.html',
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    styleUrl: './date-range-picker-formly.component.scss'
+  selector: 'vex-date-range-picker-formly',
+  imports: [
+    MatFormFieldModule,
+    MatInputModule,
+    MatIconModule,
+    ReactiveFormsModule,
+    FormlyModule,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatDatepickerModule
+  ],
+  templateUrl: './date-range-picker-formly.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './date-range-picker-formly.component.scss'
 })
-export class DateRangePickerFormlyComponent extends FieldType<FieldTypeConfig> implements OnInit {
+export class DateRangePickerFormlyComponent
+  extends FieldType<FieldTypeConfig>
+  implements OnInit
+{
   rangeGroup = new FormGroup({
     start: new FormControl(),
     end: new FormControl()
@@ -33,7 +34,7 @@ export class DateRangePickerFormlyComponent extends FieldType<FieldTypeConfig> i
 
   ngOnInit() {
     // Synchronisation avec le formControl parent
-    this.rangeGroup.valueChanges.subscribe(val => {
+    this.rangeGroup.valueChanges.subscribe((val) => {
       this.formControl.patchValue(val);
     });
 
@@ -42,5 +43,4 @@ export class DateRangePickerFormlyComponent extends FieldType<FieldTypeConfig> i
       this.rangeGroup.patchValue(this.formControl.value);
     }
   }
- 
 }

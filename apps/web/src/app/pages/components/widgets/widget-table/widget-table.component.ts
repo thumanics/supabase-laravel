@@ -12,7 +12,7 @@ import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
 import { TableColumn } from '@vex/interfaces/table-column.interface';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { NgClass, NgFor, NgIf } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
@@ -21,22 +21,20 @@ import { TranslateModule } from '@ngx-translate/core';
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
-    selector: 'vex-widget-table',
-    templateUrl: './widget-table.component.html',
-    animations: [fadeInUp400ms, stagger40ms],
-    imports: [
-        MatButtonModule,
-        MatIconModule,
-        MatTableModule,
-        MatSortModule,
-        NgFor,
-        NgIf,
-        NgClass,
-        MatTooltipModule,
-        MatPaginatorModule,
-        SharedModule,
-        TranslateModule
-    ]
+  selector: 'vex-widget-table',
+  templateUrl: './widget-table.component.html',
+  animations: [fadeInUp400ms, stagger40ms],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    MatTableModule,
+    MatSortModule,
+    NgClass,
+    MatTooltipModule,
+    MatPaginatorModule,
+    SharedModule,
+    TranslateModule
+  ]
 })
 export class WidgetTableComponent<T>
   implements OnInit, OnChanges, AfterViewInit

@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -54,9 +53,9 @@ interface ModuleView {
  * (and the shared list re-created, via the `trackBy` on the slug) each time.
  */
 @Component({
-    selector: 'vex-module-page',
-    imports: [CommonModule, GenericResourceListComponent, TranslateModule],
-    templateUrl: './module-page.component.html'
+  selector: 'vex-module-page',
+  imports: [GenericResourceListComponent, TranslateModule],
+  templateUrl: './module-page.component.html'
 })
 export class ModulePageComponent implements OnInit {
   /** Single-element list: `*ngFor` + `trackBy` re-creates the list on change. */
@@ -200,10 +199,7 @@ export class ModulePageComponent implements OnInit {
       });
   }
 
-  private createRecord(
-    view: ModuleView,
-    model: Record<string, unknown>
-  ): void {
+  private createRecord(view: ModuleView, model: Record<string, unknown>): void {
     this.resourceList?.isLoading.set(true);
     this.genericApi
       .createJson(

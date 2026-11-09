@@ -11,19 +11,13 @@ import {
 import { defaultChartOptions } from '@vex/utils/default-chart-options';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { NgClass, NgIf } from '@angular/common';
+import { NgClass } from '@angular/common';
 
 @Component({
-    selector: 'vex-widget-quick-line-chart',
-    templateUrl: './widget-quick-line-chart.component.html',
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [
-        NgClass,
-        MatIconModule,
-        VexChartComponent,
-        NgIf,
-        MatButtonModule
-    ]
+  selector: 'vex-widget-quick-line-chart',
+  templateUrl: './widget-quick-line-chart.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgClass, MatIconModule, VexChartComponent, MatButtonModule]
 })
 export class WidgetQuickLineChartComponent implements OnInit {
   @Input({ required: true }) icon!: string;

@@ -10,23 +10,22 @@
 
   <mat-dialog-content class="flex flex-col items-start justify-start space-y-2">
     <!-- Affichage des informations de l'utilisateur -->
-    <ng-container *ngIf="isSinglePermission(); else userList">
+    @if (isSinglePermission()) {
       <p class="text-lg text-red-500 font-medium">
         Are you sure you want to delete?
       </p>
       <p class="text-lg font-semibold">
         PERMISSIONS: {{ getSinglePermissionName() }}
       </p>
-    </ng-container>
-    <!-- Affichage pour un tableau d'utilisateurs -->
-    <ng-template #userList>
+    } @else {
       <p class="text-lg text-red-500 font-medium">
         Are you sure you want to delete all permissions?
       </p>
       <p class="text-lg font-semibold">
         NUMBERS: {{ getSinglePermissionName() }}
       </p>
-    </ng-template>
+    }
+    <!-- Affichage pour un tableau d'utilisateurs -->
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">

@@ -1,11 +1,7 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { CommonModule, NgFor, NgIf } from '@angular/common';
+
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatOptionModule } from '@angular/material/core';
@@ -13,20 +9,17 @@ import { MatIconModule } from '@angular/material/icon';
 import { ICONS_list } from 'src/static-data/static-icon-data';
 
 @Component({
-    selector: 'vex-material-icon-select',
-    imports: [
-        CommonModule,
-        ReactiveFormsModule,
-        MatFormFieldModule,
-        MatSelectModule,
-        MatOptionModule,
-        MatIconModule,
-        NgFor,
-        NgIf
-    ],
-    templateUrl: './material-icon-select.component.html',
-    styleUrl: './material-icon-select.component.scss',
-    changeDetection: ChangeDetectionStrategy.OnPush
+  selector: 'vex-material-icon-select',
+  imports: [
+    ReactiveFormsModule,
+    MatFormFieldModule,
+    MatSelectModule,
+    MatOptionModule,
+    MatIconModule
+  ],
+  templateUrl: './material-icon-select.component.html',
+  styleUrl: './material-icon-select.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MaterialIconSelectComponent
   extends FieldType<FieldTypeConfig>

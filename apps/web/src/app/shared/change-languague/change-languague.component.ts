@@ -1,4 +1,3 @@
-import { NgIf, NgFor } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import {
   ReactiveFormsModule,
@@ -22,21 +21,19 @@ import { StateStorageService } from 'src/app/services/stateStorage.service';
 type MessageType = 'error-snackbar' | 'success-snackbar';
 
 @Component({
-    selector: 'vex-change-languague',
-    templateUrl: './change-languague.component.html',
-    styleUrls: ['./change-languague.component.scss'],
-    imports: [
-        NgIf,
-        NgFor,
-        MatButtonModule,
-        MatTooltipModule,
-        MatIconModule,
-        MatMenuModule,
-        SharedModule,
-        MatSnackBarModule,
-        MatFormFieldModule,
-        ReactiveFormsModule
-    ]
+  selector: 'vex-change-languague',
+  templateUrl: './change-languague.component.html',
+  styleUrls: ['./change-languague.component.scss'],
+  imports: [
+    MatButtonModule,
+    MatTooltipModule,
+    MatIconModule,
+    MatMenuModule,
+    SharedModule,
+    MatSnackBarModule,
+    MatFormFieldModule,
+    ReactiveFormsModule
+  ]
 })
 export class ChangeLanguagueComponent {
   private languageService = inject(LanguageService);
@@ -74,7 +71,8 @@ export class ChangeLanguagueComponent {
   initLanguageUser() {
     if (this.authservice.user?.preferred_language) {
       // Utilisateur connecté avec langue préférée
-      this.preferred_lang = this.authservice.user.preferred_language as Language;
+      this.preferred_lang = this.authservice.user
+        .preferred_language as Language;
       const initlanguageKey: string = this.preferred_lang.code as string;
       this.flag = this.preferred_lang.flag;
       this.languageKey = initlanguageKey;
@@ -84,7 +82,9 @@ export class ChangeLanguagueComponent {
       const storedLocale = this.languageService.getLocale();
       if (storedLocale) {
         // Trouver la langue correspondante dans la liste
-        const storedLanguage = this.languages.find(lang => lang.code === storedLocale);
+        const storedLanguage = this.languages.find(
+          (lang) => lang.code === storedLocale
+        );
         if (storedLanguage) {
           this.preferred_lang = storedLanguage;
           this.flag = storedLanguage.flag;
@@ -92,7 +92,7 @@ export class ChangeLanguagueComponent {
           this.setLanguage(storedLocale);
         } else {
           // Fallback si la langue stockée n'existe pas dans la liste - utiliser FR par défaut
-          const frLanguage = this.languages.find(lang => lang.code === 'fr');
+          const frLanguage = this.languages.find((lang) => lang.code === 'fr');
           this.preferred_lang = frLanguage || this.languages[0];
           this.flag = this.preferred_lang.flag;
           this.languageKey = this.preferred_lang.code as string;
@@ -100,13 +100,15 @@ export class ChangeLanguagueComponent {
         }
       } else {
         // Aucune langue stockée, utiliser FR par défaut
-        const frLanguage = this.languages.find(lang => lang.code === 'fr');
+        const frLanguage = this.languages.find((lang) => lang.code === 'fr');
         this.preferred_lang = frLanguage || this.languages[0];
         this.flag = this.preferred_lang.flag;
         this.languageKey = this.preferred_lang.code as string;
         this.setLanguage(this.preferred_lang.code as string);
         // Sauvegarder FR comme langue par défaut dans le localStorage
-        this.stateStorageService.storeLocale(this.preferred_lang.code as string);
+        this.stateStorageService.storeLocale(
+          this.preferred_lang.code as string
+        );
       }
     }
   }

@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { Component, inject, ViewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -37,9 +36,9 @@ const EDITOR_WIDTH = '900px';
  * `GenericApiService`, and `MatDialog` for every write.
  */
 @Component({
-    selector: 'vex-modules-admin',
-    templateUrl: './modules-admin.component.html',
-    imports: [CommonModule, GenericResourceListComponent, TranslateModule]
+  selector: 'vex-modules-admin',
+  templateUrl: './modules-admin.component.html',
+  imports: [GenericResourceListComponent, TranslateModule]
 })
 export class ModulesAdminComponent {
   private readonly modulesService = inject(ModulesAdminService);
@@ -177,7 +176,11 @@ export class ModulesAdminComponent {
   /** Create / edit / duplicate all go through the same dialog. */
   private openEditor(data: ModuleEditorData): void {
     this.dialog
-      .open(ModuleEditorComponent, { data, width: EDITOR_WIDTH, maxWidth: '95vw' })
+      .open(ModuleEditorComponent, {
+        data,
+        width: EDITOR_WIDTH,
+        maxWidth: '95vw'
+      })
       .afterClosed()
       .subscribe((result) => {
         if (!result) {

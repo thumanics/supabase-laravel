@@ -11,95 +11,95 @@ import {
 } from 'src/app/services/upload-status.service';
 
 @Component({
-    selector: 'app-upload-status-indicator',
-    imports: [
-        CommonModule,
-        MatProgressSpinnerModule,
-        MatProgressBarModule,
-        MatIconModule,
-        TranslateModule
-    ],
-    template: `
-    <div
-      *ngIf="uploadStatus$ | async as status"
-      class="flex items-center space-x-2 min-h-[24px]">
-      <!-- Mode upload en cours -->
-      <ng-container *ngIf="status.isUploading">
-        <!-- Spinner pour l'initialisation (< 1%) -->
-        <div *ngIf="status.progress < 1" class="flex items-center space-x-2">
-          <mat-spinner
-            diameter="20"
-            strokeWidth="3"
-            class="text-blue-500"></mat-spinner>
-          <span class="text-xs text-blue-600 font-medium animate-pulse">{{
-            'uploadStatus.initializing' | translate
-          }}</span>
-        </div>
-
-        <!-- Spinner + progress pour l'attente (1-4%) -->
-        <div
-          *ngIf="status.progress >= 1 && status.progress < 5"
-          class="flex items-center space-x-2">
-          <mat-spinner
-            diameter="16"
-            strokeWidth="2"
-            class="text-orange-500"></mat-spinner>
-          <div class="w-16">
-            <mat-progress-bar
-              mode="determinate"
-              [value]="status.progress"
-              class="h-1"
-              color="warn">
-            </mat-progress-bar>
+  selector: 'app-upload-status-indicator',
+  imports: [
+    CommonModule,
+    MatProgressSpinnerModule,
+    MatProgressBarModule,
+    MatIconModule,
+    TranslateModule
+  ],
+  template: `
+    @if (uploadStatus$ | async; as status) {
+      <div class="flex items-center space-x-2 min-h-[24px]">
+        <!-- Mode upload en cours -->
+        @if (status.isUploading) {
+          <!-- Spinner pour l'initialisation (< 1%) -->
+          @if (status.progress < 1) {
+            <div class="flex items-center space-x-2">
+              <mat-spinner
+                diameter="20"
+                strokeWidth="3"
+                class="text-blue-500"></mat-spinner>
+              <span class="text-xs text-blue-600 font-medium animate-pulse">{{
+                'uploadStatus.initializing' | translate
+              }}</span>
+            </div>
+          }
+          <!-- Spinner + progress pour l'attente (1-4%) -->
+          @if (status.progress >= 1 && status.progress < 5) {
+            <div class="flex items-center space-x-2">
+              <mat-spinner
+                diameter="16"
+                strokeWidth="2"
+                class="text-orange-500"></mat-spinner>
+              <div class="w-16">
+                <mat-progress-bar
+                  mode="determinate"
+                  [value]="status.progress"
+                  class="h-1"
+                  color="warn">
+                </mat-progress-bar>
+              </div>
+              <span class="text-xs text-orange-600 font-medium animate-pulse">{{
+                'uploadStatus.waiting' | translate
+              }}</span>
+            </div>
+          }
+          <!-- Progress bar normale pour progression visible (>= 5%) -->
+          @if (status.progress >= 5) {
+            <div class="flex items-center space-x-2">
+              <div class="w-20">
+                <mat-progress-bar
+                  mode="determinate"
+                  [value]="status.progress"
+                  class="h-2">
+                </mat-progress-bar>
+              </div>
+              <span class="text-xs text-blue-600 font-medium min-w-[35px]"
+                >{{ status.progress.toFixed(0) }}%</span
+              >
+            </div>
+          }
+        }
+        <!-- Mode terminé avec succès -->
+        @if (status.status === 'completed') {
+          <div class="flex items-center space-x-1 animate-bounce">
+            <mat-icon
+              class="text-green-500"
+              style="font-size: 18px; width: 18px; height: 18px;"
+              >check_circle</mat-icon
+            >
+            <span class="text-xs text-green-600 font-medium">{{
+              'uploadStatus.completed' | translate
+            }}</span>
           </div>
-          <span class="text-xs text-orange-600 font-medium animate-pulse">{{
-            'uploadStatus.waiting' | translate
-          }}</span>
-        </div>
-
-        <!-- Progress bar normale pour progression visible (>= 5%) -->
-        <div *ngIf="status.progress >= 5" class="flex items-center space-x-2">
-          <div class="w-20">
-            <mat-progress-bar
-              mode="determinate"
-              [value]="status.progress"
-              class="h-2">
-            </mat-progress-bar>
+        }
+        <!-- Mode échoué -->
+        @if (status.status === 'failed') {
+          <div class="flex items-center space-x-1">
+            <mat-icon
+              class="text-red-500"
+              style="font-size: 18px; width: 18px; height: 18px;"
+              >error</mat-icon
+            >
+            <span class="text-xs text-red-600 font-medium">{{
+              'uploadStatus.failed' | translate
+            }}</span>
           </div>
-          <span class="text-xs text-blue-600 font-medium min-w-[35px]"
-            >{{ status.progress.toFixed(0) }}%</span
-          >
-        </div>
-      </ng-container>
-
-      <!-- Mode terminé avec succès -->
-      <div
-        *ngIf="status.status === 'completed'"
-        class="flex items-center space-x-1 animate-bounce">
-        <mat-icon
-          class="text-green-500"
-          style="font-size: 18px; width: 18px; height: 18px;"
-          >check_circle</mat-icon
-        >
-        <span class="text-xs text-green-600 font-medium">{{
-          'uploadStatus.completed' | translate
-        }}</span>
+        }
       </div>
-
-      <!-- Mode échoué -->
-      <div
-        *ngIf="status.status === 'failed'"
-        class="flex items-center space-x-1">
-        <mat-icon
-          class="text-red-500"
-          style="font-size: 18px; width: 18px; height: 18px;"
-          >error</mat-icon
-        >
-        <span class="text-xs text-red-600 font-medium">{{
-          'uploadStatus.failed' | translate
-        }}</span>
-      </div>
-    </div>
+    }
   `
 })
 export class UploadStatusIndicatorComponent implements OnInit, OnDestroy {

@@ -1,4 +1,12 @@
-import { AfterViewInit, Component, ContentChild, DestroyRef, inject, OnInit, DOCUMENT } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ContentChild,
+  DestroyRef,
+  inject,
+  OnInit,
+  DOCUMENT
+} from '@angular/core';
 import { VexLayoutService } from '@vex/services/vex-layout.service';
 import {
   MatSidenavContainer,
@@ -14,7 +22,7 @@ import {
 import { filter, map, startWith, withLatestFrom } from 'rxjs/operators';
 import { combineLatest, Observable } from 'rxjs';
 import { checkRouterChildsData } from '@vex/utils/check-router-childs-data';
-import { AsyncPipe, NgIf, NgTemplateOutlet } from '@angular/common';
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { VexConfigService } from '@vex/config/vex-config.service';
 import { SearchComponent } from '../components/toolbar/search/search.component';
 import { VexProgressBarComponent } from '@vex/components/vex-progress-bar/vex-progress-bar.component';
@@ -23,18 +31,17 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { VexConfig } from '@vex/config/vex-config.interface';
 
 @Component({
-    selector: 'vex-base-layout',
-    templateUrl: './base-layout.component.html',
-    styleUrls: ['./base-layout.component.scss'],
-    imports: [
-        VexProgressBarComponent,
-        SearchComponent,
-        MatSidenavModule,
-        NgTemplateOutlet,
-        RouterOutlet,
-        AsyncPipe,
-        NgIf
-    ]
+  selector: 'vex-base-layout',
+  templateUrl: './base-layout.component.html',
+  styleUrls: ['./base-layout.component.scss'],
+  imports: [
+    VexProgressBarComponent,
+    SearchComponent,
+    MatSidenavModule,
+    NgTemplateOutlet,
+    RouterOutlet,
+    AsyncPipe
+  ]
 })
 export class BaseLayoutComponent implements OnInit, AfterViewInit {
   private readonly layoutService = inject(VexLayoutService);

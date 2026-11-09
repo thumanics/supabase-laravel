@@ -6,7 +6,7 @@ import { RouterOutlet } from '@angular/router';
 import { VexConfigService } from '@vex/config/vex-config.service';
 import { VexSidebarComponent } from '@vex/components/vex-sidebar/vex-sidebar.component';
 
-import { AsyncPipe, NgIf, NgTemplateOutlet } from '@angular/common';
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { SidenavComponent } from '../components/sidenav/sidenav.component';
 import { ToolbarComponent } from '../components/toolbar/toolbar.component';
 import { FooterComponent } from '../components/footer/footer.component';
@@ -21,27 +21,26 @@ import { VexProgressBarComponent } from '@vex/components/vex-progress-bar/vex-pr
 import { VexConfig } from '@vex/config/vex-config.interface';
 
 @Component({
-    selector: 'vex-layout',
-    templateUrl: './layout.component.html',
-    styleUrls: ['./layout.component.scss'],
-    imports: [
-        BaseLayoutComponent,
-        NgIf,
-        AsyncPipe,
-        SidenavComponent,
-        ToolbarComponent,
-        FooterComponent,
-        QuickpanelComponent,
-        ConfigPanelToggleComponent,
-        VexSidebarComponent,
-        ConfigPanelComponent,
-        MatDialogModule,
-        MatSidenavModule,
-        NgTemplateOutlet,
-        RouterOutlet,
-        SearchComponent,
-        VexProgressBarComponent
-    ]
+  selector: 'vex-layout',
+  templateUrl: './layout.component.html',
+  styleUrls: ['./layout.component.scss'],
+  imports: [
+    BaseLayoutComponent,
+    AsyncPipe,
+    SidenavComponent,
+    ToolbarComponent,
+    FooterComponent,
+    QuickpanelComponent,
+    ConfigPanelToggleComponent,
+    VexSidebarComponent,
+    ConfigPanelComponent,
+    MatDialogModule,
+    MatSidenavModule,
+    NgTemplateOutlet,
+    RouterOutlet,
+    SearchComponent,
+    VexProgressBarComponent
+  ]
 })
 export class LayoutComponent {
   private readonly layoutService = inject(VexLayoutService);

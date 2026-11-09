@@ -1,4 +1,3 @@
-import { NgIf } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -20,13 +19,19 @@ import { userFormlyFields } from 'src/app/models/user.model';
 import { Roles } from 'src/app/interfaces/Roles';
 import { FormlyMatSelectModule } from '@ngx-formly/material/select';
 import { Permissions } from 'src/app/interfaces/Permissions';
-import { UpdateData, User, UserCreateModel, UserCreateUpdateModel, UserUpdateModel } from 'src/app/interfaces/User';
+import {
+  UpdateData,
+  User,
+  UserCreateModel,
+  UserCreateUpdateModel,
+  UserUpdateModel
+} from 'src/app/interfaces/User';
 import { getUserFormlyFields } from 'src/app/models/user.model';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FormUtilsService } from 'src/app/services/FormUtilsService';
-import {FormlyMatDatepickerModule} from '@ngx-formly/material/datepicker';
+import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
 import { MatMomentDateModule } from '@angular/material-moment-adapter';
 import moment from 'moment';
 import { DateAdapter } from '@angular/material/core';
@@ -35,32 +40,32 @@ import { GenericApiService } from 'src/app/services/generic-api.service';
 import { forkJoin } from 'rxjs';
 
 @Component({
-    selector: 'vex-user-create-update',
-    templateUrl: './user-create-update.component.html',
-    styleUrls: ['./user-create-update.component.scss'],
-    imports: [
-        MatButtonToggleModule,
-        NgIf,
-        MatButtonModule,
-        MatTooltipModule,
-        MatIconModule,
-        MatDialogModule,
-        MatInputModule,
-        FormlyModule,
-        FormlyMatInputModule,
-        FormlyMatCheckboxModule,
-        MatDividerModule,
-        MatProgressSpinnerModule,
-        FormlyMatSelectModule,
-        SharedModule,
-        TranslateModule,
-        FormlyMatDatepickerModule,
-        MatMomentDateModule,
-    ]
+  selector: 'vex-user-create-update',
+  templateUrl: './user-create-update.component.html',
+  styleUrls: ['./user-create-update.component.scss'],
+  imports: [
+    MatButtonToggleModule,
+    MatButtonModule,
+    MatTooltipModule,
+    MatIconModule,
+    MatDialogModule,
+    MatInputModule,
+    FormlyModule,
+    FormlyMatInputModule,
+    FormlyMatCheckboxModule,
+    MatDividerModule,
+    MatProgressSpinnerModule,
+    FormlyMatSelectModule,
+    SharedModule,
+    TranslateModule,
+    FormlyMatDatepickerModule,
+    MatMomentDateModule
+  ]
 })
 export class UserCreateUpdateComponent implements OnInit, OnDestroy {
   defaults = inject<UpdateData>(MAT_DIALOG_DATA);
-  private dialogRef = inject<MatDialogRef<UserCreateUpdateComponent>>(MatDialogRef);
+  private dialogRef =
+    inject<MatDialogRef<UserCreateUpdateComponent>>(MatDialogRef);
   private translate = inject(TranslateService);
   private formUtils = inject(FormUtilsService);
   private languageService = inject(LanguageService);
@@ -86,17 +91,16 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
   };
   fields: FormlyFieldConfig[] = [];
 
-
   // fields: FormlyFieldConfig[] = getUserFormlyFields(this.translate);
   mode: 'create' | 'update' = 'create';
-  
+
   // Map pour stocker les rôles par nom pour un accès rapide
   private rolesMap: Map<string, Roles> = new Map();
   private permissionsMap: Map<string, Permissions> = new Map();
 
   ngOnInit() {
     this.mode = this.init();
-    
+
     // Enfin, initialiser le modèle après avoir configuré les champs
     forkJoin({
       roles: this.genericApi.getAll('roles', 1, 100),
@@ -119,8 +123,8 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
   }
 
   init(): 'create' | 'update' {
-         // Initialiser d'abord les champs de formulaire
-    this.fields = [...getUserFormlyFields(this.translate)]; 
+    // Initialiser d'abord les champs de formulaire
+    this.fields = [...getUserFormlyFields(this.translate)];
     if (this.defaults && this.defaults.roles) {
       this.formUtils.configureSelectFields(this.fields, this.defaults);
     }
@@ -131,27 +135,35 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
   updateMode() {
     const myuser = this.defaults as UpdateData;
     const userRoles = myuser.roles as Roles[];
-    const userPermissions= myuser.permissions as Permissions[];
+    const userPermissions = myuser.permissions as Permissions[];
 
-    
     // Récupérer les rôles précédemment sélectionnés pour l'utilisateur
     let selectedRoles: Roles[] = [];
-    
+
     // Si user.roles existe et contient des données
     if (this.defaults.user?.roles && Array.isArray(this.defaults.user.roles)) {
       // Filtrer pour trouver les objets Roles correspondants aux rôles de l'utilisateur
-      selectedRoles = userRoles.filter(role => 
-        this.defaults.user?.roles?.some(userRole => 
-          typeof userRole === 'object' && 'name' in userRole && userRole.name === role.name
+      selectedRoles = userRoles.filter((role) =>
+        this.defaults.user?.roles?.some(
+          (userRole) =>
+            typeof userRole === 'object' &&
+            'name' in userRole &&
+            userRole.name === role.name
         )
       );
     }
-    
+
     let selectedPermissions: Permissions[] = [];
-    if (this.defaults.user?.permissions && Array.isArray(this.defaults.user.permissions)) {
-      selectedPermissions = userPermissions.filter(role => 
-        this.defaults.user?.permissions?.some(userPermissions => 
-          typeof userPermissions === 'object' && 'name' in userPermissions && userPermissions.name === role.name
+    if (
+      this.defaults.user?.permissions &&
+      Array.isArray(this.defaults.user.permissions)
+    ) {
+      selectedPermissions = userPermissions.filter((role) =>
+        this.defaults.user?.permissions?.some(
+          (userPermissions) =>
+            typeof userPermissions === 'object' &&
+            'name' in userPermissions &&
+            userPermissions.name === role.name
         )
       );
     }
@@ -161,18 +173,17 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
       email: this.defaults.user?.email ?? '',
       phone: this.defaults.user?.phone ?? '',
       available_countries: this.defaults.user?.available_countries,
-      birthday: this.defaults.user?.birthday 
-  ? this.languageService.parseDate(String(this.defaults.user.birthday))
-  : null, 
+      birthday: this.defaults.user?.birthday
+        ? this.languageService.parseDate(String(this.defaults.user.birthday))
+        : null,
       roles: selectedRoles, // Utiliser le tableau d'objets Roles
       permissions: selectedPermissions, // Utiliser le tableau d'objets Permissions
       photo: this.defaults.user?.photo ?? '',
       is_blocked: this.defaults.user?.is_blocked ?? false,
       otp_enabled: this.defaults.user?.otp_enabled ?? false
-    };    
+    };
   }
- 
-  
+
   /**
    * Crée une URL temporaire pour afficher une image sélectionnée localement
    * @param fileInput - L'élément input de type file ou l'événement de changement
@@ -200,7 +211,9 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
     }
 
     // Si c'est déjà une chaîne (URL), la retourner directement
-    return typeof photo === 'string' ? photo : 'assets/img/avatars/default-user.png';
+    return typeof photo === 'string'
+      ? photo
+      : 'assets/img/avatars/default-user.png';
   }
   get imageUrl(): string {
     // Si la photo a changé, on nettoie l'ancien cache
@@ -210,7 +223,9 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
     }
 
     if (!this._cachedImageUrl) {
-      const actualPhoto = Array.isArray(this.model.photo) ? this.model.photo[0] : this.model.photo;
+      const actualPhoto = Array.isArray(this.model.photo)
+        ? this.model.photo[0]
+        : this.model.photo;
       if (actualPhoto instanceof File) {
         this._cachedImageUrl = URL.createObjectURL(actualPhoto);
       } else if (typeof this.model.photo === 'string' && this.model.photo) {
@@ -239,7 +254,9 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
   }
   createCustomer() {
     // Si nécessaire, assurez-vous que la photo est bien traitée
-    const actualPhoto = Array.isArray(this.model.photo) ? this.model.photo[0] : this.model.photo;
+    const actualPhoto = Array.isArray(this.model.photo)
+      ? this.model.photo[0]
+      : this.model.photo;
     if (actualPhoto instanceof File) {
       this.model.photo = actualPhoto;
       this.getLocalImagePath(actualPhoto);
@@ -260,7 +277,9 @@ export class UserCreateUpdateComponent implements OnInit, OnDestroy {
     }
 
     // Si nécessaire, assurez-vous que la photo est bien traitée
-    const actualPhoto = Array.isArray(this.model.photo) ? this.model.photo[0] : this.model.photo;
+    const actualPhoto = Array.isArray(this.model.photo)
+      ? this.model.photo[0]
+      : this.model.photo;
     if (actualPhoto instanceof File) {
       this.model.photo = actualPhoto;
       this.getLocalImagePath(actualPhoto);

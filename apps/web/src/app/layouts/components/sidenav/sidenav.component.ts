@@ -15,7 +15,7 @@ import { VexScrollbarComponent } from '@vex/components/vex-scrollbar/vex-scrollb
 import { MatRippleModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { AsyncPipe, NgFor, NgIf } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { Setting } from 'src/app/interfaces/setting';
 import { SettingsService } from 'src/app/services/settings.service';
 import { WebsocketService } from 'src/app/services/websocket.service';
@@ -27,12 +27,10 @@ import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
     templateUrl: './sidenav.component.html',
     styleUrls: ['./sidenav.component.scss'],
     imports: [
-        NgIf,
         MatButtonModule,
         MatIconModule,
         MatRippleModule,
         VexScrollbarComponent,
-        NgFor,
         SidenavItemComponent,
         AsyncPipe
     ]

@@ -38,13 +38,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
-import {
-  CommonModule,
-  formatDate,
-  NgFor,
-  NgIf,
-  NgSwitch
-} from '@angular/common';
+import { formatDate } from '@angular/common';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
 import { CustomPaginatorIntl } from 'src/app/services/CustomPaginatorIntl';
@@ -54,27 +48,23 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { stagger40ms } from '@vex/animations/stagger.animation';
 
 @Component({
-    selector: 'vex-activity-logs',
-    imports: [
-        PageHeaderComponent,
-        WidgetTableComponent,
-        MatFormFieldModule,
-        MatInputModule,
-        ReactiveFormsModule,
-        MatDatepickerModule,
-        MatNativeDateModule,
-        MatProgressSpinnerModule,
-        NgIf,
-        NgFor,
-        CommonModule,
-        NgSwitch,
-        MatIconModule,
-        SharedModule,
-        TranslateModule
-    ],
-    templateUrl: './activity-logs.component.html',
-    styleUrl: './activity-logs.component.scss',
-    providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
+  selector: 'vex-activity-logs',
+  imports: [
+    PageHeaderComponent,
+    WidgetTableComponent,
+    MatFormFieldModule,
+    MatInputModule,
+    ReactiveFormsModule,
+    MatDatepickerModule,
+    MatNativeDateModule,
+    MatProgressSpinnerModule,
+    MatIconModule,
+    SharedModule,
+    TranslateModule
+  ],
+  templateUrl: './activity-logs.component.html',
+  styleUrl: './activity-logs.component.scss',
+  providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
 })
 export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
   private dashboardService = inject(DashboardService);
@@ -150,7 +140,9 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
     // The event/description labels are computed: recompute them on a language switch.
     this.translate.onLangChange
       .pipe(takeUntil(this.destroy$))
-      .subscribe(() => this.tableData.set(this.logs.map((log) => this.toDisplayRow(log))));
+      .subscribe(() =>
+        this.tableData.set(this.logs.map((log) => this.toDisplayRow(log)))
+      );
   }
   ngOnDestroy() {
     this.destroy$.next();
@@ -264,7 +256,8 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Translation of a code, or the code made readable; free text is returned unchanged. */
   private codeLabel(prefix: string, code: string): string {
-    const isCode = /^[A-Za-z][A-Za-z_.\- ]{0,40}$/.test(code) && !/[.!?]$/.test(code);
+    const isCode =
+      /^[A-Za-z][A-Za-z_.\- ]{0,40}$/.test(code) && !/[.!?]$/.test(code);
     if (!isCode) {
       return code;
     }

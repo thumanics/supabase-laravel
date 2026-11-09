@@ -1,5 +1,5 @@
 import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -8,11 +8,11 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { stagger40ms } from '@vex/animations/stagger.animation';
 
 @Component({
-    selector: 'vex-menu-card',
-    imports: [CommonModule, MatIconModule, MatTooltipModule, TranslateModule],
-    templateUrl: './menu-card.component.html',
-    styleUrls: ['./menu-card.component.scss'],
-    animations: [fadeInUp400ms, stagger40ms]
+  selector: 'vex-menu-card',
+  imports: [MatIconModule, MatTooltipModule, TranslateModule],
+  templateUrl: './menu-card.component.html',
+  styleUrls: ['./menu-card.component.scss'],
+  animations: [fadeInUp400ms, stagger40ms]
 })
 export class MenuCardComponent {
   @Input() menus: Menu[] = [];
@@ -38,9 +38,11 @@ export class MenuCardComponent {
     const descriptions = menu.description as MenuDescription;
 
     // Return description for current language, fallback to French, then null
-    return descriptions[currentLang as keyof MenuDescription] ||
-           descriptions['fr'] ||
-           null;
+    return (
+      descriptions[currentLang as keyof MenuDescription] ||
+      descriptions['fr'] ||
+      null
+    );
   }
 
   getMenuColor(menu: Menu): string {

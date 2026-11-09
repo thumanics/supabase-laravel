@@ -2,7 +2,9 @@
   <div class="flex items-start justify-between" mat-dialog-title>
     <div class="flex items-start justify-start gap-2">
       <mat-icon color="warn" svgIcon="mat:delete"></mat-icon>
-      <h2 class="headline m-0 flex-auto">{{ 'modules.delete.title' | translate }}</h2>
+      <h2 class="headline m-0 flex-auto">
+        {{ "modules.delete.title" | translate }}
+      </h2>
     </div>
   </div>
 
@@ -10,19 +12,32 @@
 
   <mat-dialog-content class="flex flex-col items-start justify-start space-y-2">
     <p class="font-medium text-red-500">
-      {{ (isSingle ? 'modules.delete.confirm_one' : 'modules.delete.confirm_many') | translate }}
+      {{
+        (isSingle
+          ? "modules.delete.confirm_one"
+          : "modules.delete.confirm_many"
+        ) | translate
+      }}
     </p>
-    <p class="text-lg font-semibold" *ngIf="isSingle">{{ label }}</p>
-    <p class="text-lg font-semibold" *ngIf="!isSingle">
-      {{ 'modules.delete.count' | translate: { count: count } }}
+    @if (isSingle) {
+      <p class="text-lg font-semibold">{{ label }}</p>
+    }
+    @if (!isSingle) {
+      <p class="text-lg font-semibold">
+        {{ "modules.delete.count" | translate: { count: count } }}
+      </p>
+    }
+    <p class="text-secondary m-0 text-sm">
+      {{ "modules.delete.warning" | translate }}
     </p>
-    <p class="text-secondary m-0 text-sm">{{ 'modules.delete.warning' | translate }}</p>
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
-    <button mat-button type="button" (click)="cancel()">{{ 'global.cancel' | translate }}</button>
+    <button mat-button type="button" (click)="cancel()">
+      {{ "global.cancel" | translate }}
+    </button>
     <button color="warn" mat-flat-button type="button" (click)="confirm()">
-      {{ 'modules.delete.action' | translate }}
+      {{ "modules.delete.action" | translate }}
     </button>
   </mat-dialog-actions>
 </div>

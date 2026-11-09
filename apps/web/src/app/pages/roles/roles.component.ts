@@ -1,5 +1,5 @@
 import { Component, ViewChild, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
@@ -16,9 +16,9 @@ import { DeleteElementComponent } from './delete-element/delete-element.componen
 const SNACKBAR_DURATION = 3000;
 
 @Component({
-    selector: 'vex-roles',
-    imports: [CommonModule, GenericResourceListComponent],
-    templateUrl: './roles.component.html'
+  selector: 'vex-roles',
+  imports: [GenericResourceListComponent],
+  templateUrl: './roles.component.html'
 })
 export class RolesComponent {
   private readonly genericApi = inject(GenericApiService);
@@ -106,25 +106,27 @@ export class RolesComponent {
       .afterClosed()
       .subscribe((result) => {
         if (result && result.model) {
-          this.genericApi.update<Role>(this.type, role.id.toString(), result.model).subscribe({
-            next: (res) => {
-              if (res) {
+          this.genericApi
+            .update<Role>(this.type, role.id.toString(), result.model)
+            .subscribe({
+              next: (res) => {
+                if (res) {
+                  this.snackbar.open(
+                    res.message ?? 'Role updated successfully!',
+                    'OK',
+                    { duration: SNACKBAR_DURATION }
+                  );
+                  this.resourceList.refresh();
+                }
+              },
+              error: (_error) => {
                 this.snackbar.open(
-                  res.message ?? 'Role updated successfully!',
+                  'Error updating role. Please try again.',
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
-                this.resourceList.refresh();
               }
-            },
-            error: (_error) => {
-              this.snackbar.open(
-                'Error updating role. Please try again.',
-                'OK',
-                { duration: SNACKBAR_DURATION }
-              );
-            }
-          });
+            });
         }
       });
   }

@@ -1,5 +1,15 @@
-import { CommonModule, NgIf } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  OnInit,
+  Output,
+  inject
+} from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
@@ -7,18 +17,18 @@ import { Observable, of, Subscription } from 'rxjs';
 import { IslandState, Notifications } from 'src/app/interfaces/Notifications';
 
 @Component({
-    selector: 'vex-dynamic-island',
-    templateUrl: './dynamic-island.component.html',
-    styleUrl: './dynamic-island.component.scss',
-    animations: [fadeInUp400ms],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CommonModule, MatIconModule, NgIf, TranslateModule]
+  selector: 'vex-dynamic-island',
+  templateUrl: './dynamic-island.component.html',
+  styleUrl: './dynamic-island.component.scss',
+  animations: [fadeInUp400ms],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, MatIconModule, TranslateModule]
 })
 export class DynamicIslandComponent implements OnInit, OnDestroy {
   private cd = inject(ChangeDetectorRef);
 
   IslandState = IslandState;
-  
+
   @Input() notifications: Notifications | null = null;
   @Input() unreadnotificationcount$: Observable<number> = of(0);
   @Output() islandClick = new EventEmitter<void>();
@@ -40,18 +50,18 @@ export class DynamicIslandComponent implements OnInit, OnDestroy {
 
   getValueUnreadCount(): void {
     // Ajouter la subscription au container pour éviter les fuites mémoire
-      this.unreadnotificationcount$.subscribe(count => {
-        // Stocker la valeur AVANT de vérifier
-        this.unreadCount = count;
-        
-        // Vérifier si on a des notifications non lues
-        if (this.unreadCount > 0) {
-          this.showNotification();
-        } else {
-          // Si pas de notifications, revenir à l'état pill
-          this.reset();
-        }
-      })
+    this.unreadnotificationcount$.subscribe((count) => {
+      // Stocker la valeur AVANT de vérifier
+      this.unreadCount = count;
+
+      // Vérifier si on a des notifications non lues
+      if (this.unreadCount > 0) {
+        this.showNotification();
+      } else {
+        // Si pas de notifications, revenir à l'état pill
+        this.reset();
+      }
+    });
   }
 
   showPill(): void {

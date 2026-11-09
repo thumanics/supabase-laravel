@@ -1,5 +1,12 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectorRef, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectorRef,
+  inject
+} from '@angular/core';
+
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -19,21 +26,20 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
 
 @Component({
-    selector: 'vex-media-card',
-    imports: [
-        CommonModule,
-        MatIconModule,
-        MatButtonModule,
-        MatTooltipModule,
-        MatSelectModule,
-        SharedModule,
-        ReactiveFormsModule,
-        FormlyModule,
-        FormlyMatInputModule,
-        SharedModule,
-        MatProgressSpinnerModule
-    ],
-    templateUrl: './media-card.component.html'
+  selector: 'vex-media-card',
+  imports: [
+    MatIconModule,
+    MatButtonModule,
+    MatTooltipModule,
+    MatSelectModule,
+    SharedModule,
+    ReactiveFormsModule,
+    FormlyModule,
+    FormlyMatInputModule,
+    SharedModule,
+    MatProgressSpinnerModule
+  ],
+  templateUrl: './media-card.component.html'
 })
 export class MediaCardComponent {
   private translate = inject(TranslateService);

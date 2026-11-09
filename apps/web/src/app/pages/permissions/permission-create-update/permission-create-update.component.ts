@@ -1,4 +1,3 @@
-import { NgIf } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import {
   FormGroup,
@@ -22,21 +21,21 @@ import {
 } from 'src/app/models/permission.model';
 
 @Component({
-    selector: 'vex-permission-create-update',
-    imports: [
-        NgIf,
-        ReactiveFormsModule,
-        MatButtonModule,
-        MatIconModule,
-        MatDialogModule,
-        FormlyModule,
-        FormlyMaterialModule
-    ],
-    templateUrl: './permission-create-update.component.html'
+  selector: 'vex-permission-create-update',
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatIconModule,
+    MatDialogModule,
+    FormlyModule,
+    FormlyMaterialModule
+  ],
+  templateUrl: './permission-create-update.component.html'
 })
 export class PermissionCreateUpdateComponent implements OnInit {
   defaults = inject<Permission>(MAT_DIALOG_DATA);
-  private dialogRef = inject<MatDialogRef<PermissionCreateUpdateComponent>>(MatDialogRef);
+  private dialogRef =
+    inject<MatDialogRef<PermissionCreateUpdateComponent>>(MatDialogRef);
 
   form = new FormGroup({});
 

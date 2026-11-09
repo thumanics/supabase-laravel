@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { CommonModule, NgFor, NgIf } from '@angular/common';
+
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatOptionModule } from '@angular/material/core';
@@ -12,19 +12,16 @@ import {
 } from 'src/static-data/static-data-color';
 
 @Component({
-    selector: 'vex-tailwind-color-select',
-    imports: [
-        CommonModule,
-        ReactiveFormsModule,
-        MatFormFieldModule,
-        MatSelectModule,
-        MatOptionModule,
-        MatIconModule,
-        NgFor,
-        NgIf
-    ],
-    templateUrl: './tailwind-color-select.component.html',
-    styleUrl: './tailwind-color-select.component.scss'
+  selector: 'vex-tailwind-color-select',
+  imports: [
+    ReactiveFormsModule,
+    MatFormFieldModule,
+    MatSelectModule,
+    MatOptionModule,
+    MatIconModule
+  ],
+  templateUrl: './tailwind-color-select.component.html',
+  styleUrl: './tailwind-color-select.component.scss'
 })
 export class TailwindColorSelectComponent
   extends FieldType<FieldTypeConfig>

@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterModule } from '@angular/router';
@@ -13,17 +13,16 @@ import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner
  * à la connexion, sinon /login renverrait aussitôt vers l'application.
  */
 @Component({
-    selector: 'vex-user-blocked',
-    imports: [
-        CommonModule,
-        MatButtonModule,
-        MatIconModule,
-        RouterModule,
-        TranslateModule,
-        LoadingSpinnerComponent
-    ],
-    templateUrl: './user-blocked.component.html',
-    styleUrl: './user-blocked.component.scss'
+  selector: 'vex-user-blocked',
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    RouterModule,
+    TranslateModule,
+    LoadingSpinnerComponent
+  ],
+  templateUrl: './user-blocked.component.html',
+  styleUrl: './user-blocked.component.scss'
 })
 export class UserBlockedComponent {
   private readonly authService = inject(AuthService);

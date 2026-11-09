@@ -1,14 +1,13 @@
 import {
-  ENVIRONMENT_INITIALIZER,
   EnvironmentProviders,
   inject,
+  provideEnvironmentInitializer,
   Provider
 } from '@angular/core';
 import {
   MAT_FORM_FIELD_DEFAULT_OPTIONS,
   MatFormFieldDefaultOptions
 } from '@angular/material/form-field';
-import { MATERIAL_SANITY_CHECKS } from '@angular/material/core';
 import { VexSplashScreenService } from '@vex/services/vex-splash-screen.service';
 import { VexLayoutService } from '@vex/services/vex-layout.service';
 import { VexPlatformService } from '@vex/services/vex-platform.service';
@@ -28,34 +27,16 @@ export function provideVex(options: {
       provide: VEX_THEMES,
       useValue: options.availableThemes
     },
-    {
-      provide: MATERIAL_SANITY_CHECKS,
-      useValue: {
-        doctype: true,
-        theme: false,
-        version: true
-      }
-    },
+    // MATERIAL_SANITY_CHECKS (doctype / theme / version checks) was removed
+    // with Angular Material 21; the Vex template no longer needs to tune it.
     {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
       useValue: {
         appearance: 'outline'
       } satisfies MatFormFieldDefaultOptions
     },
-    {
-      provide: ENVIRONMENT_INITIALIZER,
-      useValue: () => inject(VexSplashScreenService),
-      multi: true
-    },
-    {
-      provide: ENVIRONMENT_INITIALIZER,
-      useValue: () => inject(VexLayoutService),
-      multi: true
-    },
-    {
-      provide: ENVIRONMENT_INITIALIZER,
-      useValue: () => inject(VexPlatformService),
-      multi: true
-    }
+    provideEnvironmentInitializer(() => inject(VexSplashScreenService)),
+    provideEnvironmentInitializer(() => inject(VexLayoutService)),
+    provideEnvironmentInitializer(() => inject(VexPlatformService))
   ];
 }

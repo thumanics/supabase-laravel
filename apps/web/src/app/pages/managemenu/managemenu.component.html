@@ -1,16 +1,20 @@
 <div class="p-6">
-  <h1 class="text-2xl font-bold mb-4">{{ 'menu.managemenu' | translate }}</h1>
-  <formly-form *ngIf="filtersFormlyFields.length > 0"
-    [fields]="filtersFormlyFields"
-    [model]="filtersModel"
-    [form]="filtersForm">
-  </formly-form>
+  <h1 class="text-2xl font-bold mb-4">{{ "menu.managemenu" | translate }}</h1>
+  @if (filtersFormlyFields.length > 0) {
+    <formly-form
+      [fields]="filtersFormlyFields"
+      [model]="filtersModel"
+      [form]="filtersForm">
+    </formly-form>
+  }
 
-  <vex-generic-resource-list *ngIf="dataService"
-    [type]="type"
-    [formlyFields]="formlyFields"
-    [dataService]="dataService"
-    [externalFilters]="currentFilters"
-    (action)="handleAction($event)">
-  </vex-generic-resource-list>
+  @if (dataService) {
+    <vex-generic-resource-list
+      [type]="type"
+      [formlyFields]="formlyFields"
+      [dataService]="dataService"
+      [externalFilters]="currentFilters"
+      (action)="handleAction($event)">
+    </vex-generic-resource-list>
+  }
 </div>

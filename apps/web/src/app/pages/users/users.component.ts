@@ -1,5 +1,5 @@
 import { Component, ViewChild, OnInit, signal, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
@@ -15,7 +15,10 @@ import { WebsocketService } from 'src/app/services/websocket.service';
 import { ResourceService } from 'src/app/shared/generic-resource-list/generic-method-interface';
 import { GenericApiService } from 'src/app/services/generic-api.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { UserCreateUpdateModel, UserUpdateModel } from 'src/app/interfaces/User';
+import {
+  UserCreateUpdateModel,
+  UserUpdateModel
+} from 'src/app/interfaces/User';
 import { Utils } from 'src/app/classes/Utils';
 import { ConfirmBlockDialogComponent } from './confirm-block-dialog/confirm-block-dialog.component';
 import { FormDataBuilderService } from 'src/app/services/form-data-builder.service';
@@ -39,10 +42,10 @@ export interface UserTab {
 }
 
 @Component({
-    selector: 'vex-users',
-    imports: [CommonModule, GenericResourceListComponent, TranslateModule, MatIconModule],
-    templateUrl: './users.component.html',
-    styleUrl: './users.component.scss'
+  selector: 'vex-users',
+  imports: [GenericResourceListComponent, TranslateModule, MatIconModule],
+  templateUrl: './users.component.html',
+  styleUrl: './users.component.scss'
 })
 export class UsersComponent implements OnInit {
   private readonly genericApi = inject(GenericApiService);
@@ -70,9 +73,24 @@ export class UsersComponent implements OnInit {
   externalFilters: { [key: string]: string | number | boolean | null } = {};
 
   tabs: UserTab[] = [
-    { id: 'actifs', icon: 'mat:verified_user', labelKey: 'user.stats.actifs', colorClass: 'actifs' },
-    { id: 'supprimes', icon: 'mat:person_remove', labelKey: 'user.stats.supprimes', colorClass: 'supprimes' },
-    { id: 'bloques', icon: 'mat:block', labelKey: 'user.stats.bloques', colorClass: 'bloques' }
+    {
+      id: 'actifs',
+      icon: 'mat:verified_user',
+      labelKey: 'user.stats.actifs',
+      colorClass: 'actifs'
+    },
+    {
+      id: 'supprimes',
+      icon: 'mat:person_remove',
+      labelKey: 'user.stats.supprimes',
+      colorClass: 'supprimes'
+    },
+    {
+      id: 'bloques',
+      icon: 'mat:block',
+      labelKey: 'user.stats.bloques',
+      colorClass: 'bloques'
+    }
   ];
 
   // On récupère une référence au composant générique pour pouvoir le rafraîchir
@@ -199,13 +217,16 @@ export class UsersComponent implements OnInit {
       .afterClosed()
       .subscribe((result) => {
         if (result && result.model) {
-          const formData = this.formDataBuilder.createUserFormData(result.model);
+          const formData = this.formDataBuilder.createUserFormData(
+            result.model
+          );
 
           this.genericApi.create<User>(this.type, formData).subscribe({
             next: (res) => {
               if (res) {
                 this.snackbar.open(
-                  res.message ?? this.translate.instant('user.messages.create_success'),
+                  res.message ??
+                    this.translate.instant('user.messages.create_success'),
                   'OK',
                   { duration: SNACKBAR_DURATION }
                 );
@@ -214,7 +235,8 @@ export class UsersComponent implements OnInit {
             },
             error: (err) => {
               this.snackbar.open(
-                err.error?.message ?? this.translate.instant('user.messages.create_error'),
+                err.error?.message ??
+                  this.translate.instant('user.messages.create_error'),
                 'OK',
                 { duration: SNACKBAR_DURATION }
               );
@@ -250,7 +272,9 @@ export class UsersComponent implements OnInit {
 
           let optimisticBlobUrl: string | null = null;
           if (updatedCustomer.model.photo instanceof File) {
-            optimisticBlobUrl = URL.createObjectURL(updatedCustomer.model.photo);
+            optimisticBlobUrl = URL.createObjectURL(
+              updatedCustomer.model.photo
+            );
             optimisticUser.photo = optimisticBlobUrl;
           }
           if (updatedCustomer.model.birthday) {
@@ -263,7 +287,9 @@ export class UsersComponent implements OnInit {
           currentData[userIndex] = optimisticUser;
           this.resourceList.data = currentData;
 
-          const formData = this.formDataBuilder.createUserFormData(updatedCustomer.model);
+          const formData = this.formDataBuilder.createUserFormData(
+            updatedCustomer.model
+          );
           this.genericApi
             .update<User>(this.type, user.slug, formData)
             .subscribe({
@@ -277,7 +303,8 @@ export class UsersComponent implements OnInit {
                   currentData[userIndex] = updatedUserFromServer;
                   this.resourceList.data = currentData;
                   this.snackbar.open(
-                    res.message ?? this.translate.instant('user.messages.update_success'),
+                    res.message ??
+                      this.translate.instant('user.messages.update_success'),
                     'OK',
                     { duration: SNACKBAR_DURATION }
                   );
@@ -288,9 +315,13 @@ export class UsersComponent implements OnInit {
                   const currentData = [...this.resourceList.data];
                   currentData[userIndex] = originalUser;
                   this.resourceList.data = currentData;
-                  this.snackbar.open(this.translate.instant('user.messages.unexpected_error'), 'OK', {
-                    duration: SNACKBAR_DURATION
-                  });
+                  this.snackbar.open(
+                    this.translate.instant('user.messages.unexpected_error'),
+                    'OK',
+                    {
+                      duration: SNACKBAR_DURATION
+                    }
+                  );
                 }
               },
               error: (err) => {
@@ -326,7 +357,12 @@ export class UsersComponent implements OnInit {
           this.genericApi.delete(this.type, user.slug).subscribe({
             next: (res) => {
               if (res) {
-                this.snackbar.open(res.message ?? this.translate.instant('user.messages.delete_success'), 'OK', { duration: SNACKBAR_DURATION });
+                this.snackbar.open(
+                  res.message ??
+                    this.translate.instant('user.messages.delete_success'),
+                  'OK',
+                  { duration: SNACKBAR_DURATION }
+                );
               }
             },
             error: (err) => {
@@ -357,14 +393,17 @@ export class UsersComponent implements OnInit {
           this.genericApi.deleteAll(this.type, slugs).subscribe({
             next: (res) => {
               if (res) {
-                this.snackbar.open(res.message ?? '', 'OK', { duration: SNACKBAR_DURATION });
+                this.snackbar.open(res.message ?? '', 'OK', {
+                  duration: SNACKBAR_DURATION
+                });
                 this.resourceList.refresh();
               }
             },
             error: (err) => {
               this.resourceList.refresh();
               this.snackbar.open(
-                err.error?.message ?? this.translate.instant('user.messages.delete_error'),
+                err.error?.message ??
+                  this.translate.instant('user.messages.delete_error'),
                 'OK',
                 { duration: SNACKBAR_DURATION }
               );
@@ -398,86 +437,116 @@ export class UsersComponent implements OnInit {
 
   blockUser(user: User): void {
     if (user.is_blocked) {
-      this.snackbar.open(this.translate.instant('user.messages.already_blocked'), 'OK', { duration: SNACKBAR_DURATION });
+      this.snackbar.open(
+        this.translate.instant('user.messages.already_blocked'),
+        'OK',
+        { duration: SNACKBAR_DURATION }
+      );
       return;
     }
 
-    this.genericApi.post<{ success: boolean; message?: string; data?: User }>(`users/${user.slug}/block`, {}).subscribe({
-      next: (res) => {
-        if (res && res.success) {
-          this.updateUserBlockStatus(user, true);
+    this.genericApi
+      .post<{
+        success: boolean;
+        message?: string;
+        data?: User;
+      }>(`users/${user.slug}/block`, {})
+      .subscribe({
+        next: (res) => {
+          if (res && res.success) {
+            this.updateUserBlockStatus(user, true);
+            this.snackbar.open(
+              res.message ??
+                this.translate.instant('user.messages.block_success'),
+              'OK',
+              { duration: SNACKBAR_DURATION }
+            );
+          }
+        },
+        error: (err) => {
           this.snackbar.open(
-            res.message ?? this.translate.instant('user.messages.block_success'),
+            this.translate.instant('user.messages.block_error'),
             'OK',
             { duration: SNACKBAR_DURATION }
           );
         }
-      },
-      error: (err) => {
-        this.snackbar.open(
-          this.translate.instant('user.messages.block_error'),
-          'OK',
-          { duration: SNACKBAR_DURATION }
-        );
-      }
-    });
+      });
   }
 
   unblockUser(user: User): void {
     if (!user.is_blocked) {
-      this.snackbar.open(this.translate.instant('user.messages.not_blocked'), 'OK', { duration: SNACKBAR_DURATION });
+      this.snackbar.open(
+        this.translate.instant('user.messages.not_blocked'),
+        'OK',
+        { duration: SNACKBAR_DURATION }
+      );
       return;
     }
 
-    this.genericApi.post<{ success: boolean; message?: string; data?: User }>(`users/${user.slug}/unblock`, {}).subscribe({
-      next: (res) => {
-        if (res && res.success) {
-          this.updateUserBlockStatus(user, false);
+    this.genericApi
+      .post<{
+        success: boolean;
+        message?: string;
+        data?: User;
+      }>(`users/${user.slug}/unblock`, {})
+      .subscribe({
+        next: (res) => {
+          if (res && res.success) {
+            this.updateUserBlockStatus(user, false);
+            this.snackbar.open(
+              res.message ??
+                this.translate.instant('user.messages.unblock_success'),
+              'OK',
+              { duration: SNACKBAR_DURATION }
+            );
+          }
+        },
+        error: (err) => {
           this.snackbar.open(
-            res.message ?? this.translate.instant('user.messages.unblock_success'),
+            this.translate.instant('user.messages.unblock_error'),
             'OK',
             { duration: SNACKBAR_DURATION }
           );
         }
-      },
-      error: (err) => {
-        this.snackbar.open(
-          this.translate.instant('user.messages.unblock_error'),
-          'OK',
-          { duration: SNACKBAR_DURATION }
-        );
-      }
-    });
+      });
   }
 
   toggleBlockUser(user: User): void {
     const newBlockStatus = !user.is_blocked;
 
-    this.genericApi.post<{ success: boolean; message?: string; data?: User }>(`users/${user.slug}/toggle-block`, {}).subscribe({
-      next: (res) => {
-        if (res && res.success) {
-          this.updateUserBlockStatus(user, newBlockStatus);
+    this.genericApi
+      .post<{
+        success: boolean;
+        message?: string;
+        data?: User;
+      }>(`users/${user.slug}/toggle-block`, {})
+      .subscribe({
+        next: (res) => {
+          if (res && res.success) {
+            this.updateUserBlockStatus(user, newBlockStatus);
+            this.snackbar.open(
+              this.translate.instant(
+                newBlockStatus
+                  ? 'user.messages.block_success'
+                  : 'user.messages.unblock_success'
+              ),
+              'OK',
+              { duration: SNACKBAR_DURATION }
+            );
+            // The user leaves the "actifs" / "bloqués" tab it was listed in:
+            // refresh the counters and the current list.
+            this.loadUserStatistics();
+            this.resourceList?.refresh();
+          }
+        },
+        error: (err) => {
           this.snackbar.open(
-            this.translate.instant(
-              newBlockStatus ? 'user.messages.block_success' : 'user.messages.unblock_success'
-            ),
+            this.translate.instant('user.messages.toggle_error'),
             'OK',
             { duration: SNACKBAR_DURATION }
           );
-          // The user leaves the "actifs" / "bloqués" tab it was listed in:
-          // refresh the counters and the current list.
-          this.loadUserStatistics();
-          this.resourceList?.refresh();
         }
-      },
-      error: (err) => {
-        this.snackbar.open(
-          this.translate.instant('user.messages.toggle_error'),
-          'OK',
-          { duration: SNACKBAR_DURATION }
-        );
-      }
-    });
+      });
   }
 
   confirmToggleBlockUser(user: User): void {
@@ -485,7 +554,7 @@ export class UsersComponent implements OnInit {
       .open(ConfirmBlockDialogComponent, {
         data: { isBlocked: user.is_blocked },
         width: '400px',
-        disableClose: true 
+        disableClose: true
       })
       .afterClosed()
       .subscribe((confirmed) => {

@@ -1,6 +1,11 @@
-import { NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, signal, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  signal,
+  inject
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -29,19 +34,18 @@ export type EmailVerifyState =
  * of the raw JSON the API returns.
  */
 @Component({
-    selector: 'vex-email-verify',
-    templateUrl: './email-verify.component.html',
-    styleUrls: ['../auth.component.scss'],
-    animations: [fadeInUp400ms],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [
-        MatIconModule,
-        NgIf,
-        MatButtonModule,
-        MatProgressSpinnerModule,
-        EmailNotVerifyExpiryComponent,
-        TranslateModule
-    ]
+  selector: 'vex-email-verify',
+  templateUrl: './email-verify.component.html',
+  styleUrls: ['../auth.component.scss'],
+  animations: [fadeInUp400ms],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    MatIconModule,
+    MatButtonModule,
+    MatProgressSpinnerModule,
+    EmailNotVerifyExpiryComponent,
+    TranslateModule
+  ]
 })
 export class EmailVerifyComponent implements OnInit {
   private readonly router = inject(Router);
@@ -64,7 +68,9 @@ export class EmailVerifyComponent implements OnInit {
       next: (response) => {
         this.serverMessage.set(response.message ?? '');
         const status = (response as { status?: unknown }).status;
-        this.state.set(status === 'already_verified' ? 'already_verified' : 'verified');
+        this.state.set(
+          status === 'already_verified' ? 'already_verified' : 'verified'
+        );
       },
       error: (error: HttpErrorResponse) => {
         this.serverMessage.set(error.error?.message ?? '');

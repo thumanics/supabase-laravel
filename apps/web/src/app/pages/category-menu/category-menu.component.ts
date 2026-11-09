@@ -1,5 +1,5 @@
 import { Component, OnInit, ViewChild, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
@@ -16,10 +16,10 @@ import { FormlyFieldConfig } from '@ngx-formly/core';
 import { AuthService } from 'src/app/services/auth-service';
 
 @Component({
-    selector: 'vex-category-menu',
-    imports: [CommonModule, GenericResourceListComponent, TranslateModule],
-    templateUrl: './category-menu.component.html',
-    styleUrl: './category-menu.component.scss'
+  selector: 'vex-category-menu',
+  imports: [GenericResourceListComponent, TranslateModule],
+  templateUrl: './category-menu.component.html',
+  styleUrl: './category-menu.component.scss'
 })
 export class CategoryMenuComponent implements OnInit {
   private genericApi = inject(GenericApiService);
@@ -93,7 +93,9 @@ export class CategoryMenuComponent implements OnInit {
     const dialogData = {
       mode: 'update',
       category: category,
-      existingCategories: this.resourceList.data.filter(c => c.id !== category.id)
+      existingCategories: this.resourceList.data.filter(
+        (c) => c.id !== category.id
+      )
     };
 
     this.dialog
@@ -164,14 +166,17 @@ export class CategoryMenuComponent implements OnInit {
       'navigation_type',
       category.navigation_type || 'subheading'
     );
-    
+
     if (category.position_reference_id) {
-      formData.append('position_reference_id', category.position_reference_id.toString());
+      formData.append(
+        'position_reference_id',
+        category.position_reference_id.toString()
+      );
     }
     if (category.position_type) {
       formData.append('position_type', category.position_type);
     }
-    
+
     return formData;
   }
 

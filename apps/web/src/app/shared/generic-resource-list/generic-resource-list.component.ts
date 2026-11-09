@@ -29,7 +29,7 @@ import {
   pairwise
 } from 'rxjs';
 import { FormlyFieldConfig } from '@ngx-formly/core';
-import { CommonModule } from '@angular/common';
+
 import { CustomPaginatorIntl } from 'src/app/services/CustomPaginatorIntl';
 // Importez vos composants et interfaces partagés
 import { VexPageLayoutContentDirective } from '@vex/components/vex-page-layout/vex-page-layout-content.directive';
@@ -56,27 +56,26 @@ import { SearchBarComponent } from 'src/app/pages/components/shared/search-bar/s
 import { BreadcrumbItem } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
 
 @Component({
-    selector: 'vex-generic-resource-list',
-    imports: [
-        CommonModule,
-        ReactiveFormsModule,
-        VexPageLayoutContentDirective,
-        PageHeaderComponent,
-        DynamicDataTableComponent,
-        TranslateModule,
-        MatInputModule,
-        MatIconModule,
-        MatTooltipModule,
-        FormlyMatInputModule,
-        SearchBarComponent,
-        MatSelectModule,
-        MatFormFieldModule,
-        FormsModule,
-        MatButtonModule
-    ],
-    templateUrl: './generic-resource-list.component.html', // Le template unifié
-    styleUrls: ['./generic-resource-list.component.scss'],
-    providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
+  selector: 'vex-generic-resource-list',
+  imports: [
+    ReactiveFormsModule,
+    VexPageLayoutContentDirective,
+    PageHeaderComponent,
+    DynamicDataTableComponent,
+    TranslateModule,
+    MatInputModule,
+    MatIconModule,
+    MatTooltipModule,
+    FormlyMatInputModule,
+    SearchBarComponent,
+    MatSelectModule,
+    MatFormFieldModule,
+    FormsModule,
+    MatButtonModule
+  ],
+  templateUrl: './generic-resource-list.component.html', // Le template unifié
+  styleUrls: ['./generic-resource-list.component.scss'],
+  providers: [{ provide: MatPaginatorIntl, useClass: CustomPaginatorIntl }]
 })
 export class GenericResourceListComponent<T> implements OnInit, OnChanges {
   private snackbar = inject(MatSnackBar);
@@ -141,9 +140,11 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
       this.pagination.per_page = this.defaultPageSize;
     }
 
-    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.setNoDataMessage();
-    });
+    this.translate.onLangChange
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.setNoDataMessage();
+      });
     this.setNoDataMessage();
     if (
       this.type === 'roles' ||
@@ -164,7 +165,6 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
     this.fetchData();
     this.updateJobsFinished();
   }
-
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['externalFilters'] && !changes['externalFilters'].firstChange) {
@@ -382,7 +382,6 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
     this.searchCtrl.setValue('');
     this.searchTerm = '';
   }
-
 
   public getBreadcrumbs(): (string | BreadcrumbItem)[] {
     const dashboardLabel = this.translate.instant('menu.dashboards');

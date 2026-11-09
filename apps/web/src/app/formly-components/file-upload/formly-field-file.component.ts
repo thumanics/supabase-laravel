@@ -1,6 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  ViewChild,
+  inject
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NgIf } from '@angular/common';
+
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
 import { TranslateService } from '@ngx-translate/core';
@@ -18,7 +25,11 @@ import {
 import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
 import FilePondPluginImageExifOrientation from 'filepond-plugin-image-exif-orientation';
 import FilePondPluginImagePreview from 'filepond-plugin-image-preview';
-import { StorageClient, StorageError, StorageResult } from 'src/app/core/storage-client';
+import {
+  StorageClient,
+  StorageError,
+  StorageResult
+} from 'src/app/core/storage-client';
 import {
   FilepondOptionsConfig,
   SAFE_FILE_TYPES,
@@ -98,14 +109,19 @@ const DEFAULT_RESUMABLE_FROM = 6 * 1024 * 1024;
  * - `onChange`     – callback called with the new value.
  */
 @Component({
-    selector: 'vex-formly-field-file',
-    imports: [NgIf, FilePondModule, MatSnackBarModule],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    template: `
+  selector: 'vex-formly-field-file',
+  imports: [FilePondModule, MatSnackBarModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
     <div class="w-full" [style.max-width]="props['maxWidth'] || '100%'">
-      <span *ngIf="props.label" class="block mb-2 text-sm font-medium">
-        {{ props.label }}<span *ngIf="props.required"> *</span>
-      </span>
+      @if (props.label) {
+        <span class="block mb-2 text-sm font-medium">
+          {{ props.label }}
+          @if (props.required) {
+            <span> *</span>
+          }
+        </span>
+      }
       <file-pond
         #pond
         [options]="pondOptions"
@@ -249,13 +265,19 @@ export class FormlyFieldFileComponent
       this.refs = this.orderedRefs();
     } else {
       const order = pond.getFiles().map((item) => item.file as unknown);
-      this.files = [...this.files].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+      this.files = [...this.files].sort(
+        (a, b) => order.indexOf(a) - order.indexOf(b)
+      );
     }
     this.updateValue();
   }
 
   private updateValue(): void {
-    const value = this.storageMode ? this.storageValue() : this.props['multiple'] ? [...this.files] : this.files[0] ?? null;
+    const value = this.storageMode
+      ? this.storageValue()
+      : this.props['multiple']
+        ? [...this.files]
+        : this.files[0] ?? null;
     this.writing = true;
     try {
       this.formControl.setValue(value);
@@ -305,7 +327,9 @@ export class FormlyFieldFileComponent
   private storageConfig(): FileFieldStorageOptions | null {
     const config = this.props['storage'] as FileFieldStorageOptions | undefined;
 
-    return config && typeof config.bucket === 'string' && config.bucket !== '' ? config : null;
+    return config && typeof config.bucket === 'string' && config.bucket !== ''
+      ? config
+      : null;
   }
 
   /**
@@ -319,7 +343,10 @@ export class FormlyFieldFileComponent
       return {};
     }
 
-    const { refs, foreign } = this.splitValue(this.formControl?.value, config.bucket);
+    const { refs, foreign } = this.splitValue(
+      this.formControl?.value,
+      config.bucket
+    );
     this.refs = refs;
     this.foreign = foreign;
     this.pondFiles = this.initialFiles(refs);
@@ -337,15 +364,24 @@ export class FormlyFieldFileComponent
 
   /** Value written by the storage mode: kept foreign items, then the references. */
   private storageValue(): unknown {
-    return this.props['multiple'] ? [...this.foreign, ...this.refs] : this.refs[0] ?? null;
+    return this.props['multiple']
+      ? [...this.foreign, ...this.refs]
+      : this.refs[0] ?? null;
   }
 
   /**
    * Split a value into the references of this bucket (shown, managed) and
    * everything else (kept as is).
    */
-  private splitValue(value: unknown, bucket: string): { refs: StorageObjectRef[]; foreign: unknown[] } {
-    const items: unknown[] = Array.isArray(value) ? value : value ? [value] : [];
+  private splitValue(
+    value: unknown,
+    bucket: string
+  ): { refs: StorageObjectRef[]; foreign: unknown[] } {
+    const items: unknown[] = Array.isArray(value)
+      ? value
+      : value
+        ? [value]
+        : [];
     const refs: StorageObjectRef[] = [];
     const foreign: unknown[] = [];
 
@@ -370,11 +406,17 @@ export class FormlyFieldFileComponent
   }
 
   private initialFiles(refs: StorageObjectRef[]): FilePondInitialFile[] {
-    return refs.map((ref) => ({ source: ref.path, options: this.localFile(ref) }));
+    return refs.map((ref) => ({
+      source: ref.path,
+      options: this.localFile(ref)
+    }));
   }
 
   private localFile(ref: StorageObjectRef): FilePondInitialFile['options'] {
-    return { type: 'local', file: { name: ref.name, size: ref.size, type: ref.type } };
+    return {
+      type: 'local',
+      file: { name: ref.name, size: ref.size, type: ref.type }
+    };
   }
 
   /**
@@ -391,7 +433,10 @@ export class FormlyFieldFileComponent
     const { refs, foreign } = this.splitValue(value, config.bucket);
     this.foreign = foreign;
 
-    if (refs.length === this.refs.length && refs.every((ref, index) => ref.path === this.refs[index].path)) {
+    if (
+      refs.length === this.refs.length &&
+      refs.every((ref, index) => ref.path === this.refs[index].path)
+    ) {
       return;
     }
 
@@ -460,7 +505,10 @@ export class FormlyFieldFileComponent
     const ordered: StorageObjectRef[] = [];
     for (const item of pond.getFiles()) {
       const path = this.pathOf(item);
-      const ref = path === null ? undefined : this.refs.find((candidate) => candidate.path === path);
+      const ref =
+        path === null
+          ? undefined
+          : this.refs.find((candidate) => candidate.path === path);
       if (ref && !ordered.includes(ref)) {
         ordered.push(ref);
       }
@@ -483,13 +531,18 @@ export class FormlyFieldFileComponent
       ...pending.map((f) => ({ name: f.name, size: f.size }))
     ];
 
-    if (this.props['multiple'] && known.some((f) => f.name === file.name && f.size === file.size)) {
+    if (
+      this.props['multiple'] &&
+      known.some((f) => f.name === file.name && f.size === file.size)
+    ) {
       this.notify('file_upload.validation.duplicate', { filename: file.name });
       return false;
     }
 
     const maxFileSize: number | undefined = this.props['maxFileSize'];
-    const base = this.props['multiple'] ? known.reduce((total, f) => total + f.size, 0) : 0;
+    const base = this.props['multiple']
+      ? known.reduce((total, f) => total + f.size, 0)
+      : 0;
     if (maxFileSize && base + file.size > maxFileSize) {
       this.notify('file_upload.validation.size_limit', {
         filename: file.name,
@@ -501,7 +554,9 @@ export class FormlyFieldFileComponent
     return true;
   }
 
-  private processWith(config: FileFieldStorageOptions): ProcessServerConfigFunction {
+  private processWith(
+    config: FileFieldStorageOptions
+  ): ProcessServerConfigFunction {
     return (_fieldName, file, _metadata, load, error, progress, abort) => {
       const actual = file as File;
       const path = this.objectPath(config.folder, actual.name);
@@ -519,7 +574,10 @@ export class FormlyFieldFileComponent
               signal: controller.signal,
               onProgress: (uploaded, total) => progress(true, uploaded, total)
             })
-          : api.upload(path, actual, { cacheControl: config.cacheControl, signal: controller.signal });
+          : api.upload(path, actual, {
+              cacheControl: config.cacheControl,
+              signal: controller.signal
+            });
 
       upload
         .then(async ({ error: failure }) => {
@@ -541,7 +599,13 @@ export class FormlyFieldFileComponent
           }
 
           progress(true, actual.size, actual.size);
-          const ref: StorageObjectRef = { bucket: config.bucket, path, name: actual.name, size: actual.size, type: actual.type };
+          const ref: StorageObjectRef = {
+            bucket: config.bucket,
+            path,
+            name: actual.name,
+            size: actual.size,
+            type: actual.type
+          };
           this.uploadedPaths.set(this.fileKey(actual), path);
           this.refs = this.props['multiple'] ? [...this.refs, ref] : [ref];
           load(path);
@@ -564,7 +628,9 @@ export class FormlyFieldFileComponent
   }
 
   /** Undo of an upload done in this form: the object is deleted. */
-  private revertWith(config: FileFieldStorageOptions): RevertServerConfigFunction {
+  private revertWith(
+    config: FileFieldStorageOptions
+  ): RevertServerConfigFunction {
     return (path: string, load, error) => {
       this.storage
         .from(config.bucket)
@@ -586,7 +652,9 @@ export class FormlyFieldFileComponent
       this.storage
         .from(config.bucket)
         .download(path)
-        .then(({ data, error: failure }) => (data ? load(data) : error(failure?.message ?? 'not found')));
+        .then(({ data, error: failure }) =>
+          data ? load(data) : error(failure?.message ?? 'not found')
+        );
     };
   }
 
@@ -606,7 +674,12 @@ export class FormlyFieldFileComponent
    * characters every storage path rule accepts.
    */
   private objectPath(folder: string | undefined, fileName: string): string {
-    const safeName = fileName.normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^\.+/, '').slice(-100) || 'file';
+    const safeName =
+      fileName
+        .normalize('NFKD')
+        .replace(/[^A-Za-z0-9._-]+/g, '_')
+        .replace(/^\.+/, '')
+        .slice(-100) || 'file';
     const prefix = (folder ?? '').replace(/^\/+|\/+$/g, '');
 
     return `${prefix ? prefix + '/' : ''}${this.uuid()}-${safeName}`;
@@ -622,6 +695,9 @@ export class FormlyFieldFileComponent
   }
 
   private notifyFailure(fileName: string, failure: StorageError): void {
-    this.notify('file_upload.storage.upload_error', { filename: fileName, message: failure.message });
+    this.notify('file_upload.storage.upload_error', {
+      filename: fileName,
+      message: failure.message
+    });
   }
 }

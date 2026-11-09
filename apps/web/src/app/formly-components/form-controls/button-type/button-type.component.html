@@ -1,69 +1,73 @@
 <div class="button-container">
+  @if (props["appearance"] === "raised") {
     <button
-        *ngIf="props['appearance'] === 'raised'"
-        mat-raised-button
-        [color]="props['color'] || 'primary'"
-        [type]="props['btnType'] || 'button'"
-        [disabled]="props['disabled']"
-        (click)="props['onClick']?.()"
-        [ngClass]="props['className']"
-        class="btn">
-        <ng-container *ngIf="props['translate']">
-            {{ props['text'] | translate }}
-        </ng-container>
-        <ng-container *ngIf="!props['translate']">
-            {{ props['text'] }}
-        </ng-container>
+      mat-raised-button
+      [color]="props['color'] || 'primary'"
+      [type]="props['btnType'] || 'button'"
+      [disabled]="props['disabled']"
+      (click)="props['onClick']?.()"
+      [ngClass]="props['className']"
+      class="btn">
+      @if (props["translate"]) {
+        {{ props["text"] | translate }}
+      }
+      @if (!props["translate"]) {
+        {{ props["text"] }}
+      }
     </button>
+  }
 
+  @if (props["appearance"] === "flat") {
     <button
-        *ngIf="props['appearance'] === 'flat'"
-        mat-flat-button
-        [color]="props['color'] || 'primary'"
-        [type]="props['btnType'] || 'button'"
-        [disabled]="props['disabled']"
-        (click)="props['onClick']?.()"
-        [ngClass]="props['className']"
-        class="btn">
-        <ng-container *ngIf="props['translate']">
-            {{ props['text'] | translate }}
-        </ng-container>
-        <ng-container *ngIf="!props['translate']">
-            {{ props['text'] }}
-        </ng-container>
+      mat-flat-button
+      [color]="props['color'] || 'primary'"
+      [type]="props['btnType'] || 'button'"
+      [disabled]="props['disabled']"
+      (click)="props['onClick']?.()"
+      [ngClass]="props['className']"
+      class="btn">
+      @if (props["translate"]) {
+        {{ props["text"] | translate }}
+      }
+      @if (!props["translate"]) {
+        {{ props["text"] }}
+      }
     </button>
+  }
 
+  @if (props["appearance"] === "stroked") {
     <button
-        *ngIf="props['appearance'] === 'stroked'"
-        mat-stroked-button
-        [color]="props['color'] || 'primary'"
-        [type]="props['btnType'] || 'button'"
-        [disabled]="props['disabled']"
-        (click)="props['onClick']?.()"
-        [ngClass]="props['className']"
-        class="btn">
-        <ng-container *ngIf="props['translate']">
-            {{ props['text'] | translate }}
-        </ng-container>
-        <ng-container *ngIf="!props['translate']">
-            {{ props['text'] }}
-        </ng-container>
+      mat-stroked-button
+      [color]="props['color'] || 'primary'"
+      [type]="props['btnType'] || 'button'"
+      [disabled]="props['disabled']"
+      (click)="props['onClick']?.()"
+      [ngClass]="props['className']"
+      class="btn">
+      @if (props["translate"]) {
+        {{ props["text"] | translate }}
+      }
+      @if (!props["translate"]) {
+        {{ props["text"] }}
+      }
     </button>
+  }
 
+  @if (!props["appearance"] || props["appearance"] === "basic") {
     <button
-        *ngIf="!props['appearance'] || props['appearance'] === 'basic'"
-        mat-button
-        [color]="props['color'] || 'primary'"
-        [type]="props['btnType'] || 'button'"
-        [disabled]="props['disabled']"
-        (click)="props['onClick']?.()"
-        [ngClass]="props['className']"
-        class="btn">
-        <ng-container *ngIf="props['translate']">
-            {{ props['text'] | translate }}
-        </ng-container>
-        <ng-container *ngIf="!props['translate']">
-            {{ props['text'] }}
-        </ng-container>
+      mat-button
+      [color]="props['color'] || 'primary'"
+      [type]="props['btnType'] || 'button'"
+      [disabled]="props['disabled']"
+      (click)="props['onClick']?.()"
+      [ngClass]="props['className']"
+      class="btn">
+      @if (props["translate"]) {
+        {{ props["text"] | translate }}
+      }
+      @if (!props["translate"]) {
+        {{ props["text"] }}
+      }
     </button>
+  }
 </div>

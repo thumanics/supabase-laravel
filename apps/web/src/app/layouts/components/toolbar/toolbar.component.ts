@@ -19,7 +19,7 @@ import { ToolbarNotificationsComponent } from './toolbar-notifications/toolbar-n
 import { NavigationItemComponent } from '../navigation/navigation-item/navigation-item.component';
 import { MatMenuModule } from '@angular/material/menu';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { AsyncPipe, NgClass, NgFor, NgIf } from '@angular/common';
+import { AsyncPipe, NgClass } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { NavigationItem } from '../../../core/navigation/navigation-item.interface';
@@ -34,24 +34,22 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateService } from '@ngx-translate/core';
 
 @Component({
-    selector: 'vex-toolbar',
-    templateUrl: './toolbar.component.html',
-    styleUrls: ['./toolbar.component.scss'],
-    imports: [
-        MatButtonModule,
-        MatIconModule,
-        NgIf,
-        RouterLink,
-        MatMenuModule,
-        NgClass,
-        NgFor,
-        NavigationItemComponent,
-        ToolbarNotificationsComponent,
-        ToolbarUserComponent,
-        NavigationComponent,
-        AsyncPipe,
-        ChangeLanguagueComponent
-    ]
+  selector: 'vex-toolbar',
+  templateUrl: './toolbar.component.html',
+  styleUrls: ['./toolbar.component.scss'],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    RouterLink,
+    MatMenuModule,
+    NgClass,
+    NavigationItemComponent,
+    ToolbarNotificationsComponent,
+    ToolbarUserComponent,
+    NavigationComponent,
+    AsyncPipe,
+    ChangeLanguagueComponent
+  ]
 })
 export class ToolbarComponent implements OnInit {
   private readonly layoutService = inject(VexLayoutService);
@@ -100,9 +98,10 @@ export class ToolbarComponent implements OnInit {
   isDesktop$: Observable<boolean> = this.layoutService.isDesktop$;
   megaMenuOpen$: Observable<boolean> = of(false);
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
-  
+
   user: User | null = null;
-   public unreadnotificationcount$ = this.websocketService.unreadCountNotificationSubject;
+  public unreadnotificationcount$ =
+    this.websocketService.unreadCountNotificationSubject;
 
   recent_unread_list?: Notifications[] = [];
 
@@ -164,12 +163,14 @@ export class ToolbarComponent implements OnInit {
   getUserNtofication() {
     this.user = this.authService.user;
 
-    this.recent_unread_list = (this.user?.recent_unread_list as Notifications[]);
+    this.recent_unread_list = this.user?.recent_unread_list as Notifications[];
     this.websocketService.addNotificationToList(this.recent_unread_list);
 
     // Initialiser le compteur de notifications non lues au chargement
     if (this.user?.unreadnotificationcount !== undefined) {
-      this.websocketService.unreadCountNotificationSubject.next(this.user.unreadnotificationcount);
+      this.websocketService.unreadCountNotificationSubject.next(
+        this.user.unreadnotificationcount
+      );
     }
 
     // Le compteur et la liste de la cloche sont mis à jour par WebsocketService

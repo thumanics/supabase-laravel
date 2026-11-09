@@ -1,4 +1,3 @@
-import { NgIf } from '@angular/common';
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -48,30 +47,30 @@ export interface CategoryUpdateModel {
 }
 
 @Component({
-    selector: 'vex-category-create-update',
-    templateUrl: './category-create-update.component.html',
-    styleUrls: ['./category-create-update.component.scss'],
-    imports: [
-        MatButtonToggleModule,
-        NgIf,
-        MatButtonModule,
-        MatTooltipModule,
-        MatIconModule,
-        MatDialogModule,
-        MatInputModule,
-        FormlyModule,
-        FormlyMatInputModule,
-        FormlyMatCheckboxModule,
-        MatDividerModule,
-        MatProgressSpinnerModule,
-        FormlyMatSelectModule,
-        SharedModule,
-        TranslateModule
-    ]
+  selector: 'vex-category-create-update',
+  templateUrl: './category-create-update.component.html',
+  styleUrls: ['./category-create-update.component.scss'],
+  imports: [
+    MatButtonToggleModule,
+    MatButtonModule,
+    MatTooltipModule,
+    MatIconModule,
+    MatDialogModule,
+    MatInputModule,
+    FormlyModule,
+    FormlyMatInputModule,
+    FormlyMatCheckboxModule,
+    MatDividerModule,
+    MatProgressSpinnerModule,
+    FormlyMatSelectModule,
+    SharedModule,
+    TranslateModule
+  ]
 })
 export class CategoryCreateUpdateComponent implements OnInit {
   defaults = inject<CategoryUpdateData>(MAT_DIALOG_DATA);
-  private dialogRef = inject<MatDialogRef<CategoryCreateUpdateComponent>>(MatDialogRef);
+  private dialogRef =
+    inject<MatDialogRef<CategoryCreateUpdateComponent>>(MatDialogRef);
   private translate = inject(TranslateService);
   private cdr = inject(ChangeDetectorRef);
 

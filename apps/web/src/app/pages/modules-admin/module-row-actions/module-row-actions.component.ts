@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
@@ -25,22 +24,21 @@ export type ModuleRowAction = 'edit' | 'duplicate' | 'toggle' | 'open';
  * remaining operations (duplicate, enable/disable, open the runtime screen).
  */
 @Component({
-    selector: 'vex-module-row-actions',
-    templateUrl: './module-row-actions.component.html',
-    imports: [
-        CommonModule,
-        MatButtonModule,
-        MatDialogModule,
-        MatDividerModule,
-        MatIconModule,
-        MatListModule,
-        TranslateModule
-    ]
+  selector: 'vex-module-row-actions',
+  templateUrl: './module-row-actions.component.html',
+  imports: [
+    MatButtonModule,
+    MatDialogModule,
+    MatDividerModule,
+    MatIconModule,
+    MatListModule,
+    TranslateModule
+  ]
 })
 export class ModuleRowActionsComponent {
   readonly module = inject<ModuleDefinition>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<ModuleRowActionsComponent>>(MatDialogRef);
-
+  private readonly dialogRef =
+    inject<MatDialogRef<ModuleRowActionsComponent>>(MatDialogRef);
 
   get fieldCount(): number {
     return this.module?.fields?.length ?? 0;

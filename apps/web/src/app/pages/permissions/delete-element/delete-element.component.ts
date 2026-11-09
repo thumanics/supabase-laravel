@@ -1,4 +1,3 @@
-import { NgIf } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
@@ -12,21 +11,15 @@ import { Permission } from 'src/app/models/permission.model';
 import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
 
 @Component({
-    selector: 'vex-delete-element',
-    templateUrl: './delete-element.component.html',
-    styleUrl: './delete-element.component.scss',
-    imports: [
-        MatDialogModule,
-        NgIf,
-        MatButtonModule,
-        MatIconModule,
-        MatDividerModule
-    ]
+  selector: 'vex-delete-element',
+  templateUrl: './delete-element.component.html',
+  styleUrl: './delete-element.component.scss',
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatDividerModule]
 })
 export class DeleteElementComponent {
   defaults = inject<Permission | Permission[]>(MAT_DIALOG_DATA);
-  private dialogRef = inject<MatDialogRef<DeleteElementComponent>>(MatDialogRef);
-
+  private dialogRef =
+    inject<MatDialogRef<DeleteElementComponent>>(MatDialogRef);
 
   send() {
     this.dialogRef.close(this.defaults);

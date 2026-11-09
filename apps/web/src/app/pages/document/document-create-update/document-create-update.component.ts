@@ -6,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { FormlyMaterialModule } from '@ngx-formly/material';
 import { FormlyModule } from '@ngx-formly/core';
-import { CommonModule } from '@angular/common';
+
 import { getDocumentCreationFormlyFields } from 'src/app/models/document.model';
 import { Router } from '@angular/router';
 import { GenericApiService } from 'src/app/services/generic-api.service';
@@ -24,28 +24,27 @@ import { DocumentService } from '../document.service';
 import { UploadStatusService } from 'src/app/services/upload-status.service';
 
 @Component({
-    selector: 'vex-document-create-update',
-    templateUrl: './document-create-update.component.html',
-    styleUrls: ['./document-create-update.component.scss'],
-    animations: [
-        scaleIn400ms,
-        fadeInRight400ms,
-        stagger40ms,
-        fadeInUp400ms,
-        scaleFadeIn400ms
-    ],
-    imports: [
-        CommonModule,
-        MatButtonModule,
-        MatIconModule,
-        FormlyMaterialModule,
-        FormlyModule,
-        SharedModule,
-        ReactiveFormsModule,
-        MatProgressSpinnerModule,
-        MatProgressBarModule,
-        LoadingSpinnerComponent
-    ]
+  selector: 'vex-document-create-update',
+  templateUrl: './document-create-update.component.html',
+  styleUrls: ['./document-create-update.component.scss'],
+  animations: [
+    scaleIn400ms,
+    fadeInRight400ms,
+    stagger40ms,
+    fadeInUp400ms,
+    scaleFadeIn400ms
+  ],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    FormlyMaterialModule,
+    FormlyModule,
+    SharedModule,
+    ReactiveFormsModule,
+    MatProgressSpinnerModule,
+    MatProgressBarModule,
+    LoadingSpinnerComponent
+  ]
 })
 export class DocumentCreateUpdateComponent implements OnInit {
   private translate = inject(TranslateService);

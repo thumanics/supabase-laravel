@@ -1,6 +1,6 @@
 <vex-secondary-toolbar [current]="'menu.dashboards' | translate">
   <vex-breadcrumbs
-    [crumbs]="[('menu.dashboards' | translate), ('menu.analytics' | translate)]"
+    [crumbs]="['menu.dashboards' | translate, 'menu.analytics' | translate]"
     class="flex-auto"></vex-breadcrumbs>
 </vex-secondary-toolbar>
 
@@ -55,35 +55,37 @@
 
   <!-- NOUVEAU CHART POUR LES uniqueUsers -->
   <vex-widget-large-chart
-     [title]="'dashboard_analytic.total_users' | translate"
+    [title]="'dashboard_analytic.total_users' | translate"
     [series]="uniqueUsersSeries"
     [options]="uniqueUsersOptions"
     class="sm:col-span-2">
   </vex-widget-large-chart>
 
   <!-- NOUVEAU CHART POUR LES roles & permissions -->
-  <div *ngIf="isRolesChartReady()" class="sm:col-span-2">
-    <vex-widget-large-chart
-      [title]="'dashboard_analytic.total_roles_permissions' | translate"
-      [series]="rolesAndPermissionsSeries()!"
-      [options]="rolesAndPermissionsOptions()!"
-      class="sm:col-span-2">
-    </vex-widget-large-chart>
-  </div>
+  @if (isRolesChartReady()) {
+    <div class="sm:col-span-2">
+      <vex-widget-large-chart
+        [title]="'dashboard_analytic.total_roles_permissions' | translate"
+        [series]="rolesAndPermissionsSeries()!"
+        [options]="rolesAndPermissionsOptions()!"
+        class="sm:col-span-2">
+      </vex-widget-large-chart>
+    </div>
+  }
 
-  <div
-    *ngIf="!isRolesChartReady()"
-    class="sm:col-span-2 flex items-center justify-center h-full">
-    <mat-progress-spinner
-      mode="indeterminate"
-      diameter="50"></mat-progress-spinner>
-  </div>
+  @if (!isRolesChartReady()) {
+    <div class="sm:col-span-2 flex items-center justify-center h-full">
+      <mat-progress-spinner
+        mode="indeterminate"
+        diameter="50"></mat-progress-spinner>
+    </div>
+  }
 
   <!-- <vex-widget-large-chart [series]="userSessionsSeries" class="sm:col-span-2">
-  </vex-widget-large-chart> -->
+</vex-widget-large-chart> -->
   <!-- <vex-widget-table
-    [columns]="columns"
-    [data]="tableData()"
-    class="sm:col-span-2">
-  </vex-widget-table> -->
+[columns]="columns"
+[data]="tableData()"
+class="sm:col-span-2">
+</vex-widget-table> -->
 </div>

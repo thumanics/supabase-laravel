@@ -1,4 +1,13 @@
-import { AfterViewInit, Component, computed, OnDestroy, OnInit, signal, ViewChild, inject } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  computed,
+  OnDestroy,
+  OnInit,
+  signal,
+  ViewChild,
+  inject
+} from '@angular/core';
 import { defaultChartOptions } from '@vex/utils/default-chart-options';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -25,7 +34,7 @@ import {
   UserHistoricalDataPoint,
   UserStatsWithHistory
 } from 'src/app/interfaces/UserStats';
-import { NgIf } from '@angular/common';
+
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ApexOptions } from 'src/@vex/components/vex-chart/vex-chart.component';
 import { WebsocketService } from 'src/app/services/websocket.service';
@@ -38,24 +47,25 @@ import {
 } from 'src/app/config/chart-config.service';
 
 @Component({
-    selector: 'vex-dashboard-analytics',
-    templateUrl: './dashboard-analytics.component.html',
-    styleUrls: ['./dashboard-analytics.component.scss'],
-    imports: [
-        VexSecondaryToolbarComponent,
-        VexBreadcrumbsComponent,
-        MatButtonModule,
-        MatIconModule,
-        WidgetAssistantComponent,
-        WidgetQuickLineChartComponent,
-        WidgetQuickValueCenterComponent,
-        WidgetLargeChartComponent,
-        MatProgressSpinnerModule,
-        NgIf,
-        TranslateModule
-    ]
+  selector: 'vex-dashboard-analytics',
+  templateUrl: './dashboard-analytics.component.html',
+  styleUrls: ['./dashboard-analytics.component.scss'],
+  imports: [
+    VexSecondaryToolbarComponent,
+    VexBreadcrumbsComponent,
+    MatButtonModule,
+    MatIconModule,
+    WidgetAssistantComponent,
+    WidgetQuickLineChartComponent,
+    WidgetQuickValueCenterComponent,
+    WidgetLargeChartComponent,
+    MatProgressSpinnerModule,
+    TranslateModule
+  ]
 })
-export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDestroy {
+export class DashboardAnalyticsComponent
+  implements OnInit, AfterViewInit, OnDestroy
+{
   private readonly dashboardService = inject(DashboardService);
   private readonly websocketService = inject(WebsocketService);
   private readonly snackbar = inject(MatSnackBar);
@@ -74,7 +84,10 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
   rolesAndPermissionsOptions = signal<ApexOptions | null>(null);
 
   isRolesChartReady = computed(() => {
-    return this.rolesAndPermissionsSeries() !== null && this.rolesAndPermissionsOptions() !== null;
+    return (
+      this.rolesAndPermissionsSeries() !== null &&
+      this.rolesAndPermissionsOptions() !== null
+    );
   });
   // NOUVELLES PROPRIÉTÉS POUR LE CHART DES LOGS
   logActivitySeries: ApexAxisChartSeries = [];
@@ -232,7 +245,7 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
     this.destroy$.complete();
   }
 
-  translateLabelTooltip(){
+  translateLabelTooltip() {
     this.translatedUsersLabel = this.translate.instant('menu.users');
     this.translatedLogsLabel = this.translate.instant('dashboard_analytic.log');
   }
@@ -262,9 +275,13 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
           this.title = response.message;
         },
         error: (error: HttpErrorResponse) => {
-          this.snackbar.open(this.translate.instant('dashboard.load_error'), this.translate.instant('global.close'), {
-            duration: SNACKBAR_DURATION
-          });
+          this.snackbar.open(
+            this.translate.instant('dashboard.load_error'),
+            this.translate.instant('global.close'),
+            {
+              duration: SNACKBAR_DURATION
+            }
+          );
           this.isLoading.set(false);
         }
       });
@@ -289,9 +306,13 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
           }, CHART_UPDATE_DELAY);
         },
         error: (_error) => {
-          this.snackbar.open(this.translate.instant('dashboard.load_error'), this.translate.instant('global.close'), {
-            duration: SNACKBAR_DURATION
-          });
+          this.snackbar.open(
+            this.translate.instant('dashboard.load_error'),
+            this.translate.instant('global.close'),
+            {
+              duration: SNACKBAR_DURATION
+            }
+          );
           this.userStats.set({
             total_users: 0,
             recent_users: 0,
@@ -315,9 +336,13 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
           this.isLoadingUserDashboardStats.set(false);
         },
         error: (_error) => {
-          this.snackbar.open(this.translate.instant('dashboard.load_error'), this.translate.instant('global.close'), {
-            duration: SNACKBAR_DURATION
-          });
+          this.snackbar.open(
+            this.translate.instant('dashboard.load_error'),
+            this.translate.instant('global.close'),
+            {
+              duration: SNACKBAR_DURATION
+            }
+          );
           this.isLoadingUserDashboardStats.set(false);
         }
       });
@@ -401,9 +426,13 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
           });
         },
         error: (_error) => {
-          this.snackbar.open(this.translate.instant('dashboard.load_error'), this.translate.instant('global.close'), {
-            duration: SNACKBAR_DURATION
-          });
+          this.snackbar.open(
+            this.translate.instant('dashboard.load_error'),
+            this.translate.instant('global.close'),
+            {
+              duration: SNACKBAR_DURATION
+            }
+          );
         }
       });
   }
@@ -431,7 +460,9 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
       return;
     }
 
-    const translatedName = this.translate.instant('dashboard_analytic.unique_users');
+    const translatedName = this.translate.instant(
+      'dashboard_analytic.unique_users'
+    );
 
     this.uniqueUsersSeries = [
       {
@@ -586,7 +617,9 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
       return;
     }
 
-    const translatedName = this.translate.instant('dashboard_analytic.logs_label');
+    const translatedName = this.translate.instant(
+      'dashboard_analytic.logs_label'
+    );
 
     this.logActivitySeries = [
       {
@@ -655,14 +688,13 @@ export class DashboardAnalyticsComponent implements OnInit, AfterViewInit, OnDes
   }
 
   formatDateByLang(date: Date | number): string {
-  const lang = this.translate.currentLang || 'fr';
-  return new Intl.DateTimeFormat(lang, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit'
-  }).format(date);
-}
-
+    const lang = this.translate.currentLang || 'fr';
+    return new Intl.DateTimeFormat(lang, {
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit'
+    }).format(date);
+  }
 
   ngAfterViewInit() {
     if (this.paginator) {

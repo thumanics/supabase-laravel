@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -19,25 +19,25 @@ import { MatIconModule } from '@angular/material/icon';
 import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner/loading-spinner.component';
 
 @Component({
-    selector: 'vex-document-edit-file-modal',
-    imports: [
-        CommonModule,
-        ReactiveFormsModule,
-        FormlyModule,
-        FormlyMatInputModule,
-        MatButtonModule,
-        TranslateModule,
-        MatDialogModule,
-        MatIconModule,
-        LoadingSpinnerComponent
-    ],
-    templateUrl: './document-edit-file-modal.component.html'
+  selector: 'vex-document-edit-file-modal',
+  imports: [
+    ReactiveFormsModule,
+    FormlyModule,
+    FormlyMatInputModule,
+    MatButtonModule,
+    TranslateModule,
+    MatDialogModule,
+    MatIconModule,
+    LoadingSpinnerComponent
+  ],
+  templateUrl: './document-edit-file-modal.component.html'
 })
 export class DocumentEditFileModalComponent implements OnInit {
-  dialogRef = inject<MatDialogRef<DocumentEditFileModalComponent>>(MatDialogRef);
+  dialogRef =
+    inject<MatDialogRef<DocumentEditFileModalComponent>>(MatDialogRef);
   data = inject<{
     file: DocumentFileInfo;
-}>(MAT_DIALOG_DATA);
+  }>(MAT_DIALOG_DATA);
   private genericApi = inject(GenericApiService);
   private snackbar = inject(MatSnackBar);
   private translate = inject(TranslateService);
