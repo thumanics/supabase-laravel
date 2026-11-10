@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use SupabaseLaravel\Auth\Services\MfaService;
 use SupabaseLaravel\Auth\Support\AccountBan;
+use SupabaseLaravel\Auth\Settings\AuthSettings;
 
 class AuthenticateController extends Controller
 {
@@ -83,7 +84,13 @@ class AuthenticateController extends Controller
 
         activity()->event('login')->causedBy($user)->log('logged in');
 
-        if ($user->getOtpEnabledAttribute()) {
+        // "MFA required for administrators" (packages/auth settings): an
+        // administrator without any second factor of its own gets the e-mailed
+        // code, like an account with OTP enabled.
+        $emailCode = $user->getOtpEnabledAttribute()
+            || (app(AuthSettings::class)->mfaRequiredFor($user) && ! app(MfaService::class)->hasVerifiedFactor($user));
+
+        if ($emailCode) {
             try {
                 $otpId = (new SendUserOtp)->handle($user->email, $rememberMe)->id;
             } catch (OtpThrottleException) {

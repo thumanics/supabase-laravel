@@ -15,6 +15,7 @@ use SupabaseLaravel\Auth\Services\MfaService;
 use SupabaseLaravel\Auth\Services\SessionManager;
 use SupabaseLaravel\Auth\Services\TokenService;
 use SupabaseLaravel\Auth\Support\AccountBan;
+use SupabaseLaravel\Auth\Settings\AuthSettings;
 use SupabaseLaravel\Auth\Support\Users;
 
 /**
@@ -101,6 +102,10 @@ class TokenController extends Controller
     private function mfaRequired(Authenticatable $user): bool
     {
         if (method_exists($user, 'getOtpEnabledAttribute') && $user->getOtpEnabledAttribute()) {
+            return true;
+        }
+
+        if (app(AuthSettings::class)->mfaRequiredFor($user)) {
             return true;
         }
 

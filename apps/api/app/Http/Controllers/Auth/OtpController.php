@@ -14,6 +14,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use SupabaseLaravel\Auth\Models\MfaFactor;
+use SupabaseLaravel\Auth\Services\MfaService;
+use SupabaseLaravel\Auth\Settings\AuthSettings;
 
 /**
  * Second factor. Every operation is bound to the AUTHENTICATED user: a code can
@@ -149,6 +151,14 @@ class OtpController extends Controller
     private static function emailFactorEnabled(User $user): bool
     {
         if ($user->getOtpEnabledAttribute()) {
+            return true;
+        }
+
+        // "MFA required for administrators": the e-mailed code is the factor
+        // of an administrator that enrolled none (same condition as
+        // AuthenticateController::login). One that enrolled an authenticator
+        // falls through to the e-mail factor check below.
+        if (app(AuthSettings::class)->mfaRequiredFor($user) && ! app(MfaService::class)->hasVerifiedFactor($user)) {
             return true;
         }
 

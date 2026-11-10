@@ -192,7 +192,8 @@
     "registres": "Registres",
     "significations": "List of served procedural acts",
     "studio-tables": "Table editor",
-    "studio-storage": "Storage"
+    "studio-storage": "Storage",
+    "studio-ops": "Operations"
   },
   "menu_description": {
     "home": "Dashboard homepage with an overview of key statistics and important information.",
@@ -1494,6 +1495,294 @@
         "name": "Policy",
         "command": "Command",
         "roles": "Roles"
+      }
+    }
+  },
+  "studio_ops": {
+    "title": "Operations",
+    "tabs": {
+      "auth_settings": "Auth settings",
+      "logs": "Logs",
+      "jobs": "Jobs",
+      "cron": "Scheduled tasks",
+      "webhooks": "Webhooks"
+    },
+    "common": {
+      "close": "Close",
+      "save": "Save",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "refresh": "Refresh",
+      "load_error": "Loading failed.",
+      "error": "The operation failed.",
+      "error_label": "Error",
+      "required": "This field is required.",
+      "status": "Status",
+      "all": "All",
+      "yes": "Yes",
+      "no": "No",
+      "period": "Period",
+      "from": "From",
+      "to": "To",
+      "filter": "Filter",
+      "reset": "Reset",
+      "search": "Search",
+      "date": "Date",
+      "duration": "Duration",
+      "actions": "Actions",
+      "detail": "View details",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "status": {
+      "queued": "Queued",
+      "executing": "Running",
+      "running": "Running",
+      "finished": "Finished",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "retrying": "Retrying",
+      "pending": "Pending"
+    },
+    "auth": {
+      "title": "Authentication settings",
+      "subtitle": "Sign-ups, passwords, second factor, session and token lifetimes, OAuth providers. A change applies from the next request.",
+      "saved": "Authentication settings saved.",
+      "invalid": "Some values were refused: fix the highlighted fields.",
+      "default": "Default:",
+      "overridden": "overridden",
+      "range": "Value between {{min}} and {{max}}.",
+      "reset": "Back to the configuration values",
+      "reauth": {
+        "hint": "Changing these settings needs your password again. Your changes are kept.",
+        "password": "Password",
+        "confirm": "Confirm and save",
+        "failed": "Password refused."
+      },
+      "app_title": "General application settings",
+      "app_subtitle": "Name, subtitle, website and state of the platform. The logo is changed from the Settings page.",
+      "app_saved": "General settings saved.",
+      "fields": {
+        "signup_enabled": "Allow new users to sign up",
+        "mfa_required_for_admins": "Second factor required for administrators",
+        "password_min_length": "Minimum password length",
+        "session_idle_minutes": "Session idle timeout (minutes)",
+        "session_max_minutes": "Maximum session lifetime (minutes)",
+        "jwt_ttl_seconds": "Access token lifetime (seconds)",
+        "refresh_ttl_minutes": "Refresh token lifetime (minutes)",
+        "external_providers": "Enabled OAuth providers"
+      },
+      "hints": {
+        "signup_enabled": "When off, the sign-up endpoint answers \"sign-ups disabled\"; an administrator can still create accounts.",
+        "mfa_required_for_admins": "An administrator without an enrolled factor receives an e-mailed code at every login.",
+        "password_min_length": "For every NEW password.",
+        "session_idle_minutes": "Without activity, the session expires. A user's own duration takes precedence.",
+        "session_max_minutes": "Empty: no limit.",
+        "jwt_ttl_seconds": "Mobile and API clients.",
+        "refresh_ttl_minutes": "Rotated on every use.",
+        "external_providers": "Among those configured on the server.",
+        "no_provider": "No provider has credentials in config/services.php."
+      },
+      "app_fields": {
+        "site_name": "Site name",
+        "site_subtitle": "Subtitle",
+        "site_web": "Website",
+        "site_description": "Description",
+        "site_active": "Platform active"
+      }
+    },
+    "jobs": {
+      "title": "Job history",
+      "subtitle": "Every queued job with its queue, status, attempts and duration.",
+      "horizon": "Open Horizon",
+      "empty": "No job for these filters.",
+      "retry": "Retry the job",
+      "retried": "Job pushed back onto its queue.",
+      "retry_conflict": "This job can no longer be retried (already retried or pruned from the failed jobs).",
+      "columns": {
+        "type": "Job",
+        "queue": "Queue",
+        "status": "Status",
+        "attempts": "Attempts",
+        "duration": "Duration"
+      },
+      "detail": {
+        "connection": "Connection",
+        "started_at": "Started at",
+        "finished_at": "Finished at",
+        "uuid": "UUID",
+        "owner": "Owner",
+        "error": "Error",
+        "payload": "Payload summary",
+        "output": "Output"
+      }
+    },
+    "logs": {
+      "title": "Logs",
+      "subtitle": "Activity log, webhook deliveries and scheduled task runs, with the same filters.",
+      "source": "Log type",
+      "sources": {
+        "activity": "Activity",
+        "webhook": "Webhooks",
+        "cron": "Cron"
+      },
+      "parent": {
+        "webhook": "Webhook",
+        "cron": "Scheduled task"
+      },
+      "no_parent": {
+        "webhook": "No webhook is configured.",
+        "cron": "No scheduled task is configured."
+      },
+      "user": "User",
+      "event": "Event",
+      "empty": "No entry for these filters.",
+      "columns": {
+        "title": "Event",
+        "actor": "Author"
+      },
+      "detail": {
+        "subject": "Subject",
+        "log_name": "Log name",
+        "properties": "Properties"
+      }
+    },
+    "cron": {
+      "title": "Scheduled tasks",
+      "subtitle": "Artisan commands and jobs run on a cron expression. Only the allow list can be scheduled.",
+      "new": "New task",
+      "empty": "No scheduled task.",
+      "created": "Task created.",
+      "updated": "Task updated.",
+      "deleted": "Task deleted.",
+      "queued": "Run queued: it will show up in the history.",
+      "delete_confirm": "Delete the task \"{{name}}\" and its history?",
+      "run_now": "Run now",
+      "fields": {
+        "name": "Name",
+        "description": "Description",
+        "schedule": "Cron expression",
+        "timezone": "Timezone",
+        "type": "Type",
+        "target": "Target",
+        "arguments": "Arguments (JSON)",
+        "active": "Active"
+      },
+      "hints": {
+        "name": "Letters, digits, dots, colons, dashes and underscores.",
+        "schedule": "minute hour day month weekday",
+        "timezone": "Empty: default timezone of the server.",
+        "target": "From the allow list.",
+        "no_target": "The allow list is empty for this type.",
+        "arguments": "JSON object, for example {\"--days\": 7}."
+      },
+      "errors": {
+        "name": "Name required, without spaces or special characters.",
+        "schedule": "Five fields expected (or @daily, @hourly…).",
+        "arguments": "Invalid JSON object."
+      },
+      "types": {
+        "command": "Artisan command",
+        "job": "Job class"
+      },
+      "triggers": {
+        "schedule": "Scheduled",
+        "manual": "Manual"
+      },
+      "columns": {
+        "last_run": "Last run",
+        "next_run": "Next run"
+      },
+      "preview": {
+        "title": "Next runs",
+        "timezone": "Times in {{timezone}}.",
+        "loading": "Computing…",
+        "empty": "Type an expression to see when the task will run."
+      },
+      "dialog": {
+        "create_title": "New scheduled task",
+        "edit_title": "Edit the scheduled task"
+      },
+      "runs": {
+        "title": "Runs of \"{{name}}\"",
+        "open": "View the history",
+        "trigger": "Trigger",
+        "output": "Output",
+        "exit_code": "Exit code",
+        "finished_at": "Finished at",
+        "empty": "No run yet."
+      },
+      "allow_list": {
+        "title": "Allow list",
+        "subtitle": "What may be scheduled. It is changed in config/cron.php, not from this screen.",
+        "commands": "Artisan commands",
+        "jobs": "Job classes",
+        "none": "None."
+      }
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "subtitle": "A signed HTTP call on every insert, update or delete in a published table.",
+      "new": "New webhook",
+      "empty": "No webhook.",
+      "created": "Webhook created.",
+      "updated": "Webhook updated.",
+      "deleted": "Webhook deleted.",
+      "delete_confirm": "Delete the webhook \"{{name}}\" and its delivery history?",
+      "test": "Send a test",
+      "test_succeeded": "Test delivered (HTTP {{code}}).",
+      "test_failed": "The test failed (HTTP {{code}}) {{error}}",
+      "fields": {
+        "name": "Name",
+        "table": "Table",
+        "events": "Events",
+        "url": "URL",
+        "headers": "Headers (JSON)",
+        "timeout_seconds": "Timeout (seconds)",
+        "enabled": "Enabled",
+        "rotate_secret": "Generate a new secret"
+      },
+      "hints": {
+        "no_table": "No table is published (config/realtime.php): a webhook can only listen to a published table.",
+        "table": "Tables published for realtime.",
+        "url": "HTTPS, public address.",
+        "headers": "JSON object of strings, for example {\"X-Api-Key\": \"…\"}.",
+        "timeout_seconds": "Empty: default timeout.",
+        "rotate_secret": "The current secret stops working; the new one is shown once.",
+        "secret": "The signing secret is generated on creation and shown once."
+      },
+      "errors": {
+        "events": "Pick at least one event.",
+        "url": "A valid http(s) URL is expected.",
+        "headers": "Invalid JSON object of strings.",
+        "timeout_seconds": "Between 1 and 60 seconds."
+      },
+      "dialog": {
+        "create_title": "New webhook",
+        "edit_title": "Edit the webhook"
+      },
+      "secret": {
+        "title": "Signing secret",
+        "message": "Copy this secret now: it will never be shown again. It verifies the X-Webhook-Signature header.",
+        "copy": "Copy the secret",
+        "copied": "Secret copied.",
+        "hint": "Keep it in a secrets manager.",
+        "done": "I have copied the secret"
+      },
+      "deliveries": {
+        "title": "Deliveries of \"{{name}}\"",
+        "open": "View the deliveries",
+        "event": "Event",
+        "manual": "manual",
+        "code": "HTTP code",
+        "attempt": "Attempt",
+        "event_id": "Event id",
+        "payload": "Payload",
+        "response_body": "Response body",
+        "replay": "Replay",
+        "replayed": "Delivery replayed.",
+        "replay_failed": "Replay sent, but the endpoint failed again.",
+        "empty": "No delivery."
       }
     }
   }

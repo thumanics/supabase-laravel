@@ -14,6 +14,9 @@ Route::group([
 ], function (): void {
     Route::get('/', [WebhookController::class, 'index'])->name('index');
     Route::post('/', [WebhookController::class, 'store'])->name('store');
+    Route::get('tables', [WebhookController::class, 'tables'])->name('tables');
+    // Each call sends an outgoing request: ten a minute per administrator.
+    Route::post('{webhook}/test', [WebhookController::class, 'test'])->whereNumber('webhook')->middleware('throttle:10,1')->name('test');
     Route::get('{webhook}', [WebhookController::class, 'show'])->whereNumber('webhook')->name('show');
     Route::match(['put', 'patch'], '{webhook}', [WebhookController::class, 'update'])->whereNumber('webhook')->name('update');
     Route::delete('{webhook}', [WebhookController::class, 'destroy'])->whereNumber('webhook')->name('destroy');

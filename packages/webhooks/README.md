@@ -98,9 +98,11 @@ Préfixe `webhooks.routes.prefix` (`api/webhooks`), middleware `webhooks.routes.
 | `GET /api/webhooks/{id}` | détail (sans secret) |
 | `PUT /api/webhooks/{id}` | champs partiels ; `secret` donné = rotation, renvoyé une fois ; `headers: null` efface |
 | `DELETE /api/webhooks/{id}` | 204, historique supprimé en cascade |
-| `GET /api/webhooks/{id}/deliveries?status=&per_page=` | historique paginé, du plus récent au plus ancien (sans payload ni corps de réponse) |
+| `GET /api/webhooks/{id}/deliveries?status=&from=&to=&per_page=` | historique paginé, du plus récent au plus ancien (sans payload ni corps de réponse) |
 | `GET /api/webhooks/{id}/deliveries/{delivery}` | une tentative avec payload et corps de réponse |
 | `POST /api/webhooks/{id}/deliveries/{delivery}/replay` | rejeu manuel immédiat (même payload, `manual: true`, jamais retenté automatiquement) → 202 |
+| `GET /api/webhooks/tables` | tables publiées (config/realtime.php) et événements que chacune capture, pour le formulaire du studio |
+| `POST /api/webhooks/{id}/test` | envoi de test immédiat (enveloppe réelle, `test: true`, `manual: true`, jamais retenté ; refusé « The webhook is disabled. » si le webhook est désactivé ; limité à 10 par minute, 429 au-delà) → 202 |
 
 Validation (`WebhookRequest`) : table dans `realtime.publications`, événements
 ⊆ ceux capturés par la publication, URL selon `UrlPolicy`, en-têtes

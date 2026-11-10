@@ -27,6 +27,14 @@ class WebhookDeliveryController extends Controller
             $query->where('status', $request->status());
         }
 
+        if (($from = $request->bound('from')) !== null) {
+            $query->where('created_at', '>=', $from);
+        }
+
+        if (($to = $request->bound('to')) !== null) {
+            $query->where('created_at', '<=', $to);
+        }
+
         return WebhookDeliveryResource::collection($query->paginate($request->perPage()));
     }
 

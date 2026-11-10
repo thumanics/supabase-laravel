@@ -1,0 +1,99 @@
+<div class="flex items-start gap-4 mb-4">
+  <div class="flex-auto">
+    <h2 class="title m-0">{{ 'studio_ops.webhooks.title' | translate }}</h2>
+    <p class="text-secondary text-sm mt-1 mb-0">{{ 'studio_ops.webhooks.subtitle' | translate }}</p>
+  </div>
+  <button mat-flat-button color="primary" type="button" data-testid="webhook-new" (click)="openEditor()">
+    <mat-icon aria-hidden="true">add</mat-icon>
+    {{ 'studio_ops.webhooks.new' | translate }}
+  </button>
+</div>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (error(); as failure) {
+  <div role="alert" class="rounded border border-red-300 bg-red-50 text-red-800 p-3 text-sm my-2">
+    {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}
+  </div>
+}
+@if (!loading() && tables().length === 0) {
+  <p class="text-secondary text-sm">{{ 'studio_ops.webhooks.hints.no_table' | translate }}</p>
+}
+
+<div class="overflow-auto">
+  <table mat-table [dataSource]="rows()" [trackBy]="trackById" class="w-full">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>{{ 'studio_ops.webhooks.fields.name' | translate }}</th>
+      <td mat-cell *matCellDef="let webhook" class="font-medium">{{ webhook.name }}</td>
+    </ng-container>
+    <ng-container matColumnDef="table">
+      <th mat-header-cell *matHeaderCellDef>{{ 'studio_ops.webhooks.fields.table' | translate }}</th>
+      <td mat-cell *matCellDef="let webhook">
+        <code>{{ webhook.table }}</code>
+        <div class="text-secondary text-xs">{{ webhook.events.join(', ') | uppercase }}</div>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="url">
+      <th mat-header-cell *matHeaderCellDef>{{ 'studio_ops.webhooks.fields.url' | translate }}</th>
+      <td mat-cell *matCellDef="let webhook" class="break-all">{{ webhook.url }}</td>
+    </ng-container>
+    <ng-container matColumnDef="enabled">
+      <th mat-header-cell *matHeaderCellDef>{{ 'studio_ops.webhooks.fields.enabled' | translate }}</th>
+      <td mat-cell *matCellDef="let webhook">
+        <mat-slide-toggle
+          [checked]="webhook.enabled"
+          [disabled]="busy() === webhook.id"
+          [attr.aria-label]="'studio_ops.webhooks.fields.enabled' | translate"
+          (change)="toggle(webhook, $event.checked)" />
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'studio_ops.common.actions' | translate }}</th>
+      <td mat-cell *matCellDef="let webhook" class="text-right whitespace-nowrap">
+        <button
+          mat-icon-button
+          type="button"
+          [disabled]="busy() === webhook.id"
+          [attr.aria-label]="'studio_ops.webhooks.test' | translate"
+          [matTooltip]="'studio_ops.webhooks.test' | translate"
+          (click)="sendTest(webhook)">
+          <mat-icon>send</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          [attr.aria-label]="'studio_ops.webhooks.deliveries.open' | translate"
+          [matTooltip]="'studio_ops.webhooks.deliveries.open' | translate"
+          (click)="openDeliveries(webhook)">
+          <mat-icon>history</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          [attr.aria-label]="'studio_ops.common.edit' | translate"
+          [matTooltip]="'studio_ops.common.edit' | translate"
+          (click)="openEditor(webhook)">
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          [disabled]="busy() === webhook.id"
+          [attr.aria-label]="'studio_ops.common.delete' | translate"
+          [matTooltip]="'studio_ops.common.delete' | translate"
+          (click)="remove(webhook)">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell p-6 text-center text-secondary" [attr.colspan]="columns.length">
+        {{ 'studio_ops.webhooks.empty' | translate }}
+      </td>
+    </tr>
+  </table>
+</div>

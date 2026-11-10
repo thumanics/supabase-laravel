@@ -1,0 +1,111 @@
+@if (revealed(); as webhook) {
+  <!-- Step 2: the secret, shown once -->
+  <h2 mat-dialog-title>{{ 'studio_ops.webhooks.secret.title' | translate }}</h2>
+  <mat-dialog-content>
+    <p class="text-sm mt-0">{{ 'studio_ops.webhooks.secret.message' | translate }}</p>
+    <div class="flex items-center gap-2">
+      <code class="flex-auto rounded bg-app-bar p-3 text-sm break-all" data-testid="webhook-secret">{{ webhook.secret }}</code>
+      <button
+        mat-icon-button
+        type="button"
+        [attr.aria-label]="'studio_ops.webhooks.secret.copy' | translate"
+        (click)="copySecret()">
+        <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+      </button>
+    </div>
+    <p class="text-secondary text-xs" aria-live="polite">
+      {{ (copied() ? 'studio_ops.webhooks.secret.copied' : 'studio_ops.webhooks.secret.hint') | translate }}
+    </p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-flat-button color="primary" type="button" (click)="done()">
+      {{ 'studio_ops.webhooks.secret.done' | translate }}
+    </button>
+  </mat-dialog-actions>
+} @else {
+  <h2 mat-dialog-title>
+    {{ (data.webhook ? 'studio_ops.webhooks.dialog.edit_title' : 'studio_ops.webhooks.dialog.create_title') | translate }}
+  </h2>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <mat-dialog-content class="flex flex-col gap-1">
+      @if (formError(); as message) {
+        <div role="alert" class="rounded border border-red-300 bg-red-50 text-red-800 p-3 text-sm mb-3">{{ message }}</div>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'studio_ops.webhooks.fields.name' | translate }}</mat-label>
+        <input matInput formControlName="name" maxlength="120" cdkFocusInitial />
+        <mat-hint>{{ errorOf('name') }}</mat-hint>
+        <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+      </mat-form-field>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'studio_ops.webhooks.fields.table' | translate }}</mat-label>
+          <mat-select formControlName="table" (selectionChange)="onTableChange()">
+            @for (table of tables(); track table) {
+              <mat-option [value]="table">{{ table }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>
+            {{
+              errorOf('table') ??
+                ((tables().length === 0 ? 'studio_ops.webhooks.hints.no_table' : 'studio_ops.webhooks.hints.table') | translate)
+            }}
+          </mat-hint>
+          <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'studio_ops.webhooks.fields.events' | translate }}</mat-label>
+          <mat-select formControlName="events" multiple>
+            @for (event of events(); track event) {
+              <mat-option [value]="event">{{ event | uppercase }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ errorOf('events') }}</mat-hint>
+          <mat-error>{{ 'studio_ops.webhooks.errors.events' | translate }}</mat-error>
+        </mat-form-field>
+      </div>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'studio_ops.webhooks.fields.url' | translate }}</mat-label>
+        <input matInput type="url" formControlName="url" maxlength="2048" placeholder="https://example.com/hooks" />
+        <mat-hint>{{ errorOf('url') ?? ('studio_ops.webhooks.hints.url' | translate) }}</mat-hint>
+        <mat-error>{{ 'studio_ops.webhooks.errors.url' | translate }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'studio_ops.webhooks.fields.headers' | translate }}</mat-label>
+        <textarea matInput formControlName="headers" rows="3" class="font-mono" placeholder='{"X-Api-Key": "..."}'></textarea>
+        <mat-hint>{{ errorOf('headers') ?? ('studio_ops.webhooks.hints.headers' | translate) }}</mat-hint>
+        <mat-error>{{ 'studio_ops.webhooks.errors.headers' | translate }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="sm:w-1/2">
+        <mat-label>{{ 'studio_ops.webhooks.fields.timeout_seconds' | translate }}</mat-label>
+        <input matInput type="number" formControlName="timeout_seconds" min="1" max="60" />
+        <mat-hint>{{ errorOf('timeout_seconds') ?? ('studio_ops.webhooks.hints.timeout_seconds' | translate) }}</mat-hint>
+        <mat-error>{{ 'studio_ops.webhooks.errors.timeout_seconds' | translate }}</mat-error>
+      </mat-form-field>
+
+      <mat-slide-toggle formControlName="enabled">{{ 'studio_ops.webhooks.fields.enabled' | translate }}</mat-slide-toggle>
+
+      @if (data.webhook) {
+        <mat-slide-toggle formControlName="rotate_secret" class="mt-2">
+          {{ 'studio_ops.webhooks.fields.rotate_secret' | translate }}
+        </mat-slide-toggle>
+        <p class="text-secondary text-xs mt-0">{{ 'studio_ops.webhooks.hints.rotate_secret' | translate }}</p>
+      } @else {
+        <p class="text-secondary text-xs">{{ 'studio_ops.webhooks.hints.secret' | translate }}</p>
+      }
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+      <button mat-button type="button" mat-dialog-close>{{ 'studio_ops.common.cancel' | translate }}</button>
+      <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || saving()">
+        {{ 'studio_ops.common.save' | translate }}
+      </button>
+    </mat-dialog-actions>
+  </form>
+}

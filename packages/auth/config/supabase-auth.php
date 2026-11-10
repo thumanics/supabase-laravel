@@ -23,6 +23,33 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Settings an administrator changes at runtime (auth_settings)
+    |--------------------------------------------------------------------------
+    | The "General configuration" page of the Supabase dashboard
+    | (https://supabase.com/docs/guides/auth/general-configuration). The
+    | values below are the defaults; GET/PUT /auth/v1/admin/settings stores
+    | overrides in the auth_settings table, cached `cache_ttl_seconds` and
+    | applied to this config at the start of every request of the `api`
+    | group. The lifetimes and the providers are the keys further down
+    | (sessions.*, jwt.ttl_seconds, refresh.ttl_minutes, external.providers).
+    */
+    'settings' => [
+        // Allow new users to sign up (alias `auth.signup` on the sign-up route).
+        'signup_enabled' => (bool) env('AUTH_SIGNUP_ENABLED', true),
+        // Minimum length of every NEW password (GOTRUE_PASSWORD_MIN_LENGTH).
+        'password_min_length' => (int) env('AUTH_PASSWORD_MIN_LENGTH', 12),
+        // Accounts holding one of `admin_roles` must reach aal2.
+        'mfa_required_for_admins' => (bool) env('AUTH_MFA_REQUIRED_FOR_ADMINS', false),
+        'cache_key' => 'supabase-auth.settings',
+        'cache_ttl_seconds' => 300,
+    ],
+
+    // Roles (spatie/laravel-permission `hasAnyRole`) that may read and change
+    // the settings above, and that `mfa_required_for_admins` applies to.
+    'admin_roles' => ['admin'],
+
+    /*
+    |--------------------------------------------------------------------------
     | Device sessions (auth_sessions)
     |--------------------------------------------------------------------------
     | One row per login (browser session or token client). A session is

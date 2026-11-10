@@ -171,7 +171,8 @@
     "roles": "Rôles",
     "permissions": "Permissions",
     "studio-tables": "Éditeur de tables",
-    "studio-storage": "Stockage"
+    "studio-storage": "Stockage",
+    "studio-ops": "Exploitation"
   },
   "menu_description": {
     "home": "Page d'accueil du tableau de bord avec un aperçu des statistiques clés et des informations importantes.",
@@ -1464,6 +1465,294 @@
         "name": "Politique",
         "command": "Commande",
         "roles": "Rôles"
+      }
+    }
+  },
+  "studio_ops": {
+    "title": "Exploitation",
+    "tabs": {
+      "auth_settings": "Réglages d'auth",
+      "logs": "Journaux",
+      "jobs": "Jobs",
+      "cron": "Tâches planifiées",
+      "webhooks": "Webhooks"
+    },
+    "common": {
+      "close": "Fermer",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "retry": "Réessayer",
+      "refresh": "Actualiser",
+      "load_error": "Chargement impossible.",
+      "error": "L'opération a échoué.",
+      "error_label": "Erreur",
+      "required": "Ce champ est obligatoire.",
+      "status": "Statut",
+      "all": "Tous",
+      "yes": "Oui",
+      "no": "Non",
+      "period": "Période",
+      "from": "Du",
+      "to": "Au",
+      "filter": "Filtrer",
+      "reset": "Réinitialiser",
+      "search": "Rechercher",
+      "date": "Date",
+      "duration": "Durée",
+      "actions": "Actions",
+      "detail": "Voir le détail",
+      "edit": "Modifier",
+      "delete": "Supprimer"
+    },
+    "status": {
+      "queued": "En file",
+      "executing": "En cours",
+      "running": "En cours",
+      "finished": "Terminé",
+      "succeeded": "Réussi",
+      "failed": "Échoué",
+      "retrying": "Nouvel essai",
+      "pending": "En attente"
+    },
+    "auth": {
+      "title": "Réglages d'authentification",
+      "subtitle": "Inscriptions, mots de passe, second facteur, durées de session et de jeton, fournisseurs OAuth. Une modification s'applique dès la requête suivante.",
+      "saved": "Réglages d'authentification enregistrés.",
+      "invalid": "Certaines valeurs sont refusées : corrigez les champs signalés.",
+      "default": "Défaut :",
+      "overridden": "modifié",
+      "range": "Valeur entre {{min}} et {{max}}.",
+      "reset": "Revenir aux valeurs de la configuration",
+      "reauth": {
+        "hint": "Modifier ces réglages exige de confirmer votre mot de passe. Vos changements sont conservés.",
+        "password": "Mot de passe",
+        "confirm": "Confirmer et enregistrer",
+        "failed": "Mot de passe refusé."
+      },
+      "app_title": "Réglages généraux de l'application",
+      "app_subtitle": "Nom, sous-titre, site web et état de la plateforme. Le logo se change depuis la page Paramètres.",
+      "app_saved": "Réglages généraux enregistrés.",
+      "fields": {
+        "signup_enabled": "Autoriser les nouvelles inscriptions",
+        "mfa_required_for_admins": "Second facteur obligatoire pour les administrateurs",
+        "password_min_length": "Longueur minimale du mot de passe",
+        "session_idle_minutes": "Inactivité maximale d'une session (minutes)",
+        "session_max_minutes": "Durée maximale d'une session (minutes)",
+        "jwt_ttl_seconds": "Durée du jeton d'accès (secondes)",
+        "refresh_ttl_minutes": "Durée du jeton de rafraîchissement (minutes)",
+        "external_providers": "Fournisseurs OAuth activés"
+      },
+      "hints": {
+        "signup_enabled": "Désactivé, la page d'inscription répond « inscriptions fermées » ; un administrateur peut toujours créer un compte.",
+        "mfa_required_for_admins": "Un administrateur sans facteur enrôlé reçoit un code par e-mail à chaque connexion.",
+        "password_min_length": "Pour tout NOUVEAU mot de passe.",
+        "session_idle_minutes": "Sans activité, la session expire. La durée propre à un utilisateur reste prioritaire.",
+        "session_max_minutes": "Vide : pas de limite.",
+        "jwt_ttl_seconds": "Clients mobiles et API.",
+        "refresh_ttl_minutes": "Rotation à chaque usage.",
+        "external_providers": "Parmi ceux configurés côté serveur.",
+        "no_provider": "Aucun fournisseur n'a d'identifiants dans config/services.php."
+      },
+      "app_fields": {
+        "site_name": "Nom du site",
+        "site_subtitle": "Sous-titre",
+        "site_web": "Site web",
+        "site_description": "Description",
+        "site_active": "Plateforme active"
+      }
+    },
+    "jobs": {
+      "title": "Historique des jobs",
+      "subtitle": "Tous les jobs mis en file, avec leur file, leur statut, leurs tentatives et leur durée.",
+      "horizon": "Ouvrir Horizon",
+      "empty": "Aucun job pour ces filtres.",
+      "retry": "Relancer le job",
+      "retried": "Job remis en file.",
+      "retry_conflict": "Ce job ne peut plus être relancé (déjà relancé ou purgé des jobs échoués).",
+      "columns": {
+        "type": "Job",
+        "queue": "File",
+        "status": "Statut",
+        "attempts": "Tentatives",
+        "duration": "Durée"
+      },
+      "detail": {
+        "connection": "Connexion",
+        "started_at": "Début",
+        "finished_at": "Fin",
+        "uuid": "UUID",
+        "owner": "Propriétaire",
+        "error": "Erreur",
+        "payload": "Résumé de la charge utile",
+        "output": "Sortie"
+      }
+    },
+    "logs": {
+      "title": "Journaux",
+      "subtitle": "Journal d'activité, livraisons de webhooks et exécutions des tâches planifiées, avec les mêmes filtres.",
+      "source": "Type de journal",
+      "sources": {
+        "activity": "Activité",
+        "webhook": "Webhooks",
+        "cron": "Cron"
+      },
+      "parent": {
+        "webhook": "Webhook",
+        "cron": "Tâche planifiée"
+      },
+      "no_parent": {
+        "webhook": "Aucun webhook n'est configuré.",
+        "cron": "Aucune tâche planifiée n'est configurée."
+      },
+      "user": "Utilisateur",
+      "event": "Événement",
+      "empty": "Aucune entrée pour ces filtres.",
+      "columns": {
+        "title": "Événement",
+        "actor": "Auteur"
+      },
+      "detail": {
+        "subject": "Objet",
+        "log_name": "Journal",
+        "properties": "Propriétés"
+      }
+    },
+    "cron": {
+      "title": "Tâches planifiées",
+      "subtitle": "Commandes artisan et jobs exécutés selon une expression cron. Seule la liste blanche peut être planifiée.",
+      "new": "Nouvelle tâche",
+      "empty": "Aucune tâche planifiée.",
+      "created": "Tâche créée.",
+      "updated": "Tâche mise à jour.",
+      "deleted": "Tâche supprimée.",
+      "queued": "Exécution mise en file : elle apparaîtra dans l'historique.",
+      "delete_confirm": "Supprimer la tâche « {{name}} » et son historique ?",
+      "run_now": "Exécuter maintenant",
+      "fields": {
+        "name": "Nom",
+        "description": "Description",
+        "schedule": "Expression cron",
+        "timezone": "Fuseau horaire",
+        "type": "Type",
+        "target": "Cible",
+        "arguments": "Arguments (JSON)",
+        "active": "Active"
+      },
+      "hints": {
+        "name": "Lettres, chiffres, points, deux-points, tirets et soulignés.",
+        "schedule": "minute heure jour mois jour-de-semaine",
+        "timezone": "Vide : fuseau par défaut du serveur.",
+        "target": "Parmi la liste blanche.",
+        "no_target": "La liste blanche est vide pour ce type.",
+        "arguments": "Objet JSON, par exemple {\"--days\": 7}."
+      },
+      "errors": {
+        "name": "Nom obligatoire, sans espace ni caractère spécial.",
+        "schedule": "Cinq champs attendus (ou @daily, @hourly…).",
+        "arguments": "Objet JSON invalide."
+      },
+      "types": {
+        "command": "Commande artisan",
+        "job": "Classe de job"
+      },
+      "triggers": {
+        "schedule": "Planifiée",
+        "manual": "Manuelle"
+      },
+      "columns": {
+        "last_run": "Dernière exécution",
+        "next_run": "Prochaine exécution"
+      },
+      "preview": {
+        "title": "Prochaines exécutions",
+        "timezone": "Heures en {{timezone}}.",
+        "loading": "Calcul…",
+        "empty": "Saisissez une expression pour voir quand la tâche s'exécutera."
+      },
+      "dialog": {
+        "create_title": "Nouvelle tâche planifiée",
+        "edit_title": "Modifier la tâche planifiée"
+      },
+      "runs": {
+        "title": "Exécutions de « {{name}} »",
+        "open": "Voir l'historique",
+        "trigger": "Déclenchement",
+        "output": "Sortie",
+        "exit_code": "Code de sortie",
+        "finished_at": "Fin",
+        "empty": "Aucune exécution."
+      },
+      "allow_list": {
+        "title": "Liste blanche",
+        "subtitle": "Ce qui peut être planifié. Elle se modifie dans config/cron.php, pas depuis cet écran.",
+        "commands": "Commandes artisan",
+        "jobs": "Classes de job",
+        "none": "Aucune."
+      }
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "subtitle": "Un appel HTTP signé à chaque insertion, modification ou suppression dans une table publiée.",
+      "new": "Nouveau webhook",
+      "empty": "Aucun webhook.",
+      "created": "Webhook créé.",
+      "updated": "Webhook mis à jour.",
+      "deleted": "Webhook supprimé.",
+      "delete_confirm": "Supprimer le webhook « {{name}} » et son historique de livraisons ?",
+      "test": "Envoyer un test",
+      "test_succeeded": "Test livré (HTTP {{code}}).",
+      "test_failed": "Le test a échoué (HTTP {{code}}) {{error}}",
+      "fields": {
+        "name": "Nom",
+        "table": "Table",
+        "events": "Événements",
+        "url": "URL",
+        "headers": "En-têtes (JSON)",
+        "timeout_seconds": "Délai d'attente (secondes)",
+        "enabled": "Activé",
+        "rotate_secret": "Générer un nouveau secret"
+      },
+      "hints": {
+        "no_table": "Aucune table n'est publiée (config/realtime.php) : un webhook ne peut écouter qu'une table publiée.",
+        "table": "Tables publiées pour le temps réel.",
+        "url": "HTTPS, adresse publique.",
+        "headers": "Objet JSON de chaînes, par exemple {\"X-Api-Key\": \"…\"}.",
+        "timeout_seconds": "Vide : délai par défaut.",
+        "rotate_secret": "L'ancien secret cesse de fonctionner ; le nouveau est affiché une seule fois.",
+        "secret": "Le secret de signature est généré à la création et affiché une seule fois."
+      },
+      "errors": {
+        "events": "Choisissez au moins un événement.",
+        "url": "URL http(s) valide attendue.",
+        "headers": "Objet JSON de chaînes invalide.",
+        "timeout_seconds": "Entre 1 et 60 secondes."
+      },
+      "dialog": {
+        "create_title": "Nouveau webhook",
+        "edit_title": "Modifier le webhook"
+      },
+      "secret": {
+        "title": "Secret de signature",
+        "message": "Copiez ce secret maintenant : il ne sera plus jamais affiché. Il sert à vérifier l'en-tête X-Webhook-Signature.",
+        "copy": "Copier le secret",
+        "copied": "Secret copié.",
+        "hint": "Conservez-le dans un gestionnaire de secrets.",
+        "done": "J'ai copié le secret"
+      },
+      "deliveries": {
+        "title": "Livraisons de « {{name}} »",
+        "open": "Voir les livraisons",
+        "event": "Événement",
+        "manual": "manuelle",
+        "code": "Code HTTP",
+        "attempt": "Tentative",
+        "event_id": "Identifiant de l'événement",
+        "payload": "Charge utile",
+        "response_body": "Corps de la réponse",
+        "replay": "Rejouer",
+        "replayed": "Livraison rejouée.",
+        "replay_failed": "Rejeu envoyé, mais la destination a de nouveau échoué.",
+        "empty": "Aucune livraison."
       }
     }
   }
