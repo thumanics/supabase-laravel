@@ -214,6 +214,7 @@ export const appRoutes: VexRoutes = [
             (m) => m.categorymenuRoutes
           )
       },
+      { path: 'studio/ops', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/ops/ops.routes') },
       {
         // Runtime, database-driven modules. ONE route for every module: the
         // definition is fetched at runtime, nothing is generated at build time.

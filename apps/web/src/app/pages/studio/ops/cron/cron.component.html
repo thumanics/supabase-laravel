@@ -1,0 +1,172 @@
+<div class="flex items-start gap-4 mb-4">
+  <div class="flex-auto">
+    <h2 class="title m-0">{{ 'studio_ops.cron.title' | translate }}</h2>
+    <p class="text-secondary text-sm mt-1 mb-0">{{ 'studio_ops.cron.subtitle' | translate }}</p>
+  </div>
+  <button mat-flat-button color="primary" type="button" data-testid="cron-new" (click)="openEditor()">
+    <mat-icon aria-hidden="true">add</mat-icon>
+    {{ 'studio_ops.cron.new' | translate }}
+  </button>
+</div>
+
+<form [formGroup]="filters" (ngSubmit)="applyFilters()" class="flex flex-wrap items-center gap-3 mb-2">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-64">
+    <mat-label>{{ 'studio_ops.common.search' | translate }}</mat-label>
+    <input matInput formControlName="search" maxlength="100" />
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-44">
+    <mat-label>{{ 'studio_ops.cron.fields.active' | translate }}</mat-label>
+    <mat-select formControlName="active" (selectionChange)="applyFilters()">
+      <mat-option [value]="null">{{ 'studio_ops.common.all' | translate }}</mat-option>
+      <mat-option [value]="true">{{ 'studio_ops.common.yes' | translate }}</mat-option>
+      <mat-option [value]="false">{{ 'studio_ops.common.no' | translate }}</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <button mat-flat-button color="primary" type="submit">{{ 'studio_ops.common.filter' | translate }}</button>
+</form>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (error(); as failure) {
+  <div role="alert" class="rounded border border-red-300 bg-red-50 text-red-800 p-3 text-sm my-2">
+    {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}
+  </div>
+}
+
+<div class="overflow-auto">
+  <table mat-table [dataSource]="rows()" [trackBy]="trackById" class="w-full">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>{{ 'studio_ops.cron.fields.name' | translate }}</th>
+      <td mat-cell *matCellDef="let job">
+        <div class="font-medium">{{ job.name }}</div>
+        @if (job.description) {
+          <div class="text-secondary text-xs">{{ job.description }}</div>
+        }
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="schedule">
+      <th mat-header-cell *matHeaderCellDef>{{ 'studio_ops.cron.fields.schedule' | translate }}</th>
+      <td mat-cell *matCellDef="let job">
+        <code>{{ job.schedule }}</code>
+        @if (job.timezone) {
+          <div class="text-secondary text-xs">{{ job.timezone }}</div>
+        }
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="target">
+      <th mat-header-cell *matHeaderCellDef>{{ 'studio_ops.cron.fields.target' | translate }}</th>
+      <td mat-cell *matCellDef="let job">
+        <span class="text-secondary text-xs">{{ 'studio_ops.cron.types.' + job.type | translate }}</span>
+        <div class="break-all">{{ job.target }}</div>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="active">
+      <th mat-header-cell *matHeaderCellDef>{{ 'studio_ops.cron.fields.active' | translate }}</th>
+      <td mat-cell *matCellDef="let job">
+        <mat-slide-toggle
+          [checked]="job.active"
+          [disabled]="busy() === job.id"
+          [attr.aria-label]="'studio_ops.cron.fields.active' | translate"
+          (change)="toggle(job, $event.checked)" />
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="last_status">
+      <th mat-header-cell *matHeaderCellDef>{{ 'studio_ops.cron.columns.last_run' | translate }}</th>
+      <td mat-cell *matCellDef="let job">
+        @if (job.last_status) {
+          <span class="rounded px-2 py-0.5 text-xs font-medium" [class]="statusTone(job.last_status)">
+            {{ 'studio_ops.status.' + job.last_status | translate }}
+          </span>
+          <div class="text-secondary text-xs">{{ job.last_run_at | date: 'short' }}</div>
+        } @else {
+          —
+        }
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="next_run_at">
+      <th mat-header-cell *matHeaderCellDef>{{ 'studio_ops.cron.columns.next_run' | translate }}</th>
+      <td mat-cell *matCellDef="let job" class="whitespace-nowrap">
+        {{ job.active && job.next_run_at ? (job.next_run_at | date: 'short') : '—' }}
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'studio_ops.common.actions' | translate }}</th>
+      <td mat-cell *matCellDef="let job" class="text-right whitespace-nowrap">
+        <button
+          mat-icon-button
+          type="button"
+          [disabled]="busy() === job.id"
+          [attr.aria-label]="'studio_ops.cron.run_now' | translate"
+          [matTooltip]="'studio_ops.cron.run_now' | translate"
+          (click)="runNow(job)">
+          <mat-icon>play_arrow</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          [attr.aria-label]="'studio_ops.cron.runs.open' | translate"
+          [matTooltip]="'studio_ops.cron.runs.open' | translate"
+          (click)="openRuns(job)">
+          <mat-icon>history</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          [attr.aria-label]="'studio_ops.common.edit' | translate"
+          [matTooltip]="'studio_ops.common.edit' | translate"
+          (click)="openEditor(job)">
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          [disabled]="busy() === job.id"
+          [attr.aria-label]="'studio_ops.common.delete' | translate"
+          [matTooltip]="'studio_ops.common.delete' | translate"
+          (click)="remove(job)">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell p-6 text-center text-secondary" [attr.colspan]="columns.length">
+        {{ 'studio_ops.cron.empty' | translate }}
+      </td>
+    </tr>
+  </table>
+</div>
+
+<mat-paginator
+  [length]="total()"
+  [pageIndex]="page() - 1"
+  [pageSize]="perPage()"
+  [pageSizeOptions]="[10, 25, 50, 100]"
+  (page)="onPage($event)" />
+
+<!-- What may be scheduled: read-only, it lives in config/cron.php -->
+<section class="mt-6" aria-labelledby="studio-ops-allow-list">
+  <h3 id="studio-ops-allow-list" class="text-base font-medium m-0">{{ 'studio_ops.cron.allow_list.title' | translate }}</h3>
+  <p class="text-secondary text-sm mt-1">{{ 'studio_ops.cron.allow_list.subtitle' | translate }}</p>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+    <div>
+      <div class="font-medium mb-1">{{ 'studio_ops.cron.allow_list.commands' | translate }}</div>
+      @for (command of allowList().commands; track command) {
+        <code class="block">{{ command }}</code>
+      } @empty {
+        <span class="text-secondary">{{ 'studio_ops.cron.allow_list.none' | translate }}</span>
+      }
+    </div>
+    <div>
+      <div class="font-medium mb-1">{{ 'studio_ops.cron.allow_list.jobs' | translate }}</div>
+      @for (job of allowList().jobs; track job) {
+        <code class="block break-all">{{ job }}</code>
+      } @empty {
+        <span class="text-secondary">{{ 'studio_ops.cron.allow_list.none' | translate }}</span>
+      }
+    </div>
+  </div>
+</section>

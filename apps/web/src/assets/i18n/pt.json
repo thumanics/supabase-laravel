@@ -103,6 +103,7 @@
     "documents": "Documentos",
     "user-jobs": "Tarefas",
     "managemenu": "Gestão de Menus",
+    "studio-ops": "Operações",
     "category": "Categoria",
     "filter_by_role": "Filtrar por função",
     "filter_by_category": "Filtrar por categoria",
@@ -1153,6 +1154,288 @@
       "network_error": "O servidor está inacessível. Verifique a sua ligação.",
       "rate_limited": "Demasiadas tentativas. Aguarde um minuto antes de tentar novamente.",
       "generic": "Ocorreu um erro. Tente novamente."
+    }
+  },
+  "studio_ops": {
+    "title": "Operações",
+    "tabs": {
+      "auth_settings": "Definições de autenticação",
+      "logs": "Registos",
+      "jobs": "Jobs",
+      "cron": "Tarefas agendadas",
+      "webhooks": "Webhooks"
+    },
+    "common": {
+      "close": "Fechar",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "retry": "Tentar novamente",
+      "refresh": "Atualizar",
+      "load_error": "Falha ao carregar.",
+      "error": "A operação falhou.",
+      "error_label": "Erro",
+      "required": "Este campo é obrigatório.",
+      "status": "Estado",
+      "all": "Todos",
+      "yes": "Sim",
+      "no": "Não",
+      "period": "Período",
+      "from": "De",
+      "to": "Até",
+      "filter": "Filtrar",
+      "reset": "Repor",
+      "search": "Pesquisar",
+      "date": "Data",
+      "duration": "Duração",
+      "actions": "Ações",
+      "detail": "Ver detalhes",
+      "edit": "Editar",
+      "delete": "Eliminar"
+    },
+    "status": {
+      "queued": "Em fila",
+      "executing": "Em execução",
+      "running": "Em execução",
+      "finished": "Concluído",
+      "succeeded": "Bem-sucedido",
+      "failed": "Falhou",
+      "retrying": "A repetir",
+      "pending": "Pendente"
+    },
+    "auth": {
+      "title": "Definições de autenticação",
+      "subtitle": "Registos, palavras-passe, segundo fator, durações de sessão e de token, fornecedores OAuth. Uma alteração aplica-se a partir do pedido seguinte.",
+      "saved": "Definições de autenticação guardadas.",
+      "invalid": "Alguns valores foram recusados: corrija os campos assinalados.",
+      "default": "Predefinição:",
+      "overridden": "alterado",
+      "range": "Valor entre {{min}} e {{max}}.",
+      "reset": "Valores predefinidos",
+      "app_title": "Definições gerais da aplicação",
+      "app_subtitle": "Nome, subtítulo, sítio web e estado da plataforma. O logótipo altera-se na página Definições.",
+      "app_saved": "Definições gerais guardadas.",
+      "fields": {
+        "signup_enabled": "Permitir novos registos",
+        "mfa_required_for_admins": "Segundo fator obrigatório para administradores",
+        "password_min_length": "Comprimento mínimo da palavra-passe",
+        "session_idle_minutes": "Inatividade máxima da sessão (minutos)",
+        "session_max_minutes": "Duração máxima da sessão (minutos)",
+        "jwt_ttl_seconds": "Duração do token de acesso (segundos)",
+        "refresh_ttl_minutes": "Duração do token de atualização (minutos)",
+        "external_providers": "Fornecedores OAuth ativados"
+      },
+      "hints": {
+        "signup_enabled": "Desativado, o registo responde «registos fechados»; um administrador pode sempre criar contas.",
+        "mfa_required_for_admins": "Um administrador sem fator registado recebe um código por e-mail em cada início de sessão.",
+        "password_min_length": "Para qualquer NOVA palavra-passe.",
+        "session_idle_minutes": "Sem atividade, a sessão expira.",
+        "session_max_minutes": "Vazio: sem limite.",
+        "jwt_ttl_seconds": "Clientes móveis e API.",
+        "refresh_ttl_minutes": "Rotação a cada utilização.",
+        "external_providers": "Entre os configurados no servidor.",
+        "no_provider": "Nenhum fornecedor tem credenciais em config/services.php."
+      },
+      "app_fields": {
+        "site_name": "Nome do sítio",
+        "site_subtitle": "Subtítulo",
+        "site_web": "Sítio web",
+        "site_description": "Descrição",
+        "site_active": "Plataforma ativa"
+      }
+    },
+    "jobs": {
+      "title": "Histórico de jobs",
+      "subtitle": "Todos os jobs em fila, com a fila, o estado, as tentativas e a duração.",
+      "horizon": "Abrir o Horizon",
+      "empty": "Nenhum job para estes filtros.",
+      "retry": "Relançar o job",
+      "retried": "Job recolocado na fila.",
+      "retry_conflict": "Este job já não pode ser relançado (já relançado ou removido dos jobs falhados).",
+      "columns": {
+        "type": "Job",
+        "queue": "Fila",
+        "status": "Estado",
+        "attempts": "Tentativas",
+        "duration": "Duração"
+      },
+      "detail": {
+        "connection": "Ligação",
+        "started_at": "Início",
+        "finished_at": "Fim",
+        "uuid": "UUID",
+        "owner": "Proprietário",
+        "error": "Erro",
+        "payload": "Resumo da carga útil",
+        "output": "Saída"
+      }
+    },
+    "logs": {
+      "title": "Registos",
+      "subtitle": "Registo de atividade, entregas de webhooks e execuções das tarefas agendadas, com os mesmos filtros.",
+      "source": "Tipo de registo",
+      "sources": {
+        "activity": "Atividade",
+        "webhook": "Webhooks",
+        "cron": "Cron"
+      },
+      "parent": {
+        "webhook": "Webhook",
+        "cron": "Tarefa agendada"
+      },
+      "no_parent": {
+        "webhook": "Nenhum webhook configurado.",
+        "cron": "Nenhuma tarefa agendada configurada."
+      },
+      "user": "Utilizador",
+      "event": "Evento",
+      "empty": "Nenhuma entrada para estes filtros.",
+      "columns": {
+        "title": "Evento",
+        "actor": "Autor"
+      },
+      "detail": {
+        "subject": "Objeto",
+        "log_name": "Registo",
+        "properties": "Propriedades"
+      }
+    },
+    "cron": {
+      "title": "Tarefas agendadas",
+      "subtitle": "Comandos artisan e jobs executados segundo uma expressão cron. Só a lista de permissões pode ser agendada.",
+      "new": "Nova tarefa",
+      "empty": "Nenhuma tarefa agendada.",
+      "created": "Tarefa criada.",
+      "updated": "Tarefa atualizada.",
+      "deleted": "Tarefa eliminada.",
+      "queued": "Execução em fila: aparecerá no histórico.",
+      "delete_confirm": "Eliminar a tarefa «{{name}}» e o seu histórico?",
+      "run_now": "Executar agora",
+      "fields": {
+        "name": "Nome",
+        "description": "Descrição",
+        "schedule": "Expressão cron",
+        "timezone": "Fuso horário",
+        "type": "Tipo",
+        "target": "Alvo",
+        "arguments": "Argumentos (JSON)",
+        "active": "Ativa"
+      },
+      "hints": {
+        "name": "Letras, algarismos, pontos, dois pontos, hífenes e sublinhados.",
+        "schedule": "minuto hora dia mês dia-da-semana",
+        "timezone": "Vazio: fuso predefinido do servidor.",
+        "target": "Da lista de permissões.",
+        "no_target": "A lista de permissões está vazia para este tipo.",
+        "arguments": "Objeto JSON, por exemplo {\"--days\": 7}."
+      },
+      "errors": {
+        "name": "Nome obrigatório, sem espaços nem caracteres especiais.",
+        "schedule": "Cinco campos esperados (ou @daily, @hourly…).",
+        "arguments": "Objeto JSON inválido."
+      },
+      "types": {
+        "command": "Comando artisan",
+        "job": "Classe de job"
+      },
+      "triggers": {
+        "schedule": "Agendada",
+        "manual": "Manual"
+      },
+      "columns": {
+        "last_run": "Última execução",
+        "next_run": "Próxima execução"
+      },
+      "preview": {
+        "title": "Próximas execuções",
+        "timezone": "Horas em {{timezone}}.",
+        "loading": "A calcular…",
+        "empty": "Introduza uma expressão para ver quando a tarefa será executada."
+      },
+      "dialog": {
+        "create_title": "Nova tarefa agendada",
+        "edit_title": "Editar a tarefa agendada"
+      },
+      "runs": {
+        "title": "Execuções de «{{name}}»",
+        "open": "Ver o histórico",
+        "trigger": "Acionamento",
+        "output": "Saída",
+        "exit_code": "Código de saída",
+        "finished_at": "Fim",
+        "empty": "Nenhuma execução."
+      },
+      "allow_list": {
+        "title": "Lista de permissões",
+        "subtitle": "O que pode ser agendado. Altera-se em config/cron.php, não neste ecrã.",
+        "commands": "Comandos artisan",
+        "jobs": "Classes de job",
+        "none": "Nenhuma."
+      }
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "subtitle": "Uma chamada HTTP assinada a cada inserção, alteração ou eliminação numa tabela publicada.",
+      "new": "Novo webhook",
+      "empty": "Nenhum webhook.",
+      "created": "Webhook criado.",
+      "updated": "Webhook atualizado.",
+      "deleted": "Webhook eliminado.",
+      "delete_confirm": "Eliminar o webhook «{{name}}» e o seu histórico de entregas?",
+      "test": "Enviar um teste",
+      "test_succeeded": "Teste entregue (HTTP {{code}}).",
+      "test_failed": "O teste falhou (HTTP {{code}}) {{error}}",
+      "fields": {
+        "name": "Nome",
+        "table": "Tabela",
+        "events": "Eventos",
+        "url": "URL",
+        "headers": "Cabeçalhos (JSON)",
+        "timeout_seconds": "Tempo limite (segundos)",
+        "enabled": "Ativado",
+        "rotate_secret": "Gerar um novo segredo"
+      },
+      "hints": {
+        "no_table": "Nenhuma tabela publicada (config/realtime.php): um webhook só pode escutar uma tabela publicada.",
+        "table": "Tabelas publicadas para o tempo real.",
+        "url": "HTTPS, endereço público.",
+        "headers": "Objeto JSON de cadeias, por exemplo {\"X-Api-Key\": \"…\"}.",
+        "timeout_seconds": "Vazio: tempo predefinido.",
+        "rotate_secret": "O segredo atual deixa de funcionar; o novo é mostrado uma única vez.",
+        "secret": "O segredo de assinatura é gerado na criação e mostrado uma única vez."
+      },
+      "errors": {
+        "events": "Escolha pelo menos um evento.",
+        "url": "É esperado um URL http(s) válido.",
+        "headers": "Objeto JSON de cadeias inválido.",
+        "timeout_seconds": "Entre 1 e 60 segundos."
+      },
+      "dialog": {
+        "create_title": "Novo webhook",
+        "edit_title": "Editar o webhook"
+      },
+      "secret": {
+        "title": "Segredo de assinatura",
+        "message": "Copie este segredo agora: nunca mais será mostrado. Serve para verificar o cabeçalho X-Webhook-Signature.",
+        "copy": "Copiar o segredo",
+        "copied": "Segredo copiado.",
+        "hint": "Guarde-o num gestor de segredos.",
+        "done": "Copiei o segredo"
+      },
+      "deliveries": {
+        "title": "Entregas de «{{name}}»",
+        "open": "Ver as entregas",
+        "event": "Evento",
+        "manual": "manual",
+        "code": "Código HTTP",
+        "attempt": "Tentativa",
+        "event_id": "Identificador do evento",
+        "payload": "Carga útil",
+        "response_body": "Corpo da resposta",
+        "replay": "Repetir",
+        "replayed": "Entrega repetida.",
+        "replay_failed": "Repetição enviada, mas o destino falhou novamente.",
+        "empty": "Nenhuma entrega."
+      }
     }
   }
 }
