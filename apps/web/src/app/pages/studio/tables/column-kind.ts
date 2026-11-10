@@ -10,6 +10,8 @@ const NUMBER_TYPES = new Set([
   'money',
   'oid'
 ]);
+/** Sent as typed: a JavaScript number would round them (2^53, decimals). */
+const EXACT_NUMBER_TYPES = new Set(['int8', 'numeric', 'money']);
 const DATE_TYPES = new Set(['date', 'timestamp', 'timestamptz']);
 const JSON_TYPES = new Set(['json', 'jsonb']);
 
@@ -68,7 +70,7 @@ export class CellInputError extends Error {
 export function parseCellInput(
   raw: string | null | undefined,
   kind: ColumnKind,
-  column: Pick<ExposedColumn, 'nullable'>
+  column: Pick<ExposedColumn, 'nullable'> & Partial<Pick<ExposedColumn, 'type'>>
 ): unknown {
   const text = raw ?? '';
   if (text.trim() === '') {
@@ -84,6 +86,13 @@ export function parseCellInput(
     return text === 'true';
   }
   if (kind === 'number') {
+    if (column.type !== undefined && EXACT_NUMBER_TYPES.has(column.type)) {
+      // PostgreSQL converts the text: no precision is lost on the way.
+      if (!/^-?\d+(\.\d+)?$/.test(text.trim())) {
+        throw new CellInputError('number');
+      }
+      return text.trim();
+    }
     const parsed = Number(text);
     if (!Number.isFinite(parsed)) {
       throw new CellInputError('number');
@@ -105,7 +114,15 @@ export function toCellInput(value: unknown, kind: ColumnKind): string {
   return formatCell(value, kind);
 }
 
-function csvCell(text: string): string {
+/**
+ * RFC 4180 escaping. A text starting with `=`, `+`, `-`, `@`, a tab or a
+ * carriage return gets a leading apostrophe, so a spreadsheet does not
+ * evaluate it as a formula (CSV injection); numbers are left alone.
+ */
+function csvCell(text: string, neutralise = true): string {
+  if (neutralise && /^[=+\-@\t\r]/.test(text)) {
+    text = `'${text}`;
+  }
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
@@ -118,7 +135,9 @@ export function toCsv(
   for (const row of rows) {
     lines.push(
       columns
-        .map((column) => csvCell(formatCell(row[column.name], column.kind)))
+        .map((column) =>
+          csvCell(formatCell(row[column.name], column.kind), column.kind !== 'number')
+        )
         .join(',')
     );
   }

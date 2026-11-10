@@ -68,6 +68,20 @@ describe('StudioTablesService', () => {
       expect(await reloaded).toEqual([]);
     });
 
+    it('does not cache a failure: the next call asks again', async () => {
+      const failed = firstValueFrom(service.tables()).catch(
+        (error: { status: number }) => error.status
+      );
+      http
+        .expectOne(`${base}/admin/tables`)
+        .flush(null, { status: 503, statusText: 'Service Unavailable' });
+      expect(await failed).toBe(503);
+
+      const retried = firstValueFrom(service.tables());
+      http.expectOne(`${base}/admin/tables`).flush({ data: [countriesTable()] });
+      expect((await retried).length).toBe(1);
+    });
+
     it('lets a refusal (403, non-admin) reach the caller', async () => {
       const tables = firstValueFrom(service.tables()).catch(
         (error: { status: number }) => error.status
@@ -217,6 +231,16 @@ describe('StudioTablesService', () => {
 
       expect(new URLSearchParams(request.query).get('or')).toBe(
         '(country_name.ilike."*cote, ivoire*",country_code.ilike."*cote, ivoire*")'
+      );
+    });
+
+    it('keeps the spaces of a quoted term that also holds a double quote', () => {
+      const request = service
+        .rowsRequest(table, gridQuery({ search: 'a "b c' }))
+        .toRequest();
+
+      expect(new URLSearchParams(request.query).get('or')).toBe(
+        '(country_name.ilike."*a \\"b c*",country_code.ilike."*a \\"b c*")'
       );
     });
 

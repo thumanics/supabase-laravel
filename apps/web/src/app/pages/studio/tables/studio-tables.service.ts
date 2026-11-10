@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, shareReplay } from 'rxjs';
+import { Observable, catchError, map, shareReplay, throwError } from 'rxjs';
 import { DATA_API_URL, DataClient } from 'src/app/core/data-client/data-client.service';
 import { RestFilterBuilder } from 'src/app/core/data-client/rest-query-builder';
 import { RestResponse } from 'src/app/core/data-client/rest-types';
@@ -40,6 +40,11 @@ export class StudioTablesService {
         })
         .pipe(
           map((envelope) => envelope.data),
+          // A failure is not cached: the next caller asks again.
+          catchError((error: unknown) => {
+            this.catalogue$ = undefined;
+            return throwError(() => error);
+          }),
           shareReplay(1)
         );
     }

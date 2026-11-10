@@ -66,6 +66,20 @@ describe('parseCellInput', () => {
     expect(parseCellInput('2026-01-31', 'date', mandatory)).toBe('2026-01-31');
   });
 
+  it('sends int8, numeric and money as typed, without rounding', () => {
+    const int8 = { nullable: false, type: 'int8' };
+    expect(parseCellInput('9007199254740993', 'number', int8)).toBe('9007199254740993');
+    expect(
+      parseCellInput(' 0.1234567890123456789 ', 'number', { nullable: false, type: 'numeric' })
+    ).toBe('0.1234567890123456789');
+    expect(parseCellInput('12', 'number', { nullable: false, type: 'int4' })).toBe(12);
+    for (const text of ['0x10', '1e3', '12abc']) {
+      expect(() => parseCellInput(text, 'number', int8)).toThrowMatching(
+        inputError('number')
+      );
+    }
+  });
+
   it('refuses a malformed number or JSON document', () => {
     expect(() => parseCellInput('12abc', 'number', mandatory)).toThrowMatching(
       inputError('number')
@@ -77,6 +91,29 @@ describe('parseCellInput', () => {
 });
 
 describe('toCsv', () => {
+  it('neutralises the formulas of text cells, not the negative numbers', () => {
+    const csv = toCsv(
+      [
+        { id: -1, name: '=HYPERLINK("http://x","y")' },
+        { id: 2, name: '+33 1' },
+        { id: 3, name: '@SUM(A1)' },
+        { id: 4, name: '-2+3' }
+      ],
+      [
+        { name: 'id', kind: 'number' },
+        { name: 'name', kind: 'text' }
+      ]
+    );
+
+    expect(csv).toBe(
+      'id,name\r\n' +
+        '-1,"\'=HYPERLINK(""http://x"",""y"")"\r\n' +
+        "2,'+33 1\r\n" +
+        "3,'@SUM(A1)\r\n" +
+        "4,'-2+3\r\n"
+    );
+  });
+
   it('writes a header and one RFC 4180 line per row', () => {
     const csv = toCsv(
       [
