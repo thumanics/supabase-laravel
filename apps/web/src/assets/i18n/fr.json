@@ -167,6 +167,7 @@
     "logs": "Journal d'activités",
     "users": "Utilisateurs",
     "managemenu": "Gestion des menus",
+    "studio-storage": "Stockage",
     "categories": "Catégories",
     "roles": "Rôles",
     "permissions": "Permissions"
@@ -1153,6 +1154,119 @@
       "network_error": "Le serveur est injoignable. Vérifiez votre connexion.",
       "rate_limited": "Trop de tentatives. Patientez une minute avant de réessayer.",
       "generic": "Une erreur est survenue. Réessayez."
+    }
+  },
+  "studio_storage": {
+    "title": "Stockage",
+    "buckets": {
+      "title": "Buckets",
+      "filter": "Filtrer les buckets",
+      "public": "Public",
+      "private": "Privé",
+      "any_type": "Tous les types",
+      "empty": "Aucun bucket. Créez le premier.",
+      "create_title": "Nouveau bucket",
+      "edit_title": "Modifier le bucket",
+      "empty_title": "Vider le bucket",
+      "empty_message": "Tous les objets de « {{bucket}} » seront supprimés. Cette action est irréversible.",
+      "delete_title": "Supprimer le bucket",
+      "delete_message": "Supprimer le bucket « {{bucket}} » ? Il doit être vide. Cette action est irréversible.",
+      "columns": {
+        "name": "Nom",
+        "visibility": "Visibilité",
+        "member_uploads": "Envois des membres",
+        "file_size_limit": "Taille max. par fichier",
+        "allowed_mime_types": "Types MIME autorisés",
+        "created_at": "Créé le"
+      },
+      "actions": {
+        "create": "Nouveau bucket",
+        "open": "Ouvrir",
+        "edit": "Modifier",
+        "empty": "Vider",
+        "delete": "Supprimer"
+      },
+      "fields": {
+        "id": "Nom du bucket",
+        "id_hint": "Minuscules, chiffres, point, tiret et tiret bas. Non modifiable ensuite.",
+        "id_invalid": "Nom invalide ou réservé.",
+        "public": "Bucket public",
+        "public_hint": "Toute personne disposant de l'URL peut lire les objets d'un bucket public, sans se connecter.",
+        "member_uploads": "Les membres peuvent envoyer des fichiers",
+        "member_uploads_hint": "Les utilisateurs connectés peuvent envoyer des fichiers dans ce bucket ; sinon seuls les administrateurs.",
+        "file_size_limit": "Taille maximale par fichier",
+        "file_size_limit_hint": "En octets ou sous la forme 5MB. Vide : pas de limite propre.",
+        "allowed_mime_types": "Types MIME autorisés",
+        "allowed_mime_types_hint": "Séparés par des virgules, jokers acceptés (image/*). Vide : tous les types."
+      },
+      "messages": {
+        "created": "Bucket créé.",
+        "updated": "Bucket mis à jour.",
+        "emptied": "Bucket vidé.",
+        "deleted": "Bucket supprimé."
+      }
+    },
+    "explorer": {
+      "path": "Chemin du dossier",
+      "search": "Rechercher par début de nom",
+      "refresh": "Actualiser",
+      "upload": "Envoyer des fichiers",
+      "uploads": "Envois",
+      "clear_uploads": "Effacer les envois terminés",
+      "new_folder": "Nouveau dossier",
+      "folder_name": "Nom du dossier",
+      "folder": "Dossier",
+      "create": "Créer",
+      "new_name": "Nouveau nom",
+      "destination": "Chemin de destination",
+      "destination_hint": "Chemin complet dans ce bucket, par exemple rapports/2026/fichier.pdf",
+      "invalid_name": "Un nom ne peut être vide, « . » ou « .. », ni contenir de barre oblique.",
+      "select_all": "Tout sélectionner",
+      "actions": "Actions",
+      "preview": "Aperçu",
+      "download": "Télécharger",
+      "rename": "Renommer",
+      "move": "Déplacer",
+      "copy": "Copier",
+      "delete": "Supprimer",
+      "delete_selected": "Supprimer ({{count}})",
+      "delete_title": "Supprimer",
+      "delete_one": "Supprimer « {{name}} » ? Un dossier est supprimé avec tout son contenu.",
+      "delete_many": "Supprimer les {{count}} éléments sélectionnés ? Les dossiers sont supprimés avec tout leur contenu.",
+      "empty": "Ce dossier est vide. Déposez des fichiers ici pour les envoyer.",
+      "load_more": "Charger la suite",
+      "columns": {
+        "name": "Nom",
+        "size": "Taille",
+        "type": "Type",
+        "updated_at": "Modifié le",
+        "owner": "Propriétaire"
+      },
+      "messages": {
+        "folder_created": "Dossier créé.",
+        "renamed": "Renommé.",
+        "moved": "Déplacé.",
+        "copied": "Copié.",
+        "deleted": "Supprimé."
+      }
+    },
+    "policies": {
+      "title": "Politiques",
+      "tooltip": "Politiques Row Level Security des tables de stockage",
+      "intro": "Vue en lecture seule des politiques Row Level Security que PostgreSQL applique aux tables de stockage. Elles se modifient par migration, pas depuis cet écran.",
+      "filtered": "Politiques citant « {{bucket}} »",
+      "show_all": "Tout afficher",
+      "rls_enabled": "RLS activée",
+      "rls_disabled": "RLS désactivée",
+      "rls_forced": "forcée",
+      "restrictive": "restrictive",
+      "empty": "Aucune politique.",
+      "columns": {
+        "table": "Table",
+        "name": "Politique",
+        "command": "Commande",
+        "roles": "Rôles"
+      }
     }
   }
 }

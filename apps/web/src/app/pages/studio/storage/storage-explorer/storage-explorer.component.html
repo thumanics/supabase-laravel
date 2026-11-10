@@ -1,0 +1,265 @@
+<vex-page-header
+  [title]="bucket()"
+  [breadcrumbs]="[
+    { label: 'menu.dashboards' | translate, link: '/index' },
+    { label: 'studio_storage.title' | translate, link: root },
+    bucket()
+  ]"
+  [layoutControl]="layoutCtrl">
+</vex-page-header>
+
+<vex-page-layout-content
+  [class.container]="layoutCtrl.value === 'boxed'"
+  [class.px-6]="layoutCtrl.value === 'fullwidth'"
+  class="-mt-6">
+  <div
+    class="card relative -mt-16 overflow-auto"
+    [class.ring-2]="dragging()"
+    [class.ring-primary-500]="dragging()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="dragging.set(false)"
+    (drop)="onDrop($event)">
+    <div class="bg-app-bar sticky left-0 flex min-h-16 flex-wrap items-center gap-2 border-b px-6 py-2">
+      <nav class="flex flex-auto flex-wrap items-center" [attr.aria-label]="'studio_storage.explorer.path' | translate">
+        @for (crumb of crumbs(); track crumb.prefix; let last = $last) {
+          <button
+            mat-button
+            type="button"
+            class="min-w-0 px-2"
+            [class.font-semibold]="last"
+            [disabled]="last"
+            (click)="goTo(crumb.prefix)">
+            @if (crumb.prefix === "") {
+              <mat-icon svgIcon="mat:folder_special"></mat-icon>
+            }
+            {{ crumb.prefix === "" ? bucket() : crumb.label }}
+          </button>
+          @if (!last) {
+            <mat-icon class="text-secondary icon-sm" svgIcon="mat:chevron_right"></mat-icon>
+          }
+        }
+      </nav>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-56">
+        <mat-icon matPrefix svgIcon="mat:search"></mat-icon>
+        <input
+          matInput
+          [formControl]="searchCtrl"
+          [placeholder]="'studio_storage.explorer.search' | translate" />
+      </mat-form-field>
+
+      @if (selected().length > 0) {
+        <button mat-stroked-button color="warn" type="button" [disabled]="busy()" (click)="remove(selected())">
+          <mat-icon svgIcon="mat:delete"></mat-icon>
+          {{ "studio_storage.explorer.delete_selected" | translate: { count: selected().length } }}
+        </button>
+      }
+
+      <button
+        mat-icon-button
+        type="button"
+        [matTooltip]="'studio_storage.explorer.refresh' | translate"
+        (click)="reload()">
+        <mat-icon svgIcon="mat:refresh"></mat-icon>
+      </button>
+
+      <a
+        mat-icon-button
+        [routerLink]="[root, 'policies']"
+        [queryParams]="{ bucket: bucket() }"
+        [matTooltip]="'studio_storage.policies.title' | translate">
+        <mat-icon svgIcon="mat:policy"></mat-icon>
+      </a>
+
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="newFolder()">
+        <mat-icon svgIcon="mat:create_new_folder"></mat-icon>
+        {{ "studio_storage.explorer.new_folder" | translate }}
+      </button>
+
+      <input #picker type="file" multiple hidden (change)="onFilesPicked(picker)" />
+      <button mat-flat-button color="primary" type="button" (click)="picker.click()">
+        <mat-icon svgIcon="mat:upload"></mat-icon>
+        {{ "studio_storage.explorer.upload" | translate }}
+      </button>
+    </div>
+
+    @if (loading() || busy()) {
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
+
+    @if (uploads().length > 0) {
+      <div class="border-b px-6 py-3">
+        <div class="mb-1 flex items-center">
+          <span class="text-secondary flex-auto text-xs font-medium uppercase">
+            {{ "studio_storage.explorer.uploads" | translate }}
+          </span>
+          <button mat-button type="button" (click)="clearUploads()">
+            {{ "studio_storage.explorer.clear_uploads" | translate }}
+          </button>
+        </div>
+        @for (item of uploads(); track $index) {
+          <div class="flex items-center gap-3 py-1 text-sm">
+            <span class="w-64 truncate">{{ item.name }}</span>
+            @if (item.error) {
+              <span class="flex-auto text-red-700">{{ item.error }}</span>
+            } @else if (item.done) {
+              <mat-icon class="text-green-600" svgIcon="mat:check_circle"></mat-icon>
+            } @else {
+              <mat-progress-bar
+                class="flex-auto"
+                [mode]="item.progress < 0 ? 'indeterminate' : 'determinate'"
+                [value]="item.progress"></mat-progress-bar>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @if (error()) {
+      <p class="m-6 rounded border border-red-300 bg-red-50 p-4 text-red-800">
+        {{ error() }}
+      </p>
+    }
+
+    <table
+      mat-table
+      matSort
+      matSortActive="name"
+      matSortDirection="asc"
+      matSortDisableClear
+      class="w-full"
+      [dataSource]="entries()"
+      (matSortChange)="onSort($event)">
+      <ng-container matColumnDef="select">
+        <th mat-header-cell *matHeaderCellDef class="w-12">
+          <mat-checkbox
+            [checked]="allSelected()"
+            [indeterminate]="selected().length > 0 && !allSelected()"
+            [attr.aria-label]="'studio_storage.explorer.select_all' | translate"
+            (change)="toggleAll()"></mat-checkbox>
+        </th>
+        <td mat-cell *matCellDef="let entry">
+          <mat-checkbox
+            [checked]="selection().has(entry.path)"
+            [attr.aria-label]="entry.name"
+            (change)="toggle(entry)"></mat-checkbox>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          {{ "studio_storage.explorer.columns.name" | translate }}
+        </th>
+        <td mat-cell *matCellDef="let entry">
+          <button
+            type="button"
+            class="flex items-center gap-2 text-left hover:underline"
+            [class.font-medium]="entry.isFolder"
+            (click)="open(entry)">
+            <mat-icon
+              [class.text-amber-500]="entry.isFolder"
+              [class.text-secondary]="!entry.isFolder"
+              [svgIcon]="entry.isFolder ? 'mat:folder' : entry.isImage ? 'mat:image' : 'mat:insert_drive_file'"></mat-icon>
+            {{ entry.name }}
+          </button>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="size">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ "studio_storage.explorer.columns.size" | translate }}
+        </th>
+        <td mat-cell *matCellDef="let entry">{{ entry.isFolder ? "—" : (entry.size | fileSize) }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="type">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ "studio_storage.explorer.columns.type" | translate }}
+        </th>
+        <td mat-cell *matCellDef="let entry" class="text-secondary text-xs">
+          {{ entry.isFolder ? ("studio_storage.explorer.folder" | translate) : (entry.mimeType ?? "—") }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="updated_at">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          {{ "studio_storage.explorer.columns.updated_at" | translate }}
+        </th>
+        <td mat-cell *matCellDef="let entry">
+          {{ entry.updatedAt ? (entry.updatedAt | date: "short") : "—" }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="owner">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ "studio_storage.explorer.columns.owner" | translate }}
+        </th>
+        <td mat-cell *matCellDef="let entry" class="text-secondary text-xs">
+          {{ entry.owner ?? "—" }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef class="w-16"></th>
+        <td mat-cell *matCellDef="let entry">
+          <button
+            mat-icon-button
+            type="button"
+            [attr.aria-label]="'studio_storage.explorer.actions' | translate"
+            [matMenuTriggerFor]="menu">
+            <mat-icon svgIcon="mat:more_horiz"></mat-icon>
+          </button>
+          <mat-menu #menu="matMenu" xPosition="before">
+            @if (entry.isImage) {
+              <button mat-menu-item type="button" (click)="preview(entry)">
+                <mat-icon svgIcon="mat:visibility"></mat-icon>
+                <span>{{ "studio_storage.explorer.preview" | translate }}</span>
+              </button>
+            }
+            @if (!entry.isFolder) {
+              <button mat-menu-item type="button" (click)="download(entry)">
+                <mat-icon svgIcon="mat:download"></mat-icon>
+                <span>{{ "studio_storage.explorer.download" | translate }}</span>
+              </button>
+            }
+            <button mat-menu-item type="button" (click)="rename(entry)">
+              <mat-icon svgIcon="mat:edit"></mat-icon>
+              <span>{{ "studio_storage.explorer.rename" | translate }}</span>
+            </button>
+            <button mat-menu-item type="button" (click)="move(entry)">
+              <mat-icon svgIcon="mat:drive_file_move"></mat-icon>
+              <span>{{ "studio_storage.explorer.move" | translate }}</span>
+            </button>
+            @if (!entry.isFolder) {
+              <button mat-menu-item type="button" (click)="copy(entry)">
+                <mat-icon svgIcon="mat:content_copy"></mat-icon>
+                <span>{{ "studio_storage.explorer.copy" | translate }}</span>
+              </button>
+            }
+            <button mat-menu-item type="button" (click)="remove([entry])">
+              <mat-icon svgIcon="mat:delete"></mat-icon>
+              <span>{{ "studio_storage.explorer.delete" | translate }}</span>
+            </button>
+          </mat-menu>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns" class="hover:bg-hover"></tr>
+    </table>
+
+    @if (!loading() && !error() && entries().length === 0) {
+      <p class="text-secondary m-6 text-center">
+        {{ "studio_storage.explorer.empty" | translate }}
+      </p>
+    }
+
+    @if (hasMore()) {
+      <div class="flex justify-center border-t p-3">
+        <button mat-button type="button" [disabled]="loading()" (click)="loadMore()">
+          {{ "studio_storage.explorer.load_more" | translate }}
+        </button>
+      </div>
+    }
+  </div>
+</vex-page-layout-content>

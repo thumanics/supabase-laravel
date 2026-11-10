@@ -66,4 +66,21 @@ class AdminPoliciesTest extends StorageTestCase
         $this->assertNull($rows['reports']['owner']);
         $this->assertSame((string) $this->admin->id, $rows['readme.txt']['owner']);
     }
+
+    public function test_listing_hides_the_owner_of_other_users_objects_from_a_regular_user(): void
+    {
+        $this->bucket('gallery', true, ['allow_member_uploads' => true]);
+        $this->actAs($this->owner);
+        $this->rawUpload('gallery', 'mine.txt', 'a', 'text/plain')->assertOk();
+        $this->actAs($this->other);
+        $this->rawUpload('gallery', 'theirs.txt', 'b', 'text/plain')->assertOk();
+
+        $rows = collect($this->postJson('/storage/v1/object/list/gallery')->assertOk()->json())->keyBy('name');
+        $this->assertSame((string) $this->other->id, $rows['theirs.txt']['owner']);
+        $this->assertNull($rows['mine.txt']['owner']);
+
+        $this->actAs($this->admin);
+        $rows = collect($this->postJson('/storage/v1/object/list/gallery')->assertOk()->json())->keyBy('name');
+        $this->assertSame((string) $this->owner->id, $rows['mine.txt']['owner']);
+    }
 }

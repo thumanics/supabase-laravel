@@ -123,7 +123,9 @@ export class StorageExplorerService {
       trimmed !== '' &&
       trimmed !== '.' &&
       trimmed !== '..' &&
-      !/[\\/\u0000-\u001f]/.test(trimmed)
+      !trimmed.includes('/') &&
+      !trimmed.includes('\\') &&
+      !Array.from(trimmed).some((char) => char.charCodeAt(0) < 0x20)
     );
   }
 

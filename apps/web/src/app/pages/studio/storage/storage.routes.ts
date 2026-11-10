@@ -21,7 +21,7 @@ export const storageRoutes: Routes = [
       )
   },
   {
-    path: ':bucket',
+    path: 'bucket/:bucket',
     loadComponent: () =>
       import('./storage-explorer/storage-explorer.component').then(
         (m) => m.StorageExplorerComponent

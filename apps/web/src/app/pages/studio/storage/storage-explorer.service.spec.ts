@@ -55,6 +55,9 @@ describe('StorageExplorerService', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
+  /** Lets the promise chain between two HTTP calls run. */
+  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+
   afterEach(() => http.verify());
 
   describe('paths', () => {
@@ -134,8 +137,7 @@ describe('StorageExplorerService', () => {
       const result = service.listRecursive('docs', 'a');
 
       http.expectOne(`${base}/object/list/docs`).flush([folder('sub'), file('x.txt')]);
-      await Promise.resolve();
-      await Promise.resolve();
+      await settle();
       const sub = http.expectOne(`${base}/object/list/docs`);
       expect(sub.request.body).toEqual(jasmine.objectContaining({ prefix: 'a/sub' }));
       sub.flush([file('y.txt')]);
@@ -197,8 +199,7 @@ describe('StorageExplorerService', () => {
       const result = service.remove('docs', entries);
 
       http.expectOne(`${base}/object/list/docs`).flush([file('b.txt'), file(EMPTY_FOLDER_PLACEHOLDER)]);
-      await Promise.resolve();
-      await Promise.resolve();
+      await settle();
       const del = http.expectOne(`${base}/object/docs`);
       expect(del.request.method).toBe('DELETE');
       expect(del.request.body).toEqual({
@@ -213,8 +214,7 @@ describe('StorageExplorerService', () => {
       const result = service.moveFolder('docs', 'a', 'b/c');
 
       http.expectOne(`${base}/object/list/docs`).flush([file('x.txt')]);
-      await Promise.resolve();
-      await Promise.resolve();
+      await settle();
       const move = http.expectOne(`${base}/object/move`);
       expect(move.request.body).toEqual({
         bucketId: 'docs',

@@ -194,11 +194,16 @@ class ObjectController extends Controller
             ->offset((int) $request->validated('offset', 0))
             ->get();
 
+        // `owner` is not in the Supabase list shape; the Studio explorer shows
+        // it. Only an administrator learns who owns somebody else's object
+        // (a public bucket lists the objects of other users).
+        $seesOwners = $this->store->authorizer()->canManageBuckets($user);
+        $userId = $user === null ? null : (string) $user->getAuthIdentifier();
+
         return response()->json($rows->map(fn (object $row): array => [
             'name' => $row->name,
             'id' => $row->id,
-            // Not in the Supabase list shape; the Studio explorer shows it.
-            'owner' => $row->owner_id,
+            'owner' => $seesOwners || ($row->owner_id !== null && (string) $row->owner_id === $userId) ? $row->owner_id : null,
             'updated_at' => $this->isoDate($row->updated_at),
             'created_at' => $this->isoDate($row->created_at),
             'last_accessed_at' => $this->isoDate($row->last_accessed_at),

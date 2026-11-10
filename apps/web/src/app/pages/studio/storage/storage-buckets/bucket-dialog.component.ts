@@ -37,9 +37,7 @@ const RESERVED_IDS = [
   'move',
   'copy',
   'upload',
-  'render',
-  'admin',
-  'policies'
+  'render'
 ];
 
 const notReserved: ValidatorFn = (control) =>

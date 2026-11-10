@@ -171,6 +171,10 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 
 - [ ] Utilisateurs : invitation, sessions, réinitialisation MFA, bannissement temporaire.
 - [ ] Éditeur de tables (liste générique), explorateur de fichiers, réglages d'auth, journaux, jobs.
+- [x] Explorateur de fichiers — buckets (`/index/studio/storage`) : liste, création/édition (public/privé, taille max, types MIME, `allow_member_uploads`), vidage et suppression avec confirmation, sur `core/storage-client`.
+- [x] Explorateur de fichiers — objets (`bucket/:bucket?prefix=`) : navigation par préfixe, fil d'Ariane, taille/type/date/propriétaire, aperçu image (`render/image` signé), téléchargement par URL signée, envoi (glisser-déposer, TUS au-delà de 6 Mo), nouveau dossier, renommer/déplacer/copier, suppression multiple, recherche par préfixe, tri serveur.
+- [x] Explorateur de fichiers — politiques : `GET /storage/v1/admin/policies` (lecture seule de `pg_policies`, 403 non-admin, sous le rôle RLS de l'admin) et sa vue ; `object/list` renvoie `owner` (admin ou propriétaire seulement).
+- [ ] Explorateur de fichiers, restes : copie d'un dossier entier et déplacement/copie vers un autre bucket depuis l'écran ; déplacement d'un dossier objet par objet côté navigateur (pas d'endpoint transactionnel) ; propriétaire affiché par identifiant (pas de nom) ; édition des politiques (lecture seule) ; libellé de menu ajouté sous `menu.studio-storage` (hors bloc `studio_storage`, la barre latérale lit `menu.<slug>`).
 
 **Terminé quand** chaque brique du socle se configure sans toucher au code.
 

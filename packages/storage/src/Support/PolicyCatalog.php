@@ -147,10 +147,10 @@ class PolicyCatalog
             return [];
         }
 
-        return array_values(array_map(
+        return array_map(
             static fn (string $role): string => trim($role, '"'),
             explode(',', $trimmed),
-        ));
+        );
     }
 
     /**
