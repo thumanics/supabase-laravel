@@ -38,7 +38,8 @@ class InvitationService
      */
     public function invite(string $email, array $attributes, ?Authenticatable $by): array
     {
-        $existing = Users::provider()->retrieveByCredentials(['email' => $email]);
+        $email = Str::lower(trim($email));
+        $existing = $this->findByEmail($email);
 
         if ($existing !== null && ! $this->isPending($existing)) {
             throw InvitationException::alreadyRegistered();
@@ -104,13 +105,14 @@ class InvitationService
     public function accept(Authenticatable $user, ?string $password = null): void
     {
         if ($user instanceof Model) {
-            $attributes = $user->getAttribute('email_verified_at') === null ? ['email_verified_at' => now()] : [];
+            // An account confirmed another way keeps the password it has.
+            if ($user->getAttribute('email_verified_at') === null) {
+                $attributes = ['email_verified_at' => now()];
 
-            if ($password !== null) {
-                $attributes['password'] = Hash::make($password);
-            }
+                if ($password !== null) {
+                    $attributes['password'] = Hash::make($password);
+                }
 
-            if ($attributes !== []) {
                 $user->forceFill($attributes)->save();
             }
         }
@@ -129,6 +131,36 @@ class InvitationService
         }
 
         return $user->getAttribute('invited_at') !== null && $user->getAttribute('email_verified_at') === null;
+    }
+
+    /**
+     * The e-mail got verified (by the invitation or any other flow): the
+     * invitation links still pending for the account are dead.
+     */
+    public function forgetPendingLinks(Authenticatable $user): void
+    {
+        OneTimeToken::query()
+            ->where('user_id', $user->getAuthIdentifier())
+            ->where('type', OneTimeToken::INVITE)
+            ->whereNull('used_at')
+            ->delete();
+    }
+
+    /**
+     * Case-insensitive: PostgreSQL compares `users.email` (and its unique
+     * index) with the case, an invitation must not.
+     */
+    private function findByEmail(string $email): ?Authenticatable
+    {
+        $provider = Users::provider();
+
+        if (! $provider instanceof EloquentUserProvider) {
+            return $provider->retrieveByCredentials(['email' => $email]);
+        }
+
+        $user = $provider->createModel()->newQuery()->whereRaw('lower(email) = ?', [$email])->first();
+
+        return $user instanceof Authenticatable ? $user : null;
     }
 
     /**

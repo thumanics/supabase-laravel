@@ -7,8 +7,10 @@ use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Auth\RequestGuard;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Http\Kernel;
@@ -134,6 +136,12 @@ class AuthServiceProvider extends ServiceProvider
         Event::listen(CurrentDeviceLogout::class, EndSessionOnLogout::class);
         Event::listen(Failed::class, [RecordAuthEvents::class, 'handleFailed']);
         Event::listen(PasswordReset::class, [RecordAuthEvents::class, 'handlePasswordReset']);
+        // A verified e-mail kills the invitation links still pending.
+        Event::listen(Verified::class, function (Verified $event): void {
+            if ($event->user instanceof Authenticatable) {
+                app(InvitationService::class)->forgetPendingLinks($event->user);
+            }
+        });
     }
 
     private function registerRateLimiters(): void

@@ -59,21 +59,37 @@ class MagicLinkService
     }
 
     /**
+     * The user a still usable token belongs to, without spending it: lets
+     * the caller refuse an account (blocked, banned) and keep its link.
+     */
+    public function peek(string $plain, string $email, string $type = OneTimeToken::MAGIC_LINK): ?Authenticatable
+    {
+        $token = $this->usableToken($plain, $email, $type);
+
+        return $token === null ? null : Users::provider()->retrieveById($token->user_id);
+    }
+
+    /**
      * Consume the token of the given type (magic link or invitation): the
      * user it belongs to, or null. A token is spent by its first use.
      */
     public function consume(string $plain, string $email, string $type = OneTimeToken::MAGIC_LINK): ?Authenticatable
     {
-        $token = OneTimeToken::query()
-            ->where('token_hash', hash('sha256', $plain))
-            ->where('type', $type)
-            ->first();
+        $token = $this->usableToken($plain, $email, $type);
 
-        if ($token === null || ! $token->isUsable() || strcasecmp((string) $token->relates_to, $email) !== 0) {
+        if ($token === null) {
             return null;
         }
 
-        $token->forceFill(['used_at' => now()])->save();
+        // Atomic: of two simultaneous requests with the same link, one wins.
+        $spent = OneTimeToken::query()
+            ->whereKey($token->getKey())
+            ->whereNull('used_at')
+            ->update(['used_at' => now()]);
+
+        if ($spent !== 1) {
+            return null;
+        }
 
         $user = Users::provider()->retrieveById($token->user_id);
 
@@ -86,5 +102,19 @@ class MagicLinkService
         }
 
         return $user;
+    }
+
+    private function usableToken(string $plain, string $email, string $type): ?OneTimeToken
+    {
+        $token = OneTimeToken::query()
+            ->where('token_hash', hash('sha256', $plain))
+            ->where('type', $type)
+            ->first();
+
+        if ($token === null || ! $token->isUsable() || strcasecmp((string) $token->relates_to, $email) !== 0) {
+            return null;
+        }
+
+        return $token;
     }
 }

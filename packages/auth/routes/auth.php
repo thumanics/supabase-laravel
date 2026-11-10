@@ -54,15 +54,16 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
 
             Route::delete('/admin/users/{user}/factors', [AdminFactorController::class, 'reset'])
                 ->middleware($adminWrite)
+                ->whereNumber('user')
                 ->name('admin.factors.reset');
 
             Route::post('/admin/invite', [AdminInviteController::class, 'store'])->middleware($adminWrite)->name('admin.invite');
 
-            Route::get('/admin/users/{user}/sessions', [AdminSessionController::class, 'index'])->middleware($admin)->name('admin.sessions.index');
-            Route::delete('/admin/users/{user}/sessions', [AdminSessionController::class, 'destroyAll'])->middleware($adminWrite)->name('admin.sessions.destroy-all');
-            Route::delete('/admin/users/{user}/sessions/{id}', [AdminSessionController::class, 'destroy'])->middleware($adminWrite)->name('admin.sessions.destroy');
+            Route::get('/admin/users/{user}/sessions', [AdminSessionController::class, 'index'])->middleware($admin)->whereNumber('user')->name('admin.sessions.index');
+            Route::delete('/admin/users/{user}/sessions', [AdminSessionController::class, 'destroyAll'])->middleware($adminWrite)->whereNumber('user')->name('admin.sessions.destroy-all');
+            Route::delete('/admin/users/{user}/sessions/{id}', [AdminSessionController::class, 'destroy'])->middleware($adminWrite)->whereNumber('user')->whereUuid('id')->name('admin.sessions.destroy');
 
-            Route::post('/admin/users/{user}/ban', [AdminBanController::class, 'ban'])->middleware($adminWrite)->name('admin.users.ban');
-            Route::post('/admin/users/{user}/unban', [AdminBanController::class, 'unban'])->middleware($adminWrite)->name('admin.users.unban');
+            Route::post('/admin/users/{user}/ban', [AdminBanController::class, 'ban'])->middleware($adminWrite)->whereNumber('user')->name('admin.users.ban');
+            Route::post('/admin/users/{user}/unban', [AdminBanController::class, 'unban'])->middleware($adminWrite)->whereNumber('user')->name('admin.users.unban');
         });
     });

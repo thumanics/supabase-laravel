@@ -3,11 +3,14 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use Illuminate\Auth\Events\Verified;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\PersonalAccessToken;
 use Spatie\Activitylog\Models\Activity;
 use SupabaseLaravel\Auth\Models\AuthSession;
 use SupabaseLaravel\Auth\Notifications\InvitationNotification;
+use SupabaseLaravel\Auth\Services\InvitationService;
 use SupabaseLaravel\Auth\Support\BanDuration;
 use SupabaseLaravel\Realtime\Authorization\AccountState;
 
@@ -156,6 +159,93 @@ class AdminUsersTest extends AuthTestCase
             ->assertStatus(401)
             ->assertJsonPath('code', 'invalid_token');
         $this->assertNull($guest->fresh()->email_verified_at);
+    }
+
+    public function test_an_invitation_ignores_the_case_of_the_address(): void
+    {
+        $admin = $this->browserLogin($this->makeUser('admin'));
+        $member = $this->makeUser();
+        $member->forceFill(['email' => 'taken@example.com'])->save();
+
+        $this->send($admin, 'POST', '/auth/v1/admin/invite', ['email' => 'Taken@Example.com', 'role' => 'admin'])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'already_registered');
+        $this->assertSame(1, User::query()->whereRaw('lower(email) = ?', ['taken@example.com'])->count());
+        $this->assertFalse($member->fresh()->hasRole('admin'));
+
+        // A new address is stored in lower case, and inviting it again in
+        // another case replaces the pending link instead of a second account.
+        $this->send($admin, 'POST', '/auth/v1/admin/invite', ['email' => ' Mixed.Case@Example.com '])
+            ->assertCreated()
+            ->assertJsonPath('user.email', 'mixed.case@example.com');
+        $this->send($admin, 'POST', '/auth/v1/admin/invite', ['email' => 'MIXED.CASE@EXAMPLE.COM'])
+            ->assertOk()
+            ->assertJsonPath('reinvited', true);
+        $this->assertSame(1, User::query()->whereRaw('lower(email) = ?', ['mixed.case@example.com'])->count());
+    }
+
+    public function test_an_invitation_link_dies_when_the_account_is_confirmed_another_way(): void
+    {
+        $admin = $this->browserLogin($this->makeUser('admin'));
+        $this->send($admin, 'POST', '/auth/v1/admin/invite', ['email' => 'stale@example.com'])->assertCreated();
+        $guest = User::query()->where('email', 'stale@example.com')->sole();
+        $token = $this->invitationToken($guest);
+
+        // Confirmed by another flow (e-mail verification, password reset...)
+        // with a password the person chose.
+        $guest->forceFill(['email_verified_at' => now(), 'password' => Hash::make(self::PASSWORD)])->save();
+
+        $visitor = ['jar' => []];
+        $this->send($visitor, 'POST', '/auth/v1/verify', ['type' => 'invite', 'token' => $token, 'email' => 'stale@example.com', 'password' => 'Stolen-By-The-Link-1!'])
+            ->assertStatus(401)
+            ->assertJsonPath('code', 'invalid_token');
+        $this->send($visitor, 'GET', '/auth/v1/user')->assertStatus(401);
+        $this->assertDatabaseMissing('auth_one_time_tokens', ['user_id' => $guest->id, 'type' => 'invite']);
+
+        $this->json('POST', '/auth/v1/token?grant_type=password', ['email' => 'stale@example.com', 'password' => self::PASSWORD])->assertOk();
+        $this->json('POST', '/auth/v1/token?grant_type=password', ['email' => 'stale@example.com', 'password' => 'Stolen-By-The-Link-1!'])->assertStatus(400);
+
+        // The service itself never overwrites the password of a verified account.
+        app(InvitationService::class)->accept($guest->fresh(), 'Stolen-By-The-Link-1!');
+        $this->assertTrue(Hash::check(self::PASSWORD, $guest->fresh()->password));
+
+        // The Verified event of the framework forgets the pending links too.
+        $this->send($admin, 'POST', '/auth/v1/admin/invite', ['email' => 'event@example.com'])->assertCreated();
+        $other = User::query()->where('email', 'event@example.com')->sole();
+        $other->forceFill(['email_verified_at' => now()])->save();
+        event(new Verified($other));
+        $this->assertDatabaseMissing('auth_one_time_tokens', ['user_id' => $other->id, 'type' => 'invite']);
+    }
+
+    public function test_a_banned_invited_account_keeps_its_link_for_after_the_ban(): void
+    {
+        $admin = $this->browserLogin($this->makeUser('admin'));
+        $this->send($admin, 'POST', '/auth/v1/admin/invite', ['email' => 'paused@example.com'])->assertCreated();
+        $guest = User::query()->where('email', 'paused@example.com')->sole();
+        $token = $this->invitationToken($guest);
+        $this->send($admin, 'POST', "/auth/v1/admin/users/{$guest->id}/ban", ['duration' => '1h'])->assertOk();
+
+        $visitor = ['jar' => []];
+        $body = ['type' => 'invite', 'token' => $token, 'email' => 'paused@example.com', 'password' => 'Ch0sen-By-The-Guest!'];
+        $this->send($visitor, 'POST', '/auth/v1/verify', $body)->assertStatus(403)->assertJsonPath('code', 'user_banned');
+        $this->assertNull($guest->fresh()->email_verified_at);
+
+        $this->travel(61)->minutes();
+        $this->send($visitor, 'POST', '/auth/v1/verify', $body)->assertOk();
+        $this->send($visitor, 'POST', '/auth/v1/verify', $body)->assertStatus(401);
+    }
+
+    public function test_malformed_identifiers_are_not_found(): void
+    {
+        $admin = $this->browserLogin($this->makeUser('admin'));
+        $target = $this->makeUser();
+
+        $this->send($admin, 'POST', '/auth/v1/admin/users/abc/ban', ['duration' => '1h'])->assertStatus(404);
+        $this->send($admin, 'POST', '/auth/v1/admin/users/abc/unban')->assertStatus(404);
+        $this->send($admin, 'GET', '/auth/v1/admin/users/abc/sessions')->assertStatus(404);
+        $this->send($admin, 'DELETE', '/auth/v1/admin/users/abc/sessions')->assertStatus(404);
+        $this->send($admin, 'DELETE', '/auth/v1/admin/users/abc/factors')->assertStatus(404);
+        $this->send($admin, 'DELETE', "/auth/v1/admin/users/{$target->id}/sessions/not-a-uuid")->assertStatus(404);
     }
 
     public function test_an_administrator_lists_and_revokes_the_sessions_of_a_user(): void
