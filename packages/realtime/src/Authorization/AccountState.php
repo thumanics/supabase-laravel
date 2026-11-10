@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace SupabaseLaravel\Realtime\Authorization;
 
-use DateTimeImmutable;
 use DateTimeInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Support\Carbon;
 
 /**
  * Account checks shared by the default authorizers: a realtime subscription
@@ -34,8 +34,13 @@ final class AccountState
         // once the date is past.
         $bannedUntil = $user->getAttribute('banned_until');
 
-        return ! ($bannedUntil instanceof DateTimeInterface
-            ? $bannedUntil > new DateTimeImmutable
-            : ($bannedUntil !== null && $bannedUntil !== '' && strtotime((string) $bannedUntil) > time()));
+        if ($bannedUntil === null || $bannedUntil === '') {
+            return true;
+        }
+
+        // Carbon::now() so a frozen clock (tests) is honoured.
+        $until = $bannedUntil instanceof DateTimeInterface ? Carbon::instance($bannedUntil) : Carbon::parse((string) $bannedUntil);
+
+        return ! $until->greaterThan(Carbon::now());
     }
 }

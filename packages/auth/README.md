@@ -61,7 +61,11 @@ un JWT ES256 du package ou un personal access token Sanctum.
 | POST | `/recovery-codes` · `/recovery-codes/verify` | génération (`auth.aal2` + `auth.reauth`) ; consommation à usage unique |
 | POST | `/reauthenticate` | `{password}` ou `{factor_id, code}` → ouvre la fenêtre `auth.reauth` |
 | DELETE | `/admin/users/{id}/factors` | réinitialisation par un admin (`role:admin` + `auth.reauth`) |
-| POST | `/magiclink` · `/verify` | lien magique (jeton haché, usage unique) → cookie de session ou jetons |
+| POST | `/admin/invite` | `{email, role?, first_name?, last_name?}` → compte non confirmé + lien d'invitation à usage unique (`invite.ttl_minutes`, 24 h) ; réinviter une adresse en attente remplace le lien ; adresse déjà active → 422 `already_registered` (admin + `auth.reauth`) |
+| GET | `/admin/users/{id}/sessions` | appareils d'un compte (admin) |
+| DELETE | `/admin/users/{id}/sessions/{sid}` · `/admin/users/{id}/sessions` | révocation d'un appareil / de tous (admin + `auth.reauth`) |
+| POST | `/admin/users/{id}/ban` · `/admin/users/{id}/unban` | `{duration}` (`30m`, `1h`, `24h`, `7d`, ou minutes) → `users.banned_until`, sessions révoquées, événement `UserBanned` ; levée du ban (admin + `auth.reauth`) |
+| POST | `/magiclink` · `/verify` | lien magique (jeton haché, usage unique) → cookie de session ou jetons ; `/verify` accepte aussi `{type: invite, token, email, password?}` (acceptation d'une invitation : e-mail confirmé, mot de passe choisi, session ouverte) |
 | GET | `/authorize?provider=` · `/callback/{provider}` | squelette Socialite (501 tant qu'aucun résolveur n'est lié) |
 
 Alias de middleware : `auth.session`, `auth.aal2`, `auth.reauth[:minutes]`.
@@ -85,7 +89,22 @@ et `MfaVerificationAttempt` (`$event->reject('…')`).
 
 Journal : table `auth_audit_log` (`login`, `login_failed`, `logout`, `session_revoked`,
 `session_expired`, `mfa_*`, `recovery_code_used`, `token_issued`, `token_refreshed`,
-`token_reuse_detected`, `reauthenticated`, `password_reset`, `magic_link_*`).
+`token_reuse_detected`, `reauthenticated`, `password_reset`, `magic_link_*`, `invite_sent`,
+`invite_accepted`, `user_banned`, `user_unbanned`).
+
+### Administration des comptes (`auth.admin` de supabase-js)
+
+- **Invitation** — reprend [`auth.admin.inviteUserByEmail`](https://supabase.com/docs/reference/javascript/auth-admin-inviteuserbyemail) :
+  colonnes `users.invited_by` / `users.invited_at`, jeton dans `auth_one_time_tokens` (type `invite`, haché), lien vers
+  `invite.redirect` (`AUTH_INVITE_REDIRECT`, par défaut `{FRONTEND_URL}/auth/invite`). Un compte est « invité » tant que son
+  e-mail n'est pas vérifié, « accepté » ensuite. Événements `UserInvited`, `InvitationAccepted`.
+- **Bannissement temporaire** — reprend `ban_duration` de [`auth.admin.updateUserById`](https://supabase.com/docs/reference/javascript/auth-admin-updateuserbyid) :
+  colonne `users.banned_until`. Un compte banni reçoit `403 {code: user_banned, banned_until}` à la connexion
+  (`/token`, `/verify`, login de l'application), au rafraîchissement et sur toute requête authentifiée (`AuthenticateSession`).
+  La fin du ban est une comparaison de date (`Support\AccountBan`), aucun job ne vide la colonne. `is_blocked` (blocage
+  permanent de l'application) reste un interrupteur distinct. L'application écoute `UserBanned` pour fermer ce qui lui
+  appartient (jetons Sanctum, connexions temps réel).
+- **Sessions** — `SessionRevokedByAdmin` est émis après chaque révocation par un administrateur.
 
 ## Règle de validation
 
