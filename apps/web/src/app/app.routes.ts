@@ -194,6 +194,7 @@ export const appRoutes: VexRoutes = [
         path: 'settings',
         loadChildren: () => import('./pages/settings/settings-routes')
       },
+      { path: 'studio/storage', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/storage/storage.routes') },
       {
         path: 'managemenu',
         canActivate: [permissionGuard],

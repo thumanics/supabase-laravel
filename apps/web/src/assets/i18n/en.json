@@ -191,7 +191,8 @@
     "sign-list": "List of served procedural acts",
     "registres": "Registres",
     "significations": "List of served procedural acts",
-    "studio-tables": "Table editor"
+    "studio-tables": "Table editor",
+    "studio-storage": "Storage"
   },
   "menu_description": {
     "home": "Dashboard homepage with an overview of key statistics and important information.",
@@ -1380,6 +1381,120 @@
       "generic": "Something went wrong. Try again.",
       "admin_only": "This screen is for administrators only.",
       "catalogue": "The list of tables could not be loaded."
+    }
+  },
+  "studio_storage": {
+    "title": "Storage",
+    "buckets": {
+      "title": "Buckets",
+      "filter": "Filter buckets",
+      "public": "Public",
+      "private": "Private",
+      "any_type": "Any type",
+      "empty": "No bucket yet. Create the first one.",
+      "create_title": "New bucket",
+      "edit_title": "Edit bucket",
+      "empty_title": "Empty the bucket",
+      "empty_message": "Every object of \"{{bucket}}\" will be deleted. This cannot be undone.",
+      "delete_title": "Delete the bucket",
+      "delete_message": "Delete the bucket \"{{bucket}}\"? It must be empty. This cannot be undone.",
+      "columns": {
+        "name": "Name",
+        "visibility": "Visibility",
+        "member_uploads": "Member uploads",
+        "file_size_limit": "Max file size",
+        "allowed_mime_types": "Allowed MIME types",
+        "created_at": "Created"
+      },
+      "actions": {
+        "create": "New bucket",
+        "open": "Open",
+        "edit": "Edit",
+        "empty": "Empty",
+        "delete": "Delete"
+      },
+      "fields": {
+        "id": "Bucket name",
+        "id_hint": "Lowercase letters, digits, dot, dash and underscore. Cannot be changed later.",
+        "id_invalid": "Invalid or reserved name.",
+        "public": "Public bucket",
+        "public_hint": "Anyone with the URL can read the objects of a public bucket, without signing in.",
+        "member_uploads": "Members can upload",
+        "member_uploads_hint": "Signed-in users may upload into this bucket; otherwise only administrators.",
+        "file_size_limit": "Maximum file size",
+        "file_size_limit_hint": "Bytes or a size such as 5MB. Empty: no limit of its own.",
+        "allowed_mime_types": "Allowed MIME types",
+        "allowed_mime_types_hint": "Comma separated, wildcards accepted (image/*). Empty: any type."
+      },
+      "messages": {
+        "created": "Bucket created.",
+        "updated": "Bucket updated.",
+        "emptied": "Bucket emptied.",
+        "deleted": "Bucket deleted."
+      }
+    },
+    "explorer": {
+      "path": "Folder path",
+      "search": "Search by name prefix",
+      "refresh": "Refresh",
+      "upload": "Upload files",
+      "uploads": "Uploads",
+      "clear_uploads": "Clear finished",
+      "new_folder": "New folder",
+      "folder_name": "Folder name",
+      "folder": "Folder",
+      "create": "Create",
+      "new_name": "New name",
+      "destination": "Destination path",
+      "destination_hint": "Full path in this bucket, for example reports/2026/file.pdf",
+      "invalid_name": "A name cannot be empty, \".\" or \"..\", nor contain a slash.",
+      "select_all": "Select all",
+      "actions": "Actions",
+      "preview": "Preview",
+      "download": "Download",
+      "rename": "Rename",
+      "move": "Move",
+      "copy": "Copy",
+      "delete": "Delete",
+      "delete_selected": "Delete ({{count}})",
+      "delete_title": "Delete",
+      "delete_one": "Delete \"{{name}}\"? A folder is deleted with everything it holds.",
+      "delete_many": "Delete the {{count}} selected items? Folders are deleted with everything they hold.",
+      "empty": "This folder is empty. Drop files here to upload them.",
+      "load_more": "Load more",
+      "columns": {
+        "name": "Name",
+        "size": "Size",
+        "type": "Type",
+        "updated_at": "Modified",
+        "owner": "Owner"
+      },
+      "messages": {
+        "folder_created": "Folder created.",
+        "renamed": "Renamed.",
+        "moved": "Moved.",
+        "copied": "Copied.",
+        "deleted": "Deleted."
+      }
+    },
+    "policies": {
+      "title": "Policies",
+      "tooltip": "Row Level Security policies of the storage tables",
+      "intro": "Read-only view of the Row Level Security policies PostgreSQL applies to the storage tables. They are changed by migration, not from this screen.",
+      "filtered": "Policies governing \"{{bucket}}\"",
+      "all_buckets": "all buckets",
+      "show_all": "Show all",
+      "rls_enabled": "RLS enabled",
+      "rls_disabled": "RLS disabled",
+      "rls_forced": "forced",
+      "restrictive": "restrictive",
+      "empty": "No policy.",
+      "columns": {
+        "table": "Table",
+        "name": "Policy",
+        "command": "Command",
+        "roles": "Roles"
+      }
     }
   }
 }

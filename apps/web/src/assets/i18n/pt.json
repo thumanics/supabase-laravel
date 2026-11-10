@@ -158,7 +158,8 @@
       "roles_required": "Pelo menos uma função deve ser selecionada"
     },
     "disabled": "Menu desabilitado",
-    "studio-tables": "Editor de tabelas"
+    "studio-tables": "Editor de tabelas",
+    "studio-storage": "Armazenamento"
   },
   "menu_description": {
     "home": "Página inicial do painel com uma visão geral das principais estatísticas e informações importantes.",
@@ -1350,6 +1351,120 @@
       "generic": "Ocorreu um erro. Tente novamente.",
       "admin_only": "Este ecrã é reservado aos administradores.",
       "catalogue": "Não foi possível carregar a lista de tabelas."
+    }
+  },
+  "studio_storage": {
+    "title": "Armazenamento",
+    "buckets": {
+      "title": "Buckets",
+      "filter": "Filtrar buckets",
+      "public": "Público",
+      "private": "Privado",
+      "any_type": "Todos os tipos",
+      "empty": "Nenhum bucket. Crie o primeiro.",
+      "create_title": "Novo bucket",
+      "edit_title": "Editar bucket",
+      "empty_title": "Esvaziar o bucket",
+      "empty_message": "Todos os objetos de \"{{bucket}}\" serão eliminados. Esta ação é irreversível.",
+      "delete_title": "Eliminar o bucket",
+      "delete_message": "Eliminar o bucket \"{{bucket}}\"? Tem de estar vazio. Esta ação é irreversível.",
+      "columns": {
+        "name": "Nome",
+        "visibility": "Visibilidade",
+        "member_uploads": "Envios dos membros",
+        "file_size_limit": "Tamanho máx. por ficheiro",
+        "allowed_mime_types": "Tipos MIME permitidos",
+        "created_at": "Criado em"
+      },
+      "actions": {
+        "create": "Novo bucket",
+        "open": "Abrir",
+        "edit": "Editar",
+        "empty": "Esvaziar",
+        "delete": "Eliminar"
+      },
+      "fields": {
+        "id": "Nome do bucket",
+        "id_hint": "Minúsculas, algarismos, ponto, hífen e sublinhado. Não pode ser alterado depois.",
+        "id_invalid": "Nome inválido ou reservado.",
+        "public": "Bucket público",
+        "public_hint": "Qualquer pessoa com o URL pode ler os objetos de um bucket público, sem iniciar sessão.",
+        "member_uploads": "Os membros podem enviar ficheiros",
+        "member_uploads_hint": "Os utilizadores autenticados podem enviar ficheiros para este bucket; caso contrário, apenas os administradores.",
+        "file_size_limit": "Tamanho máximo por ficheiro",
+        "file_size_limit_hint": "Em bytes ou no formato 5MB. Vazio: sem limite próprio.",
+        "allowed_mime_types": "Tipos MIME permitidos",
+        "allowed_mime_types_hint": "Separados por vírgulas, curingas aceites (image/*). Vazio: todos os tipos."
+      },
+      "messages": {
+        "created": "Bucket criado.",
+        "updated": "Bucket atualizado.",
+        "emptied": "Bucket esvaziado.",
+        "deleted": "Bucket eliminado."
+      }
+    },
+    "explorer": {
+      "path": "Caminho da pasta",
+      "search": "Pesquisar pelo início do nome",
+      "refresh": "Atualizar",
+      "upload": "Enviar ficheiros",
+      "uploads": "Envios",
+      "clear_uploads": "Limpar os concluídos",
+      "new_folder": "Nova pasta",
+      "folder_name": "Nome da pasta",
+      "folder": "Pasta",
+      "create": "Criar",
+      "new_name": "Novo nome",
+      "destination": "Caminho de destino",
+      "destination_hint": "Caminho completo neste bucket, por exemplo relatorios/2026/ficheiro.pdf",
+      "invalid_name": "Um nome não pode ser vazio, \".\" ou \"..\", nem conter uma barra.",
+      "select_all": "Selecionar tudo",
+      "actions": "Ações",
+      "preview": "Pré-visualizar",
+      "download": "Transferir",
+      "rename": "Renomear",
+      "move": "Mover",
+      "copy": "Copiar",
+      "delete": "Eliminar",
+      "delete_selected": "Eliminar ({{count}})",
+      "delete_title": "Eliminar",
+      "delete_one": "Eliminar \"{{name}}\"? Uma pasta é eliminada com todo o seu conteúdo.",
+      "delete_many": "Eliminar os {{count}} elementos selecionados? As pastas são eliminadas com todo o seu conteúdo.",
+      "empty": "Esta pasta está vazia. Largue ficheiros aqui para os enviar.",
+      "load_more": "Carregar mais",
+      "columns": {
+        "name": "Nome",
+        "size": "Tamanho",
+        "type": "Tipo",
+        "updated_at": "Modificado em",
+        "owner": "Proprietário"
+      },
+      "messages": {
+        "folder_created": "Pasta criada.",
+        "renamed": "Renomeado.",
+        "moved": "Movido.",
+        "copied": "Copiado.",
+        "deleted": "Eliminado."
+      }
+    },
+    "policies": {
+      "title": "Políticas",
+      "tooltip": "Políticas Row Level Security das tabelas de armazenamento",
+      "intro": "Vista só de leitura das políticas Row Level Security que o PostgreSQL aplica às tabelas de armazenamento. São alteradas por migração, não a partir deste ecrã.",
+      "filtered": "Políticas que regem \"{{bucket}}\"",
+      "all_buckets": "todos os buckets",
+      "show_all": "Mostrar todas",
+      "rls_enabled": "RLS ativada",
+      "rls_disabled": "RLS desativada",
+      "rls_forced": "forçada",
+      "restrictive": "restritiva",
+      "empty": "Nenhuma política.",
+      "columns": {
+        "table": "Tabela",
+        "name": "Política",
+        "command": "Comando",
+        "roles": "Funções"
+      }
     }
   }
 }

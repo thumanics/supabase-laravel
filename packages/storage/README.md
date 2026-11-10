@@ -46,6 +46,11 @@ nouvelle version avant de supprimer l'ancienne.
 | POST / PUT | `object/upload/sign/{bucket}/{path}` → `{url, token}` ; PUT `?token=` | création : oui ; PUT : jeton |
 | GET | `render/image/{authenticated,public}/{bucket}/{path}?width&height&resize&quality` | selon le préfixe |
 | OPTIONS/POST, HEAD/PATCH/DELETE | `upload/resumable`, `upload/resumable/{id}` (TUS 1.0.0) | oui |
+| GET | `admin/policies` → `{tables: [{name, rls_enabled, rls_forced}], policies: [{table, name, command, permissive, roles, using, with_check}]}` (Studio, lecture seule de `pg_policies`) | admin (403 sinon) |
+
+`object/list` ajoute `owner` (identifiant du propriétaire, `null` pour un dossier) à la forme Supabase : l'explorateur du
+Studio l'affiche. `admin/policies` est lu sous le rôle de l'administrateur (aucun service role) : `pg_policies` et
+`pg_class` sont lisibles par tous les rôles, la route n'expose que les tables du stockage.
 
 Les mots `public, sign, authenticated, info, list, move, copy, upload, render` sont des identifiants de
 bucket réservés. Les erreurs ont la forme Supabase `{"statusCode": "404", "error": "not_found", "message": …}`.
@@ -192,7 +197,9 @@ projet) : `resize` = cover | contain | fill, `quality` 20–100, dimension ≤ 2
 ## Client Angular
 
 `apps/web/src/app/core/storage-client/` : `StorageClient.from(bucket).upload/update/download/list/remove/move/copy/
-createSignedUrl(s)/createSignedUploadUrl/uploadToSignedUrl/getPublicUrl/uploadResumable`, résultat `{data, error}`.
+createSignedUrl(s)/createSignedUploadUrl/uploadToSignedUrl/getPublicUrl/uploadResumable`, `StorageClient.listPolicies()`
+(admin), résultat `{data, error}`. L'explorateur de fichiers du Studio (`apps/web/src/app/pages/studio/storage/`,
+route `/index/studio/storage`) est bâti uniquement sur ce client.
 
 ## Tests
 
