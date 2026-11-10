@@ -30,4 +30,9 @@ class InvalidRefreshToken extends RuntimeException
     {
         return new self('Session ended.', 'session_ended');
     }
+
+    public static function banned(): self
+    {
+        return new self('This account is banned.', 'banned');
+    }
 }

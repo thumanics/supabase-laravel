@@ -140,6 +140,39 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Invitations (auth.admin.inviteUserByEmail)
+    |--------------------------------------------------------------------------
+    | POST /auth/v1/admin/invite creates the account unconfirmed and e-mails a
+    | single-use link (same one-time token table as the magic link). The
+    | front-end page reads the token and calls POST /auth/v1/verify with
+    | `type=invite`, which confirms the e-mail and opens the session.
+    */
+    'users_table' => 'users',
+
+    'invite' => [
+        'ttl_minutes' => (int) env('AUTH_INVITE_TTL_MINUTES', 1440),
+        'redirect' => env('AUTH_INVITE_REDIRECT', rtrim((string) env('FRONTEND_URL', 'http://localhost:4200'), '/').'/auth/invite'),
+        // Role given to the invited account when the request names none
+        // (null: no role is assigned).
+        'default_role' => 'user',
+        'allowed_roles' => ['user', 'admin'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Temporary bans (auth.admin.updateUserById ban_duration)
+    |--------------------------------------------------------------------------
+    | `users.banned_until`: a banned account is refused at login and on
+    | refresh with the code `user_banned`; the ban ends by itself once the
+    | date is past (no job). Durations accept Go-style suffixes (30m, 1h,
+    | 24h, 7d) or a number of minutes, capped by `max_duration_minutes`.
+    */
+    'ban' => [
+        'max_duration_minutes' => (int) env('AUTH_BAN_MAX_MINUTES', 525600),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | External providers (Socialite) — extension point
     |--------------------------------------------------------------------------
     | Providers are only exposed when laravel/socialite is installed and the

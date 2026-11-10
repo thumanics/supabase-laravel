@@ -18,7 +18,7 @@ class VerifyTokenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['required', Rule::in(['magiclink'])],
+            'type' => ['required', Rule::in(['magiclink', 'invite'])],
             'token' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
         ];
