@@ -1,10 +1,19 @@
 <!-- User Statistics Tabs -->
 <div class="user-stats-container">
-  <div class="stats-header">
+  <div class="stats-header flex flex-wrap items-start justify-between gap-4">
     <div class="stats-header-content">
       <h2 class="stats-title">{{ 'user.stats.title' | translate }}</h2>
       <p class="stats-subtitle">{{ 'user.stats.subtitle' | translate }}</p>
     </div>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      data-testid="invite-user"
+      (click)="openInviteDialog()">
+      <mat-icon svgIcon="mat:forward_to_inbox"></mat-icon>
+      {{ 'studio_users.invite.open' | translate }}
+    </button>
   </div>
 
   <div class="stats-grid">
@@ -47,6 +56,8 @@
     [dataService]="dataService"
     [createButtonTranslationKey]="'user.user_create'"
     [externalFilters]="externalFilters"
+    [extraColumns]="extraColumns"
+    [extraRowActions]="extraRowActions"
     (action)="handleAction($event)">
   </vex-generic-resource-list>
 

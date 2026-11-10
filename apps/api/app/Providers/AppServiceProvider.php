@@ -76,7 +76,12 @@ class AppServiceProvider extends ServiceProvider
      */
     private function configurePasswordRules(): void
     {
-        Password::defaults(fn (): Password => Password::min(self::PASSWORD_MIN_LENGTH));
+        // Read at validation time: an administrator may change the length from
+        // the studio (packages/auth settings, applied to the config per request).
+        Password::defaults(fn (): Password => Password::min(max(
+            8,
+            (int) config('supabase-auth.settings.password_min_length', self::PASSWORD_MIN_LENGTH),
+        )));
     }
 
     /**

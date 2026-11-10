@@ -59,6 +59,11 @@ class MenuDescriptionSeeder extends Seeder
                 'en' => 'Create and manage categories to organize and classify the different elements of the platform.',
                 'pt' => 'Crie e gira categorias para organizar e classificar os diferentes elementos da plataforma.',
             ],
+            'studio-storage' => [
+                'fr' => 'Explorez les buckets et les fichiers du stockage : envoi, dossiers, aperçu, téléchargement et politiques RLS.',
+                'en' => 'Browse the storage buckets and files: upload, folders, preview, download and RLS policies.',
+                'pt' => 'Explore os buckets e os ficheiros do armazenamento: envio, pastas, pré-visualização, transferência e políticas RLS.',
+            ],
             'roles' => [
                 'fr' => 'Définissez et gérez les rôles utilisateurs avec leurs permissions spécifiques pour contrôler les accès.',
                 'en' => 'Define and manage user roles with specific permissions to control access.',

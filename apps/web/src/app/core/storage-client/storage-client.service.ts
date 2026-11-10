@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { STORAGE_URL } from './storage-client.config';
 import { StorageFileApi } from './storage-file-api';
-import { Bucket, BucketOptions, StorageError, StorageResult } from './storage-client.types';
+import { Bucket, BucketOptions, StorageError, StoragePolicyCatalog, StorageResult } from './storage-client.types';
 
 /**
  * Client of the Laravel `/storage/v1` API, shaped like supabase-js
@@ -50,6 +50,11 @@ export class StorageClient {
   /** Admin only: the bucket must be empty. */
   deleteBucket(id: string): Promise<StorageResult<{ message: string }>> {
     return this.run(this.http.delete<{ message: string }>(`${this.url}/bucket/${encodeURIComponent(id)}`));
+  }
+
+  /** Admin only: RLS state and policies of the storage tables (read only). */
+  listPolicies(): Promise<StorageResult<StoragePolicyCatalog>> {
+    return this.run(this.http.get<StoragePolicyCatalog>(`${this.url}/admin/policies`));
   }
 
   private bucketBody(options: BucketOptions): Record<string, unknown> {

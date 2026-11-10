@@ -6,6 +6,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use SupabaseLaravel\Rest\Console\OpenApiCommand;
 use SupabaseLaravel\Rest\Exceptions\ErrorTranslator;
+use SupabaseLaravel\Rest\Http\Controllers\AdminTableController;
 use SupabaseLaravel\Rest\Http\Controllers\OpenApiController;
 use SupabaseLaravel\Rest\Http\Controllers\RestController;
 use SupabaseLaravel\Rest\Http\Controllers\RpcController;
@@ -70,6 +71,21 @@ class RestServiceProvider extends ServiceProvider
             $router->get('/', OpenApiController::class)
                 ->middleware((array) config('rest.public_middleware', []))
                 ->name('openapi');
+
+            // Studio catalogue (administrators, AdminRequest). Registered
+            // before the table routes and without RLS, like the OpenAPI
+            // document: `admin/tables` has two segments and never matches
+            // `{table}`, but a table named `admin` must not shadow it either.
+            $router->group([
+                'prefix' => 'admin',
+                'middleware' => (array) config('rest.auth_middleware', []),
+                'as' => 'admin.',
+            ], function (Router $router): void {
+                $router->get('tables', [AdminTableController::class, 'index'])->name('tables');
+                $router->get('tables/{table}/policies', [AdminTableController::class, 'policies'])
+                    ->where('table', '[A-Za-z_][A-Za-z0-9_]*')
+                    ->name('tables.policies');
+            });
 
             if ($publicTables !== []) {
                 $router->group([

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use SupabaseLaravel\Storage\Http\Controllers\AdminPolicyController;
 use SupabaseLaravel\Storage\Http\Controllers\BucketController;
 use SupabaseLaravel\Storage\Http\Controllers\ObjectController;
 use SupabaseLaravel\Storage\Http\Controllers\ResumableUploadController;
@@ -34,6 +35,9 @@ Route::prefix((string) $config['prefix'])
         Route::put('object/upload/sign/{bucket}/{path}', [SignedUrlController::class, 'upload'])->where('path', $path)->name('object.upload.sign.put');
 
         Route::middleware($authMiddleware)->group(function () use ($path): void {
+            // Studio: read-only view of the RLS policies of the storage tables.
+            Route::get('admin/policies', [AdminPolicyController::class, 'index'])->name('admin.policies');
+
             Route::get('bucket', [BucketController::class, 'index'])->name('bucket.index');
             Route::post('bucket', [BucketController::class, 'store'])->name('bucket.store');
             Route::get('bucket/{bucket}', [BucketController::class, 'show'])->name('bucket.show');

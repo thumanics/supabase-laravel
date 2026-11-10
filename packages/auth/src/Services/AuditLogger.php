@@ -53,6 +53,15 @@ class AuditLogger
 
     public const MAGIC_LINK_USED = 'magic_link_used';
 
+    public const INVITE_SENT = 'invite_sent';
+
+    public const INVITE_ACCEPTED = 'invite_accepted';
+
+    public const USER_BANNED = 'user_banned';
+
+    public const USER_UNBANNED = 'user_unbanned';
+    public const SETTINGS_UPDATED = 'settings_updated';
+
     /**
      * @param  array<string, mixed>  $payload
      */

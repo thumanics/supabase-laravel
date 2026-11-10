@@ -99,6 +99,8 @@
       [externalFilters]="externalFilters"
       [disableEdit]="disableEdit()"
       [disableDelete]="disableDelete()"
+      [extraColumns]="extraColumns()"
+      [extraRowActions]="extraRowActions()"
       (pageChange)="onPageChange($event)"
       (action)="handleAction($event)">
     </vex-dynamic-data-table>

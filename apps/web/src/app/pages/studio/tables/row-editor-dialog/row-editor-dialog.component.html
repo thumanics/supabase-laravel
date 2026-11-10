@@ -1,0 +1,102 @@
+<h2 mat-dialog-title>
+  {{
+    (isUpdate ? "studio_tables.editor.title_update" : "studio_tables.editor.title_insert")
+      | translate: { table: data.table.name }
+  }}
+</h2>
+
+<mat-dialog-content class="flex flex-col gap-1">
+  @if (saving()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+  @if (isUpdate && keyLabel) {
+    <p class="font-mono text-xs text-secondary mb-3">{{ keyLabel }}</p>
+  }
+  <p class="text-xs text-secondary mb-3">
+    {{ "studio_tables.editor.hint" | translate }}
+  </p>
+
+  @if (error(); as message) {
+    <p role="alert" class="studio-editor-error text-sm text-red-600 mb-3">
+      {{ message.key | translate: message.params }}
+    </p>
+  }
+
+  @if (fields.length === 0) {
+    <p class="text-sm">{{ "studio_tables.editor.no_writable" | translate }}</p>
+  }
+
+  @for (field of fields; track field.column.name) {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
+      <mat-label>{{ field.column.name }}</mat-label>
+      @switch (field.widget) {
+        @case ("bool") {
+          <mat-select [formControl]="field.control" (selectionChange)="field.control.markAsDirty()">
+            <mat-option value="true">true</mat-option>
+            <mat-option value="false">false</mat-option>
+            @if (field.column.nullable) {
+              <mat-option value="">NULL</mat-option>
+            }
+          </mat-select>
+        }
+        @case ("enum") {
+          <mat-select [formControl]="field.control" (selectionChange)="field.control.markAsDirty()">
+            @if (field.column.nullable) {
+              <mat-option value="">NULL</mat-option>
+            }
+            @for (label of field.column.enum_values; track label) {
+              <mat-option [value]="label">{{ label }}</mat-option>
+            }
+          </mat-select>
+        }
+        @case ("textarea") {
+          <textarea
+            matInput
+            rows="3"
+            [class.font-mono]="field.kind === 'json'"
+            [formControl]="field.control"></textarea>
+        }
+        @case ("date") {
+          <input matInput type="date" [formControl]="field.control" />
+        }
+        @default {
+          <input
+            matInput
+            type="text"
+            [attr.inputmode]="field.kind === 'number' ? 'decimal' : null"
+            [attr.maxlength]="field.column.max_length"
+            [formControl]="field.control" />
+        }
+      }
+      <mat-hint>
+        {{ field.column.type }}{{ field.column.array ? "[]" : "" }}
+        @if (field.column.nullable) {
+          · {{ "studio_tables.editor.nullable" | translate }}
+        }
+        @if (field.column.default !== null) {
+          · {{ "studio_tables.editor.default" | translate: { value: field.column.default } }}
+        }
+        @if (invalid()[field.column.name]; as reason) {
+          <span class="studio-editor-invalid text-red-600">
+            · {{ "studio_tables.editor.errors." + reason | translate }}
+          </span>
+        }
+      </mat-hint>
+    </mat-form-field>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="cancel()">
+    {{ "studio_tables.actions.cancel" | translate }}
+  </button>
+  <button
+    mat-flat-button
+    color="primary"
+    type="button"
+    class="studio-editor-save"
+    [disabled]="saving() || fields.length === 0"
+    (click)="save()">
+    {{ "studio_tables.actions.save" | translate }}
+  </button>
+</mat-dialog-actions>

@@ -1,0 +1,71 @@
+<h2 mat-dialog-title>
+  {{ "studio_tables.policies.title" | translate: { table: table.name } }}
+</h2>
+
+<mat-dialog-content>
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+  @if (failed(); as key) {
+    <p role="alert" class="text-sm text-red-600">{{ key | translate }}</p>
+  }
+
+  @if (security(); as rls) {
+    <p class="studio-policies-state text-sm mb-1">
+      {{
+        (rls.rls_enabled
+          ? "studio_tables.policies.enabled"
+          : "studio_tables.policies.disabled"
+        ) | translate
+      }}
+      @if (rls.rls_forced) {
+        · {{ "studio_tables.policies.forced" | translate }}
+      }
+    </p>
+    <p class="text-xs text-secondary mb-4">
+      {{ "studio_tables.policies.database_table" | translate: { table: rls.table } }}
+    </p>
+
+    @if (rls.policies.length === 0) {
+      <p class="text-sm">
+        {{
+          (rls.rls_enabled
+            ? "studio_tables.policies.none_enabled"
+            : "studio_tables.policies.none"
+          ) | translate
+        }}
+      </p>
+    }
+
+    @for (policy of rls.policies; track policy.name) {
+      <section class="studio-policy border rounded p-3 mb-3">
+        <h3 class="text-sm font-medium m-0">{{ policy.name }}</h3>
+        <p class="text-xs text-secondary mt-1 mb-2">
+          {{ policy.command }} ·
+          {{
+            (policy.permissive
+              ? "studio_tables.policies.permissive"
+              : "studio_tables.policies.restrictive"
+            ) | translate
+          }}
+          · {{ "studio_tables.policies.roles" | translate }} :
+          {{ policy.roles.join(", ") }}
+        </p>
+        @if (policy.using !== null) {
+          <p class="text-xs m-0">USING</p>
+          <pre class="font-mono text-xs whitespace-pre-wrap mt-0 mb-2">{{ policy.using }}</pre>
+        }
+        @if (policy.check !== null) {
+          <p class="text-xs m-0">WITH CHECK</p>
+          <pre class="font-mono text-xs whitespace-pre-wrap m-0">{{ policy.check }}</pre>
+        }
+      </section>
+    }
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>
+    {{ "studio_tables.actions.close" | translate }}
+  </button>
+</mat-dialog-actions>

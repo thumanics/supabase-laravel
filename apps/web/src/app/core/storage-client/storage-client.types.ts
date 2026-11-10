@@ -54,6 +54,8 @@ export interface FileObjectMetadata {
 export interface FileObject {
   name: string;
   id: string | null;
+  /** Owner id (not in the Supabase shape); null for folders. */
+  owner?: string | null;
   updated_at: string | null;
   created_at: string | null;
   last_accessed_at: string | null;
@@ -128,3 +130,25 @@ export interface ResumableUploadOptions extends FileOptions {
 }
 
 export type FileBody = Blob | File | ArrayBuffer | ArrayBufferView | string;
+
+/** One RLS policy of a storage table (`GET /admin/policies`, admin only). */
+export interface StoragePolicy {
+  table: string;
+  name: string;
+  command: 'all' | 'select' | 'insert' | 'update' | 'delete' | string;
+  permissive: boolean;
+  roles: string[];
+  using: string | null;
+  with_check: string | null;
+}
+
+export interface StorageTableRlsState {
+  name: string;
+  rls_enabled: boolean;
+  rls_forced: boolean;
+}
+
+export interface StoragePolicyCatalog {
+  tables: StorageTableRlsState[];
+  policies: StoragePolicy[];
+}

@@ -21,6 +21,8 @@ class OneTimeToken extends Model
 
     public const MAGIC_LINK = 'magiclink';
 
+    public const INVITE = 'invite';
+
     protected $table = 'auth_one_time_tokens';
 
     protected $guarded = [];

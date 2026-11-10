@@ -203,3 +203,31 @@ export interface AuthStatusPayload {
   mfa_required?: boolean;
   [key: string]: unknown;
 }
+
+// ---------------------------------------------------------------------
+// auth.admin (packages/auth /auth/v1/admin/*)
+// ---------------------------------------------------------------------
+
+/** A device of ANY account, as an administrator sees it (never `current`). */
+export type AdminDeviceSession = DeviceSession;
+
+export interface InviteUserOptions {
+  role?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+}
+
+/** POST /auth/v1/admin/invite */
+export interface InvitedUser {
+  user: AuthUser & { invited_at?: string | null; invited_by?: number | string | null };
+  /** The address was already invited: the pending link was replaced. */
+  reinvited: boolean;
+}
+
+/** Supabase `ban_duration`: "30m", "1h", "24h", "7d" or a number of minutes. */
+export type BanDuration = string;
+
+export interface BanState {
+  /** ISO date of the end of the ban; null once lifted. */
+  banned_until: string | null;
+}

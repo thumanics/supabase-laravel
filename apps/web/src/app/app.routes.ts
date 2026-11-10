@@ -105,6 +105,7 @@ export const appRoutes: VexRoutes = [
           usersData: usersResolver
         }
       },
+      { path: 'studio/users', loadChildren: () => import('./pages/studio/users/users.routes').then((m) => m.studioUsersRoutes) },
       {
         path: 'document',
         canActivate: [permissionGuard],
@@ -120,6 +121,7 @@ export const appRoutes: VexRoutes = [
             (m) => m.DocumentShowComponent
           )
       },
+      { path: 'studio/tables', loadChildren: () => import('./pages/studio/tables/studio-tables.routes') },
       {
         path: 'jobs',
         canActivate: [permissionGuard],
@@ -192,6 +194,7 @@ export const appRoutes: VexRoutes = [
         path: 'settings',
         loadChildren: () => import('./pages/settings/settings-routes')
       },
+      { path: 'studio/storage', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/storage/storage.routes') },
       {
         path: 'managemenu',
         canActivate: [permissionGuard],
@@ -214,6 +217,7 @@ export const appRoutes: VexRoutes = [
             (m) => m.categorymenuRoutes
           )
       },
+      { path: 'studio/ops', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/ops/ops.routes') },
       {
         // Runtime, database-driven modules. ONE route for every module: the
         // definition is fetched at runtime, nothing is generated at build time.

@@ -30,7 +30,11 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { stagger40ms } from '@vex/animations/stagger.animation';
 import { TranslateModule } from '@ngx-translate/core';
 import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner/loading-spinner.component';
-import { ActionEvent, PaginationConfig } from './Dynamic-Table-Interface';
+import {
+  ActionEvent,
+  PaginationConfig,
+  RowAction
+} from './Dynamic-Table-Interface';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { FormatFileIcon } from 'src/app/classes/format-document-icon';
 import { Document, DocumentFileInfo } from 'src/app/interfaces/Document';
@@ -81,6 +85,10 @@ export class DynamicDataTableComponent<T> implements OnChanges {
   readonly noDataMessage = input<string>('Aucune donnée disponible.');
   readonly disableEdit = input<boolean>(false);
   readonly disableDelete = input<boolean>(false);
+  /** Read-only columns a screen adds after those derived from the form fields. */
+  readonly extraColumns = input<TableColumn<T>[]>([]);
+  /** Entries a screen adds to the default row menu. */
+  readonly extraRowActions = input<RowAction[]>([]);
 
   // --- OUTPUTS ---
   readonly pageChange = output<PageEvent>();
@@ -494,6 +502,7 @@ export class DynamicDataTableComponent<T> implements OnChanges {
       ...staticStartColumns,
       ...imageColumn,
       ...dynamicColumns,
+      ...this.extraColumns(),
       ...staticEndColumns
     ];
   }

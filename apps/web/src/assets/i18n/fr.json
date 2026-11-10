@@ -169,7 +169,10 @@
     "managemenu": "Gestion des menus",
     "categories": "Catégories",
     "roles": "Rôles",
-    "permissions": "Permissions"
+    "permissions": "Permissions",
+    "studio-tables": "Éditeur de tables",
+    "studio-storage": "Stockage",
+    "studio-ops": "Exploitation"
   },
   "menu_description": {
     "home": "Page d'accueil du tableau de bord avec un aperçu des statistiques clés et des informations importantes.",
@@ -182,7 +185,8 @@
     "managemenu": "Configurez et organisez les menus de navigation de l'application selon vos besoins.",
     "categories": "Créez et gérez les catégories pour organiser et classifier les différents éléments de la plateforme.",
     "roles": "Définissez et gérez les rôles utilisateurs avec leurs permissions spécifiques pour contrôler les accès.",
-    "permissions": "Configurez les permissions et droits d'accès pour chaque fonctionnalité de l'application."
+    "permissions": "Configurez les permissions et droits d'accès pour chaque fonctionnalité de l'application.",
+    "studio-tables": "Parcourez et modifiez les tables exposées par l'API de données, sous vos propres politiques RLS."
   },
   "labels": {
     "menu_name": "Nom du menu",
@@ -1153,6 +1157,603 @@
       "network_error": "Le serveur est injoignable. Vérifiez votre connexion.",
       "rate_limited": "Trop de tentatives. Patientez une minute avant de réessayer.",
       "generic": "Une erreur est survenue. Réessayez."
+    }
+  },
+  "studio_users": {
+    "manage": "Sessions, MFA et bannissement",
+    "back": "Retour aux utilisateurs",
+    "columns": {
+      "invitation": "Invitation",
+      "banned_until": "Banni jusqu'au"
+    },
+    "status": {
+      "invited": "Invité",
+      "accepted": "Accepté",
+      "blocked": "Bloqué"
+    },
+    "roles": {
+      "user": "Utilisateur",
+      "admin": "Administrateur"
+    },
+    "tabs": {
+      "sessions": "Sessions",
+      "security": "Sécurité"
+    },
+    "invite": {
+      "open": "Inviter un utilisateur",
+      "title": "Inviter un utilisateur",
+      "intro": "Le compte est créé non confirmé et reçoit par e-mail un lien d'invitation à usage unique. Réinviter une adresse en attente remplace son lien.",
+      "email": "Adresse e-mail",
+      "email_required": "L'adresse e-mail est obligatoire.",
+      "email_invalid": "L'adresse e-mail n'est pas valide.",
+      "first_name": "Prénom",
+      "last_name": "Nom",
+      "role": "Rôle",
+      "submit": "Envoyer l'invitation",
+      "sent": "Invitation envoyée à {{email}}.",
+      "sent_again": "Invitation renvoyée à {{email}}.",
+      "already_registered": "Cette adresse appartient déjà à un compte actif."
+    },
+    "sessions": {
+      "intro": "Appareils sur lesquels ce compte est connecté.",
+      "refresh": "Actualiser",
+      "none": "Aucune session active.",
+      "device": "Appareil",
+      "ip": "Adresse IP",
+      "last_seen": "Dernière activité",
+      "created": "Ouverte le",
+      "revoke": "Révoquer",
+      "revoke_all": "Révoquer toutes les sessions",
+      "confirm_revoke": "Révoquer cette session de {{name}} ? L'appareil sera déconnecté immédiatement.",
+      "confirm_revoke_all": "Révoquer toutes les sessions de {{name}} ? Tous ses appareils seront déconnectés.",
+      "revoked": "Session révoquée.",
+      "revoked_all": "Toutes les sessions ont été révoquées.",
+      "kind": {
+        "browser": "Navigateur",
+        "token": "Jeton d'API"
+      }
+    },
+    "mfa": {
+      "title": "Double authentification",
+      "intro": "Supprime tous les seconds facteurs du compte (téléphone perdu). L'action est inscrite au journal d'activité.",
+      "reset": "Réinitialiser la MFA",
+      "confirm": "Réinitialiser la double authentification de {{name}} ? Ses facteurs et codes de secours seront supprimés.",
+      "done": "Double authentification réinitialisée."
+    },
+    "ban": {
+      "title": "Bannissement temporaire",
+      "intro": "Le compte est refusé à la connexion jusqu'à la date choisie ; ses sessions et connexions temps réel sont fermées. Le bannissement prend fin automatiquement.",
+      "duration": "Durée du bannissement",
+      "presets": {
+        "1h": "1 heure",
+        "24h": "24 heures",
+        "7d": "7 jours"
+      },
+      "custom": "Personnalisé",
+      "amount": "Durée",
+      "unit": "Unité",
+      "units": {
+        "m": "minutes",
+        "h": "heures",
+        "d": "jours"
+      },
+      "submit": "Bannir",
+      "unban": "Lever le bannissement",
+      "until": "Banni jusqu'au {{date}}",
+      "confirm": "Bannir {{name}} ? Toutes ses sessions seront fermées.",
+      "confirm_unban": "Lever le bannissement de {{name}} ?",
+      "done": "Utilisateur banni.",
+      "lifted": "Bannissement levé."
+    },
+    "reauth": {
+      "title": "Confirmez votre identité",
+      "message": "Cette action sensible demande une authentification récente. Saisissez votre mot de passe.",
+      "password": "Mot de passe",
+      "failed": "Mot de passe incorrect."
+    },
+    "accept": {
+      "title": "Accepter l'invitation",
+      "intro": "Choisissez le mot de passe du compte {{email}}.",
+      "password": "Mot de passe",
+      "confirmation": "Confirmez le mot de passe",
+      "password_rule": "Au moins 12 caractères.",
+      "mismatch": "Les mots de passe ne correspondent pas.",
+      "submit": "Créer mon accès",
+      "expired": "Ce lien d'invitation est invalide, expiré ou déjà utilisé. Demandez une nouvelle invitation.",
+      "login": "Aller à la connexion"
+    },
+    "errors": {
+      "generic": "Une erreur est survenue. Réessayez.",
+      "reauthentication_required": "Action annulée : une authentification récente est requise.",
+      "self_ban": "Vous ne pouvez pas bannir votre propre compte.",
+      "not_found": "Utilisateur introuvable."
+    }
+  },
+  "studio_tables": {
+    "title": "Éditeur de tables",
+    "table": "Table",
+    "search": "Rechercher",
+    "row_count": "{{count}} ligne(s)",
+    "public_table": "lecture publique",
+    "no_rows": "Aucune ligne.",
+    "empty_catalogue": "Aucune table n'est exposée par l'API de données.",
+    "no_primary_key": "Cette table n'a pas de clé primaire : ses lignes ne peuvent être ni modifiées ni supprimées ici.",
+    "actions": {
+      "refresh": "Actualiser",
+      "policies": "Politiques RLS",
+      "export": "Exporter la page (CSV)",
+      "insert": "Insérer une ligne",
+      "edit": "Modifier la ligne",
+      "delete": "Supprimer la ligne",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "close": "Fermer"
+    },
+    "filters": {
+      "column": "Colonne",
+      "operator": "Opérateur",
+      "value": "Valeur",
+      "add": "Filtrer",
+      "active": "Filtres actifs",
+      "remove": "Retirer le filtre",
+      "operators": {
+        "eq": "=",
+        "neq": "≠",
+        "gt": ">",
+        "gte": "≥",
+        "lt": "<",
+        "lte": "≤",
+        "ilike": "contient",
+        "is_null": "est NULL",
+        "is_not_null": "n'est pas NULL"
+      }
+    },
+    "editor": {
+      "title_insert": "Insérer dans {{table}}",
+      "title_update": "Modifier une ligne de {{table}}",
+      "hint": "Seuls les champs que vous modifiez sont envoyés ; les autres gardent leur valeur ou prennent la valeur par défaut de la base.",
+      "no_writable": "Aucune colonne de cette table n'est modifiable par l'API de données.",
+      "nullable": "nullable",
+      "default": "défaut : {{value}}",
+      "errors": {
+        "required": "valeur obligatoire",
+        "number": "nombre invalide",
+        "json": "JSON invalide",
+        "empty": "Renseignez au moins un champ."
+      }
+    },
+    "delete": {
+      "title": "Supprimer la ligne",
+      "message": "Supprimer définitivement la ligne {{key}} de {{table}} ?"
+    },
+    "policies": {
+      "title": "Politiques RLS de {{table}}",
+      "enabled": "Row Level Security activée",
+      "disabled": "Row Level Security désactivée",
+      "forced": "forcée, y compris pour le propriétaire",
+      "database_table": "Table en base : {{table}}",
+      "none": "Aucune politique sur cette table.",
+      "none_enabled": "Aucune politique : avec la RLS activée, aucune ligne n'est accessible aux rôles soumis aux politiques.",
+      "permissive": "permissive",
+      "restrictive": "restrictive",
+      "roles": "rôles"
+    },
+    "messages": {
+      "inserted": "Ligne insérée.",
+      "updated": "Ligne modifiée.",
+      "deleted": "Ligne supprimée."
+    },
+    "errors": {
+      "policy_denied": "Une politique de sécurité (RLS) refuse cette opération pour votre rôle. Consultez les politiques de la table.",
+      "no_row_affected": "Aucune ligne n'a été touchée : une politique RLS masque cette ligne à votre rôle, ou elle n'existe plus.",
+      "unauthenticated": "Votre session a expiré. Reconnectez-vous.",
+      "network": "Le serveur est injoignable. Vérifiez votre connexion.",
+      "api": "{{message}} ({{code}})",
+      "generic": "Une erreur est survenue. Réessayez.",
+      "admin_only": "Cet écran est réservé aux administrateurs.",
+      "catalogue": "Impossible de charger la liste des tables."
+    }
+  },
+  "studio_storage": {
+    "title": "Stockage",
+    "buckets": {
+      "title": "Buckets",
+      "filter": "Filtrer les buckets",
+      "public": "Public",
+      "private": "Privé",
+      "any_type": "Tous les types",
+      "empty": "Aucun bucket. Créez le premier.",
+      "create_title": "Nouveau bucket",
+      "edit_title": "Modifier le bucket",
+      "empty_title": "Vider le bucket",
+      "empty_message": "Tous les objets de « {{bucket}} » seront supprimés. Cette action est irréversible.",
+      "delete_title": "Supprimer le bucket",
+      "delete_message": "Supprimer le bucket « {{bucket}} » ? Il doit être vide. Cette action est irréversible.",
+      "columns": {
+        "name": "Nom",
+        "visibility": "Visibilité",
+        "member_uploads": "Envois des membres",
+        "file_size_limit": "Taille max. par fichier",
+        "allowed_mime_types": "Types MIME autorisés",
+        "created_at": "Créé le"
+      },
+      "actions": {
+        "create": "Nouveau bucket",
+        "open": "Ouvrir",
+        "edit": "Modifier",
+        "empty": "Vider",
+        "delete": "Supprimer"
+      },
+      "fields": {
+        "id": "Nom du bucket",
+        "id_hint": "Minuscules, chiffres, point, tiret et tiret bas. Non modifiable ensuite.",
+        "id_invalid": "Nom invalide ou réservé.",
+        "public": "Bucket public",
+        "public_hint": "Toute personne disposant de l'URL peut lire les objets d'un bucket public, sans se connecter.",
+        "member_uploads": "Les membres peuvent envoyer des fichiers",
+        "member_uploads_hint": "Les utilisateurs connectés peuvent envoyer des fichiers dans ce bucket ; sinon seuls les administrateurs.",
+        "file_size_limit": "Taille maximale par fichier",
+        "file_size_limit_hint": "En octets ou sous la forme 5MB. Vide : pas de limite propre.",
+        "allowed_mime_types": "Types MIME autorisés",
+        "allowed_mime_types_hint": "Séparés par des virgules, jokers acceptés (image/*). Vide : tous les types."
+      },
+      "messages": {
+        "created": "Bucket créé.",
+        "updated": "Bucket mis à jour.",
+        "emptied": "Bucket vidé.",
+        "deleted": "Bucket supprimé."
+      }
+    },
+    "explorer": {
+      "path": "Chemin du dossier",
+      "search": "Rechercher par début de nom",
+      "refresh": "Actualiser",
+      "upload": "Envoyer des fichiers",
+      "uploads": "Envois",
+      "clear_uploads": "Effacer les envois terminés",
+      "new_folder": "Nouveau dossier",
+      "folder_name": "Nom du dossier",
+      "folder": "Dossier",
+      "create": "Créer",
+      "new_name": "Nouveau nom",
+      "destination": "Chemin de destination",
+      "destination_hint": "Chemin complet dans ce bucket, par exemple rapports/2026/fichier.pdf",
+      "invalid_name": "Un nom ne peut être vide, « . » ou « .. », ni contenir de barre oblique.",
+      "select_all": "Tout sélectionner",
+      "actions": "Actions",
+      "preview": "Aperçu",
+      "download": "Télécharger",
+      "rename": "Renommer",
+      "move": "Déplacer",
+      "copy": "Copier",
+      "delete": "Supprimer",
+      "delete_selected": "Supprimer ({{count}})",
+      "delete_title": "Supprimer",
+      "delete_one": "Supprimer « {{name}} » ? Un dossier est supprimé avec tout son contenu.",
+      "delete_many": "Supprimer les {{count}} éléments sélectionnés ? Les dossiers sont supprimés avec tout leur contenu.",
+      "empty": "Ce dossier est vide. Déposez des fichiers ici pour les envoyer.",
+      "load_more": "Charger la suite",
+      "columns": {
+        "name": "Nom",
+        "size": "Taille",
+        "type": "Type",
+        "updated_at": "Modifié le",
+        "owner": "Propriétaire"
+      },
+      "messages": {
+        "folder_created": "Dossier créé.",
+        "renamed": "Renommé.",
+        "moved": "Déplacé.",
+        "copied": "Copié.",
+        "deleted": "Supprimé."
+      }
+    },
+    "policies": {
+      "title": "Politiques",
+      "tooltip": "Politiques Row Level Security des tables de stockage",
+      "intro": "Vue en lecture seule des politiques Row Level Security que PostgreSQL applique aux tables de stockage. Elles se modifient par migration, pas depuis cet écran.",
+      "filtered": "Politiques régissant « {{bucket}} »",
+      "all_buckets": "tous les buckets",
+      "show_all": "Tout afficher",
+      "rls_enabled": "RLS activée",
+      "rls_disabled": "RLS désactivée",
+      "rls_forced": "forcée",
+      "restrictive": "restrictive",
+      "empty": "Aucune politique.",
+      "columns": {
+        "table": "Table",
+        "name": "Politique",
+        "command": "Commande",
+        "roles": "Rôles"
+      }
+    }
+  },
+  "studio_ops": {
+    "title": "Exploitation",
+    "tabs": {
+      "auth_settings": "Réglages d'auth",
+      "logs": "Journaux",
+      "jobs": "Jobs",
+      "cron": "Tâches planifiées",
+      "webhooks": "Webhooks"
+    },
+    "common": {
+      "close": "Fermer",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "retry": "Réessayer",
+      "refresh": "Actualiser",
+      "load_error": "Chargement impossible.",
+      "error": "L'opération a échoué.",
+      "error_label": "Erreur",
+      "required": "Ce champ est obligatoire.",
+      "status": "Statut",
+      "all": "Tous",
+      "yes": "Oui",
+      "no": "Non",
+      "period": "Période",
+      "from": "Du",
+      "to": "Au",
+      "filter": "Filtrer",
+      "reset": "Réinitialiser",
+      "search": "Rechercher",
+      "date": "Date",
+      "duration": "Durée",
+      "actions": "Actions",
+      "detail": "Voir le détail",
+      "edit": "Modifier",
+      "delete": "Supprimer"
+    },
+    "status": {
+      "queued": "En file",
+      "executing": "En cours",
+      "running": "En cours",
+      "finished": "Terminé",
+      "succeeded": "Réussi",
+      "failed": "Échoué",
+      "retrying": "Nouvel essai",
+      "pending": "En attente"
+    },
+    "auth": {
+      "title": "Réglages d'authentification",
+      "subtitle": "Inscriptions, mots de passe, second facteur, durées de session et de jeton, fournisseurs OAuth. Une modification s'applique dès la requête suivante.",
+      "saved": "Réglages d'authentification enregistrés.",
+      "invalid": "Certaines valeurs sont refusées : corrigez les champs signalés.",
+      "default": "Défaut :",
+      "overridden": "modifié",
+      "range": "Valeur entre {{min}} et {{max}}.",
+      "reset": "Revenir aux valeurs de la configuration",
+      "reauth": {
+        "hint": "Modifier ces réglages exige de confirmer votre mot de passe. Vos changements sont conservés.",
+        "password": "Mot de passe",
+        "confirm": "Confirmer et enregistrer",
+        "failed": "Mot de passe refusé."
+      },
+      "app_title": "Réglages généraux de l'application",
+      "app_subtitle": "Nom, sous-titre, site web et état de la plateforme. Le logo se change depuis la page Paramètres.",
+      "app_saved": "Réglages généraux enregistrés.",
+      "fields": {
+        "signup_enabled": "Autoriser les nouvelles inscriptions",
+        "mfa_required_for_admins": "Second facteur obligatoire pour les administrateurs",
+        "password_min_length": "Longueur minimale du mot de passe",
+        "session_idle_minutes": "Inactivité maximale d'une session (minutes)",
+        "session_max_minutes": "Durée maximale d'une session (minutes)",
+        "jwt_ttl_seconds": "Durée du jeton d'accès (secondes)",
+        "refresh_ttl_minutes": "Durée du jeton de rafraîchissement (minutes)",
+        "external_providers": "Fournisseurs OAuth activés"
+      },
+      "hints": {
+        "signup_enabled": "Désactivé, la page d'inscription répond « inscriptions fermées » ; un administrateur peut toujours créer un compte.",
+        "mfa_required_for_admins": "Un administrateur sans facteur enrôlé reçoit un code par e-mail à chaque connexion.",
+        "password_min_length": "Pour tout NOUVEAU mot de passe.",
+        "session_idle_minutes": "Sans activité, la session expire. La durée propre à un utilisateur reste prioritaire.",
+        "session_max_minutes": "Vide : pas de limite.",
+        "jwt_ttl_seconds": "Clients mobiles et API.",
+        "refresh_ttl_minutes": "Rotation à chaque usage.",
+        "external_providers": "Parmi ceux configurés côté serveur.",
+        "no_provider": "Aucun fournisseur n'a d'identifiants dans config/services.php."
+      },
+      "app_fields": {
+        "site_name": "Nom du site",
+        "site_subtitle": "Sous-titre",
+        "site_web": "Site web",
+        "site_description": "Description",
+        "site_active": "Plateforme active"
+      }
+    },
+    "jobs": {
+      "title": "Historique des jobs",
+      "subtitle": "Tous les jobs mis en file, avec leur file, leur statut, leurs tentatives et leur durée.",
+      "horizon": "Ouvrir Horizon",
+      "empty": "Aucun job pour ces filtres.",
+      "retry": "Relancer le job",
+      "retried": "Job remis en file.",
+      "retry_conflict": "Ce job ne peut plus être relancé (déjà relancé ou purgé des jobs échoués).",
+      "columns": {
+        "type": "Job",
+        "queue": "File",
+        "status": "Statut",
+        "attempts": "Tentatives",
+        "duration": "Durée"
+      },
+      "detail": {
+        "connection": "Connexion",
+        "started_at": "Début",
+        "finished_at": "Fin",
+        "uuid": "UUID",
+        "owner": "Propriétaire",
+        "error": "Erreur",
+        "payload": "Résumé de la charge utile",
+        "output": "Sortie"
+      }
+    },
+    "logs": {
+      "title": "Journaux",
+      "subtitle": "Journal d'activité, livraisons de webhooks et exécutions des tâches planifiées, avec les mêmes filtres.",
+      "source": "Type de journal",
+      "sources": {
+        "activity": "Activité",
+        "webhook": "Webhooks",
+        "cron": "Cron"
+      },
+      "parent": {
+        "webhook": "Webhook",
+        "cron": "Tâche planifiée"
+      },
+      "no_parent": {
+        "webhook": "Aucun webhook n'est configuré.",
+        "cron": "Aucune tâche planifiée n'est configurée."
+      },
+      "user": "Utilisateur",
+      "event": "Événement",
+      "empty": "Aucune entrée pour ces filtres.",
+      "columns": {
+        "title": "Événement",
+        "actor": "Auteur"
+      },
+      "detail": {
+        "subject": "Objet",
+        "log_name": "Journal",
+        "properties": "Propriétés"
+      }
+    },
+    "cron": {
+      "title": "Tâches planifiées",
+      "subtitle": "Commandes artisan et jobs exécutés selon une expression cron. Seule la liste blanche peut être planifiée.",
+      "new": "Nouvelle tâche",
+      "empty": "Aucune tâche planifiée.",
+      "created": "Tâche créée.",
+      "updated": "Tâche mise à jour.",
+      "deleted": "Tâche supprimée.",
+      "queued": "Exécution mise en file : elle apparaîtra dans l'historique.",
+      "delete_confirm": "Supprimer la tâche « {{name}} » et son historique ?",
+      "run_now": "Exécuter maintenant",
+      "fields": {
+        "name": "Nom",
+        "description": "Description",
+        "schedule": "Expression cron",
+        "timezone": "Fuseau horaire",
+        "type": "Type",
+        "target": "Cible",
+        "arguments": "Arguments (JSON)",
+        "active": "Active"
+      },
+      "hints": {
+        "name": "Lettres, chiffres, points, deux-points, tirets et soulignés.",
+        "schedule": "minute heure jour mois jour-de-semaine",
+        "timezone": "Vide : fuseau par défaut du serveur.",
+        "target": "Parmi la liste blanche.",
+        "no_target": "La liste blanche est vide pour ce type.",
+        "arguments": "Objet JSON, par exemple {\"--days\": 7}."
+      },
+      "errors": {
+        "name": "Nom obligatoire, sans espace ni caractère spécial.",
+        "schedule": "Cinq champs attendus (ou @daily, @hourly…).",
+        "arguments": "Objet JSON invalide."
+      },
+      "types": {
+        "command": "Commande artisan",
+        "job": "Classe de job"
+      },
+      "triggers": {
+        "schedule": "Planifiée",
+        "manual": "Manuelle"
+      },
+      "columns": {
+        "last_run": "Dernière exécution",
+        "next_run": "Prochaine exécution"
+      },
+      "preview": {
+        "title": "Prochaines exécutions",
+        "timezone": "Heures en {{timezone}}.",
+        "loading": "Calcul…",
+        "empty": "Saisissez une expression pour voir quand la tâche s'exécutera."
+      },
+      "dialog": {
+        "create_title": "Nouvelle tâche planifiée",
+        "edit_title": "Modifier la tâche planifiée"
+      },
+      "runs": {
+        "title": "Exécutions de « {{name}} »",
+        "open": "Voir l'historique",
+        "trigger": "Déclenchement",
+        "output": "Sortie",
+        "exit_code": "Code de sortie",
+        "finished_at": "Fin",
+        "empty": "Aucune exécution."
+      },
+      "allow_list": {
+        "title": "Liste blanche",
+        "subtitle": "Ce qui peut être planifié. Elle se modifie dans config/cron.php, pas depuis cet écran.",
+        "commands": "Commandes artisan",
+        "jobs": "Classes de job",
+        "none": "Aucune."
+      }
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "subtitle": "Un appel HTTP signé à chaque insertion, modification ou suppression dans une table publiée.",
+      "new": "Nouveau webhook",
+      "empty": "Aucun webhook.",
+      "created": "Webhook créé.",
+      "updated": "Webhook mis à jour.",
+      "deleted": "Webhook supprimé.",
+      "delete_confirm": "Supprimer le webhook « {{name}} » et son historique de livraisons ?",
+      "test": "Envoyer un test",
+      "test_succeeded": "Test livré (HTTP {{code}}).",
+      "test_failed": "Le test a échoué (HTTP {{code}}) {{error}}",
+      "fields": {
+        "name": "Nom",
+        "table": "Table",
+        "events": "Événements",
+        "url": "URL",
+        "headers": "En-têtes (JSON)",
+        "timeout_seconds": "Délai d'attente (secondes)",
+        "enabled": "Activé",
+        "rotate_secret": "Générer un nouveau secret"
+      },
+      "hints": {
+        "no_table": "Aucune table n'est publiée (config/realtime.php) : un webhook ne peut écouter qu'une table publiée.",
+        "table": "Tables publiées pour le temps réel.",
+        "url": "HTTPS, adresse publique.",
+        "headers": "Objet JSON de chaînes, par exemple {\"X-Api-Key\": \"…\"}.",
+        "timeout_seconds": "Vide : délai par défaut.",
+        "rotate_secret": "L'ancien secret cesse de fonctionner ; le nouveau est affiché une seule fois.",
+        "secret": "Le secret de signature est généré à la création et affiché une seule fois."
+      },
+      "errors": {
+        "events": "Choisissez au moins un événement.",
+        "url": "URL http(s) valide attendue.",
+        "headers": "Objet JSON de chaînes invalide.",
+        "timeout_seconds": "Entre 1 et 60 secondes."
+      },
+      "dialog": {
+        "create_title": "Nouveau webhook",
+        "edit_title": "Modifier le webhook"
+      },
+      "secret": {
+        "title": "Secret de signature",
+        "message": "Copiez ce secret maintenant : il ne sera plus jamais affiché. Il sert à vérifier l'en-tête X-Webhook-Signature.",
+        "copy": "Copier le secret",
+        "copied": "Secret copié.",
+        "hint": "Conservez-le dans un gestionnaire de secrets.",
+        "done": "J'ai copié le secret"
+      },
+      "deliveries": {
+        "title": "Livraisons de « {{name}} »",
+        "open": "Voir les livraisons",
+        "event": "Événement",
+        "manual": "manuelle",
+        "code": "Code HTTP",
+        "attempt": "Tentative",
+        "event_id": "Identifiant de l'événement",
+        "payload": "Charge utile",
+        "response_body": "Corps de la réponse",
+        "replay": "Rejouer",
+        "replayed": "Livraison rejouée.",
+        "replay_failed": "Rejeu envoyé, mais la destination a de nouveau échoué.",
+        "empty": "Aucune livraison."
+      }
     }
   }
 }

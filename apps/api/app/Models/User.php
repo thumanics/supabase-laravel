@@ -84,6 +84,9 @@ class User extends Authenticatable implements HasMedia, LinksStorageObjects, Mus
             'password' => 'hashed',
             'birthday' => 'date',
             'is_blocked' => 'boolean',
+            // packages/auth: temporary ban and invitation (administrative columns).
+            'banned_until' => 'datetime',
+            'invited_at' => 'datetime',
         ];
     }
 

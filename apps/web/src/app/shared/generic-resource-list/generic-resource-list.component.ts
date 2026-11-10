@@ -37,7 +37,8 @@ import { VexPageLayoutContentDirective } from '@vex/components/vex-page-layout/v
 import { DynamicDataTableComponent } from 'src/app/shared/dynamic-data-table/dynamic-data-table.component';
 import {
   PaginationConfig,
-  ActionEvent
+  ActionEvent,
+  RowAction
 } from 'src/app/shared/dynamic-data-table/Dynamic-Table-Interface';
 import { PaginationStandard } from 'src/app/interfaces/Response-globalServer';
 import { PageHeaderComponent } from 'src/app/pages/components/shared/page-header/page-header.component';
@@ -95,6 +96,10 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
   readonly disableSelection = input<boolean>(false);
   readonly disableEdit = input<boolean>(false);
   readonly disableDelete = input<boolean>(false);
+  /** Passed to the table: read-only columns after those of the form fields. */
+  readonly extraColumns = input<TableColumn<T>[]>([]);
+  /** Passed to the table: extra entries of the row menu. */
+  readonly extraRowActions = input<RowAction[]>([]);
   /** Override the default page size (env default = 5). */
   readonly defaultPageSize = input<number>();
   @Input() customTitle?: string; // Titre personnalisé optionnel

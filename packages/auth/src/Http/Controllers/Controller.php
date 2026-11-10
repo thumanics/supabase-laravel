@@ -5,12 +5,22 @@ namespace SupabaseLaravel\Auth\Http\Controllers;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller as BaseController;
+use SupabaseLaravel\Auth\Support\AccountBan;
 
 abstract class Controller extends BaseController
 {
     protected function error(string $message, string $code, int $status = 400): JsonResponse
     {
         return response()->json(['message' => $message, 'code' => $code], $status);
+    }
+
+    /**
+     * Dedicated refusal of a temporarily banned account (Supabase answers
+     * `user_banned` as well).
+     */
+    protected function banned(Authenticatable $user): JsonResponse
+    {
+        return response()->json(AccountBan::refusal($user), 403);
     }
 
     /**

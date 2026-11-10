@@ -44,7 +44,9 @@ Route::group(['middleware' => ['language', 'user.is.blocked']], function () {
     Route::post('admin/login', [AuthenticateController::class, 'login'])
         ->middleware(['isadmin:admin', 'throttle:login'])
         ->defaults('expected_role', 'admin');
-    Route::post('register', [RegisterController::class, 'store'])->middleware('throttle:register');
+    // `auth.signup`: refused (403 signup_disabled) when an administrator closed
+    // the sign-ups (packages/auth settings).
+    Route::post('register', [RegisterController::class, 'store'])->middleware(['auth.signup', 'throttle:register']);
 
     Route::post('forgot-password', [ForgotPasswordController::class, 'index'])->middleware('throttle:password-reset');
     Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])->middleware('throttle:password-reset')->name('password-reset');
@@ -109,6 +111,7 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
         // Job history (job_statuses, every queued job): administrators only.
         Route::get('/admin/jobs', [JobHistoryController::class, 'index'])->name('admin.jobs.index');
         Route::get('/admin/jobs/{job}', [JobHistoryController::class, 'show'])->whereNumber('job')->name('admin.jobs.show');
+        Route::post('/admin/jobs/{job}/retry', [JobHistoryController::class, 'retry'])->whereNumber('job')->name('admin.jobs.retry');
     });
 
     // ---- Resources (authorization enforced per policy) ------------------------

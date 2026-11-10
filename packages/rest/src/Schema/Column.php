@@ -13,6 +13,7 @@ final class Column
      * @param  string  $dataType  information_schema.columns.data_type (`integer`, `character varying`, `ARRAY`, `USER-DEFINED`...)
      * @param  string  $udtName  underlying type (`int4`, `varchar`, `_text` for text[], the enum's name...)
      * @param  list<string>  $enumValues  labels of an enum column (or of the elements of an enum array)
+     * @param  string|null  $default  information_schema.columns.column_default (`now()`, `'draft'::text`...), null without one
      */
     public function __construct(
         public readonly string $name,
@@ -25,6 +26,7 @@ final class Column
         public readonly ?int $maxLength,
         public readonly bool $primaryKey,
         public readonly array $enumValues = [],
+        public readonly ?string $default = null,
     ) {}
 
     public function isArray(): bool

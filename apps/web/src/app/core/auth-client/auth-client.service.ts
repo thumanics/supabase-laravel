@@ -4,6 +4,7 @@ import { Observable, Subject, firstValueFrom } from 'rxjs';
 import { AuthBroadcast } from './auth-broadcast';
 import { AUTH_BROADCAST_CHANNEL, AUTH_STATUS_URL, AUTH_URL } from './auth-client.config';
 import { runAuthRequest, toAuthError } from './auth-http';
+import { AuthAdminApi } from './auth-admin-api';
 import { AuthMfaApi } from './auth-mfa-api';
 import {
   AuthChangeEvent,
@@ -109,6 +110,9 @@ export class AuthClient implements OnDestroy {
     setFactors: (factors) => this.factorList.set(factors)
   });
 
+  /** Administration of the accounts (role admin): invitations, sessions, MFA reset, bans. */
+  readonly admin = new AuthAdminApi(this.http, this.url);
+
   ngOnDestroy(): void {
     this.broadcast.close();
     this.changes.complete();
@@ -213,6 +217,42 @@ export class AuthClient implements OnDestroy {
     );
     if (result.data && id === current) {
       this.notifySignedOut();
+    }
+    return result;
+  }
+
+  /**
+   * POST /auth/v1/reauthenticate: prove the identity again before an action
+   * guarded by `auth.reauth` (error code `reauthentication_required`).
+   */
+  reauthenticate(params: { password: string }): Promise<AuthResult<{ reauthenticated_at: string | null }>> {
+    return runAuthRequest(
+      this.http.post<{ reauthenticated_at?: string | null }>(`${this.url}/reauthenticate`, { password: params.password }),
+      (res) => ({ reauthenticated_at: res.reauthenticated_at ?? null })
+    );
+  }
+
+  /**
+   * POST /auth/v1/verify (supabase-js `verifyOtp`): follow a magic link or
+   * accept an invitation (`type: 'invite'`, with the password the invited
+   * person chooses). The link is spent by its first use; on success the
+   * session is open in this browser.
+   */
+  async verifyOtp(params: {
+    type: 'magiclink' | 'invite';
+    token: string;
+    email: string;
+    password?: string;
+  }): Promise<AuthResult<{ user: AuthUser | null }>> {
+    const body: Record<string, string> = { type: params.type, token: params.token, email: params.email };
+    if (params.password) {
+      body['password'] = params.password;
+    }
+    const result = await runAuthRequest(this.http.post<{ user?: AuthUser | null }>(`${this.url}/verify`, body), (res) => ({
+      user: res.user ?? null
+    }));
+    if (result.data) {
+      await this.reload('SIGNED_IN');
     }
     return result;
   }

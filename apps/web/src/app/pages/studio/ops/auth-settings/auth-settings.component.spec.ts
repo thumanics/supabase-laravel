@@ -1,0 +1,271 @@
+import { importProvidersFrom } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TranslateModule } from '@ngx-translate/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
+import { ResponseGlobalServer } from 'src/app/interfaces/Response-globalServer';
+import { Setting } from 'src/app/interfaces/setting';
+import { SettingsService } from 'src/app/services/settings.service';
+import { OpsError } from '../ops-http';
+import { AuthSettingsComponent } from './auth-settings.component';
+import { AuthSettingsService, AuthSettingsState, AuthSettingsValues } from './auth-settings.service';
+
+const VALUES: AuthSettingsValues = {
+  signup_enabled: true,
+  password_min_length: 12,
+  mfa_required_for_admins: false,
+  session_idle_minutes: 120,
+  session_max_minutes: null,
+  jwt_ttl_seconds: 3600,
+  refresh_ttl_minutes: 43200,
+  external_providers: []
+};
+
+const state = (values: Partial<AuthSettingsValues> = {}, overridden: (keyof AuthSettingsValues)[] = []): AuthSettingsState => ({
+  values: { ...VALUES, ...values },
+  meta: { defaults: VALUES, overridden, available_providers: ['github'] }
+});
+
+const APP_SETTINGS = {
+  site_name: 'Socle',
+  site_subtitle: 'Admin',
+  site_web: 'https://example.test',
+  site_description: 'Demo',
+  site_active: true,
+  site_logo: 'logo.png'
+} as Setting;
+
+describe('AuthSettingsComponent', () => {
+  let fixture: ComponentFixture<AuthSettingsComponent>;
+  let component: AuthSettingsComponent;
+  let auth: jasmine.SpyObj<AuthSettingsService>;
+  let app: jasmine.SpyObj<SettingsService>;
+  let snackbar: jasmine.SpyObj<MatSnackBar>;
+
+  async function create(): Promise<void> {
+    fixture = TestBed.createComponent(AuthSettingsComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    // ngOnInit started a first load; this one is awaited to its end.
+    await component.load();
+    fixture.detectChanges();
+  }
+
+  beforeEach(async () => {
+    auth = jasmine.createSpyObj<AuthSettingsService>('AuthSettingsService', ['load', 'update', 'reauthenticate']);
+    app = jasmine.createSpyObj<SettingsService>('SettingsService', ['getSettings', 'updateSetting']);
+    snackbar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
+
+    auth.load.and.resolveTo({ data: state(), error: null });
+    app.getSettings.and.returnValue(of(APP_SETTINGS));
+    app.updateSetting.and.returnValue(of({} as ResponseGlobalServer));
+
+    await TestBed.configureTestingModule({
+      imports: [AuthSettingsComponent],
+      providers: [
+        importProvidersFrom(TranslateModule.forRoot()),
+        provideNoopAnimations(),
+        { provide: AuthSettingsService, useValue: auth },
+        { provide: SettingsService, useValue: app },
+        { provide: MatSnackBar, useValue: snackbar }
+      ]
+    }).compileComponents();
+  });
+
+  it('fills both forms with what the API answers', async () => {
+    await create();
+
+    expect(component.loading()).toBeFalse();
+    expect(component.authForm.getRawValue()).toEqual(VALUES);
+    expect(component.appForm.controls.site_name.value).toBe('Socle');
+    expect(component.availableProviders()).toEqual(['github']);
+    expect(fixture.nativeElement.querySelector('[data-testid="password_min_length"]').value).toBe('12');
+    // Nothing to save until a value changes.
+    expect(fixture.nativeElement.querySelector('[data-testid="save-auth"]').disabled).toBeTrue();
+  });
+
+  it('refuses out-of-range values before calling the API', async () => {
+    await create();
+
+    component.authForm.controls.password_min_length.setValue(4);
+    component.authForm.markAsDirty();
+    await component.saveAuth();
+
+    expect(component.authForm.invalid).toBeTrue();
+    expect(auth.update).not.toHaveBeenCalled();
+  });
+
+  it('saves the auth settings and shows the stored values', async () => {
+    await create();
+    auth.update.and.resolveTo({ data: state({ signup_enabled: false }, ['signup_enabled']), error: null });
+
+    component.authForm.controls.signup_enabled.setValue(false);
+    component.authForm.controls.signup_enabled.markAsDirty();
+    await component.saveAuth();
+
+    // Only the changed key: the others keep following config/.env.
+    expect(auth.update).toHaveBeenCalledOnceWith({ signup_enabled: false });
+    expect(component.overridden().has('signup_enabled')).toBeTrue();
+    expect(component.authForm.pristine).toBeTrue();
+    expect(snackbar.open).toHaveBeenCalled();
+  });
+
+  it('shows the messages of a validation failure next to their fields', async () => {
+    await create();
+    auth.update.and.resolveTo({
+      data: null,
+      error: new OpsError('Invalid.', 422, 'validation_failed', { session_max_minutes: ['Too short.'] })
+    });
+
+    component.authForm.controls.session_max_minutes.setValue(60);
+    component.authForm.controls.session_max_minutes.markAsDirty();
+    await component.saveAuth();
+    fixture.detectChanges();
+
+    expect(component.fieldErrors()).toEqual({ session_max_minutes: ['Too short.'] });
+    expect(fixture.nativeElement.textContent).toContain('Too short.');
+    expect(component.savingAuth()).toBeFalse();
+  });
+
+  it('resets the form to the defaults of the config without saving', async () => {
+    auth.load.and.resolveTo({ data: state({ password_min_length: 20 }, ['password_min_length']), error: null });
+    await create();
+
+    component.resetAuthToDefaults();
+
+    expect(component.authForm.controls.password_min_length.value).toBe(12);
+    expect(component.authForm.dirty).toBeTrue();
+    expect(auth.update).not.toHaveBeenCalled();
+  });
+
+  it('removes the stored overrides instead of storing the defaults', async () => {
+    auth.load.and.resolveTo({
+      data: state({ password_min_length: 20, jwt_ttl_seconds: 120 }, ['password_min_length', 'jwt_ttl_seconds']),
+      error: null
+    });
+    auth.update.and.resolveTo({ data: state({ jwt_ttl_seconds: 600 }, ['jwt_ttl_seconds']), error: null });
+    await create();
+
+    component.resetAuthToDefaults();
+    // A key edited after the reset is stored, not reset.
+    component.authForm.controls.jwt_ttl_seconds.setValue(600);
+    component.authForm.controls.jwt_ttl_seconds.markAsDirty();
+    await component.saveAuth();
+
+    expect(auth.update).toHaveBeenCalledOnceWith({ jwt_ttl_seconds: 600, reset: ['password_min_length'] });
+    expect(component.resetPending()).toBeFalse();
+  });
+
+  it('sends nothing when nothing differs from what is stored', async () => {
+    await create();
+
+    component.resetAuthToDefaults();
+    await component.saveAuth();
+
+    expect(auth.update).not.toHaveBeenCalled();
+    expect(component.authForm.pristine).toBeTrue();
+  });
+
+  it('drops a provider that lost its credentials before sending', async () => {
+    auth.load.and.resolveTo({ data: state({ external_providers: ['gitlab'] }, ['external_providers']), error: null });
+    auth.update.and.resolveTo({ data: state({ external_providers: ['github'] }, ['external_providers']), error: null });
+    await create();
+
+    component.authForm.controls.external_providers.setValue(['gitlab', 'github']);
+    component.authForm.controls.external_providers.markAsDirty();
+    await component.saveAuth();
+
+    expect(auth.update).toHaveBeenCalledOnceWith({ external_providers: ['github'] });
+  });
+
+  it('asks for the password when the API wants a recent authentication, then saves again', async () => {
+    await create();
+    auth.update.and.returnValues(
+      Promise.resolve({ data: null, error: new OpsError('No.', 403, 'reauthentication_required') }),
+      Promise.resolve({ data: state({ signup_enabled: false }, ['signup_enabled']), error: null })
+    );
+    auth.reauthenticate.and.returnValues(
+      Promise.resolve({ data: null, error: new OpsError('Bad.', 401, 'invalid_credentials') }),
+      Promise.resolve({ data: {}, error: null })
+    );
+
+    component.authForm.controls.signup_enabled.setValue(false);
+    component.authForm.controls.signup_enabled.markAsDirty();
+    await component.saveAuth();
+    fixture.detectChanges();
+
+    expect(component.reauthRequired()).toBeTrue();
+    expect(fixture.nativeElement.querySelector('[data-testid="reauth-password"]')).not.toBeNull();
+    // The change is kept while the password is asked.
+    expect(component.authForm.controls.signup_enabled.value).toBeFalse();
+    expect(snackbar.open).not.toHaveBeenCalled();
+
+    // Nothing is sent without a password.
+    await component.confirmReauth();
+    expect(auth.reauthenticate).not.toHaveBeenCalled();
+
+    component.reauthPassword.setValue('wrong');
+    await component.confirmReauth();
+    expect(component.reauthFailed()).toBeTrue();
+    expect(auth.update).toHaveBeenCalledTimes(1);
+
+    component.reauthPassword.setValue('P@sser13-Test');
+    await component.confirmReauth();
+
+    expect(auth.reauthenticate).toHaveBeenCalledWith('P@sser13-Test');
+    expect(auth.update).toHaveBeenCalledTimes(2);
+    expect(auth.update.calls.mostRecent().args[0]).toEqual({ signup_enabled: false });
+    expect(component.reauthRequired()).toBeFalse();
+    expect(component.reauthPassword.value).toBe('');
+    expect(component.authForm.pristine).toBeTrue();
+  });
+
+  it('shows the load error and no form to a refused account', async () => {
+    auth.load.and.resolveTo({ data: null, error: new OpsError('Forbidden.', 403, 'forbidden') });
+    await create();
+
+    expect(component.loadError()?.status).toBe(403);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="save-auth"]')).toBeNull();
+  });
+
+  it('saves the general settings through the existing settings service, logo untouched', async () => {
+    await create();
+
+    component.appForm.controls.site_name.setValue('Nouveau nom');
+    component.appForm.markAsDirty();
+    await component.saveApp();
+
+    expect(app.updateSetting).toHaveBeenCalledOnceWith(
+      jasmine.objectContaining({ site_name: 'Nouveau nom', site_active: true, site_logo: 'logo.png' })
+    );
+    expect(component.appForm.pristine).toBeTrue();
+  });
+
+  it('limits the web site like the API and shows the message of a refused field', async () => {
+    await create();
+
+    component.appForm.controls.site_web.setValue('https://a-very-long-host.example.test');
+    component.appForm.markAsDirty();
+    await component.saveApp();
+    expect(component.appForm.controls.site_web.hasError('maxlength')).toBeTrue();
+    expect(app.updateSetting).not.toHaveBeenCalled();
+
+    app.updateSetting.and.returnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 422,
+            error: { message: 'Invalid.', errors: { site_name: ['The site name is too long.'] } }
+          })
+      )
+    );
+    component.appForm.controls.site_web.setValue('example.test');
+    await component.saveApp();
+
+    expect(snackbar.open.calls.mostRecent().args[0]).toContain('The site name is too long.');
+    expect(component.savingApp()).toBeFalse();
+  });
+});

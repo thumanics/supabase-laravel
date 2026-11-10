@@ -14,12 +14,14 @@ use SupabaseLaravel\Cron\Actions\SaveCronJob;
 use SupabaseLaravel\Cron\Exceptions\CronException;
 use SupabaseLaravel\Cron\Http\Requests\AdminCronRequest;
 use SupabaseLaravel\Cron\Http\Requests\ListCronJobsRequest;
+use SupabaseLaravel\Cron\Http\Requests\PreviewScheduleRequest;
 use SupabaseLaravel\Cron\Http\Requests\SaveCronJobRequest;
 use SupabaseLaravel\Cron\Http\Resources\CronJobResource;
 use SupabaseLaravel\Cron\Jobs\ExecuteCronJob;
 use SupabaseLaravel\Cron\Models\CronJob;
 use SupabaseLaravel\Cron\Models\CronJobRun;
 use SupabaseLaravel\Cron\Support\AllowList;
+use SupabaseLaravel\Cron\Support\CronSchedule;
 
 /**
  * /cron/jobs: the administration of the scheduled jobs, what pg_cron
@@ -104,6 +106,24 @@ class CronJobController extends Controller
         $this->bus->dispatch($execution);
 
         return (new CronJobResource($job->refresh()))->response()->setStatusCode(202);
+    }
+
+    /**
+     * POST /cron/preview: the next runs of a cron expression, so the form
+     * can show what "30 2 * * 1-5" means before the job is saved (the
+     * Supabase dashboard explains the schedule next to its field,
+     * https://supabase.com/docs/guides/cron/quickstart). Nothing is stored.
+     */
+    public function preview(PreviewScheduleRequest $request): JsonResponse
+    {
+        $timezone = $request->timezone();
+        $runs = CronSchedule::nextRuns($request->schedule(), $timezone, $request->count());
+
+        return response()->json(['data' => [
+            'schedule' => $request->schedule(),
+            'timezone' => $timezone ?? CronSchedule::defaultTimezone(),
+            'next_runs' => array_map(static fn ($run): string => $run->toIso8601String(), $runs),
+        ]]);
     }
 
     public function allowList(AdminCronRequest $request, AllowList $allowList): JsonResponse

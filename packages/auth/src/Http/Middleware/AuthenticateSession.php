@@ -11,6 +11,8 @@ use SupabaseLaravel\Auth\Models\AuthSession;
 use SupabaseLaravel\Auth\Services\AuditLogger;
 use SupabaseLaravel\Auth\Services\MfaService;
 use SupabaseLaravel\Auth\Services\SessionManager;
+use SupabaseLaravel\Auth\Support\AccountBan;
+use SupabaseLaravel\Auth\Settings\AuthSettings;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -29,6 +31,7 @@ class AuthenticateSession
         private readonly SessionManager $sessions,
         private readonly AuditLogger $audit,
         private readonly MfaService $mfa,
+        private readonly AuthSettings $settings,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -37,6 +40,15 @@ class AuthenticateSession
 
         if ($user === null) {
             return $next($request);
+        }
+
+        // Temporary ban (users.banned_until): whatever the credential (cookie,
+        // JWT, personal token), the account is refused until the date passes.
+        if (AccountBan::isBanned($user)) {
+            $refusal = AccountBan::refusal($user);
+            $this->dropCredentials($request);
+
+            return response()->json($refusal, 403);
         }
 
         $request->attributes->set('auth.mfa_required', $this->mfaRequired($user));
@@ -70,12 +82,17 @@ class AuthenticateSession
     }
 
     /**
-     * The account owns a verified factor (or the legacy e-mail OTP setting):
+     * The account owns a verified factor (or the legacy e-mail OTP setting),
+     * or is an administrator while "MFA required for administrators" is on:
      * its sessions must reach aal2 before the application opens up.
      */
     private function mfaRequired(Authenticatable $user): bool
     {
         if (method_exists($user, 'getOtpEnabledAttribute') && $user->getOtpEnabledAttribute()) {
+            return true;
+        }
+
+        if ($this->settings->mfaRequiredFor($user)) {
             return true;
         }
 
@@ -99,13 +116,11 @@ class AuthenticateSession
         }
     }
 
-    private function reject(Request $request, AuthSession $session): Response
+    /**
+     * Sign the browser out of this request and forget the session row.
+     */
+    private function dropCredentials(Request $request): void
     {
-        if (! $session->isRevoked()) {
-            $this->sessions->revoke($session, 'expired');
-            $this->audit->log(AuditLogger::SESSION_EXPIRED, null, $session->id, [], $request);
-        }
-
         foreach ((array) config('sanctum.guard', []) as $name) {
             $guard = $this->auth->guard($name);
             if ($guard instanceof SessionGuard && $guard->check()) {
@@ -120,6 +135,16 @@ class AuthenticateSession
 
         $this->auth->forgetGuards();
         $this->sessions->forget($request);
+    }
+
+    private function reject(Request $request, AuthSession $session): Response
+    {
+        if (! $session->isRevoked()) {
+            $this->sessions->revoke($session, 'expired');
+            $this->audit->log(AuditLogger::SESSION_EXPIRED, null, $session->id, [], $request);
+        }
+
+        $this->dropCredentials($request);
 
         return response()->json([
             'message' => __('auth.unauthorized'),

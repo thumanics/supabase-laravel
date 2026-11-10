@@ -254,6 +254,7 @@ export type Database = {
       };
       users: {
         Row: {
+          banned_until: string | null;
           birthday: string | null;
           confirmed: boolean | null;
           country_id: number | null;
@@ -262,6 +263,8 @@ export type Database = {
           email_verified_at: string | null;
           first_name: string;
           id: number;
+          invited_at: string | null;
+          invited_by: number | null;
           is_blocked: boolean;
           last_name: string;
           otp_enabled: boolean;

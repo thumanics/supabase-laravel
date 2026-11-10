@@ -21,6 +21,7 @@ Route::prefix((string) $config['prefix'])
     ->name('cron.')
     ->group(function (): void {
         Route::get('allow-list', [CronJobController::class, 'allowList'])->name('allow-list');
+        Route::post('preview', [CronJobController::class, 'preview'])->name('preview');
         Route::get('jobs', [CronJobController::class, 'index'])->name('jobs.index');
         Route::post('jobs', [CronJobController::class, 'store'])->name('jobs.store');
         Route::get('jobs/{job}', [CronJobController::class, 'show'])->whereNumber('job')->name('jobs.show');
