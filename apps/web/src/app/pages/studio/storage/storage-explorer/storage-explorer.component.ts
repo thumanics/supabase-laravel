@@ -48,6 +48,8 @@ const SORTABLE: readonly string[] = ['name', 'created_at', 'updated_at'];
 
 /** One file of the upload queue shown under the toolbar. */
 export interface UploadItem {
+  /** Stable key: rows are patched by id, the queue can shrink meanwhile. */
+  id: number;
   name: string;
   /** 0–100; -1 while the size is unknown (multipart upload). */
   progress: number;
@@ -112,6 +114,7 @@ export class StorageExplorerComponent implements OnInit {
   readonly hasMore = signal(false);
   readonly dragging = signal(false);
   readonly uploads = signal<UploadItem[]>([]);
+  private uploadSequence = 0;
   readonly selection = signal<ReadonlySet<string>>(new Set());
   readonly sort = signal<{ column: ExplorerSortColumn; order: 'asc' | 'desc' }>({
     column: 'name',
@@ -262,22 +265,22 @@ export class StorageExplorerComponent implements OnInit {
 
     const bucket = this.bucket();
     const prefix = this.prefix();
-    const first = this.uploads().length;
+    const ids = files.map(() => ++this.uploadSequence);
 
     this.uploads.update((items) => [
       ...items,
-      ...files.map((file) => ({ name: file.name, progress: -1, error: '', done: false }))
+      ...files.map((file, index) => ({ id: ids[index], name: file.name, progress: -1, error: '', done: false }))
     ]);
 
     for (const [index, file] of files.entries()) {
       const { error } = await this.explorer.upload(bucket, this.explorer.joinPath(prefix, file.name), file, {
         onProgress: (uploaded, total) =>
-          this.patchUpload(first + index, {
+          this.patchUpload(ids[index], {
             progress: total > 0 ? Math.round((uploaded / total) * 100) : -1
           })
       });
 
-      this.patchUpload(first + index, {
+      this.patchUpload(ids[index], {
         done: true,
         progress: 100,
         error: this.explorer.describeError(error)
@@ -293,10 +296,8 @@ export class StorageExplorerComponent implements OnInit {
     this.uploads.update((items) => items.filter((item) => !item.done));
   }
 
-  private patchUpload(index: number, patch: Partial<UploadItem>): void {
-    this.uploads.update((items) =>
-      items.map((item, position) => (position === index ? { ...item, ...patch } : item))
-    );
+  private patchUpload(id: number, patch: Partial<UploadItem>): void {
+    this.uploads.update((items) => items.map((item) => (item.id === id ? { ...item, ...patch } : item)));
   }
 
   // ----------------------------------------------------------------- writes

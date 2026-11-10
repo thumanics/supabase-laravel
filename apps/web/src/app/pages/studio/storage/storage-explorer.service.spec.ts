@@ -55,6 +55,19 @@ describe('StorageExplorerService', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
+  const manyFiles = (count: number): ExplorerEntry[] =>
+    Array.from({ length: count }, (_, index) => ({
+      name: `f${index}.txt`,
+      path: `f${index}.txt`,
+      isFolder: false,
+      size: 1,
+      mimeType: 'text/plain',
+      updatedAt: null,
+      createdAt: null,
+      owner: '1',
+      isImage: false
+    }));
+
   /** Lets the promise chain between two HTTP calls run. */
   const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
@@ -69,6 +82,11 @@ describe('StorageExplorerService', () => {
       expect(service.parentPrefix('a/b/c')).toBe('a/b');
       expect(service.parentPrefix('a')).toBe('');
       expect(service.baseName('a/b/c.txt')).toBe('c.txt');
+    });
+
+    it('keeps the spaces of a segment: they are part of the object name', () => {
+      expect(service.normalizePrefix('a/ b.txt')).toBe('a/ b.txt');
+      expect(service.joinPath('a ', ' b.txt ')).toBe('a / b.txt ');
     });
 
     it('builds breadcrumbs from the root to the current prefix', () => {
@@ -210,6 +228,59 @@ describe('StorageExplorerService', () => {
       expect((await result).data).toEqual({ deleted: 3 });
     });
 
+    it('deletes more than 1000 objects in batches of 1000', async () => {
+      const result = service.remove('docs', manyFiles(1001));
+
+      const first = http.expectOne(`${base}/object/docs`);
+      expect(first.request.body.prefixes.length).toBe(1000);
+      first.flush(Array.from({ length: 1000 }, () => ({})));
+      await settle();
+      const second = http.expectOne(`${base}/object/docs`);
+      expect(second.request.body).toEqual({ prefixes: ['f1000.txt'] });
+      second.flush([{}]);
+
+      expect((await result).data).toEqual({ deleted: 1001 });
+    });
+
+    it('stops deleting at the first batch that fails', async () => {
+      const result = service.remove('docs', manyFiles(1001));
+
+      http.expectOne(`${base}/object/docs`).flush(
+        { statusCode: '403', error: 'unauthorized', message: 'no' },
+        { status: 403, statusText: 'Forbidden' }
+      );
+
+      const { data, error } = await result;
+      expect(data).toBeNull();
+      expect(error?.statusCode).toBe(403);
+    });
+
+    it('refuses to move a folder onto or into itself', async () => {
+      for (const target of ['a', '/a/', 'a/b']) {
+        const { data, error } = await service.moveFolder('docs', 'a', target);
+
+        expect(data).toBeNull();
+        expect(error?.error).toBe('invalid_destination');
+      }
+    });
+
+    it('tells how many objects were moved when a folder move fails midway', async () => {
+      const result = service.moveFolder('docs', 'a', 'b');
+
+      http.expectOne(`${base}/object/list/docs`).flush([file('x.txt'), file('y.txt')]);
+      await settle();
+      http.expectOne(`${base}/object/move`).flush({ message: 'Successfully moved' });
+      await settle();
+      http.expectOne(`${base}/object/move`).flush(
+        { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' },
+        { status: 409, statusText: 'Conflict' }
+      );
+
+      const { error } = await result;
+      expect(error?.error).toBe('Duplicate');
+      expect(error?.message).toContain('1/2');
+    });
+
     it('moves a folder object by object under the new prefix', async () => {
       const result = service.moveFolder('docs', 'a', 'b/c');
 
@@ -245,6 +316,38 @@ describe('StorageExplorerService', () => {
       const { data } = await result;
       expect(service.policiesMentioning(data!.policies, 'avatars').map((p) => p.name)).toEqual(['avatars_own_folder']);
       expect(service.policiesMentioning(data!.policies, 'docs')).toEqual([]);
+    });
+
+    it('keeps the generic policies for any bucket: they govern it too', () => {
+      const policy = (name: string, table: string, using: string | null, with_check: string | null = null) => ({
+        table,
+        name,
+        command: 'select',
+        permissive: true,
+        roles: ['authenticated'],
+        using,
+        with_check
+      });
+      const policies = [
+        policy('avatars_only', 'storage_objects', "(bucket_id = 'avatars'::text)"),
+        policy('two_buckets', 'storage_objects', null, "(bucket_id = ANY (ARRAY['avatars'::text, 'docs'::text]))"),
+        policy('public_read', 'storage_objects', '(EXISTS ( SELECT 1 FROM storage_buckets b WHERE ((b.id = storage_objects.bucket_id) AND b.public)))'),
+        policy('own', 'storage_objects', '(owner_id = auth.uid())'),
+        policy('one_bucket_row', 'storage_buckets', "(id = 'avatars'::text)"),
+        policy('public_buckets', 'storage_buckets', 'public')
+      ];
+      const names = (list: { name: string }[]): string[] => list.map((p) => p.name);
+
+      expect(names(policies.filter((p) => service.appliesToAllBuckets(p)))).toEqual(['public_read', 'own', 'public_buckets']);
+      expect(names(service.policiesFor(policies, 'docs'))).toEqual(['two_buckets', 'public_read', 'own', 'public_buckets']);
+      expect(names(service.policiesFor(policies, 'avatars'))).toEqual([
+        'avatars_only',
+        'two_buckets',
+        'public_read',
+        'own',
+        'one_bucket_row',
+        'public_buckets'
+      ]);
     });
   });
 });

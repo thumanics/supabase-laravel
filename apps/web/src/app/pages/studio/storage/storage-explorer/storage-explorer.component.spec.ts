@@ -151,6 +151,26 @@ describe('StorageExplorerComponent', () => {
     expect(component.uploads()).toEqual([]);
   });
 
+  it('keeps reporting on the right file after finished uploads were cleared', async () => {
+    let finishSecond: (result: { data: { path: string }; error: null }) => void = () => undefined;
+    spyOn(explorer, 'upload').and.returnValues(
+      Promise.resolve({ data: { path: 'a.txt' }, error: null }),
+      new Promise((resolve) => (finishSecond = resolve))
+    );
+
+    const running = component.uploadFiles([new File(['a'], 'a.txt'), new File(['b'], 'b.txt')]);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(component.uploads().map((item) => item.done)).toEqual([true, false]);
+
+    component.clearUploads();
+    expect(component.uploads().map((item) => item.name)).toEqual(['b.txt']);
+
+    finishSecond({ data: { path: 'b.txt' }, error: null });
+    await running;
+
+    expect(component.uploads().map((item) => [item.name, item.done])).toEqual([['b.txt', true]]);
+  });
+
   it('deletes the selection only after confirmation', async () => {
     const remove = spyOn(explorer, 'remove').and.resolveTo({ data: { deleted: 1 }, error: null });
     const file = component.entries()[1];

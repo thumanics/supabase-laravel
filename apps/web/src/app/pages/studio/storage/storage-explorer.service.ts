@@ -22,6 +22,17 @@ export const EMPTY_FOLDER_PLACEHOLDER = '.emptyFolderPlaceholder';
 /** Size from which the TUS resumable upload replaces the multipart one. */
 export const RESUMABLE_FROM = 6 * 1024 * 1024;
 
+/** Names per `DELETE /object/{bucket}` call (DeleteObjectsRequest: max 1000). */
+export const REMOVE_BATCH = 1000;
+
+/** `bucket_id = 'x'`, `bucket_id = ANY (ARRAY['x', …])`, `'x' = bucket_id`. */
+const OBJECT_BUCKET_LITERAL =
+  /\bbucket_id\b\s*(?:=|<>|!=|!?~~\*?|in\b|=\s*any\b)\s*\(*\s*(?:array\s*\[\s*)?'|'\s*(?:::\w+\s*)?(?:=|<>|!=)\s*(?:\w+\.)?bucket_id\b/i;
+
+/** Same on `storage_buckets`, where the bucket is the row (`id` / `name`). */
+const BUCKET_ROW_LITERAL =
+  /\b(?:id|name)\b\s*(?:=|<>|!=|!?~~\*?|in\b|=\s*any\b)\s*\(*\s*(?:array\s*\[\s*)?'|'\s*(?:::\w+\s*)?(?:=|<>|!=)\s*(?:\w+\.)?(?:id|name)\b/i;
+
 /** Entries per `list()` page (server maximum: 1000). */
 export const PAGE_SIZE = 200;
 
@@ -73,11 +84,14 @@ export class StorageExplorerService {
 
   // ------------------------------------------------------------------ paths
 
-  /** `/a//b/` → `a/b`; the root is the empty string. */
+  /**
+   * `/a//b/` → `a/b`; the root is the empty string. Segments are kept as
+   * they are: a leading or trailing space is part of an object name (user
+   * input is trimmed by the name dialog, not here).
+   */
   normalizePrefix(prefix: string | null | undefined): string {
     return (prefix ?? '')
       .split('/')
-      .map((segment) => segment.trim())
       .filter((segment) => segment !== '')
       .join('/');
   }
@@ -248,6 +262,15 @@ export class StorageExplorerService {
   async moveFolder(bucket: string, from: string, to: string, destinationBucket?: string): Promise<StorageResult<{ moved: number }>> {
     const source = this.normalizePrefix(from);
     const target = this.normalizePrefix(to);
+    const sameBucket = destinationBucket === undefined || destinationBucket === bucket;
+
+    if (sameBucket && (target === source || target.startsWith(`${source}/`))) {
+      return {
+        data: null,
+        error: new StorageError('A folder cannot be moved onto or into itself', 400, 'invalid_destination')
+      };
+    }
+
     const { data: names, error } = await this.listRecursive(bucket, source);
 
     if (error || !names) {
@@ -261,7 +284,15 @@ export class StorageExplorerService {
       const result = await this.move(bucket, name, this.joinPath(target, relative), destinationBucket);
 
       if (result.error) {
-        return { data: null, error: result.error };
+        // Not transactional: say how far the move went before it failed.
+        return {
+          data: null,
+          error: new StorageError(
+            `${result.error.message} — ${moved}/${names.length} objects moved`,
+            result.error.statusCode,
+            result.error.error
+          )
+        };
       }
 
       moved++;
@@ -293,9 +324,19 @@ export class StorageExplorerService {
       return { data: { deleted: 0 }, error: null };
     }
 
-    const { data, error } = await this.storage.from(bucket).remove(names);
+    let deleted = 0;
 
-    return error ? { data: null, error } : { data: { deleted: data?.length ?? 0 }, error: null };
+    for (let start = 0; start < names.length; start += REMOVE_BATCH) {
+      const { data, error } = await this.storage.from(bucket).remove(names.slice(start, start + REMOVE_BATCH));
+
+      if (error) {
+        return { data: null, error };
+      }
+
+      deleted += data?.length ?? 0;
+    }
+
+    return { data: { deleted }, error: null };
   }
 
   // ------------------------------------------------------------------- urls
@@ -328,6 +369,24 @@ export class StorageExplorerService {
     const needle = `'${bucketId}'`;
 
     return policies.filter((policy) => (policy.using ?? '').includes(needle) || (policy.with_check ?? '').includes(needle));
+  }
+
+  /**
+   * A policy whose expressions compare the bucket with no literal: it is
+   * generic and governs every bucket (the project's own storage policies
+   * are all of that kind).
+   */
+  appliesToAllBuckets(policy: StoragePolicy): boolean {
+    const literal = policy.table === 'storage_buckets' ? BUCKET_ROW_LITERAL : OBJECT_BUCKET_LITERAL;
+
+    return !literal.test(policy.using ?? '') && !literal.test(policy.with_check ?? '');
+  }
+
+  /** What governs a bucket: the policies naming it and the generic ones. */
+  policiesFor(policies: StoragePolicy[], bucketId: string): StoragePolicy[] {
+    const naming = new Set(this.policiesMentioning(policies, bucketId));
+
+    return policies.filter((policy) => naming.has(policy) || this.appliesToAllBuckets(policy));
   }
 
   // ---------------------------------------------------------------- helpers

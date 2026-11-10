@@ -63,11 +63,15 @@ describe('StoragePoliciesComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('owner_id = auth.uid()');
   });
 
-  it('keeps the policies naming the bucket of the query string', async () => {
+  it('keeps the policies naming the bucket of the query string and the generic ones', async () => {
     spyOn(explorer, 'listPolicies').and.resolveTo({
       data: {
         tables: [],
-        policies: [policy('own', 'owner_id = auth.uid()'), policy('avatars', "bucket_id = 'avatars'")]
+        policies: [
+          policy('own', 'owner_id = auth.uid()'),
+          policy('avatars', "bucket_id = 'avatars'"),
+          policy('docs', "bucket_id = 'docs'")
+        ]
       },
       error: null
     });
@@ -75,7 +79,21 @@ describe('StoragePoliciesComponent', () => {
 
     await create();
 
-    expect(component.rows().map((row) => row.name)).toEqual(['avatars']);
+    expect(component.rows().map((row) => row.name)).toEqual(['own', 'avatars']);
+    expect(component.rows().map((row) => component.isGeneric(row))).toEqual([true, false]);
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="all-buckets"]').length).toBe(1);
+  });
+
+  it('never shows "no policy" for a bucket governed by generic policies only', async () => {
+    spyOn(explorer, 'listPolicies').and.resolveTo({
+      data: { tables: [], policies: [policy('own', 'owner_id = auth.uid()')] },
+      error: null
+    });
+    query.next(convertToParamMap({ bucket: 'docs' }));
+
+    await create();
+
+    expect(component.rows().map((row) => row.name)).toEqual(['own']);
   });
 
   it('shows the refusal of the API to a non-administrator', async () => {

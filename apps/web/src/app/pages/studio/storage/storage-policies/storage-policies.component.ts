@@ -25,7 +25,8 @@ import { StorageExplorerService } from '../storage-explorer.service';
  * storage tables (`GET /storage/v1/admin/policies`, administrators only),
  * as the "Policies" tab of the Supabase Storage explorer
  * (https://supabase.com/docs/guides/storage/security/access-control).
- * `?bucket=avatars` keeps the policies whose expressions name that bucket.
+ * `?bucket=avatars` keeps the policies whose expressions name that bucket
+ * and the generic ones, which govern every bucket.
  */
 @Component({
   selector: 'vex-storage-policies',
@@ -117,6 +118,11 @@ import { StorageExplorerService } from '../storage-explorer.service';
             <th mat-header-cell *matHeaderCellDef>{{ "studio_storage.policies.columns.name" | translate }}</th>
             <td mat-cell *matCellDef="let policy" class="font-mono text-xs">
               {{ policy.name }}
+              @if (bucket() && isGeneric(policy)) {
+                <span data-testid="all-buckets" class="ml-1 rounded bg-gray-100 px-1 text-gray-700">
+                  {{ "studio_storage.policies.all_buckets" | translate }}
+                </span>
+              }
               @if (!policy.permissive) {
                 <span class="ml-1 rounded bg-amber-100 px-1 text-amber-800">
                   {{ "studio_storage.policies.restrictive" | translate }}
@@ -175,8 +181,12 @@ export class StoragePoliciesComponent implements OnInit {
   readonly rows = computed(() =>
     this.bucket() === ''
       ? this.policies()
-      : this.explorer.policiesMentioning(this.policies(), this.bucket())
+      : this.explorer.policiesFor(this.policies(), this.bucket())
   );
+
+  isGeneric(policy: StoragePolicy): boolean {
+    return this.explorer.appliesToAllBuckets(policy);
+  }
 
   ngOnInit(): void {
     this.route.queryParamMap
