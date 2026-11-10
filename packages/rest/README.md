@@ -123,6 +123,28 @@ les clients partagent l'adresse du proxy : un seul budget global, cf.
 `rls_middleware` (ajouté partout, ex. `['rls']` : transaction + `SET LOCAL ROLE`
 + `request.jwt.claims`) se règlent dans `config/rest.php`.
 
+## Catalogue d'administration (Studio)
+
+Ce que le Table Editor de Supabase Studio lit par postgres-meta
+(https://supabase.com/docs/guides/database/tables), pour l'éditeur de tables
+d'`apps/web` (`pages/studio/tables`). Réservé aux rôles de `rest.admin_roles`
+(`['admin']` par défaut) : routes sous `rest.auth_middleware`, puis
+`AdminRequest` (401 sans session, 403 `42501` pour tout autre compte ou un
+compte bloqué).
+
+- `GET /rest/v1/admin/tables` → `{data: [{name, table, public, primary_key,
+  columns: [{name, type, data_type, array, nullable, default, generated,
+  max_length, enum_values, primary_key, writable, upsert_only, filterable,
+  sortable}]}]}` : toutes les tables de `rest.resources`, colonnes d'une ligne
+  seulement (les attributs `$hidden` du modèle n'apparaissent jamais).
+- `GET /rest/v1/admin/tables/{table}/policies` → `{data: {name, table,
+  rls_enabled, rls_forced, policies: [{name, command, permissive, roles, using,
+  check}]}}`, lu dans `pg_class` et `pg_policies` ; table non exposée : 404
+  `PGRST205`.
+
+Lecture seule. Les lignes passent toujours par `/rest/v1/{table}`, sous le rôle
+et les politiques RLS de l'administrateur : aucun rôle de service côté navigateur.
+
 ## OpenAPI et types TypeScript
 
 Repris de PostgREST (https://docs.postgrest.org/en/stable/references/api/openapi.html)

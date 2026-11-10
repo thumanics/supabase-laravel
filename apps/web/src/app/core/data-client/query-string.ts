@@ -68,11 +68,25 @@ export function filterExpression(
   return `${operator}.${formatValue(value as FilterValue)}`;
 }
 
-/** Removes whitespace outside double quotes, like postgrest-js does. */
+/**
+ * Removes whitespace outside double quotes, like postgrest-js does. Inside
+ * quotes a backslash escapes the next character (`\"` does not close).
+ */
 export function cleanSelect(columns: string): string {
   let quoted = false;
+  let escaped = false;
   let result = '';
   for (const char of columns) {
+    if (escaped) {
+      escaped = false;
+      result += char;
+      continue;
+    }
+    if (quoted && char === '\\') {
+      escaped = true;
+      result += char;
+      continue;
+    }
     if (char === '"') {
       quoted = !quoted;
     }

@@ -1,0 +1,260 @@
+<vex-page-layout>
+  <vex-page-header
+    [title]="'studio_tables.title' | translate"
+    [breadcrumbs]="['Studio', 'studio_tables.title' | translate]"
+    [showLayoutToggle]="false"></vex-page-header>
+
+  <vex-page-layout-content class="container -mt-6">
+    <div class="card overflow-hidden">
+      @if (catalogueLoading() || loading()) {
+        <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+      }
+
+      @if (catalogueError(); as key) {
+        <p role="alert" class="studio-catalogue-error p-6 text-red-600">
+          {{ key | translate }}
+        </p>
+      } @else if (!catalogueLoading() && tables().length === 0) {
+        <p class="p-6">{{ "studio_tables.empty_catalogue" | translate }}</p>
+      }
+
+      @if (table(); as current) {
+        <div class="px-6 pt-4 flex flex-wrap items-center gap-3">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-64">
+            <mat-label>{{ "studio_tables.table" | translate }}</mat-label>
+            <mat-select
+              class="studio-table-select"
+              [value]="current.name"
+              (selectionChange)="selectTable($event.value)">
+              @for (option of tables(); track option.name) {
+                <mat-option [value]="option.name">{{ option.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-64">
+            <mat-label>{{ "studio_tables.search" | translate }}</mat-label>
+            <input
+              matInput
+              type="search"
+              class="studio-search"
+              [(ngModel)]="searchText"
+              (keyup.enter)="applySearch()" />
+            <button
+              matSuffix
+              mat-icon-button
+              type="button"
+              [attr.aria-label]="'studio_tables.search' | translate"
+              (click)="applySearch()">
+              <mat-icon svgIcon="mat:search"></mat-icon>
+            </button>
+          </mat-form-field>
+
+          <span class="studio-count text-sm text-secondary">
+            @if (count() !== null) {
+              {{ "studio_tables.row_count" | translate: { count: count() } }}
+            }
+            @if (current.public) {
+              · {{ "studio_tables.public_table" | translate }}
+            }
+          </span>
+
+          <span class="flex-1"></span>
+
+          <button
+            mat-icon-button
+            type="button"
+            [matTooltip]="'studio_tables.actions.refresh' | translate"
+            [attr.aria-label]="'studio_tables.actions.refresh' | translate"
+            (click)="refresh()">
+            <mat-icon svgIcon="mat:refresh"></mat-icon>
+          </button>
+          <button mat-stroked-button type="button" class="studio-policies" (click)="openPolicies()">
+            <mat-icon svgIcon="mat:policy"></mat-icon>
+            {{ "studio_tables.actions.policies" | translate }}
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            class="studio-export"
+            [disabled]="rows().length === 0"
+            (click)="exportCsv()">
+            <mat-icon svgIcon="mat:download"></mat-icon>
+            {{ "studio_tables.actions.export" | translate }}
+          </button>
+          <button
+            mat-flat-button
+            color="primary"
+            type="button"
+            class="studio-insert"
+            (click)="openEditor(null)">
+            <mat-icon svgIcon="mat:add"></mat-icon>
+            {{ "studio_tables.actions.insert" | translate }}
+          </button>
+        </div>
+
+        <div class="px-6 pt-3 flex flex-wrap items-center gap-3">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-48">
+            <mat-label>{{ "studio_tables.filters.column" | translate }}</mat-label>
+            <mat-select [(ngModel)]="filterColumn">
+              @for (column of filterableColumns(); track column.name) {
+                <mat-option [value]="column.name">{{ column.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-48">
+            <mat-label>{{ "studio_tables.filters.operator" | translate }}</mat-label>
+            <mat-select [(ngModel)]="filterOperator">
+              @for (operator of operators; track operator) {
+                <mat-option [value]="operator">
+                  {{ "studio_tables.filters.operators." + operator | translate }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          @if (needsValue(filterOperator)) {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-48">
+              <mat-label>{{ "studio_tables.filters.value" | translate }}</mat-label>
+              <input matInput [(ngModel)]="filterValue" (keyup.enter)="addFilter()" />
+            </mat-form-field>
+          }
+          <button
+            mat-stroked-button
+            type="button"
+            class="studio-add-filter"
+            [disabled]="!canAddFilter()"
+            (click)="addFilter()">
+            <mat-icon svgIcon="mat:filter_list"></mat-icon>
+            {{ "studio_tables.filters.add" | translate }}
+          </button>
+
+          @if (query().filters.length > 0) {
+            <mat-chip-set [attr.aria-label]="'studio_tables.filters.active' | translate">
+              @for (filter of query().filters; track $index) {
+                <mat-chip class="studio-filter-chip" (removed)="removeFilter($index)">
+                  {{ filter.column }}
+                  {{ "studio_tables.filters.operators." + filter.operator | translate }}
+                  {{ filter.value }}
+                  <button
+                    matChipRemove
+                    type="button"
+                    [attr.aria-label]="'studio_tables.filters.remove' | translate">
+                    <mat-icon svgIcon="mat:cancel"></mat-icon>
+                  </button>
+                </mat-chip>
+              }
+            </mat-chip-set>
+          }
+        </div>
+
+        @if (error(); as message) {
+          <p role="alert" class="studio-error px-6 pt-3 text-sm text-red-600">
+            {{ message.key | translate: message.params }}
+          </p>
+        }
+
+        <div class="overflow-auto mt-3">
+          <table
+            mat-table
+            matSort
+            class="w-full"
+            [dataSource]="rows()"
+            [matSortActive]="query().sort?.column ?? ''"
+            [matSortDirection]="query().sort?.direction ?? ''"
+            (matSortChange)="onSort($event)">
+            @for (entry of columns(); track entry.column.name) {
+              <ng-container [matColumnDef]="entry.column.name">
+                <th
+                  mat-header-cell
+                  *matHeaderCellDef
+                  mat-sort-header
+                  [disabled]="!entry.column.sortable"
+                  [matTooltip]="entry.column.type + (entry.column.array ? '[]' : '')">
+                  {{ entry.column.name }}
+                  @if (entry.column.primary_key) {
+                    <mat-icon svgIcon="mat:vpn_key" class="icon-xs ml-1"></mat-icon>
+                  }
+                </th>
+                <td
+                  mat-cell
+                  *matCellDef="let row"
+                  class="whitespace-nowrap max-w-xs truncate"
+                  [class.text-right]="entry.kind === 'number'"
+                  [class.font-mono]="entry.kind === 'json' || entry.kind === 'number'"
+                  [attr.title]="cell(row, entry)">
+                  @if (isNull(row, entry)) {
+                    <span class="italic text-secondary">NULL</span>
+                  } @else {
+                    @switch (entry.kind) {
+                      @case ("bool") {
+                        <mat-icon
+                          class="icon-sm"
+                          [svgIcon]="row[entry.column.name] ? 'mat:check_circle' : 'mat:cancel'"
+                          [attr.aria-label]="cell(row, entry)"></mat-icon>
+                      }
+                      @case ("date") {
+                        {{
+                          row[entry.column.name]
+                            | date: (entry.column.type === "date" ? "mediumDate" : "medium")
+                        }}
+                      }
+                      @default {
+                        {{ cell(row, entry) }}
+                      }
+                    }
+                  }
+                </td>
+              </ng-container>
+            }
+
+            <ng-container [matColumnDef]="actionsColumn" stickyEnd>
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let row" class="whitespace-nowrap text-right">
+                <button
+                  mat-icon-button
+                  type="button"
+                  class="studio-edit"
+                  [attr.aria-label]="'studio_tables.actions.edit' | translate"
+                  (click)="openEditor(row)">
+                  <mat-icon svgIcon="mat:edit"></mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  class="studio-delete"
+                  [attr.aria-label]="'studio_tables.actions.delete' | translate"
+                  (click)="confirmDelete(row)">
+                  <mat-icon svgIcon="mat:delete"></mat-icon>
+                </button>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns()"></tr>
+            <tr *matNoDataRow>
+              <td class="studio-no-rows p-6 text-secondary" [attr.colspan]="displayedColumns().length">
+                @if (!loading() && !error()) {
+                  {{ "studio_tables.no_rows" | translate }}
+                }
+              </td>
+            </tr>
+          </table>
+        </div>
+
+        @if (!editable()) {
+          <p class="px-6 pt-3 text-xs text-secondary">
+            {{ "studio_tables.no_primary_key" | translate }}
+          </p>
+        }
+
+        <mat-paginator
+          [length]="count() ?? 0"
+          [pageIndex]="query().page"
+          [pageSize]="query().pageSize"
+          [pageSizeOptions]="pageSizes"
+          showFirstLastButtons
+          (page)="onPage($event)"></mat-paginator>
+      }
+    </div>
+  </vex-page-layout-content>
+</vex-page-layout>

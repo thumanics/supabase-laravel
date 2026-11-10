@@ -35,6 +35,15 @@ return [
     'public_middleware' => ['rest.optional-auth:sanctum'],
 
     /*
+    | Administration endpoints of the Studio (GET /{prefix}/admin/tables and
+    | /{prefix}/admin/tables/{table}/policies): the roles
+    | (spatie/laravel-permission `hasAnyRole`) allowed to describe every
+    | exposed table and read its row policies. The routes carry
+    | `auth_middleware`; the Form Request refuses anybody else (403, 42501).
+    */
+    'admin_roles' => ['admin'],
+
+    /*
     | Row Level Security hook. Middleware appended after the authentication
     | stack on every table, e.g. ['rls'] once a package provides it (opens the
     | transaction, SET LOCAL ROLE, set_config('request.jwt.claims', ...)).

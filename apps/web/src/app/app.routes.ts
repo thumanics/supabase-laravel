@@ -121,6 +121,7 @@ export const appRoutes: VexRoutes = [
             (m) => m.DocumentShowComponent
           )
       },
+      { path: 'studio/tables', loadChildren: () => import('./pages/studio/tables/studio-tables.routes') },
       {
         path: 'jobs',
         canActivate: [permissionGuard],

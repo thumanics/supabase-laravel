@@ -33,6 +33,10 @@ return [
 
     'public_middleware' => ['rest.optional-auth:sanctum', 'user.is.blocked', 'otp.verified', 'language'],
 
+    // Studio (phase 9): GET /rest/v1/admin/tables and .../{table}/policies,
+    // the table editor's catalogue. Administrators only.
+    'admin_roles' => ['admin'],
+
     // Row Level Security, phase 4: add the `rls` middleware of packages/rls here.
     'rls_middleware' => ['rls'],
 

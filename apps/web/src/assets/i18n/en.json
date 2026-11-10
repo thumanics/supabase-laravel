@@ -190,7 +190,8 @@
     "sign-act": "Serve procedural acts",
     "sign-list": "List of served procedural acts",
     "registres": "Registres",
-    "significations": "List of served procedural acts"
+    "significations": "List of served procedural acts",
+    "studio-tables": "Table editor"
   },
   "menu_description": {
     "home": "Dashboard homepage with an overview of key statistics and important information.",
@@ -212,7 +213,8 @@
     "registres": "If you have information about the parties, you can register them by clicking on Registers.",
     "recep-act": "Receive procedural acts",
     "sign-act": "Serve procedural acts",
-    "sign-list": "List of served procedural acts"
+    "sign-list": "List of served procedural acts",
+    "studio-tables": "Browse and edit the tables exposed by the Data API, under your own RLS policies."
   },
   "labels": {
     "menu_name": "Menu name",
@@ -1293,6 +1295,91 @@
       "reauthentication_required": "Action cancelled: a recent authentication is required.",
       "self_ban": "You cannot ban your own account.",
       "not_found": "User not found."
+    }
+  },
+  "studio_tables": {
+    "title": "Table editor",
+    "table": "Table",
+    "search": "Search",
+    "row_count": "{{count}} row(s)",
+    "public_table": "public read",
+    "no_rows": "No rows.",
+    "empty_catalogue": "The Data API exposes no table.",
+    "no_primary_key": "This table has no primary key: its rows cannot be edited or deleted here.",
+    "actions": {
+      "refresh": "Refresh",
+      "policies": "RLS policies",
+      "export": "Export page (CSV)",
+      "insert": "Insert row",
+      "edit": "Edit row",
+      "delete": "Delete row",
+      "save": "Save",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "filters": {
+      "column": "Column",
+      "operator": "Operator",
+      "value": "Value",
+      "add": "Filter",
+      "active": "Active filters",
+      "remove": "Remove filter",
+      "operators": {
+        "eq": "=",
+        "neq": "≠",
+        "gt": ">",
+        "gte": "≥",
+        "lt": "<",
+        "lte": "≤",
+        "ilike": "contains",
+        "is_null": "is NULL",
+        "is_not_null": "is not NULL"
+      }
+    },
+    "editor": {
+      "title_insert": "Insert into {{table}}",
+      "title_update": "Edit a row of {{table}}",
+      "hint": "Only the fields you change are sent; the others keep their value or take the database default.",
+      "no_writable": "The Data API lets no column of this table be written.",
+      "nullable": "nullable",
+      "default": "default: {{value}}",
+      "errors": {
+        "required": "value required",
+        "number": "invalid number",
+        "json": "invalid JSON",
+        "empty": "Fill in at least one field."
+      }
+    },
+    "delete": {
+      "title": "Delete row",
+      "message": "Permanently delete row {{key}} of {{table}}?"
+    },
+    "policies": {
+      "title": "RLS policies of {{table}}",
+      "enabled": "Row Level Security enabled",
+      "disabled": "Row Level Security disabled",
+      "forced": "forced, owner included",
+      "database_table": "Database table: {{table}}",
+      "none": "No policy on this table.",
+      "none_enabled": "No policy: with RLS enabled, no row is reachable by the roles subject to policies.",
+      "permissive": "permissive",
+      "restrictive": "restrictive",
+      "roles": "roles"
+    },
+    "messages": {
+      "inserted": "Row inserted.",
+      "updated": "Row updated.",
+      "deleted": "Row deleted."
+    },
+    "errors": {
+      "policy_denied": "A security policy (RLS) refuses this operation for your role. Check the policies of the table.",
+      "no_row_affected": "No row was affected: an RLS policy hides this row from your role, or it no longer exists.",
+      "unauthenticated": "Your session has expired. Sign in again.",
+      "network": "The server is unreachable. Check your connection.",
+      "api": "{{message}} ({{code}})",
+      "generic": "Something went wrong. Try again.",
+      "admin_only": "This screen is for administrators only.",
+      "catalogue": "The list of tables could not be loaded."
     }
   }
 }

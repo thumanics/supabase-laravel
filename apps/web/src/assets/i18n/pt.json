@@ -157,7 +157,8 @@
       "category_required": "A categoria é obrigatória",
       "roles_required": "Pelo menos uma função deve ser selecionada"
     },
-    "disabled": "Menu desabilitado"
+    "disabled": "Menu desabilitado",
+    "studio-tables": "Editor de tabelas"
   },
   "menu_description": {
     "home": "Página inicial do painel com uma visão geral das principais estatísticas e informações importantes.",
@@ -170,7 +171,8 @@
     "managemenu": "Configure e organize os menus de navegação da aplicação de acordo com as suas necessidades.",
     "categories": "Crie e gira categorias para organizar e classificar os diferentes elementos da plataforma.",
     "roles": "Defina e gira as funções dos utilizadores com as suas permissões específicas para controlar o acesso.",
-    "permissions": "Configure as permissões e direitos de acesso para cada funcionalidade da aplicação."
+    "permissions": "Configure as permissões e direitos de acesso para cada funcionalidade da aplicação.",
+    "studio-tables": "Explore e edite as tabelas expostas pela API de dados, sob as suas próprias políticas RLS."
   },
   "labels": {
     "menu_name": "Nome do menu",
@@ -1263,6 +1265,91 @@
       "reauthentication_required": "Ação cancelada: é necessária uma autenticação recente.",
       "self_ban": "Não pode banir a sua própria conta.",
       "not_found": "Utilizador não encontrado."
+    }
+  },
+  "studio_tables": {
+    "title": "Editor de tabelas",
+    "table": "Tabela",
+    "search": "Pesquisar",
+    "row_count": "{{count}} linha(s)",
+    "public_table": "leitura pública",
+    "no_rows": "Nenhuma linha.",
+    "empty_catalogue": "A API de dados não expõe nenhuma tabela.",
+    "no_primary_key": "Esta tabela não tem chave primária: as suas linhas não podem ser editadas nem eliminadas aqui.",
+    "actions": {
+      "refresh": "Atualizar",
+      "policies": "Políticas RLS",
+      "export": "Exportar a página (CSV)",
+      "insert": "Inserir linha",
+      "edit": "Editar linha",
+      "delete": "Eliminar linha",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "close": "Fechar"
+    },
+    "filters": {
+      "column": "Coluna",
+      "operator": "Operador",
+      "value": "Valor",
+      "add": "Filtrar",
+      "active": "Filtros ativos",
+      "remove": "Remover filtro",
+      "operators": {
+        "eq": "=",
+        "neq": "≠",
+        "gt": ">",
+        "gte": "≥",
+        "lt": "<",
+        "lte": "≤",
+        "ilike": "contém",
+        "is_null": "é NULL",
+        "is_not_null": "não é NULL"
+      }
+    },
+    "editor": {
+      "title_insert": "Inserir em {{table}}",
+      "title_update": "Editar uma linha de {{table}}",
+      "hint": "Só os campos que alterar são enviados; os outros mantêm o valor ou recebem o valor por defeito da base de dados.",
+      "no_writable": "A API de dados não permite escrever em nenhuma coluna desta tabela.",
+      "nullable": "anulável",
+      "default": "por defeito: {{value}}",
+      "errors": {
+        "required": "valor obrigatório",
+        "number": "número inválido",
+        "json": "JSON inválido",
+        "empty": "Preencha pelo menos um campo."
+      }
+    },
+    "delete": {
+      "title": "Eliminar linha",
+      "message": "Eliminar definitivamente a linha {{key}} de {{table}}?"
+    },
+    "policies": {
+      "title": "Políticas RLS de {{table}}",
+      "enabled": "Row Level Security ativada",
+      "disabled": "Row Level Security desativada",
+      "forced": "forçada, incluindo para o proprietário",
+      "database_table": "Tabela na base de dados: {{table}}",
+      "none": "Nenhuma política nesta tabela.",
+      "none_enabled": "Nenhuma política: com a RLS ativada, nenhuma linha é acessível aos papéis sujeitos às políticas.",
+      "permissive": "permissiva",
+      "restrictive": "restritiva",
+      "roles": "papéis"
+    },
+    "messages": {
+      "inserted": "Linha inserida.",
+      "updated": "Linha alterada.",
+      "deleted": "Linha eliminada."
+    },
+    "errors": {
+      "policy_denied": "Uma política de segurança (RLS) recusa esta operação para o seu papel. Consulte as políticas da tabela.",
+      "no_row_affected": "Nenhuma linha foi afetada: uma política RLS oculta esta linha ao seu papel, ou ela já não existe.",
+      "unauthenticated": "A sua sessão expirou. Inicie sessão novamente.",
+      "network": "O servidor está inacessível. Verifique a sua ligação.",
+      "api": "{{message}} ({{code}})",
+      "generic": "Ocorreu um erro. Tente novamente.",
+      "admin_only": "Este ecrã é reservado aos administradores.",
+      "catalogue": "Não foi possível carregar a lista de tabelas."
     }
   }
 }
