@@ -13,7 +13,12 @@ import { firstValueFrom } from 'rxjs';
 import { Setting } from 'src/app/interfaces/setting';
 import { SettingsService } from 'src/app/services/settings.service';
 import { OpsError, toOpsError } from '../ops-http';
-import { AuthSettingsMeta, AuthSettingsService, AuthSettingsValues } from './auth-settings.service';
+import {
+  AuthSettingsMeta,
+  AuthSettingsService,
+  AuthSettingsUpdate,
+  AuthSettingsValues
+} from './auth-settings.service';
 
 /** Bounds of `UpdateAuthSettingsRequest` (packages/auth). */
 export const AUTH_SETTINGS_BOUNDS = {
@@ -69,6 +74,13 @@ export class AuthSettingsComponent implements OnInit {
   readonly meta = signal<AuthSettingsMeta | null>(null);
   /** Field messages of the last 422 of the auth form. */
   readonly fieldErrors = signal<Record<string, string[]>>({});
+  /** "Default values" was clicked: the next save removes the stored overrides. */
+  readonly resetPending = signal(false);
+  /** The API asked for the password again before storing the settings (`auth.reauth`). */
+  readonly reauthRequired = signal(false);
+  readonly reauthenticating = signal(false);
+  readonly reauthFailed = signal(false);
+  readonly reauthPassword = this.fb.nonNullable.control('', [Validators.required]);
 
   readonly availableProviders = computed(() => this.meta()?.available_providers ?? []);
   readonly overridden = computed(() => new Set<string>(this.meta()?.overridden ?? []));
@@ -90,7 +102,8 @@ export class AuthSettingsComponent implements OnInit {
   readonly appForm = this.fb.nonNullable.group({
     site_name: ['', [Validators.required, Validators.maxLength(100)]],
     site_subtitle: ['', [Validators.maxLength(100)]],
-    site_web: ['', [Validators.required]],
+    // AppSettingsRequest: site_web is `max:20`.
+    site_web: ['', [Validators.required, Validators.maxLength(20)]],
     site_description: ['', [Validators.maxLength(500)]],
     site_active: [true]
   });
@@ -117,12 +130,25 @@ export class AuthSettingsComponent implements OnInit {
       this.authForm.markAllAsTouched();
       return;
     }
+    const payload = this.authPayload();
+    if (Object.keys(payload).length === 0) {
+      // Nothing differs from what is stored: no override to write or remove.
+      this.resetPending.set(false);
+      this.authForm.markAsPristine();
+      return;
+    }
     this.savingAuth.set(true);
     this.fieldErrors.set({});
 
-    const { data, error } = await this.authSettings.update(this.authForm.getRawValue());
+    const { data, error } = await this.authSettings.update(payload);
     this.savingAuth.set(false);
 
+    if (error?.code === 'reauthentication_required') {
+      // The form keeps its changes: they are sent again once the password is confirmed.
+      this.reauthFailed.set(false);
+      this.reauthRequired.set(true);
+      return;
+    }
     if (error) {
       this.fieldErrors.set(error.details ?? {});
       this.notify(error.details ? 'studio_ops.auth.invalid' : 'studio_ops.common.error', error);
@@ -134,14 +160,45 @@ export class AuthSettingsComponent implements OnInit {
     this.notify('studio_ops.auth.saved');
   }
 
-  /** Back to the value of config/supabase-auth.php for every key. */
+  /**
+   * Back to the value of config/supabase-auth.php for every key: the next
+   * save REMOVES the stored overrides (it does not store the defaults), so
+   * the config and the .env apply again.
+   */
   resetAuthToDefaults(): void {
     const defaults = this.meta()?.defaults;
     if (!defaults) {
       return;
     }
     this.authForm.reset({ ...defaults });
+    this.resetPending.set(true);
     this.authForm.markAsDirty();
+  }
+
+  /** Confirms the password (POST /auth/v1/reauthenticate) then saves again. */
+  async confirmReauth(): Promise<void> {
+    if (this.reauthPassword.invalid || this.reauthenticating()) {
+      this.reauthPassword.markAsTouched();
+      return;
+    }
+    this.reauthenticating.set(true);
+    const { error } = await this.authSettings.reauthenticate(this.reauthPassword.value);
+    this.reauthenticating.set(false);
+    this.reauthPassword.reset('');
+
+    if (error) {
+      this.reauthFailed.set(true);
+      return;
+    }
+    this.reauthFailed.set(false);
+    this.reauthRequired.set(false);
+    await this.saveAuth();
+  }
+
+  cancelReauth(): void {
+    this.reauthPassword.reset('');
+    this.reauthFailed.set(false);
+    this.reauthRequired.set(false);
   }
 
   async saveApp(): Promise<void> {
@@ -157,7 +214,10 @@ export class AuthSettingsComponent implements OnInit {
       this.appForm.markAsPristine();
       this.notify('studio_ops.auth.app_saved');
     } catch (error) {
-      this.notify('studio_ops.common.error', toOpsError(error));
+      const failure = toOpsError(error);
+      // A 422 carries the message of the refused field: show the first one.
+      const detail = Object.values(failure.details ?? {})[0]?.[0];
+      this.notify('studio_ops.common.error', detail ? new OpsError(detail, failure.status, failure.code) : failure);
     } finally {
       this.savingApp.set(false);
     }
@@ -186,7 +246,39 @@ export class AuthSettingsComponent implements OnInit {
 
   private apply(values: AuthSettingsValues, meta: AuthSettingsMeta): void {
     this.meta.set(meta);
+    this.resetPending.set(false);
     this.authForm.reset({ ...values });
+  }
+
+  /**
+   * What the PUT sends: the controls the administrator changed only (an
+   * untouched key is never stored, so config/.env keeps applying to it),
+   * and after "default values" the overrides to remove.
+   */
+  private authPayload(): AuthSettingsUpdate {
+    const controls = this.authForm.controls;
+    const dirty = (Object.keys(controls) as (keyof AuthSettingsValues)[]).filter((key) => controls[key].dirty);
+    const payload: AuthSettingsUpdate = {};
+    const raw = this.authForm.getRawValue();
+
+    for (const key of dirty) {
+      Object.assign(payload, { [key]: raw[key] });
+    }
+    if (payload.external_providers) {
+      // A provider that lost its credentials on the server would be refused (422).
+      const available = this.availableProviders();
+      payload.external_providers = payload.external_providers.filter((provider) => available.includes(provider));
+    }
+    if (this.resetPending()) {
+      const reset = [...this.overridden()].filter(
+        (key): key is keyof AuthSettingsValues => !dirty.includes(key as keyof AuthSettingsValues)
+      );
+      if (reset.length > 0) {
+        payload.reset = reset;
+      }
+    }
+
+    return payload;
   }
 
   private range(key: NumericKey) {

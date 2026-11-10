@@ -54,6 +54,7 @@ interface ErrorBody {
   code?: unknown;
   error?: unknown;
   errors?: unknown;
+  reauthentication_required?: unknown;
 }
 
 function isFieldErrors(value: unknown): value is Record<string, string[]> {
@@ -90,6 +91,9 @@ export function toOpsError(error: unknown): OpsError {
     code = body.code;
   } else if (typeof body.error === 'string' && body.error !== '') {
     code = body.error;
+  } else if (error.status === 403 && body.reauthentication_required === true) {
+    // `auth.reauth`: the action needs the password (or a factor) proven recently.
+    code = 'reauthentication_required';
   } else if (error.status === 422 && details !== null) {
     code = 'validation_failed';
   } else if (error.status === 403) {

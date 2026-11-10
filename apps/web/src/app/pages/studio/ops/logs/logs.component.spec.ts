@@ -8,6 +8,7 @@ import { CronService } from '../cron/cron.service';
 import { OpsDetailData } from '../ops-detail-dialog.component';
 import { WebhookDelivery, WebhooksService } from '../webhooks/webhooks.service';
 import { LogsComponent, detailOf } from './logs.component';
+import { OpsPage, OpsResult } from '../ops-http';
 import { LogEntry, LogsService, activityEntry, deliveryEntry } from './logs.service';
 
 const ACTIVITY: LogEntry = activityEntry({
@@ -87,6 +88,27 @@ describe('LogsComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('tr[mat-row]').length).toBe(1);
     expect(fixture.nativeElement.textContent).toContain('logged in');
     expect(fixture.nativeElement.textContent).toContain('Ada');
+  });
+
+  it('ignores the answer of a listing that a newer one replaced', async () => {
+    let answerOld: (value: OpsResult<OpsPage<LogEntry>>) => void = () => undefined;
+    logs.list.and.returnValues(
+      new Promise((resolve) => (answerOld = resolve)),
+      Promise.resolve({ data: { items: [], total: 0, page: 2, perPage: 25 }, error: null })
+    );
+
+    const old = component.load();
+    component.page.set(2);
+    await component.load();
+    expect(component.rows()).toEqual([]);
+
+    // The first request answers last: its rows must not replace the newer ones.
+    answerOld({ data: { items: [ACTIVITY], total: 1, page: 1, perPage: 25 }, error: null });
+    await old;
+
+    expect(component.rows()).toEqual([]);
+    expect(component.total()).toBe(0);
+    expect(component.loading()).toBeFalse();
   });
 
   it('filters the activity journal by user, event, text and period', async () => {

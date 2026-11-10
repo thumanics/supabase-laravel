@@ -1210,7 +1210,13 @@
       "default": "Défaut :",
       "overridden": "modifié",
       "range": "Valeur entre {{min}} et {{max}}.",
-      "reset": "Valeurs par défaut",
+      "reset": "Revenir aux valeurs de la configuration",
+      "reauth": {
+        "hint": "Modifier ces réglages exige de confirmer votre mot de passe. Vos changements sont conservés.",
+        "password": "Mot de passe",
+        "confirm": "Confirmer et enregistrer",
+        "failed": "Mot de passe refusé."
+      },
       "app_title": "Réglages généraux de l'application",
       "app_subtitle": "Nom, sous-titre, site web et état de la plateforme. Le logo se change depuis la page Paramètres.",
       "app_saved": "Réglages généraux enregistrés.",
@@ -1228,7 +1234,7 @@
         "signup_enabled": "Désactivé, la page d'inscription répond « inscriptions fermées » ; un administrateur peut toujours créer un compte.",
         "mfa_required_for_admins": "Un administrateur sans facteur enrôlé reçoit un code par e-mail à chaque connexion.",
         "password_min_length": "Pour tout NOUVEAU mot de passe.",
-        "session_idle_minutes": "Sans activité, la session expire.",
+        "session_idle_minutes": "Sans activité, la session expire. La durée propre à un utilisateur reste prioritaire.",
         "session_max_minutes": "Vide : pas de limite.",
         "jwt_ttl_seconds": "Clients mobiles et API.",
         "refresh_ttl_minutes": "Rotation à chaque usage.",

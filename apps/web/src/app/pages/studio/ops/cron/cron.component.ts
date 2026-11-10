@@ -75,12 +75,16 @@ export class CronComponent implements OnInit {
     active: this.fb.control<boolean | null>(null)
   });
 
+  /** Number of the last listing asked: an older answer that arrives late is dropped. */
+  private request = 0;
+
   ngOnInit(): void {
     void this.loadAllowList();
     void this.load();
   }
 
   async load(): Promise<void> {
+    const request = ++this.request;
     this.loading.set(true);
     const { search, active } = this.filters.getRawValue();
     const { data, error } = await this.cron.list({
@@ -89,6 +93,10 @@ export class CronComponent implements OnInit {
       page: this.page(),
       per_page: this.perPage()
     });
+    if (request !== this.request) {
+      // A newer listing (other source, filter or page) was asked meanwhile.
+      return;
+    }
     this.error.set(error);
     this.rows.set(data?.items ?? []);
     this.total.set(data?.total ?? 0);

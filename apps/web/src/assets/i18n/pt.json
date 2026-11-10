@@ -1210,7 +1210,13 @@
       "default": "Predefinição:",
       "overridden": "alterado",
       "range": "Valor entre {{min}} e {{max}}.",
-      "reset": "Valores predefinidos",
+      "reset": "Repor os valores da configuração",
+      "reauth": {
+        "hint": "Alterar estas definições exige confirmar a sua palavra-passe. As suas alterações são mantidas.",
+        "password": "Palavra-passe",
+        "confirm": "Confirmar e guardar",
+        "failed": "Palavra-passe recusada."
+      },
       "app_title": "Definições gerais da aplicação",
       "app_subtitle": "Nome, subtítulo, sítio web e estado da plataforma. O logótipo altera-se na página Definições.",
       "app_saved": "Definições gerais guardadas.",
@@ -1228,7 +1234,7 @@
         "signup_enabled": "Desativado, o registo responde «registos fechados»; um administrador pode sempre criar contas.",
         "mfa_required_for_admins": "Um administrador sem fator registado recebe um código por e-mail em cada início de sessão.",
         "password_min_length": "Para qualquer NOVA palavra-passe.",
-        "session_idle_minutes": "Sem atividade, a sessão expira.",
+        "session_idle_minutes": "Sem atividade, a sessão expira. A duração própria de um utilizador tem prioridade.",
         "session_max_minutes": "Vazio: sem limite.",
         "jwt_ttl_seconds": "Clientes móveis e API.",
         "refresh_ttl_minutes": "Rotação a cada utilização.",

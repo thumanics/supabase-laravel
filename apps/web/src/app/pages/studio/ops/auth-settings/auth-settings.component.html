@@ -89,6 +89,42 @@
           </button>
         </div>
       </form>
+
+      @if (reauthRequired()) {
+        <div
+          role="alert"
+          class="mt-4 rounded border border-amber-300 bg-amber-50 text-amber-900 p-3 flex flex-col gap-2"
+          data-testid="reauth">
+          <p class="text-sm m-0">{{ 'studio_ops.auth.reauth.hint' | translate }}</p>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_ops.auth.reauth.password' | translate }}</mat-label>
+            <input
+              matInput
+              type="password"
+              autocomplete="current-password"
+              data-testid="reauth-password"
+              [formControl]="reauthPassword"
+              (keyup.enter)="confirmReauth()" />
+            @if (reauthFailed()) {
+              <mat-hint class="text-red-600">{{ 'studio_ops.auth.reauth.failed' | translate }}</mat-hint>
+            }
+          </mat-form-field>
+          <div class="flex items-center justify-end gap-2">
+            <button mat-button type="button" [disabled]="reauthenticating()" (click)="cancelReauth()">
+              {{ 'studio_ops.common.cancel' | translate }}
+            </button>
+            <button
+              mat-flat-button
+              color="primary"
+              type="button"
+              data-testid="reauth-confirm"
+              [disabled]="reauthenticating()"
+              (click)="confirmReauth()">
+              {{ 'studio_ops.auth.reauth.confirm' | translate }}
+            </button>
+          </div>
+        </div>
+      }
     }
   </section>
 
@@ -114,7 +150,7 @@
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'studio_ops.auth.app_fields.site_web' | translate }}</mat-label>
-          <input matInput type="url" formControlName="site_web" />
+          <input matInput type="url" formControlName="site_web" maxlength="20" />
           <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">

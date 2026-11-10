@@ -1240,7 +1240,13 @@
       "default": "Default:",
       "overridden": "overridden",
       "range": "Value between {{min}} and {{max}}.",
-      "reset": "Default values",
+      "reset": "Back to the configuration values",
+      "reauth": {
+        "hint": "Changing these settings needs your password again. Your changes are kept.",
+        "password": "Password",
+        "confirm": "Confirm and save",
+        "failed": "Password refused."
+      },
       "app_title": "General application settings",
       "app_subtitle": "Name, subtitle, website and state of the platform. The logo is changed from the Settings page.",
       "app_saved": "General settings saved.",
@@ -1258,7 +1264,7 @@
         "signup_enabled": "When off, the sign-up endpoint answers \"sign-ups disabled\"; an administrator can still create accounts.",
         "mfa_required_for_admins": "An administrator without an enrolled factor receives an e-mailed code at every login.",
         "password_min_length": "For every NEW password.",
-        "session_idle_minutes": "Without activity, the session expires.",
+        "session_idle_minutes": "Without activity, the session expires. A user's own duration takes precedence.",
         "session_max_minutes": "Empty: no limit.",
         "jwt_ttl_seconds": "Mobile and API clients.",
         "refresh_ttl_minutes": "Rotated on every use.",

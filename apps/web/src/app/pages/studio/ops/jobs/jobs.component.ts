@@ -76,11 +76,15 @@ export class JobsComponent implements OnInit {
     to: this.fb.control<unknown>(null)
   });
 
+  /** Number of the last listing asked: an older answer that arrives late is dropped. */
+  private request = 0;
+
   ngOnInit(): void {
     void this.load();
   }
 
   async load(): Promise<void> {
+    const request = ++this.request;
     this.loading.set(true);
     const { status, queue, type, from, to } = this.filters.getRawValue();
     const { data, error } = await this.jobs.list({
@@ -92,6 +96,10 @@ export class JobsComponent implements OnInit {
       page: this.page(),
       per_page: this.perPage()
     });
+    if (request !== this.request) {
+      // A newer listing (other source, filter or page) was asked meanwhile.
+      return;
+    }
     this.error.set(error);
     this.rows.set(data?.items ?? []);
     this.total.set(data?.total ?? 0);
@@ -114,7 +122,9 @@ export class JobsComponent implements OnInit {
     void this.load();
   }
 
-  openDetail(job: JobHistoryEntry): void {
+  async openDetail(row: JobHistoryEntry): Promise<void> {
+    // The row of the listing may be stale: the detail is read again (the row is the fallback).
+    const job = (await this.jobs.get(row.id)).data ?? row;
     this.dialog.open<OpsDetailDialogComponent, OpsDetailData>(OpsDetailDialogComponent, {
       width: '720px',
       data: {

@@ -6,7 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateModule } from '@ngx-translate/core';
 import { OpsDetailData } from '../ops-detail-dialog.component';
-import { OpsError } from '../ops-http';
+import { OpsError, OpsPage, OpsResult } from '../ops-http';
 import { JobsComponent } from './jobs.component';
 import { JobHistoryEntry, JobsService } from './jobs.service';
 
@@ -41,7 +41,7 @@ describe('JobsComponent', () => {
   let snackbar: jasmine.SpyObj<MatSnackBar>;
 
   beforeEach(async () => {
-    jobs = jasmine.createSpyObj<JobsService>('JobsService', ['list', 'retry'], { horizonUrl: 'http://api.test/horizon' });
+    jobs = jasmine.createSpyObj<JobsService>('JobsService', ['list', 'get', 'retry'], { horizonUrl: 'http://api.test/horizon' });
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     snackbar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     jobs.list.and.resolveTo({
@@ -91,6 +91,27 @@ describe('JobsComponent', () => {
     expect(new Date(filters?.to as string).getHours()).toBe(23);
   });
 
+  it('ignores the answer of a listing that a newer one replaced', async () => {
+    let answerOld: (value: OpsResult<OpsPage<JobHistoryEntry>>) => void = () => undefined;
+    jobs.list.and.returnValues(
+      new Promise((resolve) => (answerOld = resolve)),
+      Promise.resolve({ data: { items: [], total: 0, page: 2, perPage: 25 }, error: null })
+    );
+
+    const old = component.load();
+    component.page.set(2);
+    await component.load();
+    expect(component.rows()).toEqual([]);
+
+    // The first request answers last: its rows must not replace the newer ones.
+    answerOld({ data: { items: [job()], total: 1, page: 1, perPage: 25 }, error: null });
+    await old;
+
+    expect(component.rows()).toEqual([]);
+    expect(component.total()).toBe(0);
+    expect(component.loading()).toBeFalse();
+  });
+
   it('follows the paginator', async () => {
     component.onPage({ pageIndex: 2, pageSize: 50, length: 200 });
     await fixture.whenStable();
@@ -98,10 +119,19 @@ describe('JobsComponent', () => {
     expect(jobs.list.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ page: 3, per_page: 50 }));
   });
 
-  it('opens the detail with the error, the duration and the attempts', () => {
-    component.openDetail(job());
+  it('opens the detail read from the API, with the error, the duration and the attempts', async () => {
+    jobs.get.and.resolveTo({ data: job({ attempts: 4 }), error: null });
+    await component.openDetail(job());
 
-    const data = dialog.open.calls.mostRecent().args[1]?.data as OpsDetailData;
+    expect(jobs.get).toHaveBeenCalledOnceWith(1);
+    let data = dialog.open.calls.mostRecent().args[1]?.data as OpsDetailData;
+    expect(data.rows).toContain({ label: 'studio_ops.jobs.columns.attempts', value: 4 });
+
+    // The row of the listing is the fallback when the detail cannot be read.
+    jobs.get.and.resolveTo({ data: null, error: new OpsError('Gone.', 404, 'http_error') });
+    await component.openDetail(job());
+
+    data = dialog.open.calls.mostRecent().args[1]?.data as OpsDetailData;
     expect(data.title).toBe('SendReport #1');
     expect(data.rows).toContain({ label: 'studio_ops.jobs.columns.attempts', value: 3 });
     expect(data.rows).toContain({ label: 'studio_ops.jobs.columns.duration', value: '2.0 s' });

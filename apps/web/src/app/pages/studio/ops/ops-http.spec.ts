@@ -31,6 +31,12 @@ describe('studio ops plumbing', () => {
 
       const cron = toOpsError(new HttpErrorResponse({ status: 403, error: { error: 'forbidden', message: 'No.' } }));
       expect(cron.code).toBe('forbidden');
+
+      // The `auth.reauth` gate of packages/auth: a flag, no code.
+      const reauth = toOpsError(
+        new HttpErrorResponse({ status: 403, error: { message: 'No.', reauthentication_required: true } })
+      );
+      expect(reauth.code).toBe('reauthentication_required');
     });
 
     it('keeps the field messages of a validation failure', () => {

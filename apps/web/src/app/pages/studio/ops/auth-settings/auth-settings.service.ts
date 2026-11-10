@@ -29,6 +29,9 @@ export interface AuthSettingsMeta {
   available_providers: string[];
 }
 
+/** Body of the PUT: the changed values, and the keys whose override is removed. */
+export type AuthSettingsUpdate = Partial<AuthSettingsValues> & { reset?: (keyof AuthSettingsValues)[] };
+
 export interface AuthSettingsState {
   values: AuthSettingsValues;
   meta: AuthSettingsMeta;
@@ -48,14 +51,24 @@ const toState = (body: AuthSettingsResponse): AuthSettingsState => ({
 @Injectable({ providedIn: 'root' })
 export class AuthSettingsService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${inject(AUTH_URL)}/admin/settings`;
+  private readonly authUrl = inject(AUTH_URL);
+  private readonly url = `${this.authUrl}/admin/settings`;
 
   load(): Promise<OpsResult<AuthSettingsState>> {
     return runOps(this.http.get<AuthSettingsResponse>(this.url), toState);
   }
 
-  /** Partial update: only the keys given are stored. */
-  update(values: Partial<AuthSettingsValues>): Promise<OpsResult<AuthSettingsState>> {
+  /**
+   * Partial update: only the keys given are stored; the keys listed in
+   * `reset` follow the config (.env) again. Answers 403
+   * `reauthentication_required` when the login is older than the window.
+   */
+  update(values: AuthSettingsUpdate): Promise<OpsResult<AuthSettingsState>> {
     return runOps(this.http.put<AuthSettingsResponse>(this.url, values), toState);
+  }
+
+  /** POST {auth}/reauthenticate: proves the password again (opens the `auth.reauth` window). */
+  reauthenticate(password: string): Promise<OpsResult<unknown>> {
+    return runOps(this.http.post<unknown>(`${this.authUrl}/reauthenticate`, { password }));
   }
 }
