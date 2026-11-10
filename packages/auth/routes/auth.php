@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use SupabaseLaravel\Auth\Http\Controllers\AdminFactorController;
+use SupabaseLaravel\Auth\Http\Controllers\AuthSettingsController;
 use SupabaseLaravel\Auth\Http\Controllers\ExternalProviderController;
 use SupabaseLaravel\Auth\Http\Controllers\FactorController;
 use SupabaseLaravel\Auth\Http\Controllers\JwksController;
@@ -46,5 +47,13 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
             Route::delete('/admin/users/{user}/factors', [AdminFactorController::class, 'reset'])
                 ->middleware(array_merge(['auth.reauth'], (array) config('supabase-auth.routes.admin_middleware', [])))
                 ->name('admin.factors.reset');
+
+            // Auth settings of the platform (Supabase dashboard: Authentication >
+            // General configuration). Administrators only: the route middleware
+            // and the Form Requests both check it.
+            Route::middleware((array) config('supabase-auth.routes.admin_middleware', []))->group(function () {
+                Route::get('/admin/settings', [AuthSettingsController::class, 'show'])->name('admin.settings.show');
+                Route::match(['put', 'patch'], '/admin/settings', [AuthSettingsController::class, 'update'])->name('admin.settings.update');
+            });
         });
     });

@@ -20,10 +20,10 @@ use SupabaseLaravel\Auth\Models\AuthSetting;
  * addition of ours.
  *
  * Each key has a default taken from config/supabase-auth.php; a value
- * stored in auth_settings overrides it. The effective values are cached
- * and, on every request of the `api` group, copied back into the config
- * keys the rest of the package reads (ApplyAuthSettings middleware), so a
- * change is honoured by the next request without a deployment.
+ * stored in auth_settings overrides it. The stored values are cached and,
+ * on every request of the `api` group, copied into the config keys the
+ * rest of the package reads (ApplyAuthSettings middleware), so a change is
+ * honoured by the next request without a deployment.
  */
 final class AuthSettings
 {
@@ -82,23 +82,35 @@ final class AuthSettings
     }
 
     /**
-     * The effective values: the defaults, overridden by the stored rows.
+     * The effective values: the stored rows, else the current config (a key
+     * without a row is never written back, so an application or a test that
+     * changes the config at runtime keeps being honoured).
      *
      * @return array<string, mixed>
      */
     public function all(): array
     {
-        /** @var array<string, mixed> $stored */
-        $stored = $this->cache->remember($this->cacheKey(), $this->ttl(), fn (): array => $this->stored());
+        $stored = $this->overrides();
 
-        $values = $this->defaults;
-        foreach ($stored as $key => $value) {
-            if (array_key_exists($key, $values)) {
-                $values[$key] = $this->normalize($key, $value);
-            }
+        $values = [];
+        foreach (self::CONFIG_KEYS as $key => $configKey) {
+            $values[$key] = $this->normalize($key, array_key_exists($key, $stored) ? $stored[$key] : $this->config->get($configKey));
         }
 
         return $values;
+    }
+
+    /**
+     * The keys stored in auth_settings (cached).
+     *
+     * @return array<string, mixed>
+     */
+    public function overrides(): array
+    {
+        /** @var array<string, mixed> $stored */
+        $stored = $this->cache->remember($this->cacheKey(), $this->ttl(), fn (): array => $this->stored());
+
+        return array_intersect_key($stored, self::CONFIG_KEYS);
     }
 
     public function get(string $key): mixed
@@ -171,14 +183,33 @@ final class AuthSettings
     }
 
     /**
-     * Copies the effective values into the config keys the package reads
+     * Copies the stored overrides into the config keys the package reads
      * (session lifetimes, token TTLs, providers...).
      */
     public function apply(): void
     {
-        foreach ($this->all() as $key => $value) {
-            $this->config->set(self::CONFIG_KEYS[$key], $value);
+        foreach ($this->overrides() as $key => $value) {
+            $this->config->set(self::CONFIG_KEYS[$key], $this->normalize($key, $value));
         }
+    }
+
+    /**
+     * External providers that can be enabled: those with credentials in
+     * config/services.php (`services.{provider}.client_id`).
+     *
+     * @return list<string>
+     */
+    public function availableProviders(): array
+    {
+        $providers = [];
+        foreach ((array) $this->config->get('services', []) as $name => $service) {
+            if (is_string($name) && is_array($service) && ($service['client_id'] ?? null) !== null) {
+                $providers[] = strtolower($name);
+            }
+        }
+        sort($providers);
+
+        return $providers;
     }
 
     /**

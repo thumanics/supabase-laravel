@@ -11,6 +11,7 @@ use SupabaseLaravel\Auth\Models\AuthSession;
 use SupabaseLaravel\Auth\Services\AuditLogger;
 use SupabaseLaravel\Auth\Services\MfaService;
 use SupabaseLaravel\Auth\Services\SessionManager;
+use SupabaseLaravel\Auth\Settings\AuthSettings;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -29,6 +30,7 @@ class AuthenticateSession
         private readonly SessionManager $sessions,
         private readonly AuditLogger $audit,
         private readonly MfaService $mfa,
+        private readonly AuthSettings $settings,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -70,12 +72,17 @@ class AuthenticateSession
     }
 
     /**
-     * The account owns a verified factor (or the legacy e-mail OTP setting):
+     * The account owns a verified factor (or the legacy e-mail OTP setting),
+     * or is an administrator while "MFA required for administrators" is on:
      * its sessions must reach aal2 before the application opens up.
      */
     private function mfaRequired(Authenticatable $user): bool
     {
         if (method_exists($user, 'getOtpEnabledAttribute') && $user->getOtpEnabledAttribute()) {
+            return true;
+        }
+
+        if ($this->settings->mfaRequiredFor($user)) {
             return true;
         }
 

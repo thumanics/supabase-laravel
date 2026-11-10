@@ -48,6 +48,38 @@ final class CronSchedule
         return Carbon::instance($next)->utc();
     }
 
+    /**
+     * The `$count` next runs after `$from` (now by default), in UTC, oldest
+     * first. Empty when the expression is invalid.
+     *
+     * @return list<Carbon>
+     */
+    public static function nextRuns(string $expression, ?string $timezone = null, int $count = 5, ?DateTimeInterface $from = null): array
+    {
+        if (! self::isValid($expression) || $count < 1) {
+            return [];
+        }
+
+        $zone = self::timezone($timezone);
+        $from = Carbon::instance($from ?? Carbon::now())->setTimezone($zone);
+
+        try {
+            $dates = (new CronExpression(trim($expression)))->getMultipleRunDates($count, $from, false, false, $zone->getName());
+        } catch (InvalidArgumentException) {
+            return [];
+        }
+
+        return array_values(array_map(static fn (DateTimeInterface $date): Carbon => Carbon::instance($date)->utc(), $dates));
+    }
+
+    /**
+     * The timezone an expression is evaluated in when the job has none.
+     */
+    public static function defaultTimezone(): string
+    {
+        return self::timezone(null)->getName();
+    }
+
     public static function isValidTimezone(mixed $timezone): bool
     {
         return is_string($timezone) && in_array($timezone, DateTimeZone::listIdentifiers(), true);

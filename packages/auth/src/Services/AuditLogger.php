@@ -53,6 +53,8 @@ class AuditLogger
 
     public const MAGIC_LINK_USED = 'magic_link_used';
 
+    public const SETTINGS_UPDATED = 'settings_updated';
+
     /**
      * @param  array<string, mixed>  $payload
      */

@@ -23,9 +23,11 @@ use SupabaseLaravel\Auth\Console\KeysCommand;
 use SupabaseLaravel\Auth\Console\PruneCommand;
 use SupabaseLaravel\Auth\Contracts\EmailOtpSender;
 use SupabaseLaravel\Auth\Guards\JwtGuard;
+use SupabaseLaravel\Auth\Http\Middleware\ApplyAuthSettings;
 use SupabaseLaravel\Auth\Http\Middleware\AuthenticateSession;
 use SupabaseLaravel\Auth\Http\Middleware\EnsureAal2;
 use SupabaseLaravel\Auth\Http\Middleware\EnsureRecentAuthentication;
+use SupabaseLaravel\Auth\Http\Middleware\EnsureSignupEnabled;
 use SupabaseLaravel\Auth\Listeners\EndSessionOnLogout;
 use SupabaseLaravel\Auth\Listeners\RecordAuthEvents;
 use SupabaseLaravel\Auth\Listeners\StartSessionOnLogin;
@@ -37,6 +39,7 @@ use SupabaseLaravel\Auth\Services\MfaService;
 use SupabaseLaravel\Auth\Services\OtpzEmailOtpSender;
 use SupabaseLaravel\Auth\Services\SessionManager;
 use SupabaseLaravel\Auth\Services\TokenService;
+use SupabaseLaravel\Auth\Settings\AuthSettings;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -53,6 +56,7 @@ class AuthServiceProvider extends ServiceProvider
         $this->app->singleton(TokenService::class);
         $this->app->singleton(MfaService::class);
         $this->app->singleton(Hibp::class);
+        $this->app->singleton(AuthSettings::class);
         $this->app->bind(EmailOtpSender::class, OtpzEmailOtpSender::class);
 
         $this->registerGuard();
@@ -70,10 +74,15 @@ class AuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('auth.session', AuthenticateSession::class);
         $router->aliasMiddleware('auth.aal2', EnsureAal2::class);
         $router->aliasMiddleware('auth.reauth', EnsureRecentAuthentication::class);
+        $router->aliasMiddleware('auth.signup', EnsureSignupEnabled::class);
 
         // Every /api request (and every /auth/v1 one): load the device
         // session, enforce its expiry, expose auth.session_id / auth.aal.
         $router->pushMiddlewareToGroup('api', AuthenticateSession::class);
+
+        // First of the group: the auth settings stored by an administrator
+        // (auth_settings) override the config of this request.
+        $router->prependMiddlewareToGroup('api', ApplyAuthSettings::class);
 
         $this->registerListeners();
         $this->registerRateLimiters();
