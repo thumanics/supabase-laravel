@@ -35,7 +35,7 @@ export interface NameDialogData {
   ],
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
-    <form (ngSubmit)="submit()">
+    <form novalidate (submit)="$event.preventDefault(); submit()">
       <mat-dialog-content>
         <mat-form-field appearance="outline" class="mt-2 w-full">
           <mat-label>{{ data.label }}</mat-label>
@@ -80,7 +80,12 @@ export class NameDialogComponent {
 
   submit(): void {
     if (this.control.valid) {
-      this.dialogRef.close(this.control.value.trim());
+      this.dialogRef.close(
+        this.control.value
+          .split('/')
+          .map((segment) => segment.trim())
+          .join('/')
+      );
     }
   }
 }
