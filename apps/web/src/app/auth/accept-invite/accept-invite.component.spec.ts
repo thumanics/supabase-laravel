@@ -37,6 +37,16 @@ describe('AcceptInviteComponent', () => {
     expect(auth.verifyOtp).not.toHaveBeenCalled();
   });
 
+  it('does not submit a password shorter than the 12 characters of the API', async () => {
+    const component = create({ email: 'guest@example.com', token: 'tok' });
+    component.form.setValue({ password: 'Sh0rt-Pass!', confirmation: 'Sh0rt-Pass!' });
+
+    await component.submit();
+
+    expect(component.form.controls.password.hasError('minlength')).toBeTrue();
+    expect(auth.verifyOtp).not.toHaveBeenCalled();
+  });
+
   it('does not submit two different passwords', async () => {
     const component = create({ email: 'guest@example.com', token: 'tok' });
     component.form.setValue({ password: 'Ch0sen-Passw0rd!', confirmation: 'something else' });

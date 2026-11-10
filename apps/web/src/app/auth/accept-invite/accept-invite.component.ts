@@ -21,6 +21,9 @@ import { AuthClient } from 'src/app/core/auth-client';
   templateUrl: './accept-invite.component.html'
 })
 export class AcceptInviteComponent {
+  /** Same floor as the API (Password::defaults() of apps/api, 12 characters). */
+  static readonly PASSWORD_MIN_LENGTH = 12;
+
   private readonly auth = inject(AuthClient);
   private readonly router = inject(Router);
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
@@ -31,7 +34,7 @@ export class AcceptInviteComponent {
   readonly usable = this.email !== '' && this.token !== '';
 
   readonly form = new FormGroup({
-    password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(8)] }),
+    password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(AcceptInviteComponent.PASSWORD_MIN_LENGTH)] }),
     confirmation: new FormControl('', { nonNullable: true, validators: [Validators.required] })
   });
   readonly busy = signal(false);

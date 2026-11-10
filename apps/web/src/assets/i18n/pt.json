@@ -1252,7 +1252,7 @@
       "intro": "Escolha a palavra-passe da conta {{email}}.",
       "password": "Palavra-passe",
       "confirmation": "Confirme a palavra-passe",
-      "password_rule": "Pelo menos 8 caracteres.",
+      "password_rule": "Pelo menos 12 caracteres.",
       "mismatch": "As palavras-passe não coincidem.",
       "submit": "Criar o meu acesso",
       "expired": "Esta ligação de convite é inválida, expirou ou já foi usada. Peça um novo convite.",

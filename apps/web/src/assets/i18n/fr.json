@@ -1252,7 +1252,7 @@
       "intro": "Choisissez le mot de passe du compte {{email}}.",
       "password": "Mot de passe",
       "confirmation": "Confirmez le mot de passe",
-      "password_rule": "Au moins 8 caractères.",
+      "password_rule": "Au moins 12 caractères.",
       "mismatch": "Les mots de passe ne correspondent pas.",
       "submit": "Créer mon accès",
       "expired": "Ce lien d'invitation est invalide, expiré ou déjà utilisé. Demandez une nouvelle invitation.",
