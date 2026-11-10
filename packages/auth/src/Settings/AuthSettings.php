@@ -1,0 +1,220 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SupabaseLaravel\Auth\Settings;
+
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Cache\Repository as Cache;
+use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\QueryException;
+use SupabaseLaravel\Auth\Models\AuthSetting;
+
+/**
+ * The auth settings of the platform, what the Supabase dashboard exposes
+ * under Authentication > Configuration > General
+ * (https://supabase.com/docs/guides/auth/general-configuration): allow new
+ * users to sign up, minimum password length, session and token lifetimes,
+ * enabled external providers; plus "MFA required for administrators", an
+ * addition of ours.
+ *
+ * Each key has a default taken from config/supabase-auth.php; a value
+ * stored in auth_settings overrides it. The effective values are cached
+ * and, on every request of the `api` group, copied back into the config
+ * keys the rest of the package reads (ApplyAuthSettings middleware), so a
+ * change is honoured by the next request without a deployment.
+ */
+final class AuthSettings
+{
+    public const SIGNUP_ENABLED = 'signup_enabled';
+
+    public const PASSWORD_MIN_LENGTH = 'password_min_length';
+
+    public const MFA_REQUIRED_FOR_ADMINS = 'mfa_required_for_admins';
+
+    public const SESSION_IDLE_MINUTES = 'session_idle_minutes';
+
+    public const SESSION_MAX_MINUTES = 'session_max_minutes';
+
+    public const JWT_TTL_SECONDS = 'jwt_ttl_seconds';
+
+    public const REFRESH_TTL_MINUTES = 'refresh_ttl_minutes';
+
+    public const EXTERNAL_PROVIDERS = 'external_providers';
+
+    /**
+     * Setting key => config key holding its default (and receiving the
+     * effective value through apply()).
+     *
+     * @var array<string, string>
+     */
+    public const CONFIG_KEYS = [
+        self::SIGNUP_ENABLED => 'supabase-auth.settings.signup_enabled',
+        self::PASSWORD_MIN_LENGTH => 'supabase-auth.settings.password_min_length',
+        self::MFA_REQUIRED_FOR_ADMINS => 'supabase-auth.settings.mfa_required_for_admins',
+        self::SESSION_IDLE_MINUTES => 'supabase-auth.sessions.idle_timeout_minutes',
+        self::SESSION_MAX_MINUTES => 'supabase-auth.sessions.max_lifetime_minutes',
+        self::JWT_TTL_SECONDS => 'supabase-auth.jwt.ttl_seconds',
+        self::REFRESH_TTL_MINUTES => 'supabase-auth.refresh.ttl_minutes',
+        self::EXTERNAL_PROVIDERS => 'supabase-auth.external.providers',
+    ];
+
+    /** @var array<string, mixed> the config values before any override */
+    private array $defaults = [];
+
+    public function __construct(
+        private readonly Config $config,
+        private readonly Cache $cache,
+        private readonly ConnectionResolverInterface $db,
+    ) {
+        foreach (self::CONFIG_KEYS as $key => $configKey) {
+            $this->defaults[$key] = $this->normalize($key, $this->config->get($configKey));
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function defaults(): array
+    {
+        return $this->defaults;
+    }
+
+    /**
+     * The effective values: the defaults, overridden by the stored rows.
+     *
+     * @return array<string, mixed>
+     */
+    public function all(): array
+    {
+        /** @var array<string, mixed> $stored */
+        $stored = $this->cache->remember($this->cacheKey(), $this->ttl(), fn (): array => $this->stored());
+
+        $values = $this->defaults;
+        foreach ($stored as $key => $value) {
+            if (array_key_exists($key, $values)) {
+                $values[$key] = $this->normalize($key, $value);
+            }
+        }
+
+        return $values;
+    }
+
+    public function get(string $key): mixed
+    {
+        return $this->all()[$key] ?? null;
+    }
+
+    public function signupEnabled(): bool
+    {
+        return (bool) $this->get(self::SIGNUP_ENABLED);
+    }
+
+    public function passwordMinLength(): int
+    {
+        return (int) $this->get(self::PASSWORD_MIN_LENGTH);
+    }
+
+    public function mfaRequiredForAdmins(): bool
+    {
+        return (bool) $this->get(self::MFA_REQUIRED_FOR_ADMINS);
+    }
+
+    /**
+     * True when the setting is on and the account holds one of the
+     * administrator roles (`supabase-auth.admin_roles`).
+     */
+    public function mfaRequiredFor(?Authenticatable $user): bool
+    {
+        return $user !== null && $this->mfaRequiredForAdmins() && $this->isAdmin($user);
+    }
+
+    public function isAdmin(Authenticatable $user): bool
+    {
+        $roles = (array) $this->config->get('supabase-auth.admin_roles', ['admin']);
+
+        return $roles !== [] && method_exists($user, 'hasAnyRole') && (bool) $user->hasAnyRole($roles);
+    }
+
+    /**
+     * Stores the given keys (the others are untouched), in one transaction,
+     * then forgets the cache and applies the new values to this request.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed> the effective values after the write
+     */
+    public function update(array $values, ?int $updatedBy = null): array
+    {
+        $this->db->connection()->transaction(function () use ($values, $updatedBy): void {
+            foreach ($values as $key => $value) {
+                if (! array_key_exists($key, self::CONFIG_KEYS)) {
+                    continue;
+                }
+
+                AuthSetting::query()->updateOrCreate(
+                    ['key' => $key],
+                    ['value' => $this->normalize($key, $value), 'updated_by' => $updatedBy],
+                );
+            }
+        });
+
+        $this->flush();
+        $this->apply();
+
+        return $this->all();
+    }
+
+    public function flush(): void
+    {
+        $this->cache->forget($this->cacheKey());
+    }
+
+    /**
+     * Copies the effective values into the config keys the package reads
+     * (session lifetimes, token TTLs, providers...).
+     */
+    public function apply(): void
+    {
+        foreach ($this->all() as $key => $value) {
+            $this->config->set(self::CONFIG_KEYS[$key], $value);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function stored(): array
+    {
+        try {
+            /** @var array<string, mixed> */
+            return AuthSetting::query()->pluck('value', 'key')->all();
+        } catch (QueryException) {
+            // Table not migrated yet: the defaults apply.
+            return [];
+        }
+    }
+
+    private function normalize(string $key, mixed $value): mixed
+    {
+        return match ($key) {
+            self::SIGNUP_ENABLED, self::MFA_REQUIRED_FOR_ADMINS => filter_var($value, FILTER_VALIDATE_BOOLEAN),
+            self::SESSION_MAX_MINUTES => $value === null || $value === '' ? null : (int) $value,
+            self::EXTERNAL_PROVIDERS => array_values(array_filter(array_map(
+                static fn (mixed $provider): string => strtolower(trim(is_scalar($provider) ? (string) $provider : '')),
+                is_array($value) ? $value : [],
+            ), static fn (string $provider): bool => $provider !== '')),
+            default => is_numeric($value) ? (int) $value : 0,
+        };
+    }
+
+    private function cacheKey(): string
+    {
+        return (string) $this->config->get('supabase-auth.settings.cache_key', 'supabase-auth.settings');
+    }
+
+    private function ttl(): int
+    {
+        return (int) $this->config->get('supabase-auth.settings.cache_ttl_seconds', 300);
+    }
+}
