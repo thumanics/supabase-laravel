@@ -63,6 +63,7 @@ bloqué, non vérifié ou dont le second facteur est en attente ne planifie rien
 | Méthode | Chemin | Rôle |
 | --- | --- | --- |
 | GET | `allow-list` | commandes et classes autorisées |
+| POST | `preview` (`schedule`, `timezone`, `count` ≤ 10) | prochaines exécutions d'une expression (ISO 8601 UTC), rien n'est enregistré ; sert l'aperçu du formulaire du studio |
 | GET | `jobs` (`active`, `type`, `last_status`, `search`, `per_page`) | liste paginée |
 | POST | `jobs` | créer (`cron.schedule`) |
 | GET / PUT / PATCH / DELETE | `jobs/{job}` | lire, modifier (`cron.alter_job`), supprimer (`cron.unschedule`) |

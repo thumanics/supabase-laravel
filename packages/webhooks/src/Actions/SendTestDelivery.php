@@ -22,8 +22,8 @@ class SendTestDelivery
      * (https://supabase.com/docs/guides/database/webhooks#payload) with the
      * first event of the webhook as `type`, no row (`record` only says it is
      * a test) and an extra `test: true`. It is a manual attempt: recorded in
-     * the history, never retried automatically, sent even when the webhook
-     * is disabled.
+     * the history, never retried automatically; like any delivery it is
+     * refused (failed, "The webhook is disabled.") while the webhook is off.
      */
     public function handle(Webhook $webhook): WebhookDelivery
     {

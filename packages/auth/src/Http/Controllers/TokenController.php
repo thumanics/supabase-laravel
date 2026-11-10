@@ -11,10 +11,10 @@ use SupabaseLaravel\Auth\Events\PasswordVerificationAttempt;
 use SupabaseLaravel\Auth\Exceptions\InvalidRefreshToken;
 use SupabaseLaravel\Auth\Http\Requests\TokenRequest;
 use SupabaseLaravel\Auth\Models\AuthSession;
-use SupabaseLaravel\Auth\Settings\AuthSettings;
 use SupabaseLaravel\Auth\Services\MfaService;
 use SupabaseLaravel\Auth\Services\SessionManager;
 use SupabaseLaravel\Auth\Services\TokenService;
+use SupabaseLaravel\Auth\Settings\AuthSettings;
 use SupabaseLaravel\Auth\Support\Users;
 
 /**
