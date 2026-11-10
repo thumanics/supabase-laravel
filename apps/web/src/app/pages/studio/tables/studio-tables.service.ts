@@ -100,7 +100,8 @@ export class StudioTablesService {
   delete(table: ExposedTable, row: GridRow): Observable<RestResponse<GridRow[]>> {
     const builder = this.db.from<GridRow>(table.name).delete();
     matchPrimaryKey(builder, table, row);
-    return builder;
+    // `return=representation`: an empty answer means a policy hid the row.
+    return builder.select();
   }
 }
 
@@ -152,10 +153,22 @@ export function applySearch(
   if (searchable.length === 0) {
     return builder;
   }
-  const pattern = wildcard(term).replace(/[,()]/g, ' ');
+  const pattern = quoteLogicValue(wildcard(term));
   return builder.or(
     searchable.map((column) => `${column.name}.ilike.${pattern}`).join(',')
   );
+}
+
+/**
+ * Inside a logic tree (`or=(...)`) a value holding a space or a reserved
+ * character must be double-quoted: the builder strips unquoted whitespace
+ * and `,` `(` `)` would end the term.
+ */
+function quoteLogicValue(value: string): string {
+  if (!/[\s,()"\\]/.test(value)) {
+    return value;
+  }
+  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
 /** `*term*` unless the user typed a wildcard. */
@@ -165,15 +178,18 @@ function wildcard(value: string): string {
 
 /**
  * Pins a write to one row through its primary key (every key column when
- * it is composite). Without a key the API would refuse the unfiltered
- * statement (21000), so the caller never reaches it: the dialog hides the
- * actions.
+ * it is composite). A table without a key cannot be edited row by row: the
+ * grid hides the actions, and this throws rather than send an unfiltered
+ * statement.
  */
 function matchPrimaryKey(
   builder: RestFilterBuilder<GridRow>,
   table: ExposedTable,
   row: GridRow
 ): void {
+  if (table.primary_key.length === 0) {
+    throw new Error(`${table.name} has no primary key: a row cannot be targeted`);
+  }
   for (const column of table.primary_key) {
     const value = row[column];
     if (value === null || value === undefined) {

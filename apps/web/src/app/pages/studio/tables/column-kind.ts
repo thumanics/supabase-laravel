@@ -52,48 +52,56 @@ export function formatCell(value: unknown, kind: ColumnKind): string {
   return String(value);
 }
 
+/** Why an editor input cannot be sent (`studio_tables.editor.errors.<reason>`). */
+export class CellInputError extends Error {
+  constructor(readonly reason: 'required' | 'number' | 'json') {
+    super(reason);
+  }
+}
+
 /**
- * Value typed in the row editor → value sent to the Data API. An empty
- * input means `null` for a nullable column, and is left out otherwise
- * (the database default applies). Throws on invalid JSON / numbers so the
- * form can show the error instead of sending garbage.
+ * Text typed in the row editor → value sent to the Data API. An empty
+ * input means `null` for a nullable column and the empty string for a
+ * mandatory text column; anything else that is empty or malformed throws a
+ * `CellInputError`, so the form shows the error instead of sending garbage.
  */
 export function parseCellInput(
-  raw: string | boolean | null | undefined,
+  raw: string | null | undefined,
   kind: ColumnKind,
-  column: ExposedColumn
-): { value: unknown; present: boolean } {
-  if (kind === 'bool') {
-    if (raw === '' || raw === null || raw === undefined) {
-      return column.nullable ? { value: null, present: true } : { value: false, present: true };
-    }
-    return { value: raw === true || raw === 'true', present: true };
-  }
-
-  const text = raw === null || raw === undefined ? '' : String(raw);
+  column: Pick<ExposedColumn, 'nullable'>
+): unknown {
+  const text = raw ?? '';
   if (text.trim() === '') {
-    return column.nullable
-      ? { value: null, present: true }
-      : { value: undefined, present: false };
+    if (column.nullable) {
+      return null;
+    }
+    if (kind === 'text') {
+      return text;
+    }
+    throw new CellInputError('required');
+  }
+  if (kind === 'bool') {
+    return text === 'true';
   }
   if (kind === 'number') {
     const parsed = Number(text);
     if (!Number.isFinite(parsed)) {
-      throw new Error(`"${text}" is not a number`);
+      throw new CellInputError('number');
     }
-    return { value: parsed, present: true };
+    return parsed;
   }
   if (kind === 'json') {
-    return { value: JSON.parse(text) as unknown, present: true };
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      throw new CellInputError('json');
+    }
   }
-  return { value: text, present: true };
+  return text;
 }
 
-/** Value of a row as the editor's input shows it. */
-export function toCellInput(value: unknown, kind: ColumnKind): string | boolean {
-  if (kind === 'bool') {
-    return value === true;
-  }
+/** Value of a row as the editor's input shows it (`''` for null). */
+export function toCellInput(value: unknown, kind: ColumnKind): string {
   return formatCell(value, kind);
 }
 
