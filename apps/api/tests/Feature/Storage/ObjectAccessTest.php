@@ -131,6 +131,41 @@ class ObjectAccessTest extends StorageTestCase
         $this->assertSame(['logo.png'], array_column($this->postJson('/storage/v1/object/list/assets')->assertOk()->json(), 'name'));
     }
 
+    public function test_listing_returns_the_owner_of_each_object_and_none_for_folders(): void
+    {
+        $this->bucket('docs');
+        $this->actAs($this->admin);
+        $this->rawUpload('docs', 'reports/q1.txt', 'q1', 'text/plain')->assertOk();
+        $this->rawUpload('docs', 'readme.txt', 'hi', 'text/plain')->assertOk();
+
+        $rows = collect($this->postJson('/storage/v1/object/list/docs')->assertOk()->json())->keyBy('name');
+
+        $this->assertNull($rows['reports']['owner']);
+        $this->assertSame((string) $this->admin->id, $rows['readme.txt']['owner']);
+    }
+
+    public function test_listing_hides_the_owner_of_other_users_objects_from_a_regular_user(): void
+    {
+        $this->bucket('gallery', true, ['allow_member_uploads' => true]);
+        $this->actAs($this->owner);
+        $this->rawUpload('gallery', 'mine.txt', 'a', 'text/plain')->assertOk();
+        $this->actAs($this->other);
+        $this->rawUpload('gallery', 'theirs.txt', 'b', 'text/plain')->assertOk();
+
+        $rows = collect($this->postJson('/storage/v1/object/list/gallery')->assertOk()->json())->keyBy('name');
+        $this->assertSame((string) $this->other->id, $rows['theirs.txt']['owner']);
+        $this->assertNull($rows['mine.txt']['owner']);
+
+        $this->actAs($this->admin);
+        $rows = collect($this->postJson('/storage/v1/object/list/gallery')->assertOk()->json())->keyBy('name');
+        $this->assertSame((string) $this->owner->id, $rows['mine.txt']['owner']);
+    }
+
+    public function test_guests_cannot_list_even_a_public_bucket_so_no_owner_reaches_them(): void
+    {
+        $this->asGuest()->postJson('/storage/v1/object/list/assets')->assertUnauthorized();
+    }
+
     public function test_move_renames_without_touching_the_bytes(): void
     {
         $key = StorageObject::query()->where('name', 'secret.txt')->firstOrFail()->diskKey();
