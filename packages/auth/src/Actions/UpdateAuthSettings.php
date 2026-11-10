@@ -22,14 +22,15 @@ final class UpdateAuthSettings
 
     /**
      * @param  array<string, mixed>  $values  validated keys of UpdateAuthSettingsRequest
+     * @param  list<string>  $reset  keys whose override is removed (back to the config value)
      * @return array<string, mixed> the effective settings after the write
      */
-    public function handle(array $values, ?Authenticatable $actor = null, ?string $sessionId = null): array
+    public function handle(array $values, ?Authenticatable $actor = null, ?string $sessionId = null, array $reset = []): array
     {
         $before = $this->settings->all();
         $actorId = $actor?->getAuthIdentifier();
 
-        $after = $this->settings->update($values, is_numeric($actorId) ? (int) $actorId : null);
+        $after = $this->settings->update($values, is_numeric($actorId) ? (int) $actorId : null, $reset);
 
         $changed = [];
         foreach ($after as $key => $value) {
@@ -38,8 +39,8 @@ final class UpdateAuthSettings
             }
         }
 
-        if ($changed !== []) {
-            $this->audit->log(AuditLogger::SETTINGS_UPDATED, $actor, $sessionId, ['changed' => $changed]);
+        if ($changed !== [] || $reset !== []) {
+            $this->audit->log(AuditLogger::SETTINGS_UPDATED, $actor, $sessionId, array_filter(['changed' => $changed, 'reset' => $reset]));
         }
 
         return $after;

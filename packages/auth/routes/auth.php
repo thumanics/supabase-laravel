@@ -50,10 +50,12 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
 
             // Auth settings of the platform (Supabase dashboard: Authentication >
             // General configuration). Administrators only: the route middleware
-            // and the Form Requests both check it.
+            // and the Form Requests both check it. Changing them (closing the
+            // sign-ups, dropping MFA for administrators, longer tokens...) also
+            // needs a recent authentication, like the reset of the factors.
             Route::middleware((array) config('supabase-auth.routes.admin_middleware', []))->group(function () {
                 Route::get('/admin/settings', [AuthSettingsController::class, 'show'])->name('admin.settings.show');
-                Route::match(['put', 'patch'], '/admin/settings', [AuthSettingsController::class, 'update'])->name('admin.settings.update');
+                Route::match(['put', 'patch'], '/admin/settings', [AuthSettingsController::class, 'update'])->middleware('auth.reauth')->name('admin.settings.update');
             });
         });
     });

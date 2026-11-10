@@ -28,7 +28,7 @@ class AuthSettingsController extends Controller
     {
         $sessionId = $request->attributes->get(SessionManager::ATTRIBUTE_SESSION_ID);
 
-        $action->handle($request->settings(), $request->user(), is_string($sessionId) ? $sessionId : null);
+        $action->handle($request->settings(), $request->user(), is_string($sessionId) ? $sessionId : null, $request->resetKeys());
 
         return new AuthSettingsResource($settings);
     }

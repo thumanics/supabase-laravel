@@ -150,15 +150,25 @@ final class AuthSettings
     }
 
     /**
-     * Stores the given keys (the others are untouched), in one transaction,
-     * then forgets the cache and applies the new values to this request.
+     * Stores the given keys (the others are untouched) and deletes the rows
+     * of the keys to reset, in one transaction, then forgets the cache and
+     * applies the new values to this request. A reset key gets the value of
+     * the config (.env) back; it wins over a value sent for the same key.
      *
      * @param  array<string, mixed>  $values
+     * @param  list<string>  $reset
      * @return array<string, mixed> the effective values after the write
      */
-    public function update(array $values, ?int $updatedBy = null): array
+    public function update(array $values, ?int $updatedBy = null, array $reset = []): array
     {
-        $this->db->connection()->transaction(function () use ($values, $updatedBy): void {
+        $reset = array_values(array_intersect($reset, array_keys(self::CONFIG_KEYS)));
+        $values = array_diff_key($values, array_flip($reset));
+
+        $this->db->connection()->transaction(function () use ($values, $updatedBy, $reset): void {
+            if ($reset !== []) {
+                AuthSetting::query()->whereIn('key', $reset)->delete();
+            }
+
             foreach ($values as $key => $value) {
                 if (! array_key_exists($key, self::CONFIG_KEYS)) {
                     continue;
@@ -170,6 +180,12 @@ final class AuthSettings
                 );
             }
         });
+
+        // The override of a reset key was copied into the config earlier in
+        // this request (apply()): give the config its own value back.
+        foreach ($reset as $key) {
+            $this->config->set(self::CONFIG_KEYS[$key], $this->defaults[$key]);
+        }
 
         $this->flush();
         $this->apply();

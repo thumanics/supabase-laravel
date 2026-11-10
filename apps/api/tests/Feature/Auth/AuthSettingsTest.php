@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use BenBjurstrom\Otpz\Enums\OtpStatus;
 use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\Sanctum;
+use Illuminate\Testing\TestResponse;
+use SupabaseLaravel\Auth\Models\AuthSession;
+use SupabaseLaravel\Auth\Models\MfaFactor;
 use SupabaseLaravel\Auth\Services\AuditLogger;
+use SupabaseLaravel\Auth\Services\Totp;
 use SupabaseLaravel\Auth\Settings\AuthSettings;
 
 /**
@@ -20,10 +24,39 @@ class AuthSettingsTest extends AuthTestCase
 {
     private const URI = '/auth/v1/admin/settings';
 
+    /** @var array<string, mixed> the browser of the account under test (a guest at first) */
+    private array $device = ['jar' => []];
+
+    /**
+     * A real browser login: the update needs a session authenticated
+     * recently (`auth.reauth`), which a faked guard does not have.
+     */
     private function actAs(User $user): void
     {
-        $this->app['auth']->forgetGuards();
-        Sanctum::actingAs($user);
+        $this->device = $this->browserLogin($user);
+    }
+
+    private function read(): TestResponse
+    {
+        return $this->send($this->device, 'GET', self::URI);
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    private function write(array $values, string $method = 'PUT'): TestResponse
+    {
+        return $this->send($this->device, $method, self::URI, $values);
+    }
+
+    /**
+     * @param  array<string, string>  $payload
+     */
+    private function register(array $payload): TestResponse
+    {
+        $guest = ['jar' => []];
+
+        return $this->send($guest, 'POST', '/api/register', $payload);
     }
 
     /**
@@ -42,14 +75,14 @@ class AuthSettingsTest extends AuthTestCase
 
     public function test_a_guest_and_a_member_are_refused(): void
     {
-        $this->getJson(self::URI)->assertUnauthorized();
-        $this->putJson(self::URI, ['signup_enabled' => false])->assertUnauthorized();
+        $this->read()->assertUnauthorized();
+        $this->write(['signup_enabled' => false])->assertUnauthorized();
 
         $this->actAs($this->makeUser('user'));
 
-        $this->getJson(self::URI)->assertForbidden();
-        $this->putJson(self::URI, ['signup_enabled' => false])->assertForbidden();
-        $this->patchJson(self::URI, ['password_min_length' => 8])->assertForbidden();
+        $this->read()->assertForbidden();
+        $this->write(['signup_enabled' => false])->assertForbidden();
+        $this->write(['password_min_length' => 8], 'PATCH')->assertForbidden();
 
         $this->assertSame(0, DB::table('auth_settings')->count());
         $this->assertTrue(app(AuthSettings::class)->signupEnabled());
@@ -58,10 +91,10 @@ class AuthSettingsTest extends AuthTestCase
     public function test_a_blocked_administrator_is_refused(): void
     {
         $admin = $this->makeUser('admin');
-        $admin->forceFill(['is_blocked' => true])->save();
         $this->actAs($admin);
+        $admin->forceFill(['is_blocked' => true])->save();
 
-        $this->putJson(self::URI, ['signup_enabled' => false])->assertForbidden();
+        $this->write(['signup_enabled' => false])->assertForbidden();
         $this->assertSame(0, DB::table('auth_settings')->count());
     }
 
@@ -69,7 +102,7 @@ class AuthSettingsTest extends AuthTestCase
     {
         $this->actAs($this->makeUser('admin'));
 
-        $this->getJson(self::URI)
+        $this->read()
             ->assertOk()
             ->assertJsonPath('data.signup_enabled', true)
             ->assertJsonPath('data.password_min_length', 12)
@@ -84,7 +117,7 @@ class AuthSettingsTest extends AuthTestCase
     {
         $this->actAs($this->makeUser('admin'));
 
-        $this->putJson(self::URI, [
+        $this->write([
             'signup_enabled' => 'maybe',
             'password_min_length' => 4,
             'jwt_ttl_seconds' => 10,
@@ -95,7 +128,7 @@ class AuthSettingsTest extends AuthTestCase
         ]);
 
         // The maximum lifetime of a session cannot be shorter than its idle timeout.
-        $this->putJson(self::URI, ['session_idle_minutes' => 120, 'session_max_minutes' => 60])
+        $this->write(['session_idle_minutes' => 120, 'session_max_minutes' => 60])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['session_max_minutes']);
 
@@ -107,9 +140,9 @@ class AuthSettingsTest extends AuthTestCase
         config(['services.acme' => ['client_id' => 'id', 'client_secret' => 'x', 'redirect' => 'https://app.test/cb']]);
         $this->actAs($this->makeUser('admin'));
 
-        $this->getJson(self::URI)->assertOk()->assertJsonPath('meta.available_providers', ['acme']);
+        $this->read()->assertOk()->assertJsonPath('meta.available_providers', ['acme']);
 
-        $this->putJson(self::URI, ['external_providers' => ['acme']])
+        $this->write(['external_providers' => ['acme']])
             ->assertOk()
             ->assertJsonPath('data.external_providers', ['acme'])
             ->assertJsonPath('meta.overridden', ['external_providers']);
@@ -122,7 +155,7 @@ class AuthSettingsTest extends AuthTestCase
         $admin = $this->makeUser('admin');
         $this->actAs($admin);
 
-        $this->putJson(self::URI, ['session_idle_minutes' => 30, 'session_max_minutes' => null])
+        $this->write(['session_idle_minutes' => 30, 'session_max_minutes' => null])
             ->assertOk()
             ->assertJsonPath('data.session_idle_minutes', 30)
             ->assertJsonPath('data.session_max_minutes', null)
@@ -132,34 +165,34 @@ class AuthSettingsTest extends AuthTestCase
         $this->assertDatabaseMissing('auth_settings', ['key' => 'password_min_length']);
         $this->assertSame(1, DB::table('auth_audit_log')->where('event', AuditLogger::SETTINGS_UPDATED)->where('user_id', $admin->id)->count());
 
-        $this->getJson(self::URI)->assertOk()->assertJsonPath('data.session_idle_minutes', 30);
+        $this->read()->assertOk()->assertJsonPath('data.session_idle_minutes', 30);
     }
 
     public function test_closing_the_sign_ups_is_honoured_by_the_next_request(): void
     {
         $admin = $this->makeUser('admin');
         $this->actAs($admin);
-        $this->putJson(self::URI, ['signup_enabled' => false])->assertOk()->assertJsonPath('data.signup_enabled', false);
+        $this->write(['signup_enabled' => false])->assertOk()->assertJsonPath('data.signup_enabled', false);
 
-        $this->postJson('/api/register', $this->registration('Abcdefgh-12!'))
+        $this->register($this->registration('Abcdefgh-12!'))
             ->assertForbidden()
             ->assertJsonPath('code', 'signup_disabled');
         $this->assertDatabaseMissing('users', ['email' => 'ada@example.test']);
 
-        $this->putJson(self::URI, ['signup_enabled' => true])->assertOk();
+        $this->write(['signup_enabled' => true])->assertOk();
 
-        $this->postJson('/api/register', $this->registration('Abcdefgh-12!'))->assertCreated();
+        $this->register($this->registration('Abcdefgh-12!'))->assertCreated();
     }
 
     public function test_the_password_length_is_honoured_by_the_next_request(): void
     {
         $this->actAs($this->makeUser('admin'));
-        $this->putJson(self::URI, ['password_min_length' => 16])->assertOk();
+        $this->write(['password_min_length' => 16])->assertOk();
 
-        $this->postJson('/api/register', $this->registration('Abcdefgh-12!'))
+        $this->register($this->registration('Abcdefgh-12!'))
             ->assertStatus(422)
             ->assertJsonValidationErrors(['password']);
-        $this->postJson('/api/register', $this->registration('Abcdefgh-12!-3456'))->assertCreated();
+        $this->register($this->registration('Abcdefgh-12!-3456'))->assertCreated();
     }
 
     public function test_a_stored_value_overrides_a_fresh_config_and_is_read_from_the_cache(): void
@@ -192,7 +225,7 @@ class AuthSettingsTest extends AuthTestCase
         $this->assertFalse($this->browserLogin($admin)['otp_required']);
 
         $this->actAs($admin);
-        $this->putJson(self::URI, ['mfa_required_for_admins' => true])->assertOk();
+        $this->write(['mfa_required_for_admins' => true])->assertOk();
 
         $device = $this->browserLogin($admin);
         $this->assertTrue($device['otp_required'], 'an administrator without a factor gets the e-mailed code');
@@ -202,5 +235,94 @@ class AuthSettingsTest extends AuthTestCase
         $this->send($device, 'GET', self::URI)->assertOk()->assertJsonPath('data.mfa_required_for_admins', true);
 
         $this->assertFalse($this->browserLogin($member)['otp_required']);
+    }
+
+    public function test_the_update_needs_a_recent_authentication(): void
+    {
+        $admin = $this->makeUser('admin');
+        $this->actAs($admin);
+
+        // A session opened a while ago (stolen cookie, unattended browser)
+        // reads the settings but cannot weaken them.
+        $this->travel(10)->minutes();
+        $this->read()->assertOk();
+        $this->write(['signup_enabled' => false])
+            ->assertStatus(403)
+            ->assertJsonPath('reauthentication_required', true);
+        $this->write(['mfa_required_for_admins' => false], 'PATCH')->assertStatus(403);
+        $this->assertSame(0, DB::table('auth_settings')->count());
+        $this->assertTrue(app(AuthSettings::class)->signupEnabled());
+
+        $this->send($this->device, 'POST', '/auth/v1/reauthenticate', ['password' => self::PASSWORD])->assertOk();
+        $this->write(['signup_enabled' => false])->assertOk()->assertJsonPath('data.signup_enabled', false);
+    }
+
+    public function test_a_reset_removes_the_override_and_gives_the_config_value_back(): void
+    {
+        $admin = $this->makeUser('admin');
+        $this->actAs($admin);
+
+        $this->write(['password_min_length' => 16, 'jwt_ttl_seconds' => 120])->assertOk();
+        $this->assertEqualsCanonicalizing(['password_min_length', 'jwt_ttl_seconds'], $this->read()->json('meta.overridden'));
+
+        $this->write(['reset' => ['not_a_setting']])->assertStatus(422)->assertJsonValidationErrors(['reset.0']);
+
+        // A key sent with a value and listed in `reset` is reset.
+        $this->write(['reset' => ['password_min_length'], 'password_min_length' => 20])
+            ->assertOk()
+            ->assertJsonPath('data.password_min_length', 12)
+            ->assertJsonPath('data.jwt_ttl_seconds', 120)
+            ->assertJsonPath('meta.overridden', ['jwt_ttl_seconds']);
+
+        $this->assertDatabaseMissing('auth_settings', ['key' => 'password_min_length']);
+        $this->assertDatabaseHas('auth_settings', ['key' => 'jwt_ttl_seconds']);
+        $this->assertSame(12, config('supabase-auth.settings.password_min_length'));
+        $this->assertSame(2, DB::table('auth_audit_log')->where('event', AuditLogger::SETTINGS_UPDATED)->count());
+
+        // The config (.env) applies again: 12 characters are enough.
+        $this->register($this->registration('Abcdefgh-12!'))->assertCreated();
+        $this->read()->assertOk()->assertJsonPath('data.password_min_length', 12);
+    }
+
+    /**
+     * "MFA required for administrators" offers the e-mailed code to an
+     * administrator WITHOUT a factor only: one that enrolled an
+     * authenticator must not be downgraded to "password + mailbox".
+     */
+    public function test_the_email_code_does_not_replace_the_authenticator_of_an_administrator(): void
+    {
+        $admin = $this->makeUser('admin');
+        $secret = $this->enrollTotp($admin);
+        $factorId = MfaFactor::query()->where('user_id', $admin->id)->sole()->id;
+        app(AuthSettings::class)->update(['mfa_required_for_admins' => true]);
+
+        $thief = $this->browserLogin($admin);
+        $this->assertTrue($thief['otp_required']);
+
+        $this->send($thief, 'POST', '/api/send-otp')->assertStatus(403)->assertJsonPath('email_otp_enabled', false);
+        $this->assertSame(0, $admin->otps()->count(), 'no code was e-mailed');
+
+        $otp = $admin->otps()->create(['code' => '12345', 'status' => OtpStatus::ACTIVE, 'ip_address' => '127.0.0.1']);
+        $this->send($thief, 'POST', '/api/verify-otp', ['otp_id' => $otp->id, 'code' => '12345'])->assertStatus(403);
+
+        $this->send($thief, 'GET', self::URI)->assertStatus(403);
+        $this->assertSame(0, AuthSession::query()->where('user_id', $admin->id)->active()->where('aal', 'aal2')->count());
+
+        // The authenticator still elevates the session.
+        $challenge = $this->send($thief, 'POST', '/auth/v1/factors/'.$factorId.'/challenge')->assertCreated()->json('id');
+        $this->send($thief, 'POST', '/auth/v1/factors/'.$factorId.'/verify', ['challenge_id' => $challenge, 'code' => Totp::fromConfig()->code($secret)])
+            ->assertOk()
+            ->assertJsonPath('aal', 'aal2');
+        $this->send($thief, 'GET', self::URI)->assertOk();
+    }
+
+    private function enrollTotp(User $user): string
+    {
+        $api = $this->tokenDevice($this->tokenLogin($user, 'setup')['token']);
+        $enrolled = $this->send($api, 'POST', '/auth/v1/factors', ['factor_type' => 'totp'])->assertCreated()->json();
+        $this->send($api, 'POST', '/auth/v1/factors/'.$enrolled['id'].'/verify', ['code' => Totp::fromConfig()->code($enrolled['totp']['secret'])])->assertOk();
+        $this->send($api, 'POST', '/auth/v1/logout')->assertOk();
+
+        return $enrolled['totp']['secret'];
     }
 }

@@ -62,13 +62,13 @@ un JWT ES256 du package ou un personal access token Sanctum.
 | POST | `/reauthenticate` | `{password}` ou `{factor_id, code}` → ouvre la fenêtre `auth.reauth` |
 | DELETE | `/admin/users/{id}/factors` | réinitialisation par un admin (`role:admin` + `auth.reauth`) |
 | GET | `/admin/settings` | réglages d'auth effectifs + `meta` (défauts de la config, clés surchargées, fournisseurs disponibles), admin seulement |
-| PUT/PATCH | `/admin/settings` | mise à jour partielle (`signup_enabled`, `password_min_length`, `mfa_required_for_admins`, `session_idle_minutes`, `session_max_minutes`, `jwt_ttl_seconds`, `refresh_ttl_minutes`, `external_providers`), validée, journalisée (`settings_updated`) |
+| PUT/PATCH | `/admin/settings` | mise à jour partielle (`signup_enabled`, `password_min_length`, `mfa_required_for_admins`, `session_idle_minutes`, `session_max_minutes`, `jwt_ttl_seconds`, `refresh_ttl_minutes`, `external_providers`), validée, journalisée (`settings_updated`) ; `reset: [clés]` supprime la surcharge (retour à la valeur de la config / `.env`, prioritaire sur une valeur envoyée pour la même clé) ; exige `auth.reauth` (403 `reauthentication_required` sinon) |
 | POST | `/magiclink` · `/verify` | lien magique (jeton haché, usage unique) → cookie de session ou jetons |
 | GET | `/authorize?provider=` · `/callback/{provider}` | squelette Socialite (501 tant qu'aucun résolveur n'est lié) |
 
 Alias de middleware : `auth.session`, `auth.aal2`, `auth.reauth[:minutes]`, `auth.signup` (403 `signup_disabled` quand les inscriptions sont fermées).
 
-Réglages d'auth modifiables à chaud (https://supabase.com/docs/guides/auth/general-configuration) : table `auth_settings` (une ligne par clé surchargée), cache (`settings.cache_ttl_seconds`), appliqués à la config par le middleware `ApplyAuthSettings` en tête du groupe `api`, donc pris en compte dès la requête suivante.
+Réglages d'auth modifiables à chaud (https://supabase.com/docs/guides/auth/general-configuration) : table `auth_settings` (une ligne par clé surchargée), cache (`settings.cache_ttl_seconds`), appliqués à la config par le middleware `ApplyAuthSettings` en tête du groupe `api`, donc pris en compte dès la requête suivante. Limites connues : les surcharges ne sont pas appliquées en console ni dans les jobs (ils lisent la config) ; « inscriptions fermées » (`auth.signup`) ne couvre que les routes qui portent l'alias : le callback OAuth délègue au resolver `supabase-auth.external.resolver` de l'application, qui doit appeler `AuthSettings::signupEnabled()` avant de créer un compte ; `session_idle_minutes` ne s'applique pas aux connexions navigateur d'un utilisateur qui a sa propre durée (`users.session_normal` / `session_expiration`). Avec « MFA obligatoire pour les administrateurs », le code par e-mail n'est proposé qu'à l'administrateur sans facteur vérifié.
 
 Claims du JWT : `iss`, `aud`, `sub` (id ou `uuid` selon `jwt.subject`), `role=authenticated`,
 `email`, `session_id`, `aal`, `iat`, `exp`, `jti`. L'événement `CustomizingAccessToken`
