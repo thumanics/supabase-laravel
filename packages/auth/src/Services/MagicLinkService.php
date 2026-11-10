@@ -6,6 +6,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use SupabaseLaravel\Auth\Events\MagicLinkRequested;
 use SupabaseLaravel\Auth\Models\OneTimeToken;
 use SupabaseLaravel\Auth\Notifications\MagicLinkNotification;
+use SupabaseLaravel\Auth\Support\AccountBan;
 use SupabaseLaravel\Auth\Support\Users;
 
 /**
@@ -21,7 +22,7 @@ class MagicLinkService
     {
         $user = Users::provider()->retrieveByCredentials(['email' => $email]);
 
-        if ($user === null || ! empty($user->is_blocked)) {
+        if ($user === null || ! empty($user->is_blocked) || AccountBan::isBanned($user)) {
             return;
         }
 
@@ -58,13 +59,14 @@ class MagicLinkService
     }
 
     /**
-     * Consume the token: the user it belongs to, or null.
+     * Consume the token of the given type (magic link or invitation): the
+     * user it belongs to, or null. A token is spent by its first use.
      */
-    public function consume(string $plain, string $email): ?Authenticatable
+    public function consume(string $plain, string $email, string $type = OneTimeToken::MAGIC_LINK): ?Authenticatable
     {
         $token = OneTimeToken::query()
             ->where('token_hash', hash('sha256', $plain))
-            ->where('type', OneTimeToken::MAGIC_LINK)
+            ->where('type', $type)
             ->first();
 
         if ($token === null || ! $token->isUsable() || strcasecmp((string) $token->relates_to, $email) !== 0) {
@@ -79,7 +81,9 @@ class MagicLinkService
             return null;
         }
 
-        $this->audit->log(AuditLogger::MAGIC_LINK_USED, $user);
+        if ($type === OneTimeToken::MAGIC_LINK) {
+            $this->audit->log(AuditLogger::MAGIC_LINK_USED, $user);
+        }
 
         return $user;
     }

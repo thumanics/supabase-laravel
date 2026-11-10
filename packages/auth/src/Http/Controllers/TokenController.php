@@ -14,6 +14,7 @@ use SupabaseLaravel\Auth\Models\AuthSession;
 use SupabaseLaravel\Auth\Services\MfaService;
 use SupabaseLaravel\Auth\Services\SessionManager;
 use SupabaseLaravel\Auth\Services\TokenService;
+use SupabaseLaravel\Auth\Support\AccountBan;
 use SupabaseLaravel\Auth\Support\Users;
 
 /**
@@ -60,6 +61,10 @@ class TokenController extends Controller
             return $this->error(__('auth.login_failed'), 'user_blocked', 403);
         }
 
+        if (AccountBan::isBanned($user)) {
+            return $this->banned($user);
+        }
+
         if ($user instanceof MustVerifyEmail && ! $user->hasVerifiedEmail()) {
             return $this->error(__('auth.email_verify_failed'), 'email_not_verified', 403);
         }
@@ -83,6 +88,10 @@ class TokenController extends Controller
         try {
             $tokens = $this->tokens->refresh((string) $request->input('refresh_token'));
         } catch (InvalidRefreshToken $e) {
+            if ($e->reason === 'banned') {
+                return response()->json(['message' => $e->getMessage(), 'code' => AccountBan::CODE, 'banned_until' => $e->bannedUntil], 403);
+            }
+
             return $this->error($e->getMessage(), 'invalid_grant', $e->reason === 'reused' ? 401 : 400);
         }
 

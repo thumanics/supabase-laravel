@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Http\Resources\Collections\PermissionsCollection;
 use App\Http\Resources\Collections\RolesCollection;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class UsersResource extends JsonResource
@@ -25,6 +26,9 @@ class UsersResource extends JsonResource
         // UsersController (User::preloadStorageObjects): no query per row.
         $photoObject = $this->resource instanceof User ? $this->resource->storageObject('photo') : null;
 
+        $bannedUntil = $this->dateOf('banned_until');
+        $invitedAt = $this->dateOf('invited_at');
+
         $data = [
             'id' => $this->id,
             'slug' => $this->slug,
@@ -38,6 +42,11 @@ class UsersResource extends JsonResource
             'email_verified_at' => (bool) $this->email_verified_at,
             'confirmed' => (bool) $this->confirmed,
             'is_blocked' => (bool) $this->is_blocked,
+            // packages/auth: end of a temporary ban still running (null once
+            // the date is past), invitation state.
+            'banned_until' => $bannedUntil?->isFuture() ? $bannedUntil->toIso8601String() : null,
+            'invited_at' => $invitedAt?->toIso8601String(),
+            'invitation_status' => $invitedAt === null ? null : ($this->resource->getAttribute('email_verified_at') === null ? 'invited' : 'accepted'),
             'otp_enabled' => (bool) $this->otp_enabled,
             'photo' => $photoObject?->url() ?? $this->photo,
             'photo_ref' => $photoObject?->toRef()->toArray(),
@@ -81,6 +90,13 @@ class UsersResource extends JsonResource
 
         // Par défaut (GET index, search, etc.)
         return $data;
+    }
+
+    private function dateOf(string $attribute): ?CarbonInterface
+    {
+        $value = $this->resource instanceof User ? $this->resource->getAttribute($attribute) : null;
+
+        return $value instanceof CarbonInterface ? $value : null;
     }
 
     private function successMessage($request): string

@@ -16,6 +16,7 @@ use BenBjurstrom\Otpz\Exceptions\OtpThrottleException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use SupabaseLaravel\Auth\Services\MfaService;
+use SupabaseLaravel\Auth\Support\AccountBan;
 
 class AuthenticateController extends Controller
 {
@@ -26,6 +27,7 @@ class AuthenticateController extends Controller
      *  1. role expected by the route (`expected_role` default: user / admin), same
      *     failure response as a wrong password so nothing about the account leaks;
      *  2. email verified, otherwise the guard is logged out again;
+     *  2b. not temporarily banned (403 `user_banned`), same undo;
      *  3. second factor: a new login always starts with the second factor NOT
      *     validated for this session (SecondFactorSession) and, for OTP-enabled
      *     accounts, a code is sent; every protected route stays closed by
@@ -56,6 +58,15 @@ class AuthenticateController extends Controller
             $this->abandonLogin($request);
 
             return ResponseServer::emailVerifyFailed(false);
+        }
+
+        // Temporary ban (users.banned_until, packages/auth): refused with its
+        // own error until the date passes. Checked after the password, so the
+        // ban of an account is only told to who knows its credentials.
+        if (AccountBan::isBanned($user)) {
+            $this->abandonLogin($request);
+
+            return response()->json(AccountBan::refusal($user), 403);
         }
 
         // Session fixation guard: a fresh session id before any auth-bearing data.

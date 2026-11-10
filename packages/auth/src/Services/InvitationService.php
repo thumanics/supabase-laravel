@@ -2,11 +2,13 @@
 
 namespace SupabaseLaravel\Auth\Services;
 
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use LogicException;
 use SupabaseLaravel\Auth\Events\InvitationAccepted;
 use SupabaseLaravel\Auth\Events\UserInvited;
 use SupabaseLaravel\Auth\Exceptions\InvitationException;
@@ -23,8 +25,8 @@ use SupabaseLaravel\Auth\Support\Users;
  * the pending link; an address that already accepted cannot be invited.
  *
  * Accepting goes through POST /auth/v1/verify {type: invite}: the token is
- * consumed once (MagicLinkService::consume), the e-mail is marked verified
- * and the session opens.
+ * consumed once (MagicLinkService::consume), the e-mail is marked verified,
+ * the password the person chose is stored and the session opens.
  */
 class InvitationService
 {
@@ -99,10 +101,18 @@ class InvitationService
      * The invitation link was followed: the e-mail is proven, the link is
      * spent (consumed by the caller).
      */
-    public function accept(Authenticatable $user): void
+    public function accept(Authenticatable $user, ?string $password = null): void
     {
-        if ($user instanceof Model && $user->getAttribute('email_verified_at') === null) {
-            $user->forceFill(['email_verified_at' => now()])->save();
+        if ($user instanceof Model) {
+            $attributes = $user->getAttribute('email_verified_at') === null ? ['email_verified_at' => now()] : [];
+
+            if ($password !== null) {
+                $attributes['password'] = Hash::make($password);
+            }
+
+            if ($attributes !== []) {
+                $user->forceFill($attributes)->save();
+            }
         }
 
         InvitationAccepted::dispatch($user);
@@ -126,7 +136,13 @@ class InvitationService
      */
     private function create(string $email, array $attributes): Authenticatable
     {
-        $model = Users::provider()->createModel();
+        $provider = Users::provider();
+
+        if (! $provider instanceof EloquentUserProvider) {
+            throw new LogicException('Invitations need an Eloquent user provider.');
+        }
+
+        $model = $provider->createModel();
         $local = (string) Str::before($email, '@');
 
         $model->forceFill([

@@ -13,6 +13,8 @@ use Illuminate\Support\Carbon;
  */
 class AccountBan
 {
+    public const CODE = 'user_banned';
+
     public static function bannedUntil(Authenticatable $user): ?Carbon
     {
         $value = method_exists($user, 'getAttribute') ? $user->getAttribute('banned_until') : null;
@@ -22,6 +24,24 @@ class AccountBan
         }
 
         return $value instanceof Carbon ? $value : Carbon::parse((string) $value);
+    }
+
+    /**
+     * Body of the 403 answered to a banned account, everywhere.
+     *
+     * @return array{message: string, code: string, banned_until: string|null}
+     */
+    public static function refusal(Authenticatable $user): array
+    {
+        $until = self::bannedUntil($user);
+
+        return [
+            'message' => (string) __('supabase-auth::auth.user_banned', [
+                'until' => $until?->copy()->timezone((string) config('app.timezone', 'UTC'))->format('Y-m-d H:i') ?? '',
+            ]),
+            'code' => self::CODE,
+            'banned_until' => $until?->toIso8601String(),
+        ];
     }
 
     public static function isBanned(Authenticatable $user): bool

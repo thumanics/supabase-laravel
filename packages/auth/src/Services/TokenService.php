@@ -12,6 +12,7 @@ use SupabaseLaravel\Auth\Events\TokenRefreshed;
 use SupabaseLaravel\Auth\Exceptions\InvalidRefreshToken;
 use SupabaseLaravel\Auth\Models\AuthSession;
 use SupabaseLaravel\Auth\Models\RefreshToken;
+use SupabaseLaravel\Auth\Support\AccountBan;
 
 /**
  * Access tokens (short-lived ES256 JWT) and refresh tokens (opaque, stored
@@ -70,6 +71,12 @@ class TokenService
 
             if ($session === null || $user === null) {
                 throw InvalidRefreshToken::unknown();
+            }
+
+            // A banned account gets its dedicated refusal, before anything
+            // is said about the session the ban revoked.
+            if (AccountBan::isBanned($user)) {
+                throw InvalidRefreshToken::banned(AccountBan::refusal($user));
             }
 
             if ($token->revoked) {

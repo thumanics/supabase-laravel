@@ -9,14 +9,19 @@ use Illuminate\Http\JsonResponse;
 use SupabaseLaravel\Auth\Http\Requests\MagicLinkRequest;
 use SupabaseLaravel\Auth\Http\Requests\VerifyTokenRequest;
 use SupabaseLaravel\Auth\Models\AuthSession;
+use SupabaseLaravel\Auth\Models\OneTimeToken;
+use SupabaseLaravel\Auth\Services\InvitationService;
 use SupabaseLaravel\Auth\Services\MagicLinkService;
 use SupabaseLaravel\Auth\Services\SessionManager;
 use SupabaseLaravel\Auth\Services\TokenService;
+use SupabaseLaravel\Auth\Support\AccountBan;
 
 /**
  * POST /auth/v1/magiclink  {email}            -> always 200
  * POST /auth/v1/verify     {type, token, email} -> browser: session cookie;
  *                                                  token client: tokens.
+ * `type` is `magiclink` or `invite` (the link of POST /auth/v1/admin/invite,
+ * with an optional `password` chosen by the invited person).
  */
 class MagicLinkController extends Controller
 {
@@ -25,6 +30,7 @@ class MagicLinkController extends Controller
         private readonly MagicLinkService $links,
         private readonly SessionManager $sessions,
         private readonly TokenService $tokens,
+        private readonly InvitationService $invitations,
     ) {}
 
     public function send(MagicLinkRequest $request): JsonResponse
@@ -40,13 +46,24 @@ class MagicLinkController extends Controller
 
     public function verify(VerifyTokenRequest $request): JsonResponse
     {
-        $user = $this->links->consume((string) $request->input('token'), (string) $request->input('email'));
+        $type = (string) $request->input('type');
+        $user = $this->links->consume((string) $request->input('token'), (string) $request->input('email'), $type);
 
         if ($user === null) {
             return $this->error(__('auth.link_expired'), 'invalid_token', 401);
         }
 
-        if ($user instanceof MustVerifyEmail && ! $user->hasVerifiedEmail()) {
+        if (! empty($user->is_blocked)) {
+            return $this->error(__('auth.login_failed'), 'user_blocked', 403);
+        }
+
+        if (AccountBan::isBanned($user)) {
+            return $this->banned($user);
+        }
+
+        if ($type === OneTimeToken::INVITE) {
+            $this->invitations->accept($user, $request->filled('password') ? (string) $request->input('password') : null);
+        } elseif ($user instanceof MustVerifyEmail && ! $user->hasVerifiedEmail()) {
             $user->markEmailAsVerified();
         }
 

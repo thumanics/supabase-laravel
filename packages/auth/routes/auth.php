@@ -1,7 +1,10 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use SupabaseLaravel\Auth\Http\Controllers\AdminBanController;
 use SupabaseLaravel\Auth\Http\Controllers\AdminFactorController;
+use SupabaseLaravel\Auth\Http\Controllers\AdminInviteController;
+use SupabaseLaravel\Auth\Http\Controllers\AdminSessionController;
 use SupabaseLaravel\Auth\Http\Controllers\ExternalProviderController;
 use SupabaseLaravel\Auth\Http\Controllers\FactorController;
 use SupabaseLaravel\Auth\Http\Controllers\JwksController;
@@ -43,8 +46,23 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
 
             Route::post('/reauthenticate', ReauthenticateController::class)->middleware('throttle:supabase-auth.mfa')->name('reauthenticate');
 
+            // ---- Administrators (auth.admin of supabase-js) -----------------------
+            // Reading is open to the admin role; every write also needs a recent
+            // authentication (auth.reauth), like the factor reset.
+            $admin = (array) config('supabase-auth.routes.admin_middleware', []);
+            $adminWrite = array_merge(['auth.reauth'], $admin);
+
             Route::delete('/admin/users/{user}/factors', [AdminFactorController::class, 'reset'])
-                ->middleware(array_merge(['auth.reauth'], (array) config('supabase-auth.routes.admin_middleware', [])))
+                ->middleware($adminWrite)
                 ->name('admin.factors.reset');
+
+            Route::post('/admin/invite', [AdminInviteController::class, 'store'])->middleware($adminWrite)->name('admin.invite');
+
+            Route::get('/admin/users/{user}/sessions', [AdminSessionController::class, 'index'])->middleware($admin)->name('admin.sessions.index');
+            Route::delete('/admin/users/{user}/sessions', [AdminSessionController::class, 'destroyAll'])->middleware($adminWrite)->name('admin.sessions.destroy-all');
+            Route::delete('/admin/users/{user}/sessions/{id}', [AdminSessionController::class, 'destroy'])->middleware($adminWrite)->name('admin.sessions.destroy');
+
+            Route::post('/admin/users/{user}/ban', [AdminBanController::class, 'ban'])->middleware($adminWrite)->name('admin.users.ban');
+            Route::post('/admin/users/{user}/unban', [AdminBanController::class, 'unban'])->middleware($adminWrite)->name('admin.users.unban');
         });
     });

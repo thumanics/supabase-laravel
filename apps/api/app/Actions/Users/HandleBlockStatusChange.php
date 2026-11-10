@@ -31,8 +31,7 @@ final class HandleBlockStatusChange
     public function execute(User $user, bool $isBlocked, ?User $actor): void
     {
         if ($isBlocked) {
-            $this->endSessions($user);
-            $this->terminateConnections($user);
+            $this->closeAccess($user);
         }
 
         $user->notify(new UserBlockedNotification($user, $isBlocked));
@@ -49,6 +48,18 @@ final class HandleBlockStatusChange
         }
 
         $this->notifyConversationPartners($user, $isBlocked);
+    }
+
+    /**
+     * What an account that may no longer sign in loses at once: API tokens,
+     * second-factor state, realtime subscriptions and open websocket
+     * connections. Shared by the permanent block (is_blocked) and the
+     * temporary ban (users.banned_until, App\Listeners\RecordUserAdministration).
+     */
+    public function closeAccess(User $user): void
+    {
+        $this->endSessions($user);
+        $this->terminateConnections($user);
     }
 
     /**

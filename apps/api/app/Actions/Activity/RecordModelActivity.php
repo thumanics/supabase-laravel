@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 final class RecordModelActivity
 {
     /**
-     * @param  'created'|'updated'|'deleted'|'blocked'|'unblocked'  $event
+     * @param  'created'|'updated'|'deleted'|'blocked'|'unblocked'|'invited'|'banned'|'unbanned'|'mfa_reset'|'sessions_revoked'  $event
      */
     public function execute(string $event, Model $subject, User $causer, string $description): void
     {

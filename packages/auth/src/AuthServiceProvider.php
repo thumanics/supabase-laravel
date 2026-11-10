@@ -30,7 +30,9 @@ use SupabaseLaravel\Auth\Listeners\EndSessionOnLogout;
 use SupabaseLaravel\Auth\Listeners\RecordAuthEvents;
 use SupabaseLaravel\Auth\Listeners\StartSessionOnLogin;
 use SupabaseLaravel\Auth\Services\AuditLogger;
+use SupabaseLaravel\Auth\Services\BanService;
 use SupabaseLaravel\Auth\Services\Hibp;
+use SupabaseLaravel\Auth\Services\InvitationService;
 use SupabaseLaravel\Auth\Services\Jwt;
 use SupabaseLaravel\Auth\Services\KeyManager;
 use SupabaseLaravel\Auth\Services\MfaService;
@@ -53,6 +55,8 @@ class AuthServiceProvider extends ServiceProvider
         $this->app->singleton(TokenService::class);
         $this->app->singleton(MfaService::class);
         $this->app->singleton(Hibp::class);
+        $this->app->singleton(BanService::class);
+        $this->app->singleton(InvitationService::class);
         $this->app->bind(EmailOtpSender::class, OtpzEmailOtpSender::class);
 
         $this->registerGuard();

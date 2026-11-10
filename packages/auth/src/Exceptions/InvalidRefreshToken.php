@@ -31,8 +31,19 @@ class InvalidRefreshToken extends RuntimeException
         return new self('Session ended.', 'session_ended');
     }
 
-    public static function banned(): self
+    /**
+     * ISO date of the end of the ban, for the `banned` reason.
+     */
+    public ?string $bannedUntil = null;
+
+    /**
+     * @param  array{message: string, code: string, banned_until: string|null}  $refusal  AccountBan::refusal()
+     */
+    public static function banned(array $refusal): self
     {
-        return new self('This account is banned.', 'banned');
+        $exception = new self($refusal['message'], 'banned');
+        $exception->bannedUntil = $refusal['banned_until'];
+
+        return $exception;
     }
 }
