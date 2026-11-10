@@ -102,7 +102,7 @@ Préfixe `webhooks.routes.prefix` (`api/webhooks`), middleware `webhooks.routes.
 | `GET /api/webhooks/{id}/deliveries/{delivery}` | une tentative avec payload et corps de réponse |
 | `POST /api/webhooks/{id}/deliveries/{delivery}/replay` | rejeu manuel immédiat (même payload, `manual: true`, jamais retenté automatiquement) → 202 |
 | `GET /api/webhooks/tables` | tables publiées (config/realtime.php) et événements que chacune capture, pour le formulaire du studio |
-| `POST /api/webhooks/{id}/test` | envoi de test immédiat (enveloppe réelle, `test: true`, `manual: true`, jamais retenté ; refusé « The webhook is disabled. » si le webhook est désactivé) → 202 |
+| `POST /api/webhooks/{id}/test` | envoi de test immédiat (enveloppe réelle, `test: true`, `manual: true`, jamais retenté ; refusé « The webhook is disabled. » si le webhook est désactivé ; limité à 10 par minute, 429 au-delà) → 202 |
 
 Validation (`WebhookRequest`) : table dans `realtime.publications`, événements
 ⊆ ceux capturés par la publication, URL selon `UrlPolicy`, en-têtes

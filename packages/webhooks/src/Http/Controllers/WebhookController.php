@@ -14,6 +14,7 @@ use SupabaseLaravel\Webhooks\Actions\CreateWebhook;
 use SupabaseLaravel\Webhooks\Actions\DeleteWebhook;
 use SupabaseLaravel\Webhooks\Actions\SendTestDelivery;
 use SupabaseLaravel\Webhooks\Actions\UpdateWebhook;
+use SupabaseLaravel\Webhooks\Http\Requests\WebhookActionRequest;
 use SupabaseLaravel\Webhooks\Http\Requests\WebhookRequest;
 use SupabaseLaravel\Webhooks\Http\Resources\WebhookDeliveryResource;
 use SupabaseLaravel\Webhooks\Http\Resources\WebhookResource;
@@ -61,7 +62,7 @@ class WebhookController extends Controller
      * GET /api/webhooks/tables: the tables a webhook can listen to (those
      * published in config/realtime.php) with the events each one captures.
      */
-    public function tables(PublicationRegistry $registry): JsonResponse
+    public function tables(WebhookActionRequest $request, PublicationRegistry $registry): JsonResponse
     {
         return response()->json(['data' => array_values(array_map(
             static fn (Publication $publication): array => ['table' => $publication->table, 'events' => $publication->events],
@@ -70,9 +71,10 @@ class WebhookController extends Controller
     }
 
     /**
-     * POST /api/webhooks/{webhook}/test: sends a sample payload now.
+     * POST /api/webhooks/{webhook}/test: sends a sample payload now
+     * (throttled on the route: each call is an outgoing request).
      */
-    public function test(Webhook $webhook, SendTestDelivery $action): JsonResponse
+    public function test(WebhookActionRequest $request, Webhook $webhook, SendTestDelivery $action): JsonResponse
     {
         return WebhookDeliveryResource::detailed($action->handle($webhook))->response()->setStatusCode(Response::HTTP_ACCEPTED);
     }

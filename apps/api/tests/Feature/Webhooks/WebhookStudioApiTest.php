@@ -86,6 +86,20 @@ class WebhookStudioApiTest extends WebhookTestCase
         Http::assertNothingSent();
     }
 
+    public function test_the_test_delivery_is_throttled(): void
+    {
+        Http::fake([self::URL => Http::response('pong', 200)]);
+        $this->actingAsAdmin();
+        $webhook = $this->createWebhook();
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson("/api/webhooks/{$webhook->id}/test")->assertAccepted();
+        }
+
+        $this->postJson("/api/webhooks/{$webhook->id}/test")->assertStatus(429);
+        Http::assertSentCount(10);
+    }
+
     public function test_a_failed_test_delivery_is_not_retried(): void
     {
         Http::fake([self::URL => Http::response('down', 500)]);
