@@ -33,7 +33,7 @@ class ListTablePolicies
 
         $model = $this->gateways->make($definition)->model();
         $connection = $model->getConnection();
-        if (! $connection instanceof Connection || $connection->getDriverName() !== 'pgsql') {
+        if ($connection->getDriverName() !== 'pgsql') {
             throw new RestException(501, 'PT501', 'Row policies are read from PostgreSQL catalogs', null, 'The model of this table is not on a pgsql connection.');
         }
 
@@ -96,6 +96,6 @@ class ListTablePolicies
             return [];
         }
 
-        return array_values(array_map(fn (string $role): string => trim($role, '" '), explode(',', $literal)));
+        return array_map(fn (string $role): string => trim($role, '" '), explode(',', $literal));
     }
 }

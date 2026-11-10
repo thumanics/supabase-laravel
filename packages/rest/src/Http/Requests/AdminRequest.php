@@ -21,6 +21,7 @@ class AdminRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        /** @var Authenticatable|null $user the package does not know the application's user model */
         $user = $this->user();
         if ($user === null || ! method_exists($user, 'hasAnyRole') || $this->isBlocked($user)) {
             return false;

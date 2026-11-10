@@ -170,7 +170,9 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 ### Phase 9 — Studio d'administration (Angular)
 
 - [ ] Utilisateurs : invitation, sessions, réinitialisation MFA, bannissement temporaire.
-- [ ] Éditeur de tables (liste générique), explorateur de fichiers, réglages d'auth, journaux, jobs.
+- [x] Éditeur de tables (liste générique) : `/index/studio/tables` (`pages/studio/tables`), catalogue par `GET /rest/v1/admin/tables` et politiques RLS par `GET /rest/v1/admin/tables/{table}/policies` (admins seulement, colonnes `$hidden` jamais décrites) ; grille paginée (`count=exact`), triée, filtrée (eq, neq, gt, gte, lt, lte, ilike, is null), recherche, insertion / modification / suppression par `DataClient.from(table)` sous le rôle RLS de l'administrateur, export CSV de la page. Source : https://supabase.com/docs/guides/database/tables.
+- [ ] Éditeur de tables, restes : édition en ligne dans la cellule (aujourd'hui par dialogue), filtre `in` et filtres sur colonnes embarquées, export CSV de toutes les pages, colonnes à afficher / masquer, écriture des politiques RLS (lecture seule aujourd'hui), tables sans clé primaire en lecture seule.
+- [ ] Explorateur de fichiers, réglages d'auth, journaux, jobs.
 
 **Terminé quand** chaque brique du socle se configure sans toucher au code.
 
