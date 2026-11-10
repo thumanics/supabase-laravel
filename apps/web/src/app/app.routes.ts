@@ -105,6 +105,7 @@ export const appRoutes: VexRoutes = [
           usersData: usersResolver
         }
       },
+      { path: 'studio/users', loadChildren: () => import('./pages/studio/users/users.routes').then((m) => m.studioUsersRoutes) },
       {
         path: 'document',
         canActivate: [permissionGuard],

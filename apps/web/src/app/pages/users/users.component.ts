@@ -10,9 +10,17 @@ import {
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { Router } from '@angular/router';
+import { TableColumn } from '@vex/interfaces/table-column.interface';
 
 import { GenericResourceListComponent } from 'src/app/shared/generic-resource-list/generic-resource-list.component';
-import { ActionEvent } from 'src/app/shared/dynamic-data-table/Dynamic-Table-Interface';
+import {
+  ActionEvent,
+  RowAction
+} from 'src/app/shared/dynamic-data-table/Dynamic-Table-Interface';
+import { InviteUserDialogComponent } from 'src/app/pages/studio/users/invite-user-dialog/invite-user-dialog.component';
+import { InvitedUser } from 'src/app/core/auth-client';
 
 import { User, userFormlyFields } from 'src/app/models/user.model';
 import { UserCreateUpdateComponent } from './user-create-update/user-create-update.component';
@@ -50,7 +58,12 @@ export interface UserTab {
 
 @Component({
   selector: 'vex-users',
-  imports: [GenericResourceListComponent, TranslateModule, MatIconModule],
+  imports: [
+    GenericResourceListComponent,
+    TranslateModule,
+    MatIconModule,
+    MatButtonModule
+  ],
   templateUrl: './users.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './users.component.scss'
@@ -62,6 +75,42 @@ export class UsersComponent implements OnInit {
   private readonly formDataBuilder = inject(FormDataBuilderService);
   private readonly translate = inject(TranslateService);
   readonly websocketService = inject(WebsocketService);
+  private readonly router = inject(Router);
+
+  /** Studio "users": invitation state and temporary ban of each account. */
+  readonly extraColumns: TableColumn<User>[] = [
+    {
+      label: 'studio_users.columns.invitation',
+      property: 'invitation_status',
+      type: 'badge',
+      visible: true,
+      sortable: false,
+      badgeLabels: {
+        invited: 'studio_users.status.invited',
+        accepted: 'studio_users.status.accepted'
+      },
+      badgeClasses: {
+        invited: 'bg-amber-100 text-amber-800',
+        accepted: 'bg-green-100 text-green-800'
+      }
+    },
+    {
+      label: 'studio_users.columns.banned_until',
+      property: 'banned_until',
+      type: 'date',
+      visible: true,
+      sortable: false
+    }
+  ];
+
+  /** Row menu: sessions, MFA reset and ban of the account (studio page). */
+  readonly extraRowActions: RowAction[] = [
+    {
+      action: 'manage',
+      icon: 'mat:admin_panel_settings',
+      label: 'studio_users.manage'
+    }
+  ];
 
   type = 'users';
   dataService: ResourceService<User>;
@@ -211,7 +260,42 @@ export class UsersComponent implements OnInit {
           this.confirmToggleBlockUser(event.row);
         }
         break;
+      case 'manage':
+        if (event.row) {
+          void this.router.navigate(['/index/studio/users', event.row.slug]);
+        }
+        break;
     }
+  }
+
+  /**
+   * Invitation (Supabase auth.admin.inviteUserByEmail): the dialog sends
+   * it; the list then shows the account as "invited".
+   */
+  openInviteDialog(): void {
+    this.dialog
+      .open<InviteUserDialogComponent, void, InvitedUser>(
+        InviteUserDialogComponent,
+        { width: '520px', maxWidth: '95vw' }
+      )
+      .afterClosed()
+      .subscribe((invited) => {
+        if (!invited) {
+          return;
+        }
+        this.snackbar.open(
+          this.translate.instant(
+            invited.reinvited
+              ? 'studio_users.invite.sent_again'
+              : 'studio_users.invite.sent',
+            { email: invited.user.email ?? '' }
+          ),
+          'OK',
+          { duration: SNACKBAR_DURATION }
+        );
+        this.loadUserStatistics();
+        this.resourceList()?.refresh();
+      });
   }
 
   openCreateUserDialog() {

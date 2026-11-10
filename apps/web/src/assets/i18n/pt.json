@@ -1154,5 +1154,115 @@
       "rate_limited": "Demasiadas tentativas. Aguarde um minuto antes de tentar novamente.",
       "generic": "Ocorreu um erro. Tente novamente."
     }
+  },
+  "studio_users": {
+    "manage": "Sessões, MFA e banimento",
+    "back": "Voltar aos utilizadores",
+    "columns": {
+      "invitation": "Convite",
+      "banned_until": "Banido até"
+    },
+    "status": {
+      "invited": "Convidado",
+      "accepted": "Aceite",
+      "blocked": "Bloqueado"
+    },
+    "roles": {
+      "user": "Utilizador",
+      "admin": "Administrador"
+    },
+    "tabs": {
+      "sessions": "Sessões",
+      "security": "Segurança"
+    },
+    "invite": {
+      "open": "Convidar um utilizador",
+      "title": "Convidar um utilizador",
+      "intro": "A conta é criada sem confirmação e recebe por e-mail uma ligação de convite de uso único. Convidar de novo um endereço pendente substitui a ligação.",
+      "email": "Endereço de e-mail",
+      "email_required": "O endereço de e-mail é obrigatório.",
+      "email_invalid": "O endereço de e-mail não é válido.",
+      "first_name": "Nome próprio",
+      "last_name": "Apelido",
+      "role": "Função",
+      "submit": "Enviar o convite",
+      "sent": "Convite enviado para {{email}}.",
+      "sent_again": "Convite reenviado para {{email}}.",
+      "already_registered": "Este endereço já pertence a uma conta ativa."
+    },
+    "sessions": {
+      "intro": "Dispositivos em que esta conta tem sessão iniciada.",
+      "refresh": "Atualizar",
+      "none": "Nenhuma sessão ativa.",
+      "device": "Dispositivo",
+      "ip": "Endereço IP",
+      "last_seen": "Última atividade",
+      "created": "Aberta em",
+      "revoke": "Revogar",
+      "revoke_all": "Revogar todas as sessões",
+      "confirm_revoke": "Revogar esta sessão de {{name}}? O dispositivo é desligado de imediato.",
+      "confirm_revoke_all": "Revogar todas as sessões de {{name}}? Todos os dispositivos são desligados.",
+      "revoked": "Sessão revogada.",
+      "revoked_all": "Todas as sessões foram revogadas.",
+      "kind": {
+        "browser": "Navegador",
+        "token": "Token de API"
+      }
+    },
+    "mfa": {
+      "title": "Autenticação de dois fatores",
+      "intro": "Remove todos os segundos fatores da conta (telemóvel perdido). A ação fica registada no registo de atividade.",
+      "reset": "Repor a MFA",
+      "confirm": "Repor a autenticação de dois fatores de {{name}}? Os fatores e códigos de recuperação são eliminados.",
+      "done": "Autenticação de dois fatores reposta."
+    },
+    "ban": {
+      "title": "Banimento temporário",
+      "intro": "A conta é recusada no início de sessão até à data escolhida; as sessões e ligações em tempo real são fechadas. O banimento termina automaticamente.",
+      "duration": "Duração do banimento",
+      "presets": {
+        "1h": "1 hora",
+        "24h": "24 horas",
+        "7d": "7 dias"
+      },
+      "custom": "Personalizado",
+      "amount": "Duração",
+      "unit": "Unidade",
+      "units": {
+        "m": "minutos",
+        "h": "horas",
+        "d": "dias"
+      },
+      "submit": "Banir",
+      "unban": "Levantar o banimento",
+      "until": "Banido até {{date}}",
+      "confirm": "Banir {{name}}? Todas as sessões são fechadas.",
+      "confirm_unban": "Levantar o banimento de {{name}}?",
+      "done": "Utilizador banido.",
+      "lifted": "Banimento levantado."
+    },
+    "reauth": {
+      "title": "Confirme a sua identidade",
+      "message": "Esta ação sensível exige uma autenticação recente. Introduza a sua palavra-passe.",
+      "password": "Palavra-passe",
+      "failed": "Palavra-passe incorreta."
+    },
+    "accept": {
+      "title": "Aceitar o convite",
+      "intro": "Escolha a palavra-passe da conta {{email}}.",
+      "password": "Palavra-passe",
+      "confirmation": "Confirme a palavra-passe",
+      "password_rule": "Pelo menos 8 caracteres.",
+      "mismatch": "As palavras-passe não coincidem.",
+      "submit": "Criar o meu acesso",
+      "expired": "Esta ligação de convite é inválida, expirou ou já foi usada. Peça um novo convite.",
+      "login": "Ir para o início de sessão"
+    },
+    "errors": {
+      "generic": "Ocorreu um erro. Tente novamente.",
+      "reauthentication_required": "Ação cancelada: é necessária uma autenticação recente.",
+      "self_ban": "Não pode banir a sua própria conta.",
+      "not_found": "Utilizador não encontrado."
+    }
   }
 }

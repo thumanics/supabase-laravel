@@ -169,7 +169,11 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 
 ### Phase 9 — Studio d'administration (Angular)
 
-- [ ] Utilisateurs : invitation, sessions, réinitialisation MFA, bannissement temporaire.
+- [x] Utilisateurs — invitation : `POST /auth/v1/admin/invite` (admin + `auth.reauth`, compte non confirmé, lien signé à usage unique de 24 h, réinvitation, `users.invited_by/invited_at`), acceptation par `POST /auth/v1/verify {type: invite}` ; Angular : formulaire d'invitation et colonne « invité / accepté » sur `/index/users`, page publique `/auth/invite` (source : `auth.admin.inviteUserByEmail`).
+- [x] Utilisateurs — sessions : `GET/DELETE /auth/v1/admin/users/{user}/sessions[/{id}]` ; onglet Sessions de `/index/studio/users/:slug` (appareil, IP, dernière activité, révoquer une / toutes).
+- [x] Utilisateurs — réinitialisation MFA : bouton avec confirmation sur la même page (`DELETE /auth/v1/admin/users/{user}/factors`), inscrite au journal d'activité (`App\Listeners\RecordUserAdministration`, comme l'invitation, les révocations et les bans).
+- [x] Utilisateurs — bannissement temporaire : `users.banned_until`, `POST /auth/v1/admin/users/{user}/ban {duration}` et `/unban`, refus `user_banned` à la connexion, au rafraîchissement et sur toute requête, sessions / jetons / connexions temps réel fermés (`HandleBlockStatusChange::closeAccess`), fin automatique par comparaison de date ; Angular : 1 h / 24 h / 7 j / personnalisé, « banni jusqu'au » (source : `auth.admin.updateUserById` `ban_duration`).
+- [ ] Utilisateurs — restes : la réauthentification du studio ne propose que le mot de passe (pas encore le second facteur de `POST /auth/v1/reauthenticate`) ; pas d'écran pour lister / annuler les invitations en attente ni de filtre « invités » / « bannis » dans la liste ; rôles invitables figés dans `supabase-auth.invite.allowed_roles` (`user`, `admin`) ; un compte banni déjà connecté est rejeté par l'API mais l'application Angular ne lui affiche pas encore de page dédiée (comme `/user-blocked`) ; pas de page Angular pour le lien magique (`/auth/magic-link`).
 - [ ] Éditeur de tables (liste générique), explorateur de fichiers, réglages d'auth, journaux, jobs.
 
 **Terminé quand** chaque brique du socle se configure sans toucher au code.

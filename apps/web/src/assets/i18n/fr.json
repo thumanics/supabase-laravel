@@ -1154,5 +1154,115 @@
       "rate_limited": "Trop de tentatives. Patientez une minute avant de réessayer.",
       "generic": "Une erreur est survenue. Réessayez."
     }
+  },
+  "studio_users": {
+    "manage": "Sessions, MFA et bannissement",
+    "back": "Retour aux utilisateurs",
+    "columns": {
+      "invitation": "Invitation",
+      "banned_until": "Banni jusqu'au"
+    },
+    "status": {
+      "invited": "Invité",
+      "accepted": "Accepté",
+      "blocked": "Bloqué"
+    },
+    "roles": {
+      "user": "Utilisateur",
+      "admin": "Administrateur"
+    },
+    "tabs": {
+      "sessions": "Sessions",
+      "security": "Sécurité"
+    },
+    "invite": {
+      "open": "Inviter un utilisateur",
+      "title": "Inviter un utilisateur",
+      "intro": "Le compte est créé non confirmé et reçoit par e-mail un lien d'invitation à usage unique. Réinviter une adresse en attente remplace son lien.",
+      "email": "Adresse e-mail",
+      "email_required": "L'adresse e-mail est obligatoire.",
+      "email_invalid": "L'adresse e-mail n'est pas valide.",
+      "first_name": "Prénom",
+      "last_name": "Nom",
+      "role": "Rôle",
+      "submit": "Envoyer l'invitation",
+      "sent": "Invitation envoyée à {{email}}.",
+      "sent_again": "Invitation renvoyée à {{email}}.",
+      "already_registered": "Cette adresse appartient déjà à un compte actif."
+    },
+    "sessions": {
+      "intro": "Appareils sur lesquels ce compte est connecté.",
+      "refresh": "Actualiser",
+      "none": "Aucune session active.",
+      "device": "Appareil",
+      "ip": "Adresse IP",
+      "last_seen": "Dernière activité",
+      "created": "Ouverte le",
+      "revoke": "Révoquer",
+      "revoke_all": "Révoquer toutes les sessions",
+      "confirm_revoke": "Révoquer cette session de {{name}} ? L'appareil sera déconnecté immédiatement.",
+      "confirm_revoke_all": "Révoquer toutes les sessions de {{name}} ? Tous ses appareils seront déconnectés.",
+      "revoked": "Session révoquée.",
+      "revoked_all": "Toutes les sessions ont été révoquées.",
+      "kind": {
+        "browser": "Navigateur",
+        "token": "Jeton d'API"
+      }
+    },
+    "mfa": {
+      "title": "Double authentification",
+      "intro": "Supprime tous les seconds facteurs du compte (téléphone perdu). L'action est inscrite au journal d'activité.",
+      "reset": "Réinitialiser la MFA",
+      "confirm": "Réinitialiser la double authentification de {{name}} ? Ses facteurs et codes de secours seront supprimés.",
+      "done": "Double authentification réinitialisée."
+    },
+    "ban": {
+      "title": "Bannissement temporaire",
+      "intro": "Le compte est refusé à la connexion jusqu'à la date choisie ; ses sessions et connexions temps réel sont fermées. Le bannissement prend fin automatiquement.",
+      "duration": "Durée du bannissement",
+      "presets": {
+        "1h": "1 heure",
+        "24h": "24 heures",
+        "7d": "7 jours"
+      },
+      "custom": "Personnalisé",
+      "amount": "Durée",
+      "unit": "Unité",
+      "units": {
+        "m": "minutes",
+        "h": "heures",
+        "d": "jours"
+      },
+      "submit": "Bannir",
+      "unban": "Lever le bannissement",
+      "until": "Banni jusqu'au {{date}}",
+      "confirm": "Bannir {{name}} ? Toutes ses sessions seront fermées.",
+      "confirm_unban": "Lever le bannissement de {{name}} ?",
+      "done": "Utilisateur banni.",
+      "lifted": "Bannissement levé."
+    },
+    "reauth": {
+      "title": "Confirmez votre identité",
+      "message": "Cette action sensible demande une authentification récente. Saisissez votre mot de passe.",
+      "password": "Mot de passe",
+      "failed": "Mot de passe incorrect."
+    },
+    "accept": {
+      "title": "Accepter l'invitation",
+      "intro": "Choisissez le mot de passe du compte {{email}}.",
+      "password": "Mot de passe",
+      "confirmation": "Confirmez le mot de passe",
+      "password_rule": "Au moins 8 caractères.",
+      "mismatch": "Les mots de passe ne correspondent pas.",
+      "submit": "Créer mon accès",
+      "expired": "Ce lien d'invitation est invalide, expiré ou déjà utilisé. Demandez une nouvelle invitation.",
+      "login": "Aller à la connexion"
+    },
+    "errors": {
+      "generic": "Une erreur est survenue. Réessayez.",
+      "reauthentication_required": "Action annulée : une authentification récente est requise.",
+      "self_ban": "Vous ne pouvez pas bannir votre propre compte.",
+      "not_found": "Utilisateur introuvable."
+    }
   }
 }

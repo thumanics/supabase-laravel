@@ -54,6 +54,14 @@ const authRoute: VexRoutes = [
           )
       },
       {
+        // Link of the invitation e-mail (packages/auth `invite.redirect`).
+        path: 'auth/invite',
+        loadComponent: () =>
+          import('./accept-invite/accept-invite.component').then(
+            (m) => m.AcceptInviteComponent
+          )
+      },
+      {
         path: 'not-found-auth',
         loadComponent: () =>
           import('./errors/error-404/error-404.component').then(

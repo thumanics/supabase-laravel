@@ -334,6 +334,15 @@
                         {{ "menu_action.edit" | translate }}
                       </button>
                     }
+                    @for (extra of extraRowActions(); track extra.action) {
+                      <button
+                        mat-menu-item
+                        (click)="emitAction(extra.action, row)"
+                        [disabled]="isLoading">
+                        <mat-icon [svgIcon]="extra.icon" class="mr-2"></mat-icon>
+                        {{ extra.label | translate }}
+                      </button>
+                    }
                     @if (selection && !disableDelete()) {
                       <button
                         mat-menu-item

@@ -9,3 +9,14 @@ export interface ActionEvent<T> {
   row?: T; // Rendre la ligne optionnelle
   rows?: T[];
 }
+
+/**
+ * An entry a screen adds to the row menu of the shared table: clicking it
+ * emits `{ action, row }` like the built-in entries.
+ */
+export interface RowAction {
+  action: string;
+  icon: string;
+  /** Translation key. */
+  label: string;
+}

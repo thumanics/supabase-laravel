@@ -1184,5 +1184,115 @@
       "rate_limited": "Too many attempts. Wait a minute before trying again.",
       "generic": "Something went wrong. Try again."
     }
+  },
+  "studio_users": {
+    "manage": "Sessions, MFA and ban",
+    "back": "Back to users",
+    "columns": {
+      "invitation": "Invitation",
+      "banned_until": "Banned until"
+    },
+    "status": {
+      "invited": "Invited",
+      "accepted": "Accepted",
+      "blocked": "Blocked"
+    },
+    "roles": {
+      "user": "User",
+      "admin": "Administrator"
+    },
+    "tabs": {
+      "sessions": "Sessions",
+      "security": "Security"
+    },
+    "invite": {
+      "open": "Invite a user",
+      "title": "Invite a user",
+      "intro": "The account is created unconfirmed and receives a single-use invitation link by e-mail. Inviting a pending address again replaces its link.",
+      "email": "E-mail address",
+      "email_required": "The e-mail address is required.",
+      "email_invalid": "The e-mail address is not valid.",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "role": "Role",
+      "submit": "Send the invitation",
+      "sent": "Invitation sent to {{email}}.",
+      "sent_again": "Invitation sent again to {{email}}.",
+      "already_registered": "This address already belongs to an active account."
+    },
+    "sessions": {
+      "intro": "Devices this account is signed in on.",
+      "refresh": "Refresh",
+      "none": "No active session.",
+      "device": "Device",
+      "ip": "IP address",
+      "last_seen": "Last activity",
+      "created": "Opened on",
+      "revoke": "Revoke",
+      "revoke_all": "Revoke all sessions",
+      "confirm_revoke": "Revoke this session of {{name}}? The device is signed out at once.",
+      "confirm_revoke_all": "Revoke every session of {{name}}? All their devices are signed out.",
+      "revoked": "Session revoked.",
+      "revoked_all": "All sessions were revoked.",
+      "kind": {
+        "browser": "Browser",
+        "token": "API token"
+      }
+    },
+    "mfa": {
+      "title": "Two-factor authentication",
+      "intro": "Removes every second factor of the account (lost phone). The action is written to the activity log.",
+      "reset": "Reset MFA",
+      "confirm": "Reset the two-factor authentication of {{name}}? Their factors and recovery codes are deleted.",
+      "done": "Two-factor authentication reset."
+    },
+    "ban": {
+      "title": "Temporary ban",
+      "intro": "The account is refused at sign-in until the chosen date; its sessions and realtime connections are closed. The ban ends by itself.",
+      "duration": "Ban duration",
+      "presets": {
+        "1h": "1 hour",
+        "24h": "24 hours",
+        "7d": "7 days"
+      },
+      "custom": "Custom",
+      "amount": "Duration",
+      "unit": "Unit",
+      "units": {
+        "m": "minutes",
+        "h": "hours",
+        "d": "days"
+      },
+      "submit": "Ban",
+      "unban": "Lift the ban",
+      "until": "Banned until {{date}}",
+      "confirm": "Ban {{name}}? All their sessions are closed.",
+      "confirm_unban": "Lift the ban of {{name}}?",
+      "done": "User banned.",
+      "lifted": "Ban lifted."
+    },
+    "reauth": {
+      "title": "Confirm your identity",
+      "message": "This sensitive action needs a recent authentication. Enter your password.",
+      "password": "Password",
+      "failed": "Wrong password."
+    },
+    "accept": {
+      "title": "Accept the invitation",
+      "intro": "Choose the password of the account {{email}}.",
+      "password": "Password",
+      "confirmation": "Confirm the password",
+      "password_rule": "At least 8 characters.",
+      "mismatch": "The passwords do not match.",
+      "submit": "Create my access",
+      "expired": "This invitation link is invalid, expired or already used. Ask for a new invitation.",
+      "login": "Go to sign-in"
+    },
+    "errors": {
+      "generic": "Something went wrong. Try again.",
+      "reauthentication_required": "Action cancelled: a recent authentication is required.",
+      "self_ban": "You cannot ban your own account.",
+      "not_found": "User not found."
+    }
   }
 }

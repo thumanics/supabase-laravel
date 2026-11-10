@@ -26,6 +26,11 @@ export class User {
   permissions_display?: string;
   photo?: string | File | null;
   available_countries: Country;
+  /** packages/auth: ISO end of a temporary ban still running, else null. */
+  banned_until?: string | null;
+  invited_at?: string | null;
+  /** Invited by an administrator: link pending, or accepted. */
+  invitation_status?: 'invited' | 'accepted' | null;
 
   constructor(user: Partial<User>) {
     this.id = user.id ?? 0;
@@ -36,6 +41,9 @@ export class User {
     this.confirmed = user.confirmed;
     this.is_blocked = user.is_blocked ?? false;
     this.otp_enabled = user.otp_enabled ?? false;
+    this.banned_until = user.banned_until ?? null;
+    this.invited_at = user.invited_at ?? null;
+    this.invitation_status = user.invitation_status ?? null;
     this.roles = user.roles || [];
     this.roles_display = user.roles_display || '';
     this.permissions = user.permissions || [];

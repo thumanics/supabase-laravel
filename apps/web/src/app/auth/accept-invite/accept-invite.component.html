@@ -1,0 +1,36 @@
+<div class="w-full h-full bg-pattern flex flex-col items-center justify-center">
+  <div class="card overflow-hidden w-full max-w-md p-6">
+    <h2 class="title m-0 text-center">{{ 'studio_users.accept.title' | translate }}</h2>
+
+    @if (!usable) {
+      <p class="mt-4 text-center text-red-600" role="alert">{{ 'studio_users.accept.expired' | translate }}</p>
+      <a mat-button class="mt-4 w-full" routerLink="/login">{{ 'studio_users.accept.login' | translate }}</a>
+    } @else {
+      <p class="body-2 text-secondary text-center mt-1 mb-6">
+        {{ 'studio_users.accept.intro' | translate: { email: email } }}
+      </p>
+      <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'studio_users.accept.password' | translate }}</mat-label>
+          <input matInput type="password" formControlName="password" autocomplete="new-password" />
+          @if (form.controls.password.invalid) {
+            <mat-error>{{ 'studio_users.accept.password_rule' | translate }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'studio_users.accept.confirmation' | translate }}</mat-label>
+          <input matInput type="password" formControlName="confirmation" autocomplete="new-password" />
+        </mat-form-field>
+        @if (mismatch) {
+          <p class="text-red-600 text-sm mb-2" role="alert">{{ 'studio_users.accept.mismatch' | translate }}</p>
+        }
+        @if (error(); as message) {
+          <p class="text-red-600 text-sm mb-2" role="alert">{{ message | translate }}</p>
+        }
+        <button mat-flat-button color="primary" type="submit" [disabled]="busy()">
+          {{ 'studio_users.accept.submit' | translate }}
+        </button>
+      </form>
+    }
+  </div>
+</div>
