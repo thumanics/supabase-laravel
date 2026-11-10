@@ -85,6 +85,7 @@ class DatabaseSchema
                 maxLength: $row['character_maximum_length'] === null ? null : (int) $row['character_maximum_length'],
                 primaryKey: in_array($row['column_name'], $primaryKey, true),
                 enumValues: $this->enumValues($connection, $row),
+                default: $row['column_default'] === null ? null : (string) $row['column_default'],
             );
         }
 
