@@ -30,9 +30,23 @@ class ExposedTableResource extends JsonResource
             'name' => $table->name,
             'table' => $table->table,
             'public' => $table->public,
-            'primary_key' => $table->primaryKey(),
+            'primary_key' => $this->readablePrimaryKey($table),
             'columns' => array_map(fn (Column $column): array => $this->column($table, $column), $table->rowColumns()),
         ];
+    }
+
+    /**
+     * The key the editor targets a row with. A key column the rows do not
+     * carry (hidden attribute) cannot be matched: the table is then keyless
+     * for the Studio (read-only grid) rather than half-addressable.
+     *
+     * @return list<string>
+     */
+    private function readablePrimaryKey(ExposedTable $table): array
+    {
+        $key = $table->primaryKey();
+
+        return array_diff($key, $table->readable) === [] ? $key : [];
     }
 
     /**

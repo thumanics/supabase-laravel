@@ -170,6 +170,48 @@ describe('StudioTablesComponent', () => {
     expect(lastQuery().filters).toEqual([]);
   });
 
+  it('steps back a page when the API answers 416 (page emptied by a delete)', () => {
+    create();
+    service.rows.and.callFake((_table, query) =>
+      of(
+        query.page === 0
+          ? page([{ id: 1, country_name: 'Ivory Coast', is_active: true, meta: null }], 1)
+          : {
+              data: null,
+              error: {
+                code: 'PGRST103',
+                message: 'Requested range not satisfiable',
+                details: 'An offset of 25 was requested, but there are only 1 rows.',
+                hint: null
+              },
+              count: null,
+              status: 416
+            }
+      )
+    );
+
+    component.onPage({ pageIndex: 1, pageSize: 25, length: 42 });
+    fixture.detectChanges();
+
+    expect(lastQuery().page).toBe(0);
+    expect(component.query().page).toBe(0);
+    expect(component.error()).toBeNull();
+    expect(component.rows().length).toBe(1);
+    expect(component.count()).toBe(1);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.studio-error')
+    ).toBeNull();
+  });
+
+  it('hides the row actions when a key column is not readable', () => {
+    const hiddenKey: ExposedTable = { ...countriesTable(), primary_key: ['secret_id'] };
+    service.tables.and.returnValue(of([hiddenKey]));
+    create();
+
+    expect(component.editable()).toBeFalse();
+    expect(component.displayedColumns()).not.toContain(component.actionsColumn);
+  });
+
   it('does not add a filter without a column or a value', () => {
     create();
     component.filterColumn = 'country_code';

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Rest;
 
 use Illuminate\Support\Facades\DB;
+use SupabaseLaravel\Rest\Http\Resources\ExposedTableResource;
+use SupabaseLaravel\Rest\Schema\Column;
+use SupabaseLaravel\Rest\Schema\ExposedTable;
 
 /**
  * Studio catalogue: GET /rest/v1/admin/tables (every exposed table with its
@@ -41,6 +44,31 @@ class RestAdminTablesTest extends RestTestCase
         $this->actingAsUser('admin')->forceFill(['is_blocked' => true])->save();
 
         $this->rest('GET', 'admin/tables')->assertStatus(403);
+        $this->rest('GET', 'admin/tables/users/policies')->assertStatus(403);
+    }
+
+    public function test_nobody_is_an_administrator_when_no_admin_role_is_configured(): void
+    {
+        $this->actingAsUser('admin');
+        config(['rest.admin_roles' => []]);
+
+        $this->rest('GET', 'admin/tables')->assertStatus(403)->assertJsonPath('code', '42501');
+        $this->rest('GET', 'admin/tables/users/policies')->assertStatus(403);
+    }
+
+    public function test_a_primary_key_the_rows_do_not_carry_is_not_announced(): void
+    {
+        $column = fn (string $name, bool $primaryKey): Column => new Column($name, 1, 'bigint', 'int8', false, false, false, null, $primaryKey);
+        $table = fn (array $readable): ExposedTable => new ExposedTable(
+            'things', 'things', false, [$column('id', true), $column('label', false)], $readable, [], [], [],
+        );
+
+        $visible = (new ExposedTableResource($table(['id', 'label'])))->toArray(request());
+        $hidden = (new ExposedTableResource($table(['label'])))->toArray(request());
+
+        $this->assertSame(['id'], $visible['primary_key']);
+        $this->assertSame([], $hidden['primary_key']);
+        $this->assertSame(['label'], array_column($hidden['columns'], 'name'));
     }
 
     public function test_an_administrator_lists_every_exposed_table_with_its_columns(): void

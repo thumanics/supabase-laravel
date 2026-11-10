@@ -125,10 +125,17 @@ export class RowEditorDialogComponent {
       return;
     }
 
+    let request: ReturnType<StudioTablesService['insert']>;
+    try {
+      request = this.data.row
+        ? this.service.update(this.data.table, this.data.row, values)
+        : this.service.insert(this.data.table, values);
+    } catch {
+      // The row could not be targeted (no readable key value).
+      this.error.set({ key: 'studio_tables.errors.generic' });
+      return;
+    }
     this.saving.set(true);
-    const request = this.data.row
-      ? this.service.update(this.data.table, this.data.row, values)
-      : this.service.insert(this.data.table, values);
     request.subscribe((response) => {
       this.saving.set(false);
       if (response.error) {

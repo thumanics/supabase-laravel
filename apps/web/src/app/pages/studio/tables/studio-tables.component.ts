@@ -124,8 +124,17 @@ export class StudioTablesComponent {
   readonly filterableColumns = computed(() =>
     (this.table()?.columns ?? []).filter((column) => column.filterable)
   );
-  /** Rows can only be targeted through a primary key. */
-  readonly editable = computed(() => (this.table()?.primary_key.length ?? 0) > 0);
+  /** Rows can only be targeted through a primary key the grid can read. */
+  readonly editable = computed(() => {
+    const table = this.table();
+    return (
+      !!table &&
+      table.primary_key.length > 0 &&
+      table.primary_key.every((name) =>
+        table.columns.some((column) => column.name === name)
+      )
+    );
+  });
   readonly displayedColumns = computed(() => [
     ...this.columns().map((entry) => entry.column.name),
     ...(this.editable() ? [ACTIONS_COLUMN] : [])
@@ -152,6 +161,13 @@ export class StudioTablesComponent {
       )
       .subscribe((response) => {
         this.loading.set(false);
+        if (response.status === 416 && this.query().page > 0) {
+          // The page no longer exists (rows deleted since): step back
+          // instead of leaving a grid the paginator cannot leave.
+          this.query.update((query) => ({ ...query, page: query.page - 1 }));
+          this.reload$.next();
+          return;
+        }
         if (response.error) {
           this.rows.set([]);
           this.count.set(null);
@@ -307,16 +323,24 @@ export class StudioTablesComponent {
         switchMap((confirmed) => (confirmed ? this.service.delete(table, row) : [])),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe((response) => {
-        if (response.error) {
-          this.error.set(restErrorMessage(response.error, response.status));
-        } else if ((response.data ?? []).length === 0) {
-          // 200 with no row: a policy hides the row from this role's DELETE.
-          this.error.set({ key: 'studio_tables.errors.no_row_affected' });
-        } else {
-          this.notify('studio_tables.messages.deleted');
-          this.refresh();
-        }
+      .subscribe({
+        next: (response) => {
+          if (response.error) {
+            this.error.set(restErrorMessage(response.error, response.status));
+          } else if ((response.data ?? []).length === 0) {
+            // 200 with no row: a policy hides the row from this role's DELETE.
+            this.error.set({ key: 'studio_tables.errors.no_row_affected' });
+          } else {
+            this.notify('studio_tables.messages.deleted');
+            if (this.rows().length === 1 && this.query().page > 0) {
+              // Last row of the page: the page itself is gone.
+              this.query.update((query) => ({ ...query, page: query.page - 1 }));
+            }
+            this.refresh();
+          }
+        },
+        // The row could not be targeted (no readable key value).
+        error: () => this.error.set({ key: 'studio_tables.errors.generic' })
       });
   }
 
