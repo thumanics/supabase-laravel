@@ -173,12 +173,12 @@ class ObjectController extends Controller
         }
 
         $folders = (clone $base)->toBase()
-            ->selectRaw("split_part(substr(name, ?), '/', 1) as name, null::uuid as id, null::timestamp as created_at, null::timestamp as updated_at, null::timestamp as last_accessed_at, null::jsonb as metadata", [$start])
+            ->selectRaw("split_part(substr(name, ?), '/', 1) as name, null::uuid as id, null::text as owner_id, null::timestamp as created_at, null::timestamp as updated_at, null::timestamp as last_accessed_at, null::jsonb as metadata", [$start])
             ->whereRaw("strpos(substr(name, ?), '/') > 0", [$start])
             ->groupByRaw('1');
 
         $files = (clone $base)->toBase()
-            ->selectRaw('substr(name, ?) as name, id, created_at, updated_at, last_accessed_at, metadata', [$start])
+            ->selectRaw('substr(name, ?) as name, id, owner_id, created_at, updated_at, last_accessed_at, metadata', [$start])
             ->whereRaw("strpos(substr(name, ?), '/') = 0", [$start]);
 
         $column = (string) $request->input('sortBy.column', 'name');
@@ -197,6 +197,8 @@ class ObjectController extends Controller
         return response()->json($rows->map(fn (object $row): array => [
             'name' => $row->name,
             'id' => $row->id,
+            // Not in the Supabase list shape; the Studio explorer shows it.
+            'owner' => $row->owner_id,
             'updated_at' => $this->isoDate($row->updated_at),
             'created_at' => $this->isoDate($row->created_at),
             'last_accessed_at' => $this->isoDate($row->last_accessed_at),

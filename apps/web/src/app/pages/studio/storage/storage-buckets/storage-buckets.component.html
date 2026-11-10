@@ -1,0 +1,158 @@
+<vex-page-header
+  [title]="'studio_storage.title' | translate"
+  [breadcrumbs]="[
+    { label: 'menu.dashboards' | translate, link: '/index' },
+    'studio_storage.title' | translate
+  ]"
+  [layoutControl]="layoutCtrl">
+</vex-page-header>
+
+<vex-page-layout-content
+  [class.container]="layoutCtrl.value === 'boxed'"
+  [class.px-6]="layoutCtrl.value === 'fullwidth'"
+  class="-mt-6">
+  <div class="card -mt-16 overflow-auto">
+    <div class="bg-app-bar sticky left-0 flex h-16 items-center gap-2 border-b px-6">
+      <h2 class="title m-0 flex-auto">
+        {{ "studio_storage.buckets.title" | translate }}
+      </h2>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-64">
+        <mat-icon matPrefix svgIcon="mat:search"></mat-icon>
+        <input
+          matInput
+          [formControl]="filterCtrl"
+          [placeholder]="'studio_storage.buckets.filter' | translate" />
+      </mat-form-field>
+
+      <a
+        mat-stroked-button
+        routerLink="policies"
+        [matTooltip]="'studio_storage.policies.tooltip' | translate">
+        <mat-icon svgIcon="mat:policy"></mat-icon>
+        {{ "studio_storage.policies.title" | translate }}
+      </a>
+
+      <button mat-flat-button color="primary" type="button" (click)="create()">
+        <mat-icon svgIcon="mat:add"></mat-icon>
+        {{ "studio_storage.buckets.actions.create" | translate }}
+      </button>
+    </div>
+
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
+
+    @if (error()) {
+      <p class="m-6 rounded border border-red-300 bg-red-50 p-4 text-red-800">
+        {{ error() }}
+      </p>
+    }
+
+    <table mat-table [dataSource]="rows()" class="w-full">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ "studio_storage.buckets.columns.name" | translate }}
+        </th>
+        <td mat-cell *matCellDef="let bucket">
+          <a
+            class="flex items-center gap-2 font-medium text-primary-600 hover:underline"
+            [routerLink]="[bucket.id]">
+            <mat-icon svgIcon="mat:folder"></mat-icon>
+            {{ bucket.id }}
+          </a>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="visibility">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ "studio_storage.buckets.columns.visibility" | translate }}
+        </th>
+        <td mat-cell *matCellDef="let bucket">
+          <span
+            class="rounded px-2 py-1 text-xs font-medium"
+            [class.bg-amber-100]="bucket.public"
+            [class.text-amber-800]="bucket.public"
+            [class.bg-gray-100]="!bucket.public"
+            [class.text-gray-700]="!bucket.public">
+            {{
+              (bucket.public ? "studio_storage.buckets.public" : "studio_storage.buckets.private")
+                | translate
+            }}
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="member_uploads">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ "studio_storage.buckets.columns.member_uploads" | translate }}
+        </th>
+        <td mat-cell *matCellDef="let bucket">
+          <mat-icon
+            [svgIcon]="bucket.allow_member_uploads ? 'mat:check_circle' : 'mat:remove_circle_outline'"
+            [class.text-green-600]="bucket.allow_member_uploads"
+            [class.text-gray-400]="!bucket.allow_member_uploads"></mat-icon>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="file_size_limit">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ "studio_storage.buckets.columns.file_size_limit" | translate }}
+        </th>
+        <td mat-cell *matCellDef="let bucket">{{ bucket.file_size_limit | fileSize }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="allowed_mime_types">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ "studio_storage.buckets.columns.allowed_mime_types" | translate }}
+        </th>
+        <td mat-cell *matCellDef="let bucket" class="text-secondary text-xs">
+          {{ bucket.allowed_mime_types?.join(", ") || ("studio_storage.buckets.any_type" | translate) }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="created_at">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ "studio_storage.buckets.columns.created_at" | translate }}
+        </th>
+        <td mat-cell *matCellDef="let bucket">{{ bucket.created_at | date: "short" }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef class="w-16"></th>
+        <td mat-cell *matCellDef="let bucket" (click)="$event.stopPropagation()">
+          <button mat-icon-button type="button" [matMenuTriggerFor]="menu">
+            <mat-icon svgIcon="mat:more_horiz"></mat-icon>
+          </button>
+          <mat-menu #menu="matMenu" xPosition="before">
+            <a mat-menu-item [routerLink]="[bucket.id]">
+              <mat-icon svgIcon="mat:folder_open"></mat-icon>
+              <span>{{ "studio_storage.buckets.actions.open" | translate }}</span>
+            </a>
+            <button mat-menu-item type="button" (click)="edit(bucket)">
+              <mat-icon svgIcon="mat:edit"></mat-icon>
+              <span>{{ "studio_storage.buckets.actions.edit" | translate }}</span>
+            </button>
+            <button mat-menu-item type="button" (click)="empty(bucket)">
+              <mat-icon svgIcon="mat:cleaning_services"></mat-icon>
+              <span>{{ "studio_storage.buckets.actions.empty" | translate }}</span>
+            </button>
+            <button mat-menu-item type="button" (click)="remove(bucket)">
+              <mat-icon svgIcon="mat:delete"></mat-icon>
+              <span>{{ "studio_storage.buckets.actions.delete" | translate }}</span>
+            </button>
+          </mat-menu>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns" class="hover:bg-hover"></tr>
+    </table>
+
+    @if (!loading() && rows().length === 0) {
+      <p class="text-secondary m-6 text-center">
+        {{ "studio_storage.buckets.empty" | translate }}
+      </p>
+    }
+  </div>
+</vex-page-layout-content>
