@@ -11,7 +11,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TableColumn } from '@vex/interfaces/table-column.interface';
 
 import { GenericResourceListComponent } from 'src/app/shared/generic-resource-list/generic-resource-list.component';
@@ -20,6 +20,7 @@ import {
   RowAction
 } from 'src/app/shared/dynamic-data-table/Dynamic-Table-Interface';
 import { InviteUserDialogComponent } from 'src/app/pages/studio/users/invite-user-dialog/invite-user-dialog.component';
+import { StudioUserComponent } from 'src/app/pages/studio/users/studio-user/studio-user.component';
 import { InvitedUser } from 'src/app/core/auth-client';
 
 import { User, userFormlyFields } from 'src/app/models/user.model';
@@ -62,7 +63,8 @@ export interface UserTab {
     GenericResourceListComponent,
     TranslateModule,
     MatIconModule,
-    MatButtonModule
+    MatButtonModule,
+    StudioUserComponent
   ],
   templateUrl: './users.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -77,29 +79,37 @@ export class UsersComponent implements OnInit {
   readonly websocketService = inject(WebsocketService);
   private readonly router = inject(Router);
 
-  /** Studio "users": invitation state and temporary ban of each account. */
+  private readonly route = inject(ActivatedRoute);
+
+  /**
+   * Account administered in the right panel (sessions, security). The
+   * `/index/studio/users/:slug` route opens the list with it.
+   */
+  readonly managed = signal<string | null>(
+    this.route.snapshot.paramMap.get('slug')
+  );
+
+  /** One written state per account: blocked, banned, invited or active. */
   readonly extraColumns: TableColumn<User>[] = [
     {
-      label: 'studio_users.columns.invitation',
+      label: 'studio_users.columns.state',
       property: 'invitation_status',
       type: 'badge',
       visible: true,
       sortable: false,
+      formatter: (_value, row) => accountState(row),
       badgeLabels: {
-        invited: 'studio_users.status.invited',
-        accepted: 'studio_users.status.accepted'
+        active: 'studio_users.state.active',
+        invited: 'studio_users.state.invited',
+        banned: 'studio_users.state.banned',
+        blocked: 'studio_users.state.blocked'
       },
       badgeClasses: {
-        invited: 'bg-amber-100 text-amber-800',
-        accepted: 'bg-green-100 text-green-800'
+        active: 'sp-pill--ok',
+        invited: 'sp-pill--info',
+        banned: 'sp-pill--danger',
+        blocked: 'sp-pill--danger'
       }
-    },
-    {
-      label: 'studio_users.columns.banned_until',
-      property: 'banned_until',
-      type: 'date',
-      visible: true,
-      sortable: false
     }
   ];
 
@@ -262,9 +272,17 @@ export class UsersComponent implements OnInit {
         break;
       case 'manage':
         if (event.row) {
-          void this.router.navigate(['/index/studio/users', event.row.slug]);
+          this.managed.set(event.row.slug ?? null);
         }
         break;
+    }
+  }
+
+  closePanel(): void {
+    this.managed.set(null);
+    if (this.route.snapshot.paramMap.has('slug')) {
+      // Opened from the deep link: the list is the place to go back to.
+      void this.router.navigate(['/index/users']);
     }
   }
 
@@ -656,4 +674,17 @@ export class UsersComponent implements OnInit {
         }
       });
   }
+}
+
+/** State shown in the list, the most restrictive first. */
+export function accountState(
+  user: Pick<User, 'is_blocked' | 'banned_until' | 'invitation_status'> | undefined
+): 'active' | 'invited' | 'banned' | 'blocked' {
+  if (user?.is_blocked) {
+    return 'blocked';
+  }
+  if (user?.banned_until && new Date(user.banned_until).getTime() > Date.now()) {
+    return 'banned';
+  }
+  return user?.invitation_status === 'invited' ? 'invited' : 'active';
 }

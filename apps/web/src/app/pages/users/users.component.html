@@ -1,64 +1,63 @@
-<!-- User Statistics Tabs -->
-<div class="user-stats-container">
-  <div class="stats-header flex flex-wrap items-start justify-between gap-4">
-    <div class="stats-header-content">
-      <h2 class="stats-title">{{ 'user.stats.title' | translate }}</h2>
-      <p class="stats-subtitle">{{ 'user.stats.subtitle' | translate }}</p>
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'menu.users' | translate }}</h1>
+    @if (!isLoadingStats()) {
+      <span class="sp-muted" data-testid="user-count">
+        {{ 'studio_users.list.count' | translate: { count: getTabCount(activeTab) } }}
+      </span>
+    }
+    <div class="users-tabs" role="group" [attr.aria-label]="'studio_users.list.filter' | translate">
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          class="users-tab"
+          [class.is-active]="activeTab === tab.id"
+          [attr.aria-pressed]="activeTab === tab.id"
+          [attr.data-testid]="'users-tab-' + tab.id"
+          (click)="selectTab(tab.id)">
+          {{ tab.labelKey | translate }}
+          @if (!isLoadingStats()) {
+            <span class="sp-muted">{{ getTabCount(tab.id) }}</span>
+          }
+        </button>
+      }
     </div>
+    <span class="sp-grow"></span>
     <button
       mat-flat-button
       color="primary"
       type="button"
       data-testid="invite-user"
       (click)="openInviteDialog()">
-      <mat-icon svgIcon="mat:forward_to_inbox"></mat-icon>
       {{ 'studio_users.invite.open' | translate }}
     </button>
-  </div>
+  </header>
 
-  <div class="stats-grid">
-    @for (tab of tabs; track tab.id) {
-      <div
-        class="stat-card"
-        [class.active]="activeTab === tab.id"
-        [class]="'stat-card-' + tab.colorClass"
-        (click)="selectTab(tab.id)">
-        <div class="stat-card-content">
-          <div class="stat-icon-wrapper" [class]="tab.colorClass">
-            <mat-icon [svgIcon]="tab.icon"></mat-icon>
-          </div>
-          <div class="stat-info">
-            <p class="stat-value">
-              @if (isLoadingStats()) {
-                <span class="loading-placeholder"></span>
-              } @else {
-                {{ getTabCount(tab.id) }}
-              }
-            </p>
-            <p class="stat-label">{{ tab.labelKey | translate }}</p>
-          </div>
-        </div>
-        <!-- Active indicator -->
-        @if (activeTab === tab.id) {
-          <div class="active-indicator"></div>
-        }
-      </div>
+  <div class="sp-body">
+    <section class="sp-main">
+      <!-- showTable force la recréation du composant lors du changement d'onglet -->
+      @if (showTable()) {
+        <vex-generic-resource-list
+          [embedded]="true"
+          [type]="type"
+          [formlyFields]="formlyFields"
+          [dataService]="dataService"
+          [createButtonTranslationKey]="'user.user_create'"
+          [externalFilters]="externalFilters"
+          [extraColumns]="extraColumns"
+          [extraRowActions]="extraRowActions"
+          (action)="handleAction($event)">
+        </vex-generic-resource-list>
+      }
+    </section>
+
+    @if (managed(); as slug) {
+      <aside
+        class="sp-panel sp-panel--wide"
+        data-testid="user-panel"
+        [attr.aria-label]="'studio_users.list.panel' | translate">
+        <vex-studio-user [slug]="slug" (closed)="closePanel()"></vex-studio-user>
+      </aside>
     }
   </div>
 </div>
-
-<!-- On passe la configuration et le template pour le statut -->
-<!-- Utilisation de showTable signal pour forcer la recréation du composant lors du changement d'onglet -->
-@if (showTable()) {
-  <vex-generic-resource-list
-    [type]="type"
-    [formlyFields]="formlyFields"
-    [dataService]="dataService"
-    [createButtonTranslationKey]="'user.user_create'"
-    [externalFilters]="externalFilters"
-    [extraColumns]="extraColumns"
-    [extraRowActions]="extraRowActions"
-    (action)="handleAction($event)">
-  </vex-generic-resource-list>
-
-}

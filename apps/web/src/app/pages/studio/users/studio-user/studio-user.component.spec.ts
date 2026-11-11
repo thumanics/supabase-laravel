@@ -188,4 +188,22 @@ describe('StudioUserComponent', () => {
 
     expect(component.notFound()).toBeTrue();
   });
+
+  it('follows the account its host selects and asks to be closed', async () => {
+    const closed = jasmine.createSpy('closed');
+    component.closed.subscribe(closed);
+
+    fixture.componentRef.setInput('slug', 'grace');
+    fixture.detectChanges();
+    await settle();
+
+    expect(users.loadUser.calls.mostRecent().args).toEqual(['grace']);
+    // Sessions and security are sections of one panel, not tabs.
+    expect(element('revoke-all')).not.toBeNull();
+    expect(element('reset-mfa')).not.toBeNull();
+    expect(element('ban-duration')).not.toBeNull();
+
+    element('close-panel')?.click();
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
 });

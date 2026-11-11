@@ -1,185 +1,179 @@
-<div class="p-6 max-w-5xl mx-auto">
-  <a mat-button routerLink="/index/users" class="mb-4">
-    <mat-icon svgIcon="mat:arrow_back"></mat-icon>
-    {{ 'studio_users.back' | translate }}
-  </a>
-
-  @if (loading()) {
+<div class="flex flex-col gap-5">
+  @if (loading() || busy()) {
     <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-  } @else if (notFound()) {
-    <div class="card p-6" role="alert">{{ 'studio_users.errors.not_found' | translate }}</div>
-  } @else if (user(); as account) {
-    <div class="card p-6 mb-6 flex flex-wrap items-center gap-3">
-      <div class="flex-1 min-w-0">
-        <h1 class="text-xl font-semibold truncate">{{ name() }}</h1>
-        <p class="text-secondary truncate">{{ account.email }}</p>
+  }
+
+  @if (notFound()) {
+    <p class="sp-alert p-0" role="alert">{{ 'studio_users.errors.not_found' | translate }}</p>
+  }
+
+  <div class="flex items-start gap-2">
+    <div class="min-w-0 flex-1">
+      @if (user(); as account) {
+        <h2 class="sp-title truncate">{{ name() }}</h2>
+        <p class="sp-muted m-0 truncate">{{ account.email }}</p>
+        <p class="m-0 mt-2 flex flex-wrap gap-1">
+          @if (account.invitation_status; as status) {
+            <span class="sp-pill" [class]="status === 'invited' ? 'sp-pill--info' : 'sp-pill--ok'">
+              {{ 'studio_users.status.' + status | translate }}
+            </span>
+          }
+          @if (account.is_blocked) {
+            <span class="sp-pill sp-pill--danger">{{ 'studio_users.status.blocked' | translate }}</span>
+          }
+          @if (bannedUntil(); as until) {
+            <span class="sp-pill sp-pill--danger" data-testid="banned-chip">
+              {{ 'studio_users.ban.until' | translate: { date: until | date: 'short' } }}
+            </span>
+          }
+        </p>
+      }
+    </div>
+    <button
+      mat-icon-button
+      type="button"
+      data-testid="close-panel"
+      [attr.aria-label]="'studio_users.list.close_panel' | translate"
+      (click)="closed.emit()">
+      <mat-icon svgIcon="mat:close"></mat-icon>
+    </button>
+  </div>
+
+  @if (user()) {
+    <section class="flex flex-col gap-2" aria-labelledby="studio-user-sessions">
+      <div class="flex items-center gap-2">
+        <h3 id="studio-user-sessions" class="sp-heading flex-1">{{ 'studio_users.tabs.sessions' | translate }}</h3>
+        <button
+          mat-icon-button
+          type="button"
+          (click)="loadSessions()"
+          [disabled]="sessionsLoading()"
+          [matTooltip]="'studio_users.sessions.refresh' | translate"
+          [attr.aria-label]="'studio_users.sessions.refresh' | translate">
+          <mat-icon svgIcon="mat:refresh"></mat-icon>
+        </button>
       </div>
-      @if (account.invitation_status; as status) {
-        <span
-          class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium"
-          [class]="
-            status === 'invited' ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'
-          ">
-          {{ 'studio_users.status.' + status | translate }}
-        </span>
-      }
-      @if (account.is_blocked) {
-        <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium bg-red-100 text-red-800">
-          {{ 'studio_users.status.blocked' | translate }}
-        </span>
-      }
-      @if (bannedUntil(); as until) {
-        <span
-          class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium bg-red-100 text-red-800"
-          data-testid="banned-chip">
-          {{ 'studio_users.ban.until' | translate: { date: until | date: 'short' } }}
-        </span>
-      }
-    </div>
 
-    <div class="card">
-      @if (busy()) {
+      @if (sessionsLoading()) {
         <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-      }
-      <mat-tab-group>
-        <!-- Sessions -->
-        <mat-tab [label]="'studio_users.tabs.sessions' | translate">
-          <div class="p-6">
-            <div class="flex items-center gap-2 mb-4">
-              <p class="flex-1 text-secondary">{{ 'studio_users.sessions.intro' | translate }}</p>
-              <button
-                mat-icon-button
-                type="button"
-                (click)="loadSessions()"
-                [disabled]="sessionsLoading()"
-                [matTooltip]="'studio_users.sessions.refresh' | translate"
-                [attr.aria-label]="'studio_users.sessions.refresh' | translate">
-                <mat-icon svgIcon="mat:refresh"></mat-icon>
-              </button>
-              <button
-                mat-stroked-button
-                color="warn"
-                type="button"
-                data-testid="revoke-all"
-                (click)="revokeAll()"
-                [disabled]="busy() || sessions().length === 0">
-                {{ 'studio_users.sessions.revoke_all' | translate }}
-              </button>
-            </div>
-
-            @if (sessionsLoading()) {
-              <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-            } @else if (sessions().length === 0) {
-              <p class="text-secondary" data-testid="no-session">{{ 'studio_users.sessions.none' | translate }}</p>
-            } @else {
-              <div class="overflow-auto">
-                <table class="w-full text-left text-sm">
-                  <thead>
-                    <tr class="border-b uppercase text-xs text-secondary">
-                      <th class="py-2 pr-4">{{ 'studio_users.sessions.device' | translate }}</th>
-                      <th class="py-2 pr-4">{{ 'studio_users.sessions.ip' | translate }}</th>
-                      <th class="py-2 pr-4">{{ 'studio_users.sessions.last_seen' | translate }}</th>
-                      <th class="py-2 pr-4">{{ 'studio_users.sessions.created' | translate }}</th>
-                      <th class="py-2"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (session of sessions(); track session.id) {
-                      <tr class="border-b" data-testid="session-row">
-                        <td class="py-2 pr-4">
-                          <div class="font-medium">{{ deviceLabel(session) }}</div>
-                          <div class="text-xs text-secondary">
-                            {{ 'studio_users.sessions.kind.' + session.kind | translate }} · {{ session.aal }}
-                          </div>
-                        </td>
-                        <td class="py-2 pr-4">{{ session.ip || '—' }}</td>
-                        <td class="py-2 pr-4">{{ (session.last_seen_at | date: 'short') || '—' }}</td>
-                        <td class="py-2 pr-4">{{ (session.created_at | date: 'short') || '—' }}</td>
-                        <td class="py-2 text-right">
-                          <button mat-button color="warn" type="button" (click)="revoke(session)" [disabled]="busy()">
-                            {{ 'studio_users.sessions.revoke' | translate }}
-                          </button>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
+      } @else if (sessions().length === 0) {
+        <p class="sp-muted m-0" data-testid="no-session">{{ 'studio_users.sessions.none' | translate }}</p>
+      } @else {
+        @for (session of sessions(); track session.id) {
+          <div class="sp-box" data-testid="session-row">
+            <div class="min-w-0 flex-1">
+              <div>{{ deviceLabel(session) }}</div>
+              <div class="sp-muted sp-small">
+                {{ 'studio_users.sessions.kind.' + session.kind | translate }} · {{ session.aal }}
+                @if (session.ip) {
+                  · {{ session.ip }}
+                }
               </div>
+              <div class="sp-muted sp-small">
+                {{ 'studio_users.sessions.last_seen' | translate }} : {{ (session.last_seen_at | date: 'short') || '—' }}
+                · {{ 'studio_users.sessions.created' | translate }} : {{ (session.created_at | date: 'short') || '—' }}
+              </div>
+            </div>
+            <button mat-button color="warn" type="button" (click)="revoke(session)" [disabled]="busy()">
+              {{ 'studio_users.sessions.revoke' | translate }}
+            </button>
+          </div>
+        }
+      }
+
+      <button
+        mat-stroked-button
+        color="warn"
+        type="button"
+        class="self-start"
+        data-testid="revoke-all"
+        (click)="revokeAll()"
+        [disabled]="busy() || sessions().length === 0">
+        {{ 'studio_users.sessions.revoke_all' | translate }}
+      </button>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="studio-user-security">
+      <h3 id="studio-user-security" class="sp-heading">{{ 'studio_users.tabs.security' | translate }}</h3>
+
+      <div class="sp-row">
+        <div class="sp-row__text">
+          <div>{{ 'studio_users.mfa.title' | translate }}</div>
+          <div class="sp-row__help">{{ 'studio_users.mfa.intro' | translate }}</div>
+        </div>
+        <button mat-stroked-button type="button" data-testid="reset-mfa" (click)="resetMfa()" [disabled]="busy()">
+          {{ 'studio_users.mfa.reset' | translate }}
+        </button>
+      </div>
+
+      <div class="sp-row">
+        <div class="sp-row__text">
+          <div>{{ 'studio_users.ban.title' | translate }}</div>
+          <div class="sp-row__help">{{ 'studio_users.ban.intro' | translate }}</div>
+        </div>
+      </div>
+
+      @if (bannedUntil(); as until) {
+        <p class="sp-alert p-0" data-testid="banned-until">
+          {{ 'studio_users.ban.until' | translate: { date: until | date: 'medium' } }}
+        </p>
+        <button
+          mat-stroked-button
+          type="button"
+          class="self-start"
+          data-testid="unban"
+          (click)="unban()"
+          [disabled]="busy()">
+          {{ 'studio_users.ban.unban' | translate }}
+        </button>
+      } @else {
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="studio-user-ban" class="sr-only">{{ 'studio_users.ban.duration' | translate }}</label>
+          <select
+            id="studio-user-ban"
+            class="sp-input"
+            data-testid="ban-duration"
+            [ngModel]="banChoice()"
+            (ngModelChange)="banChoice.set($event)">
+            @for (preset of presets; track preset) {
+              <option [value]="preset">{{ 'studio_users.ban.presets.' + preset | translate }}</option>
             }
-          </div>
-        </mat-tab>
+            <option value="custom">{{ 'studio_users.ban.custom' | translate }}</option>
+          </select>
 
-        <!-- Security: MFA reset and temporary ban -->
-        <mat-tab [label]="'studio_users.tabs.security' | translate">
-          <div class="p-6 space-y-8">
-            <section>
-              <h2 class="text-lg font-medium mb-1">{{ 'studio_users.mfa.title' | translate }}</h2>
-              <p class="text-secondary mb-3">{{ 'studio_users.mfa.intro' | translate }}</p>
-              <button mat-stroked-button color="warn" type="button" data-testid="reset-mfa" (click)="resetMfa()" [disabled]="busy()">
-                <mat-icon svgIcon="mat:phonelink_erase"></mat-icon>
-                {{ 'studio_users.mfa.reset' | translate }}
-              </button>
-            </section>
-
-            <section>
-              <h2 class="text-lg font-medium mb-1">{{ 'studio_users.ban.title' | translate }}</h2>
-              <p class="text-secondary mb-3">{{ 'studio_users.ban.intro' | translate }}</p>
-
-              @if (bannedUntil(); as until) {
-                <p class="mb-3 font-medium text-red-700" data-testid="banned-until">
-                  {{ 'studio_users.ban.until' | translate: { date: until | date: 'medium' } }}
-                </p>
-                <button mat-flat-button color="primary" type="button" data-testid="unban" (click)="unban()" [disabled]="busy()">
-                  {{ 'studio_users.ban.unban' | translate }}
-                </button>
-              } @else {
-                <div class="flex flex-wrap items-center gap-4">
-                  <mat-button-toggle-group
-                    [value]="banChoice()"
-                    (change)="banChoice.set($event.value)"
-                    [attr.aria-label]="'studio_users.ban.duration' | translate">
-                    @for (preset of presets; track preset) {
-                      <mat-button-toggle [value]="preset">{{ 'studio_users.ban.presets.' + preset | translate }}</mat-button-toggle>
-                    }
-                    <mat-button-toggle value="custom">{{ 'studio_users.ban.custom' | translate }}</mat-button-toggle>
-                  </mat-button-toggle-group>
-
-                  @if (banChoice() === 'custom') {
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-28">
-                      <mat-label>{{ 'studio_users.ban.amount' | translate }}</mat-label>
-                      <input
-                        matInput
-                        type="number"
-                        min="1"
-                        step="1"
-                        [ngModel]="customAmount()"
-                        (ngModelChange)="customAmount.set($event)" />
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-36">
-                      <mat-label>{{ 'studio_users.ban.unit' | translate }}</mat-label>
-                      <mat-select [value]="customUnit()" (selectionChange)="customUnit.set($event.value)">
-                        @for (unit of units; track unit) {
-                          <mat-option [value]="unit">{{ 'studio_users.ban.units.' + unit | translate }}</mat-option>
-                        }
-                      </mat-select>
-                    </mat-form-field>
-                  }
-
-                  <button
-                    mat-flat-button
-                    color="warn"
-                    type="button"
-                    data-testid="ban"
-                    (click)="ban()"
-                    [disabled]="busy() || !banDuration()">
-                    {{ 'studio_users.ban.submit' | translate }}
-                  </button>
-                </div>
+          @if (banChoice() === 'custom') {
+            <label for="studio-user-ban-amount" class="sr-only">{{ 'studio_users.ban.amount' | translate }}</label>
+            <input
+              id="studio-user-ban-amount"
+              class="sp-input w-20"
+              type="number"
+              min="1"
+              step="1"
+              [ngModel]="customAmount()"
+              (ngModelChange)="customAmount.set($event)" />
+            <label for="studio-user-ban-unit" class="sr-only">{{ 'studio_users.ban.unit' | translate }}</label>
+            <select
+              id="studio-user-ban-unit"
+              class="sp-input"
+              [ngModel]="customUnit()"
+              (ngModelChange)="customUnit.set($event)">
+              @for (unit of units; track unit) {
+                <option [value]="unit">{{ 'studio_users.ban.units.' + unit | translate }}</option>
               }
-            </section>
-          </div>
-        </mat-tab>
-      </mat-tab-group>
-    </div>
+            </select>
+          }
+
+          <button
+            mat-stroked-button
+            color="warn"
+            type="button"
+            data-testid="ban"
+            (click)="ban()"
+            [disabled]="busy() || !banDuration()">
+            {{ 'studio_users.ban.submit' | translate }}
+          </button>
+        </div>
+      }
+    </section>
   }
 </div>
