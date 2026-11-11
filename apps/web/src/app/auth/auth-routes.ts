@@ -1,5 +1,6 @@
 import { VexRoutes } from '@vex/interfaces/vex-route.interface';
 import { noAuthGuard } from '../guards/no-auth.guard';
+import { signupOpenGuard } from '../guards/signup-open.guard';
 import { settingsResolver } from '../services/SettingsResolver';
 import { AuthComponent } from './auth.component';
 
@@ -24,11 +25,13 @@ const authRoute: VexRoutes = [
       },
       {
         path: 'preview-register',
+        canActivate: [signupOpenGuard],
         loadComponent: () =>
           import('./previewregister/previewregister.component').then((m) => m.PreviewregisterComponent)
       },
       {
         path: 'register',
+        canActivate: [signupOpenGuard],
         loadComponent: () =>
           import('./register/register.component').then((m) => m.RegisterComponent)
       },

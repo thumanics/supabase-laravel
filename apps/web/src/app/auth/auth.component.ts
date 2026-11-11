@@ -14,6 +14,7 @@ import { VexConfigService } from '@vex/config/vex-config.service';
 import { SharedModule } from '../shared/shared.module';
 import { ChangeLanguagueComponent } from '../shared/change-languague/change-languague.component';
 import { CdkTableModule } from '@angular/cdk/table';
+import { SettingsService } from '../services/settings.service';
 
 @Component({
   selector: 'vex-auth',
@@ -34,9 +35,14 @@ import { CdkTableModule } from '@angular/cdk/table';
 export class AuthComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly configService = inject(VexConfigService);
+  private readonly settingsService = inject(SettingsService);
 
   readonly title$: Observable<string>;
   readonly imageUrl$: Observable<string | File | null>;
+  /** Hidden only when the API says the sign-ups are closed. */
+  readonly signupOpen$: Observable<boolean> = this.settingsService.settings$.pipe(
+    map((settings) => settings?.signup_enabled !== false)
+  );
   isAdminLogin: boolean = false;
   redirectUrl: string = '/login';
 

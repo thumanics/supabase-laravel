@@ -12,6 +12,8 @@ export interface Setting {
     site_subtitle: string;
     site_active: boolean;
     site_web: string;
+    /** False when an administrator closed the sign-ups (absent on an older API). */
+    signup_enabled?: boolean;
 
   }
   export interface SettingModel {

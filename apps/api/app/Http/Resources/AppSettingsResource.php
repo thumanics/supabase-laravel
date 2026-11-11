@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
+use SupabaseLaravel\Auth\Settings\AuthSettings;
 
 class AppSettingsResource extends JsonResource
 {
@@ -26,6 +27,9 @@ class AppSettingsResource extends JsonResource
             'site_active' => $this->site_active,
             'site_web' => $this->site_web,
             'accept_terms' => $this->accept_terms,
+            // Public on purpose: the guest pages hide "Create an account" when an
+            // administrator closed the sign-ups (POST /api/register then answers 403).
+            'signup_enabled' => app(AuthSettings::class)->signupEnabled(),
             'translations' => [
                 'site_description' => [
                     'fr' => __('app_settings.site_description', [], 'fr'),

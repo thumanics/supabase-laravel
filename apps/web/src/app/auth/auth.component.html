@@ -42,7 +42,7 @@
       <span rxTranslate="auth.signin.title">Log In</span>
     </button>
 
-    @if (!isAdminLogin) {
+    @if (!isAdminLogin && (signupOpen$ | async)) {
       <button
         (click)="register()"
         class="ltr:ml-4 rtl:mr-4 flex-none hidden sm:inline-block"
