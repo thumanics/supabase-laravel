@@ -43,6 +43,45 @@
         </div>
       </section>
     } @else {
+      @if (reauthRequired()) {
+        <section class="sp-section" role="alert" data-testid="reauth">
+          <h2 class="sp-section__title">{{ 'studio_ops.auth.reauth.title' | translate }}</h2>
+          <div class="sp-fields">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ 'studio_ops.auth.reauth.password' | translate }}</mat-label>
+              <input
+                matInput
+                type="password"
+                autocomplete="current-password"
+                data-testid="reauth-password"
+                [formControl]="reauthPassword"
+                (keyup.enter)="confirmReauth()" />
+              <mat-hint>
+                @if (reauthFailed()) {
+                  <span class="sp-alert p-0">{{ 'studio_ops.auth.reauth.failed' | translate }}</span>
+                } @else {
+                  {{ 'studio_ops.auth.reauth.hint' | translate }}
+                }
+              </mat-hint>
+            </mat-form-field>
+          </div>
+          <div class="flex items-center justify-end gap-2">
+            <button mat-stroked-button type="button" [disabled]="reauthenticating()" (click)="cancelReauth()">
+              {{ 'studio_ops.common.cancel' | translate }}
+            </button>
+            <button
+              mat-flat-button
+              color="primary"
+              type="button"
+              data-testid="reauth-confirm"
+              [disabled]="reauthenticating()"
+              (click)="confirmReauth()">
+              {{ 'studio_ops.auth.reauth.confirm' | translate }}
+            </button>
+          </div>
+        </section>
+      }
+
       <form [formGroup]="authForm" novalidate (ngSubmit)="save()">
         <section class="sp-section" aria-labelledby="studio-ops-signup-title">
           <h2 id="studio-ops-signup-title" class="sp-section__title">
@@ -154,45 +193,6 @@
           </div>
         </section>
       </form>
-
-      @if (reauthRequired()) {
-        <section class="sp-section" role="alert" data-testid="reauth">
-          <h2 class="sp-section__title">{{ 'studio_ops.auth.reauth.title' | translate }}</h2>
-          <div class="sp-fields">
-            <mat-form-field subscriptSizing="dynamic">
-              <mat-label>{{ 'studio_ops.auth.reauth.password' | translate }}</mat-label>
-              <input
-                matInput
-                type="password"
-                autocomplete="current-password"
-                data-testid="reauth-password"
-                [formControl]="reauthPassword"
-                (keyup.enter)="confirmReauth()" />
-              <mat-hint>
-                @if (reauthFailed()) {
-                  <span class="sp-alert p-0">{{ 'studio_ops.auth.reauth.failed' | translate }}</span>
-                } @else {
-                  {{ 'studio_ops.auth.reauth.hint' | translate }}
-                }
-              </mat-hint>
-            </mat-form-field>
-          </div>
-          <div class="flex items-center justify-end gap-2">
-            <button mat-stroked-button type="button" [disabled]="reauthenticating()" (click)="cancelReauth()">
-              {{ 'studio_ops.common.cancel' | translate }}
-            </button>
-            <button
-              mat-flat-button
-              color="primary"
-              type="button"
-              data-testid="reauth-confirm"
-              [disabled]="reauthenticating()"
-              (click)="confirmReauth()">
-              {{ 'studio_ops.auth.reauth.confirm' | translate }}
-            </button>
-          </div>
-        </section>
-      }
     }
 
     <!-- General settings of the application (AppSettingsController) -->

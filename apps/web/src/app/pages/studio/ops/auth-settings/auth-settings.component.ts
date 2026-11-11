@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  signal
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -67,6 +77,9 @@ export class AuthSettingsComponent implements OnInit {
   protected readonly numericKeys = Object.keys(AUTH_SETTINGS_BOUNDS) as NumericKey[];
   protected readonly toggleKeys = ['signup_enabled', 'mfa_required_for_admins'] as const;
   protected readonly appTextKeys = ['site_name', 'site_subtitle', 'site_web', 'site_description'] as const;
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   readonly loading = signal(true);
   readonly savingAuth = signal(false);
@@ -236,6 +249,7 @@ export class AuthSettingsComponent implements OnInit {
       // The form keeps its changes: they are sent again once the password is confirmed.
       this.reauthFailed.set(false);
       this.reauthRequired.set(true);
+      this.showReauth();
       return;
     }
     if (error) {
@@ -262,6 +276,21 @@ export class AuthSettingsComponent implements OnInit {
     this.authForm.reset({ ...defaults });
     this.resetPending.set(true);
     this.authForm.markAsDirty();
+  }
+
+  /**
+   * The confirmation sits at the top of the page: bring it into view and put
+   * the cursor in it, so a Save that needs the password never looks ignored.
+   */
+  private showReauth(): void {
+    afterNextRender(
+      () => {
+        const input = this.host.nativeElement.querySelector<HTMLInputElement>('[data-testid="reauth-password"]');
+        input?.scrollIntoView({ block: 'center' });
+        input?.focus();
+      },
+      { injector: this.injector }
+    );
   }
 
   /** Confirms the password (POST /auth/v1/reauthenticate) then saves again. */
