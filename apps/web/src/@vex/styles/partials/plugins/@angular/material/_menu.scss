@@ -4,7 +4,7 @@
   }
 
   .mat-mdc-menu-panel {
-    @apply rounded border;
+    @apply rounded border border-gray-300;
 
     &.mat-menu-below {
       @apply mt-1;
@@ -20,7 +20,7 @@
   }
 
   .mat-mdc-menu-item {
-    @apply flex items-center rounded text-sm min-h-[36px] my-0.5 pl-2 pr-6 transition duration-100 ease-out;
+    @apply flex items-center rounded text-sm font-medium min-h-[40px] my-1 pl-2 pr-6 transition duration-100 ease-out;
 
     &:first-child {
       @apply mt-0;

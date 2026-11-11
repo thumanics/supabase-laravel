@@ -37,10 +37,7 @@ import { TranslationModule } from './shared/language/translation.module';
 import { registerTranslateExtension } from './config/translate.extension';
 import { waitForTranslationsFactory } from './config/translation-initializer';
 import { MatInputModule } from '@angular/material/input';
-import {
-  MAT_FORM_FIELD_DEFAULT_OPTIONS,
-  MatFormFieldModule
-} from '@angular/material/form-field';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { SharedModule } from './shared/shared.module';
 import { MatMomentDateModule } from '@angular/material-moment-adapter';
 import { registerLocaleData } from '@angular/common';
@@ -57,12 +54,6 @@ registerLocaleData(localePt);
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    // Bordered fields everywhere, as in the mock-ups (and the only appearance
-    // that keeps its label at the 36px density of the theme).
-    {
-      provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
-      useValue: { appearance: 'outline' }
-    },
     importProvidersFrom(
       BrowserModule,
       MatDialogModule,

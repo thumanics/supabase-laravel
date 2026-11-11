@@ -1,8 +1,7 @@
 @use "@angular/material" as mat;
 
 .vex-mat-dense-default {
-  // 36px fields (the outline appearance keeps its floating label).
-  $density: -5;
+  $density: -2;
   @include mat.form-field-density($density);
   @include mat.autocomplete-density($density);
   @include mat.select-density($density);

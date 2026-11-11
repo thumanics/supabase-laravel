@@ -4,9 +4,6 @@
 
 :root {
   .mdc-text-field--outlined {
-    --mat-form-field-outlined-container-shape: var(--vex-control-radius);
-    --mat-form-field-outlined-outline-color: var(--vex-control-border);
-    --mat-form-field-outlined-outline-width: 1px;
-    --mat-form-field-outlined-focus-outline-width: 1px;
+    --mat-form-field-outlined-container-shape: theme('borderRadius.DEFAULT');
   }
 }
