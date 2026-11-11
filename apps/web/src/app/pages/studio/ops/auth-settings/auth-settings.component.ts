@@ -1,15 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, merge } from 'rxjs';
 import { Setting } from 'src/app/interfaces/setting';
 import { SettingsService } from 'src/app/services/settings.service';
 import { OpsError, toOpsError } from '../ops-http';
@@ -32,7 +31,9 @@ export const AUTH_SETTINGS_BOUNDS = {
 type NumericKey = keyof typeof AUTH_SETTINGS_BOUNDS;
 
 /**
- * Studio › auth settings. Two forms on one screen:
+ * Studio › auth settings: one settings page (sections, one row per setting,
+ * a single Save in the header that sends each changed form to its own
+ * endpoint). Two forms on one screen:
  * - the general settings of the application (GET / POST /api/settings,
  *   the existing `SettingsService`);
  * - the auth settings of packages/auth (sign-ups, password length, MFA for
@@ -47,8 +48,6 @@ type NumericKey = keyof typeof AUTH_SETTINGS_BOUNDS;
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
     MatSlideToggleModule,
@@ -65,6 +64,8 @@ export class AuthSettingsComponent implements OnInit {
 
   protected readonly bounds = AUTH_SETTINGS_BOUNDS;
   protected readonly numericKeys = Object.keys(AUTH_SETTINGS_BOUNDS) as NumericKey[];
+  protected readonly toggleKeys = ['signup_enabled', 'mfa_required_for_admins'] as const;
+  protected readonly appTextKeys = ['site_name', 'site_subtitle', 'site_web', 'site_description'] as const;
 
   readonly loading = signal(true);
   readonly savingAuth = signal(false);
@@ -107,6 +108,60 @@ export class AuthSettingsComponent implements OnInit {
     site_description: ['', [Validators.maxLength(500)]],
     site_active: [true]
   });
+
+  /** Bumped on every form event: the forms are not signals. */
+  private readonly formTick = signal(0);
+  /** Unsaved settings of both forms, shown next to the single Save. */
+  readonly pending = computed(() => {
+    this.formTick();
+    const dirty = (controls: Record<string, { dirty: boolean }>) =>
+      Object.values(controls).filter((control) => control.dirty).length;
+    const count = dirty(this.authForm.controls) + dirty(this.appForm.controls);
+
+    // "Default values" alone changes no control but still has something to save.
+    return count === 0 && this.resetPending() ? 1 : count;
+  });
+  /** A changed form holds a refused value: nothing is sent. */
+  readonly invalid = computed(() => {
+    this.formTick();
+    return (
+      (this.authForm.dirty && this.authForm.invalid) || (this.appForm.dirty && this.appForm.invalid)
+    );
+  });
+  readonly saving = computed(() => this.savingAuth() || this.savingApp());
+
+  /** Values last loaded or stored, what "Cancel" goes back to. */
+  private storedAuth: AuthSettingsValues | null = null;
+  private storedApp: ReturnType<typeof this.appForm.getRawValue> | null = null;
+
+  constructor() {
+    merge(this.authForm.events, this.appForm.events)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.formTick.update((tick) => tick + 1));
+  }
+
+  /** The single Save: each changed form goes to its own endpoint. */
+  async save(): Promise<void> {
+    if (this.authForm.dirty || this.resetPending()) {
+      await this.saveAuth();
+    }
+    if (this.appForm.dirty) {
+      await this.saveApp();
+    }
+  }
+
+  /** Drops the unsaved changes; nothing is sent. */
+  cancelChanges(): void {
+    if (this.storedAuth) {
+      this.authForm.reset({ ...this.storedAuth });
+    }
+    if (this.storedApp) {
+      this.appForm.reset({ ...this.storedApp });
+    }
+    this.resetPending.set(false);
+    this.fieldErrors.set({});
+    this.cancelReauth();
+  }
 
   /** Logo of the loaded settings, sent back untouched (it is edited elsewhere). */
   private currentLogo: Setting['site_logo'] = null;
@@ -211,6 +266,7 @@ export class AuthSettingsComponent implements OnInit {
       await firstValueFrom(
         this.appSettings.updateSetting({ ...this.appForm.getRawValue(), site_logo: this.currentLogo })
       );
+      this.storedApp = this.appForm.getRawValue();
       this.appForm.markAsPristine();
       this.notify('studio_ops.auth.app_saved');
     } catch (error) {
@@ -238,6 +294,7 @@ export class AuthSettingsComponent implements OnInit {
         site_description: settings.site_description ?? '',
         site_active: Boolean(settings.site_active)
       });
+      this.storedApp = this.appForm.getRawValue();
       this.appLoadError.set(null);
     } catch (error) {
       this.appLoadError.set(toOpsError(error));
@@ -247,6 +304,7 @@ export class AuthSettingsComponent implements OnInit {
   private apply(values: AuthSettingsValues, meta: AuthSettingsMeta): void {
     this.meta.set(meta);
     this.resetPending.set(false);
+    this.storedAuth = values;
     this.authForm.reset({ ...values });
   }
 

@@ -102,8 +102,8 @@ describe('studio ops plumbing', () => {
     expect(formatDuration(125_000)).toBe('2 min 5 s');
     expect(shortClass('App\\Jobs\\SendReport')).toBe('SendReport');
     expect(shortClass(null)).toBe('—');
-    expect(statusTone('failed')).toContain('red');
-    expect(statusTone('whatever')).toContain('gray');
+    expect(statusTone('failed')).toBe('sp-pill--danger');
+    expect(statusTone('whatever')).toBe('');
     expect(blockText('plain')).toBe('plain');
     expect(blockText({ a: 1 })).toBe('{\n  "a": 1\n}');
   });

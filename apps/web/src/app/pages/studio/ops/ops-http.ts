@@ -166,19 +166,19 @@ export function dayBoundary(value: unknown, end = false): string | null {
 }
 
 const STATUS_TONES: Readonly<Record<string, string>> = {
-  succeeded: 'bg-green-100 text-green-800',
-  finished: 'bg-green-100 text-green-800',
-  failed: 'bg-red-100 text-red-800',
-  pending: 'bg-amber-100 text-amber-800',
-  queued: 'bg-amber-100 text-amber-800',
-  retrying: 'bg-amber-100 text-amber-800',
-  running: 'bg-blue-100 text-blue-800',
-  executing: 'bg-blue-100 text-blue-800'
+  succeeded: 'sp-pill--ok',
+  finished: 'sp-pill--ok',
+  failed: 'sp-pill--danger',
+  pending: 'sp-pill--warn',
+  queued: 'sp-pill--warn',
+  retrying: 'sp-pill--warn',
+  running: 'sp-pill--info',
+  executing: 'sp-pill--info'
 };
 
-/** Tailwind classes of a status badge (grey for an unknown status). */
+/** Tone of a status pill (`.sp-pill--*`; none, hence neutral, for an unknown status). */
 export function statusTone(status: string | null | undefined): string {
-  return STATUS_TONES[status ?? ''] ?? 'bg-gray-100 text-gray-700';
+  return STATUS_TONES[status ?? ''] ?? '';
 }
 
 /** Last segment of a class name: `App\Jobs\SendReport` → `SendReport`. */
