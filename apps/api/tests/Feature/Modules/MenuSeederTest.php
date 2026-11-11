@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Menu;
 use App\Models\Module;
 use App\Services\Modules\ModuleMenuSynchronizer;
+use Database\Seeders\CategorySeeder;
 use Database\Seeders\MenuSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
@@ -22,9 +23,9 @@ class MenuSeederTest extends TestCase
     public function test_reseeding_keeps_module_menus_and_restores_the_built_in_entries(): void
     {
         Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'api']);
-        // Not CategorySeeder: it hard-codes position_reference_id = 1, which
-        // only holds on a freshly created sequence.
-        foreach (['Dashboard', 'Administration', 'Autorisation'] as $order => $name) {
+        // The groups alone, without CategorySeeder renaming the former ones:
+        // MenuSeeder only needs them to exist.
+        foreach (array_keys(CategorySeeder::GROUPS) as $order => $name) {
             Category::create(['name' => $name, 'order' => $order + 1]);
         }
 
@@ -49,5 +50,36 @@ class MenuSeederTest extends TestCase
         $this->assertSame($home->id, Menu::query()->where('slug', 'home')->value('id'));
         $this->assertSame('home', Menu::query()->where('slug', 'home')->value('icon'));
         $this->assertSame(['user', 'admin'], Menu::query()->where('slug', 'home')->first()->roles);
+    }
+
+    public function test_reseeding_renames_the_former_groups_and_splits_the_operations_entry(): void
+    {
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'api']);
+        foreach (array_keys(CategorySeeder::RENAMED) as $order => $name) {
+            Category::create(['name' => $name, 'order' => $order + 1]);
+        }
+        $administration = Category::query()->where('name', 'Administration')->firstOrFail();
+        $moduleMenu = Menu::create(['name' => 'invoices', 'slug' => 'invoices', 'icon' => 'list', 'color' => '#000000', 'route' => '/index/m/invoices', 'roles' => ['admin'], 'category_id' => $administration->id, 'order' => 50]);
+        Menu::create(['name' => 'studio-ops', 'slug' => 'studio-ops', 'icon' => 'tune', 'color' => '#7c3aed', 'route' => '/index/studio/ops', 'roles' => ['admin'], 'category_id' => $administration->id, 'order' => 16]);
+
+        $this->seed([CategorySeeder::class, MenuSeeder::class]);
+        $this->seed([CategorySeeder::class, MenuSeeder::class]);
+
+        $this->assertSame(
+            array_keys(CategorySeeder::GROUPS),
+            Category::query()->orderBy('order')->pluck('name')->all(),
+        );
+        $this->assertSame('Exploitation', $administration->refresh()->name);
+        $this->assertSame($administration->id, $moduleMenu->refresh()->category_id);
+        $this->assertFalse(Menu::query()->where('slug', 'studio-ops')->exists());
+
+        $grouped = Menu::query()->with('category')->orderBy('order')->get()
+            ->groupBy(fn (Menu $menu): string => $menu->category->name)
+            ->map(fn ($menus): array => $menus->pluck('slug')->all());
+
+        $this->assertSame(['studio-tables', 'studio-storage'], $grouped['Données']);
+        $this->assertSame(['users', 'roles', 'permissions', 'studio-auth'], $grouped['Accès']);
+        $this->assertSame(['studio-cron', 'studio-webhooks'], $grouped['Automatisation']);
+        $this->assertSame('/index/studio/ops/auth-settings', Menu::query()->where('slug', 'studio-auth')->value('route'));
     }
 }

@@ -64,6 +64,36 @@ class MenuDescriptionSeeder extends Seeder
                 'en' => 'Browse the storage buckets and files: upload, folders, preview, download and RLS policies.',
                 'pt' => 'Explore os buckets e os ficheiros do armazenamento: envio, pastas, pré-visualização, transferência e políticas RLS.',
             ],
+            'studio-tables' => [
+                'fr' => "Parcourez et modifiez les tables exposées par l'API de données, sous vos propres politiques RLS.",
+                'en' => 'Browse and edit the tables exposed by the Data API, under your own RLS policies.',
+                'pt' => 'Explore e edite as tabelas expostas pela API de dados, sob as suas próprias políticas RLS.',
+            ],
+            'studio-auth' => [
+                'fr' => "Réglages d'authentification : inscription, second facteur, sessions et fournisseurs de connexion.",
+                'en' => 'Authentication settings: sign-up, second factor, sessions and sign-in providers.',
+                'pt' => 'Definições de autenticação: registo, segundo fator, sessões e fornecedores de início de sessão.',
+            ],
+            'studio-cron' => [
+                'fr' => 'Tâches planifiées (cron) de la plateforme et historique de leurs exécutions.',
+                'en' => 'Scheduled tasks (cron) of the platform and the history of their runs.',
+                'pt' => 'Tarefas agendadas (cron) da plataforma e histórico das suas execuções.',
+            ],
+            'studio-webhooks' => [
+                'fr' => 'Webhooks sortants déclenchés par les changements de données, et leurs livraisons.',
+                'en' => 'Outgoing webhooks fired by data changes, and their deliveries.',
+                'pt' => 'Webhooks de saída acionados pelas alterações de dados, e as suas entregas.',
+            ],
+            'studio-logs' => [
+                'fr' => 'Journaux unifiés de la plateforme : API, authentification, stockage et jobs.',
+                'en' => 'Unified logs of the platform: API, authentication, storage and jobs.',
+                'pt' => 'Registos unificados da plataforma: API, autenticação, armazenamento e jobs.',
+            ],
+            'studio-jobs' => [
+                'fr' => "Historique des jobs de la file d'attente, avec relance des jobs en échec.",
+                'en' => 'History of the queued jobs, with retry of the failed ones.',
+                'pt' => 'Histórico dos jobs da fila, com repetição dos que falharam.',
+            ],
             'roles' => [
                 'fr' => 'Définissez et gérez les rôles utilisateurs avec leurs permissions spécifiques pour contrôler les accès.',
                 'en' => 'Define and manage user roles with specific permissions to control access.',
