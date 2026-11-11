@@ -51,6 +51,15 @@ body.is-blink {
   }
 }
 
+// Inside the application shell a page takes the whole width on the right of
+// the menu: the centred column is kept for the public pages only.
+.vex-layout-content .container {
+  margin-left: 0;
+  margin-right: 0;
+  max-width: none;
+  width: 100%;
+}
+
 .card {
   @apply rounded-md border bg-foreground;
 }

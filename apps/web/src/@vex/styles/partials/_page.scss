@@ -4,11 +4,30 @@
 // expressed with the tokens of tailwind.config.ts and _css-vars.scss, so
 // the dark scheme follows; no colour is declared here except the three
 // status tones of the pills, taken from the Tailwind palette.
+//
+// Rhythm, the same on every screen: the content takes the whole width on the
+// right of the menu (no centred, boxed column), 24px page gutters, 24px
+// between blocks (.sp-stack), a 56px page header, 44px table rows, 20px
+// around each settings section.
 .sp-page {
+  // What is visible under the top bar (and above the footer when it shows).
+  --sp-page-height: calc(100vh - var(--vex-toolbar-height));
   background: var(--vex-background-card);
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - var(--vex-toolbar-height));
+  min-height: var(--sp-page-height);
+}
+
+.vex-layout-footer-enabled .sp-page {
+  --sp-page-height: calc(100vh - var(--vex-toolbar-height) - var(--vex-footer-height));
+}
+
+// Blocks of a page (tiles, panels, charts): 24px gutters, 24px apart.
+.sp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
 }
 
 .sp-header {
@@ -16,9 +35,10 @@
   border-bottom: 1px solid var(--vex-foreground-divider);
   display: flex;
   flex-wrap: wrap;
+  flex: none;
   gap: 12px;
-  min-height: 64px;
-  padding: 14px 24px;
+  min-height: 56px;
+  padding: 10px 24px;
 }
 
 .sp-title {
@@ -75,6 +95,35 @@
   display: flex;
   flex-grow: 1;
   flex-wrap: wrap;
+}
+
+// Column screens (tables, storage, users): once the columns sit side by
+// side, the page is exactly as tall as the visible area and each column
+// scrolls on its own, the page itself does not.
+@media (min-width: 960px) {
+  .sp-page:has(> .sp-body) {
+    height: var(--sp-page-height);
+    min-height: 0;
+  }
+
+  .sp-page > .sp-body {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    min-height: 0;
+    overflow: hidden;
+
+    > .sp-aside,
+    > .sp-main,
+    > .sp-panel {
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    > .sp-aside,
+    > .sp-panel {
+      flex-shrink: 0;
+    }
+  }
 }
 
 .sp-aside {
@@ -232,7 +281,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 10px 16px;
+  padding: 10px 24px;
 }
 
 // A bare input or select at the size of the other controls.
@@ -267,13 +316,13 @@
   color: var(--vex-foreground-secondary-text);
   font-size: 12px;
   margin: 0;
-  padding: 12px 16px;
+  padding: 12px 24px;
 }
 
 .sp-alert {
   color: theme("colors.red.700");
   margin: 0;
-  padding: 12px 16px;
+  padding: 12px 24px;
 
   .dark & {
     color: theme("colors.red.300");
@@ -284,8 +333,11 @@
   overflow-x: auto;
 }
 
-// Dense grid, for a native table as for a mat-table.
+// Dense grid, for a native table as for a mat-table: 44px rows.
 .sp-table {
+  --mat-table-header-container-height: 44px;
+  --mat-table-row-item-container-height: 44px;
+  --mat-table-footer-container-height: 44px;
   border-collapse: collapse;
   font-size: var(--vex-font-size);
   width: 100%;
@@ -297,7 +349,8 @@
     color: var(--vex-foreground-text);
     font-size: var(--vex-font-size);
     font-weight: 500;
-    padding: 9px 16px;
+    height: 44px;
+    padding: 0 16px;
     text-align: left;
     white-space: nowrap;
   }
@@ -305,12 +358,18 @@
   td,
   .mat-mdc-cell {
     border-bottom: 1px solid var(--vex-foreground-divider);
-    padding: 6px 16px;
+    height: 44px;
+    padding: 4px 16px;
   }
 
   th:first-child,
   td:first-child {
     padding-left: 24px;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 24px;
   }
 
   tbody tr.is-selected,
@@ -331,6 +390,11 @@
   th:first-child,
   td:first-child {
     padding-left: 16px;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 16px;
   }
 }
 
@@ -393,13 +457,13 @@
   }
 }
 
-// Settings page: sections, one row per setting.
+// Settings page: sections, one row per setting, over the whole width (the
+// label column stretches, the controls stay aligned on the right).
 .sp-settings {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  max-width: 760px;
-  padding: 8px 24px 32px;
+  padding: 4px 24px 32px;
   width: 100%;
 }
 
@@ -409,6 +473,14 @@
   flex-direction: column;
   gap: 14px;
   padding: 20px 0;
+}
+
+// Rows rendered by Formly (settings page) keep the rhythm of the others.
+.sp-section formly-form,
+.sp-section formly-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .sp-section__title {
@@ -437,7 +509,10 @@
 .sp-row__control {
   align-items: center;
   display: flex;
+  flex: none;
   gap: 8px;
+  justify-content: flex-end;
+  margin-left: auto;
 }
 
 .sp-row__control input[type="number"] {
