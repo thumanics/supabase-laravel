@@ -1205,7 +1205,8 @@
     "back": "Back to users",
     "columns": {
       "invitation": "Invitation",
-      "banned_until": "Banned until"
+      "banned_until": "Banned until",
+      "state": "State"
     },
     "status": {
       "invited": "Invited",
@@ -1308,6 +1309,18 @@
       "reauthentication_required": "Action cancelled: a recent authentication is required.",
       "self_ban": "You cannot ban your own account.",
       "not_found": "User not found."
+    },
+    "state": {
+      "active": "Active",
+      "invited": "Invited",
+      "banned": "Banned",
+      "blocked": "Blocked"
+    },
+    "list": {
+      "count": "{{count}} account(s)",
+      "filter": "List shown",
+      "panel": "Selected account",
+      "close_panel": "Close the panel"
     }
   },
   "studio_tables": {
@@ -1321,9 +1334,9 @@
     "no_primary_key": "This table has no primary key: its rows cannot be edited or deleted here.",
     "actions": {
       "refresh": "Refresh",
-      "policies": "RLS policies",
-      "export": "Export page (CSV)",
-      "insert": "Insert row",
+      "policies": "Policies",
+      "export": "Export",
+      "insert": "Add a row",
       "edit": "Edit row",
       "delete": "Delete row",
       "save": "Save",
@@ -1347,7 +1360,8 @@
         "ilike": "contains",
         "is_null": "is NULL",
         "is_not_null": "is not NULL"
-      }
+      },
+      "toggle": "Filter"
     },
     "editor": {
       "title_insert": "Insert into {{table}}",
@@ -1393,6 +1407,16 @@
       "generic": "Something went wrong. Try again.",
       "admin_only": "This screen is for administrators only.",
       "catalogue": "The list of tables could not be loaded."
+    },
+    "table_list": "Table list",
+    "find_table": "Find a table",
+    "no_table_match": "No table matches.",
+    "table_count": "{{count}} table(s)",
+    "edit_hint": "Use the pencil of a row to edit it. You act under your own access policies.",
+    "sort": {
+      "toggle": "Sort",
+      "asc": "ascending",
+      "desc": "descending"
     }
   },
   "studio_storage": {
@@ -1443,7 +1467,9 @@
         "updated": "Bucket updated.",
         "emptied": "Bucket emptied.",
         "deleted": "Bucket deleted."
-      }
+      },
+      "member_yes": "Yes",
+      "member_no": "No"
     },
     "explorer": {
       "path": "Folder path",
@@ -1486,8 +1512,17 @@
         "renamed": "Renamed.",
         "moved": "Moved.",
         "copied": "Copied.",
-        "deleted": "Deleted."
-      }
+        "deleted": "Deleted.",
+        "link_copied": "Link copied (valid for 5 minutes).",
+        "link_not_copied": "The link could not be copied."
+      },
+      "manage_buckets": "Manage buckets",
+      "back_to_files": "Back to files",
+      "uploaded": "Uploaded",
+      "drop_hint": "Drop files here to upload them.",
+      "detail": "File details",
+      "copy_link": "Copy link",
+      "pick_bucket": "Pick a bucket in the left column."
     },
     "policies": {
       "title": "Policies",
@@ -1568,7 +1603,8 @@
         "hint": "Changing these settings needs your password again. Your changes are kept.",
         "password": "Password",
         "confirm": "Confirm and save",
-        "failed": "Password refused."
+        "failed": "Password refused.",
+        "title": "Password confirmation"
       },
       "app_title": "General application settings",
       "app_subtitle": "Name, subtitle, website and state of the platform. The logo is changed from the Settings page.",
@@ -1600,7 +1636,14 @@
         "site_web": "Website",
         "site_description": "Description",
         "site_active": "Platform active"
-      }
+      },
+      "page_title": "Authentication",
+      "pending": "{{count}} unsaved change(s)",
+      "sections": {
+        "access": "Sign-ups and access",
+        "limits": "Passwords, sessions and tokens"
+      },
+      "reset_hint": "The configuration values are restored; nothing is stored before \"Save\"."
     },
     "jobs": {
       "title": "Job history",

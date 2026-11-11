@@ -33,7 +33,6 @@ import { FormlyFieldConfig } from '@ngx-formly/core';
 
 import { CustomPaginatorIntl } from 'src/app/services/CustomPaginatorIntl';
 // Importez vos composants et interfaces partagés
-import { VexPageLayoutContentDirective } from '@vex/components/vex-page-layout/vex-page-layout-content.directive';
 import { DynamicDataTableComponent } from 'src/app/shared/dynamic-data-table/dynamic-data-table.component';
 import {
   PaginationConfig,
@@ -61,7 +60,6 @@ import { BreadcrumbItem } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.
   selector: 'vex-generic-resource-list',
   imports: [
     ReactiveFormsModule,
-    VexPageLayoutContentDirective,
     PageHeaderComponent,
     DynamicDataTableComponent,
     TranslateModule,
@@ -102,6 +100,8 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
   readonly extraRowActions = input<RowAction[]>([]);
   /** Override the default page size (env default = 5). */
   readonly defaultPageSize = input<number>();
+  /** Rendered under a page that brings its own header: no title strip here. */
+  readonly embedded = input(false);
   @Input() customTitle?: string; // Titre personnalisé optionnel
   @Input() externalFilters: {
     [key: string]: string | number | boolean | null;

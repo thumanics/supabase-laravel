@@ -286,6 +286,9 @@ export default {
         sm: hairline,
         DEFAULT: hairline,
         md: hairline,
+        lg: hairline,
+        xl: hairline,
+        '2xl': hairline,
         b: 'none'
       },
       fontFamily: {

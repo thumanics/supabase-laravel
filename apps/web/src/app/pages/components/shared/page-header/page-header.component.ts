@@ -12,8 +12,6 @@ import {
 } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
 
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { VexPageLayoutHeaderDirective } from '@vex/components/vex-page-layout/vex-page-layout-header.directive';
-import { VexPageLayoutComponent } from '@vex/components/vex-page-layout/vex-page-layout.component';
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
@@ -21,7 +19,6 @@ import { SharedModule } from 'src/app/shared/shared.module';
   imports: [
     MatButtonToggleModule,
     VexBreadcrumbsComponent,
-    VexPageLayoutHeaderDirective,
     FormsModule,
     ReactiveFormsModule,
     SharedModule

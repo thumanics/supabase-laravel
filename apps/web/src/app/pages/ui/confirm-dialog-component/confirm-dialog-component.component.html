@@ -1,36 +1,14 @@
-<div class="dialog-container bg-white dark:bg-gray-800 rounded-xl shadow-2xl overflow-hidden max-w-md w-full">
-  <!-- Header with icon and title -->
-  <div class="dialog-header p-6 flex items-center gap-4 border-b border-gray-200 dark:border-gray-700">
-    <div class="icon-wrapper bg-primary-500/10 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 rounded-full p-3 flex items-center justify-center">
-      <mat-icon class="text-2xl">help_outline</mat-icon>
-    </div>
-    <h2 mat-dialog-title class="headline m-0 text-xl md:text-2xl font-semibold text-gray-800 dark:text-gray-100">
-      {{ data.title || ('global.confirmation' | translate) }}
-    </h2>
-  </div>
+<h2 mat-dialog-title>{{ data.title || ('global.confirmation' | translate) }}</h2>
 
-  <!-- Content -->
-  <mat-dialog-content class="dialog-content p-6 text-gray-700 dark:text-gray-300">
-    <p class="text-base md:text-lg leading-relaxed">
-      {{ data.message || ('global.confirm_default' | translate) }}
-    </p>
-  </mat-dialog-content>
+<mat-dialog-content>
+  <p class="m-0">{{ data.message || ('global.confirm_default' | translate) }}</p>
+</mat-dialog-content>
 
-  <!-- Actions -->
-  <mat-dialog-actions align="end" class="dialog-actions p-6 pt-4 bg-gray-50 dark:bg-gray-700/50 border-t border-gray-200 dark:border-gray-700">
-    <button mat-stroked-button
-            type="button"
-            class="px-5 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-150"
-            (click)="onCancel()">
-      {{ data.cancelLabel || ('global.cancel' | translate) }}
-    </button>
-    <button mat-flat-button
-            type="button"
-            color="primary"
-            class="px-6 py-2 rounded-md text-sm font-medium ml-3 transition-transform duration-150 hover:scale-105"
-            (click)="onConfirm()"
-            cdkFocusInitial>
-      {{ data.confirmLabel || ('global.confirm' | translate) }}
-    </button>
-  </mat-dialog-actions>
-</div>
+<mat-dialog-actions align="end">
+  <button mat-stroked-button type="button" (click)="onCancel()">
+    {{ data.cancelLabel || ('global.cancel' | translate) }}
+  </button>
+  <button mat-flat-button type="button" color="primary" (click)="onConfirm()" cdkFocusInitial>
+    {{ data.confirmLabel || ('global.confirm' | translate) }}
+  </button>
+</mat-dialog-actions>
