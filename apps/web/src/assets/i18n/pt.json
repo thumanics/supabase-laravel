@@ -89,7 +89,7 @@
     "load_error": "Não foi possível carregar as estatísticas. Tente novamente."
   },
   "menu": {
-    "home": "Início",
+    "home": "Painel",
     "dashboards": "Painel",
     "users": "Usuários",
     "settings": "Configurações",
@@ -158,9 +158,20 @@
       "roles_required": "Pelo menos uma função deve ser selecionada"
     },
     "disabled": "Menu desabilitado",
-    "studio-tables": "Editor de tabelas",
+    "studio-tables": "Tabelas",
     "studio-storage": "Armazenamento",
-    "studio-ops": "Operações"
+    "studio-auth": "Autenticação",
+    "studio-cron": "Tarefas agendadas",
+    "studio-webhooks": "Webhooks",
+    "studio-logs": "Registos",
+    "studio-jobs": "Jobs"
+  },
+  "menu_category": {
+    "general": "Geral",
+    "donnees": "Dados",
+    "acces": "Acesso",
+    "automatisation": "Automatização",
+    "exploitation": "Operações"
   },
   "menu_description": {
     "home": "Página inicial do painel com uma visão geral das principais estatísticas e informações importantes.",
@@ -1164,7 +1175,8 @@
     "back": "Voltar aos utilizadores",
     "columns": {
       "invitation": "Convite",
-      "banned_until": "Banido até"
+      "banned_until": "Banido até",
+      "state": "Estado"
     },
     "status": {
       "invited": "Convidado",
@@ -1267,6 +1279,18 @@
       "reauthentication_required": "Ação cancelada: é necessária uma autenticação recente.",
       "self_ban": "Não pode banir a sua própria conta.",
       "not_found": "Utilizador não encontrado."
+    },
+    "state": {
+      "active": "Ativo",
+      "invited": "Convidado",
+      "banned": "Banido",
+      "blocked": "Bloqueado"
+    },
+    "list": {
+      "count": "{{count}} conta(s)",
+      "filter": "Lista apresentada",
+      "panel": "Conta selecionada",
+      "close_panel": "Fechar o painel"
     }
   },
   "studio_tables": {
@@ -1280,9 +1304,9 @@
     "no_primary_key": "Esta tabela não tem chave primária: as suas linhas não podem ser editadas nem eliminadas aqui.",
     "actions": {
       "refresh": "Atualizar",
-      "policies": "Políticas RLS",
-      "export": "Exportar a página (CSV)",
-      "insert": "Inserir linha",
+      "policies": "Políticas",
+      "export": "Exportar",
+      "insert": "Adicionar uma linha",
       "edit": "Editar linha",
       "delete": "Eliminar linha",
       "save": "Guardar",
@@ -1306,7 +1330,8 @@
         "ilike": "contém",
         "is_null": "é NULL",
         "is_not_null": "não é NULL"
-      }
+      },
+      "toggle": "Filtrar"
     },
     "editor": {
       "title_insert": "Inserir em {{table}}",
@@ -1352,6 +1377,16 @@
       "generic": "Ocorreu um erro. Tente novamente.",
       "admin_only": "Este ecrã é reservado aos administradores.",
       "catalogue": "Não foi possível carregar a lista de tabelas."
+    },
+    "table_list": "Lista de tabelas",
+    "find_table": "Procurar uma tabela",
+    "no_table_match": "Nenhuma tabela corresponde.",
+    "table_count": "{{count}} tabela(s)",
+    "edit_hint": "Use o lápis de uma linha para a editar. Age sob as suas próprias políticas de acesso.",
+    "sort": {
+      "toggle": "Ordenar",
+      "asc": "crescente",
+      "desc": "decrescente"
     }
   },
   "studio_storage": {
@@ -1402,7 +1437,9 @@
         "updated": "Bucket atualizado.",
         "emptied": "Bucket esvaziado.",
         "deleted": "Bucket eliminado."
-      }
+      },
+      "member_yes": "Sim",
+      "member_no": "Não"
     },
     "explorer": {
       "path": "Caminho da pasta",
@@ -1445,8 +1482,17 @@
         "renamed": "Renomeado.",
         "moved": "Movido.",
         "copied": "Copiado.",
-        "deleted": "Eliminado."
-      }
+        "deleted": "Eliminado.",
+        "link_copied": "Ligação copiada (válida 5 minutos).",
+        "link_not_copied": "Não foi possível copiar a ligação."
+      },
+      "manage_buckets": "Gerir os buckets",
+      "back_to_files": "Voltar aos ficheiros",
+      "uploaded": "Enviado",
+      "drop_hint": "Largue ficheiros aqui para os enviar.",
+      "detail": "Detalhe do ficheiro",
+      "copy_link": "Copiar a ligação",
+      "pick_bucket": "Escolha um bucket na coluna da esquerda."
     },
     "policies": {
       "title": "Políticas",
@@ -1468,15 +1514,14 @@
       }
     }
   },
+  "toolbar": {
+    "open_menu": "Abrir o menu",
+    "collapse_menu": "Recolher o menu",
+    "expand_menu": "Expandir o menu",
+    "search": "Pesquisar"
+  },
   "studio_ops": {
     "title": "Operações",
-    "tabs": {
-      "auth_settings": "Definições de autenticação",
-      "logs": "Registos",
-      "jobs": "Jobs",
-      "cron": "Tarefas agendadas",
-      "webhooks": "Webhooks"
-    },
     "common": {
       "close": "Fechar",
       "save": "Guardar",
@@ -1527,7 +1572,8 @@
         "hint": "Alterar estas definições exige confirmar a sua palavra-passe. As suas alterações são mantidas.",
         "password": "Palavra-passe",
         "confirm": "Confirmar e guardar",
-        "failed": "Palavra-passe recusada."
+        "failed": "Palavra-passe recusada.",
+        "title": "Confirmação da palavra-passe"
       },
       "app_title": "Definições gerais da aplicação",
       "app_subtitle": "Nome, subtítulo, sítio web e estado da plataforma. O logótipo altera-se na página Definições.",
@@ -1559,7 +1605,14 @@
         "site_web": "Sítio web",
         "site_description": "Descrição",
         "site_active": "Plataforma ativa"
-      }
+      },
+      "page_title": "Autenticação",
+      "pending": "{{count}} alteração(ões) por guardar",
+      "sections": {
+        "access": "Registos e acesso",
+        "limits": "Palavras-passe, sessões e tokens"
+      },
+      "reset_hint": "Os valores da configuração são repostos; nada é guardado antes de «Guardar»."
     },
     "jobs": {
       "title": "Histórico de jobs",
@@ -1754,6 +1807,52 @@
         "replay_failed": "Repetição enviada, mas o destino falhou novamente.",
         "empty": "Nenhuma entrega."
       }
+    }
+  },
+  "admin_dashboard": {
+    "period": "Período",
+    "period_days": "Últimos {{days}} dias",
+    "loading": "A carregar…",
+    "load_error": "Não foi possível carregar o painel.",
+    "retry": "Tentar novamente",
+    "member_notice": "Utilize o menu para aceder aos seus ecrãs. Os indicadores da plataforma são reservados aos administradores.",
+    "member_links": "Os seus ecrãs",
+    "tiles": {
+      "users": "Utilizadores",
+      "users_note": "contas registadas",
+      "exposed_tables": "Tabelas expostas",
+      "exposed_tables_note": "pela API de dados",
+      "buckets": "Buckets de armazenamento",
+      "objects": "Objetos: {{count}}",
+      "failed_jobs": "Jobs falhados",
+      "failed_jobs_note": "nos últimos 7 dias"
+    },
+    "chart": {
+      "title": "Inícios de sessão por dia",
+      "total": "Total: {{count}}",
+      "summary": "Inícios de sessão por dia em {{days}} dias, máximo de {{max}} em {{date}}",
+      "summary_empty": "Nenhum início de sessão em {{days}} dias",
+      "table_toggle": "Ver os dados",
+      "col_date": "Dia",
+      "col_count": "Inícios de sessão"
+    },
+    "services": {
+      "title": "Estado dos serviços",
+      "database": "Base de dados",
+      "storage": "Armazenamento",
+      "realtime": "Tempo real",
+      "queue": "Fila de jobs",
+      "mail": "E-mails",
+      "status": {
+        "ok": "Operacional",
+        "down": "Inacessível",
+        "disabled": "Desativado"
+      }
+    },
+    "activity": {
+      "title": "Atividade recente",
+      "see_all": "Ver tudo",
+      "empty": "Sem atividade."
     }
   }
 }

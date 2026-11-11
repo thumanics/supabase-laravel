@@ -1,116 +1,163 @@
-@if (loading()) {
-  <mat-progress-bar mode="indeterminate" />
-}
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_ops.auth.page_title' | translate }}</h1>
+    <span class="sp-grow"></span>
+    @if (pending() > 0) {
+      <span class="sp-muted sp-small" data-testid="pending-count">
+        {{ 'studio_ops.auth.pending' | translate: { count: pending() } }}
+      </span>
+    }
+    @if (!loadError() || !appLoadError()) {
+      <button
+        mat-stroked-button
+        type="button"
+        data-testid="cancel-changes"
+        [disabled]="pending() === 0 || saving()"
+        (click)="cancelChanges()">
+        {{ 'studio_ops.common.cancel' | translate }}
+      </button>
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        data-testid="save-auth"
+        [disabled]="pending() === 0 || invalid() || saving()"
+        (click)="save()">
+        {{ 'studio_ops.common.save' | translate }}
+      </button>
+    }
+  </header>
 
-<div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-  <!-- Auth settings (packages/auth) -->
-  <section aria-labelledby="studio-ops-auth-title">
-    <h2 id="studio-ops-auth-title" class="title m-0">{{ 'studio_ops.auth.title' | translate }}</h2>
-    <p class="text-secondary text-sm mt-1 mb-4">{{ 'studio_ops.auth.subtitle' | translate }}</p>
+  @if (loading() || saving()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
 
+  <div class="sp-settings">
+    <!-- Auth settings (packages/auth) -->
     @if (loadError(); as error) {
-      <div role="alert" class="rounded border border-red-300 bg-red-50 text-red-800 p-3 text-sm flex items-center gap-3">
-        <mat-icon aria-hidden="true">error_outline</mat-icon>
-        <span class="flex-auto">{{ 'studio_ops.common.load_error' | translate }} {{ error.message }}</span>
-        <button mat-button type="button" (click)="load()">{{ 'studio_ops.common.retry' | translate }}</button>
-      </div>
+      <section class="sp-section">
+        <h2 class="sp-section__title">{{ 'studio_ops.auth.title' | translate }}</h2>
+        <div role="alert" class="sp-box">
+          <span class="sp-alert flex-auto p-0">{{ 'studio_ops.common.load_error' | translate }} {{ error.message }}</span>
+          <button mat-stroked-button type="button" (click)="load()">{{ 'studio_ops.common.retry' | translate }}</button>
+        </div>
+      </section>
     } @else {
-      <form [formGroup]="authForm" (ngSubmit)="saveAuth()" class="flex flex-col gap-2" novalidate>
-        <mat-slide-toggle formControlName="signup_enabled" data-testid="signup-enabled">
-          {{ 'studio_ops.auth.fields.signup_enabled' | translate }}
-        </mat-slide-toggle>
-        <p class="text-secondary text-xs mt-0 mb-3">{{ 'studio_ops.auth.hints.signup_enabled' | translate }}</p>
-
-        <mat-slide-toggle formControlName="mfa_required_for_admins">
-          {{ 'studio_ops.auth.fields.mfa_required_for_admins' | translate }}
-        </mat-slide-toggle>
-        <p class="text-secondary text-xs mt-0 mb-3">{{ 'studio_ops.auth.hints.mfa_required_for_admins' | translate }}</p>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
-          @for (key of numericKeys; track key) {
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
-              <mat-label>{{ 'studio_ops.auth.fields.' + key | translate }}</mat-label>
-              <input
-                matInput
-                type="number"
+      <form [formGroup]="authForm" novalidate (ngSubmit)="save()">
+        <section class="sp-section" aria-labelledby="studio-ops-signup-title">
+          <h2 id="studio-ops-signup-title" class="sp-section__title">
+            {{ 'studio_ops.auth.sections.access' | translate }}
+          </h2>
+          @for (key of toggleKeys; track key) {
+            <div class="sp-row">
+              <div class="sp-row__text">
+                <div>{{ 'studio_ops.auth.fields.' + key | translate }}</div>
+                <div class="sp-row__help">{{ 'studio_ops.auth.hints.' + key | translate }}</div>
+              </div>
+              <mat-slide-toggle
                 [formControlName]="key"
-                [min]="bounds[key].min"
-                [max]="bounds[key].max"
-                [attr.data-testid]="key" />
-              @if (errorOf(key); as message) {
-                <mat-hint class="text-red-600">{{ message }}</mat-hint>
-              } @else {
-                <mat-hint>
-                  {{ 'studio_ops.auth.hints.' + key | translate }}
-                  @if (meta(); as m) {
-                    · {{ 'studio_ops.auth.default' | translate }} {{ m.defaults[key] ?? '∞' }}
-                    @if (overridden().has(key)) {
-                      · {{ 'studio_ops.auth.overridden' | translate }}
+                [attr.data-testid]="key === 'signup_enabled' ? 'signup-enabled' : key"
+                [aria-label]="'studio_ops.auth.fields.' + key | translate"></mat-slide-toggle>
+            </div>
+          }
+          <div class="sp-row">
+            <div class="sp-row__text">
+              <div>{{ 'studio_ops.auth.fields.external_providers' | translate }}</div>
+              <div class="sp-row__help">
+                @if (errorOf('external_providers.0') ?? errorOf('external_providers'); as message) {
+                  <span class="sp-alert p-0">{{ message }}</span>
+                } @else if (availableProviders().length === 0) {
+                  {{ 'studio_ops.auth.hints.no_provider' | translate }}
+                } @else {
+                  {{ 'studio_ops.auth.hints.external_providers' | translate }}
+                }
+              </div>
+            </div>
+            <mat-form-field subscriptSizing="dynamic" class="w-56">
+              <mat-select
+                formControlName="external_providers"
+                multiple
+                [aria-label]="'studio_ops.auth.fields.external_providers' | translate">
+                @for (provider of availableProviders(); track provider) {
+                  <mat-option [value]="provider">{{ provider }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        </section>
+
+        <section class="sp-section" aria-labelledby="studio-ops-limits-title">
+          <h2 id="studio-ops-limits-title" class="sp-section__title">
+            {{ 'studio_ops.auth.sections.limits' | translate }}
+          </h2>
+          @for (key of numericKeys; track key) {
+            <div class="sp-row">
+              <div class="sp-row__text">
+                <label [attr.for]="'auth-' + key">{{ 'studio_ops.auth.fields.' + key | translate }}</label>
+                <div class="sp-row__help">
+                  @if (errorOf(key); as message) {
+                    <span class="sp-alert p-0">{{ message }}</span>
+                  } @else if (authForm.controls[key].invalid) {
+                    <span class="sp-alert p-0">
+                      {{ 'studio_ops.auth.range' | translate: { min: bounds[key].min, max: bounds[key].max } }}
+                    </span>
+                  } @else {
+                    {{ 'studio_ops.auth.hints.' + key | translate }}
+                    @if (meta(); as m) {
+                      · {{ 'studio_ops.auth.default' | translate }} {{ m.defaults[key] ?? '∞' }}
+                      @if (overridden().has(key)) {
+                        · {{ 'studio_ops.auth.overridden' | translate }}
+                      }
                     }
                   }
-                </mat-hint>
-              }
-              <mat-error>
-                {{ 'studio_ops.auth.range' | translate: { min: bounds[key].min, max: bounds[key].max } }}
-              </mat-error>
-            </mat-form-field>
+                </div>
+              </div>
+              <span class="sp-row__control">
+                <input
+                  class="sp-input"
+                  type="number"
+                  [id]="'auth-' + key"
+                  [formControlName]="key"
+                  [min]="bounds[key].min"
+                  [max]="bounds[key].max"
+                  [attr.data-testid]="key" />
+              </span>
+            </div>
           }
-        </div>
-
-        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
-          <mat-label>{{ 'studio_ops.auth.fields.external_providers' | translate }}</mat-label>
-          <mat-select formControlName="external_providers" multiple>
-            @for (provider of availableProviders(); track provider) {
-              <mat-option [value]="provider">{{ provider }}</mat-option>
-            }
-          </mat-select>
-          <mat-hint>
-            @if (errorOf('external_providers.0') ?? errorOf('external_providers'); as message) {
-              <span class="text-red-600">{{ message }}</span>
-            } @else if (availableProviders().length === 0) {
-              {{ 'studio_ops.auth.hints.no_provider' | translate }}
-            } @else {
-              {{ 'studio_ops.auth.hints.external_providers' | translate }}
-            }
-          </mat-hint>
-        </mat-form-field>
-
-        <div class="flex items-center justify-end gap-2">
-          <button mat-button type="button" [disabled]="!meta() || savingAuth()" (click)="resetAuthToDefaults()">
-            {{ 'studio_ops.auth.reset' | translate }}
-          </button>
-          <button
-            mat-flat-button
-            color="primary"
-            type="submit"
-            data-testid="save-auth"
-            [disabled]="authForm.invalid || authForm.pristine || savingAuth()">
-            {{ 'studio_ops.common.save' | translate }}
-          </button>
-        </div>
+          <div class="sp-row">
+            <div class="sp-row__text sp-row__help">{{ 'studio_ops.auth.reset_hint' | translate }}</div>
+            <button mat-stroked-button type="button" [disabled]="!meta() || saving()" (click)="resetAuthToDefaults()">
+              {{ 'studio_ops.auth.reset' | translate }}
+            </button>
+          </div>
+        </section>
       </form>
 
       @if (reauthRequired()) {
-        <div
-          role="alert"
-          class="mt-4 rounded border border-amber-300 bg-amber-50 text-amber-900 p-3 flex flex-col gap-2"
-          data-testid="reauth">
-          <p class="text-sm m-0">{{ 'studio_ops.auth.reauth.hint' | translate }}</p>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>{{ 'studio_ops.auth.reauth.password' | translate }}</mat-label>
+        <section class="sp-section" role="alert" data-testid="reauth">
+          <h2 class="sp-section__title">{{ 'studio_ops.auth.reauth.title' | translate }}</h2>
+          <div class="sp-row">
+            <div class="sp-row__text">
+              <label for="auth-reauth-password">{{ 'studio_ops.auth.reauth.password' | translate }}</label>
+              <div class="sp-row__help">
+                @if (reauthFailed()) {
+                  <span class="sp-alert p-0">{{ 'studio_ops.auth.reauth.failed' | translate }}</span>
+                } @else {
+                  {{ 'studio_ops.auth.reauth.hint' | translate }}
+                }
+              </div>
+            </div>
             <input
-              matInput
+              id="auth-reauth-password"
+              class="sp-input w-56"
               type="password"
               autocomplete="current-password"
               data-testid="reauth-password"
               [formControl]="reauthPassword"
               (keyup.enter)="confirmReauth()" />
-            @if (reauthFailed()) {
-              <mat-hint class="text-red-600">{{ 'studio_ops.auth.reauth.failed' | translate }}</mat-hint>
-            }
-          </mat-form-field>
+          </div>
           <div class="flex items-center justify-end gap-2">
-            <button mat-button type="button" [disabled]="reauthenticating()" (click)="cancelReauth()">
+            <button mat-stroked-button type="button" [disabled]="reauthenticating()" (click)="cancelReauth()">
               {{ 'studio_ops.common.cancel' | translate }}
             </button>
             <button
@@ -123,54 +170,56 @@
               {{ 'studio_ops.auth.reauth.confirm' | translate }}
             </button>
           </div>
-        </div>
+        </section>
       }
     }
-  </section>
 
-  <!-- General settings of the application (AppSettingsController) -->
-  <section aria-labelledby="studio-ops-app-title">
-    <h2 id="studio-ops-app-title" class="title m-0">{{ 'studio_ops.auth.app_title' | translate }}</h2>
-    <p class="text-secondary text-sm mt-1 mb-4">{{ 'studio_ops.auth.app_subtitle' | translate }}</p>
+    <!-- General settings of the application (AppSettingsController) -->
+    <section class="sp-section" aria-labelledby="studio-ops-app-title">
+      <h2 id="studio-ops-app-title" class="sp-section__title">{{ 'studio_ops.auth.app_title' | translate }}</h2>
 
-    @if (appLoadError(); as error) {
-      <div role="alert" class="rounded border border-red-300 bg-red-50 text-red-800 p-3 text-sm">
-        {{ 'studio_ops.common.load_error' | translate }} {{ error.message }}
-      </div>
-    } @else {
-      <form [formGroup]="appForm" (ngSubmit)="saveApp()" class="flex flex-col" novalidate>
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'studio_ops.auth.app_fields.site_name' | translate }}</mat-label>
-          <input matInput formControlName="site_name" maxlength="100" />
-          <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'studio_ops.auth.app_fields.site_subtitle' | translate }}</mat-label>
-          <input matInput formControlName="site_subtitle" maxlength="100" />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'studio_ops.auth.app_fields.site_web' | translate }}</mat-label>
-          <input matInput type="url" formControlName="site_web" maxlength="20" />
-          <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'studio_ops.auth.app_fields.site_description' | translate }}</mat-label>
-          <textarea matInput rows="3" formControlName="site_description" maxlength="500"></textarea>
-        </mat-form-field>
-        <mat-slide-toggle formControlName="site_active" class="mb-4">
-          {{ 'studio_ops.auth.app_fields.site_active' | translate }}
-        </mat-slide-toggle>
-
-        <div class="flex justify-end">
-          <button
-            mat-flat-button
-            color="primary"
-            type="submit"
-            [disabled]="appForm.invalid || appForm.pristine || savingApp()">
-            {{ 'studio_ops.common.save' | translate }}
-          </button>
-        </div>
-      </form>
-    }
-  </section>
+      @if (appLoadError(); as error) {
+        <p role="alert" class="sp-alert p-0">{{ 'studio_ops.common.load_error' | translate }} {{ error.message }}</p>
+      } @else {
+        <form [formGroup]="appForm" class="contents" novalidate (ngSubmit)="save()">
+          @for (key of appTextKeys; track key) {
+            <div class="sp-row">
+              <div class="sp-row__text">
+                <label [attr.for]="'app-' + key">{{ 'studio_ops.auth.app_fields.' + key | translate }}</label>
+                @if (appForm.controls[key].invalid && appForm.controls[key].touched) {
+                  <div class="sp-row__help">
+                    <span class="sp-alert p-0">{{ 'studio_ops.common.required' | translate }}</span>
+                  </div>
+                }
+              </div>
+              @if (key === 'site_description') {
+                <textarea
+                  class="sp-input h-auto w-72 py-2"
+                  rows="3"
+                  maxlength="500"
+                  [id]="'app-' + key"
+                  [formControlName]="key"></textarea>
+              } @else {
+                <input
+                  class="sp-input w-72"
+                  [type]="key === 'site_web' ? 'url' : 'text'"
+                  [id]="'app-' + key"
+                  [formControlName]="key"
+                  [attr.maxlength]="key === 'site_web' ? 20 : 100" />
+              }
+            </div>
+          }
+          <div class="sp-row">
+            <div class="sp-row__text">
+              <div>{{ 'studio_ops.auth.app_fields.site_active' | translate }}</div>
+              <div class="sp-row__help">{{ 'studio_ops.auth.app_subtitle' | translate }}</div>
+            </div>
+            <mat-slide-toggle
+              formControlName="site_active"
+              [aria-label]="'studio_ops.auth.app_fields.site_active' | translate"></mat-slide-toggle>
+          </div>
+        </form>
+      }
+    </section>
+  </div>
 </div>

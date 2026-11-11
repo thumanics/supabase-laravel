@@ -21,11 +21,11 @@ import { CronJob, CronJobRun, CronService } from './cron.service';
         <mat-progress-bar mode="indeterminate" />
       }
       @if (error(); as failure) {
-        <div role="alert" class="rounded border border-red-300 bg-red-50 text-red-800 p-3 text-sm my-2">
+        <p role="alert" class="sp-alert">
           {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}
-        </div>
+        </p>
       }
-      <table mat-table [dataSource]="rows()" [trackBy]="trackById" class="w-full">
+      <table mat-table [dataSource]="rows()" [trackBy]="trackById" class="sp-table sp-table--flush">
         <ng-container matColumnDef="started_at">
           <th mat-header-cell *matHeaderCellDef>{{ 'studio_ops.common.date' | translate }}</th>
           <td mat-cell *matCellDef="let run" class="whitespace-nowrap">{{ run.started_at | date: 'short' }}</td>
@@ -37,7 +37,7 @@ import { CronJob, CronJobRun, CronService } from './cron.service';
         <ng-container matColumnDef="status">
           <th mat-header-cell *matHeaderCellDef>{{ 'studio_ops.common.status' | translate }}</th>
           <td mat-cell *matCellDef="let run">
-            <span class="rounded px-2 py-0.5 text-xs font-medium" [class]="statusTone(run.status)">
+            <span class="sp-pill" [class]="statusTone(run.status)">
               {{ 'studio_ops.status.' + run.status | translate }}
             </span>
           </td>

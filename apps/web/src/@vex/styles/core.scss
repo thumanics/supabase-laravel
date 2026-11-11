@@ -2,6 +2,7 @@
 @import "partials/fonts/inter";
 
 // Styles / CSS Variables
+@import "partials/styles/tokens";
 @import "partials/styles/style-dark";
 @import "partials/styles/style-light";
 @import "partials/styles/style-default";
@@ -13,6 +14,7 @@
 @import "partials/layout";
 @import "partials/horizontal";
 @import "partials/misc";
+@import "partials/page";
 @import "partials/vertical";
 @import "partials/print";
 @import "partials/plugins/@angular/material/index";

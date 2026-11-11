@@ -14,9 +14,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -26,16 +24,15 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { combineLatest, debounceTime, distinctUntilChanged, firstValueFrom } from 'rxjs';
-import { VexPageLayoutContentDirective } from '@vex/components/vex-page-layout/vex-page-layout-content.directive';
-import { PageHeaderComponent } from 'src/app/pages/components/shared/page-header/page-header.component';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData
 } from 'src/app/pages/ui/confirm-dialog-component/confirm-dialog-component.component';
-import { StorageResult } from 'src/app/core/storage-client';
+import { Bucket, StorageResult } from 'src/app/core/storage-client';
 import { FileSizePipe } from '../file-size.pipe';
 import { NameDialogComponent, NameDialogData } from '../dialogs/name-dialog.component';
 import { PreviewDialogComponent, PreviewDialogData } from '../dialogs/preview-dialog.component';
+import { BucketDialogComponent, BucketDialogData } from '../storage-buckets/bucket-dialog.component';
 import {
   ExplorerEntry,
   ExplorerSortColumn,
@@ -58,7 +55,8 @@ export interface UploadItem {
 }
 
 /**
- * Studio › Storage › objects of a bucket: folders are prefixes
+ * Studio › Storage, three columns: the buckets, the objects of the bucket of
+ * the route and the detail of the selected file. Folders are prefixes
  * (`?prefix=a/b`), the breadcrumb walks them, the list comes from
  * `POST /object/list` (search by name prefix and sort on the server).
  * Mirrors the Storage explorer of the Supabase Studio
@@ -76,17 +74,13 @@ export interface UploadItem {
     RouterLink,
     MatButtonModule,
     MatCheckboxModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
     MatMenuModule,
     MatProgressBarModule,
     MatSortModule,
     MatTableModule,
     MatTooltipModule,
     TranslateModule,
-    VexPageLayoutContentDirective,
-    PageHeaderComponent,
     FileSizePipe
   ]
 })
@@ -100,12 +94,18 @@ export class StorageExplorerComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
 
-  readonly layoutCtrl = new FormControl('fullwidth');
   readonly searchCtrl = new FormControl('', { nonNullable: true });
-  readonly columns = ['select', 'name', 'size', 'type', 'updated_at', 'owner', 'actions'];
+  readonly columns = ['select', 'name', 'size', 'updated_at', 'actions'];
   readonly root = '/index/studio/storage';
 
   readonly bucket = signal('');
+  /** Left column. Its failure never hides the objects of the open bucket. */
+  readonly buckets = signal<Bucket[]>([]);
+  readonly bucketsLoaded = signal(false);
+  readonly bucketsError = signal('');
+  /** File shown in the right panel, with its signed preview when it is an image. */
+  readonly detail = signal<ExplorerEntry | null>(null);
+  readonly previewSrc = signal<string | null>(null);
   readonly prefix = signal('');
   readonly entries = signal<ExplorerEntry[]>([]);
   readonly loading = signal(false);
@@ -141,8 +141,12 @@ export class StorageExplorerComponent implements OnInit {
         this.bucket.set(params.get('bucket') ?? '');
         this.prefix.set(this.explorer.normalizePrefix(query.get('prefix')));
         this.searchCtrl.setValue('', { emitEvent: false });
-        void this.reload();
+        if (this.bucket()) {
+          void this.reload();
+        }
       });
+
+    void this.loadBuckets();
 
     this.searchCtrl.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
@@ -157,6 +161,55 @@ export class StorageExplorerComponent implements OnInit {
       relativeTo: this.route,
       queryParams: { prefix: prefix === '' ? null : prefix }
     });
+  }
+
+  /** A click on a row: a folder opens, a file shows in the detail panel. */
+  show(entry: ExplorerEntry): void {
+    if (entry.isFolder) {
+      void this.goTo(entry.path);
+      return;
+    }
+
+    this.detail.set(entry);
+    this.previewSrc.set(null);
+    if (entry.isImage) {
+      void this.explorer.previewUrl(this.bucket(), entry.path).then(({ data }) => {
+        if (this.detail()?.path === entry.path) {
+          this.previewSrc.set(data ?? null);
+        }
+      });
+    }
+  }
+
+  /** Buckets of the left column; without a bucket in the URL, the first opens. */
+  async loadBuckets(): Promise<void> {
+    const { data, error } = await this.explorer.listBuckets();
+
+    this.bucketsLoaded.set(true);
+    this.bucketsError.set(error ? this.explorer.describeError(error) : '');
+    this.buckets.set(data ?? []);
+
+    const first = this.buckets()[0];
+    if (!this.bucket() && first) {
+      void this.router.navigate([this.root, 'bucket', first.id], { replaceUrl: true });
+    }
+  }
+
+  async newBucket(): Promise<void> {
+    const created = await firstValueFrom(
+      this.dialog
+        .open<BucketDialogComponent, BucketDialogData, boolean>(BucketDialogComponent, {
+          data: {},
+          width: '520px',
+          disableClose: true
+        })
+        .afterClosed()
+    );
+
+    if (created) {
+      this.notify(this.translate.instant('studio_storage.buckets.messages.created'));
+      await this.loadBuckets();
+    }
   }
 
   open(entry: ExplorerEntry): void {
@@ -174,6 +227,8 @@ export class StorageExplorerComponent implements OnInit {
   async reload(): Promise<void> {
     this.offset = 0;
     this.selection.set(new Set());
+    this.detail.set(null);
+    this.previewSrc.set(null);
     await this.fetch(false);
   }
 
@@ -408,6 +463,23 @@ export class StorageExplorerComponent implements OnInit {
     anchor.download = entry.name;
     anchor.rel = 'noopener';
     anchor.click();
+  }
+
+  /** Copies the same short-lived signed link the download uses. */
+  async copyLink(entry: ExplorerEntry): Promise<void> {
+    const { data, error } = await this.explorer.downloadUrl(this.bucket(), entry.path);
+
+    if (error || !data) {
+      this.notify(this.explorer.describeError(error));
+      return;
+    }
+
+    try {
+      await this.document.defaultView?.navigator.clipboard.writeText(data);
+      this.notify(this.t('messages.link_copied'));
+    } catch {
+      this.notify(this.t('messages.link_not_copied'));
+    }
   }
 
   // ---------------------------------------------------------------- helpers

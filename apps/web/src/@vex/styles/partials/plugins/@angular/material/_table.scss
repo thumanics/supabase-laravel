@@ -1,0 +1,18 @@
+// Dense tables: a very light grey header, hairlines between the rows.
+:root {
+  .mat-mdc-table {
+    --mat-table-row-item-outline-color: var(--vex-foreground-divider);
+    --mat-table-header-headline-color: var(--vex-foreground-secondary-text);
+    --mat-table-header-headline-size: 12px;
+    --mat-table-header-headline-weight: 500;
+    --mat-table-row-item-label-text-size: var(--vex-font-size);
+    --mat-table-header-container-height: 40px;
+    --mat-table-row-item-container-height: 44px;
+    --mat-table-background-color: var(--vex-background-card);
+  }
+
+  .mat-mdc-header-row,
+  .mat-mdc-header-cell {
+    background: var(--vex-background-app-bar);
+  }
+}

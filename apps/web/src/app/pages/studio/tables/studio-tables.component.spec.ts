@@ -223,6 +223,49 @@ describe('StudioTablesComponent', () => {
     expect(service.rows).toHaveBeenCalledTimes(1);
   });
 
+  it('lists the tables in the side column, narrows the list and selects on click', () => {
+    create();
+    const host = fixture.nativeElement as HTMLElement;
+    const items = (): HTMLButtonElement[] =>
+      Array.from(host.querySelectorAll<HTMLButtonElement>('.studio-table-item'));
+
+    expect(items().map((item) => item.textContent?.trim())).toEqual([
+      'countries42',
+      'audit'
+    ]);
+    expect(items()[0].classList).toContain('is-active');
+    expect(text('.studio-current')).toBe('countries');
+    // The column type sits next to the column name.
+    expect(text('th.mat-mdc-header-cell .sp-type')).not.toBe('');
+
+    component.tableFilter.set('AUD');
+    fixture.detectChanges();
+    expect(items().length).toBe(1);
+    expect(service.rows).toHaveBeenCalledTimes(1);
+
+    items()[0].click();
+    fixture.detectChanges();
+    expect(component.table()?.name).toBe('audit');
+    expect(service.rows.calls.mostRecent().args[0].name).toBe('audit');
+  });
+
+  it('folds the filter row and sorts from the menu like a header click', () => {
+    create();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('.studio-add-filter')).toBeNull();
+
+    host.querySelector<HTMLButtonElement>('.studio-filter-toggle')?.click();
+    fixture.detectChanges();
+    expect(host.querySelector('.studio-add-filter')).not.toBeNull();
+
+    component.sortBy('country_name');
+    expect(lastQuery().sort).toEqual({ column: 'country_name', direction: 'asc' });
+    component.sortBy('country_name');
+    expect(lastQuery().sort).toEqual({ column: 'country_name', direction: 'desc' });
+    component.sortBy('country_name');
+    expect(lastQuery().sort).toBeNull();
+  });
+
   it('resets the grid state and hides the row actions on a table without a key', () => {
     create();
     component.searchText = 'x';

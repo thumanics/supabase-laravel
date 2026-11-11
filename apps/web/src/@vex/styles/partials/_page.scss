@@ -1,0 +1,479 @@
+// Page building blocks shared by the screens (tables, storage, users,
+// operations): a one-line header with a hairline, side columns, a slim
+// action bar, a dense grid, status pills and setting rows. Everything is
+// expressed with the tokens of tailwind.config.ts and _css-vars.scss, so
+// the dark scheme follows; no colour is declared here except the three
+// status tones of the pills, taken from the Tailwind palette.
+.sp-page {
+  background: var(--vex-background-card);
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--vex-toolbar-height));
+}
+
+.sp-header {
+  align-items: center;
+  border-bottom: 1px solid var(--vex-foreground-divider);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 64px;
+  padding: 14px 24px;
+}
+
+.sp-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.sp-muted {
+  color: var(--vex-foreground-secondary-text);
+}
+
+.sp-small {
+  font-size: 12px;
+}
+
+.sp-grow {
+  flex-grow: 1;
+}
+
+.sp-crumbs {
+  align-items: center;
+  color: var(--vex-foreground-secondary-text);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sp-crumbs [aria-current] {
+  color: var(--vex-foreground-text);
+}
+
+.sp-link {
+  background: none;
+  border: 0;
+  color: theme("colors.primary.700");
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  .dark & {
+    color: theme("colors.primary.300");
+  }
+}
+
+.sp-body {
+  display: flex;
+  flex-grow: 1;
+  flex-wrap: wrap;
+}
+
+.sp-aside {
+  border-right: 1px solid var(--vex-foreground-divider);
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 240px;
+  padding: 12px;
+}
+
+.sp-aside__item {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--vex-control-radius);
+  color: var(--vex-foreground-icon);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 8px;
+  justify-content: space-between;
+  min-height: 34px;
+  padding: 0 10px;
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+
+  &:hover {
+    background: var(--vex-background-hover);
+  }
+
+  &.is-active {
+    background: var(--vex-background-selected-button);
+    color: var(--vex-foreground-text);
+    font-weight: 500;
+  }
+
+  > :first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  > :not(:first-child) {
+    color: var(--vex-foreground-secondary-text);
+    flex: none;
+    font-size: 12px;
+    font-weight: 400;
+  }
+}
+
+.sp-aside__add {
+  border: 1px dashed var(--vex-control-border);
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+
+// Shared CRUD list (generic-resource-list): flush under its header.
+.sp-list {
+  background: var(--vex-background-card);
+}
+
+.sp-main {
+  display: flex;
+  flex: 999 1 420px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sp-panel {
+  border-left: 1px solid var(--vex-foreground-divider);
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 360px;
+  padding: 20px;
+}
+
+.sp-panel--wide {
+  flex-basis: 340px;
+  gap: 20px;
+  max-width: 440px;
+  padding: 20px 24px;
+}
+
+.sp-panel__title {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sp-heading {
+  color: var(--vex-foreground-secondary-text);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.sp-box {
+  align-items: center;
+  border: 1px solid var(--vex-foreground-divider);
+  border-radius: var(--vex-control-radius);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.sp-preview {
+  align-items: center;
+  background: var(--vex-background-app-bar);
+  border: 1px solid var(--vex-foreground-divider);
+  border-radius: 8px;
+  color: var(--vex-foreground-secondary-text);
+  display: flex;
+  font-size: 12px;
+  height: 140px;
+  justify-content: center;
+  overflow: hidden;
+
+  img {
+    max-height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+  }
+}
+
+.sp-facts {
+  display: grid;
+  gap: 6px 12px;
+  grid-template-columns: auto 1fr;
+  margin: 0;
+
+  dt {
+    color: var(--vex-foreground-secondary-text);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.sp-bar {
+  align-items: center;
+  border-bottom: 1px solid var(--vex-foreground-divider);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+}
+
+// A bare input or select at the size of the other controls.
+.sp-input {
+  background: var(--vex-background-card);
+  border: 1px solid var(--vex-control-border);
+  border-radius: var(--vex-control-radius);
+  box-sizing: border-box;
+  color: inherit;
+  font: inherit;
+  height: var(--vex-control-height);
+  max-width: 100%;
+  padding: 0 10px;
+
+  &:focus-visible {
+    border-color: theme("colors.primary.600");
+    outline: 1px solid theme("colors.primary.600");
+  }
+}
+
+// Buttons of the action bar are one step smaller than the header ones.
+.sp-bar .mat-mdc-button-base.sp-compact,
+.sp-compact.mat-mdc-button-base {
+  --mat-button-outlined-container-height: 32px;
+  --mat-button-text-container-height: 32px;
+  --mat-button-filled-container-height: 32px;
+  font-weight: 400;
+  padding: 0 10px;
+}
+
+.sp-note {
+  color: var(--vex-foreground-secondary-text);
+  font-size: 12px;
+  margin: 0;
+  padding: 12px 16px;
+}
+
+.sp-alert {
+  color: theme("colors.red.700");
+  margin: 0;
+  padding: 12px 16px;
+
+  .dark & {
+    color: theme("colors.red.300");
+  }
+}
+
+.sp-scroll {
+  overflow-x: auto;
+}
+
+// Dense grid, for a native table as for a mat-table.
+.sp-table {
+  border-collapse: collapse;
+  font-size: var(--vex-font-size);
+  width: 100%;
+
+  th,
+  .mat-mdc-header-cell {
+    background: var(--vex-background-app-bar);
+    border-bottom: 1px solid var(--vex-foreground-divider);
+    color: var(--vex-foreground-text);
+    font-size: var(--vex-font-size);
+    font-weight: 500;
+    padding: 9px 16px;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  td,
+  .mat-mdc-cell {
+    border-bottom: 1px solid var(--vex-foreground-divider);
+    padding: 6px 16px;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 24px;
+  }
+
+  tbody tr.is-selected,
+  .mat-mdc-row.is-selected {
+    background: theme("colors.primary.600 / 0.06");
+  }
+
+  tbody tr.is-clickable {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--vex-background-hover);
+    }
+  }
+}
+
+.sp-table--flush {
+  th:first-child,
+  td:first-child {
+    padding-left: 16px;
+  }
+}
+
+.sp-type {
+  color: var(--vex-foreground-secondary-text);
+  font-size: 11px;
+  font-weight: 400;
+  margin-left: 4px;
+}
+
+// Status pill: always a written label, the tone only supports it.
+.sp-pill {
+  background: var(--vex-background-hover);
+  border-radius: 999px;
+  color: var(--vex-foreground-text);
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.sp-pill--ok {
+  background: theme("colors.green.100");
+  color: theme("colors.green.800");
+
+  .dark & {
+    background: theme("colors.green.900 / 0.4");
+    color: theme("colors.green.300");
+  }
+}
+
+.sp-pill--info {
+  background: theme("colors.primary.100");
+  color: theme("colors.primary.800");
+
+  .dark & {
+    background: theme("colors.primary.900 / 0.4");
+    color: theme("colors.primary.300");
+  }
+}
+
+.sp-pill--danger {
+  background: theme("colors.red.100");
+  color: theme("colors.red.800");
+
+  .dark & {
+    background: theme("colors.red.900 / 0.4");
+    color: theme("colors.red.300");
+  }
+}
+
+.sp-pill--warn {
+  background: theme("colors.amber.100");
+  color: theme("colors.amber.800");
+
+  .dark & {
+    background: theme("colors.amber.900 / 0.4");
+    color: theme("colors.amber.300");
+  }
+}
+
+// Settings page: sections, one row per setting.
+.sp-settings {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-width: 760px;
+  padding: 8px 24px 32px;
+  width: 100%;
+}
+
+.sp-section {
+  border-bottom: 1px solid var(--vex-foreground-divider);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 0;
+}
+
+.sp-section__title {
+  font-size: var(--vex-font-size);
+  font-weight: 600;
+  margin: 0;
+}
+
+.sp-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.sp-row__text {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.sp-row__help {
+  color: var(--vex-foreground-secondary-text);
+  font-size: 12px;
+}
+
+.sp-row__control {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.sp-row__control input[type="number"] {
+  text-align: right;
+  width: 96px;
+}
+
+.sp-row__unit {
+  color: var(--vex-foreground-secondary-text);
+  font-size: 12px;
+  width: 64px;
+}
+
+// Dialogs: a 15px title, actions on the right.
+:root {
+  .mat-mdc-dialog-container {
+    --mat-dialog-headline-size: 15px;
+    --mat-dialog-headline-weight: 600;
+    --mat-dialog-headline-line-height: 22px;
+    --mat-dialog-supporting-text-size: var(--vex-font-size);
+    --mat-dialog-supporting-text-color: var(--vex-foreground-text);
+    --mat-dialog-container-elevation-shadow: none;
+    --mat-dialog-actions-alignment: flex-end;
+  }
+
+  // Titles written as a heading inside the title bar follow the same size.
+  .mat-mdc-dialog-title h2,
+  .mat-mdc-dialog-title .headline,
+  .mat-mdc-dialog-title .title {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 22px;
+    margin: 0;
+  }
+
+  .mat-mdc-dialog-surface {
+    border: 1px solid var(--vex-foreground-divider);
+  }
+}

@@ -5,35 +5,17 @@
   [class.open]="collapsed() && (collapsedOpen$ | async)"
   class="vex-sidenav flex flex-col">
   <div class="vex-sidenav-toolbar__container">
-    <div class="sidenav-toolbar flex-none flex items-center">
+    <div class="sidenav-toolbar flex-none">
       @if (settings && settings.site_logo && isString(settings.site_logo)) {
-        <img alt="Logo" class="w-16 select-none" [src]="settings.site_logo" />
+        <img alt="" class="vex-sidenav-toolbar__logo" [src]="settings.site_logo" />
       } @else {
         @if (imageUrl$ | async; as logo) {
-          <img alt="Logo" class="w-16 select-none" [src]="logo" />
+          <img alt="" class="vex-sidenav-toolbar__logo" [src]="logo" />
         }
       }
-      <h2 class="vex-sidenav-toolbar__headline flex-auto">
+      <span class="vex-sidenav-toolbar__headline flex-auto">
         {{ settings?.site_name }}
-      </h2>
-      @if (showCollapsePin$ | async) {
-        <button
-          (click)="toggleCollapse()"
-          class="vex-sidenav-toolbar__collapse-toggle -mr-4 leading-none flex-none hidden lg:block"
-          mat-icon-button
-          type="button">
-          @if (!collapsed()) {
-            <mat-icon
-              class="icon-xs"
-              svgIcon="mat:radio_button_checked"></mat-icon>
-          }
-          @if (collapsed()) {
-            <mat-icon
-              class="icon-xs"
-              svgIcon="mat:radio_button_unchecked"></mat-icon>
-          }
-        </button>
-      }
+      </span>
     </div>
 
     @if (searchVisible$ | async) {
@@ -53,12 +35,12 @@
         </div>
       </div>
     }
-
-    <div class="vex-sidenav-toolbar__divider"></div>
   </div>
 
   <vex-scrollbar class="flex-1 flex flex-col">
-    <div class="pt-6 flex-1">
+    <nav
+      [attr.aria-label]="settings?.site_name || null"
+      class="vex-sidenav-items flex-1">
       @for (item of items$ | async; track trackByRoute($index, item)) {
         <vex-sidenav-item
           [item]="item"
@@ -66,19 +48,7 @@
           [notificationCount$]="notificationCount$">
         </vex-sidenav-item>
       }
-    </div>
-
-    <div
-      class="vex-sidenav-footer flex items-center justify-center opacity-20 px-6 py-6 select-none flex-none">
-      @if (settings && settings.site_logo && isString(settings.site_logo)) {
-        <img alt="Logo" class="w-8 select-none" [src]="settings.site_logo" />
-      } @else {
-        @if (imageUrl$ | async; as logo) {
-          <img alt="Logo" class="w-8 select-none" [src]="logo" />
-        }
-      }
-      <p class="m-0 caption text-hint">logo</p>
-    </div>
+    </nav>
   </vex-scrollbar>
 
   @if (userVisible$ | async) {

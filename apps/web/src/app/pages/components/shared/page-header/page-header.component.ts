@@ -1,10 +1,4 @@
-import {
-  Component,
-  Input,
-  signal,
-  ChangeDetectionStrategy,
-  input
-} from '@angular/core';
+import { Component, ChangeDetectionStrategy, input } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import {
   VexBreadcrumbsComponent,
@@ -12,8 +6,6 @@ import {
 } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
 
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { VexPageLayoutHeaderDirective } from '@vex/components/vex-page-layout/vex-page-layout-header.directive';
-import { VexPageLayoutComponent } from '@vex/components/vex-page-layout/vex-page-layout.component';
 import { SharedModule } from 'src/app/shared/shared.module';
 
 @Component({
@@ -21,7 +13,6 @@ import { SharedModule } from 'src/app/shared/shared.module';
   imports: [
     MatButtonToggleModule,
     VexBreadcrumbsComponent,
-    VexPageLayoutHeaderDirective,
     FormsModule,
     ReactiveFormsModule,
     SharedModule
@@ -33,6 +24,4 @@ import { SharedModule } from 'src/app/shared/shared.module';
 export class PageHeaderComponent {
   readonly title = input<string | undefined>('');
   readonly breadcrumbs = input<(string | BreadcrumbItem)[]>(['Dashboard']);
-  readonly showLayoutToggle = input<boolean>(true);
-  @Input() layoutControl: any;
 }

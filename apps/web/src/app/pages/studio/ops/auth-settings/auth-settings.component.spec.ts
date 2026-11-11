@@ -228,7 +228,72 @@ describe('AuthSettingsComponent', () => {
 
     expect(component.loadError()?.status).toBe(403);
     expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-testid="save-auth"]')).toBeNull();
+    // The auth rows are gone; the general settings stay editable under the single Save.
+    expect(fixture.nativeElement.querySelector('[data-testid="signup-enabled"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="save-auth"]')).not.toBeNull();
+  });
+
+  it('counts the unsaved settings of both forms and saves them with one button', async () => {
+    await create();
+    const host = fixture.nativeElement as HTMLElement;
+    const button = (): HTMLButtonElement => host.querySelector('[data-testid="save-auth"]') as HTMLButtonElement;
+    expect(host.querySelector('[data-testid="pending-count"]')).toBeNull();
+
+    component.authForm.controls.password_min_length.setValue(16);
+    component.authForm.controls.password_min_length.markAsDirty();
+    component.appForm.controls.site_name.setValue('Renamed');
+    component.appForm.controls.site_name.markAsDirty();
+    fixture.detectChanges();
+
+    expect(component.pending()).toBe(2);
+    expect(host.querySelector('[data-testid="pending-count"]')).not.toBeNull();
+    expect(button().disabled).toBeFalse();
+
+    auth.update.and.resolveTo({ data: state(), error: null });
+    await component.save();
+    fixture.detectChanges();
+
+    expect(auth.update).toHaveBeenCalledTimes(1);
+    expect(app.updateSetting).toHaveBeenCalledTimes(1);
+    expect(component.pending()).toBe(0);
+    expect(button().disabled).toBeTrue();
+  });
+
+  it('keeps the general settings back while the auth settings are not stored', async () => {
+    await create();
+    component.authForm.controls.password_min_length.setValue(16);
+    component.authForm.controls.password_min_length.markAsDirty();
+    component.appForm.controls.site_name.setValue('Renamed');
+    component.appForm.controls.site_name.markAsDirty();
+
+    auth.update.and.resolveTo({ data: null, error: new OpsError('No.', 403, 'reauthentication_required') });
+    await component.save();
+
+    expect(component.reauthRequired()).toBeTrue();
+    expect(app.updateSetting).not.toHaveBeenCalled();
+
+    component.cancelReauth();
+    auth.update.and.resolveTo({ data: null, error: new OpsError('Refused.', 422, 'validation_failed') });
+    await component.save();
+
+    expect(app.updateSetting).not.toHaveBeenCalled();
+    expect(component.pending()).toBe(2);
+  });
+
+  it('cancels the unsaved changes without calling the API', async () => {
+    await create();
+    component.authForm.controls.password_min_length.setValue(16);
+    component.authForm.controls.password_min_length.markAsDirty();
+    component.appForm.controls.site_name.setValue('Renamed');
+    component.appForm.controls.site_name.markAsDirty();
+
+    component.cancelChanges();
+
+    expect(component.pending()).toBe(0);
+    expect(component.authForm.controls.password_min_length.value).toBe(12);
+    expect(component.appForm.controls.site_name.value).toBe('Socle');
+    expect(auth.update).not.toHaveBeenCalled();
+    expect(app.updateSetting).not.toHaveBeenCalled();
   });
 
   it('saves the general settings through the existing settings service, logo untouched', async () => {

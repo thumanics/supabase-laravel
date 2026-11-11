@@ -1,217 +1,150 @@
 import {
+  ChangeDetectionStrategy,
   Component,
-  OnInit,
-  OnDestroy,
+  DestroyRef,
+  computed,
   inject,
-  signal,
-  ChangeDetectionStrategy
+  signal
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { UntypedFormControl } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { Router, ActivatedRoute } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
-import { NgxPermissionsModule, NgxPermissionsService } from 'ngx-permissions';
-import { User } from 'src/app/interfaces/User';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { Subscription } from 'rxjs';
+import { map } from 'rxjs/operators';
+import {
+  NavigationItem,
+  NavigationLink
+} from 'src/app/core/navigation/navigation-item.interface';
+import { NavigationService } from 'src/app/core/navigation/navigation.service';
 import { AuthService } from 'src/app/services/auth-service';
-import { SharedModule } from 'src/app/shared/shared.module';
-import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
-import { stagger40ms } from '@vex/animations/stagger.animation';
-import { Menu } from 'src/app/interfaces/Menu';
-import { GenericApiService } from 'src/app/services/generic-api.service';
-import { MenuCardComponent } from '../menu-card/menu-card.component';
-import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner/loading-spinner.component';
-import { tap, Subscription, forkJoin } from 'rxjs';
-import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
-import { NavigationLoaderService } from 'src/app/core/navigation/navigation-loader.service';
-import { WebsocketService } from 'src/app/services/websocket.service';
+import {
+  AdminDashboardService,
+  DASHBOARD_PERIODS,
+  DashboardData,
+  DashboardPeriod
+} from './admin-dashboard.service';
+import { buildBarChart, parseDay } from './dashboard-chart';
 
-export type DashboardStats = Record<string, never>;
-
-export interface UserStats {
-  inscrits: number;
-  actifs: number;
-  supprimes: number;
-  bloques: number;
+/** Every usable link of the menu, whatever its group, the home aside. */
+export function menuLinks(items: NavigationItem[]): NavigationLink[] {
+  return items
+    .flatMap((item) => (item.type === 'link' ? [item] : menuLinks(item.children)))
+    .filter(
+      (link) =>
+        typeof link.route === 'string' &&
+        link.route.replace(/\/+$/, '') !== '/index' &&
+        // Same rule as the side menu: `disable` is 1 on an entry in service.
+        link.disable !== 0
+    );
 }
 
+/**
+ * Home of the back office (`/index`): four key figures, the sign-ins per
+ * day as a single-series bar chart (plain HTML/CSS, with the same data as
+ * a table), the state of the services and the latest activity. All of it
+ * comes from `GET /api/admin/dashboard`, which only administrators may
+ * call: any other account gets the list of its own menu entries instead.
+ */
 @Component({
   selector: 'vex-dashboard',
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
-  animations: [fadeInUp400ms, stagger40ms],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [
-    CommonModule,
-    MatButtonModule,
-    MatIconModule,
-    NgxPermissionsModule,
-    SharedModule,
-    TranslateModule,
-    MenuCardComponent,
-    LoadingSpinnerComponent
-  ]
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, TranslateModule]
 })
-export class DashboardComponent implements OnInit, OnDestroy {
-  private authService = inject(AuthService);
-  router = inject(Router);
-  private genericApi = inject(GenericApiService);
-  private route = inject(ActivatedRoute);
-  private menuRealtimeService = inject(MenuRealtimeService);
-  private navigationLoader = inject(NavigationLoaderService);
-  private websocketService = inject(WebsocketService);
-  private permissionsService = inject(NgxPermissionsService);
+export class DashboardComponent {
+  private readonly service = inject(AdminDashboardService);
+  private readonly translate = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  layoutCtrl = new UntypedFormControl('fullwidth');
+  readonly periods = DASHBOARD_PERIODS;
+  readonly isAdmin = inject(AuthService).getRolesNames().includes('admin');
 
-  user: User | null = null;
-  permissionsUser: string[] = [];
-  rolesUser: string[] = [];
+  readonly days = signal<DashboardPeriod>(7);
+  readonly data = signal<DashboardData | null>(null);
+  readonly loading = signal(false);
+  readonly failed = signal(false);
 
-  public filteredApps: Menu[] = [];
-  isLoading = signal<boolean>(false);
-  isLoadingStats = signal<boolean>(false);
-  public openApps: string[] = ['finder', 'safari'];
+  private readonly lang = toSignal(
+    this.translate.onLangChange.pipe(map((event) => event.lang)),
+    { initialValue: this.translate.currentLang || 'fr' }
+  );
 
-  // Statistics
-  stats: DashboardStats = {};
+  /** What an account that is not an administrator can open. */
+  readonly links = toSignal(
+    inject(NavigationService).items$.pipe(map((items) => menuLinks(items))),
+    { initialValue: [] as NavigationLink[] }
+  );
 
-  // User Statistics
-  userStats: UserStats = {
-    inscrits: 0,
-    actifs: 0,
-    supprimes: 0,
-    bloques: 0
-  };
-  isLoadingUserStats = signal<boolean>(false);
+  readonly chart = computed(() => buildBarChart(this.data()?.logins ?? []));
 
-  private menuUpdateSub!: Subscription;
-  public ADMIN = 'admin';
+  /** Axis label of each day: the weekday over a week, the day number beyond. */
+  readonly dayLabels = computed(() => {
+    const logins = this.data()?.logins ?? [];
+    const format = new Intl.DateTimeFormat(
+      this.lang(),
+      logins.length > 7 ? { day: 'numeric' } : { weekday: 'short' }
+    );
 
-  // The tagline under the welcome title is the site subtitle the admin sets
-  // in the application settings, the same one the login screen shows. It used
-  // to be a translation key frozen to the original project's branding.
-  readonly siteSubtitle$ = inject(AuthService).site_subtitle$;
+    return logins.map((day) => format.format(parseDay(day.date)));
+  });
 
-  get isAdmin(): boolean {
-    return this.rolesUser.includes(this.ADMIN);
-  }
-  ngOnInit(): void {
-    this.getUserInfo();
-    this.loadMenusFromResolver();
-    this.initMenuUpdatesListener();
+  private request: Subscription | null = null;
 
-    // Only load user statistics for admin users
+  constructor() {
     if (this.isAdmin) {
-      this.loadUserStatistics();
+      this.load();
     }
   }
 
-  ngOnDestroy(): void {
-    if (this.menuUpdateSub) {
-      this.menuUpdateSub.unsubscribe();
+  setPeriod(value: string): void {
+    const days = this.periods.find((period) => String(period) === value);
+
+    if (days && days !== this.days()) {
+      this.days.set(days);
+      this.load();
     }
   }
 
-  getUserInfo() {
-    this.user = this.authService.user;
-    this.permissionsUser = this.authService.getAllPermission();
-    this.rolesUser = this.authService.getRolesNames();
-  }
+  load(): void {
+    this.request?.unsubscribe();
+    this.loading.set(true);
+    this.failed.set(false);
 
-  users() {
-    this.router.navigate(['/index/users']);
-  }
-
-  loadMenusFromResolver(): void {
-    const menusData = this.route.snapshot.data['menusData'];
-
-    if (menusData && menusData.data && Array.isArray(menusData.data)) {
-      const menus = menusData.data as Menu[];
-      this.filterAppsByRole(menus);
-
-      // Also update navigation with resolver data using reloadMenusOnly to preserve badges
-      const unreadCount$ = this.websocketService.unreadCountNotificationSubject;
-      this.navigationLoader.reloadMenusOnly(this.rolesUser, unreadCount$);
-    } else {
-      console.warn('Aucune donnée de menu trouvée dans le resolver');
-      this.filteredApps = [];
-    }
-  }
-
-  loadMenusByRole(): void {
-    // this.isLoading.set(true);
-    this.genericApi
-      .getAlls<Menu>('user-menus')
-      .pipe(
-        tap((response) => {
-          if (response && response.data && Array.isArray(response.data)) {
-            this.filterAppsByRole(response.data as Menu[]);
-          } else {
-            console.warn('Format de réponse inattendu:', response);
-            this.filteredApps = [];
-          }
-        })
-      )
+    this.request = this.service
+      .load(this.days())
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        error: (error) => {
-          console.error('Erreur lors du chargement des menus:', error);
-          this.filteredApps = [];
-        }
-      });
-  }
-  // Traite les menus reçus (déjà filtrés par rôle côté backend)
-  filterAppsByRole(menus: Menu[]): void {
-    this.filteredApps = menus.map((menu) => ({
-      ...menu,
-      icon: menu.icon.startsWith('mat:') ? menu.icon : 'mat:' + menu.icon,
-      disable: menu.disable
-    }));
-  }
-
-  appClick(menu: Menu): void {
-    this.router.navigate([menu.route], { queryParams: menu.queryParams });
-  }
-
-  private initMenuUpdatesListener(): void {
-    this.menuUpdateSub = this.menuRealtimeService.getMenuUpdates().subscribe({
-      next: () => {
-        this.loadMenusByRole();
-      },
-      error: (error) => {
-        console.error('Error listening for menu updates in dashboard:', error);
-      }
-    });
-  }
-
-  get userRoleDisplayName(): string {
-    if (this.user?.roles && this.user.roles.length > 0) {
-      return this.user.roles[0].display_name || this.user.roles[0].name || '';
-    }
-    return '';
-  }
-
-  private loadUserStatistics(): void {
-    this.isLoadingUserStats.set(true);
-
-    this.genericApi
-      .getAllSimple<{ data: UserStats }>('users/user-stats')
-      .subscribe({
-        next: (response) => {
-          if (response?.data) {
-            this.userStats = response.data;
-          }
-          this.isLoadingUserStats.set(false);
+        next: (data) => {
+          this.data.set(data);
+          this.loading.set(false);
         },
-        error: (error) => {
-          console.error('Error loading user statistics:', error);
-          this.isLoadingUserStats.set(false);
+        error: () => {
+          this.failed.set(true);
+          this.loading.set(false);
         }
       });
   }
 
-  get totalUsers(): number {
-    return this.userStats.actifs + this.userStats.bloques;
+  /** `2026-10-23` as "23 oct. 2026" in the current language. */
+  formatDay(date: string): string {
+    return new Intl.DateTimeFormat(this.lang(), { dateStyle: 'medium' }).format(
+      parseDay(date)
+    );
+  }
+
+  formatMoment(value: string | null): string {
+    if (!value) {
+      return '';
+    }
+
+    return new Intl.DateTimeFormat(this.lang(), {
+      dateStyle: 'medium',
+      timeStyle: 'short'
+    }).format(new Date(value));
+  }
+
+  formatNumber(value: number): string {
+    return new Intl.NumberFormat(this.lang()).format(value);
   }
 }

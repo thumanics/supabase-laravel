@@ -16,6 +16,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
@@ -26,9 +27,6 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subject, switchMap } from 'rxjs';
-import { VexPageLayoutContentDirective } from '@vex/components/vex-page-layout/vex-page-layout-content.directive';
-import { VexPageLayoutComponent } from '@vex/components/vex-page-layout/vex-page-layout.component';
-import { PageHeaderComponent } from 'src/app/pages/components/shared/page-header/page-header.component';
 import { ConfirmDialogComponent } from 'src/app/pages/ui/confirm-dialog-component/confirm-dialog-component.component';
 import { columnKind, formatCell, toCsv } from './column-kind';
 import { PoliciesDialogComponent } from './policies-dialog/policies-dialog.component';
@@ -77,16 +75,14 @@ const DEFAULT_PAGE_SIZE = 25;
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatPaginatorModule,
     MatProgressBarModule,
     MatSelectModule,
     MatSortModule,
     MatTableModule,
     MatTooltipModule,
-    TranslateModule,
-    VexPageLayoutComponent,
-    VexPageLayoutContentDirective,
-    PageHeaderComponent
+    TranslateModule
   ],
   templateUrl: './studio-tables.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -114,6 +110,17 @@ export class StudioTablesComponent {
   readonly loading = signal(false);
   readonly error = signal<ErrorMessage | null>(null);
   readonly query = signal<GridQuery>(emptyQuery());
+
+  /** Text typed above the table list: narrows the list, nothing is fetched. */
+  readonly tableFilter = signal('');
+  readonly visibleTables = computed(() => {
+    const needle = this.tableFilter().trim().toLowerCase();
+    return needle
+      ? this.tables().filter((table) => table.name.toLowerCase().includes(needle))
+      : this.tables();
+  });
+  /** The "add a filter" row stays folded until asked for. */
+  readonly filtersOpen = signal(false);
 
   readonly columns = computed<GridColumn[]>(() =>
     (this.table()?.columns ?? []).map((column) => ({
@@ -237,6 +244,14 @@ export class StudioTablesComponent {
       page: 0,
       sort: sort.direction ? { column: sort.active, direction: sort.direction } : null
     });
+  }
+
+  /** "Sort" menu: same cycle as a click on the column header. */
+  sortBy(column: string): void {
+    const current = this.query().sort;
+    const direction =
+      current?.column !== column ? 'asc' : current.direction === 'asc' ? 'desc' : '';
+    this.onSort({ active: column, direction });
   }
 
   applySearch(): void {

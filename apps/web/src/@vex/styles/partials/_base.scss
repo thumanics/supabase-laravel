@@ -10,7 +10,8 @@ html {
 body {
   height: 100%;
   letter-spacing: -0.006em;
-  @apply text-sm text-default;
+  font-size: var(--vex-font-size);
+  @apply text-default;
 }
 
 div {

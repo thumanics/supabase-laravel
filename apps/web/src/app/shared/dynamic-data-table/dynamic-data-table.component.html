@@ -7,16 +7,13 @@
 
 <!-- État sans données -->
 @if (!isLoading && data().length === 0) {
-  <div class="flex flex-col items-center justify-center p-10">
-    <img class="m-12 h-64" src="assets/img/illustrations/idea.svg" />
-    <h2 class="headline m-0 text-center">{{ noDataMessage() }}</h2>
-  </div>
+  <p class="sp-note">{{ noDataMessage() }}</p>
 }
 
 <!-- Table et paginateur -->
 @if (!isLoading && data().length > 0) {
   <div class="overflow-auto">
-    <table @stagger mat-table [dataSource]="dataSource" matSort class="w-full">
+    <table @stagger mat-table [dataSource]="dataSource" matSort class="sp-table">
       <!-- Boucle sur les définitions de colonnes -->
       @for (column of columns; track column) {
         <ng-container [matColumnDef]="column.property">
@@ -62,8 +59,7 @@
               *matHeaderCellDef
               mat-header-cell
               mat-sort-header
-              [disabled]="!column.sortable"
-              class="uppercase">
+              [disabled]="!column.sortable">
               {{ column.label | translate }}
             </th>
             <td *matCellDef="let row" mat-cell>
@@ -80,8 +76,7 @@
               *matHeaderCellDef
               mat-header-cell
               mat-sort-header
-              [disabled]="!column.sortable"
-              class="uppercase">
+              [disabled]="!column.sortable">
               {{ column.label | translate }}
             </th>
             <td *matCellDef="let row" mat-cell>
@@ -98,8 +93,7 @@
               *matHeaderCellDef
               mat-header-cell
               mat-sort-header
-              [disabled]="!column.sortable"
-              class="uppercase">
+              [disabled]="!column.sortable">
               {{ column.label | translate }}
             </th>
             <td *matCellDef="let row" mat-cell>
@@ -124,18 +118,12 @@
               *matHeaderCellDef
               mat-header-cell
               mat-sort-header
-              [disabled]="!column.sortable"
-              class="uppercase">
+              [disabled]="!column.sortable">
               {{ column.label | translate }}
             </th>
             <td *matCellDef="let row" mat-cell>
-              @if (
-                row[column.property] !== null &&
-                row[column.property] !== undefined
-              ) {
-                <span
-                  class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
-                  [ngClass]="badgeClasses(column, row)">
+              @if (badgeValue(column, row) !== "") {
+                <span class="sp-pill" [ngClass]="badgeClasses(column, row)">
                   {{ badgeLabel(column, row) | translate }}
                 </span>
               }
@@ -147,8 +135,7 @@
               *matHeaderCellDef
               mat-header-cell
               mat-sort-header
-              [disabled]="!column.sortable"
-              class="uppercase">
+              [disabled]="!column.sortable">
               {{ column.label | translate }}
             </th>
             <td *matCellDef="let row" mat-cell>
@@ -170,8 +157,7 @@
               *matHeaderCellDef
               mat-header-cell
               mat-sort-header
-              [disabled]="!column.sortable"
-              class="uppercase">
+              [disabled]="!column.sortable">
               {{ column.label | translate }}
             </th>
             <td *matCellDef="let row" mat-cell>
@@ -231,7 +217,7 @@
           }
           <!-- Colonne Actions avec Menu -->
           @if (column.type === "button") {
-            <th *matHeaderCellDef mat-header-cell class="uppercase text-right">
+            <th *matHeaderCellDef mat-header-cell class="text-right">
               {{ column.label | translate }}
             </th>
             <td
@@ -366,7 +352,7 @@
         mat-row
         *matRowDef="let row; columns: visibleColumns"
         @fadeInUp
-        class="hover:bg-hover transition duration-400 ease-out-swift cursor-pointer"></tr>
+        class="hover:bg-hover cursor-pointer"></tr>
     </table>
     <mat-paginator
       [length]="pagination().total"

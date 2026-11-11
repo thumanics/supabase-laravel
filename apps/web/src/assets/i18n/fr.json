@@ -159,7 +159,7 @@
       "category_required": "La catégorie est obligatoire",
       "roles_required": "Au moins un rôle doit être sélectionné"
     },
-    "home": "Accueil",
+    "home": "Tableau de bord",
     "analytics": "Analytiques",
     "notifications": "Notifications",
     "documents": "Documents",
@@ -170,9 +170,20 @@
     "categories": "Catégories",
     "roles": "Rôles",
     "permissions": "Permissions",
-    "studio-tables": "Éditeur de tables",
+    "studio-tables": "Tables",
     "studio-storage": "Stockage",
-    "studio-ops": "Exploitation"
+    "studio-auth": "Authentification",
+    "studio-cron": "Tâches planifiées",
+    "studio-webhooks": "Webhooks",
+    "studio-logs": "Journaux",
+    "studio-jobs": "Jobs"
+  },
+  "menu_category": {
+    "general": "Général",
+    "donnees": "Données",
+    "acces": "Accès",
+    "automatisation": "Automatisation",
+    "exploitation": "Exploitation"
   },
   "menu_description": {
     "home": "Page d'accueil du tableau de bord avec un aperçu des statistiques clés et des informations importantes.",
@@ -1164,7 +1175,8 @@
     "back": "Retour aux utilisateurs",
     "columns": {
       "invitation": "Invitation",
-      "banned_until": "Banni jusqu'au"
+      "banned_until": "Banni jusqu'au",
+      "state": "État"
     },
     "status": {
       "invited": "Invité",
@@ -1267,6 +1279,18 @@
       "reauthentication_required": "Action annulée : une authentification récente est requise.",
       "self_ban": "Vous ne pouvez pas bannir votre propre compte.",
       "not_found": "Utilisateur introuvable."
+    },
+    "state": {
+      "active": "Actif",
+      "invited": "Invité",
+      "banned": "Banni",
+      "blocked": "Bloqué"
+    },
+    "list": {
+      "count": "{{count}} compte(s)",
+      "filter": "Liste affichée",
+      "panel": "Compte sélectionné",
+      "close_panel": "Fermer le panneau"
     }
   },
   "studio_tables": {
@@ -1280,9 +1304,9 @@
     "no_primary_key": "Cette table n'a pas de clé primaire : ses lignes ne peuvent être ni modifiées ni supprimées ici.",
     "actions": {
       "refresh": "Actualiser",
-      "policies": "Politiques RLS",
-      "export": "Exporter la page (CSV)",
-      "insert": "Insérer une ligne",
+      "policies": "Politiques",
+      "export": "Exporter",
+      "insert": "Ajouter une ligne",
       "edit": "Modifier la ligne",
       "delete": "Supprimer la ligne",
       "save": "Enregistrer",
@@ -1306,7 +1330,8 @@
         "ilike": "contient",
         "is_null": "est NULL",
         "is_not_null": "n'est pas NULL"
-      }
+      },
+      "toggle": "Filtrer"
     },
     "editor": {
       "title_insert": "Insérer dans {{table}}",
@@ -1352,6 +1377,16 @@
       "generic": "Une erreur est survenue. Réessayez.",
       "admin_only": "Cet écran est réservé aux administrateurs.",
       "catalogue": "Impossible de charger la liste des tables."
+    },
+    "table_list": "Liste des tables",
+    "find_table": "Chercher une table",
+    "no_table_match": "Aucune table ne correspond.",
+    "table_count": "{{count}} table(s)",
+    "edit_hint": "Utilisez le crayon d'une ligne pour la modifier. Vous agissez sous vos propres politiques d'accès.",
+    "sort": {
+      "toggle": "Trier",
+      "asc": "croissant",
+      "desc": "décroissant"
     }
   },
   "studio_storage": {
@@ -1402,7 +1437,9 @@
         "updated": "Bucket mis à jour.",
         "emptied": "Bucket vidé.",
         "deleted": "Bucket supprimé."
-      }
+      },
+      "member_yes": "Oui",
+      "member_no": "Non"
     },
     "explorer": {
       "path": "Chemin du dossier",
@@ -1445,8 +1482,17 @@
         "renamed": "Renommé.",
         "moved": "Déplacé.",
         "copied": "Copié.",
-        "deleted": "Supprimé."
-      }
+        "deleted": "Supprimé.",
+        "link_copied": "Lien copié (valable 5 minutes).",
+        "link_not_copied": "Le lien n'a pas pu être copié."
+      },
+      "manage_buckets": "Gérer les buckets",
+      "back_to_files": "Retour aux fichiers",
+      "uploaded": "Envoyé",
+      "drop_hint": "Déposez des fichiers ici pour les envoyer.",
+      "detail": "Détail du fichier",
+      "copy_link": "Copier le lien",
+      "pick_bucket": "Choisissez un bucket dans la colonne de gauche."
     },
     "policies": {
       "title": "Politiques",
@@ -1468,15 +1514,14 @@
       }
     }
   },
+  "toolbar": {
+    "open_menu": "Ouvrir le menu",
+    "collapse_menu": "Replier le menu",
+    "expand_menu": "Déplier le menu",
+    "search": "Rechercher"
+  },
   "studio_ops": {
     "title": "Exploitation",
-    "tabs": {
-      "auth_settings": "Réglages d'auth",
-      "logs": "Journaux",
-      "jobs": "Jobs",
-      "cron": "Tâches planifiées",
-      "webhooks": "Webhooks"
-    },
     "common": {
       "close": "Fermer",
       "save": "Enregistrer",
@@ -1527,7 +1572,8 @@
         "hint": "Modifier ces réglages exige de confirmer votre mot de passe. Vos changements sont conservés.",
         "password": "Mot de passe",
         "confirm": "Confirmer et enregistrer",
-        "failed": "Mot de passe refusé."
+        "failed": "Mot de passe refusé.",
+        "title": "Confirmation du mot de passe"
       },
       "app_title": "Réglages généraux de l'application",
       "app_subtitle": "Nom, sous-titre, site web et état de la plateforme. Le logo se change depuis la page Paramètres.",
@@ -1559,7 +1605,14 @@
         "site_web": "Site web",
         "site_description": "Description",
         "site_active": "Plateforme active"
-      }
+      },
+      "page_title": "Authentification",
+      "pending": "{{count}} modification(s) non enregistrée(s)",
+      "sections": {
+        "access": "Inscriptions et accès",
+        "limits": "Mots de passe, sessions et jetons"
+      },
+      "reset_hint": "Les valeurs de la configuration sont reprises ; rien n'est enregistré avant « Enregistrer »."
     },
     "jobs": {
       "title": "Historique des jobs",
@@ -1754,6 +1807,52 @@
         "replay_failed": "Rejeu envoyé, mais la destination a de nouveau échoué.",
         "empty": "Aucune livraison."
       }
+    }
+  },
+  "admin_dashboard": {
+    "period": "Période",
+    "period_days": "{{days}} derniers jours",
+    "loading": "Chargement…",
+    "load_error": "Impossible de charger le tableau de bord.",
+    "retry": "Réessayer",
+    "member_notice": "Utilisez le menu pour accéder à vos écrans. Les indicateurs de la plateforme sont réservés aux administrateurs.",
+    "member_links": "Vos écrans",
+    "tiles": {
+      "users": "Utilisateurs",
+      "users_note": "comptes enregistrés",
+      "exposed_tables": "Tables exposées",
+      "exposed_tables_note": "par l'API de données",
+      "buckets": "Buckets de stockage",
+      "objects": "Objets : {{count}}",
+      "failed_jobs": "Jobs en échec",
+      "failed_jobs_note": "sur les 7 derniers jours"
+    },
+    "chart": {
+      "title": "Connexions par jour",
+      "total": "Total : {{count}}",
+      "summary": "Connexions par jour sur {{days}} jours, maximum de {{max}} le {{date}}",
+      "summary_empty": "Aucune connexion sur {{days}} jours",
+      "table_toggle": "Voir les données",
+      "col_date": "Jour",
+      "col_count": "Connexions"
+    },
+    "services": {
+      "title": "État des services",
+      "database": "Base de données",
+      "storage": "Stockage",
+      "realtime": "Temps réel",
+      "queue": "File de jobs",
+      "mail": "E-mails",
+      "status": {
+        "ok": "Opérationnel",
+        "down": "Injoignable",
+        "disabled": "Désactivé"
+      }
+    },
+    "activity": {
+      "title": "Activité récente",
+      "see_all": "Tout voir",
+      "empty": "Aucune activité."
     }
   }
 }

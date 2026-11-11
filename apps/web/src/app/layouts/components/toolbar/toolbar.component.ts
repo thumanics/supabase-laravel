@@ -1,7 +1,6 @@
 import {
   Component,
   DestroyRef,
-  ElementRef,
   HostBinding,
   inject,
   OnInit,
@@ -9,30 +8,27 @@ import {
 } from '@angular/core';
 import { VexLayoutService } from '@vex/services/vex-layout.service';
 import { VexConfigService } from '@vex/config/vex-config.service';
-import { filter, map, startWith, switchMap } from 'rxjs/operators';
+import { filter, map, startWith } from 'rxjs/operators';
 import { NavigationService } from '../../../core/navigation/navigation.service';
-import { VexPopoverService } from '@vex/components/vex-popover/vex-popover.service';
-import { MegaMenuComponent } from './mega-menu/mega-menu.component';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { Observable } from 'rxjs';
 import { NavigationComponent } from '../navigation/navigation.component';
 import { ToolbarUserComponent } from './toolbar-user/toolbar-user.component';
 import { ToolbarNotificationsComponent } from './toolbar-notifications/toolbar-notifications.component';
 import { NavigationItemComponent } from '../navigation/navigation-item/navigation-item.component';
-import { MatMenuModule } from '@angular/material/menu';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { AsyncPipe, NgClass } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { NavigationItem } from '../../../core/navigation/navigation-item.interface';
 import { checkRouterChildsData } from '@vex/utils/check-router-childs-data';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ChangeLanguagueComponent } from 'src/app/shared/change-languague/change-languague.component';
 import { Notifications } from 'src/app/interfaces/Notifications';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { AuthService } from 'src/app/services/auth-service';
 import { User } from 'src/app/interfaces/User';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-toolbar',
@@ -43,21 +39,19 @@ import { TranslateService } from '@ngx-translate/core';
     MatButtonModule,
     MatIconModule,
     RouterLink,
-    MatMenuModule,
-    NgClass,
     NavigationItemComponent,
     ToolbarNotificationsComponent,
     ToolbarUserComponent,
     NavigationComponent,
     AsyncPipe,
-    ChangeLanguagueComponent
+    ChangeLanguagueComponent,
+    TranslateModule
   ]
 })
 export class ToolbarComponent implements OnInit {
   private readonly layoutService = inject(VexLayoutService);
   private readonly configService = inject(VexConfigService);
   private readonly navigationService = inject(NavigationService);
-  private readonly popoverService = inject(VexPopoverService);
   private readonly router = inject(Router);
   private websocketService = inject(WebsocketService);
   private authService = inject(AuthService);
@@ -93,13 +87,13 @@ export class ToolbarComponent implements OnInit {
     map((config) => config.toolbar.search.visible)
   );
 
-  panelVisible$ = this.configService.config$.pipe(
-    map((config) => config.toolbar.panel.visible)
-  );
-
   isDesktop$: Observable<boolean> = this.layoutService.isDesktop$;
-  megaMenuOpen$: Observable<boolean> = of(false);
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
+
+  /** The side menu is folded to its icons (desktop only). */
+  readonly sidenavCollapsed = toSignal(this.layoutService.sidenavCollapsed$, {
+    initialValue: false
+  });
 
   user: User | null = null;
   public unreadnotificationcount$ =
@@ -123,39 +117,16 @@ export class ToolbarComponent implements OnInit {
       });
   }
 
-  openQuickpanel(): void {
-    this.layoutService.openQuickpanel();
-  }
-
   openSidenav(): void {
     this.layoutService.openSidenav();
   }
 
-  openMegaMenu(origin: ElementRef | HTMLElement): void {
-    this.megaMenuOpen$ = of(
-      this.popoverService.open({
-        content: MegaMenuComponent,
-        origin,
-        offsetY: 12,
-        position: [
-          {
-            originX: 'start',
-            originY: 'bottom',
-            overlayX: 'start',
-            overlayY: 'top'
-          },
-          {
-            originX: 'end',
-            originY: 'bottom',
-            overlayX: 'end',
-            overlayY: 'top'
-          }
-        ]
-      })
-    ).pipe(
-      switchMap((popoverRef) => popoverRef.afterClosed$.pipe(map(() => false))),
-      startWith(true)
-    );
+  toggleSidenavCollapse(): void {
+    if (this.sidenavCollapsed()) {
+      this.layoutService.expandSidenav();
+    } else {
+      this.layoutService.collapseSidenav();
+    }
   }
 
   openSearch(): void {

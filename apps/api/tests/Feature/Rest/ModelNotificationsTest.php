@@ -212,7 +212,7 @@ class ModelNotificationsTest extends RestTestCase
     public function test_seeding_sends_no_notification(): void
     {
         $this->makeUser('admin');
-        foreach (['Dashboard', 'Autorisation'] as $order => $name) {
+        foreach (['Général', 'Données', 'Accès', 'Automatisation', 'Exploitation'] as $order => $name) {
             Category::create(['name' => $name, 'order' => $order + 2]);
         }
 

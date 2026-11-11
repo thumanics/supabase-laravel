@@ -85,6 +85,29 @@ describe('StudioUserComponent', () => {
     await settle();
   });
 
+  it('drops the sessions of an account another one has replaced meanwhile', async () => {
+    const other: StudioUser = { ...account, id: 8, slug: 'bob', first_name: 'Bob' };
+    let answerFormer: (value: { data: AdminDeviceSession[]; error: null }) => void = () => undefined;
+    users.listSessions.and.callFake((id: number) =>
+      id === 7
+        ? new Promise((resolve) => (answerFormer = resolve))
+        : Promise.resolve({ data: [session('s-9')], error: null })
+    );
+
+    const former = component.loadSessions();
+    users.loadUser.and.resolveTo({ data: other, error: null });
+    fixture.componentRef.setInput('slug', 'bob');
+    await settle();
+    await component.load();
+
+    // The answer of the former account lands last.
+    answerFormer({ data: [session('s-1'), session('s-2')], error: null });
+    await former;
+
+    expect(component.user()?.id).toBe(8);
+    expect(component.sessions().map((item) => item.id)).toEqual(['s-9']);
+  });
+
   it('loads the account of the route and lists its sessions', () => {
     expect(users.loadUser).toHaveBeenCalledWith('ada');
     expect(users.listSessions).toHaveBeenCalledWith(7);
@@ -187,5 +210,23 @@ describe('StudioUserComponent', () => {
     await component.load();
 
     expect(component.notFound()).toBeTrue();
+  });
+
+  it('follows the account its host selects and asks to be closed', async () => {
+    const closed = jasmine.createSpy('closed');
+    component.closed.subscribe(closed);
+
+    fixture.componentRef.setInput('slug', 'grace');
+    fixture.detectChanges();
+    await settle();
+
+    expect(users.loadUser.calls.mostRecent().args).toEqual(['grace']);
+    // Sessions and security are sections of one panel, not tabs.
+    expect(element('revoke-all')).not.toBeNull();
+    expect(element('reset-mfa')).not.toBeNull();
+    expect(element('ban-duration')).not.toBeNull();
+
+    element('close-panel')?.click();
+    expect(closed).toHaveBeenCalledTimes(1);
   });
 });

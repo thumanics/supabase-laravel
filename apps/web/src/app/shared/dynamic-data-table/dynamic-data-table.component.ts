@@ -622,17 +622,23 @@ export class DynamicDataTableComponent<T> implements OnChanges {
    * shared table stays ignorant of any screen's domain states.
    */
   badgeClasses(column: TableColumn<T>, row: any): string {
-    const value = String(row?.[column.property] ?? '');
+    return column.badgeClasses?.[this.badgeValue(column, row)] ?? '';
+  }
 
-    return (
-      column.badgeClasses?.[value] ??
-      'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100'
-    );
+  /**
+   * Value a `badge` cell stands for: the raw cell, or what the column's
+   * `formatter` derives from the row (a state made of several fields).
+   * Empty: no pill.
+   */
+  badgeValue(column: TableColumn<T>, row: any): string {
+    const raw = row?.[column.property];
+
+    return String((column.formatter ? column.formatter(raw, row) : raw) ?? '');
   }
 
   /** Translation key of a `badge` cell, or the raw value when none is mapped. */
   badgeLabel(column: TableColumn<T>, row: any): string {
-    const value = String(row?.[column.property] ?? '');
+    const value = this.badgeValue(column, row);
 
     return column.badgeLabels?.[value] ?? value;
   }

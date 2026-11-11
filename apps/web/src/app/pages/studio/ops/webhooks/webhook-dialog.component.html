@@ -30,10 +30,10 @@
   <form [formGroup]="form" (ngSubmit)="save()" novalidate>
     <mat-dialog-content class="flex flex-col gap-1">
       @if (formError(); as message) {
-        <div role="alert" class="rounded border border-red-300 bg-red-50 text-red-800 p-3 text-sm mb-3">{{ message }}</div>
+        <p role="alert" class="sp-alert p-0 mb-3">{{ message }}</p>
       }
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
         <mat-label>{{ 'studio_ops.webhooks.fields.name' | translate }}</mat-label>
         <input matInput formControlName="name" maxlength="120" cdkFocusInitial />
         <mat-hint>{{ errorOf('name') }}</mat-hint>
@@ -41,7 +41,7 @@
       </mat-form-field>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
           <mat-label>{{ 'studio_ops.webhooks.fields.table' | translate }}</mat-label>
           <mat-select formControlName="table" (selectionChange)="onTableChange()">
             @for (table of tables(); track table) {
@@ -56,7 +56,7 @@
           </mat-hint>
           <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
         </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
           <mat-label>{{ 'studio_ops.webhooks.fields.events' | translate }}</mat-label>
           <mat-select formControlName="events" multiple>
             @for (event of events(); track event) {
@@ -68,21 +68,21 @@
         </mat-form-field>
       </div>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
         <mat-label>{{ 'studio_ops.webhooks.fields.url' | translate }}</mat-label>
         <input matInput type="url" formControlName="url" maxlength="2048" placeholder="https://example.com/hooks" />
         <mat-hint>{{ errorOf('url') ?? ('studio_ops.webhooks.hints.url' | translate) }}</mat-hint>
         <mat-error>{{ 'studio_ops.webhooks.errors.url' | translate }}</mat-error>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
         <mat-label>{{ 'studio_ops.webhooks.fields.headers' | translate }}</mat-label>
         <textarea matInput formControlName="headers" rows="3" class="font-mono" placeholder='{"X-Api-Key": "..."}'></textarea>
         <mat-hint>{{ errorOf('headers') ?? ('studio_ops.webhooks.hints.headers' | translate) }}</mat-hint>
         <mat-error>{{ 'studio_ops.webhooks.errors.headers' | translate }}</mat-error>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3 sm:w-1/2">
+      <mat-form-field subscriptSizing="dynamic" class="mb-3 sm:w-1/2">
         <mat-label>{{ 'studio_ops.webhooks.fields.timeout_seconds' | translate }}</mat-label>
         <input matInput type="number" formControlName="timeout_seconds" min="1" max="60" />
         <mat-hint>{{ errorOf('timeout_seconds') ?? ('studio_ops.webhooks.hints.timeout_seconds' | translate) }}</mat-hint>

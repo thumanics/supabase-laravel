@@ -1,22 +1,16 @@
-@if (type() === "menus" || type() === "categories") {
-  <div class="p-4"></div>
-} @else {
+@if (!embedded() && type() !== "menus" && type() !== "categories") {
   <vex-page-header
     [title]="
       customTitle ? (customTitle | translate) : ('menu.' + type() | translate)
     "
-    [breadcrumbs]="getBreadcrumbs()"
-    [layoutControl]="layoutCtrl">
+    [breadcrumbs]="getBreadcrumbs()">
   </vex-page-header>
 }
 
-<vex-page-layout-content
-  [class.container]="layoutCtrl.value === 'boxed'"
-  [class.px-6]="layoutCtrl.value === 'fullwidth'"
-  class="-mt-6">
-  <div class="card overflow-auto" [class.-mt-16]="activeJobsCount() === 0">
+<div class="sp-list">
+  <div class="overflow-auto">
     <!-- Barre de recherche et header -->
-    <div class="bg-app-bar px-6 h-16 border-b sticky left-0 flex items-center">
+    <div class="sp-bar sticky left-0">
       @if (
         !(type() === "roles" || type() === "permissions") &&
         !disableSelection() &&
@@ -76,12 +70,12 @@
       @if (!isLoading()) {
         <button
           (click)="triggerCreateAction()"
-          class="ml-4 flex-none bg-blue-700 hover:bg-blue-800 w-8 h-8 text-white rounded-full"
+          class="flex-none"
           type="button"
+          color="primary"
           [hidden]="disableCreateButton"
-          mat-mini-fab
-          [matTooltip]="createButtonTranslationKey | translate">
-          <mat-icon svgIcon="mat:add" class="text-white w-6 h-6"></mat-icon>
+          mat-flat-button>
+          {{ (createButtonTranslationKey || "menu_action.create") | translate }}
         </button>
       }
     </div>
@@ -108,11 +102,10 @@
     <!-- Bouton de réinitialisation des filtres quand pas de résultats -->
     @if (!isLoading() && data.length === 0 && hasActiveFilters()) {
       <div class="flex justify-center pb-6 -mt-4">
-        <button mat-raised-button color="primary" (click)="resetFilters()">
-          <mat-icon svgIcon="mat:refresh"></mat-icon>
+        <button mat-stroked-button type="button" (click)="resetFilters()">
           {{ "common.reset_filters" | translate }}
         </button>
       </div>
     }
   </div>
-</vex-page-layout-content>
+</div>

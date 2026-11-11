@@ -111,7 +111,7 @@
     "load_error": "The statistics could not be loaded. Please try again."
   },
   "menu": {
-    "home": "Home",
+    "home": "Dashboard",
     "dashboards": "Dashboard",
     "users": "Users",
     "settings": "Settings",
@@ -191,9 +191,20 @@
     "sign-list": "List of served procedural acts",
     "registres": "Registres",
     "significations": "List of served procedural acts",
-    "studio-tables": "Table editor",
+    "studio-tables": "Tables",
     "studio-storage": "Storage",
-    "studio-ops": "Operations"
+    "studio-auth": "Authentication",
+    "studio-cron": "Scheduled tasks",
+    "studio-webhooks": "Webhooks",
+    "studio-logs": "Logs",
+    "studio-jobs": "Jobs"
+  },
+  "menu_category": {
+    "general": "General",
+    "donnees": "Data",
+    "acces": "Access",
+    "automatisation": "Automation",
+    "exploitation": "Operations"
   },
   "menu_description": {
     "home": "Dashboard homepage with an overview of key statistics and important information.",
@@ -1194,7 +1205,8 @@
     "back": "Back to users",
     "columns": {
       "invitation": "Invitation",
-      "banned_until": "Banned until"
+      "banned_until": "Banned until",
+      "state": "State"
     },
     "status": {
       "invited": "Invited",
@@ -1297,6 +1309,18 @@
       "reauthentication_required": "Action cancelled: a recent authentication is required.",
       "self_ban": "You cannot ban your own account.",
       "not_found": "User not found."
+    },
+    "state": {
+      "active": "Active",
+      "invited": "Invited",
+      "banned": "Banned",
+      "blocked": "Blocked"
+    },
+    "list": {
+      "count": "{{count}} account(s)",
+      "filter": "List shown",
+      "panel": "Selected account",
+      "close_panel": "Close the panel"
     }
   },
   "studio_tables": {
@@ -1310,9 +1334,9 @@
     "no_primary_key": "This table has no primary key: its rows cannot be edited or deleted here.",
     "actions": {
       "refresh": "Refresh",
-      "policies": "RLS policies",
-      "export": "Export page (CSV)",
-      "insert": "Insert row",
+      "policies": "Policies",
+      "export": "Export",
+      "insert": "Add a row",
       "edit": "Edit row",
       "delete": "Delete row",
       "save": "Save",
@@ -1336,7 +1360,8 @@
         "ilike": "contains",
         "is_null": "is NULL",
         "is_not_null": "is not NULL"
-      }
+      },
+      "toggle": "Filter"
     },
     "editor": {
       "title_insert": "Insert into {{table}}",
@@ -1382,6 +1407,16 @@
       "generic": "Something went wrong. Try again.",
       "admin_only": "This screen is for administrators only.",
       "catalogue": "The list of tables could not be loaded."
+    },
+    "table_list": "Table list",
+    "find_table": "Find a table",
+    "no_table_match": "No table matches.",
+    "table_count": "{{count}} table(s)",
+    "edit_hint": "Use the pencil of a row to edit it. You act under your own access policies.",
+    "sort": {
+      "toggle": "Sort",
+      "asc": "ascending",
+      "desc": "descending"
     }
   },
   "studio_storage": {
@@ -1432,7 +1467,9 @@
         "updated": "Bucket updated.",
         "emptied": "Bucket emptied.",
         "deleted": "Bucket deleted."
-      }
+      },
+      "member_yes": "Yes",
+      "member_no": "No"
     },
     "explorer": {
       "path": "Folder path",
@@ -1475,8 +1512,17 @@
         "renamed": "Renamed.",
         "moved": "Moved.",
         "copied": "Copied.",
-        "deleted": "Deleted."
-      }
+        "deleted": "Deleted.",
+        "link_copied": "Link copied (valid for 5 minutes).",
+        "link_not_copied": "The link could not be copied."
+      },
+      "manage_buckets": "Manage buckets",
+      "back_to_files": "Back to files",
+      "uploaded": "Uploaded",
+      "drop_hint": "Drop files here to upload them.",
+      "detail": "File details",
+      "copy_link": "Copy link",
+      "pick_bucket": "Pick a bucket in the left column."
     },
     "policies": {
       "title": "Policies",
@@ -1498,15 +1544,14 @@
       }
     }
   },
+  "toolbar": {
+    "open_menu": "Open the menu",
+    "collapse_menu": "Collapse the menu",
+    "expand_menu": "Expand the menu",
+    "search": "Search"
+  },
   "studio_ops": {
     "title": "Operations",
-    "tabs": {
-      "auth_settings": "Auth settings",
-      "logs": "Logs",
-      "jobs": "Jobs",
-      "cron": "Scheduled tasks",
-      "webhooks": "Webhooks"
-    },
     "common": {
       "close": "Close",
       "save": "Save",
@@ -1557,7 +1602,8 @@
         "hint": "Changing these settings needs your password again. Your changes are kept.",
         "password": "Password",
         "confirm": "Confirm and save",
-        "failed": "Password refused."
+        "failed": "Password refused.",
+        "title": "Password confirmation"
       },
       "app_title": "General application settings",
       "app_subtitle": "Name, subtitle, website and state of the platform. The logo is changed from the Settings page.",
@@ -1589,7 +1635,14 @@
         "site_web": "Website",
         "site_description": "Description",
         "site_active": "Platform active"
-      }
+      },
+      "page_title": "Authentication",
+      "pending": "{{count}} unsaved change(s)",
+      "sections": {
+        "access": "Sign-ups and access",
+        "limits": "Passwords, sessions and tokens"
+      },
+      "reset_hint": "The configuration values are restored; nothing is stored before \"Save\"."
     },
     "jobs": {
       "title": "Job history",
@@ -1784,6 +1837,52 @@
         "replay_failed": "Replay sent, but the endpoint failed again.",
         "empty": "No delivery."
       }
+    }
+  },
+  "admin_dashboard": {
+    "period": "Period",
+    "period_days": "Last {{days}} days",
+    "loading": "Loading…",
+    "load_error": "The dashboard could not be loaded.",
+    "retry": "Retry",
+    "member_notice": "Use the menu to reach your screens. The platform figures are for administrators only.",
+    "member_links": "Your screens",
+    "tiles": {
+      "users": "Users",
+      "users_note": "registered accounts",
+      "exposed_tables": "Exposed tables",
+      "exposed_tables_note": "through the Data API",
+      "buckets": "Storage buckets",
+      "objects": "Objects: {{count}}",
+      "failed_jobs": "Failed jobs",
+      "failed_jobs_note": "over the last 7 days"
+    },
+    "chart": {
+      "title": "Sign-ins per day",
+      "total": "Total: {{count}}",
+      "summary": "Sign-ins per day over {{days}} days, peak of {{max}} on {{date}}",
+      "summary_empty": "No sign-in over {{days}} days",
+      "table_toggle": "View the data",
+      "col_date": "Day",
+      "col_count": "Sign-ins"
+    },
+    "services": {
+      "title": "Service status",
+      "database": "Database",
+      "storage": "Storage",
+      "realtime": "Realtime",
+      "queue": "Job queue",
+      "mail": "E-mail",
+      "status": {
+        "ok": "Operational",
+        "down": "Unreachable",
+        "disabled": "Disabled"
+      }
+    },
+    "activity": {
+      "title": "Recent activity",
+      "see_all": "View all",
+      "empty": "No activity."
     }
   }
 }

@@ -1,18 +1,23 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { AdminDeviceSession, AuthError } from 'src/app/core/auth-client';
@@ -33,8 +38,8 @@ import {
 type BanChoice = (typeof BAN_PRESETS)[number] | 'custom';
 
 /**
- * Administration of ONE account (/index/studio/users/:slug), reached from
- * the users list: device sessions (list, revoke one, revoke all), MFA
+ * Administration of ONE account, shown in the right panel of the users
+ * list (`slug` input; /index/studio/users/:slug opens the list with it): device sessions (list, revoke one, revoke all), MFA
  * reset and temporary ban. Every write is confirmed first and lands in the
  * activity log on the server (App\Listeners\RecordUserAdministration).
  */
@@ -43,27 +48,26 @@ type BanChoice = (typeof BAN_PRESETS)[number] | 'custom';
   imports: [
     DatePipe,
     FormsModule,
-    RouterLink,
     MatButtonModule,
-    MatButtonToggleModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
     MatProgressBarModule,
-    MatSelectModule,
-    MatTabsModule,
     MatTooltipModule,
     TranslateModule
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './studio-user.component.html'
 })
-export class StudioUserComponent implements OnInit {
+export class StudioUserComponent {
   private readonly users = inject(StudioUsersService);
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
+
+  /** Account to administer; without it, the `slug` of the route. */
+  readonly slug = input<string | null>(null);
+  /** The panel asks its host to close it. */
+  readonly closed = output<void>();
 
   readonly presets = BAN_PRESETS;
   readonly units: BanUnit[] = ['m', 'h', 'd'];
@@ -92,13 +96,25 @@ export class StudioUserComponent implements OnInit {
 
   readonly deviceLabel = deviceLabel;
 
-  ngOnInit(): void {
-    void this.load();
+  constructor() {
+    // The panel stays mounted while the list selects another account.
+    effect(() => {
+      this.slug();
+      void untracked(() => this.load());
+    });
   }
 
   async load(): Promise<void> {
     this.loading.set(true);
-    const { data } = await this.users.loadUser(this.route.snapshot.paramMap.get('slug') ?? '');
+    const slug = this.slug() ?? this.route.snapshot.paramMap.get('slug') ?? '';
+    // The former account goes at once, so its actions cannot be used meanwhile.
+    this.user.set(null);
+    this.sessions.set([]);
+    const { data } = await this.users.loadUser(slug);
+    if (slug !== (this.slug() ?? slug)) {
+      // Another account was selected meanwhile: its own load answers.
+      return;
+    }
     this.user.set(data);
     this.notFound.set(data === null);
     this.loading.set(false);
@@ -114,6 +130,10 @@ export class StudioUserComponent implements OnInit {
     }
     this.sessionsLoading.set(true);
     const { data, error } = await this.users.listSessions(user.id);
+    if (this.user()?.id !== user.id) {
+      // Another account was selected meanwhile: this answer is not its own.
+      return;
+    }
     this.sessionsLoading.set(false);
     if (error) {
       this.fail(error);

@@ -1,0 +1,9 @@
+// Tabs: 13px labels over a hairline.
+:root {
+  .mat-mdc-tab-header,
+  .mat-mdc-tab-nav-bar {
+    --mat-tab-label-text-size: var(--vex-font-size);
+    --mat-tab-label-text-tracking: 0;
+    border-bottom: 1px solid var(--vex-foreground-divider);
+  }
+}

@@ -3,13 +3,12 @@
   [breadcrumbs]="[
     { label: ('menu.dashboards' | translate), link: '/index' },
     'menu.logs' | translate
-  ]"
-  [layoutControl]="layoutCtrl">
+  ]">
 </vex-page-header>
 
-<div class="border-1 -mt-14 px-6 py-1 flex items-center">
+<div class="sp-bar px-6">
   <h2 class="m-0 title flex-auto">{{ "log.subtitle" | translate }}</h2>
-  <div class="mt-8 ml-2 flex justify-between items-center">
+  <div class="ml-2 flex justify-between items-center">
     <mat-form-field appearance="outline" class="w-1/3 mr-2">
       <mat-label>{{ "user.search" | translate }}</mat-label>
       <input

@@ -17,7 +17,6 @@ import {
   toParams
 } from './ops-http';
 import { opsRoutes } from './ops.routes';
-import { OPS_TABS } from './ops-shell.component';
 
 describe('studio ops plumbing', () => {
   describe('toOpsError', () => {
@@ -102,8 +101,8 @@ describe('studio ops plumbing', () => {
     expect(formatDuration(125_000)).toBe('2 min 5 s');
     expect(shortClass('App\\Jobs\\SendReport')).toBe('SendReport');
     expect(shortClass(null)).toBe('—');
-    expect(statusTone('failed')).toContain('red');
-    expect(statusTone('whatever')).toContain('gray');
+    expect(statusTone('failed')).toBe('sp-pill--danger');
+    expect(statusTone('whatever')).toBe('');
     expect(blockText('plain')).toBe('plain');
     expect(blockText({ a: 1 })).toBe('{\n  "a": 1\n}');
   });
@@ -123,8 +122,8 @@ describe('studio ops routing', () => {
     const children = opsRoutes[0].children ?? [];
     const paths = children.map((route) => route.path);
 
-    for (const tab of OPS_TABS) {
-      expect(paths).toContain(tab.path);
+    for (const path of ['auth-settings', 'logs', 'jobs', 'cron', 'webhooks']) {
+      expect(paths).toContain(path);
     }
     expect(children.find((route) => route.path === '')?.redirectTo).toBe('auth-settings');
     expect(children.filter((route) => route.path !== '').every((route) => !!route.loadComponent)).toBeTrue();

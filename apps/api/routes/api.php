@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\JobHistoryController;
 use App\Http\Controllers\AppSettingsController;
 use App\Http\Controllers\Auth\AuthenticateController;
@@ -107,6 +108,9 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             Route::post('/run', 'run')->middleware('throttle:5,1');
             Route::get('/status', 'getStatus');
         });
+
+        // Dashboard: key figures, sign-ins per day, state of the services.
+        Route::get('/admin/dashboard', DashboardController::class)->name('admin.dashboard');
 
         // Job history (job_statuses, every queued job): administrators only.
         Route::get('/admin/jobs', [JobHistoryController::class, 'index'])->name('admin.jobs.index');

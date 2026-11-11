@@ -52,7 +52,7 @@ body.is-blink {
 }
 
 .card {
-  @apply rounded shadow bg-foreground;
+  @apply rounded-md border bg-foreground;
 }
 
 .avatar {
