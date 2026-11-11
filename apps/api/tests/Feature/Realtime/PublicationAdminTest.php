@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Realtime;
 
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use SupabaseLaravel\Realtime\Facades\Realtime;
 use SupabaseLaravel\Realtime\Publications\PublicationRegistry;
@@ -131,6 +133,102 @@ class PublicationAdminTest extends RealtimeTestCase
         $this->postJson(self::BASE.'/publications', ['table' => self::NOTES])->assertCreated();
         $this->postJson(self::BASE.'/publications', ['table' => self::NOTES])
             ->assertUnprocessable()->assertJsonValidationErrors('table');
+    }
+
+    public function test_secret_tables_are_refused_and_never_offered(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+
+        foreach (['personal_access_tokens', 'password_reset_tokens', 'sessions', 'migrations', 'jobs', 'failed_jobs', 'cache', 'auth_refresh_tokens', 'otps'] as $table) {
+            $this->postJson(self::BASE.'/publications', ['table' => $table])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('table');
+        }
+
+        $this->assertSame([], Realtime::published());
+        $this->assertDatabaseCount(StoredPublications::TABLE, 0);
+
+        $publishable = $this->getJson(self::BASE.'/publications')->assertOk()->json('meta.publishable');
+        $this->assertContains('users', $publishable);
+        $this->assertSame([], array_values(array_intersect($publishable, ['personal_access_tokens', 'password_reset_tokens', 'sessions', 'migrations', 'jobs', 'cache', 'auth_refresh_tokens'])));
+
+        // A row written by hand is ignored: never captured nor broadcast.
+        app(StoredPublications::class)->store('personal_access_tokens', ['insert'], 'table', [], null);
+        app(PublicationRegistry::class)->flush();
+        $this->assertFalse(app(PublicationRegistry::class)->has('personal_access_tokens'));
+    }
+
+    public function test_the_password_of_a_published_users_table_never_reaches_the_outbox(): void
+    {
+        $admin = $this->makeUser('admin');
+        Sanctum::actingAs($admin);
+
+        $hidden = $this->postJson(self::BASE.'/publications', ['table' => 'users'])
+            ->assertCreated()
+            ->json('data.hidden');
+
+        $this->assertContains('password', $hidden);
+        $this->assertContains('remember_token', $hidden);
+
+        $admin->forceFill(['password' => bcrypt('a-new-password'), 'remember_token' => 'remember-me-not'])->save();
+
+        $rows = $this->outboxRows('users');
+        $this->assertNotEmpty($rows);
+
+        foreach ($rows as $row) {
+            $record = (array) json_decode((string) $row->record, true);
+            $this->assertArrayHasKey('email', $record);
+            $this->assertArrayNotHasKey('password', $record);
+            $this->assertArrayNotHasKey('remember_token', $record);
+            $this->assertStringNotContainsString('remember-me-not', (string) $row->record.(string) $row->old_record);
+        }
+    }
+
+    public function test_a_column_named_like_a_secret_is_always_hidden(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+
+        $this->postJson(self::BASE.'/publications', ['table' => self::NOTES, 'hidden' => ['title']])
+            ->assertCreated()
+            ->assertJsonPath('data.hidden', ['title', 'secret']);
+    }
+
+    public function test_a_table_with_row_policies_cannot_be_broadcast_to_the_whole_table(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+
+        foreach ([self::NOTES, 'users'] as $table) {
+            $this->postJson(self::BASE.'/publications', ['table' => $table, 'visibility' => 'table'])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('visibility');
+        }
+
+        $this->assertDatabaseCount(StoredPublications::TABLE, 0);
+
+        Schema::create('realtime_open_notes', function (Blueprint $table): void {
+            $table->id();
+            $table->string('title');
+        });
+
+        $this->postJson(self::BASE.'/publications', ['table' => 'realtime_open_notes', 'visibility' => 'table'])->assertCreated();
+    }
+
+    public function test_the_listener_reads_the_stored_publications_again_only_after_the_ttl(): void
+    {
+        $registry = app(PublicationRegistry::class);
+        config(['realtime.publications_ttl' => 3600]);
+        $this->assertFalse($registry->has(self::NOTES));
+
+        app(StoredPublications::class)->store(self::NOTES, ['insert'], 'row', [], null);
+        DB::enableQueryLog();
+        $registry->refresh();
+        $this->assertFalse($registry->has(self::NOTES));
+        $this->assertSame([], DB::getQueryLog());
+        DB::disableQueryLog();
+
+        config(['realtime.publications_ttl' => 0]);
+        $registry->refresh();
+        $this->assertTrue($registry->has(self::NOTES));
     }
 
     public function test_a_publication_of_the_config_is_read_only(): void

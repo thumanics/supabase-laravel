@@ -7,6 +7,7 @@ namespace SupabaseLaravel\Realtime\Http\Requests;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use SupabaseLaravel\Realtime\Publications\Publication;
+use SupabaseLaravel\Realtime\Publications\PublicationGuard;
 use SupabaseLaravel\Realtime\Publications\PublicationRegistry;
 use SupabaseLaravel\Realtime\Schema\PublicationSchema;
 
@@ -15,8 +16,10 @@ use SupabaseLaravel\Realtime\Schema\PublicationSchema;
  *
  * Refused: the package's own tables (outbox, subscriptions, stored
  * publications: the trigger would recurse), a table the schema does not
- * know, a table already published (config or Studio) and a hidden column
- * the table does not have.
+ * know, a table already published (config or Studio), a hidden column the
+ * table does not have, a table of config('realtime.unpublishable') (tokens,
+ * sessions, queue and cache internals) and the `table` visibility on a
+ * table whose row level security filters by row.
  */
 class StorePublicationRequest extends AdminRequest
 {
@@ -54,6 +57,12 @@ class StorePublicationRequest extends AdminRequest
                 return;
             }
 
+            if ($registry->unpublishable($table)) {
+                $validator->errors()->add('table', "The table [{$table}] holds secrets or internals and cannot be published.");
+
+                return;
+            }
+
             if (! $builder->hasTable($table)) {
                 $validator->errors()->add('table', "The table [{$table}] does not exist.");
 
@@ -70,6 +79,10 @@ class StorePublicationRequest extends AdminRequest
 
             if ($unknown !== []) {
                 $validator->errors()->add('hidden', 'Unknown column(s): '.implode(', ', $unknown).'.');
+            }
+
+            if ($this->visibility() === Publication::VISIBILITY_TABLE && app(PublicationGuard::class)->filtersByRow($table)) {
+                $validator->errors()->add('visibility', "The rows of [{$table}] are filtered by its policies: only the 'row' visibility is allowed.");
             }
         });
     }

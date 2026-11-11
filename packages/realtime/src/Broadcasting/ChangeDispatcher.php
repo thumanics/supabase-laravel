@@ -105,8 +105,10 @@ class ChangeDispatcher
     public function flush(): void
     {
         // A table published or unpublished from the Studio while the
-        // listener runs is taken into account by the next pass.
-        $this->registry->flush();
+        // listener runs is taken into account within
+        // config('realtime.publications_ttl') seconds, without a catalog
+        // query on every pass.
+        $this->registry->refresh();
         $this->payloads->flush();
 
         foreach ($this->consumers as $consumer) {

@@ -71,7 +71,8 @@ final class DescribePublications
     }
 
     /**
-     * Tables of the schema that are neither published nor reserved.
+     * Tables of the schema that are neither published, reserved nor
+     * unpublishable (config('realtime.unpublishable')).
      *
      * @return list<string>
      */
@@ -79,7 +80,10 @@ final class DescribePublications
     {
         $excluded = [...$this->registry->reservedTables(), ...$this->registry->tables()];
 
-        return array_values(array_filter($this->tables(), static fn (string $table): bool => ! in_array($table, $excluded, true)));
+        return array_values(array_filter(
+            $this->tables(),
+            fn (string $table): bool => ! in_array($table, $excluded, true) && ! $this->registry->unpublishable($table),
+        ));
     }
 
     /**

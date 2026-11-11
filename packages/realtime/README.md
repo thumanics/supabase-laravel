@@ -65,7 +65,17 @@ Variables : `REALTIME_ENABLED`, `REALTIME_CONNECTION`, `REALTIME_NOTIFY_CHANNEL`
 Les publications de `config('realtime.publications')` sont en lecture seule et l'emportent sur
 une ligne de `realtime_publications` de même table. Sont refusées (422) : `realtime_outbox`,
 `realtime_subscriptions`, `realtime_publications`, une table absente du schéma, une table déjà
-publiée, une colonne masquée inconnue. Le listener relit les publications stockées à chaque
+publiée, une colonne masquée inconnue, une table de `realtime.unpublishable` (jetons, sessions,
+`migrations`, jobs, cache, tables `auth_*`, `otps`, webhooks… ; noms ou motifs `*`, jamais
+proposée dans `meta.publishable`, ignorée si une ligne écrite à la main la nomme) et la
+visibilité `table` sur une table dont les politiques RLS filtrent par ligne (RLS activé et une
+politique SELECT autre que `using (true)`). Les colonnes sensibles sont toujours masquées, quoi
+que dise la requête : les `$hidden` du modèle Eloquent de la table (`realtime.models`, modèles
+des providers d'auth, `app/Models`) et toute colonne correspondant à `realtime.always_hidden`
+(`password`, `remember_token`, tout nom contenant `password`, `secret` ou `token`) ; le
+déclencheur ne les copie jamais dans l'outbox. Ces garde-fous ne s'appliquent pas aux
+publications de la config, relues par un développeur. Le listener relit les publications
+stockées au plus toutes les `realtime.publications_ttl` secondes (5 par défaut), pas à chaque
 passe : pas de redémarrage après une publication. L'application pose les politiques RLS de
 `realtime_publications` (`add_rls_policies_to_realtime_publications_table`). Tests :
 `PublicationAdminTest`.

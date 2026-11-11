@@ -16,8 +16,11 @@ use SupabaseLaravel\Rls\Support\Sql;
  * https://supabase.com/docs/guides/realtime/postgres-changes).
  *
  * - administrators (auth.has_role() on the roles of `realtime.admin_roles`)
- *   read, create and delete; nobody else sees a row, whatever the path
- *   (Eloquent under Rls::asUser(), SQL under `SET LOCAL ROLE authenticated`);
+ *   read; nobody else sees a row, whatever the path (Eloquent under
+ *   Rls::asUser(), SQL under `SET LOCAL ROLE authenticated`). They create
+ *   and delete through the admin API only, which runs as the connection
+ *   role after the checks of its Form Request: no write policy for
+ *   `authenticated`, so the Data API can never bypass those checks;
  * - service_role reads and writes everything;
  * - the listener (`realtime:listen`) and the admin API read as the
  *   connection role, outside any RLS context.
@@ -67,7 +70,7 @@ return new class extends Migration
     {
         return [
             Rls::policy(self::TABLE, self::TABLE.'_admin')
-                ->for('all')->to($this->role('authenticated'))->usingAndCheck($this->isAdmin()),
+                ->for('select')->to($this->role('authenticated'))->using($this->isAdmin()),
             Rls::policy(self::TABLE, self::TABLE.'_service_role')
                 ->for('all')->to($this->role('service'))->usingAndCheck('true'),
         ];
