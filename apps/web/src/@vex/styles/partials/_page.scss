@@ -480,7 +480,10 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .mat-mdc-form-field {
+  // A field fills its cell, except one a composite control sizes itself
+  // (the dial code of the phone field).
+  .mat-mdc-form-field:not(.flex-none) {
+    min-width: 0;
     width: 100%;
   }
 }
@@ -524,7 +527,10 @@
 .sp-row__control {
   align-items: center;
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
   gap: 8px;
   justify-content: flex-end;
   margin-left: auto;
