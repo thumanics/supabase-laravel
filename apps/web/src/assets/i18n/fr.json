@@ -176,7 +176,22 @@
     "studio-cron": "Tâches planifiées",
     "studio-webhooks": "Webhooks",
     "studio-logs": "Journaux",
-    "studio-jobs": "Jobs"
+    "studio-jobs": "Jobs",
+    "studio-realtime": "Temps réel",
+    "studio-vector": "Vecteurs",
+    "studio-backups": "Sauvegardes"
+  },
+  "settings_page": {
+    "sections": {
+      "preferences": "Préférences",
+      "security": "Sécurité",
+      "administration": "Administration"
+    },
+    "pending": "{{count}} modification(s) non enregistrée(s)",
+    "save": "Enregistrer",
+    "saved": "Paramètres enregistrés.",
+    "save_error": "L'enregistrement a échoué.",
+    "photo_alt": "Photo actuelle"
   },
   "menu_category": {
     "general": "Général",
@@ -1853,6 +1868,181 @@
       "title": "Activité récente",
       "see_all": "Tout voir",
       "empty": "Aucune activité."
+    }
+  },
+  "studio_realtime": {
+    "title": "Temps réel",
+    "disabled": "Désactivé (REALTIME_ENABLED)",
+    "published": "Table {{table}} publiée.",
+    "unpublished": "Table {{table}} retirée.",
+    "unpublish": "Retirer la publication",
+    "unpublish_confirm": "Retirer la table {{table}} du temps réel ? Ses changements ne seront plus diffusés.",
+    "read_only": "config",
+    "note": "Équivalent de la publication supabase_realtime :",
+    "publications": {
+      "title": "Tables publiées",
+      "help": "Seules ces tables diffusent leurs changements. Celles de config/realtime.php sont en lecture seule.",
+      "empty": "Aucune table publiée."
+    },
+    "columns": {
+      "table": "Table",
+      "events": "Événements",
+      "visibility": "Visibilité",
+      "hidden": "Colonnes masquées",
+      "subscribers": "Abonnés",
+      "source": "Source",
+      "state": "État"
+    },
+    "visibility": {
+      "row": "Par ligne (RLS)",
+      "table": "Toute la table"
+    },
+    "source": {
+      "config": "Config",
+      "database": "Studio"
+    },
+    "state": {
+      "active": "Actif",
+      "missing_table": "Table absente",
+      "out_of_sync": "À synchroniser",
+      "out_of_sync_help": "Le déclencheur ne correspond pas à la déclaration : lancez php artisan realtime:sync."
+    },
+    "add": {
+      "title": "Publier une table",
+      "help": "Pose le déclencheur de capture et enregistre la publication en base.",
+      "table_help": "Les tables du paquet temps réel ne sont pas proposées.",
+      "choose": "Choisir une table",
+      "events_help": "Le déclencheur ne capture que les événements cochés.",
+      "visibility_help": "Par ligne : chaque changement est revérifié avec les politiques RLS de chaque abonné.",
+      "hidden_help": "Séparées par des virgules ; jamais stockées ni diffusées.",
+      "submit": "Publier"
+    },
+    "outbox": {
+      "title": "File de diffusion",
+      "help": "Changements capturés par les déclencheurs, en attente du consommateur realtime:listen.",
+      "pending": "En attente",
+      "oldest": "Le plus ancien :",
+      "failed": "En échec",
+      "failed_help": "Abandonnés après {{count}} tentatives.",
+      "published": "Diffusés",
+      "published_help": "Conservés jusqu'à la purge.",
+      "subscribers": "Abonnements actifs",
+      "subscribers_help": "Utilisateurs abonnés à une table publiée.",
+      "operation": "Opération",
+      "attempts": "Tentatives",
+      "last_error": "Dernière erreur"
+    },
+    "rooms": {
+      "title": "Salles ouvertes",
+      "help": "Présence et messages entre clients (realtime.rooms.open, lecture seule).",
+      "empty": "Aucune salle ouverte."
+    }
+  },
+  "studio_vector": {
+    "title": "Vecteurs",
+    "disabled": "Désactivé (VECTOR_ENABLED)",
+    "reindex": "Recalculer",
+    "reindex_help": "Met en file le calcul de l'embedding de chaque ligne.",
+    "reindex_unavailable": "Indisponible : l'extension pgvector n'est pas installée.",
+    "reindex_queued": "{{count}} calcul(s) mis en file pour {{table}}.",
+    "note": "Recherche sémantique à la Supabase :",
+    "extension": {
+      "title": "Extension et fournisseur",
+      "help": "Lus dans config/vector.php (lecture seule).",
+      "installed": "Installée",
+      "available": "Disponible, non installée",
+      "missing": "Absente",
+      "installed_help": "L'extension est active dans cette base.",
+      "available_help": "Le serveur la fournit : lancez la migration ou create extension vector.",
+      "missing_help": "Ce serveur PostgreSQL ne fournit pas pgvector : colonnes vecteur et recherche sémantique sont indisponibles."
+    },
+    "provider": {
+      "title": "Fournisseur d'embeddings",
+      "help": "Pilote actif (VECTOR_DRIVER).",
+      "dimensions": "Dimension",
+      "dimensions_help": "Taille des vecteurs produits.",
+      "model_default": "Celle du modèle"
+    },
+    "queue": {
+      "title": "File d'attente",
+      "help": "Les calculs passent par cette file."
+    },
+    "tables": {
+      "title": "Tables configurées",
+      "help": "Colonnes sources → colonne d'embedding, et lignes déjà calculées.",
+      "empty": "Aucune table dans vector.tables."
+    },
+    "columns": {
+      "table": "Table",
+      "sources": "Sources → embedding",
+      "rows": "Lignes",
+      "embedded": "Avec embedding",
+      "missing": "Sans embedding",
+      "state": "État"
+    },
+    "state": {
+      "missing_table": "Table absente",
+      "missing_column": "Colonne absente",
+      "complete": "Complet"
+    },
+    "search": {
+      "title": "Essai de recherche sémantique",
+      "help": "Appelle la fonction match_{table} de la Data API avec vos droits.",
+      "unavailable": "Aucune table interrogeable : il faut pgvector et une table exposée dans config/rest.php.",
+      "query": "Texte",
+      "query_help": "Transformé en vecteur par le fournisseur.",
+      "count": "Nombre de résultats",
+      "submit": "Rechercher",
+      "similarity": "Similarité",
+      "empty": "Aucun résultat."
+    }
+  },
+  "studio_backups": {
+    "title": "Sauvegardes",
+    "running": "Sauvegarde en cours",
+    "download": "Télécharger",
+    "download_error": "Téléchargement impossible.",
+    "run": {
+      "title": "Lancer une sauvegarde",
+      "help": "Mise en file ; l'état est suivi en temps réel."
+    },
+    "archives": {
+      "title": "Archives",
+      "help": "Fichiers présents sur le disque de sauvegarde",
+      "empty": "Aucune archive."
+    },
+    "columns": {
+      "name": "Nom",
+      "size": "Taille"
+    },
+    "schedule": {
+      "title": "Planification",
+      "help": "Lue dans config/backup.php (lecture seule).",
+      "daily": "Sauvegarde quotidienne",
+      "only_db": "Base de données seule.",
+      "db_and_files": "Base de données et fichiers.",
+      "disabled": "Désactivée",
+      "clean": "Nettoyage des anciennes archives",
+      "clean_help": "Applique la rétention ci-dessous."
+    },
+    "retention": {
+      "title": "Rétention",
+      "help": "Durées de conservation des archives.",
+      "all": "Toutes",
+      "daily": "Une par jour",
+      "weekly": "Une par semaine",
+      "monthly": "Une par mois",
+      "yearly": "Une par an",
+      "days": "{{count}} jours",
+      "weeks": "{{count}} semaines",
+      "months": "{{count}} mois",
+      "years": "{{count}} ans"
+    },
+    "restore": {
+      "title": "Restauration",
+      "help": "La restauration ne se fait jamais depuis le navigateur : elle se lance en console, d'abord dans une base jetable.",
+      "command": "Commande",
+      "doc": "Procédure"
     }
   }
 }

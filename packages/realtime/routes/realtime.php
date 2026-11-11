@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use SupabaseLaravel\Realtime\Http\Controllers\AdminOutboxController;
+use SupabaseLaravel\Realtime\Http\Controllers\AdminPublicationController;
 use SupabaseLaravel\Realtime\Http\Controllers\BroadcastController;
 
 Route::group([
@@ -11,4 +13,12 @@ Route::group([
     'as' => 'realtime.',
 ], function (): void {
     Route::post('broadcast', BroadcastController::class)->name('broadcast');
+
+    // Studio: administrators only, checked by the Form Requests.
+    Route::get('admin/publications', [AdminPublicationController::class, 'index'])->name('admin.publications.index');
+    Route::post('admin/publications', [AdminPublicationController::class, 'store'])->name('admin.publications.store');
+    Route::delete('admin/publications/{table}', [AdminPublicationController::class, 'destroy'])
+        ->where('table', '[A-Za-z_][A-Za-z0-9_]*')
+        ->name('admin.publications.destroy');
+    Route::get('admin/outbox/stats', AdminOutboxController::class)->name('admin.outbox.stats');
 });

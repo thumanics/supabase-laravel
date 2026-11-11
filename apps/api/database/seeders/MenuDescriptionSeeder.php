@@ -94,6 +94,21 @@ class MenuDescriptionSeeder extends Seeder
                 'en' => 'History of the queued jobs, with retry of the failed ones.',
                 'pt' => 'Histórico dos jobs da fila, com repetição dos que falharam.',
             ],
+            'studio-vector' => [
+                'fr' => 'Collections de vecteurs (embeddings) et recherche par similarité.',
+                'en' => 'Vector collections (embeddings) and similarity search.',
+                'pt' => 'Coleções de vetores (embeddings) e pesquisa por semelhança.',
+            ],
+            'studio-realtime' => [
+                'fr' => 'Temps réel : canaux, connexions en cours et réglages de diffusion.',
+                'en' => 'Realtime: channels, live connections and broadcast settings.',
+                'pt' => 'Tempo real: canais, ligações em curso e definições de difusão.',
+            ],
+            'studio-backups' => [
+                'fr' => 'Sauvegardes de la base de données et des fichiers : planification, historique et restauration.',
+                'en' => 'Backups of the database and the files: schedule, history and restore.',
+                'pt' => 'Cópias de segurança da base de dados e dos ficheiros: agendamento, histórico e restauro.',
+            ],
             'roles' => [
                 'fr' => 'Définissez et gérez les rôles utilisateurs avec leurs permissions spécifiques pour contrôler les accès.',
                 'en' => 'Define and manage user roles with specific permissions to control access.',

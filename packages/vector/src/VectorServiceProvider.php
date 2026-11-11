@@ -46,7 +46,26 @@ class VectorServiceProvider extends ServiceProvider
             $this->commands([SyncEmbeddingsCommand::class]);
         }
 
+        if ((bool) config('vector.routes.enabled', true)) {
+            $this->loadRoutesFrom(__DIR__.'/../routes/vector.php');
+            $this->registerCors();
+        }
+
         $events->listen(DispatchEmbeddingRefresh::CREATED.' *', DispatchEmbeddingRefresh::class);
         $events->listen(DispatchEmbeddingRefresh::UPDATED.' *', DispatchEmbeddingRefresh::class);
+    }
+
+    /**
+     * Cross-origin SPA (Angular dev server): the admin endpoints join the
+     * CORS paths, as the realtime and storage packages do for their own.
+     */
+    private function registerCors(): void
+    {
+        $paths = (array) config('cors.paths', []);
+        $vectorPath = trim((string) config('vector.routes.prefix', 'vector/v1'), '/').'/*';
+
+        if (! in_array($vectorPath, $paths, true) && ! in_array('vector/*', $paths, true)) {
+            config(['cors.paths' => array_merge($paths, [$vectorPath])]);
+        }
     }
 }

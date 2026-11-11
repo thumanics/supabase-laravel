@@ -10,6 +10,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use RuntimeException;
 use Throwable;
 
@@ -100,6 +101,60 @@ class OutboxRepository
     }
 
     /**
+     * State of the outbox for the Studio: `pending` still to broadcast
+     * (retries included), `failed` left aside after `max_attempts`,
+     * `published` kept until the retention prunes them.
+     *
+     * @return array{pending: int, failed: int, published: int, oldest_pending_at: string|null, max_attempts: int}
+     */
+    public function stats(): array
+    {
+        $connection = $this->connection();
+        $oldest = $this->pending($connection)->min('created_at');
+
+        return [
+            'pending' => $this->pending($connection)->count(),
+            'failed' => $this->abandoned($connection)->count(),
+            'published' => $this->table($connection)->whereNotNull('published_at')->count(),
+            'oldest_pending_at' => is_string($oldest) ? Carbon::parse($oldest)->toIso8601String() : null,
+            'max_attempts' => $this->maxAttempts(),
+        ];
+    }
+
+    /**
+     * The unpublished changes whose last broadcast failed, newest first:
+     * what was tried, how often and why (never the captured row).
+     *
+     * @return list<array{id: int, table: string, operation: string, attempts: int, abandoned: bool, last_error: string, created_at: string}>
+     */
+    public function failures(int $limit = 20): array
+    {
+        $max = $this->maxAttempts();
+        $failures = [];
+
+        $rows = $this->table($this->connection())
+            ->whereNull('published_at')
+            ->whereNotNull('last_error')
+            ->orderByDesc('id')
+            ->limit(max(1, $limit))
+            ->get(['id', 'table_name', 'operation', 'attempts', 'last_error', 'created_at']);
+
+        foreach ($rows as $row) {
+            $failures[] = [
+                'id' => (int) $row->id,
+                'table' => (string) $row->table_name,
+                'operation' => (string) $row->operation,
+                'attempts' => (int) $row->attempts,
+                'abandoned' => (int) $row->attempts >= $max,
+                'last_error' => (string) $row->last_error,
+                'created_at' => Carbon::parse((string) $row->created_at)->toIso8601String(),
+            ];
+        }
+
+        return $failures;
+    }
+
+    /**
      * Delete the published rows older than the retention.
      */
     public function prune(): int
@@ -134,6 +189,13 @@ class OutboxRepository
         return $this->table($connection)
             ->whereNull('published_at')
             ->where('attempts', '<', $this->maxAttempts());
+    }
+
+    protected function abandoned(ConnectionInterface $connection): Builder
+    {
+        return $this->table($connection)
+            ->whereNull('published_at')
+            ->where('attempts', '>=', $this->maxAttempts());
     }
 
     protected function markPublished(ConnectionInterface $connection, OutboxEntry $entry): void

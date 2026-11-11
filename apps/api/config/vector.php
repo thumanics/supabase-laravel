@@ -55,4 +55,13 @@ return [
 
     'separator' => "\n\n",
 
+    // Studio > Vectors (/vector/v1/admin): same gates as the other admin APIs.
+    'routes' => [
+        'enabled' => true,
+        'prefix' => 'vector/v1',
+        'middleware' => ['api', 'auth:sanctum', 'user.is.blocked', 'otp.verified'],
+    ],
+
+    'admin_roles' => ['admin'],
+
 ];

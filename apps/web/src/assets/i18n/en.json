@@ -197,7 +197,22 @@
     "studio-cron": "Scheduled tasks",
     "studio-webhooks": "Webhooks",
     "studio-logs": "Logs",
-    "studio-jobs": "Jobs"
+    "studio-jobs": "Jobs",
+    "studio-realtime": "Realtime",
+    "studio-vector": "Vectors",
+    "studio-backups": "Backups"
+  },
+  "settings_page": {
+    "sections": {
+      "preferences": "Preferences",
+      "security": "Security",
+      "administration": "Administration"
+    },
+    "pending": "{{count}} unsaved change(s)",
+    "save": "Save",
+    "saved": "Settings saved.",
+    "save_error": "The settings could not be saved.",
+    "photo_alt": "Current picture"
   },
   "menu_category": {
     "general": "General",
@@ -1883,6 +1898,181 @@
       "title": "Recent activity",
       "see_all": "View all",
       "empty": "No activity."
+    }
+  },
+  "studio_realtime": {
+    "title": "Realtime",
+    "disabled": "Disabled (REALTIME_ENABLED)",
+    "published": "Table {{table}} published.",
+    "unpublished": "Table {{table}} unpublished.",
+    "unpublish": "Unpublish",
+    "unpublish_confirm": "Remove the table {{table}} from realtime? Its changes will no longer be broadcast.",
+    "read_only": "config",
+    "note": "Equivalent of the supabase_realtime publication:",
+    "publications": {
+      "title": "Published tables",
+      "help": "Only these tables broadcast their changes. The ones of config/realtime.php are read-only.",
+      "empty": "No published table."
+    },
+    "columns": {
+      "table": "Table",
+      "events": "Events",
+      "visibility": "Visibility",
+      "hidden": "Hidden columns",
+      "subscribers": "Subscribers",
+      "source": "Source",
+      "state": "State"
+    },
+    "visibility": {
+      "row": "Per row (RLS)",
+      "table": "Whole table"
+    },
+    "source": {
+      "config": "Config",
+      "database": "Studio"
+    },
+    "state": {
+      "active": "Active",
+      "missing_table": "Missing table",
+      "out_of_sync": "Out of sync",
+      "out_of_sync_help": "The trigger does not match the declaration: run php artisan realtime:sync."
+    },
+    "add": {
+      "title": "Publish a table",
+      "help": "Installs the capture trigger and stores the publication in the database.",
+      "table_help": "The tables of the realtime package are not offered.",
+      "choose": "Choose a table",
+      "events_help": "The trigger only captures the checked events.",
+      "visibility_help": "Per row: every change is re-checked against the RLS policies of each subscriber.",
+      "hidden_help": "Comma separated; never stored nor broadcast.",
+      "submit": "Publish"
+    },
+    "outbox": {
+      "title": "Outbox",
+      "help": "Changes captured by the triggers, waiting for the realtime:listen consumer.",
+      "pending": "Pending",
+      "oldest": "Oldest:",
+      "failed": "Failed",
+      "failed_help": "Left aside after {{count}} attempts.",
+      "published": "Published",
+      "published_help": "Kept until pruned.",
+      "subscribers": "Active subscriptions",
+      "subscribers_help": "Users subscribed to a published table.",
+      "operation": "Operation",
+      "attempts": "Attempts",
+      "last_error": "Last error"
+    },
+    "rooms": {
+      "title": "Open rooms",
+      "help": "Presence and client-to-client messages (realtime.rooms.open, read-only).",
+      "empty": "No open room."
+    }
+  },
+  "studio_vector": {
+    "title": "Vectors",
+    "disabled": "Disabled (VECTOR_ENABLED)",
+    "reindex": "Recompute",
+    "reindex_help": "Queues the embedding of every row.",
+    "reindex_unavailable": "Unavailable: the pgvector extension is not installed.",
+    "reindex_queued": "{{count}} job(s) queued for {{table}}.",
+    "note": "Supabase-style semantic search:",
+    "extension": {
+      "title": "Extension and provider",
+      "help": "Read from config/vector.php (read-only).",
+      "installed": "Installed",
+      "available": "Available, not installed",
+      "missing": "Missing",
+      "installed_help": "The extension is active in this database.",
+      "available_help": "The server ships it: run the migration or create extension vector.",
+      "missing_help": "This PostgreSQL server does not ship pgvector: vector columns and semantic search are unavailable."
+    },
+    "provider": {
+      "title": "Embedding provider",
+      "help": "Active driver (VECTOR_DRIVER).",
+      "dimensions": "Dimensions",
+      "dimensions_help": "Size of the vectors produced.",
+      "model_default": "The model's own"
+    },
+    "queue": {
+      "title": "Queue",
+      "help": "Embeddings are computed on this queue."
+    },
+    "tables": {
+      "title": "Configured tables",
+      "help": "Source columns → embedding column, and rows already computed.",
+      "empty": "No table in vector.tables."
+    },
+    "columns": {
+      "table": "Table",
+      "sources": "Sources → embedding",
+      "rows": "Rows",
+      "embedded": "With embedding",
+      "missing": "Without embedding",
+      "state": "State"
+    },
+    "state": {
+      "missing_table": "Missing table",
+      "missing_column": "Missing column",
+      "complete": "Complete"
+    },
+    "search": {
+      "title": "Semantic search try-out",
+      "help": "Calls the match_{table} function of the Data API with your own rights.",
+      "unavailable": "No searchable table: it takes pgvector and a table exposed in config/rest.php.",
+      "query": "Text",
+      "query_help": "Turned into a vector by the provider.",
+      "count": "Number of results",
+      "submit": "Search",
+      "similarity": "Similarity",
+      "empty": "No result."
+    }
+  },
+  "studio_backups": {
+    "title": "Backups",
+    "running": "Backup running",
+    "download": "Download",
+    "download_error": "Download failed.",
+    "run": {
+      "title": "Run a backup",
+      "help": "Queued; its status is followed live."
+    },
+    "archives": {
+      "title": "Archives",
+      "help": "Files on the backup disk",
+      "empty": "No archive."
+    },
+    "columns": {
+      "name": "Name",
+      "size": "Size"
+    },
+    "schedule": {
+      "title": "Schedule",
+      "help": "Read from config/backup.php (read-only).",
+      "daily": "Daily backup",
+      "only_db": "Database only.",
+      "db_and_files": "Database and files.",
+      "disabled": "Disabled",
+      "clean": "Clean-up of old archives",
+      "clean_help": "Applies the retention below."
+    },
+    "retention": {
+      "title": "Retention",
+      "help": "How long archives are kept.",
+      "all": "All",
+      "daily": "One per day",
+      "weekly": "One per week",
+      "monthly": "One per month",
+      "yearly": "One per year",
+      "days": "{{count}} days",
+      "weeks": "{{count}} weeks",
+      "months": "{{count}} months",
+      "years": "{{count}} years"
+    },
+    "restore": {
+      "title": "Restoring",
+      "help": "A restore is never run from the browser: it is a console operation, first into a throw-away database.",
+      "command": "Command",
+      "doc": "Procedure"
     }
   }
 }

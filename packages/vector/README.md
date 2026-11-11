@@ -105,6 +105,17 @@ Une réponse en erreur, incomplète ou non numérique lève `EmbeddingException`
 (le job réessaie 3 fois : 10 s, 60 s, 300 s). Aucune dépendance ajoutée : le
 client HTTP de Laravel.
 
+## Administration (Studio)
+
+`vector.routes` (`prefix` `vector/v1`, `middleware`) et `vector.admin_roles` (défaut `admin`) :
+
+| Route | Rôle |
+| --- | --- |
+| `GET vector/v1/admin/status` | extension pgvector (`available`, `installed`, `version`), fournisseur actif (nom, modèle, dimension ; jamais la clé), file, tables de `vector.tables` avec `rows` / `embedded` / `missing` |
+| `POST vector/v1/admin/tables/{table}/reindex {force?}` | met en file un `RefreshEmbedding` par ligne (202) ; 404 hors `vector.tables`, 409 sans pgvector ou paquet désactivé |
+
+Tout ce qui vient de la config est en lecture seule. Tests : `VectorAdminTest`.
+
 ## Recherche sémantique
 
 Servie par le package rest : `POST /rest/v1/rpc/match_{table}` avec

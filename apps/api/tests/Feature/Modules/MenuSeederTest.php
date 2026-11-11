@@ -77,9 +77,9 @@ class MenuSeederTest extends TestCase
             ->groupBy(fn (Menu $menu): string => $menu->category->name)
             ->map(fn ($menus): array => $menus->pluck('slug')->all());
 
-        $this->assertSame(['studio-tables', 'studio-storage'], $grouped['Données']);
+        $this->assertSame(['studio-tables', 'studio-storage', 'studio-vector'], $grouped['Données']);
         $this->assertSame(['users', 'roles', 'permissions', 'studio-auth'], $grouped['Accès']);
-        $this->assertSame(['studio-cron', 'studio-webhooks'], $grouped['Automatisation']);
+        $this->assertSame(['studio-realtime', 'studio-cron', 'studio-webhooks'], $grouped['Automatisation']);
         $this->assertSame('/index/studio/ops/auth-settings', Menu::query()->where('slug', 'studio-auth')->value('route'));
     }
 

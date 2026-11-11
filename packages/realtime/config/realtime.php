@@ -229,4 +229,55 @@ return [
         'prefix' => 'realtime/v1',
         'middleware' => ['api', 'auth:sanctum'],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Administration ({prefix}/admin, the Studio "Realtime" screen)
+    |--------------------------------------------------------------------------
+    |
+    | GET/POST/DELETE {prefix}/admin/publications and GET
+    | {prefix}/admin/outbox/stats, behind the middleware of `routes` and for
+    | the users holding one of these roles (spatie/laravel-permission), never
+    | a blocked account. No role: nobody. The publications declared above stay
+    | read-only; the ones created there live in `realtime_publications`.
+    |
+    */
+    'admin_roles' => ['admin'],
+
+    /*
+    |--------------------------------------------------------------------------
+    | What the Studio can never publish
+    |--------------------------------------------------------------------------
+    |
+    | `unpublishable`: tables (names or `*` patterns) the admin API refuses
+    | with a 422, never lists as publishable and ignores when a row of
+    | `realtime_publications` names one: tokens, sessions, one-time codes,
+    | signing keys, queue and cache internals. A publication of the config
+    | above is the developer's own decision and is not filtered.
+    |
+    | `always_hidden`: columns (names or `*` patterns) a publication created
+    | from the Studio always hides, whatever the request says, on top of the
+    | $hidden attributes of the Eloquent model of the table (the models of
+    | `models`, of the auth providers and of app/Models).
+    |
+    | A table whose SELECT policies filter by row can only be published with
+    | the `row` visibility there.
+    |
+    */
+    'unpublishable' => [
+        'personal_access_tokens', 'password_reset_tokens', 'password_resets', 'sessions',
+        'migrations', 'jobs', 'job_batches', 'failed_jobs', 'job_statuses', 'cache', 'cache_locks',
+        'otps', 'auth_*', 'oauth_*', 'telescope_*', 'storage_object_links', 'storage_resumable_uploads',
+        'webhooks', 'webhook_deliveries', 'settings',
+    ],
+
+    'always_hidden' => ['password', 'remember_token', '*password*', '*secret*', '*token*'],
+
+    // Table => Eloquent class, for a model that lives outside app/Models.
+    'models' => [],
+
+    // Seconds the listener keeps the publications of `realtime_publications`
+    // before reading them again: a table published or unpublished from the
+    // Studio is taken into account by the listener within that delay.
+    'publications_ttl' => (int) env('REALTIME_PUBLICATIONS_TTL', 5),
 ];

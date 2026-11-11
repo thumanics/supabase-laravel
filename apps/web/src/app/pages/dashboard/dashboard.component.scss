@@ -4,13 +4,6 @@
   display: block;
 }
 
-.dashboard {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 24px;
-}
-
 // The screens of an account that is not an administrator, as plain links.
 .dashboard__links {
   border: 1px solid var(--vex-foreground-divider);
@@ -62,7 +55,7 @@
 
 .dashboard__tiles {
   display: grid;
-  gap: 16px;
+  gap: 24px;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 
@@ -89,7 +82,7 @@
 .dashboard__row {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 24px;
 }
 
 .dashboard__panel {

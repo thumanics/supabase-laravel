@@ -23,6 +23,7 @@ use SupabaseLaravel\Realtime\Contracts\Visibility;
 use SupabaseLaravel\Realtime\Listener\NotificationListener;
 use SupabaseLaravel\Realtime\Outbox\OutboxRepository;
 use SupabaseLaravel\Realtime\Publications\PublicationRegistry;
+use SupabaseLaravel\Realtime\Publications\StoredPublications;
 use SupabaseLaravel\Realtime\Schema\PublicationSchema;
 use SupabaseLaravel\Realtime\Subscriptions\SubscriptionStore;
 
@@ -32,6 +33,7 @@ class RealtimeServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/realtime.php', 'realtime');
 
+        $this->app->singleton(StoredPublications::class);
         $this->app->singleton(PublicationRegistry::class);
         $this->app->singleton(PublicationSchema::class);
         $this->app->singleton(OutboxRepository::class);

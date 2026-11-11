@@ -48,7 +48,7 @@
   }
 
   <div class="sp-scroll">
-    <table mat-table [dataSource]="rows()" [trackBy]="trackById" class="sp-table sp-table--flush">
+    <table mat-table [dataSource]="rows()" [trackBy]="trackById" class="sp-table">
       <ng-container matColumnDef="type">
         <th mat-header-cell *matHeaderCellDef>{{ 'studio_ops.jobs.columns.type' | translate }}</th>
         <td mat-cell *matCellDef="let job" [matTooltip]="job.type">{{ shortClass(job.type) }}</td>

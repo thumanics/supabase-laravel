@@ -1,0 +1,158 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_backups.title' | translate }}</h1>
+    @if (overview()?.running) {
+      <span class="sp-pill sp-pill--info" data-testid="backup-running">{{ 'studio_backups.running' | translate }}</span>
+    }
+    <span class="sp-grow"></span>
+    <button mat-stroked-button type="button" data-testid="backups-refresh" [disabled]="loading()" (click)="load()">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
+  }
+
+  <div class="sp-settings">
+    <!-- Run now -->
+    <section class="sp-section" aria-labelledby="backups-run-title">
+      <div>
+        <h2 id="backups-run-title" class="sp-section__title">{{ 'studio_backups.run.title' | translate }}</h2>
+        <div class="sp-row__help">{{ 'studio_backups.run.help' | translate }}</div>
+      </div>
+      <div class="sp-row">
+        <div class="basis-full min-w-0">
+          <vex-backup />
+        </div>
+      </div>
+    </section>
+
+    <!-- Archives -->
+    <section class="sp-section" aria-labelledby="backups-archives-title">
+      <div>
+        <h2 id="backups-archives-title" class="sp-section__title">{{ 'studio_backups.archives.title' | translate }}</h2>
+        <div class="sp-row__help">
+          {{ 'studio_backups.archives.help' | translate }}
+          @if (overview()?.disk; as disk) {
+            <span class="sp-type">{{ disk }}</span>
+          }
+        </div>
+      </div>
+      <div class="sp-scroll">
+        <table class="sp-table sp-table--flush" data-testid="backup-archives">
+          <thead>
+            <tr>
+              <th>{{ 'studio_backups.columns.name' | translate }}</th>
+              <th>{{ 'studio_backups.columns.size' | translate }}</th>
+              <th>{{ 'studio_ops.common.date' | translate }}</th>
+              <th class="text-right">{{ 'studio_ops.common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (archive of overview()?.archives ?? []; track archive.name) {
+              <tr>
+                <td class="font-medium break-all">{{ archive.name }}</td>
+                <td class="whitespace-nowrap">{{ formatBytes(archive.size) }}</td>
+                <td class="whitespace-nowrap">{{ archive.last_modified | date: 'medium' }}</td>
+                <td class="text-right whitespace-nowrap">
+                  <button
+                    mat-stroked-button
+                    class="sp-compact"
+                    type="button"
+                    [disabled]="busy() === archive.name"
+                    (click)="download(archive)">
+                    {{ 'studio_backups.download' | translate }}
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="sp-muted" colspan="4">{{ 'studio_backups.archives.empty' | translate }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Schedule and retention (config/backup.php, read-only) -->
+    @if (overview(); as state) {
+      @if (state.schedule; as schedule) {
+        <section class="sp-section" aria-labelledby="backups-schedule-title" data-testid="backup-schedule">
+          <div>
+            <h2 id="backups-schedule-title" class="sp-section__title">{{ 'studio_backups.schedule.title' | translate }}</h2>
+            <div class="sp-row__help">{{ 'studio_backups.schedule.help' | translate }}</div>
+          </div>
+          <div class="sp-row">
+            <div class="sp-row__text">
+              <div>{{ 'studio_backups.schedule.daily' | translate }}</div>
+              <div class="sp-row__help">
+                {{ (schedule.only_db ? 'studio_backups.schedule.only_db' : 'studio_backups.schedule.db_and_files') | translate }}
+              </div>
+            </div>
+            <div class="sp-row__control">
+              @if (schedule.enabled) {
+                <span class="sp-pill sp-pill--ok">{{ schedule.run_at }}</span>
+                <span class="sp-row__unit">{{ schedule.timezone }}</span>
+              } @else {
+                <span class="sp-pill sp-pill--warn">{{ 'studio_backups.schedule.disabled' | translate }}</span>
+              }
+            </div>
+          </div>
+          <div class="sp-row">
+            <div class="sp-row__text">
+              <div>{{ 'studio_backups.schedule.clean' | translate }}</div>
+              <div class="sp-row__help">{{ 'studio_backups.schedule.clean_help' | translate }}</div>
+            </div>
+            <div class="sp-row__control">
+              <span class="sp-pill">{{ schedule.clean_at }}</span>
+              <span class="sp-row__unit">{{ schedule.timezone }}</span>
+            </div>
+          </div>
+          @if (state.retention; as retention) {
+            <div class="sp-row" data-testid="backup-retention">
+              <div class="sp-row__text">
+                <div>{{ 'studio_backups.retention.title' | translate }}</div>
+                <div class="sp-row__help">{{ 'studio_backups.retention.help' | translate }}</div>
+              </div>
+              <dl class="sp-facts">
+                <dt>{{ 'studio_backups.retention.all' | translate }}</dt>
+                <dd>{{ 'studio_backups.retention.days' | translate: { count: retention.keep_all_days } }}</dd>
+                <dt>{{ 'studio_backups.retention.daily' | translate }}</dt>
+                <dd>{{ 'studio_backups.retention.days' | translate: { count: retention.keep_daily_days } }}</dd>
+                <dt>{{ 'studio_backups.retention.weekly' | translate }}</dt>
+                <dd>{{ 'studio_backups.retention.weeks' | translate: { count: retention.keep_weekly_weeks } }}</dd>
+                <dt>{{ 'studio_backups.retention.monthly' | translate }}</dt>
+                <dd>{{ 'studio_backups.retention.months' | translate: { count: retention.keep_monthly_months } }}</dd>
+                <dt>{{ 'studio_backups.retention.yearly' | translate }}</dt>
+                <dd>{{ 'studio_backups.retention.years' | translate: { count: retention.keep_yearly_years } }}</dd>
+              </dl>
+            </div>
+          }
+        </section>
+      }
+
+      <!-- Restoring: console only -->
+      @if (state.restore; as restore) {
+        <section class="sp-section" aria-labelledby="backups-restore-title" data-testid="backup-restore">
+          <div>
+            <h2 id="backups-restore-title" class="sp-section__title">{{ 'studio_backups.restore.title' | translate }}</h2>
+            <div class="sp-row__help">{{ 'studio_backups.restore.help' | translate }}</div>
+          </div>
+          <div class="sp-row">
+            <div class="sp-row__text">{{ 'studio_backups.restore.command' | translate }}</div>
+            <div class="sp-row__control"><code class="sp-type">{{ restore.command }}</code></div>
+          </div>
+          <div class="sp-row">
+            <div class="sp-row__text">{{ 'studio_backups.restore.doc' | translate }}</div>
+            <div class="sp-row__control"><code class="sp-type">{{ restore.doc }}</code></div>
+          </div>
+        </section>
+      }
+    }
+  </div>
+</div>
