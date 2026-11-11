@@ -10,8 +10,11 @@
 // between blocks (.sp-stack), a 56px page header, 44px table rows, 20px
 // around each settings section.
 .sp-page {
-  // What is visible under the top bar (and above the footer when it shows).
-  --sp-page-height: calc(100vh - var(--vex-toolbar-height));
+  // What is visible under the top bar and the navigation bar of the layouts
+  // that show one (and above the footer when it shows): the same sum as
+  // .vex-layout-content in _layout.scss, so a column screen never exceeds
+  // the visible area nor adds a page scrollbar to the ones of its columns.
+  --sp-page-height: calc(100vh - var(--vex-toolbar-height) - var(--vex-navigation-height, 0px));
   background: var(--vex-background-card);
   display: flex;
   flex-direction: column;
@@ -19,7 +22,9 @@
 }
 
 .vex-layout-footer-enabled .sp-page {
-  --sp-page-height: calc(100vh - var(--vex-toolbar-height) - var(--vex-footer-height));
+  --sp-page-height: calc(
+    100vh - var(--vex-toolbar-height) - var(--vex-navigation-height, 0px) - var(--vex-footer-height)
+  );
 }
 
 // Blocks of a page (tiles, panels, charts): 24px gutters, 24px apart.
