@@ -4,6 +4,8 @@ import {
   provideHttpClientTesting
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatSelect } from '@angular/material/select';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -215,9 +217,8 @@ describe('DashboardComponent', () => {
     http.expectOne((req) => req.url === URL).flush({ data: DATA });
     fixture.detectChanges();
 
-    const select = element.querySelector<HTMLSelectElement>('#dashboard-period')!;
-    select.value = '30';
-    select.dispatchEvent(new Event('change'));
+    expect(element.querySelector('mat-form-field mat-select#dashboard-period')).not.toBeNull();
+    fixture.debugElement.query(By.directive(MatSelect)).triggerEventHandler('selectionChange', { value: 30 });
 
     http
       .expectOne((req) => req.url === URL && req.params.get('days') === '30')

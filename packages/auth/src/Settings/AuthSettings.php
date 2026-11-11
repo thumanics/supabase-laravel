@@ -229,6 +229,41 @@ final class AuthSettings
     }
 
     /**
+     * Every external provider the administration lists: those of
+     * `supabase-auth.external.supported`, plus any other provider with
+     * credentials in config/services.php or currently enabled. For each one:
+     * whether its credentials are set, whether it is enabled, and the names
+     * of the environment variables config/services.php reads for it. Never a
+     * client id or a secret.
+     *
+     * @return list<array{name: string, configured: bool, enabled: bool, env: list<string>}>
+     */
+    public function providers(): array
+    {
+        $configured = $this->availableProviders();
+        /** @var list<string> $enabled */
+        $enabled = (array) $this->get(self::EXTERNAL_PROVIDERS);
+        /** @var list<string> $supported */
+        $supported = $this->normalize(self::EXTERNAL_PROVIDERS, $this->config->get('supabase-auth.external.supported', []));
+
+        $names = array_values(array_unique([...$supported, ...$configured, ...$enabled]));
+        sort($names);
+
+        return array_map(static function (string $name) use ($configured, $enabled): array {
+            $prefix = strtoupper((string) preg_replace('/[^a-z0-9]+/i', '_', $name));
+            $isConfigured = in_array($name, $configured, true);
+
+            return [
+                'name' => $name,
+                'configured' => $isConfigured,
+                // An enabled provider without credentials is refused by the routes.
+                'enabled' => $isConfigured && in_array($name, $enabled, true),
+                'env' => ["{$prefix}_CLIENT_ID", "{$prefix}_CLIENT_SECRET", "{$prefix}_REDIRECT_URI"],
+            ];
+        }, $names);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function stored(): array

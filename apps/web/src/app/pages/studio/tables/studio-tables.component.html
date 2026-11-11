@@ -48,16 +48,16 @@
   @if (table(); as current) {
     <div class="sp-body">
       <aside class="sp-aside" [attr.aria-label]="'studio_tables.table_list' | translate">
-        <label for="studio-table-filter" class="sr-only">
-          {{ "studio_tables.find_table" | translate }}
-        </label>
-        <input
-          id="studio-table-filter"
-          type="search"
-          class="studio-table-filter sp-input w-full mb-2"
-          [placeholder]="'studio_tables.find_table' | translate"
-          [ngModel]="tableFilter()"
-          (ngModelChange)="tableFilter.set($event)" />
+        <mat-form-field subscriptSizing="dynamic" class="w-full mb-2">
+          <mat-label>{{ "studio_tables.find_table" | translate }}</mat-label>
+          <input
+            matInput
+            id="studio-table-filter"
+            type="search"
+            class="studio-table-filter"
+            [ngModel]="tableFilter()"
+            (ngModelChange)="tableFilter.set($event)" />
+        </mat-form-field>
         @for (option of visibleTables(); track option.name) {
           <button
             type="button"
@@ -118,14 +118,16 @@
             }
           </mat-menu>
 
-          <label for="studio-search" class="sr-only">{{ "studio_tables.search" | translate }}</label>
-          <input
-            id="studio-search"
-            type="search"
-            class="studio-search sp-input w-56"
-            [placeholder]="'studio_tables.search' | translate"
-            [(ngModel)]="searchText"
-            (keyup.enter)="applySearch()" />
+          <mat-form-field subscriptSizing="dynamic" class="w-56">
+            <mat-label>{{ "studio_tables.search" | translate }}</mat-label>
+            <input
+              matInput
+              id="studio-search"
+              type="search"
+              class="studio-search"
+              [(ngModel)]="searchText"
+              (keyup.enter)="applySearch()" />
+          </mat-form-field>
 
           <span class="sp-grow"></span>
           <span class="studio-count sp-muted sp-small">

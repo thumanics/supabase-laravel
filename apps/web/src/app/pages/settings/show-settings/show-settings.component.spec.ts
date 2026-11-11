@@ -130,11 +130,15 @@ describe('ShowSettingsComponent', () => {
 
     expect(element().querySelector('mat-expansion-panel, mat-accordion, .card, mat-tab-group')).toBeNull();
     for (const key of ['first_name', 'last_name', 'email', 'birthday', 'phone', 'roles', 'photo']) {
-      expect(element().querySelector(`[data-testid="setting-${key}"]`)).withContext(key).not.toBeNull();
+      expect(element().querySelector(`formly-field.setting-${key}`)).withContext(key).not.toBeNull();
     }
     // Never sent by this page: blocking is an administrator's action, OTP has its own row.
-    expect(element().querySelector('[data-testid="setting-is_blocked"]')).toBeNull();
-    expect(element().querySelector('[data-testid="setting-otp_enabled"]')).toBeNull();
+    expect(element().querySelector('.setting-is_blocked')).toBeNull();
+    expect(element().querySelector('.setting-otp_enabled')).toBeNull();
+    // Text fields are Material fields with a floating label, in the form grid.
+    const firstName = element().querySelector('formly-field.setting-first_name') as HTMLElement;
+    expect(firstName.querySelector('mat-form-field mat-label')).not.toBeNull();
+    expect(firstName.querySelector('.sp-row')).toBeNull();
     expect((element().querySelector('img.avatar') as HTMLImageElement).src).toBe('https://cdn.example.test/ada.png');
   });
 
@@ -158,8 +162,12 @@ describe('ShowSettingsComponent', () => {
     TestBed.resetTestingModule();
     await create('admin');
     const application = element().querySelector('[data-testid="application-settings"]') as HTMLElement;
-    expect(application.querySelector('[data-testid="setting-site_name"] input')).not.toBeNull();
-    expect((application.querySelector('[data-testid="setting-site_name"] input') as HTMLInputElement).value).toBe('Socle');
+    expect(application.querySelector('.setting-site_name mat-form-field input')).not.toBeNull();
+    expect((application.querySelector('.setting-site_name input') as HTMLInputElement).value).toBe('Socle');
+    // A boolean is a switch on a full-width row: label on the left, control on the right.
+    const active = application.querySelector('.setting-site_active') as HTMLElement;
+    expect(active.classList).toContain('sp-field--full');
+    expect(active.querySelector('.sp-row .sp-row__control mat-slide-toggle')).not.toBeNull();
   });
 
   it('counts the changed fields and sends the profile to PUT /users/{slug}', async () => {

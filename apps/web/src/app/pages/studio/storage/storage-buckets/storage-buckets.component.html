@@ -10,13 +10,10 @@
       {{ "studio_storage.explorer.back_to_files" | translate }}
     </a>
 
-      <label for="bucket-filter" class="sr-only">{{ "studio_storage.buckets.filter" | translate }}</label>
-      <input
-        id="bucket-filter"
-        type="search"
-        class="sp-input w-56"
-        [formControl]="filterCtrl"
-        [placeholder]="'studio_storage.buckets.filter' | translate" />
+      <mat-form-field subscriptSizing="dynamic" class="w-56">
+        <mat-label>{{ "studio_storage.buckets.filter" | translate }}</mat-label>
+        <input matInput id="bucket-filter" type="search" [formControl]="filterCtrl" />
+      </mat-form-field>
 
       <a
         mat-stroked-button

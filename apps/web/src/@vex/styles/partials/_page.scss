@@ -289,24 +289,6 @@
   padding: 10px 24px;
 }
 
-// A bare input or select at the size of the other controls.
-.sp-input {
-  background: var(--vex-background-card);
-  border: 1px solid var(--vex-control-border);
-  border-radius: var(--vex-control-radius);
-  box-sizing: border-box;
-  color: inherit;
-  font: inherit;
-  height: var(--vex-control-height);
-  max-width: 100%;
-  padding: 0 10px;
-
-  &:focus-visible {
-    border-color: theme("colors.primary.600");
-    outline: 1px solid theme("colors.primary.600");
-  }
-}
-
 // Buttons of the action bar are one step smaller than the header ones.
 .sp-bar .mat-mdc-button-base.sp-compact,
 .sp-compact.mat-mdc-button-base {
@@ -462,8 +444,9 @@
   }
 }
 
-// Settings page: sections, one row per setting, over the whole width (the
-// label column stretches, the controls stay aligned on the right).
+// Settings page: titled sections over the whole width. Text fields sit in
+// the `sp-fields` grid; a switch or a read-only value is an `sp-row` (label
+// and help on the left, control on the right).
 .sp-settings {
   box-sizing: border-box;
   display: flex;
@@ -480,12 +463,39 @@
   padding: 20px 0;
 }
 
-// Rows rendered by Formly (settings page) keep the rhythm of the others.
-.sp-section formly-form,
+// Form grid of the template: Material fields with their floating label, one
+// column on a phone, two from 768px, three from 1280px. `sp-field--full`
+// spans the whole width (textarea, upload, switch row).
+.sp-fields,
 .sp-section formly-group {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1280px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mat-mdc-form-field {
+    width: 100%;
+  }
+}
+
+// Formly fields keep the room of their hint / error line: no extra row gap.
+.sp-section formly-group {
+  row-gap: 4px;
+}
+
+.sp-section formly-form {
+  display: block;
+}
+
+.sp-field--full {
+  grid-column: 1 / -1;
 }
 
 .sp-section__title {
@@ -518,11 +528,6 @@
   gap: 8px;
   justify-content: flex-end;
   margin-left: auto;
-}
-
-.sp-row__control input[type="number"] {
-  text-align: right;
-  width: 96px;
 }
 
 .sp-row__unit {

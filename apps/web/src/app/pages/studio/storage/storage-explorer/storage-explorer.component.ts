@@ -11,6 +11,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
@@ -73,6 +75,8 @@ export interface UploadItem {
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
     MatCheckboxModule,
     MatIconModule,
     MatMenuModule,

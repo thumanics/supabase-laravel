@@ -100,19 +100,30 @@
         <div class="sp-row__help">{{ 'studio_realtime.add.help' | translate }}</div>
       </div>
       <form class="contents" [formGroup]="form" (ngSubmit)="publish()" data-testid="realtime-add">
-        <div class="sp-row">
-          <label class="sp-row__text" for="realtime-table">
-            <div>{{ 'studio_realtime.columns.table' | translate }}</div>
-            <div class="sp-row__help">{{ 'studio_realtime.add.table_help' | translate }}</div>
-          </label>
-          <div class="sp-row__control">
-            <select id="realtime-table" class="sp-input w-72" formControlName="table">
-              <option value="">{{ 'studio_realtime.add.choose' | translate }}</option>
+        <div class="sp-fields">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_realtime.columns.table' | translate }}</mat-label>
+            <mat-select id="realtime-table" formControlName="table">
+              <mat-option value="">{{ 'studio_realtime.add.choose' | translate }}</mat-option>
               @for (table of publishable(); track table) {
-                <option [value]="table">{{ table }}</option>
+                <mat-option [value]="table">{{ table }}</mat-option>
               }
-            </select>
-          </div>
+            </mat-select>
+            <mat-hint>{{ 'studio_realtime.add.table_help' | translate }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_realtime.columns.visibility' | translate }}</mat-label>
+            <mat-select id="realtime-visibility" formControlName="visibility">
+              <mat-option value="row">{{ 'studio_realtime.visibility.row' | translate }}</mat-option>
+              <mat-option value="table">{{ 'studio_realtime.visibility.table' | translate }}</mat-option>
+            </mat-select>
+            <mat-hint>{{ 'studio_realtime.add.visibility_help' | translate }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_realtime.columns.hidden' | translate }}</mat-label>
+            <input matInput id="realtime-hidden" formControlName="hidden" maxlength="500" placeholder="password, token" />
+            <mat-hint>{{ 'studio_realtime.add.hidden_help' | translate }}</mat-hint>
+          </mat-form-field>
         </div>
         <div class="sp-row">
           <div class="sp-row__text">
@@ -121,32 +132,8 @@
           </div>
           <div class="sp-row__control">
             @for (event of events; track event) {
-              <label class="flex items-center gap-1">
-                <input type="checkbox" [formControlName]="event" />
-                <span>{{ event }}</span>
-              </label>
+              <mat-checkbox [formControlName]="event">{{ event }}</mat-checkbox>
             }
-          </div>
-        </div>
-        <div class="sp-row">
-          <label class="sp-row__text" for="realtime-visibility">
-            <div>{{ 'studio_realtime.columns.visibility' | translate }}</div>
-            <div class="sp-row__help">{{ 'studio_realtime.add.visibility_help' | translate }}</div>
-          </label>
-          <div class="sp-row__control">
-            <select id="realtime-visibility" class="sp-input w-72" formControlName="visibility">
-              <option value="row">{{ 'studio_realtime.visibility.row' | translate }}</option>
-              <option value="table">{{ 'studio_realtime.visibility.table' | translate }}</option>
-            </select>
-          </div>
-        </div>
-        <div class="sp-row">
-          <label class="sp-row__text" for="realtime-hidden">
-            <div>{{ 'studio_realtime.columns.hidden' | translate }}</div>
-            <div class="sp-row__help">{{ 'studio_realtime.add.hidden_help' | translate }}</div>
-          </label>
-          <div class="sp-row__control">
-            <input id="realtime-hidden" class="sp-input w-72" formControlName="hidden" maxlength="500" placeholder="password, token" />
           </div>
         </div>
         @for (message of formErrors(); track message) {

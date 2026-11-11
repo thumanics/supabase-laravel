@@ -3,8 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -14,6 +14,7 @@ import { SettingsService } from 'src/app/services/settings.service';
 import { OpsError, toOpsError } from '../ops-http';
 import {
   AuthSettingsMeta,
+  AuthSettingsProvider,
   AuthSettingsService,
   AuthSettingsUpdate,
   AuthSettingsValues
@@ -31,8 +32,8 @@ export const AUTH_SETTINGS_BOUNDS = {
 type NumericKey = keyof typeof AUTH_SETTINGS_BOUNDS;
 
 /**
- * Studio › auth settings: one settings page (sections, one row per setting,
- * a single Save in the header that sends each changed form to its own
+ * Studio › auth settings: one settings page (sections, Material fields in a
+ * grid, switches on full-width rows, one row per OAuth provider, a single Save in the header that sends each changed form to its own
  * endpoint). Two forms on one screen:
  * - the general settings of the application (GET / POST /api/settings,
  *   the existing `SettingsService`);
@@ -48,8 +49,8 @@ type NumericKey = keyof typeof AUTH_SETTINGS_BOUNDS;
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,
+    MatInputModule,
     MatProgressBarModule,
-    MatSelectModule,
     MatSlideToggleModule,
     TranslateModule
   ],
@@ -84,6 +85,21 @@ export class AuthSettingsComponent implements OnInit {
   readonly reauthPassword = this.fb.nonNullable.control('', [Validators.required]);
 
   readonly availableProviders = computed(() => this.meta()?.available_providers ?? []);
+  /**
+   * Every provider the API supports, configured or not. An API that does not
+   * send the list yet only knows the configured ones.
+   */
+  readonly providers = computed<AuthSettingsProvider[]>(() => {
+    const meta = this.meta();
+    if (!meta) {
+      return [];
+    }
+
+    return (
+      meta.providers ??
+      meta.available_providers.map((name) => ({ name, configured: true, enabled: false, env: [] }))
+    );
+  });
   readonly overridden = computed(() => new Set<string>(this.meta()?.overridden ?? []));
 
   readonly authForm = this.fb.nonNullable.group({
@@ -152,6 +168,20 @@ export class AuthSettingsComponent implements OnInit {
     if (this.appForm.dirty) {
       await this.saveApp();
     }
+  }
+
+  /** The switch of a provider follows the `external_providers` control. */
+  protected isProviderEnabled(name: string): boolean {
+    this.formTick();
+    return this.authForm.controls.external_providers.value.includes(name);
+  }
+
+  /** Enables or disables a provider: the list is sent by the single Save. */
+  toggleProvider(name: string, enabled: boolean): void {
+    const control = this.authForm.controls.external_providers;
+    const others = control.value.filter((provider) => provider !== name);
+    control.setValue(enabled ? [...others, name].sort() : others);
+    control.markAsDirty();
   }
 
   /** Drops the unsaved changes; nothing is sent. */

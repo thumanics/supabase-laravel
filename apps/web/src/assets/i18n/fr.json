@@ -1601,7 +1601,14 @@
         "session_max_minutes": "Durée maximale d'une session (minutes)",
         "jwt_ttl_seconds": "Durée du jeton d'accès (secondes)",
         "refresh_ttl_minutes": "Durée du jeton de rafraîchissement (minutes)",
-        "external_providers": "Fournisseurs OAuth activés"
+        "external_providers": "Fournisseurs OAuth"
+      },
+      "providers": {
+        "configured": "Configuré",
+        "not_configured": "Non configuré",
+        "env_hint": "À renseigner dans le fichier .env du serveur :",
+        "toggle": "Activer {{name}}",
+        "socialite_missing": "Le paquet laravel/socialite n'est pas installé sur le serveur : la connexion OAuth reste indisponible même pour un fournisseur activé."
       },
       "hints": {
         "signup_enabled": "Désactivé, la page d'inscription répond « inscriptions fermées » ; un administrateur peut toujours créer un compte.",
@@ -1611,8 +1618,8 @@
         "session_max_minutes": "Vide : pas de limite.",
         "jwt_ttl_seconds": "Clients mobiles et API.",
         "refresh_ttl_minutes": "Rotation à chaque usage.",
-        "external_providers": "Parmi ceux configurés côté serveur.",
-        "no_provider": "Aucun fournisseur n'a d'identifiants dans config/services.php."
+        "external_providers": "Tous les fournisseurs pris en charge. Un fournisseur s'active une fois ses identifiants renseignés sur le serveur.",
+        "no_provider": "Aucun fournisseur OAuth n'est pris en charge par ce serveur."
       },
       "app_fields": {
         "site_name": "Nom du site",

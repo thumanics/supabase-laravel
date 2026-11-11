@@ -167,33 +167,30 @@
           </div>
         } @else {
           <form class="contents" [formGroup]="search" (ngSubmit)="runSearch()" data-testid="vector-search">
-            <div class="sp-row">
-              <label class="sp-row__text" for="vector-search-table">{{ 'studio_vector.columns.table' | translate }}</label>
-              <div class="sp-row__control">
-                <select id="vector-search-table" class="sp-input w-72" formControlName="table">
+            <div class="sp-fields">
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ 'studio_vector.columns.table' | translate }}</mat-label>
+                <mat-select id="vector-search-table" formControlName="table">
                   @for (table of searchable(); track table.table) {
-                    <option [value]="table.table">{{ table.table }}</option>
+                    <mat-option [value]="table.table">{{ table.table }}</mat-option>
                   }
-                </select>
-              </div>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ 'studio_vector.search.query' | translate }}</mat-label>
+                <input matInput id="vector-search-query" formControlName="query" maxlength="2000" />
+                <mat-hint>{{ 'studio_vector.search.query_help' | translate }}</mat-hint>
+              </mat-form-field>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ 'studio_vector.search.count' | translate }}</mat-label>
+                <input matInput id="vector-search-count" type="number" min="1" max="50" formControlName="count" />
+              </mat-form-field>
             </div>
             <div class="sp-row">
-              <label class="sp-row__text" for="vector-search-query">
-                <div>{{ 'studio_vector.search.query' | translate }}</div>
-                <div class="sp-row__help">{{ 'studio_vector.search.query_help' | translate }}</div>
-              </label>
-              <div class="sp-row__control">
-                <input id="vector-search-query" class="sp-input w-72" formControlName="query" maxlength="2000" />
-              </div>
-            </div>
-            <div class="sp-row">
-              <label class="sp-row__text" for="vector-search-count">{{ 'studio_vector.search.count' | translate }}</label>
-              <div class="sp-row__control">
-                <input id="vector-search-count" class="sp-input" type="number" min="1" max="50" formControlName="count" />
-                <button mat-flat-button color="primary" type="submit" [disabled]="searching()">
-                  {{ 'studio_vector.search.submit' | translate }}
-                </button>
-              </div>
+              <span class="sp-grow"></span>
+              <button mat-flat-button color="primary" type="submit" [disabled]="searching()">
+                {{ 'studio_vector.search.submit' | translate }}
+              </button>
             </div>
           </form>
           @if (searchError(); as message) {

@@ -207,6 +207,13 @@ return [
     */
     'external' => [
         'providers' => array_values(array_filter(explode(',', (string) env('AUTH_EXTERNAL_PROVIDERS', '')))),
+        // Providers listed in the administration even without credentials, so an
+        // administrator sees what to set: `services.{name}.client_id` reads
+        // {NAME}_CLIENT_ID, {NAME}_CLIENT_SECRET and {NAME}_REDIRECT_URI.
+        'supported' => array_values(array_filter(explode(',', (string) env(
+            'AUTH_EXTERNAL_SUPPORTED',
+            'google,github,gitlab,facebook,microsoft,apple,linkedin',
+        )))),
         'redirect' => env('AUTH_EXTERNAL_REDIRECT', rtrim((string) env('FRONTEND_URL', 'http://localhost:4200'), '/').'/auth/callback'),
     ],
 

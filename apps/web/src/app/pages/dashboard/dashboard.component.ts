@@ -6,6 +6,8 @@ import {
   inject,
   signal
 } from '@angular/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -50,7 +52,7 @@ export function menuLinks(items: NavigationItem[]): NavigationLink[] {
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslateModule]
+  imports: [RouterLink, MatFormFieldModule, MatSelectModule, TranslateModule]
 })
 export class DashboardComponent {
   private readonly service = inject(AdminDashboardService);
@@ -97,8 +99,8 @@ export class DashboardComponent {
     }
   }
 
-  setPeriod(value: string): void {
-    const days = this.periods.find((period) => String(period) === value);
+  setPeriod(value: string | number): void {
+    const days = this.periods.find((period) => String(period) === String(value));
 
     if (days && days !== this.days()) {
       this.days.set(days);

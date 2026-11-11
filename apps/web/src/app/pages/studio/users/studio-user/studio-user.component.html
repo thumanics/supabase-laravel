@@ -128,39 +128,40 @@
         </button>
       } @else {
         <div class="flex flex-wrap items-center gap-2">
-          <label for="studio-user-ban" class="sr-only">{{ 'studio_users.ban.duration' | translate }}</label>
-          <select
-            id="studio-user-ban"
-            class="sp-input"
-            data-testid="ban-duration"
-            [ngModel]="banChoice()"
-            (ngModelChange)="banChoice.set($event)">
-            @for (preset of presets; track preset) {
-              <option [value]="preset">{{ 'studio_users.ban.presets.' + preset | translate }}</option>
-            }
-            <option value="custom">{{ 'studio_users.ban.custom' | translate }}</option>
-          </select>
+          <mat-form-field subscriptSizing="dynamic" class="w-48">
+            <mat-label>{{ 'studio_users.ban.duration' | translate }}</mat-label>
+            <mat-select
+              id="studio-user-ban"
+              data-testid="ban-duration"
+              [ngModel]="banChoice()"
+              (ngModelChange)="banChoice.set($event)">
+              @for (preset of presets; track preset) {
+                <mat-option [value]="preset">{{ 'studio_users.ban.presets.' + preset | translate }}</mat-option>
+              }
+              <mat-option value="custom">{{ 'studio_users.ban.custom' | translate }}</mat-option>
+            </mat-select>
+          </mat-form-field>
 
           @if (banChoice() === 'custom') {
-            <label for="studio-user-ban-amount" class="sr-only">{{ 'studio_users.ban.amount' | translate }}</label>
-            <input
-              id="studio-user-ban-amount"
-              class="sp-input w-20"
-              type="number"
-              min="1"
-              step="1"
-              [ngModel]="customAmount()"
-              (ngModelChange)="customAmount.set($event)" />
-            <label for="studio-user-ban-unit" class="sr-only">{{ 'studio_users.ban.unit' | translate }}</label>
-            <select
-              id="studio-user-ban-unit"
-              class="sp-input"
-              [ngModel]="customUnit()"
-              (ngModelChange)="customUnit.set($event)">
-              @for (unit of units; track unit) {
-                <option [value]="unit">{{ 'studio_users.ban.units.' + unit | translate }}</option>
-              }
-            </select>
+            <mat-form-field subscriptSizing="dynamic" class="w-28">
+              <mat-label>{{ 'studio_users.ban.amount' | translate }}</mat-label>
+              <input
+                matInput
+                id="studio-user-ban-amount"
+                type="number"
+                min="1"
+                step="1"
+                [ngModel]="customAmount()"
+                (ngModelChange)="customAmount.set($event)" />
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic" class="w-36">
+              <mat-label>{{ 'studio_users.ban.unit' | translate }}</mat-label>
+              <mat-select id="studio-user-ban-unit" [ngModel]="customUnit()" (ngModelChange)="customUnit.set($event)">
+                @for (unit of units; track unit) {
+                  <mat-option [value]="unit">{{ 'studio_users.ban.units.' + unit | translate }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
           }
 
           <button

@@ -6,6 +6,7 @@ namespace SupabaseLaravel\Auth\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Laravel\Socialite\Facades\Socialite;
 use SupabaseLaravel\Auth\Settings\AuthSettings;
 
 /**
@@ -36,6 +37,10 @@ class AuthSettingsResource extends JsonResource
                 'defaults' => $this->resource->defaults(),
                 'overridden' => array_keys($this->resource->overrides()),
                 'available_providers' => $this->resource->availableProviders(),
+                // Every supported provider, configured or not (no credential).
+                'providers' => $this->resource->providers(),
+                // Without laravel/socialite the OAuth routes answer 404.
+                'socialite_installed' => class_exists(Socialite::class),
             ],
         ];
     }

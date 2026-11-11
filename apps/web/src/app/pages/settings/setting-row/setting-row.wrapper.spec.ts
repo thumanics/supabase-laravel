@@ -2,9 +2,11 @@ import { Component, importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { FormlyConfig, FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
+import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { FormlyMaterialModule } from '@ngx-formly/material';
-import { SettingRowWrapperComponent, toSettingRows } from './setting-row.wrapper';
+import { TranslateModule } from '@ngx-translate/core';
+import { ValidationFormly } from 'src/app/interfaces/ValidationFormly';
+import { SettingRowWrapperComponent, toSettingFields } from './setting-row.wrapper';
 
 @Component({
   imports: [ReactiveFormsModule, FormlyModule],
@@ -12,13 +14,12 @@ import { SettingRowWrapperComponent, toSettingRows } from './setting-row.wrapper
 })
 class HostComponent {
   readonly form = new FormGroup({});
-  readonly model: Record<string, unknown> = { name: 'Ada' };
+  readonly model: Record<string, unknown> = { name: 'Ada', active: true };
   fields: FormlyFieldConfig[] = [];
 }
 
-describe('SettingRowWrapperComponent', () => {
+describe('toSettingFields', () => {
   let fixture: ComponentFixture<HostComponent>;
-  let config: FormlyConfig;
 
   const groups: FormlyFieldConfig[] = [
     {
@@ -28,62 +29,64 @@ describe('SettingRowWrapperComponent', () => {
         { key: 'city', type: 'input', props: { label: 'City', description: 'Where you live' } }
       ]
     },
-    { key: 'note', type: 'textarea', wrappers: [], props: { label: 'Note' } }
+    { key: 'note', type: 'textarea', props: { label: 'Note' } },
+    { key: 'active', type: 'checkbox', props: { label: 'Active', description: 'Open to everyone' } }
   ];
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [HostComponent],
-      providers: [importProvidersFrom(FormlyModule.forRoot(), FormlyMaterialModule), provideNoopAnimations()]
+      providers: [
+        importProvidersFrom(TranslateModule.forRoot(), FormlyModule.forRoot(ValidationFormly), FormlyMaterialModule),
+        provideNoopAnimations()
+      ]
     }).compileComponents();
 
-    config = TestBed.inject(FormlyConfig);
     fixture = TestBed.createComponent(HostComponent);
   });
 
-  it('flattens the groups into one wrapped field per setting', () => {
-    const rows = toSettingRows(groups, config);
+  it('flattens the groups into one grid cell per setting', () => {
+    const fields = toSettingFields(groups);
 
-    expect(rows.map((row) => row.key)).toEqual(['name', 'city', 'note']);
-    expect(rows.every((row) => row.wrappers?.[0] === SettingRowWrapperComponent)).toBeTrue();
-    // The wrappers of the type are kept behind the row, the field's own ones win.
-    expect(rows[0].wrappers).toEqual([SettingRowWrapperComponent, 'form-field']);
-    expect(rows[2].wrappers).toEqual([SettingRowWrapperComponent]);
-    expect(rows[0].className).toBeUndefined();
+    expect(fields.map((field) => field.key)).toEqual(['name', 'city', 'note', 'active']);
+    expect(fields[0].className).toBe('sp-field setting-name');
+    expect(fields[2].className).toBe('sp-field setting-note sp-field--full');
+    // Text fields keep their Material rendering: no wrapper added, label untouched.
+    expect(fields[0].wrappers).toBeUndefined();
+    expect(fields[0].props?.label).toBe('Name');
+    expect(fields[1].props?.description).toBe('Where you live');
   });
 
-  it('moves the label and the help out of the control, without touching the source', () => {
-    const [name, city] = toSettingRows(groups, config);
+  it('turns a boolean into a switch on a full-width row, without touching the source', () => {
+    const active = toSettingFields(groups)[3];
 
-    expect(name.props?.label).toBeUndefined();
-    expect(name.props?.['rowLabel']).toBe('Name');
-    expect(name.props?.['rowHelp']).toBe('Your name');
-    expect(city.props?.['rowHelp']).toBe('Where you live');
-    expect(city.props?.description).toBeUndefined();
-    expect(groups[0].fieldGroup?.[0].props?.label).toBe('Name');
-    expect(groups[0].fieldGroup?.[0].wrappers).toBeUndefined();
+    expect(active.type).toBe('slide-toggle');
+    expect(active.wrappers).toEqual([SettingRowWrapperComponent]);
+    expect(active.className).toBe('sp-field setting-active sp-field--full');
+    expect(active.props?.label).toBeUndefined();
+    expect(active.props?.['rowLabel']).toBe('Active');
+    expect(active.props?.['rowHelp']).toBe('Open to everyone');
+    expect(groups[2].type).toBe('checkbox');
+    expect(groups[0].fieldGroup?.[0].className).toBe('w-full');
   });
 
-  it('renders one row per field: label and help on the left, the control on the right', () => {
-    fixture.componentInstance.fields = toSettingRows(groups, config);
+  it('renders Material fields with a floating label, and the switch on its row', () => {
+    fixture.componentInstance.fields = toSettingFields(groups);
     fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
 
-    const rows: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.sp-row'));
-    expect(rows.length).toBe(3);
+    const name = host.querySelector('formly-field.setting-name') as HTMLElement;
+    expect(name.querySelector('mat-form-field mat-label')?.textContent).toContain('Name');
+    expect((name.querySelector('input') as HTMLInputElement).value).toBe('Ada');
+    expect(name.querySelector('.sp-row')).toBeNull();
+    expect(host.querySelector('formly-field.setting-note textarea')).not.toBeNull();
 
-    const name = fixture.nativeElement.querySelector('[data-testid="setting-name"]') as HTMLElement;
-    const label = name.querySelector('.sp-row__text label') as HTMLLabelElement;
-    const input = name.querySelector('input') as HTMLInputElement;
-    expect(label.textContent).toContain('Name');
-    expect(label.textContent).toContain('*');
-    expect(name.querySelector('.sp-row__help')?.textContent).toContain('Your name');
-    expect(input.value).toBe('Ada');
-    // The label names the control, which carries no label of its own.
-    expect(label.getAttribute('for')).toBe(input.id);
-    expect(name.querySelector('mat-label')).toBeNull();
-
-    const note = fixture.nativeElement.querySelector('[data-testid="setting-note"]') as HTMLElement;
-    expect(note.querySelector('.sp-row__help')).toBeNull();
-    expect(note.querySelector('textarea')).not.toBeNull();
+    const rows = host.querySelectorAll('.sp-row');
+    expect(rows.length).toBe(1);
+    const active = host.querySelector('formly-field.setting-active') as HTMLElement;
+    expect(active.querySelector('.sp-row__text label')?.textContent).toContain('Active');
+    expect(active.querySelector('.sp-row__help')?.textContent).toContain('Open to everyone');
+    expect(active.querySelector('.sp-row__control mat-slide-toggle')).not.toBeNull();
+    expect(active.querySelector('input[type="checkbox"]')).toBeNull();
   });
 });
