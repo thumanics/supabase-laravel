@@ -8,7 +8,9 @@ use Illuminate\Contracts\Config\Repository;
 use InvalidArgumentException;
 
 /**
- * The tables declared in config('realtime.publications'), opt-in only: an
+ * The tables declared in config('realtime.publications') and the ones an
+ * administrator published from the Studio (`realtime_publications`, see
+ * StoredPublications; the config wins on a table declared twice), opt-in only: an
  * undeclared table is never captured nor broadcast, like a table outside the
  * `supabase_realtime` publication
  * (https://supabase.com/docs/guides/realtime/postgres-changes).
@@ -21,7 +23,17 @@ class PublicationRegistry
     /** @var array<string, Publication>|null */
     private ?array $publications = null;
 
-    public function __construct(private readonly Repository $config) {}
+    public const SOURCE_CONFIG = 'config';
+
+    public const SOURCE_DATABASE = 'database';
+
+    /** @var array<string, self::SOURCE_*> */
+    private array $sources = [];
+
+    public function __construct(
+        private readonly Repository $config,
+        private readonly ?StoredPublications $stored = null,
+    ) {}
 
     /**
      * @return array<string, Publication> keyed by table
@@ -35,6 +47,7 @@ class PublicationRegistry
         }
 
         $publications = [];
+        $sources = [];
         $reserved = $this->reservedTables();
 
         /** @var array<int|string, string|array<string, mixed>> $entries */
@@ -50,7 +63,21 @@ class PublicationRegistry
             }
 
             $publications[$publication->table] = $publication;
+            $sources[$publication->table] = self::SOURCE_CONFIG;
         }
+
+        foreach ($this->stored?->all() ?? [] as $table => $options) {
+            // A reserved table cannot be stored through the API; a row
+            // written by hand is ignored rather than failing every drain.
+            if (isset($publications[$table]) || in_array($table, $reserved, true)) {
+                continue;
+            }
+
+            $publications[$table] = Publication::fromConfig($table, $options);
+            $sources[$table] = self::SOURCE_DATABASE;
+        }
+
+        $this->sources = $sources;
 
         return $this->publications = $publications;
     }
@@ -65,12 +92,26 @@ class PublicationRegistry
         return array_values(array_unique([
             (string) $this->config->get('realtime.outbox.table', 'realtime_outbox'),
             (string) $this->config->get('realtime.subscriptions.table', 'realtime_subscriptions'),
+            StoredPublications::TABLE,
         ]));
     }
 
     public function find(string $table): ?Publication
     {
         return $this->all()[$table] ?? null;
+    }
+
+    /**
+     * Where a publication comes from: the config (read-only) or the
+     * `realtime_publications` table (created from the Studio).
+     *
+     * @return self::SOURCE_*|null
+     */
+    public function source(string $table): ?string
+    {
+        $this->all();
+
+        return $this->sources[$table] ?? null;
     }
 
     public function has(string $table): bool
@@ -87,10 +128,12 @@ class PublicationRegistry
     }
 
     /**
-     * Forget the parsed config (tests change it at runtime).
+     * Forget the parsed publications: tests change the config at runtime,
+     * and the listener re-reads the stored ones on every drain pass.
      */
     public function flush(): void
     {
         $this->publications = null;
+        $this->sources = [];
     }
 }

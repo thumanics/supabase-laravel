@@ -229,4 +229,18 @@ return [
         'prefix' => 'realtime/v1',
         'middleware' => ['api', 'auth:sanctum'],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Administration ({prefix}/admin, the Studio "Realtime" screen)
+    |--------------------------------------------------------------------------
+    |
+    | GET/POST/DELETE {prefix}/admin/publications and GET
+    | {prefix}/admin/outbox/stats, behind the middleware of `routes` and for
+    | the users holding one of these roles (spatie/laravel-permission), never
+    | a blocked account. No role: nobody. The publications declared above stay
+    | read-only; the ones created there live in `realtime_publications`.
+    |
+    */
+    'admin_roles' => ['admin'],
 ];

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\Admin\BackupArchiveController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\JobHistoryController;
 use App\Http\Controllers\AppSettingsController;
@@ -63,6 +64,13 @@ Route::group(['middleware' => ['language', 'user.is.blocked']], function () {
     Route::get('/authenticate', [AuthenticateController::class, 'status']);
 });
 
+// Download of a backup archive: no session, only the temporary signed link
+// an administrator obtained from POST /backup/archives/{name}/link.
+Route::get('/backup/archives/{name}/download', [BackupArchiveController::class, 'download'])
+    ->where('name', '[A-Za-z0-9][A-Za-z0-9._-]*')
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('backup.archives.download');
+
 Broadcast::routes(['middleware' => ['auth:sanctum', 'user.is.blocked', 'otp.verified']]);
 // Pusher user authentication (/api/broadcasting/user-auth), same gates: binds
 // the socket to the account so that blocking it can terminate its connections.
@@ -108,6 +116,14 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             Route::post('/run', 'run')->middleware('throttle:5,1');
             Route::get('/status', 'getStatus');
         });
+
+        // Archives of the backup disk (Studio > Backups): list and temporary
+        // signed download link. Restoring stays `php artisan backup:restore`.
+        Route::get('/backup/archives', [BackupArchiveController::class, 'index'])->name('backup.archives.index');
+        Route::post('/backup/archives/{name}/link', [BackupArchiveController::class, 'link'])
+            ->where('name', '[A-Za-z0-9][A-Za-z0-9._-]*')
+            ->middleware('throttle:30,1')
+            ->name('backup.archives.link');
 
         // Dashboard: key figures, sign-ins per day, state of the services.
         Route::get('/admin/dashboard', DashboardController::class)->name('admin.dashboard');

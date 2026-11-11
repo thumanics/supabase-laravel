@@ -111,4 +111,24 @@ return [
 
     'separator' => "\n\n",
 
+    /*
+    |--------------------------------------------------------------------------
+    | Administration (the Studio "Vectors" screen)
+    |--------------------------------------------------------------------------
+    |
+    | GET {prefix}/admin/status (extension, provider, tables and how many
+    | rows have an embedding) and POST {prefix}/admin/tables/{table}/reindex
+    | (queues the RefreshEmbedding job for every row), for the users holding
+    | one of `admin_roles` (spatie/laravel-permission), never a blocked
+    | account. No role: nobody. Everything above stays read-only.
+    |
+    */
+    'routes' => [
+        'enabled' => true,
+        'prefix' => 'vector/v1',
+        'middleware' => ['api', 'auth:sanctum'],
+    ],
+
+    'admin_roles' => ['admin'],
+
 ];

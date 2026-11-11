@@ -56,6 +56,27 @@ class SubscriptionStore
         return array_values($ids);
     }
 
+    /**
+     * Live subscribers per table (distinct users), for the Studio.
+     *
+     * @return array<string, int>
+     */
+    public function countsByTable(): array
+    {
+        $counts = [];
+
+        $rows = $this->live()
+            ->selectRaw('table_name, count(distinct user_id) as subscribers')
+            ->groupBy('table_name')
+            ->get();
+
+        foreach ($rows as $row) {
+            $counts[(string) $row->table_name] = (int) $row->subscribers;
+        }
+
+        return $counts;
+    }
+
     public function forget(string $socketId): int
     {
         return $this->table()->where('socket_id', $socketId)->delete();

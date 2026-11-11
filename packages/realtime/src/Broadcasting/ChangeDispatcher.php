@@ -104,6 +104,9 @@ class ChangeDispatcher
      */
     public function flush(): void
     {
+        // A table published or unpublished from the Studio while the
+        // listener runs is taken into account by the next pass.
+        $this->registry->flush();
         $this->payloads->flush();
 
         foreach ($this->consumers as $consumer) {
