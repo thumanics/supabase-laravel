@@ -37,7 +37,7 @@ export interface NameDialogData {
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <form novalidate (submit)="$event.preventDefault(); submit()">
       <mat-dialog-content>
-        <mat-form-field appearance="outline" class="mt-2 w-full">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3 mt-2 w-full">
           <mat-label>{{ data.label }}</mat-label>
           <input matInput cdkFocusInitial autocomplete="off" [formControl]="control" />
           @if (data.hint) {

@@ -8,26 +8,26 @@
       <div role="alert" class="rounded border border-red-300 bg-red-50 text-red-800 p-3 text-sm mb-3">{{ message }}</div>
     }
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
       <mat-label>{{ 'studio_ops.cron.fields.name' | translate }}</mat-label>
       <input matInput formControlName="name" maxlength="100" cdkFocusInitial />
       <mat-hint>{{ errorOf('name') ?? ('studio_ops.cron.hints.name' | translate) }}</mat-hint>
       <mat-error>{{ 'studio_ops.cron.errors.name' | translate }}</mat-error>
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
       <mat-label>{{ 'studio_ops.cron.fields.description' | translate }}</mat-label>
       <input matInput formControlName="description" maxlength="255" />
     </mat-form-field>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
         <mat-label>{{ 'studio_ops.cron.fields.schedule' | translate }}</mat-label>
         <input matInput formControlName="schedule" maxlength="100" placeholder="*/5 * * * *" class="font-mono" />
         <mat-hint>{{ 'studio_ops.cron.hints.schedule' | translate }}</mat-hint>
         <mat-error>{{ 'studio_ops.cron.errors.schedule' | translate }}</mat-error>
       </mat-form-field>
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
         <mat-label>{{ 'studio_ops.cron.fields.timezone' | translate }}</mat-label>
         <input matInput formControlName="timezone" maxlength="64" placeholder="Europe/Paris" />
         <mat-hint>{{ errorOf('timezone') ?? ('studio_ops.cron.hints.timezone' | translate) }}</mat-hint>
@@ -56,14 +56,14 @@
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-x-4">
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
         <mat-label>{{ 'studio_ops.cron.fields.type' | translate }}</mat-label>
         <mat-select formControlName="type" (selectionChange)="onTypeChange()">
           <mat-option value="command">{{ 'studio_ops.cron.types.command' | translate }}</mat-option>
           <mat-option value="job">{{ 'studio_ops.cron.types.job' | translate }}</mat-option>
         </mat-select>
       </mat-form-field>
-      <mat-form-field appearance="outline" class="sm:col-span-2">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3 sm:col-span-2">
         <mat-label>{{ 'studio_ops.cron.fields.target' | translate }}</mat-label>
         <mat-select formControlName="target">
           @for (target of targets(); track target) {
@@ -80,7 +80,7 @@
       </mat-form-field>
     </div>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
       <mat-label>{{ 'studio_ops.cron.fields.arguments' | translate }}</mat-label>
       <textarea matInput formControlName="arguments" rows="3" class="font-mono" placeholder='{"--days": 7}'></textarea>
       <mat-hint>{{ errorOf('arguments') ?? ('studio_ops.cron.hints.arguments' | translate) }}</mat-hint>

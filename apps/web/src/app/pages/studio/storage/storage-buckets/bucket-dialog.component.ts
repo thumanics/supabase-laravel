@@ -81,7 +81,7 @@ const notReserved: ValidatorFn = (control) =>
 
     <form [formGroup]="form" (ngSubmit)="save()">
       <mat-dialog-content class="flex flex-col gap-2 pt-4">
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
           <mat-label>{{ "studio_storage.buckets.fields.id" | translate }}</mat-label>
           <input matInput formControlName="id" autocomplete="off" />
           <mat-hint>{{ "studio_storage.buckets.fields.id_hint" | translate }}</mat-hint>
@@ -104,13 +104,13 @@ const notReserved: ValidatorFn = (control) =>
           {{ "studio_storage.buckets.fields.member_uploads_hint" | translate }}
         </p>
 
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
           <mat-label>{{ "studio_storage.buckets.fields.file_size_limit" | translate }}</mat-label>
           <input matInput formControlName="fileSizeLimit" autocomplete="off" placeholder="5MB" />
           <mat-hint>{{ "studio_storage.buckets.fields.file_size_limit_hint" | translate }}</mat-hint>
         </mat-form-field>
 
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
           <mat-label>{{ "studio_storage.buckets.fields.allowed_mime_types" | translate }}</mat-label>
           <input matInput formControlName="allowedMimeTypes" autocomplete="off" placeholder="image/*, application/pdf" />
           <mat-hint>{{ "studio_storage.buckets.fields.allowed_mime_types_hint" | translate }}</mat-hint>
