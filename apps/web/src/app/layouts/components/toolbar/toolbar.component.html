@@ -4,19 +4,34 @@
   <button
     (click)="openSidenav()"
     [class.hidden]="isDesktop$ | async"
+    [attr.aria-label]="'toolbar.open_menu' | translate"
     class="-ml-2"
     mat-icon-button
     type="button">
     <mat-icon svgIcon="mat:menu"></mat-icon>
   </button>
 
+  @if ((isDesktop$ | async) && (isHorizontalLayout$ | async)) {
+    <button
+      (click)="toggleSidenavCollapse()"
+      [attr.aria-label]="
+        (sidenavCollapsed() ? 'toolbar.expand_menu' : 'toolbar.collapse_menu')
+          | translate
+      "
+      [attr.aria-expanded]="!sidenavCollapsed()"
+      class="toolbar__collapse -ml-2"
+      data-testid="sidenav-collapse"
+      mat-icon-button
+      type="button">
+      <mat-icon svgIcon="mat:menu_open"></mat-icon>
+    </button>
+  }
+
   @if (isVerticalLayout$ | async) {
     <a [routerLink]="['/']" class="flex items-center">
       <img alt="Logo" class="w-5 select-none" src="assets/img/logo/logo.png" />
     </a>
   }
-
-  <div class="toolbar__title truncate">{{ pageTitle() }}</div>
 
   @if ((isVerticalLayout$ | async) && (isNavbarInToolbar$ | async)) {
     <div
@@ -32,7 +47,11 @@
 
   <div class="flex items-center gap-2">
     @if (searchVisible$ | async) {
-      <button (click)="openSearch()" mat-icon-button type="button">
+      <button
+        (click)="openSearch()"
+        [attr.aria-label]="'toolbar.search' | translate"
+        mat-icon-button
+        type="button">
         <mat-icon svgIcon="mat:search"></mat-icon>
       </button>
     }

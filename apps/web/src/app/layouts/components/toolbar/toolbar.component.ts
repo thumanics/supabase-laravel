@@ -10,7 +10,7 @@ import { VexLayoutService } from '@vex/services/vex-layout.service';
 import { VexConfigService } from '@vex/config/vex-config.service';
 import { filter, map, startWith } from 'rxjs/operators';
 import { NavigationService } from '../../../core/navigation/navigation.service';
-import { combineLatest, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 import { NavigationComponent } from '../navigation/navigation.component';
 import { ToolbarUserComponent } from './toolbar-user/toolbar-user.component';
 import { ToolbarNotificationsComponent } from './toolbar-notifications/toolbar-notifications.component';
@@ -22,14 +22,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { NavigationItem } from '../../../core/navigation/navigation-item.interface';
 import { checkRouterChildsData } from '@vex/utils/check-router-childs-data';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { pageTitleFor } from '../../../core/navigation/page-title';
 import { ChangeLanguagueComponent } from 'src/app/shared/change-languague/change-languague.component';
 import { Notifications } from 'src/app/interfaces/Notifications';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { AuthService } from 'src/app/services/auth-service';
 import { User } from 'src/app/interfaces/User';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-toolbar',
@@ -45,7 +44,8 @@ import { TranslateService } from '@ngx-translate/core';
     ToolbarUserComponent,
     NavigationComponent,
     AsyncPipe,
-    ChangeLanguagueComponent
+    ChangeLanguagueComponent,
+    TranslateModule
   ]
 })
 export class ToolbarComponent implements OnInit {
@@ -90,20 +90,10 @@ export class ToolbarComponent implements OnInit {
   isDesktop$: Observable<boolean> = this.layoutService.isDesktop$;
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
 
-  /**
-   * Title of the current page: the label of the navigation entry (served by
-   * the API) the URL belongs to.
-   */
-  readonly pageTitle = toSignal(
-    combineLatest([
-      this.navigationItems$,
-      this.router.events.pipe(
-        filter((event) => event instanceof NavigationEnd),
-        startWith(null)
-      )
-    ]).pipe(map(([items]) => pageTitleFor(items, this.router.url))),
-    { initialValue: '' }
-  );
+  /** The side menu is folded to its icons (desktop only). */
+  readonly sidenavCollapsed = toSignal(this.layoutService.sidenavCollapsed$, {
+    initialValue: false
+  });
 
   user: User | null = null;
   public unreadnotificationcount$ =
@@ -129,6 +119,14 @@ export class ToolbarComponent implements OnInit {
 
   openSidenav(): void {
     this.layoutService.openSidenav();
+  }
+
+  toggleSidenavCollapse(): void {
+    if (this.sidenavCollapsed()) {
+      this.layoutService.expandSidenav();
+    } else {
+      this.layoutService.collapseSidenav();
+    }
   }
 
   openSearch(): void {

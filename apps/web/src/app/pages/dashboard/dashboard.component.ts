@@ -11,6 +11,11 @@ import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
+import {
+  NavigationItem,
+  NavigationLink
+} from 'src/app/core/navigation/navigation-item.interface';
+import { NavigationService } from 'src/app/core/navigation/navigation.service';
 import { AuthService } from 'src/app/services/auth-service';
 import {
   AdminDashboardService,
@@ -20,12 +25,25 @@ import {
 } from './admin-dashboard.service';
 import { buildBarChart, parseDay } from './dashboard-chart';
 
+/** Every usable link of the menu, whatever its group, the home aside. */
+export function menuLinks(items: NavigationItem[]): NavigationLink[] {
+  return items
+    .flatMap((item) => (item.type === 'link' ? [item] : menuLinks(item.children)))
+    .filter(
+      (link) =>
+        typeof link.route === 'string' &&
+        link.route.replace(/\/+$/, '') !== '/index' &&
+        // Same rule as the side menu: `disable` is 1 on an entry in service.
+        link.disable !== 0
+    );
+}
+
 /**
  * Home of the back office (`/index`): four key figures, the sign-ins per
  * day as a single-series bar chart (plain HTML/CSS, with the same data as
  * a table), the state of the services and the latest activity. All of it
  * comes from `GET /api/admin/dashboard`, which only administrators may
- * call: any other account gets a short notice instead.
+ * call: any other account gets the list of its own menu entries instead.
  */
 @Component({
   selector: 'vex-dashboard',
@@ -50,6 +68,12 @@ export class DashboardComponent {
   private readonly lang = toSignal(
     this.translate.onLangChange.pipe(map((event) => event.lang)),
     { initialValue: this.translate.currentLang || 'fr' }
+  );
+
+  /** What an account that is not an administrator can open. */
+  readonly links = toSignal(
+    inject(NavigationService).items$.pipe(map((items) => menuLinks(items))),
+    { initialValue: [] as NavigationLink[] }
   );
 
   readonly chart = computed(() => buildBarChart(this.data()?.logins ?? []));

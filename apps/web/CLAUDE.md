@@ -119,7 +119,7 @@ The look (white surfaces, `#E5E5E5` hairlines, `#171717` text, `#6B6B6B` seconda
 
 - **Page blocks**: `src/@vex/styles/partials/_page.scss` holds the `.sp-*` classes every screen is built from, with no colour of their own: `sp-page` + `sp-header` (title 15px, actions on the right, hairline), `sp-body` / `sp-aside` / `sp-main` / `sp-panel` (side list, content, right detail panel), `sp-bar` (slim action bar), `sp-table` (dense grid, native or `mat-table`), `sp-pill` (written status), `sp-settings` / `sp-section` / `sp-row` (one row per setting: label and help on the left, control on the right, a single Save in the header) and the dialog title size. `vex-page-header` and the shared `vex-generic-resource-list` use them, so a CRUD page inherits the look; `shadow-lg` / `xl` / `2xl` are a hairline as well.
 
-The sidebar only shows what `/api/user-menus` returns (groups = categories, labels `menu.<slug>` / `menu_category.<slug>` in the i18n files, falling back to the stored name); the toolbar title is the label of the entry the URL belongs to (`core/navigation/page-title.ts`).
+The sidebar only shows what `/api/user-menus` returns (groups = categories, labels `menu.<slug>` / `menu_category.<slug>` in the i18n files, falling back to the stored name). The top bar carries no title: each page has ONE header (`sp-header`: `h1.sp-title` 15px + its actions); the bar only holds the menu toggle (mobile: open, desktop: fold to icons), search, notifications, language and account.
 
 ### UI shell
 

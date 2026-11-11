@@ -1514,15 +1514,14 @@
       }
     }
   },
+  "toolbar": {
+    "open_menu": "Ouvrir le menu",
+    "collapse_menu": "Replier le menu",
+    "expand_menu": "Déplier le menu",
+    "search": "Rechercher"
+  },
   "studio_ops": {
     "title": "Exploitation",
-    "tabs": {
-      "auth_settings": "Réglages d'auth",
-      "logs": "Journaux",
-      "jobs": "Jobs",
-      "cron": "Tâches planifiées",
-      "webhooks": "Webhooks"
-    },
     "common": {
       "close": "Fermer",
       "save": "Enregistrer",
@@ -1817,6 +1816,7 @@
     "load_error": "Impossible de charger le tableau de bord.",
     "retry": "Réessayer",
     "member_notice": "Utilisez le menu pour accéder à vos écrans. Les indicateurs de la plateforme sont réservés aux administrateurs.",
+    "member_links": "Vos écrans",
     "tiles": {
       "users": "Utilisateurs",
       "users_note": "comptes enregistrés",

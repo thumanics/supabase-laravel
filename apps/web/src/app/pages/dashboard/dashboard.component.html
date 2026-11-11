@@ -1,8 +1,8 @@
-<div class="dashboard">
-  @if (!isAdmin) {
-    <p class="dashboard__notice">{{ 'admin_dashboard.member_notice' | translate }}</p>
-  } @else {
-    <div class="dashboard__actions">
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'menu.home' | translate }}</h1>
+    <span class="sp-grow"></span>
+    @if (isAdmin) {
       <label class="dashboard__muted" for="dashboard-period">
         {{ 'admin_dashboard.period' | translate }}
       </label>
@@ -18,7 +18,22 @@
           </option>
         }
       </select>
-    </div>
+    }
+  </header>
+
+  <div class="dashboard">
+  @if (!isAdmin) {
+    <p class="dashboard__notice">{{ 'admin_dashboard.member_notice' | translate }}</p>
+    @if (links().length > 0) {
+      <nav class="dashboard__links" [attr.aria-label]="'admin_dashboard.member_links' | translate">
+        @for (link of links(); track link.route) {
+          <a class="sp-aside__item" [routerLink]="link.route" [fragment]="link.fragment">
+            <span>{{ link.label }}</span>
+          </a>
+        }
+      </nav>
+    }
+  } @else {
 
     @if (failed()) {
       <div class="dashboard__panel dashboard__error" role="alert">
@@ -206,4 +221,5 @@
       <p class="dashboard__notice" role="status">{{ 'admin_dashboard.loading' | translate }}</p>
     }
   }
+</div>
 </div>

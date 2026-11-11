@@ -1,5 +1,5 @@
-// The top bar: the title of the page on the left, language and account on
-// the right, a hairline below.
+// The top bar: the menu toggle on the left, language and account on the
+// right, a hairline below. The title of a page is in its own header.
 :host {
   background: var(--vex-toolbar-background);
   border-bottom: 1px solid var(--vex-foreground-divider);
@@ -14,11 +14,8 @@
   height: calc(var(--vex-toolbar-height) - 1px);
 }
 
-.toolbar__title {
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 24px;
-  min-width: 0;
+.toolbar__collapse {
+  color: var(--vex-foreground-secondary-text);
 }
 
 a {

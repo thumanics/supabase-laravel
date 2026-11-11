@@ -1544,15 +1544,14 @@
       }
     }
   },
+  "toolbar": {
+    "open_menu": "Open the menu",
+    "collapse_menu": "Collapse the menu",
+    "expand_menu": "Expand the menu",
+    "search": "Search"
+  },
   "studio_ops": {
     "title": "Operations",
-    "tabs": {
-      "auth_settings": "Auth settings",
-      "logs": "Logs",
-      "jobs": "Jobs",
-      "cron": "Scheduled tasks",
-      "webhooks": "Webhooks"
-    },
     "common": {
       "close": "Close",
       "save": "Save",
@@ -1847,6 +1846,7 @@
     "load_error": "The dashboard could not be loaded.",
     "retry": "Retry",
     "member_notice": "Use the menu to reach your screens. The platform figures are for administrators only.",
+    "member_links": "Your screens",
     "tiles": {
       "users": "Users",
       "users_note": "registered accounts",

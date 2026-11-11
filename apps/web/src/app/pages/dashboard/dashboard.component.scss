@@ -11,11 +11,15 @@
   padding: 24px;
 }
 
-.dashboard__actions {
-  align-items: center;
+// The screens of an account that is not an administrator, as plain links.
+.dashboard__links {
+  border: 1px solid var(--vex-foreground-divider);
+  border-radius: 8px;
   display: flex;
-  gap: 12px;
-  justify-content: flex-end;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 420px;
+  padding: 8px;
 }
 
 .dashboard__select {

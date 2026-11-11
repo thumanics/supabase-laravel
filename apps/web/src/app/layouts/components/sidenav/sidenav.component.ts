@@ -62,9 +62,6 @@ export class SidenavComponent implements OnInit {
   imageUrl$ = this.configService.config$.pipe(
     map((config) => config.sidenav.imageUrl)
   );
-  showCollapsePin$ = this.configService.config$.pipe(
-    map((config) => config.sidenav.showCollapsePin)
-  );
   userVisible$ = this.configService.config$.pipe(
     map((config) => config.sidenav.user.visible)
   );
@@ -122,14 +119,6 @@ export class SidenavComponent implements OnInit {
   }
   collapseCloseSidenav() {
     this.layoutService.collapseCloseSidenav();
-  }
-
-  toggleCollapse() {
-    if (this.collapsed()) {
-      this.layoutService.expandSidenav();
-    } else {
-      this.layoutService.collapseSidenav();
-    }
   }
 
   trackByRoute(index: number, item: NavigationItem): string {

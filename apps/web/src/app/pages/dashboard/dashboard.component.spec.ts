@@ -6,11 +6,33 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
+import { of } from 'rxjs';
+import { NavigationItem } from 'src/app/core/navigation/navigation-item.interface';
+import { NavigationService } from 'src/app/core/navigation/navigation.service';
 import { AuthService } from 'src/app/services/auth-service';
 import { environment } from 'src/environments/environment';
 import { AdminDashboardService, DashboardData } from './admin-dashboard.service';
 import { buildBarChart, niceScale, parseDay } from './dashboard-chart';
-import { DashboardComponent } from './dashboard.component';
+import { DashboardComponent, menuLinks } from './dashboard.component';
+
+const MENU: NavigationItem[] = [
+  { type: 'link', label: 'Tableau de bord', route: '/index', disable: 1 },
+  {
+    type: 'subheading',
+    label: 'Données',
+    children: [
+      { type: 'link', label: 'Documents', route: '/index/document', disable: 1 },
+      {
+        type: 'dropdown',
+        label: 'Suivi',
+        children: [
+          { type: 'link', label: 'Notifications', route: '/index/notifications', disable: 1 },
+          { type: 'link', label: 'Fermé', route: '/index/closed', disable: 0 }
+        ]
+      }
+    ]
+  }
+];
 
 const URL = `${environment.apiUrl.replace(/\/+$/, '')}/admin/dashboard`;
 
@@ -108,7 +130,8 @@ describe('DashboardComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: AuthService, useValue: { getRolesNames: () => roles } }
+        { provide: AuthService, useValue: { getRolesNames: () => roles } },
+        { provide: NavigationService, useValue: { items$: of(MENU) } }
       ]
     });
     http = TestBed.inject(HttpTestingController);
@@ -126,6 +149,33 @@ describe('DashboardComponent', () => {
     http.expectNone((req) => req.url === URL);
     expect(element.querySelector('.dashboard__notice')).not.toBeNull();
     expect(element.querySelector('.dashboard__tiles')).toBeNull();
+    expect(element.querySelector('#dashboard-period')).toBeNull();
+  });
+
+  it('lists the menu entries of an account that is not an administrator', () => {
+    const element = create(['user']);
+    const links = Array.from(element.querySelectorAll<HTMLAnchorElement>('.dashboard__links a'));
+
+    // Every usable link, whatever its group; the home itself and a closed entry aside.
+    expect(menuLinks(MENU).map((link) => link.route)).toEqual([
+      '/index/document',
+      '/index/notifications'
+    ]);
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Documents', 'Notifications']);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/index/document',
+      '/index/notifications'
+    ]);
+  });
+
+  it('has a single page header: the title and, for an administrator, the period', () => {
+    const element = create(['admin']);
+    http.expectOne((req) => req.url === URL).flush({ data: DATA });
+    fixture.detectChanges();
+
+    expect(element.querySelectorAll('h1').length).toBe(1);
+    expect(element.querySelector('.sp-header #dashboard-period')).not.toBeNull();
+    expect(element.querySelector('.dashboard__links')).toBeNull();
   });
 
   it('shows the figures, one bar per day, the services and the activity', () => {

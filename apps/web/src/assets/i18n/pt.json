@@ -1514,15 +1514,14 @@
       }
     }
   },
+  "toolbar": {
+    "open_menu": "Abrir o menu",
+    "collapse_menu": "Recolher o menu",
+    "expand_menu": "Expandir o menu",
+    "search": "Pesquisar"
+  },
   "studio_ops": {
     "title": "Operações",
-    "tabs": {
-      "auth_settings": "Definições de autenticação",
-      "logs": "Registos",
-      "jobs": "Jobs",
-      "cron": "Tarefas agendadas",
-      "webhooks": "Webhooks"
-    },
     "common": {
       "close": "Fechar",
       "save": "Guardar",
@@ -1817,6 +1816,7 @@
     "load_error": "Não foi possível carregar o painel.",
     "retry": "Tentar novamente",
     "member_notice": "Utilize o menu para aceder aos seus ecrãs. Os indicadores da plataforma são reservados aos administradores.",
+    "member_links": "Os seus ecrãs",
     "tiles": {
       "users": "Utilizadores",
       "users_note": "contas registadas",
