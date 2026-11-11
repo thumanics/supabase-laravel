@@ -8,6 +8,7 @@ use App\Models\User;
 use BenBjurstrom\Otpz\Enums\OtpStatus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Laravel\Socialite\Facades\Socialite;
 use SupabaseLaravel\Auth\Models\AuthSession;
 use SupabaseLaravel\Auth\Models\MfaFactor;
 use SupabaseLaravel\Auth\Services\AuditLogger;
@@ -148,6 +149,58 @@ class AuthSettingsTest extends AuthTestCase
             ->assertJsonPath('meta.overridden', ['external_providers']);
 
         $this->assertSame(['acme'], config('supabase-auth.external.providers'));
+    }
+
+    public function test_every_supported_provider_is_listed_with_its_state_and_no_credential(): void
+    {
+        config([
+            'supabase-auth.external.supported' => ['google', 'github'],
+            'services.github' => ['client_id' => 'gh-client-id', 'client_secret' => 'gh-secret', 'redirect' => 'https://app.test/cb'],
+            'services.google' => ['client_id' => null, 'client_secret' => null, 'redirect' => null],
+        ]);
+        $this->actAs($this->makeUser('admin'));
+
+        $response = $this->read()->assertOk()
+            ->assertJsonPath('meta.available_providers', ['github'])
+            ->assertJsonPath('meta.socialite_installed', class_exists(Socialite::class))
+            ->assertJsonPath('meta.providers', [
+                [
+                    'name' => 'github',
+                    'configured' => true,
+                    'enabled' => false,
+                    'env' => ['GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITHUB_REDIRECT_URI'],
+                ],
+                [
+                    'name' => 'google',
+                    'configured' => false,
+                    'enabled' => false,
+                    'env' => ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI'],
+                ],
+            ]);
+
+        $this->assertStringNotContainsString('gh-client-id', (string) $response->getContent());
+        $this->assertStringNotContainsString('gh-secret', (string) $response->getContent());
+
+        $this->write(['external_providers' => ['github']])
+            ->assertOk()
+            ->assertJsonPath('meta.providers.0.enabled', true)
+            ->assertJsonPath('meta.providers.1.enabled', false);
+
+        // A provider without credentials stays refused.
+        $this->write(['external_providers' => ['google']])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['external_providers.0']);
+    }
+
+    public function test_the_default_list_of_supported_providers_is_shown_unconfigured(): void
+    {
+        $this->actAs($this->makeUser('admin'));
+
+        $names = array_column((array) $this->read()->assertOk()->json('meta.providers'), 'name');
+
+        foreach (['apple', 'facebook', 'github', 'gitlab', 'google', 'linkedin', 'microsoft'] as $name) {
+            $this->assertContains($name, $names);
+        }
     }
 
     public function test_a_partial_update_is_stored_audited_and_keeps_the_other_keys(): void

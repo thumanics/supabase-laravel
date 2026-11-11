@@ -35,6 +35,28 @@ return [
         ],
     ],
 
+    /*
+    | OAuth providers of the auth package (Authentication screen of the Studio):
+    | a provider is "configured" once its {NAME}_CLIENT_ID is set; without a
+    | client id the entry is ignored.
+    */
+    ...array_map(
+        static fn (string $prefix): array => [
+            'client_id' => env("{$prefix}_CLIENT_ID"),
+            'client_secret' => env("{$prefix}_CLIENT_SECRET"),
+            'redirect' => env("{$prefix}_REDIRECT_URI"),
+        ],
+        [
+            'google' => 'GOOGLE',
+            'github' => 'GITHUB',
+            'gitlab' => 'GITLAB',
+            'facebook' => 'FACEBOOK',
+            'microsoft' => 'MICROSOFT',
+            'apple' => 'APPLE',
+            'linkedin' => 'LINKEDIN',
+        ],
+    ),
+
     'admin' => [
         // No defaults on purpose: the production seeder refuses to run without them,
         // so no deployment ends up with a guessable admin identity.
