@@ -197,7 +197,22 @@
     "studio-cron": "Scheduled tasks",
     "studio-webhooks": "Webhooks",
     "studio-logs": "Logs",
-    "studio-jobs": "Jobs"
+    "studio-jobs": "Jobs",
+    "studio-realtime": "Realtime",
+    "studio-vector": "Vectors",
+    "studio-backups": "Backups"
+  },
+  "settings_page": {
+    "sections": {
+      "preferences": "Preferences",
+      "security": "Security",
+      "administration": "Administration"
+    },
+    "pending": "{{count}} unsaved change(s)",
+    "save": "Save",
+    "saved": "Settings saved.",
+    "save_error": "The settings could not be saved.",
+    "photo_alt": "Current picture"
   },
   "menu_category": {
     "general": "General",

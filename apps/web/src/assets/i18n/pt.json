@@ -164,7 +164,22 @@
     "studio-cron": "Tarefas agendadas",
     "studio-webhooks": "Webhooks",
     "studio-logs": "Registos",
-    "studio-jobs": "Jobs"
+    "studio-jobs": "Jobs",
+    "studio-realtime": "Tempo real",
+    "studio-vector": "Vetores",
+    "studio-backups": "Cópias de segurança"
+  },
+  "settings_page": {
+    "sections": {
+      "preferences": "Preferências",
+      "security": "Segurança",
+      "administration": "Administração"
+    },
+    "pending": "{{count}} alteração(ões) por guardar",
+    "save": "Guardar",
+    "saved": "Definições guardadas.",
+    "save_error": "Não foi possível guardar as definições.",
+    "photo_alt": "Fotografia atual"
   },
   "menu_category": {
     "general": "Geral",

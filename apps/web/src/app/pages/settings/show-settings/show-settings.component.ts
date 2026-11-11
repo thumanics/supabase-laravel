@@ -1,84 +1,82 @@
+import { NgComponentOutlet } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  inject,
   OnInit,
-  ChangeDetectionStrategy
+  computed,
+  inject,
+  signal
 } from '@angular/core';
-import { UntypedFormControl } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { fadeInRight400ms } from '@vex/animations/fade-in-right.animation';
-import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
-import { scaleIn400ms } from '@vex/animations/scale-in.animation';
-import { stagger40ms } from '@vex/animations/stagger.animation';
-import { VexPageLayoutContentDirective } from '@vex/components/vex-page-layout/vex-page-layout-content.directive';
-import {
-  getSettingFormlyFields,
-  Setting,
-  SettingModel
-} from 'src/app/interfaces/setting';
-import { SettingsService } from 'src/app/services/settings.service';
-
-import {
-  appSettingsCardInformation,
-  createCardInfo,
-  profileSettingsCardInformation,
-  settingModelCard,
-  ShowCardInformation,
-  userModelCard
-} from 'src/app/interfaces/ShowCardInformation';
-import { ShowDynamicCardComponent } from '../../show-dynamic-card/show-dynamic-card.component';
-import { FormlyModule } from '@ngx-formly/core';
-import { AuthService } from 'src/app/services/auth-service';
-import {
-  getUserFormlyFields,
-  User,
-  UserModel
-} from 'src/app/models/user.model';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { finalize, map, Observable, Subject } from 'rxjs';
-import { UsersService } from '../../users/users.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { SharedModule } from 'src/app/shared/shared.module';
-import { FormUtilsService } from 'src/app/services/FormUtilsService';
-import { SettingsCardsService } from '../services/settings-cards.service';
-import { Roles } from 'src/app/interfaces/Roles';
-import { Permissions } from 'src/app/interfaces/Permissions';
-import { LanguageService } from 'src/app/services/language.service';
-import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
-import { CardWithIconActionComponent } from '../../ui/card-with-icon-action/card-with-icon-action.component';
-import { VexBreadcrumbsComponent } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
-import { VexSecondaryToolbarComponent } from '@vex/components/vex-secondary-toolbar/vex-secondary-toolbar.component';
-import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatExpansionModule } from '@angular/material/expansion';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { ActivatedRoute } from '@angular/router';
+import { FormlyConfig, FormlyFieldConfig, FormlyFormOptions, FormlyModule } from '@ngx-formly/core';
+import { FormlyMaterialModule } from '@ngx-formly/material';
+import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { Observable, catchError, finalize, forkJoin, map, merge, of, tap } from 'rxjs';
+import { Permissions } from 'src/app/interfaces/Permissions';
+import { Roles } from 'src/app/interfaces/Roles';
+import { Setting, SettingModel, getSettingFormlyFields } from 'src/app/interfaces/setting';
+import { settingModelCard } from 'src/app/interfaces/ShowCardInformation';
+import { getUserFormlyFields } from 'src/app/models/user.model';
+import { AuthService } from 'src/app/services/auth-service';
+import { FormUtilsService } from 'src/app/services/FormUtilsService';
+import { LanguageService } from 'src/app/services/language.service';
+import { SettingsService } from 'src/app/services/settings.service';
 import { Authority } from 'src/static-data/authority.constants';
+import { UsersService } from '../../users/users.service';
+import { SettingsCard, SettingsCardsService, SettingsSection } from '../services/settings-cards.service';
+import { toSettingRows } from '../setting-row/setting-row.wrapper';
 
+/** A Formly model of this page: the profile or the application settings. */
+type SettingsModel = Record<string, unknown>;
+
+interface CardSection {
+  id: SettingsSection;
+  cards: SettingsCard[];
+}
+
+/** Profile fields the settings page never sent: they have their own row or screen. */
+const PROFILE_FIELDS_LEFT_OUT = ['is_blocked', 'otp_enabled'];
+
+const SECTION_ORDER: SettingsSection[] = ['preferences', 'security', 'administration'];
+
+/**
+ * Settings of the account and, for an administrator, of the application:
+ * one page, titled sections, one row per setting (label and help on the
+ * left, control on the right) and a single Save in the header.
+ *
+ * - Profile: `PUT /api/users/{slug}` (UsersService.updateUser);
+ * - Application (admin only): `POST /api/settings` (SettingsService);
+ * - the settings that are an action of their own (language, password, OTP
+ *   by e-mail, authenticator app, backup, modules) keep their component
+ *   and their own calls, listed by SettingsCardsService.
+ *
+ * Save sends each changed form to its endpoint; the count next to it is the
+ * number of changed fields of both forms.
+ */
 @Component({
   selector: 'vex-show-settings',
   templateUrl: './show-settings.component.html',
-  styleUrls: ['./show-settings.component.scss'],
-  animations: [fadeInUp400ms, fadeInRight400ms, scaleIn400ms, stagger40ms],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgComponentOutlet,
+    ReactiveFormsModule,
     MatButtonModule,
-    MatIconModule,
-    VexPageLayoutContentDirective,
-    ShowDynamicCardComponent,
+    MatProgressBarModule,
     FormlyModule,
-    SharedModule,
+    FormlyMaterialModule,
     FormlyMatDatepickerModule,
-    VexPageLayoutContentDirective,
-    CardWithIconActionComponent,
-    VexBreadcrumbsComponent,
-    TranslateModule,
-    MatExpansionModule,
-    VexSecondaryToolbarComponent
+    TranslateModule
   ]
 })
 export class ShowSettingsComponent implements OnInit {
-  private readonly setting_service = inject(SettingsService);
+  private readonly settingsService = inject(SettingsService);
   private readonly authService = inject(AuthService);
   private readonly userService = inject(UsersService);
   private readonly snackbar = inject(MatSnackBar);
@@ -87,430 +85,252 @@ export class ShowSettingsComponent implements OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly languageService = inject(LanguageService);
   private readonly settingsCards = inject(SettingsCardsService);
+  private readonly formlyConfig = inject(FormlyConfig);
+  private readonly destroyRef = inject(DestroyRef);
 
-  layoutCtrl = new UntypedFormControl('fullwidth');
-  InformationCard: ShowCardInformation[] = [];
-  userModel: UserModel = userModelCard;
-  userAllRolesPermissions: UserModel = userModelCard;
+  readonly isAdmin = this.hasRole(Authority.ADMIN);
 
-  settingModel: SettingModel = settingModelCard;
-  roles: Roles[] = [];
-  permissions: Permissions[] = [];
-  users: User[] = [];
-  private readonly destroyRef: DestroyRef = inject(DestroyRef);
+  readonly profileForm = new FormGroup({});
+  readonly appForm = new FormGroup({});
+  readonly profileOptions: FormlyFormOptions = {};
+  readonly appOptions: FormlyFormOptions = {};
+  profileModel: SettingsModel = {};
+  appModel: SettingsModel = {};
 
-  cards: Array<{
-    icon: string;
-    title: string;
-    description: string;
-    component: any;
-  }> = [];
+  readonly profileFields = signal<FormlyFieldConfig[]>([]);
+  readonly appFields = signal<FormlyFieldConfig[]>([]);
+  readonly cardSections = signal<CardSection[]>([]);
+  readonly photoUrl = signal<string | null>(null);
+  readonly saving = signal(false);
 
-  // Cartes filtrées selon le rôle
-  filteredCards: Array<{
-    icon: string;
-    title: string;
-    description: string;
-    component: any;
-  }> = [];
-  initLang() {
-    this.translate
-      .get([
-        'card.language.title',
-        'card.language.description',
-        'card.password.title',
-        'card.password.description',
-        'card.backup.title',
-        'card.backup.description',
-        'card.otp.title',
-        'card.otp.description',
-        'card.maintenance.title',
-        'card.maintenance.description',
-        'card.profile.title',
-        'card.profile.description',
-        'card.settings.title',
-        'card.settings.description'
-      ])
-      .subscribe(() => {
-        // Toutes les cartes disponibles
-        this.cards = this.settingsCards.getAllCards();
+  /** Roles and permissions an account may be given (users resolver). */
+  private roles: Roles[] = [];
+  private permissions: Permissions[] = [];
 
-        // Filtrage des cartes selon le rôle
-        this.filterCardsByRole();
-      });
-  }
+  /** Bumped on every form event: the forms are not signals. */
+  private readonly formTick = signal(0);
 
-  /**
-   * Filtre les cartes selon le rôle de l'utilisateur connecté
-   */
-  filterCardsByRole() {
-    this.filteredCards = this.settingsCards.getCardsForCurrentUser();
-  }
+  /** Changed fields of both forms, shown next to the single Save. */
+  readonly pending = computed(() => {
+    this.formTick();
+    return this.changedIn(this.profileForm) + this.changedIn(this.appForm);
+  });
 
-  isAdmin(): boolean {
-    const user = this.authService.user;
-    if (!user || !user.roles) return false;
-    return user.roles.some((role) => role.name === Authority.ADMIN);
-  }
-
-  isUser(): boolean {
-    const user = this.authService.user;
-    if (!user || !user.roles) return false;
-    return user.roles.some((role) => role.name === Authority.USER);
-  }
-
-  ngOnInit() {
-    this.initLang();
-    this.getData();
-    this.initData();
-    this.createCards();
-
-    this.translate.onLangChange
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.InformationCard = [];
-        this.createCards();
-        this.initLang();
-      });
-  }
-
-  getData() {
-    this.getInitData()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((users) => {
-        // Traitement supplémentaire si nécessaire
-      });
-  }
-
-  getInitData(): Observable<User[]> {
-    return this.activatedRoute.data.pipe(
-      map((response) => {
-        if (response['usersData']) {
-          this.roles = response['usersData'].roles || [];
-          this.permissions = response['usersData'].permissions || [];
-
-          // Ne pas mettre à jour directement l'utilisateur ici
-          // Cela sera fait dans initData()
-        }
-
-        this.users = response['usersData']?.users || [];
-        return this.users;
-      })
+  /** A changed form holds a refused value: nothing is sent. */
+  readonly invalid = computed(() => {
+    this.formTick();
+    return (
+      (this.profileForm.dirty && this.profileForm.invalid) ||
+      (this.appForm.dirty && this.appForm.invalid)
     );
+  });
+
+  constructor() {
+    merge(this.profileForm.events, this.appForm.events)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.formTick.update((tick) => tick + 1));
   }
 
-  initData() {
-    const user = this.authService.user;
-    const settings = this.setting_service.setting;
-
-    // Ne pas modifier les rôles et permissions ici
-    // Conservez les rôles et permissions de l'utilisateur tels quels
-
-    this.userModel = user ? user : this.userModel;
-    this.userAllRolesPermissions.roles = this.roles;
-    this.userAllRolesPermissions.permissions = this.permissions;
-
-    this.settingModel = settings ? settings : this.settingModel;
-  }
-
-  createCards() {
-    // Récupérer les champs Formly
-    const userFields = getUserFormlyFields(this.translate).flatMap(
-      (f) => f.fieldGroup ?? [f]
-    );
-
-    // Initialiser les champs si nécessaire
-
-    if (this.userModel) {
-      // Configure les champs select avec:
-      // - Tous les rôles et permissions disponibles
-      // - Les rôles et permissions de l'utilisateur
-      this.formUtils.configureSelectFields(userFields, {
-        ...this.userAllRolesPermissions
-      });
-    }
-
-    // Crée les cartes avec les données mises à jour
-    const profileSettings: ShowCardInformation = createCardInfo(
-      this.translate,
-      {
-        ...profileSettingsCardInformation,
-        model: this.userModel,
-        form: userFields
-      }
-    );
-
-    const appSettings: ShowCardInformation = createCardInfo(this.translate, {
-      ...appSettingsCardInformation,
-      model: this.settingModel,
-      form: getSettingFormlyFields(this.translate).flatMap(
-        (f) => f.fieldGroup ?? [f]
-      )
+  ngOnInit(): void {
+    this.activatedRoute.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
+      const users = data['usersData'] as { roles?: Roles[]; permissions?: Permissions[] } | undefined;
+      this.roles = users?.roles ?? [];
+      this.permissions = users?.permissions ?? [];
+      this.buildFields();
     });
 
-    this.InformationCard = [];
-    if (profileSettings.model) this.InformationCard.push(profileSettings);
-    // `POST /settings` is admin-only on the API, so regular users never see
-    // the application-settings card.
-    if (appSettings.model && this.isAdmin()) {
-      this.InformationCard.push(appSettings);
+    this.profileModel = this.editableProfile({ ...this.authService.user });
+    this.appModel = { ...(this.settingsService.setting ?? settingModelCard) };
+    this.buildFields();
+    this.buildCards();
+
+    // Labels are translated when the fields are built.
+    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.buildFields();
+      this.buildCards();
+    });
+  }
+
+  save(): void {
+    if (this.pending() === 0 || this.invalid() || this.saving()) {
+      return;
     }
+
+    const requests: Observable<string | undefined>[] = [];
+    if (this.profileForm.dirty) {
+      requests.push(this.saveProfile());
+    }
+    if (this.appForm.dirty) {
+      requests.push(this.saveApplication());
+    }
+
+    this.saving.set(true);
+    forkJoin(requests)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe((messages) => {
+        this.formTick.update((tick) => tick + 1);
+        this.notify(messages.filter((message) => !!message).join(' '));
+      });
+  }
+
+  private saveProfile(): Observable<string | undefined> {
+    const profile = this.profileModel;
+    if (profile['country_name']) {
+      profile['available_countries'] = profile['country_name'];
+    }
+
+    return this.userService.updateUser(String(profile['slug'] ?? ''), this.profileFormData(profile)).pipe(
+      tap((response) => {
+        if (response?.data) {
+          this.profileModel = this.editableProfile(this.accountAfterUpdate(profile, response.data));
+          this.profileOptions.resetModel?.(this.profileModel);
+        }
+      }),
+      map((response) => response?.message ?? this.translate.instant('settings_page.saved')),
+      catchError(() => of(this.translate.instant('settings_page.save_error') as string))
+    );
+  }
+
+  private saveApplication(): Observable<string | undefined> {
+    return this.settingsService.updateSetting(this.appModel as unknown as SettingModel).pipe(
+      tap((response) => {
+        if (response?.data) {
+          this.settingsService.setting = response.data as Setting;
+          this.appModel = { ...(response.data as Setting) };
+          this.appOptions.resetModel?.(this.appModel);
+        }
+      }),
+      map((response) => response?.message ?? this.translate.instant('settings_page.saved')),
+      catchError(() => of(this.translate.instant('settings_page.save_error') as string))
+    );
   }
 
   /**
-   * Gère le basculement du mode édition d'une carte
-   * @param cardData - Les données de la carte à modifier
+   * The account once the API stored the profile: what was typed, completed
+   * by the user the API answered with (its photo URL, for instance). The
+   * signed-in user kept by AuthService follows, as the toolbar reads it.
    */
-  /**
-   * Gère le basculement du mode édition d'une carte
-   * @param cardData - Les données de la carte à modifier
-   */
-  onEditToggle(cardData: ShowCardInformation): void {
-    // Basculer l'état d'édition
-    const wasEditing = cardData.editing;
-    cardData.editing = !wasEditing;
+  private accountAfterUpdate(edited: SettingsModel, answer: unknown): SettingsModel {
+    const account = this.authService.user;
+    const stored =
+      account && answer !== null && typeof answer === 'object' && (answer as SettingsModel)['slug'] === account.slug
+        ? (answer as SettingsModel)
+        : {};
+    const profile: SettingsModel = { ...edited, ...stored };
 
-    if (cardData.editing) {
-      // Passage en mode édition
-      this.handleEditMode(cardData);
-    } else {
-      // Sortie du mode édition
-      this.handleViewMode(cardData);
+    if (typeof profile['photo'] !== 'string') {
+      profile['photo'] = account?.photo ?? null;
     }
-  }
-
-  private handleEditMode(cardData: ShowCardInformation): void {
-    // Déployer la carte
-    cardData.isExpanded = true;
-
-    // Convertir la date pour l'édition si nécessaire
-    this.convertBirthdayForEdit(cardData);
-  }
-
-  private handleViewMode(cardData: ShowCardInformation): void {
-    // Convertir la date pour l'affichage si nécessaire
-    this.convertBirthdayForView(cardData);
-  }
-
-  private convertBirthdayForEdit(cardData: ShowCardInformation): void {
-    if (!cardData.model.birthday) return;
-
-    cardData.model.birthday =
-      typeof cardData.model.birthday === 'string'
-        ? this.safeParseDate(cardData.model.birthday)
-        : cardData.model.birthday;
-  }
-
-  private convertBirthdayForView(cardData: ShowCardInformation): void {
-    if (!cardData.model.birthday) return;
-
-    cardData.model.birthday =
-      cardData.model.birthday instanceof Date
-        ? this.languageService.formatDateLocal(cardData.model.birthday)
-        : cardData.model.birthday;
-  }
-
-  private safeParseDate(dateString: string): Date | null {
-    try {
-      // Utilisation de la méthode parseDate du service LanguageService
-      const parsedDate = this.languageService.parseDate(dateString);
-      return parsedDate instanceof Date ? parsedDate : null;
-    } catch (error) {
-      console.error('Erreur lors du parsing de la date:', error);
-      return null;
+    if (account && Object.keys(stored).length > 0) {
+      this.authService.user = { ...account, ...stored } as typeof account;
     }
+
+    return profile;
   }
 
-  onSubmitData(cardDataInfo: ShowCardInformation) {
-    cardDataInfo.isLoading = true;
-    switch (cardDataInfo.type) {
-      case 'user':
-        this.handleUserUpdate(cardDataInfo);
-        break; // Ajout du break manquant
-
-      case 'setting':
-        this.handleSettingUpdate(cardDataInfo);
-        break;
-
-      // Ajoutez un cas par défaut si nécessaire
-      default:
-        console.warn(`Type non géré: ${cardDataInfo.type}`);
-        cardDataInfo.isLoading = false;
-        break;
+  /** A profile as the form edits it: the birthday as a date. */
+  private editableProfile(profile: SettingsModel): SettingsModel {
+    const birthday = profile['birthday'];
+    if (typeof birthday === 'string' && birthday !== '') {
+      profile['birthday'] = this.languageService.parseDate(birthday) ?? birthday;
     }
+
+    const photo = profile['photo'];
+    this.photoUrl.set(typeof photo === 'string' && photo !== '' ? photo : null);
+
+    return profile;
   }
 
-  private handleSettingUpdate(cardData: ShowCardInformation) {
-    const updateSetting = cardData.model;
+  private buildFields(): void {
+    const profile = toSettingRows(getUserFormlyFields(this.translate), this.formlyConfig).filter(
+      (field) => !PROFILE_FIELDS_LEFT_OUT.includes(String(field.key))
+    );
+    // Every role and permission as options of the two selects.
+    this.formUtils.configureSelectFields(profile, { roles: this.roles, permissions: this.permissions });
+    this.profileFields.set(profile);
 
-    this.setting_service
-      .updateSetting(updateSetting)
-      .pipe(finalize(() => (cardData.isLoading = false)))
-      .subscribe({
-        next: (response) => {
-          if (response?.data as Setting) {
-            this.setting_service.setting = response.data as Setting;
-            const index = this.InformationCard.indexOf(cardData);
-            if (index !== -1) {
-              this.InformationCard[index].model = this.setting_service.setting;
-              this.InformationCard[index].editing = false;
-            }
-          }
-          this.showResponse(response?.message);
-        },
-        error: (error) => {
-          console.error('Error updating setting:', error);
-          this.showResponse('Error updating setting');
-        }
-      });
+    // `POST /settings` is admin-only on the API: no application section otherwise.
+    this.appFields.set(
+      this.isAdmin ? toSettingRows(getSettingFormlyFields(this.translate), this.formlyConfig) : []
+    );
   }
-  private handleUserUpdate(cardData: ShowCardInformation) {
-    const slug: string = cardData.model.slug;
-    const updateUser = cardData.model;
-    if (updateUser.country_name) {
-      updateUser.available_countries = updateUser.country_name;
-    }
-    const userdata = this.createFormData(updateUser);
 
-    this.userService
-      .updateUser(slug, userdata)
-      .pipe(finalize(() => (cardData.isLoading = false)))
-      .subscribe({
-        next: (response) => {
-          if (response?.data) {
-            const index = this.InformationCard.indexOf(cardData);
-            if (index !== -1) {
-              this.InformationCard[index].model = this.authService.user;
-              this.convertBirthdayForView(this.InformationCard[index]);
-              this.InformationCard[index].editing = false;
-
-              // Reconfigurer les champs select après la mise à jour
-              if (cardData.form) {
-                this.formUtils.configureSelectFields(
-                  cardData.form,
-                  this.authService.user
-                );
-              }
-            }
-          }
-          // window.location.reload();
-
-          this.showResponse(response?.message);
-        },
-        error: (error) => {
-          console.error('Error updating user:', error);
-          this.showResponse('Error updating user');
-        }
-      });
+  private buildCards(): void {
+    const cards = this.settingsCards.getCardsForCurrentUser();
+    this.cardSections.set(
+      SECTION_ORDER.map((id) => ({ id, cards: cards.filter((card) => card.section === id) })).filter(
+        (section) => section.cards.length > 0
+      )
+    );
   }
-  private createFormData(user: any): FormData {
+
+  private profileFormData(user: SettingsModel): FormData {
     const formData = new FormData();
+    const text = (key: string): string => {
+      const value = user[key];
+      return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+    };
 
-    // Champs obligatoires
-    formData.append('first_name', user.first_name || '');
-    formData.append('last_name', user.last_name || '');
-    formData.append('email', user.email || '');
-    formData.append('phone', user.phone || '');
+    formData.append('first_name', text('first_name'));
+    formData.append('last_name', text('last_name'));
+    formData.append('email', text('email'));
+    formData.append('phone', text('phone'));
 
-    // Gestion du pays
-    if (user.available_countries) {
-      if (
-        Array.isArray(user.available_countries) &&
-        user.available_countries.length > 0
-      ) {
-        const country = user.available_countries[0]; // Prend le premier pays
-        formData.append('country_id', country.id.toString());
-      } else if (
-        typeof user.available_countries === 'object' &&
-        user.available_countries.id
-      ) {
-        formData.append('country_id', user.available_countries.id.toString());
-      }
-    } else {
-      // Si aucun pays n'est sélectionné, envoyez une chaîne vide
-      formData.append('country_id', '');
+    // A country select hands over one country or a list of one.
+    const countries = user['available_countries'];
+    const country = (Array.isArray(countries) ? countries[0] : countries) as { id?: number | string } | null | undefined;
+    formData.append('country_id', country?.id != null ? String(country.id) : '');
+
+    const birthday = this.dateForApi(user['birthday']);
+    if (birthday) {
+      formData.append('birthday', birthday);
     }
 
-    // Autres champs...
-    if (user.birthday) {
-      const formattedDate = this.formatDateForLaravel(user.birthday);
-      if (formattedDate) {
-        formData.append('birthday', formattedDate);
-      }
+    const photo = Array.isArray(user['photo']) ? user['photo'][0] : user['photo'];
+    if (photo instanceof File) {
+      formData.append('photo', photo);
     }
 
-    const actualPhoto = Array.isArray(user.photo) ? user.photo[0] : user.photo;
-    if (actualPhoto instanceof File) {
-      formData.append('photo', actualPhoto);
+    if (Array.isArray(user['roles'])) {
+      (user['roles'] as Roles[]).forEach((role, index) => formData.append(`roles[${index}]`, role.name));
     }
-    //  Gestion des rôles et permissions si nécessaire
-    if (user.roles && Array.isArray(user.roles)) {
-      user.roles.forEach((role: Roles, index: number) => {
-        formData.append(`roles[${index}]`, role.name);
-      });
+    if (Array.isArray(user['permissions'])) {
+      (user['permissions'] as Permissions[]).forEach((permission, index) =>
+        formData.append(`permissions[${index}]`, permission.name)
+      );
     }
 
-    if (user.permissions && Array.isArray(user.permissions)) {
-      user.permissions.forEach((permission: Permissions, index: number) => {
-        formData.append(`permissions[${index}]`, permission.name);
-      });
-    }
     return formData;
   }
-  // private createFormData(user: any): FormData {
-  //   const formData = new FormData();
-  //   formData.append('first_name', user.first_name);
-  //   formData.append('last_name', user.last_name);
-  //   formData.append('email', user.email);
 
-  //   if (user.birthday) {
-  //     const formattedDate = this.formatDateForLaravel(user.birthday);
-  //     if (formattedDate) {
-  //       formData.append('birthday', formattedDate);
-  //     }
-  //   }
-
-  //   if (user.photo instanceof File) {
-  //     formData.append('photo', user.photo);
-  //   }
-
-  //   // Gestion des rôles et permissions si nécessaire
-  //   if (user.roles && Array.isArray(user.roles)) {
-  //     user.roles.forEach((role: Roles, index: number) => {
-  //       formData.append(`roles[${index}]`, role.name);
-  //     });
-  //   }
-
-  //   if (user.permissions && Array.isArray(user.permissions)) {
-  //     user.permissions.forEach((permission: Permissions, index: number) => {
-  //       formData.append(`permissions[${index}]`, permission.name);
-  //     });
-  //   }
-
-  //   return formData;
-  // }
-  private formatDateForLaravel(date: Date | string | null): string | null {
-    if (!date) return null;
-
-    // Si c'est déjà un string au bon format
+  /** `YYYY-MM-DD`, what the API validates. */
+  private dateForApi(date: unknown): string | null {
+    if (!date) {
+      return null;
+    }
     if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return date;
     }
 
-    // Conversion depuis un objet Date ou un autre format de string
-    const jsDate = new Date(date);
-    if (isNaN(jsDate.getTime())) return null;
-
-    return jsDate.toISOString().split('T')[0]; // Extrait YYYY-MM-DD
+    const parsed = new Date(date as string | Date);
+    return isNaN(parsed.getTime()) ? null : parsed.toISOString().split('T')[0];
   }
 
-  private showResponse(message: string | undefined): void {
+  private changedIn(form: FormGroup): number {
+    const changed = Object.values(form.controls).filter((control) => control.dirty).length;
+    return changed === 0 && form.dirty ? 1 : changed;
+  }
+
+  private hasRole(name: string): boolean {
+    return (this.authService.user?.roles ?? []).some((role) => role.name === name);
+  }
+
+  private notify(message: string): void {
     if (message) {
-      this.snackbar.open(message, 'Fermer', {
+      this.snackbar.open(message, this.translate.instant('global.close'), {
         duration: 9000,
         verticalPosition: 'top',
-        horizontalPosition: 'center',
-        panelClass: 'snackbar-success'
+        horizontalPosition: 'center'
       });
     }
   }

@@ -1,38 +1,85 @@
-<vex-secondary-toolbar [current]="'menu.dashboards' | translate">
-  <vex-breadcrumbs
-    [crumbs]="['menu.dashboards' | translate, 'menu.settings' | translate]"
-    class="flex-auto"></vex-breadcrumbs>
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'menu.settings' | translate }}</h1>
+    <span class="sp-grow"></span>
+    @if (pending() > 0) {
+      <span class="sp-muted sp-small" data-testid="pending-count">
+        {{ 'settings_page.pending' | translate: { count: pending() } }}
+      </span>
+    }
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      data-testid="save-settings"
+      [disabled]="pending() === 0 || invalid() || saving()"
+      (click)="save()">
+      {{ 'settings_page.save' | translate }}
+    </button>
+  </header>
 
-  <button class="ml-2" color="primary" mat-icon-button type="button">
-    <mat-icon svgIcon="mat:more_vert"></mat-icon>
-  </button>
-</vex-secondary-toolbar>
-<vex-page-layout-content
-  [class.container]="layoutCtrl.value === 'boxed'"
-  [class.px-6]="layoutCtrl.value === 'fullwidth'"
-  class="mt-6">
-  <div class="w-full">
-    <!-- L'accordéon englobe TOUTES les cartes pour un comportement unifié -->
-    <mat-accordion class="w-full">
-      <!-- Carte de type 1 : show-dynamic-card -->
-      @if (InformationCard.length > 0) {
-        <vex-show-dynamic-card
-          [data]="InformationCard"
-          [showEditButton]="true"
-          (editToggle)="onEditToggle($event)"
-          (submitData)="onSubmitData($event)">
-        </vex-show-dynamic-card>
-      }
+  @if (saving()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
 
-      <!-- Carte de type 2 : card-with-icon-action (filtrées selon le rôle) -->
-      @for (card of filteredCards; track card) {
-        <vex-card-with-icon-action
-          [icon]="card.icon"
-          [title]="card.title"
-          [description]="card.description"
-          [component]="card.component">
-        </vex-card-with-icon-action>
-      }
-    </mat-accordion>
+  <div class="sp-settings">
+    <section class="sp-section" aria-labelledby="settings-profile-title">
+      <div class="flex items-center gap-3">
+        @if (photoUrl(); as photo) {
+          <img class="avatar" [src]="photo" [alt]="'settings_page.photo_alt' | translate" />
+        }
+        <div class="min-w-0">
+          <h2 id="settings-profile-title" class="sp-section__title">{{ 'card.profile.title' | translate }}</h2>
+          <div class="sp-row__help">{{ 'card.profile.description' | translate }}</div>
+        </div>
+      </div>
+      <form class="contents" novalidate [formGroup]="profileForm" (ngSubmit)="save()">
+        <formly-form
+          class="contents"
+          [form]="profileForm"
+          [fields]="profileFields()"
+          [model]="profileModel"
+          [options]="profileOptions"></formly-form>
+      </form>
+    </section>
+
+    @if (isAdmin) {
+      <section class="sp-section" aria-labelledby="settings-app-title" data-testid="application-settings">
+        <div>
+          <h2 id="settings-app-title" class="sp-section__title">{{ 'card.settings.title' | translate }}</h2>
+          <div class="sp-row__help">{{ 'card.settings.description' | translate }}</div>
+        </div>
+        <form class="contents" novalidate [formGroup]="appForm" (ngSubmit)="save()">
+          <formly-form
+            class="contents"
+            [form]="appForm"
+            [fields]="appFields()"
+            [model]="appModel"
+            [options]="appOptions"></formly-form>
+        </form>
+      </section>
+    }
+
+    @for (section of cardSections(); track section.id) {
+      <section
+        class="sp-section"
+        [attr.aria-labelledby]="'settings-' + section.id + '-title'"
+        [attr.data-testid]="'section-' + section.id">
+        <h2 [id]="'settings-' + section.id + '-title'" class="sp-section__title">
+          {{ 'settings_page.sections.' + section.id | translate }}
+        </h2>
+        @for (card of section.cards; track card.component) {
+          <div class="sp-row">
+            <div class="sp-row__text">
+              <div>{{ card.title }}</div>
+              <div class="sp-row__help">{{ card.description }}</div>
+            </div>
+            <div [class]="card.layout === 'block' ? 'basis-full min-w-0' : 'sp-row__control'">
+              <ng-container *ngComponentOutlet="card.component" />
+            </div>
+          </div>
+        }
+      </section>
+    }
   </div>
-</vex-page-layout-content>
+</div>

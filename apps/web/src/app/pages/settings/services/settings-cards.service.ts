@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Type, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ChangePasswordComponent } from 'src/app/auth/change-password/change-password.component';
 import { ChangeLanguagueComponent } from 'src/app/shared/change-languague/change-languague.component';
@@ -9,17 +9,24 @@ import { OtpStatusComponent } from '../../ui/otp-status/otp-status.component';
 import { ModulesAdminEntryComponent } from '../../modules-admin/modules-admin-entry/modules-admin-entry.component';
 import { MfaTotpSettingsComponent } from '../mfa-totp/mfa-totp-settings.component';
 
+/** Section of the settings page a card is listed under. */
+export type SettingsSection = 'preferences' | 'security' | 'administration';
+
 export interface SettingsCard {
   icon: string;
   title: string;
   description: string;
-  component: any;
+  component: Type<unknown>;
+  section: SettingsSection;
+  /** `row`: a small control on the right of the label; `block`: a form under it. */
+  layout: 'row' | 'block';
 }
 
 /**
- * Centralised provider for the cards displayed on the settings page.
- * Splits cards between user-visible and admin-only, and filters the merged
- * list according to the current user's authorities.
+ * The settings that are a component of their own (language, password,
+ * second factor, backup, modules), listed by the settings page under their
+ * section. Splits them between user-visible and admin-only, and filters the
+ * merged list according to the current user's authorities.
  */
 @Injectable({ providedIn: 'root' })
 export class SettingsCardsService {
@@ -36,25 +43,33 @@ export class SettingsCardsService {
         icon: 'language',
         title: this.translate.instant('card.language.title'),
         description: this.translate.instant('card.language.description'),
-        component: ChangeLanguagueComponent
+        component: ChangeLanguagueComponent,
+        section: 'preferences',
+        layout: 'row'
       },
       {
         icon: 'lock',
         title: this.translate.instant('card.password.title'),
         description: this.translate.instant('card.password.description'),
-        component: ChangePasswordComponent
+        component: ChangePasswordComponent,
+        section: 'security',
+        layout: 'block'
       },
       {
         icon: 'phonelink_lock',
         title: this.translate.instant('card.otp.title'),
         description: this.translate.instant('card.otp.description'),
-        component: OtpStatusComponent
+        component: OtpStatusComponent,
+        section: 'security',
+        layout: 'row'
       },
       {
         icon: 'verified_user',
         title: this.translate.instant('card.mfa.title'),
         description: this.translate.instant('card.mfa.description'),
-        component: MfaTotpSettingsComponent
+        component: MfaTotpSettingsComponent,
+        section: 'security',
+        layout: 'block'
       }
     ];
   }
@@ -68,13 +83,17 @@ export class SettingsCardsService {
         icon: 'backup',
         title: this.translate.instant('card.backup.title'),
         description: this.translate.instant('card.backup.description'),
-        component: BackupComponent
+        component: BackupComponent,
+        section: 'administration',
+        layout: 'block'
       },
       {
         icon: 'widgets',
         title: this.translate.instant('modules.entry.title'),
         description: this.translate.instant('modules.entry.subtitle'),
-        component: ModulesAdminEntryComponent
+        component: ModulesAdminEntryComponent,
+        section: 'administration',
+        layout: 'row'
       }
     ];
   }
