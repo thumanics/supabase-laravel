@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import { BehaviorSubject, of } from 'rxjs';
-import { StorageError } from 'src/app/core/storage-client';
+import { Bucket, StorageError } from 'src/app/core/storage-client';
 import { ExplorerEntry, StorageExplorerService } from '../storage-explorer.service';
 import { StorageExplorerComponent } from './storage-explorer.component';
 
@@ -53,6 +53,14 @@ describe('StorageExplorerComponent', () => {
     explorer = TestBed.inject(StorageExplorerService);
     list = spyOn(explorer, 'list').and.resolveTo({
       data: [entry('reports', true), entry('readme.txt')],
+      error: null
+    });
+
+    spyOn(explorer, 'listBuckets').and.resolveTo({
+      data: [
+        { id: 'docs', public: false },
+        { id: 'avatars', public: true }
+      ] as Bucket[],
       error: null
     });
 
@@ -195,6 +203,55 @@ describe('StorageExplorerComponent', () => {
     dialog.open.and.returnValue({ afterClosed: () => of('archive') } as never);
     await component.rename(component.entries()[0]);
     expect(moveFolder).toHaveBeenCalledOnceWith('docs', 'reports', 'archive');
+  });
+
+  it('lists the buckets in the left column, the open one marked', () => {
+    fixture.detectChanges();
+    const items = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.storage-bucket')
+    );
+
+    expect(items.map((item) => item.querySelector('span')?.textContent?.trim())).toEqual(['docs', 'avatars']);
+    expect(items[0].classList).toContain('is-active');
+    expect(items[1].classList).not.toContain('is-active');
+  });
+
+  it('shows a clicked file in the detail panel and closes it on reload', async () => {
+    const host = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    expect(host.querySelector('.storage-detail')).toBeNull();
+
+    component.show(entry('readme.txt'));
+    fixture.detectChanges();
+
+    expect(component.detail()?.path).toBe('readme.txt');
+    expect(host.querySelector('.storage-detail .sp-panel__title')?.textContent).toContain('readme.txt');
+    expect(host.querySelector('.storage-detail')?.textContent).toContain('text/plain');
+
+    const download = spyOn(component, 'download').and.resolveTo();
+    host.querySelector<HTMLButtonElement>('.storage-download')?.click();
+    expect(download).toHaveBeenCalledOnceWith(jasmine.objectContaining({ path: 'readme.txt' }));
+
+    await component.reload();
+    expect(component.detail()).toBeNull();
+  });
+
+  it('opens a folder instead of the detail panel', () => {
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+
+    component.show(entry('reports', true));
+
+    expect(component.detail()).toBeNull();
+    expect(navigate.calls.mostRecent().args[1]?.queryParams).toEqual({ prefix: 'reports' });
+  });
+
+  it('copies the signed link of a file', async () => {
+    spyOn(explorer, 'downloadUrl').and.resolveTo({ data: 'https://signed.test/readme', error: null });
+    const write = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+
+    await component.copyLink(entry('readme.txt'));
+
+    expect(write).toHaveBeenCalledOnceWith('https://signed.test/readme');
   });
 
   it('proposes a copy name next to the source', () => {

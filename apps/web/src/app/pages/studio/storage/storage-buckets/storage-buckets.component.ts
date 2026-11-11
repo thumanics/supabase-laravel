@@ -10,9 +10,7 @@ import { DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -21,8 +19,6 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
-import { VexPageLayoutContentDirective } from '@vex/components/vex-page-layout/vex-page-layout-content.directive';
-import { PageHeaderComponent } from 'src/app/pages/components/shared/page-header/page-header.component';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData
@@ -48,16 +44,12 @@ const SNACKBAR_DURATION = 4000;
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
     MatMenuModule,
     MatProgressBarModule,
     MatTableModule,
     MatTooltipModule,
     TranslateModule,
-    VexPageLayoutContentDirective,
-    PageHeaderComponent,
     FileSizePipe
   ]
 })
@@ -67,7 +59,7 @@ export class StorageBucketsComponent implements OnInit {
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
 
-  readonly layoutCtrl = new FormControl('fullwidth');
+  readonly root = '/index/studio/storage';
   readonly filterCtrl = new FormControl('', { nonNullable: true });
   readonly columns = [
     'name',

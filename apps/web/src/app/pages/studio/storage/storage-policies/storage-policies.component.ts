@@ -55,8 +55,8 @@ import { StorageExplorerService } from '../storage-explorer.service';
     <vex-page-layout-content
       [class.container]="layoutCtrl.value === 'boxed'"
       [class.px-6]="layoutCtrl.value === 'fullwidth'"
-      class="-mt-6">
-      <div class="card -mt-16 overflow-auto">
+      class="py-6">
+      <div class="card overflow-auto">
         <div class="bg-app-bar sticky left-0 flex min-h-16 flex-wrap items-center gap-2 border-b px-6 py-2">
           <h2 class="title m-0 flex-auto">
             {{ "studio_storage.policies.title" | translate }}
