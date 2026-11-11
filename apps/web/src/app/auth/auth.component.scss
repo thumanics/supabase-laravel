@@ -34,8 +34,26 @@
       margin-top: 10px;
       text-align: center;
     }
+// Guest pages (login, register, OTP...): a light grey page, so the white top
+// bar and the white form card stand out without a shadow.
 .bg-pattern {
-  background: var(--vex-background-background);
+  background: var(--vex-background-app-bar);
+}
+
+// Top bar of the guest pages: a surface of its own with a hairline under it
+// (it used to blend into the page once the pattern and the shadows went).
+vex-auth {
+  background: var(--vex-background-app-bar);
+  display: block;
+  min-height: 100%;
+
+  > .toolbar {
+    background: rgb(var(--vex-background-card-rgb));
+    border-bottom: 1px solid var(--vex-foreground-divider);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
 }
   /* Styles pour les cases de l'OTP */
 
