@@ -89,7 +89,7 @@
     "load_error": "Não foi possível carregar as estatísticas. Tente novamente."
   },
   "menu": {
-    "home": "Início",
+    "home": "Painel",
     "dashboards": "Painel",
     "users": "Usuários",
     "settings": "Configurações",
@@ -158,9 +158,20 @@
       "roles_required": "Pelo menos uma função deve ser selecionada"
     },
     "disabled": "Menu desabilitado",
-    "studio-tables": "Editor de tabelas",
+    "studio-tables": "Tabelas",
     "studio-storage": "Armazenamento",
-    "studio-ops": "Operações"
+    "studio-auth": "Autenticação",
+    "studio-cron": "Tarefas agendadas",
+    "studio-webhooks": "Webhooks",
+    "studio-logs": "Registos",
+    "studio-jobs": "Jobs"
+  },
+  "menu_category": {
+    "general": "Geral",
+    "donnees": "Dados",
+    "acces": "Acesso",
+    "automatisation": "Automatização",
+    "exploitation": "Operações"
   },
   "menu_description": {
     "home": "Página inicial do painel com uma visão geral das principais estatísticas e informações importantes.",
@@ -1754,6 +1765,51 @@
         "replay_failed": "Repetição enviada, mas o destino falhou novamente.",
         "empty": "Nenhuma entrega."
       }
+    }
+  },
+  "admin_dashboard": {
+    "period": "Período",
+    "period_days": "Últimos {{days}} dias",
+    "loading": "A carregar…",
+    "load_error": "Não foi possível carregar o painel.",
+    "retry": "Tentar novamente",
+    "member_notice": "Utilize o menu para aceder aos seus ecrãs. Os indicadores da plataforma são reservados aos administradores.",
+    "tiles": {
+      "users": "Utilizadores",
+      "users_note": "contas registadas",
+      "exposed_tables": "Tabelas expostas",
+      "exposed_tables_note": "pela API de dados",
+      "buckets": "Buckets de armazenamento",
+      "objects": "Objetos: {{count}}",
+      "failed_jobs": "Jobs falhados",
+      "failed_jobs_note": "nos últimos 7 dias"
+    },
+    "chart": {
+      "title": "Inícios de sessão por dia",
+      "total": "Total: {{count}}",
+      "summary": "Inícios de sessão por dia em {{days}} dias, máximo de {{max}} em {{date}}",
+      "summary_empty": "Nenhum início de sessão em {{days}} dias",
+      "table_toggle": "Ver os dados",
+      "col_date": "Dia",
+      "col_count": "Inícios de sessão"
+    },
+    "services": {
+      "title": "Estado dos serviços",
+      "database": "Base de dados",
+      "storage": "Armazenamento",
+      "realtime": "Tempo real",
+      "queue": "Fila de jobs",
+      "mail": "E-mails",
+      "status": {
+        "ok": "Operacional",
+        "down": "Inacessível",
+        "disabled": "Desativado"
+      }
+    },
+    "activity": {
+      "title": "Atividade recente",
+      "see_all": "Ver tudo",
+      "empty": "Sem atividade."
     }
   }
 }

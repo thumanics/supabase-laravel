@@ -111,7 +111,7 @@
     "load_error": "The statistics could not be loaded. Please try again."
   },
   "menu": {
-    "home": "Home",
+    "home": "Dashboard",
     "dashboards": "Dashboard",
     "users": "Users",
     "settings": "Settings",
@@ -191,9 +191,20 @@
     "sign-list": "List of served procedural acts",
     "registres": "Registres",
     "significations": "List of served procedural acts",
-    "studio-tables": "Table editor",
+    "studio-tables": "Tables",
     "studio-storage": "Storage",
-    "studio-ops": "Operations"
+    "studio-auth": "Authentication",
+    "studio-cron": "Scheduled tasks",
+    "studio-webhooks": "Webhooks",
+    "studio-logs": "Logs",
+    "studio-jobs": "Jobs"
+  },
+  "menu_category": {
+    "general": "General",
+    "donnees": "Data",
+    "acces": "Access",
+    "automatisation": "Automation",
+    "exploitation": "Operations"
   },
   "menu_description": {
     "home": "Dashboard homepage with an overview of key statistics and important information.",
@@ -1784,6 +1795,51 @@
         "replay_failed": "Replay sent, but the endpoint failed again.",
         "empty": "No delivery."
       }
+    }
+  },
+  "admin_dashboard": {
+    "period": "Period",
+    "period_days": "Last {{days}} days",
+    "loading": "Loading…",
+    "load_error": "The dashboard could not be loaded.",
+    "retry": "Retry",
+    "member_notice": "Use the menu to reach your screens. The platform figures are for administrators only.",
+    "tiles": {
+      "users": "Users",
+      "users_note": "registered accounts",
+      "exposed_tables": "Exposed tables",
+      "exposed_tables_note": "through the Data API",
+      "buckets": "Storage buckets",
+      "objects": "Objects: {{count}}",
+      "failed_jobs": "Failed jobs",
+      "failed_jobs_note": "over the last 7 days"
+    },
+    "chart": {
+      "title": "Sign-ins per day",
+      "total": "Total: {{count}}",
+      "summary": "Sign-ins per day over {{days}} days, peak of {{max}} on {{date}}",
+      "summary_empty": "No sign-in over {{days}} days",
+      "table_toggle": "View the data",
+      "col_date": "Day",
+      "col_count": "Sign-ins"
+    },
+    "services": {
+      "title": "Service status",
+      "database": "Database",
+      "storage": "Storage",
+      "realtime": "Realtime",
+      "queue": "Job queue",
+      "mail": "E-mail",
+      "status": {
+        "ok": "Operational",
+        "down": "Unreachable",
+        "disabled": "Disabled"
+      }
+    },
+    "activity": {
+      "title": "Recent activity",
+      "see_all": "View all",
+      "empty": "No activity."
     }
   }
 }

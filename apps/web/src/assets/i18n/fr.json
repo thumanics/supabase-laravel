@@ -159,7 +159,7 @@
       "category_required": "La catégorie est obligatoire",
       "roles_required": "Au moins un rôle doit être sélectionné"
     },
-    "home": "Accueil",
+    "home": "Tableau de bord",
     "analytics": "Analytiques",
     "notifications": "Notifications",
     "documents": "Documents",
@@ -170,9 +170,20 @@
     "categories": "Catégories",
     "roles": "Rôles",
     "permissions": "Permissions",
-    "studio-tables": "Éditeur de tables",
+    "studio-tables": "Tables",
     "studio-storage": "Stockage",
-    "studio-ops": "Exploitation"
+    "studio-auth": "Authentification",
+    "studio-cron": "Tâches planifiées",
+    "studio-webhooks": "Webhooks",
+    "studio-logs": "Journaux",
+    "studio-jobs": "Jobs"
+  },
+  "menu_category": {
+    "general": "Général",
+    "donnees": "Données",
+    "acces": "Accès",
+    "automatisation": "Automatisation",
+    "exploitation": "Exploitation"
   },
   "menu_description": {
     "home": "Page d'accueil du tableau de bord avec un aperçu des statistiques clés et des informations importantes.",
@@ -1754,6 +1765,51 @@
         "replay_failed": "Rejeu envoyé, mais la destination a de nouveau échoué.",
         "empty": "Aucune livraison."
       }
+    }
+  },
+  "admin_dashboard": {
+    "period": "Période",
+    "period_days": "{{days}} derniers jours",
+    "loading": "Chargement…",
+    "load_error": "Impossible de charger le tableau de bord.",
+    "retry": "Réessayer",
+    "member_notice": "Utilisez le menu pour accéder à vos écrans. Les indicateurs de la plateforme sont réservés aux administrateurs.",
+    "tiles": {
+      "users": "Utilisateurs",
+      "users_note": "comptes enregistrés",
+      "exposed_tables": "Tables exposées",
+      "exposed_tables_note": "par l'API de données",
+      "buckets": "Buckets de stockage",
+      "objects": "Objets : {{count}}",
+      "failed_jobs": "Jobs en échec",
+      "failed_jobs_note": "sur les 7 derniers jours"
+    },
+    "chart": {
+      "title": "Connexions par jour",
+      "total": "Total : {{count}}",
+      "summary": "Connexions par jour sur {{days}} jours, maximum de {{max}} le {{date}}",
+      "summary_empty": "Aucune connexion sur {{days}} jours",
+      "table_toggle": "Voir les données",
+      "col_date": "Jour",
+      "col_count": "Connexions"
+    },
+    "services": {
+      "title": "État des services",
+      "database": "Base de données",
+      "storage": "Stockage",
+      "realtime": "Temps réel",
+      "queue": "File de jobs",
+      "mail": "E-mails",
+      "status": {
+        "ok": "Opérationnel",
+        "down": "Injoignable",
+        "disabled": "Désactivé"
+      }
+    },
+    "activity": {
+      "title": "Activité récente",
+      "see_all": "Tout voir",
+      "empty": "Aucune activité."
     }
   }
 }
