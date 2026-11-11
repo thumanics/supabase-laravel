@@ -1,5 +1,8 @@
 :root {
   .mat-mdc-card {
-    @apply rounded;
+    @apply rounded-md border;
+    --mat-card-elevated-container-elevation: none;
+    --mat-card-elevated-container-shape: theme("borderRadius.md");
+    box-shadow: none;
   }
 }

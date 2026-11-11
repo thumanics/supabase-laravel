@@ -18,13 +18,14 @@ const baseConfig: VexConfig = {
   style: {
     themeClassName: VexTheme.DEFAULT,
     colorScheme: VexColorScheme.LIGHT,
+    // The radius of the design system (see partials/_css-vars.scss).
     borderRadius: {
-      value: 0.5,
-      unit: 'rem'
+      value: 6,
+      unit: 'px'
     },
     button: {
       borderRadius: {
-        value: 9999,
+        value: 6,
         unit: 'px'
       }
     }

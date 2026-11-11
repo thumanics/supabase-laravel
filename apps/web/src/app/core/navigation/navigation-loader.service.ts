@@ -245,7 +245,16 @@ export class NavigationLoaderService {
     // Ajouter les menus par catégorie
     for (const categoryGroup of categories) {
       const category = categoryGroup.category;
-      const categoryDisplayName = category.name;
+      // The group is what the API returns; its name is translated when the
+      // i18n files know its slug, and shown as stored otherwise.
+      const categoryKey = `menu_category.${category.slug}`;
+      const categoryLabel = category.slug
+        ? this.translate.instant(categoryKey)
+        : category.name;
+      const categoryDisplayName =
+        category.slug && this.hasTranslation(categoryLabel, categoryKey)
+          ? categoryLabel
+          : category.name;
 
       // Utiliser le navigation_type de la catégorie pour déterminer le type
       if (category.navigation_type === 'dropdown') {

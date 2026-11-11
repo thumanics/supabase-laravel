@@ -1,50 +1,47 @@
+// An entry of the sidebar: 36px, a small icon, the active one on a grey
+// pill. Sizes and colours are the --vex-sidenav-item-* tokens.
 .vex-sidenav-item {
   align-items: center;
+  border-radius: var(--vex-sidenav-item-radius);
   box-sizing: border-box;
   color: var(--vex-sidenav-item-color);
   cursor: pointer;
   display: flex;
   flex-direction: row;
+  font-size: var(--vex-font-size);
+  font-weight: var(--vex-sidenav-item-font-weight);
+  margin: 2px var(--vex-sidenav-item-margin);
   min-height: var(--vex-sidenav-item-min-height);
   padding: var(--vex-sidenav-item-padding-vertical) var(--vex-sidenav-item-padding-horizontal);
   position: relative;
   text-decoration: none;
   user-select: none;
-  font-weight: var(--vex-sidenav-item-font-weight);
   white-space: nowrap;
   text-overflow: ellipsis;
-  @apply transition-all duration-400 ease-out-swift;
-
-  &.vex-sidenav-item--active {
-    background: var(--vex-sidenav-item-background-active);
-
-    .vex-sidenav-item__icon {
-      color: var(--vex-sidenav-item-icon-color-active);
-    }
-
-    .vex-sidenav-item__label {
-      color: var(--vex-sidenav-item-color-active);
-    }
-
-    .vex-sidenav-item__dropdown-icon {
-      color: var(--vex-sidenav-item-color-active);
-    }
-  }
+  @apply transition-colors duration-150 ease-out;
 
   &:hover {
     background: var(--vex-sidenav-item-background-hover);
+    color: var(--vex-sidenav-item-color-hover);
 
     .vex-sidenav-item__icon {
       color: var(--vex-sidenav-item-icon-color-hover);
     }
+  }
 
-    .vex-sidenav-item__label {
-      color: var(--vex-sidenav-item-color-hover);
-    }
+  &.vex-sidenav-item--active {
+    background: var(--vex-sidenav-item-background-active);
+    color: var(--vex-sidenav-item-color-active);
+    font-weight: 500;
 
-    .vex-sidenav-item__dropdown-icon {
-      color: var(--vex-sidenav-item-color-hover);
+    .vex-sidenav-item__icon {
+      color: var(--vex-sidenav-item-icon-color-active);
     }
+  }
+
+  &:focus-visible {
+    outline: 2px solid theme("colors.primary.600");
+    outline-offset: -2px;
   }
 
   &.vex-sidenav-item--open {
@@ -66,26 +63,14 @@
 
     &.vex-sidenav-item--active {
       background: var(--vex-sidenav-item-dropdown-background-active);
-
-      .vex-sidenav-item__label {
-        color: var(--vex-sidenav-item-dropdown-color-active);
-      }
+      color: var(--vex-sidenav-item-dropdown-color-active);
     }
 
     &:hover {
       background: var(--vex-sidenav-item-dropdown-background-hover);
-
-      .vex-sidenav-item__label {
-        color: var(--vex-sidenav-item-dropdown-color-hover);
-      }
+      color: var(--vex-sidenav-item-dropdown-color-hover);
     }
   }
-}
-
-.vex-sidenav-item__icon,
-.vex-sidenav-item__label,
-.vex-sidenav-item__dropdown-icon {
-  transition: inherit;
 }
 
 .vex-sidenav-item__icon {
@@ -108,20 +93,21 @@
   flex: none;
   border-radius: 9999px;
   font-size: 11px;
-  line-height: 20px;
-  padding: 0 7px;
+  line-height: 18px;
+  padding: 0 6px;
   text-align: center;
-  font-weight: 700;
+  font-weight: 600;
   @apply ms-2;
 }
 
 .vex-sidenav-item__dropdown-icon {
-  color: var(--vex-sidenav-item-icon-color);
-  font-size: 18px;
-  height: 18px;
-  line-height: 18px;
+  color: currentColor;
+  font-size: 16px;
+  height: 16px;
+  line-height: 16px;
   transform: rotate(0deg) !important;
-  width: 18px;
+  transition: transform 150ms ease-out;
+  width: 16px;
   @apply ms-2;
 }
 
@@ -129,17 +115,21 @@
   overflow: hidden;
 }
 
+// The small capital label of a group.
 .vex-sidenav-subheading {
   box-sizing: border-box;
   color: var(--vex-sidenav-subheading-color);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  margin-top: 16px;
+  padding: 0 calc(var(--vex-sidenav-item-margin) + var(--vex-sidenav-item-padding-horizontal)) 4px;
   text-transform: uppercase;
-  white-space: nowrap;
-  font-weight: 600;
   user-select: none;
-  @apply text-xs py-3 px-6 mt-6;
+  white-space: nowrap;
 }
 
 /** If first item is subheading, remove margin */
 :host(:first-child) .vex-sidenav-subheading {
-  @apply -mt-3;
+  margin-top: 4px;
 }

@@ -1,0 +1,43 @@
+// Colours of the shell (sidenav, toolbar), expressed with the tokens of
+// tailwind.config.ts so that light and dark stay in step. The mixin is
+// included on `body` and again under `.dark`: a custom property holding a
+// var() is resolved where it is declared, so a nested `.dark` needs its own
+// declaration to pick the dark tokens up.
+@mixin vex-shell-tokens {
+  // Controls
+  --vex-control-border: #d4d4d4;
+
+  // Sidenav: one light column, a hairline on its right.
+  --vex-sidenav-background: var(--vex-background-app-bar);
+  --vex-sidenav-color: var(--vex-foreground-text);
+  --vex-sidenav-toolbar-background: var(--vex-background-app-bar);
+  --vex-sidenav-section-divider-color: transparent;
+
+  // Sidenav Item
+  --vex-sidenav-item-background-hover: var(--vex-background-hover);
+  --vex-sidenav-item-background-active: var(--vex-background-selected-button);
+  --vex-sidenav-item-color: var(--vex-foreground-icon);
+  --vex-sidenav-item-color-hover: var(--vex-foreground-text);
+  --vex-sidenav-item-color-active: var(--vex-foreground-text);
+  --vex-sidenav-item-icon-color: currentColor;
+  --vex-sidenav-item-icon-color-hover: currentColor;
+  --vex-sidenav-item-icon-color-active: currentColor;
+  --vex-sidenav-item-dropdown-background: transparent;
+  --vex-sidenav-item-dropdown-background-hover: var(--vex-background-hover);
+  --vex-sidenav-item-dropdown-color-hover: var(--vex-foreground-text);
+  --vex-sidenav-item-dropdown-background-active: var(--vex-background-selected-button);
+  --vex-sidenav-item-dropdown-color-active: var(--vex-foreground-text);
+  --vex-sidenav-item-ripple-color: var(--vex-background-hover);
+  --vex-sidenav-subheading-color: var(--vex-foreground-secondary-text);
+
+  // Toolbar
+  --vex-toolbar-background: var(--vex-background-background);
+  --vex-toolbar-icon-color: var(--vex-foreground-icon);
+
+  // Secondary Toolbar
+  --vex-secondary-toolbar-background: var(--vex-background-background);
+
+  // Navigation
+  --vex-navigation-color: theme("textColor.default");
+  --vex-navigation-background: var(--vex-background-background);
+}

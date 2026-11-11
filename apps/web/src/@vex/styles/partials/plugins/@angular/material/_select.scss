@@ -4,7 +4,7 @@
   }
 
   .mat-mdc-select-panel {
-    @apply rounded shadow-lg border border-gray-200 p-2;
+    @apply rounded shadow-lg border p-2;
   }
 
   .cdk-overlay-pane:not(.mat-mdc-select-panel-above) div.mat-mdc-select-panel {
@@ -12,7 +12,7 @@
   }
 
   .mat-mdc-option {
-    @apply my-1 rounded text-sm font-medium h-10 transition duration-100 ease-out min-h-10;
+    @apply my-0.5 rounded text-sm h-9 transition duration-100 ease-out min-h-9;
 
     &:first-child {
       @apply mt-0;

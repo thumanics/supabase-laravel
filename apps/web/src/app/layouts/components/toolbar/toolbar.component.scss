@@ -1,15 +1,24 @@
+// The top bar: the title of the page on the left, language and account on
+// the right, a hairline below.
 :host {
   background: var(--vex-toolbar-background);
+  border-bottom: 1px solid var(--vex-foreground-divider);
   box-sizing: border-box;
   display: block;
   white-space: nowrap;
   width: 100%;
   z-index: var(--vex-toolbar-z-index);
-  @apply backdrop-blur border-b;
 }
 
 .toolbar {
-  height: var(--vex-toolbar-height);
+  height: calc(var(--vex-toolbar-height) - 1px);
+}
+
+.toolbar__title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 24px;
+  min-width: 0;
 }
 
 a {

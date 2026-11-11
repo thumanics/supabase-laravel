@@ -1,5 +1,10 @@
+// One light column: logo + name, then the groups the API returns. Colours
+// and sizes come from the shell tokens (@vex/styles/partials/_css-vars.scss
+// and styles/_tokens.scss).
 .vex-sidenav {
   background: var(--vex-sidenav-background);
+  border-inline-end: 1px solid var(--vex-foreground-divider);
+  box-sizing: border-box;
   color: var(--vex-sidenav-color);
   height: 100%;
   @apply transition-all duration-400 ease-out-swift;
@@ -9,17 +14,11 @@
     width: var(--vex-sidenav-collapsed-width);
 
     &:not(.open) {
-      .vex-sidenav-toolbar__headline,
-      .vex-sidenav-toolbar__collapse-toggle {
+      .vex-sidenav-toolbar__headline {
         opacity: 0;
-        padding-inline-start: var(--vex-sidenav-item-padding-horizontal);
       }
 
       ::ng-deep {
-        .vex-sidenav-item__icon {
-          margin-inline-end: var(--vex-sidenav-item-padding-horizontal);
-        }
-
         .vex-sidenav-subheading,
         .vex-sidenav-item__badge,
         .vex-sidenav-item__label,
@@ -31,10 +30,6 @@
           opacity: 0;
         }
 
-        .vex-sidenav-user {
-          @apply pr-2.5;
-        }
-
         .simplebar-track.simplebar-vertical {
           visibility: hidden !important;
         }
@@ -43,27 +38,14 @@
 
     ::ng-deep {
       .vex-sidenav-subheading,
-      .vex-sidenav-item__label {
-        @apply transition-all duration-400 ease-out-swift;
-      }
-
+      .vex-sidenav-item__label,
       .vex-sidenav-item__badge {
-        @apply transition-all duration-200 ease-out-swift;
+        @apply transition-all duration-400 ease-out-swift;
       }
     }
 
     &.open {
       width: var(--vex-sidenav-width);
-
-      .vex-sidenav-toolbar__collapse-toggle {
-        @apply transition-all duration-400 ease-out-swift;
-      }
-
-      ::ng-deep {
-        .vex-sidenav-item__badge {
-          @apply transition-all duration-400 ease-out-swift;
-        }
-      }
     }
   }
 
@@ -74,7 +56,7 @@
   }
 }
 
-/** SIDENAV TOOLBAR */
+/** LOGO + NAME */
 .vex-sidenav-toolbar__container {
   background: var(--vex-sidenav-background);
 
@@ -87,30 +69,38 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: row;
+  gap: 8px;
   height: var(--vex-toolbar-height);
+  padding: 0 calc(var(--vex-sidenav-item-margin) + var(--vex-sidenav-item-padding-horizontal));
   white-space: nowrap;
   width: 100%;
-  @apply py-0 px-6;
+}
+
+.vex-sidenav-toolbar__logo {
+  border-radius: 5px;
+  flex: none;
+  height: 20px;
+  object-fit: contain;
+  user-select: none;
+  width: 20px;
 }
 
 .vex-sidenav-toolbar__headline {
-  @apply text-2xl font-bold tracking-wide select-none transition-all duration-400 ease-out-swift;
-  padding-inline-start: var(--vex-sidenav-item-icon-gap);
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  @apply select-none transition-all duration-400 ease-out-swift;
 }
 
-.vex-sidenav-toolbar__collapse-toggle {
-  @apply transition-all duration-200 ease-out-swift;
-}
-
-.vex-sidenav-toolbar__divider {
-  height: 1px;
-  background: var(--vex-sidenav-section-divider-color);
+.vex-sidenav-items {
+  display: block;
+  padding: 4px 0 16px;
 }
 
 /** VEX SIDENAV USER */
 .vex-sidenav-user__container {
   background: var(--vex-sidenav-toolbar-background);
-  border-color: var(--vex-sidenav-section-divider-color);
   position: sticky;
   bottom: 0;
   left: 0;
@@ -120,53 +110,60 @@
 }
 
 .vex-sidenav-user {
-  @apply relative transition-all duration-300 ease-out rounded hover:bg-white/10 select-none cursor-pointer p-1.5 pt-2;
+  @apply relative transition-all duration-300 ease-out rounded hover:bg-hover select-none cursor-pointer p-1.5;
 }
 
 .vex-sidenav-user__image {
-  @apply w-9 h-9 block rounded-full;
+  @apply w-8 h-8 block rounded-full;
 }
 
 .vex-sidenav-user__content {
-  @apply pl-3;
+  @apply pl-3 min-w-0;
 }
 
 .vex-sidenav-user__title {
-  @apply text-sm font-medium whitespace-nowrap transition duration-300 ease-out;
+  @apply text-sm font-medium whitespace-nowrap truncate transition duration-300 ease-out;
 }
 
 .vex-sidenav-user__subtitle {
-  @apply text-xs font-medium text-white/50 whitespace-nowrap transition duration-300 ease-out;
+  @apply text-xs text-secondary whitespace-nowrap truncate transition duration-300 ease-out;
 }
 
 .vex-sidenav-user__dropdown-icon {
-  @apply text-white/50 transition duration-300 ease-out;
+  @apply text-secondary transition duration-300 ease-out;
 }
 
 .vex-sidenav-user--open {
-  @apply bg-white/10;
+  @apply bg-hover;
 }
 
 /** VEX SIDENAV SEARCH */
 .vex-sidenav-search__container {
   background: var(--vex-sidenav-toolbar-background);
-  @apply px-3 pb-3 z-10;
+  padding: 0 var(--vex-sidenav-item-margin) 8px;
+  @apply z-10;
 }
 
 .vex-sidenav-search {
-  @apply rounded bg-white/10 text-white/30 hover:bg-white/20 hover:text-white/60 cursor-pointer transition duration-300 ease-out flex items-center select-none p-1 pl-3;
+  min-height: var(--vex-sidenav-item-min-height);
+  padding: 0 var(--vex-sidenav-item-padding-horizontal);
+  @apply rounded border bg-foreground text-secondary cursor-pointer transition duration-300 ease-out flex items-center select-none;
+
+  &:hover {
+    @apply text-default;
+  }
 }
 
 .vex-sidenav-search__icon {
-  @apply icon-sm;
+  @apply icon-xs;
   width: var(--vex-sidenav-item-icon-size);
 }
 
 .vex-sidenav-search__placeholder {
-  @apply text-xs font-medium whitespace-nowrap transition duration-300 ease-out;
+  @apply text-xs whitespace-nowrap transition duration-300 ease-out;
   margin-left: var(--vex-sidenav-item-icon-gap);
 }
 
 .vex-sidenav-search__keybind {
-  @apply bg-white/10 rounded text-2xs px-2 py-1 font-semibold transition duration-300 ease-out;
+  @apply rounded border text-2xs px-1.5 py-0.5 font-medium transition duration-300 ease-out;
 }

@@ -3,7 +3,17 @@
   .mat-mdc-outlined-button,
   .mat-mdc-unelevated-button,
   .mat-mdc-raised-button {
-    @apply rounded-button min-w-[6rem];
+    @apply rounded-button min-w-[4rem];
+    --mat-button-outlined-outline-color: var(--vex-control-border);
+    --mat-button-protected-container-elevation-shadow: none;
+    --mat-button-protected-hover-container-elevation-shadow: none;
+    --mat-button-protected-focus-container-elevation-shadow: none;
+    --mat-button-protected-pressed-container-elevation-shadow: none;
+  }
+
+  // A raised button is a secondary button: a bordered surface, no shadow.
+  .mat-mdc-raised-button:not(.mat-primary):not(.mat-accent):not(.mat-warn):not(:disabled) {
+    border: 1px solid var(--vex-control-border);
   }
 
   .mat-button-toggle-group:not(.mat-button-toggle-vertical) {

@@ -7,6 +7,39 @@ import chroma from 'chroma-js';
 import { PluginUtils } from 'tailwindcss/types/config';
 import addTypographyPlugin from '@tailwindcss/typography';
 
+/**
+ * Design tokens of the application (the validated mock-ups): white surfaces,
+ * thin #E5E5E5 borders, #171717 text, #6B6B6B secondary text and a single
+ * indigo accent (#4F46E5, the 600 shade of the primary palette below). The
+ * dark set is the equivalent on a near-black surface.
+ *
+ * They feed, from this one place: the Tailwind utilities (bg-base,
+ * bg-foreground, bg-app-bar, border, text-default, text-secondary…), the
+ * --vex-* CSS variables and the Angular Material theme generated into
+ * src/@vex/styles/_generated-themes.scss.
+ */
+export const tokens = {
+  light: {
+    surface: '#FFFFFF',
+    surfaceMuted: '#FAFAFA',
+    surfaceActive: '#EDEDED',
+    border: '#E5E5E5',
+    text: '#171717',
+    textSecondary: '#6B6B6B'
+  },
+  dark: {
+    surface: '#171717',
+    surfaceMuted: '#1C1C1C',
+    surfaceActive: '#2A2A2A',
+    border: '#2E2E2E',
+    text: '#EDEDED',
+    textSecondary: '#A1A1A1'
+  }
+};
+
+/** Flat surfaces: what used to be a drop shadow is a hairline. */
+const hairline = '0 0 0 1px var(--vex-foreground-divider)';
+
 export const themes: VexThemes = {
   default: {
     colors: {
@@ -87,74 +120,74 @@ export const themes: VexThemes = {
       colors: {
         light: {
           foreground: {
-            base: colors.black,
-            divider: chroma(colors.black).alpha(0.06).css(),
-            dividers: chroma(colors.black).alpha(0.06).css(),
-            disabled: colors.gray['500'],
-            'disabled-button': colors.gray['400'],
-            'disabled-text': colors.gray['500'],
+            base: tokens.light.text,
+            divider: tokens.light.border,
+            dividers: tokens.light.border,
+            disabled: colors.neutral['400'],
+            'disabled-button': colors.neutral['400'],
+            'disabled-text': colors.neutral['400'],
             elevation: colors.black,
-            'hint-text': colors.gray['500'],
-            'secondary-text': colors.gray['600'],
-            icon: colors.gray['800'],
-            icons: colors.gray['800'],
-            text: colors.gray['950'],
-            'slider-min': colors.gray['800'],
-            'slider-off': colors.gray['400'],
-            'slider-off-active': colors.gray['500']
+            'hint-text': colors.neutral['500'],
+            'secondary-text': tokens.light.textSecondary,
+            icon: colors.neutral['600'],
+            icons: colors.neutral['600'],
+            text: tokens.light.text,
+            'slider-min': colors.neutral['800'],
+            'slider-off': colors.neutral['400'],
+            'slider-off-active': colors.neutral['500']
           },
           background: {
-            'status-bar': colors.gray['300'],
-            'app-bar': colors.gray['200'],
-            background: colors.gray['100'],
-            hover: chroma(colors.gray['900']).alpha(0.04).css(),
-            card: colors.white,
-            dialog: colors.white,
-            'disabled-button': colors.gray['200'],
-            'raised-button': colors.white,
-            'focused-button': colors.gray['200'],
-            'selected-button': colors.gray['300'],
-            'selected-disabled-button': colors.gray['400'],
-            'disabled-button-toggle': colors.gray['200'],
-            'unselected-chip': colors.gray['300'],
-            'disabled-list-option': colors.gray['200'],
-            tooltip: colors.gray['800']
+            'status-bar': tokens.light.border,
+            'app-bar': tokens.light.surfaceMuted,
+            background: tokens.light.surface,
+            hover: chroma(tokens.light.text).alpha(0.04).css(),
+            card: tokens.light.surface,
+            dialog: tokens.light.surface,
+            'disabled-button': colors.neutral['100'],
+            'raised-button': tokens.light.surface,
+            'focused-button': tokens.light.surfaceActive,
+            'selected-button': tokens.light.surfaceActive,
+            'selected-disabled-button': colors.neutral['300'],
+            'disabled-button-toggle': colors.neutral['100'],
+            'unselected-chip': tokens.light.surfaceActive,
+            'disabled-list-option': colors.neutral['100'],
+            tooltip: tokens.light.text
           }
         },
         dark: {
           foreground: {
             base: colors.white,
-            divider: chroma(colors.white).alpha(0.12).css(),
-            dividers: chroma(colors.white).alpha(0.12).css(),
-            disabled: colors.gray['500'],
-            'disabled-button': colors.gray['600'],
-            'disabled-text': colors.gray['500'],
+            divider: tokens.dark.border,
+            dividers: tokens.dark.border,
+            disabled: colors.neutral['500'],
+            'disabled-button': colors.neutral['600'],
+            'disabled-text': colors.neutral['500'],
             elevation: colors.black,
-            'hint-text': colors.gray['500'],
-            'secondary-text': colors.gray['400'],
-            icon: colors.white,
-            icons: colors.white,
-            text: colors.white,
+            'hint-text': colors.neutral['500'],
+            'secondary-text': tokens.dark.textSecondary,
+            icon: colors.neutral['300'],
+            icons: colors.neutral['300'],
+            text: tokens.dark.text,
             'slider-min': colors.white,
-            'slider-off': colors.gray['600'],
-            'slider-off-active': colors.gray['500']
+            'slider-off': colors.neutral['600'],
+            'slider-off-active': colors.neutral['500']
           },
           background: {
-            'status-bar': colors.gray['950'],
-            'app-bar': colors.gray['800'],
-            background: colors.gray['900'],
-            hover: chroma(colors.white).alpha(0.04).css(),
-            card: colors.gray['800'],
-            dialog: colors.gray['800'],
+            'status-bar': colors.neutral['950'],
+            'app-bar': tokens.dark.surfaceMuted,
+            background: tokens.dark.surface,
+            hover: chroma(colors.white).alpha(0.06).css(),
+            card: tokens.dark.surface,
+            dialog: tokens.dark.surfaceMuted,
             'disabled-button': chroma(colors.white).alpha(0.12).css(),
-            'raised-button': colors.gray['800'],
+            'raised-button': tokens.dark.surface,
             'focused-button': chroma(colors.white).alpha(0.12).css(),
-            'selected-button': colors.gray['900'],
-            'selected-disabled-button': colors.gray['800'],
+            'selected-button': tokens.dark.surfaceActive,
+            'selected-disabled-button': colors.neutral['800'],
             'disabled-button-toggle': colors.black,
-            'unselected-chip': colors.gray['700'],
+            'unselected-chip': tokens.dark.surfaceActive,
             'disabled-list-option': chroma(colors.white).alpha(0.12).css(),
-            tooltip: colors.gray['700']
+            tooltip: colors.neutral['700']
           }
         }
       }
@@ -250,7 +283,10 @@ export default {
         button: 'var(--vex-button-border-radius)'
       },
       boxShadow: {
-        b: '0 10px 30px 0 rgba(82,63,104,.06)'
+        sm: hairline,
+        DEFAULT: hairline,
+        md: hairline,
+        b: 'none'
       },
       fontFamily: {
         sans: ['"Inter var"', ...defaultTheme.fontFamily.sans],
@@ -258,7 +294,9 @@ export default {
         mono: ['Menlo', ...defaultTheme.fontFamily.mono]
       },
       fontSize: {
-        '2xs': '0.625rem'
+        '2xs': '0.625rem',
+        // The base text size of the application is 13px.
+        sm: ['0.8125rem', { lineHeight: '1.25rem' }]
       },
       textColor: ({ colors }: PluginUtils) => ({
         default: 'rgb(var(--vex-foreground-text-rgb) / <alpha-value>)',

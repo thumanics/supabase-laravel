@@ -1,89 +1,22 @@
 <div
   [class.container]="isVerticalLayout$ | async"
-  class="toolbar text-default w-full px-6 flex items-center">
+  class="toolbar text-default w-full px-6 flex items-center gap-3">
   <button
     (click)="openSidenav()"
     [class.hidden]="isDesktop$ | async"
+    class="-ml-2"
     mat-icon-button
     type="button">
     <mat-icon svgIcon="mat:menu"></mat-icon>
   </button>
 
   @if (isVerticalLayout$ | async) {
-    <a [routerLink]="['/']" class="ltr:mr-4 rtl:ml-4 flex items-center">
-      <img alt="Logo" class="w-8 select-none" src="assets/img/logo/logo.png" />
-      <h1
-        [class.hidden]="isDesktop$ | async"
-        class="text-2xl font-bold tracking-wide ltr:pl-4 rtl:pr-4 m-0 select-none">
-        {{ title$ | async }}
-      </h1>
+    <a [routerLink]="['/']" class="flex items-center">
+      <img alt="Logo" class="w-5 select-none" src="assets/img/logo/logo.png" />
     </a>
   }
 
-  @if (panelVisible$ | async) {
-    <div>
-      @if (isHorizontalLayout$ | async) {
-        <button
-          [class.hidden]="(isDesktop$ | async) !== true"
-          [matMenuTriggerFor]="addNewMenu"
-          color="primary"
-          mat-flat-button
-          type="button">
-          Add New
-        </button>
-      }
-      <mat-menu
-        #addNewMenu="matMenu"
-        [overlapTrigger]="false"
-        xPosition="after"
-        yPosition="below">
-        <button mat-menu-item>
-          <mat-icon svgIcon="mat:person_add"></mat-icon>
-          <span>Add Contact</span>
-        </button>
-        <button mat-menu-item>
-          <mat-icon svgIcon="mat:done_all"></mat-icon>
-          <span>Add Task</span>
-        </button>
-        <button mat-menu-item>
-          <mat-icon svgIcon="mat:assignment_turned_in"></mat-icon>
-          <span>Add Project</span>
-        </button>
-        <button [matMenuTriggerFor]="documentMenu" mat-menu-item>
-          <mat-icon svgIcon="mat:ballot"></mat-icon>
-          <span>Add Document</span>
-        </button>
-      </mat-menu>
-      <mat-menu #documentMenu="matMenu">
-        <button mat-menu-item>
-          <mat-icon svgIcon="mat:description"></mat-icon>
-          <span>Add Quote</span>
-        </button>
-        <button mat-menu-item>
-          <mat-icon svgIcon="mat:assignment"></mat-icon>
-          <span>Add Invoice</span>
-        </button>
-        <button mat-menu-item>
-          <mat-icon svgIcon="mat:receipt"></mat-icon>
-          <span>Add Receipt</span>
-        </button>
-      </mat-menu>
-      <div #megaMenuOriginRef class="ltr:ml-2 rtl:mr-2">
-        @if (isHorizontalLayout$ | async) {
-          <button
-            (click)="openMegaMenu(megaMenuOriginRef)"
-            [class.hidden]="(isDesktop$ | async) !== true"
-            [ngClass]="{ 'bg-primary-600/10': megaMenuOpen$ | async }"
-            color="primary"
-            mat-button
-            type="button">
-            <span>Mega Menu</span>
-            <mat-icon class="icon-sm" svgIcon="mat:arrow_drop_down"></mat-icon>
-          </button>
-        }
-      </div>
-    </div>
-  }
+  <div class="toolbar__title truncate">{{ pageTitle() }}</div>
 
   @if ((isVerticalLayout$ | async) && (isNavbarInToolbar$ | async)) {
     <div
@@ -97,38 +30,24 @@
 
   <span class="flex-1"></span>
 
-  <div class="flex items-center gap-1">
+  <div class="flex items-center gap-2">
     @if (searchVisible$ | async) {
-      <div>
-        <button (click)="openSearch()" mat-icon-button type="button">
-          <mat-icon color="primary" svgIcon="mat:search"></mat-icon>
-        </button>
-      </div>
+      <button (click)="openSearch()" mat-icon-button type="button">
+        <mat-icon svgIcon="mat:search"></mat-icon>
+      </button>
     }
 
-    <div>
-      <vex-toolbar-notifications
-        [unreadnotificationcount$]="
-          unreadnotificationcount$
-        "></vex-toolbar-notifications>
-    </div>
-
-    @if (panelVisible$ | async) {
-      <div>
-        <button (click)="openQuickpanel()" mat-icon-button type="button">
-          <mat-icon color="primary" svgIcon="mat:bookmarks"></mat-icon>
-        </button>
-      </div>
-    }
+    <vex-toolbar-notifications
+      [unreadnotificationcount$]="
+        unreadnotificationcount$
+      "></vex-toolbar-notifications>
 
     <div class="relative z-[60]">
       <vex-change-languague></vex-change-languague>
     </div>
 
     @if (userVisible$ | async) {
-      <div>
-        <vex-toolbar-user></vex-toolbar-user>
-      </div>
+      <vex-toolbar-user></vex-toolbar-user>
     }
   </div>
 </div>
