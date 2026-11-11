@@ -62,16 +62,18 @@ class BuildDashboard
     {
         $from = Carbon::today()->subDays($days - 1);
 
+        // Counted by the database: one row per day, whatever the traffic.
         $counts = [];
-        $stamps = Activity::query()
+        $rows = Activity::query()
             ->where('event', 'login')
             ->where('created_at', '>=', $from)
             ->toBase()
-            ->pluck('created_at');
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as total')
+            ->groupByRaw('DATE(created_at)')
+            ->get();
 
-        foreach ($stamps as $stamp) {
-            $day = Carbon::parse((string) $stamp)->toDateString();
-            $counts[$day] = ($counts[$day] ?? 0) + 1;
+        foreach ($rows as $row) {
+            $counts[Carbon::parse((string) $row->day)->toDateString()] = (int) $row->total;
         }
 
         $series = [];

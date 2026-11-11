@@ -82,4 +82,27 @@ class MenuSeederTest extends TestCase
         $this->assertSame(['studio-cron', 'studio-webhooks'], $grouped['Automatisation']);
         $this->assertSame('/index/studio/ops/auth-settings', Menu::query()->where('slug', 'studio-auth')->value('route'));
     }
+
+    public function test_reseeding_keeps_what_an_administrator_changed_on_a_group(): void
+    {
+        // A custom group already holds the slug a built-in one would take.
+        Category::create(['name' => 'Mes données', 'slug' => 'donnees', 'order' => 9]);
+
+        $this->seed(CategorySeeder::class);
+
+        $data = Category::query()->where('name', 'Données')->firstOrFail();
+        $this->assertSame('donnees-2', $data->slug);
+
+        $access = Category::query()->where('name', 'Accès')->firstOrFail();
+        $access->update(['order' => 42, 'icon' => 'lock', 'navigation_type' => 'dropdown']);
+
+        $this->seed(CategorySeeder::class);
+
+        $access->refresh();
+        $this->assertSame(42, $access->order);
+        $this->assertSame('lock', $access->icon);
+        $this->assertSame('dropdown', $access->navigation_type);
+        $this->assertSame(1, Category::query()->where('name', 'Accès')->count());
+        $this->assertSame('donnees-2', $data->refresh()->slug);
+    }
 }

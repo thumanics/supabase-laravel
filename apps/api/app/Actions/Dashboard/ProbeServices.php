@@ -23,7 +23,7 @@ class ProbeServices
     public const STATUS_DISABLED = 'disabled';
 
     /** Seconds a TCP probe may take. */
-    protected const TIMEOUT = 1.0;
+    protected const TIMEOUT = 0.5;
 
     /**
      * @return list<array{key: string, status: string, detail: string|null}>

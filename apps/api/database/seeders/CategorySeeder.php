@@ -9,9 +9,13 @@ use Illuminate\Support\Str;
 /**
  * The groups of the sidebar, in the order they are shown.
  *
- * Idempotent: a group is upserted by name, and the three groups of the
+ * Idempotent: a group is looked up by name, and the three groups of the
  * former layout are renamed in place (never duplicated), so the menus and
  * the runtime modules attached to them keep their category.
+ *
+ * Order, icon, position and navigation type are only written when a group
+ * is created or renamed by this run: what an administrator changed on an
+ * existing group afterwards is kept.
  */
 class CategorySeeder extends Seeder
 {
@@ -33,9 +37,12 @@ class CategorySeeder extends Seeder
 
     public function run(): void
     {
+        $renamed = [];
+
         foreach (self::RENAMED as $former => $current) {
-            if (! Category::where('name', $current)->exists()) {
-                Category::where('name', $former)->update(['name' => $current]);
+            if (! Category::where('name', $current)->exists()
+                && Category::where('name', $former)->update(['name' => $current]) > 0) {
+                $renamed[] = $current;
             }
         }
 
@@ -43,19 +50,35 @@ class CategorySeeder extends Seeder
         $order = 0;
 
         foreach (self::GROUPS as $name => $icon) {
-            $category = Category::updateOrCreate(
-                ['name' => $name],
-                [
-                    'slug' => Str::slug($name),
-                    'order' => ++$order,
+            $order++;
+            $category = Category::where('name', $name)->first();
+
+            if ($category === null || in_array($name, $renamed, true)) {
+                $category ??= new Category(['name' => $name]);
+                $category->fill([
+                    'slug' => $this->freeSlug($name, $category->id),
+                    'order' => $order,
                     'position_reference_id' => $previousId,
                     'position_type' => $previousId === null ? null : 'after',
                     'icon' => $icon,
                     'navigation_type' => 'subheading',
-                ]
-            );
+                ])->save();
+            }
 
             $previousId = $category->id;
         }
+    }
+
+    /** The slug of the name, suffixed when a custom group already holds it. */
+    private function freeSlug(string $name, ?int $ownId): string
+    {
+        $base = Str::slug($name);
+        $slug = $base;
+
+        for ($suffix = 2; Category::where('slug', $slug)->where('id', '!=', $ownId ?? 0)->exists(); $suffix++) {
+            $slug = $base.'-'.$suffix;
+        }
+
+        return $slug;
     }
 }
