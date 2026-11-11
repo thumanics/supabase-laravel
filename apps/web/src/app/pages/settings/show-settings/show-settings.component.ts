@@ -14,7 +14,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute } from '@angular/router';
-import { FormlyConfig, FormlyFieldConfig, FormlyFormOptions, FormlyModule } from '@ngx-formly/core';
+import { FormlyFieldConfig, FormlyFormOptions, FormlyModule } from '@ngx-formly/core';
 import { FormlyMaterialModule } from '@ngx-formly/material';
 import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -31,7 +31,7 @@ import { SettingsService } from 'src/app/services/settings.service';
 import { Authority } from 'src/static-data/authority.constants';
 import { UsersService } from '../../users/users.service';
 import { SettingsCard, SettingsCardsService, SettingsSection } from '../services/settings-cards.service';
-import { toSettingRows } from '../setting-row/setting-row.wrapper';
+import { toSettingFields } from '../setting-row/setting-row.wrapper';
 
 /** A Formly model of this page: the profile or the application settings. */
 type SettingsModel = Record<string, unknown>;
@@ -85,7 +85,6 @@ export class ShowSettingsComponent implements OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly languageService = inject(LanguageService);
   private readonly settingsCards = inject(SettingsCardsService);
-  private readonly formlyConfig = inject(FormlyConfig);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly isAdmin = this.hasRole(Authority.ADMIN);
@@ -242,7 +241,7 @@ export class ShowSettingsComponent implements OnInit {
   }
 
   private buildFields(): void {
-    const profile = toSettingRows(getUserFormlyFields(this.translate), this.formlyConfig).filter(
+    const profile = toSettingFields(getUserFormlyFields(this.translate)).filter(
       (field) => !PROFILE_FIELDS_LEFT_OUT.includes(String(field.key))
     );
     // Every role and permission as options of the two selects.
@@ -251,7 +250,7 @@ export class ShowSettingsComponent implements OnInit {
 
     // `POST /settings` is admin-only on the API: no application section otherwise.
     this.appFields.set(
-      this.isAdmin ? toSettingRows(getSettingFormlyFields(this.translate), this.formlyConfig) : []
+      this.isAdmin ? toSettingFields(getSettingFormlyFields(this.translate)) : []
     );
   }
 

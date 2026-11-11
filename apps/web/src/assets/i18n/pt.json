@@ -1601,7 +1601,14 @@
         "session_max_minutes": "Duração máxima da sessão (minutos)",
         "jwt_ttl_seconds": "Duração do token de acesso (segundos)",
         "refresh_ttl_minutes": "Duração do token de atualização (minutos)",
-        "external_providers": "Fornecedores OAuth ativados"
+        "external_providers": "Fornecedores OAuth"
+      },
+      "providers": {
+        "configured": "Configurado",
+        "not_configured": "Não configurado",
+        "env_hint": "A definir no ficheiro .env do servidor:",
+        "toggle": "Ativar {{name}}",
+        "socialite_missing": "O pacote laravel/socialite não está instalado no servidor: o início de sessão OAuth fica indisponível mesmo para um fornecedor ativado."
       },
       "hints": {
         "signup_enabled": "Desativado, o registo responde «registos fechados»; um administrador pode sempre criar contas.",
@@ -1611,8 +1618,8 @@
         "session_max_minutes": "Vazio: sem limite.",
         "jwt_ttl_seconds": "Clientes móveis e API.",
         "refresh_ttl_minutes": "Rotação a cada utilização.",
-        "external_providers": "Entre os configurados no servidor.",
-        "no_provider": "Nenhum fornecedor tem credenciais em config/services.php."
+        "external_providers": "Todos os fornecedores suportados. Um fornecedor pode ser ativado depois de as credenciais estarem definidas no servidor.",
+        "no_provider": "Este servidor não suporta nenhum fornecedor OAuth."
       },
       "app_fields": {
         "site_name": "Nome do sítio",

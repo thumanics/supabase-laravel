@@ -11,6 +11,9 @@ import {
   untracked
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -49,7 +52,10 @@ type BanChoice = (typeof BAN_PRESETS)[number] | 'custom';
     DatePipe,
     FormsModule,
     MatButtonModule,
+    MatFormFieldModule,
     MatIconModule,
+    MatInputModule,
+    MatSelectModule,
     MatProgressBarModule,
     MatTooltipModule,
     TranslateModule

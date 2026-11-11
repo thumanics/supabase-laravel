@@ -3,21 +3,16 @@
     <h1 class="sp-title">{{ 'menu.home' | translate }}</h1>
     <span class="sp-grow"></span>
     @if (isAdmin) {
-      <label class="dashboard__muted" for="dashboard-period">
-        {{ 'admin_dashboard.period' | translate }}
-      </label>
-      <select
-        #period
-        id="dashboard-period"
-        class="dashboard__select"
-        [value]="days()"
-        (change)="setPeriod(period.value)">
-        @for (option of periods; track option) {
-          <option [value]="option" [selected]="option === days()">
-            {{ 'admin_dashboard.period_days' | translate: { days: option } }}
-          </option>
-        }
-      </select>
+      <mat-form-field subscriptSizing="dynamic" class="w-44">
+        <mat-label>{{ 'admin_dashboard.period' | translate }}</mat-label>
+        <mat-select id="dashboard-period" [value]="days()" (selectionChange)="setPeriod($event.value)">
+          @for (option of periods; track option) {
+            <mat-option [value]="option">
+              {{ 'admin_dashboard.period_days' | translate: { days: option } }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
     }
   </header>
 

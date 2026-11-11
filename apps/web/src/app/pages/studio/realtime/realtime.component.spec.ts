@@ -4,6 +4,7 @@ import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -159,7 +160,9 @@ describe('RealtimeComponent', () => {
     expect(element.querySelector('[data-testid="outbox-failures"]')?.textContent).toContain('gave up');
     expect(element.querySelector('[data-testid="realtime-rooms"]')?.textContent).toContain('lobby');
     expect(component.subscribers()).toBe(3);
-    expect(element.querySelectorAll('#realtime-table option').length).toBe(3);
+    // The select of the form is a Material one: "choose" plus one option per publishable table.
+    expect(element.querySelector('mat-form-field mat-select#realtime-table')).not.toBeNull();
+    expect(fixture.debugElement.query(By.css('#realtime-table')).componentInstance.options.length).toBe(3);
   });
 
   it('publishes the chosen table with the checked events and reloads', async () => {

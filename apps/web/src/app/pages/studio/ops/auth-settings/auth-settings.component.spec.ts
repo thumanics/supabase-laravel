@@ -10,7 +10,7 @@ import { Setting } from 'src/app/interfaces/setting';
 import { SettingsService } from 'src/app/services/settings.service';
 import { OpsError } from '../ops-http';
 import { AuthSettingsComponent } from './auth-settings.component';
-import { AuthSettingsService, AuthSettingsState, AuthSettingsValues } from './auth-settings.service';
+import { AuthSettingsProvider, AuthSettingsService, AuthSettingsState, AuthSettingsValues } from './auth-settings.service';
 
 const VALUES: AuthSettingsValues = {
   signup_enabled: true,
@@ -23,9 +23,14 @@ const VALUES: AuthSettingsValues = {
   external_providers: []
 };
 
+const PROVIDERS: AuthSettingsProvider[] = [
+  { name: 'github', configured: true, enabled: false, env: ['GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITHUB_REDIRECT_URI'] },
+  { name: 'google', configured: false, enabled: false, env: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI'] }
+];
+
 const state = (values: Partial<AuthSettingsValues> = {}, overridden: (keyof AuthSettingsValues)[] = []): AuthSettingsState => ({
   values: { ...VALUES, ...values },
-  meta: { defaults: VALUES, overridden, available_providers: ['github'] }
+  meta: { defaults: VALUES, overridden, available_providers: ['github'], providers: PROVIDERS, socialite_installed: true }
 });
 
 const APP_SETTINGS = {
@@ -166,6 +171,69 @@ describe('AuthSettingsComponent', () => {
 
     expect(auth.update).not.toHaveBeenCalled();
     expect(component.authForm.pristine).toBeTrue();
+  });
+
+  it('lists every supported provider: state, variables to set, switch off until configured', async () => {
+    await create();
+    const host: HTMLElement = fixture.nativeElement;
+    const toggle = (name: string): HTMLButtonElement =>
+      host.querySelector(`[data-testid="provider-toggle-${name}"] button`) as HTMLButtonElement;
+
+    const github = host.querySelector('[data-testid="provider-github"]') as HTMLElement;
+    const google = host.querySelector('[data-testid="provider-google"]') as HTMLElement;
+    expect(github.querySelector('.sp-pill--ok')?.textContent).toContain('studio_ops.auth.providers.configured');
+    expect(github.querySelector('code')).toBeNull();
+    expect(toggle('github').disabled).toBeFalse();
+    expect(google.querySelector('.sp-pill--warn')?.textContent).toContain('studio_ops.auth.providers.not_configured');
+    expect(Array.from(google.querySelectorAll('code')).map((code) => code.textContent)).toEqual([
+      'GOOGLE_CLIENT_ID',
+      'GOOGLE_CLIENT_SECRET',
+      'GOOGLE_REDIRECT_URI'
+    ]);
+    expect(toggle('google').disabled).toBeTrue();
+    expect(host.querySelector('[data-testid="no-provider"]')).toBeNull();
+    expect(host.querySelector('[data-testid="socialite-missing"]')).toBeNull();
+  });
+
+  it('enabling a provider sends external_providers through the single Save', async () => {
+    auth.update.and.resolveTo({ data: state({ external_providers: ['github'] }, ['external_providers']), error: null });
+    await create();
+
+    (fixture.nativeElement.querySelector('[data-testid="provider-toggle-github"] button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.pending()).toBe(1);
+
+    await component.save();
+    expect(auth.update).toHaveBeenCalledOnceWith({ external_providers: ['github'] });
+
+    component.toggleProvider('github', false);
+    await component.save();
+    expect(auth.update.calls.mostRecent().args[0]).toEqual({ external_providers: [] });
+  });
+
+  it('falls back to the configured providers when the API sends no list, and says when Socialite is missing', async () => {
+    auth.load.and.resolveTo({
+      data: {
+        values: VALUES,
+        meta: { defaults: VALUES, overridden: [], available_providers: ['github'], socialite_installed: false }
+      },
+      error: null
+    });
+    await create();
+
+    expect(component.providers()).toEqual([{ name: 'github', configured: true, enabled: false, env: [] }]);
+    expect(fixture.nativeElement.querySelector('[data-testid="socialite-missing"]')).not.toBeNull();
+  });
+
+  it('uses Material fields with a floating label, no bare control', async () => {
+    await create();
+    const host: HTMLElement = fixture.nativeElement;
+
+    expect(host.querySelector('.sp-input')).toBeNull();
+    expect(host.querySelectorAll('input:not(.mat-mdc-input-element):not([type="checkbox"]), select').length).toBe(0);
+    const field = (host.querySelector('[data-testid="password_min_length"]') as HTMLElement).closest('mat-form-field');
+    expect(field?.querySelector('mat-label')?.textContent).toContain('studio_ops.auth.fields.password_min_length');
+    expect(field?.closest('.sp-fields')).not.toBeNull();
   });
 
   it('drops a provider that lost its credentials before sending', async () => {

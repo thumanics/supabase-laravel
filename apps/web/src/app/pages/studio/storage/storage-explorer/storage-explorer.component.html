@@ -18,13 +18,10 @@
     <span class="sp-grow"></span>
 
     @if (bucket()) {
-      <label for="storage-search" class="sr-only">{{ "studio_storage.explorer.search" | translate }}</label>
-      <input
-        id="storage-search"
-        type="search"
-        class="sp-input w-48"
-        [formControl]="searchCtrl"
-        [placeholder]="'studio_storage.explorer.search' | translate" />
+      <mat-form-field subscriptSizing="dynamic" class="w-56">
+        <mat-label>{{ "studio_storage.explorer.search" | translate }}</mat-label>
+        <input matInput id="storage-search" type="search" [formControl]="searchCtrl" />
+      </mat-form-field>
 
       @if (selected().length > 0) {
         <button mat-stroked-button color="warn" type="button" [disabled]="busy()" (click)="remove(selected())">

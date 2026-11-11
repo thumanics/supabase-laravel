@@ -63,7 +63,16 @@ describe('studio ops services', () => {
   describe('AuthSettingsService', () => {
     it('loads the effective values and their meta', async () => {
       const pending = TestBed.inject(AuthSettingsService).load();
-      const meta = { defaults: SETTINGS, overridden: ['jwt_ttl_seconds'], available_providers: ['github'] };
+      const meta = {
+        defaults: SETTINGS,
+        overridden: ['jwt_ttl_seconds'],
+        available_providers: ['github'],
+        providers: [
+          { name: 'github', configured: true, enabled: false, env: ['GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITHUB_REDIRECT_URI'] },
+          { name: 'google', configured: false, enabled: false, env: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI'] }
+        ],
+        socialite_installed: false
+      };
       http.expectOne({ method: 'GET', url: `${AUTH}/admin/settings` }).flush({ data: SETTINGS, meta });
 
       const { data, error } = await pending;

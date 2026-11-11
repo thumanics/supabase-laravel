@@ -1631,7 +1631,14 @@
         "session_max_minutes": "Maximum session lifetime (minutes)",
         "jwt_ttl_seconds": "Access token lifetime (seconds)",
         "refresh_ttl_minutes": "Refresh token lifetime (minutes)",
-        "external_providers": "Enabled OAuth providers"
+        "external_providers": "OAuth providers"
+      },
+      "providers": {
+        "configured": "Configured",
+        "not_configured": "Not configured",
+        "env_hint": "To set in the .env file of the server:",
+        "toggle": "Enable {{name}}",
+        "socialite_missing": "The laravel/socialite package is not installed on the server: OAuth sign-in stays unavailable even for an enabled provider."
       },
       "hints": {
         "signup_enabled": "When off, the sign-up endpoint answers \"sign-ups disabled\"; an administrator can still create accounts.",
@@ -1641,8 +1648,8 @@
         "session_max_minutes": "Empty: no limit.",
         "jwt_ttl_seconds": "Mobile and API clients.",
         "refresh_ttl_minutes": "Rotated on every use.",
-        "external_providers": "Among those configured on the server.",
-        "no_provider": "No provider has credentials in config/services.php."
+        "external_providers": "Every supported provider. A provider can be enabled once its credentials are set on the server.",
+        "no_provider": "This server supports no OAuth provider."
       },
       "app_fields": {
         "site_name": "Site name",

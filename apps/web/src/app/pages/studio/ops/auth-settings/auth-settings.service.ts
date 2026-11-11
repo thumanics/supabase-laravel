@@ -20,6 +20,16 @@ export interface AuthSettingsValues {
   external_providers: string[];
 }
 
+/** A provider the API supports; never a client id or a secret. */
+export interface AuthSettingsProvider {
+  name: string;
+  /** Credentials set on the server (`services.{name}.client_id`). */
+  configured: boolean;
+  enabled: boolean;
+  /** Environment variables the server reads for this provider. */
+  env: string[];
+}
+
 export interface AuthSettingsMeta {
   /** Values of config/supabase-auth.php, before any override. */
   defaults: AuthSettingsValues;
@@ -27,6 +37,10 @@ export interface AuthSettingsMeta {
   overridden: (keyof AuthSettingsValues)[];
   /** Providers with credentials in config/services.php. */
   available_providers: string[];
+  /** Every supported provider, configured or not (absent on an older API). */
+  providers?: AuthSettingsProvider[];
+  /** False when laravel/socialite is missing on the server: the OAuth routes answer 404. */
+  socialite_installed?: boolean;
 }
 
 /** Body of the PUT: the changed values, and the keys whose override is removed. */
