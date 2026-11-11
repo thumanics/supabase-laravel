@@ -10,6 +10,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use RuntimeException;
 use Throwable;
 
@@ -115,7 +116,7 @@ class OutboxRepository
             'pending' => $this->pending($connection)->count(),
             'failed' => $this->abandoned($connection)->count(),
             'published' => $this->table($connection)->whereNotNull('published_at')->count(),
-            'oldest_pending_at' => is_string($oldest) ? $oldest : null,
+            'oldest_pending_at' => is_string($oldest) ? Carbon::parse($oldest)->toIso8601String() : null,
             'max_attempts' => $this->maxAttempts(),
         ];
     }
@@ -146,7 +147,7 @@ class OutboxRepository
                 'attempts' => (int) $row->attempts,
                 'abandoned' => (int) $row->attempts >= $max,
                 'last_error' => (string) $row->last_error,
-                'created_at' => (string) $row->created_at,
+                'created_at' => Carbon::parse((string) $row->created_at)->toIso8601String(),
             ];
         }
 

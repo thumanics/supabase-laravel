@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SupabaseLaravel\Vector\Actions;
 
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Database\Connection;
+use RuntimeException;
 use SupabaseLaravel\Rls\RlsManager;
 use SupabaseLaravel\Vector\Indexing\EmbeddedTable;
 use SupabaseLaravel\Vector\Indexing\EmbeddedTableRegistry;
@@ -81,7 +83,13 @@ final class DescribeVector
      */
     private function table(EmbeddedTable $table): array
     {
-        $builder = $this->rls->connection()->getSchemaBuilder();
+        $connection = $this->rls->connection();
+
+        if (! $connection instanceof Connection) {
+            throw new RuntimeException('vector: the status needs a PDO connection.');
+        }
+
+        $builder = $connection->getSchemaBuilder();
         $exists = $builder->hasTable($table->table);
         $hasColumn = $exists && $builder->hasColumn($table->table, $table->column);
         $rows = null;

@@ -8,7 +8,6 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 use RuntimeException;
-use stdClass;
 
 /**
  * The publications an administrator created from the Studio, stored in
@@ -41,10 +40,6 @@ class StoredPublications
         $publications = [];
 
         foreach ($this->connection()->table(self::TABLE)->orderBy('table_name')->get() as $row) {
-            if (! $row instanceof stdClass) {
-                continue;
-            }
-
             $publications[(string) $row->table_name] = [
                 'events' => $this->strings($row->events),
                 'visibility' => (string) $row->visibility,
@@ -68,9 +63,9 @@ class StoredPublications
     {
         $this->connection()->table(self::TABLE)->insert([
             'table_name' => $table,
-            'events' => json_encode(array_values($events), JSON_THROW_ON_ERROR),
+            'events' => json_encode($events, JSON_THROW_ON_ERROR),
             'visibility' => $visibility,
-            'hidden' => json_encode(array_values($hidden), JSON_THROW_ON_ERROR),
+            'hidden' => json_encode($hidden, JSON_THROW_ON_ERROR),
             'created_by' => is_numeric($createdBy) ? (int) $createdBy : null,
             'created_at' => now(),
             'updated_at' => now(),
