@@ -65,7 +65,8 @@ Route::group(['middleware' => ['language', 'user.is.blocked']], function () {
 });
 
 // Download of a backup archive: no session, only the temporary signed link
-// an administrator obtained from POST /backup/archives/{name}/link.
+// an administrator obtained from POST /backup/archives/{name}/link. The link
+// works once and for that administrator (BackupDownloadGrants).
 Route::get('/backup/archives/{name}/download', [BackupArchiveController::class, 'download'])
     ->where('name', '[A-Za-z0-9][A-Za-z0-9._-]*')
     ->middleware(['signed', 'throttle:30,1'])

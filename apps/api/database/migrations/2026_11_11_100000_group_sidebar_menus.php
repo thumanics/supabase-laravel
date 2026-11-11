@@ -15,8 +15,15 @@ use Illuminate\Support\Str;
  * Data only, written with the query builder (no model, no seeder, hence no
  * model event), and idempotent:
  * - the three former groups are renamed in place, the two new ones created;
+ *   when a former group and its new name both exist, the former one is
+ *   merged into the new one (its entries and modules follow) and removed,
+ *   so no empty heading is left behind;
  * - every built-in entry is moved, by slug, to its group and position; its
- *   icon, colour, route and roles are left as the administrator set them;
+ *   icon, colour, route and roles are left as the administrator set them,
+ *   but its `order` is reset to the built-in one (a custom ordering of the
+ *   built-in entries is not kept: the groups changed under it);
+ * - a built-in entry of an older install whose slug is null is recognised
+ *   by its name, else by its route, and receives its slug;
  * - the built-in entries the database lacks are created (admin only);
  * - the single `studio-ops` entry is removed, each screen has its own now;
  * - an entry whose slug is not listed below (custom menu, runtime module)
@@ -87,6 +94,7 @@ return new class extends Migration
         DB::transaction(function (): void {
             $groups = $this->groupSidebar();
             $this->sortEntries($groups);
+            $this->mergeFormerGroups($groups);
             DB::table('menus')->whereIn('slug', self::RETIRED)->delete();
         });
     }
@@ -194,6 +202,17 @@ return new class extends Migration
                 continue;
             }
 
+            // Older installs: a built-in row without slug, known by its
+            // name or, failing that, by its route. It receives its slug.
+            $legacy = DB::table('menus')->whereNull('slug')->where('name', $slug)->value('id')
+                ?? DB::table('menus')->whereNull('slug')->where('route', $route)->value('id');
+
+            if ($legacy !== null) {
+                DB::table('menus')->where('id', $legacy)->update($placement + ['slug' => $slug]);
+
+                continue;
+            }
+
             // `name` and `route` are unique: a custom entry already holding
             // one of them keeps it, the built-in entry is not forced in.
             if (DB::table('menus')->where('name', $slug)->orWhere('route', $route)->exists()) {
@@ -211,6 +230,38 @@ return new class extends Migration
                 'disable' => 1,
                 'created_at' => now(),
             ]);
+        }
+    }
+
+    /**
+     * A former group that could not be renamed because its new name already
+     * existed: what it still holds (custom entries, modules, groups placed
+     * after it) goes to the new group and the former one is removed.
+     *
+     * @param  array<string, int>  $groups
+     */
+    private function mergeFormerGroups(array $groups): void
+    {
+        foreach (self::RENAMED as $former => $current) {
+            $formerId = DB::table('categories')->where('name', $former)->value('id');
+
+            if ($formerId === null || (int) $formerId === $groups[$current]) {
+                continue;
+            }
+
+            DB::table('menus')->where('category_id', $formerId)
+                ->update(['category_id' => $groups[$current], 'updated_at' => now()]);
+
+            if (Schema::hasTable('modules') && Schema::hasColumn('modules', 'category_id')) {
+                DB::table('modules')->where('category_id', $formerId)->update(['category_id' => $groups[$current]]);
+            }
+
+            DB::table('categories')->where('position_reference_id', $formerId)->where('id', '!=', $groups[$current])
+                ->update(['position_reference_id' => $groups[$current]]);
+            DB::table('categories')->where('id', $groups[$current])->where('position_reference_id', $formerId)
+                ->update(['position_reference_id' => null, 'position_type' => null]);
+
+            DB::table('categories')->where('id', $formerId)->delete();
         }
     }
 

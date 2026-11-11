@@ -141,6 +141,49 @@ class GroupSidebarMenusMigrationTest extends TestCase
         $this->assertSame($custom->getAttributes(), $custom->fresh()->getAttributes());
     }
 
+    public function test_a_built_in_entry_without_slug_is_matched_by_name_then_route(): void
+    {
+        $this->installFormerSidebar();
+        DB::table('menus')->where('slug', 'users')->update(['slug' => null]);
+        DB::table('menus')->where('slug', 'roles')->update(['slug' => null, 'name' => 'Rôles']);
+        $count = DB::table('menus')->count();
+
+        $this->migration()->up();
+
+        $users = Menu::query()->where('slug', 'users')->firstOrFail();
+        $this->assertSame('Accès', $users->category->name);
+        $this->assertSame(20, $users->order);
+
+        $roles = Menu::query()->where('slug', 'roles')->firstOrFail();
+        $this->assertSame('Rôles', $roles->name);
+        $this->assertSame('/index/role', $roles->route);
+        $this->assertSame('Accès', $roles->category->name);
+
+        // studio-ops retired, the eight missing entries created, no duplicate.
+        $this->assertSame($count - 1 + count(self::CREATED), DB::table('menus')->count());
+    }
+
+    public function test_a_former_group_whose_new_name_already_exists_is_merged_into_it(): void
+    {
+        [$administration, $custom] = $this->installFormerSidebar();
+        $general = Category::create(['name' => 'Général', 'slug' => 'general', 'order' => 7]);
+        $exploitation = Category::create(['name' => 'Exploitation', 'slug' => 'exploitation', 'order' => 8]);
+        $extra = $this->menu('reports', '/index/m/reports', (int) Category::query()->where('name', 'Dashboard')->value('id'), 60);
+
+        $this->migration()->up();
+
+        $this->assertEqualsCanonicalizing(self::GROUPS, Category::query()->pluck('name')->all());
+        $this->assertFalse(Category::query()->whereKey($administration->id)->exists());
+        $this->assertSame($exploitation->id, $custom->fresh()->category_id);
+        $this->assertSame($general->id, $extra->fresh()->category_id);
+        $this->assertSame($general->id, Menu::query()->where('slug', 'home')->value('category_id'));
+        $this->assertSame(1, Menu::query()->where('slug', 'home')->count());
+
+        $names = Category::query()->pluck('name')->all();
+        $this->migration()->up();
+        $this->assertSame($names, Category::query()->pluck('name')->all());
+    }
+
     public function test_down_restores_the_three_former_groups(): void
     {
         [$administration, $custom] = $this->installFormerSidebar();

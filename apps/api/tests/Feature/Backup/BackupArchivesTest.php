@@ -7,6 +7,7 @@ namespace Tests\Feature\Backup;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -92,6 +93,50 @@ class BackupArchivesTest extends TestCase
 
         $response = $this->get($url)->assertOk()->assertDownload('2026-11-10-02-00-00.zip');
         $this->assertSame('newer archive', $response->streamedContent());
+    }
+
+    public function test_a_link_works_once(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+        $url = (string) $this->postJson('/api/backup/archives/2026-11-10-02-00-00.zip/link')->json('data.url');
+        $this->app['auth']->forgetGuards();
+
+        $this->assertStringContainsString('grant=', $url);
+        $this->get($url)->assertOk();
+        $this->get($url)->assertNotFound();
+    }
+
+    public function test_a_link_is_bound_to_the_administrator_who_asked_for_it(): void
+    {
+        $admin = $this->makeUser('admin');
+        Sanctum::actingAs($admin);
+        $demoted = (string) $this->postJson('/api/backup/archives/2026-11-10-02-00-00.zip/link')->json('data.url');
+        $blocked = (string) $this->postJson('/api/backup/archives/2026-11-09-02-00-00.zip/link')->json('data.url');
+        $this->app['auth']->forgetGuards();
+
+        $admin->forceFill(['is_blocked' => true])->save();
+        $this->get($blocked)->assertForbidden();
+
+        $admin->forceFill(['is_blocked' => false])->save();
+        $admin->syncRoles(['user']);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->get($demoted)->assertForbidden();
+    }
+
+    public function test_a_grant_of_one_archive_does_not_open_another(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+        $url = (string) $this->postJson('/api/backup/archives/2026-11-10-02-00-00.zip/link')->json('data.url');
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $this->app['auth']->forgetGuards();
+
+        $forged = URL::temporarySignedRoute(
+            'backup.archives.download',
+            now()->addMinute(),
+            ['name' => '2026-11-09-02-00-00.zip', 'grant' => $query['grant']],
+        );
+
+        $this->get($forged)->assertNotFound();
     }
 
     public function test_a_link_that_is_unsigned_tampered_or_expired_is_refused(): void
