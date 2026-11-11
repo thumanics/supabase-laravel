@@ -1869,5 +1869,180 @@
       "see_all": "Ver tudo",
       "empty": "Sem atividade."
     }
+  },
+  "studio_realtime": {
+    "title": "Tempo real",
+    "disabled": "Desativado (REALTIME_ENABLED)",
+    "published": "Tabela {{table}} publicada.",
+    "unpublished": "Tabela {{table}} removida.",
+    "unpublish": "Remover a publicação",
+    "unpublish_confirm": "Remover a tabela {{table}} do tempo real? As suas alterações deixam de ser difundidas.",
+    "read_only": "config",
+    "note": "Equivalente da publicação supabase_realtime:",
+    "publications": {
+      "title": "Tabelas publicadas",
+      "help": "Só estas tabelas difundem as suas alterações. As de config/realtime.php são só de leitura.",
+      "empty": "Nenhuma tabela publicada."
+    },
+    "columns": {
+      "table": "Tabela",
+      "events": "Eventos",
+      "visibility": "Visibilidade",
+      "hidden": "Colunas ocultas",
+      "subscribers": "Subscritores",
+      "source": "Origem",
+      "state": "Estado"
+    },
+    "visibility": {
+      "row": "Por linha (RLS)",
+      "table": "Toda a tabela"
+    },
+    "source": {
+      "config": "Config",
+      "database": "Studio"
+    },
+    "state": {
+      "active": "Ativo",
+      "missing_table": "Tabela em falta",
+      "out_of_sync": "Por sincronizar",
+      "out_of_sync_help": "O trigger não corresponde à declaração: execute php artisan realtime:sync."
+    },
+    "add": {
+      "title": "Publicar uma tabela",
+      "help": "Instala o trigger de captura e guarda a publicação na base de dados.",
+      "table_help": "As tabelas do pacote de tempo real não são propostas.",
+      "choose": "Escolher uma tabela",
+      "events_help": "O trigger só captura os eventos assinalados.",
+      "visibility_help": "Por linha: cada alteração é verificada de novo com as políticas RLS de cada subscritor.",
+      "hidden_help": "Separadas por vírgulas; nunca guardadas nem difundidas.",
+      "submit": "Publicar"
+    },
+    "outbox": {
+      "title": "Fila de difusão",
+      "help": "Alterações capturadas pelos triggers, à espera do consumidor realtime:listen.",
+      "pending": "Pendentes",
+      "oldest": "A mais antiga:",
+      "failed": "Falhadas",
+      "failed_help": "Abandonadas após {{count}} tentativas.",
+      "published": "Difundidas",
+      "published_help": "Guardadas até à limpeza.",
+      "subscribers": "Subscrições ativas",
+      "subscribers_help": "Utilizadores subscritos a uma tabela publicada.",
+      "operation": "Operação",
+      "attempts": "Tentativas",
+      "last_error": "Último erro"
+    },
+    "rooms": {
+      "title": "Salas abertas",
+      "help": "Presença e mensagens entre clientes (realtime.rooms.open, só de leitura).",
+      "empty": "Nenhuma sala aberta."
+    }
+  },
+  "studio_vector": {
+    "title": "Vetores",
+    "disabled": "Desativado (VECTOR_ENABLED)",
+    "reindex": "Recalcular",
+    "reindex_help": "Coloca em fila o cálculo do embedding de cada linha.",
+    "reindex_unavailable": "Indisponível: a extensão pgvector não está instalada.",
+    "reindex_queued": "{{count}} cálculo(s) em fila para {{table}}.",
+    "note": "Pesquisa semântica ao estilo Supabase:",
+    "extension": {
+      "title": "Extensão e fornecedor",
+      "help": "Lidos em config/vector.php (só de leitura).",
+      "installed": "Instalada",
+      "available": "Disponível, não instalada",
+      "missing": "Em falta",
+      "installed_help": "A extensão está ativa nesta base de dados.",
+      "available_help": "O servidor fornece-a: execute a migração ou create extension vector.",
+      "missing_help": "Este servidor PostgreSQL não fornece pgvector: colunas vetor e pesquisa semântica estão indisponíveis."
+    },
+    "provider": {
+      "title": "Fornecedor de embeddings",
+      "help": "Driver ativo (VECTOR_DRIVER).",
+      "dimensions": "Dimensão",
+      "dimensions_help": "Tamanho dos vetores produzidos.",
+      "model_default": "A do modelo"
+    },
+    "queue": {
+      "title": "Fila",
+      "help": "Os cálculos passam por esta fila."
+    },
+    "tables": {
+      "title": "Tabelas configuradas",
+      "help": "Colunas de origem → coluna de embedding, e linhas já calculadas.",
+      "empty": "Nenhuma tabela em vector.tables."
+    },
+    "columns": {
+      "table": "Tabela",
+      "sources": "Origens → embedding",
+      "rows": "Linhas",
+      "embedded": "Com embedding",
+      "missing": "Sem embedding",
+      "state": "Estado"
+    },
+    "state": {
+      "missing_table": "Tabela em falta",
+      "missing_column": "Coluna em falta",
+      "complete": "Completo"
+    },
+    "search": {
+      "title": "Ensaio de pesquisa semântica",
+      "help": "Chama a função match_{table} da Data API com os seus direitos.",
+      "unavailable": "Nenhuma tabela pesquisável: é preciso pgvector e uma tabela exposta em config/rest.php.",
+      "query": "Texto",
+      "query_help": "Transformado em vetor pelo fornecedor.",
+      "count": "Número de resultados",
+      "submit": "Pesquisar",
+      "similarity": "Similaridade",
+      "empty": "Sem resultados."
+    }
+  },
+  "studio_backups": {
+    "title": "Cópias de segurança",
+    "running": "Cópia em curso",
+    "download": "Descarregar",
+    "download_error": "Não foi possível descarregar.",
+    "run": {
+      "title": "Lançar uma cópia",
+      "help": "Colocada em fila; o estado é seguido em tempo real."
+    },
+    "archives": {
+      "title": "Arquivos",
+      "help": "Ficheiros no disco de cópias",
+      "empty": "Nenhum arquivo."
+    },
+    "columns": {
+      "name": "Nome",
+      "size": "Tamanho"
+    },
+    "schedule": {
+      "title": "Agendamento",
+      "help": "Lido em config/backup.php (só de leitura).",
+      "daily": "Cópia diária",
+      "only_db": "Só a base de dados.",
+      "db_and_files": "Base de dados e ficheiros.",
+      "disabled": "Desativado",
+      "clean": "Limpeza dos arquivos antigos",
+      "clean_help": "Aplica a retenção abaixo."
+    },
+    "retention": {
+      "title": "Retenção",
+      "help": "Durante quanto tempo os arquivos são guardados.",
+      "all": "Todos",
+      "daily": "Um por dia",
+      "weekly": "Um por semana",
+      "monthly": "Um por mês",
+      "yearly": "Um por ano",
+      "days": "{{count}} dias",
+      "weeks": "{{count}} semanas",
+      "months": "{{count}} meses",
+      "years": "{{count}} anos"
+    },
+    "restore": {
+      "title": "Restauro",
+      "help": "O restauro nunca se faz a partir do navegador: é uma operação de consola, primeiro numa base descartável.",
+      "command": "Comando",
+      "doc": "Procedimento"
+    }
   }
 }

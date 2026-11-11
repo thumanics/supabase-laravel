@@ -1,0 +1,271 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_realtime.title' | translate }}</h1>
+    @if (!enabled()) {
+      <span class="sp-pill sp-pill--warn" data-testid="realtime-disabled">{{ 'studio_realtime.disabled' | translate }}</span>
+    }
+    <span class="sp-grow"></span>
+    <button mat-stroked-button type="button" data-testid="realtime-refresh" [disabled]="loading()" (click)="load()">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
+  }
+
+  <div class="sp-settings">
+    <!-- Published tables -->
+    <section class="sp-section" aria-labelledby="realtime-publications-title">
+      <div>
+        <h2 id="realtime-publications-title" class="sp-section__title">{{ 'studio_realtime.publications.title' | translate }}</h2>
+        <div class="sp-row__help">{{ 'studio_realtime.publications.help' | translate }}</div>
+      </div>
+
+      <div class="sp-scroll">
+        <table class="sp-table sp-table--flush" data-testid="realtime-publications">
+          <thead>
+            <tr>
+              <th>{{ 'studio_realtime.columns.table' | translate }}</th>
+              <th>{{ 'studio_realtime.columns.events' | translate }}</th>
+              <th>{{ 'studio_realtime.columns.visibility' | translate }}</th>
+              <th>{{ 'studio_realtime.columns.hidden' | translate }}</th>
+              <th>{{ 'studio_realtime.columns.subscribers' | translate }}</th>
+              <th>{{ 'studio_realtime.columns.source' | translate }}</th>
+              <th>{{ 'studio_realtime.columns.state' | translate }}</th>
+              <th class="text-right">{{ 'studio_ops.common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of publications(); track row.table) {
+              <tr>
+                <td class="font-medium">{{ row.table }}</td>
+                <td>
+                  @for (event of row.events; track event) {
+                    <span class="sp-type mr-1">{{ event }}</span>
+                  }
+                </td>
+                <td>{{ 'studio_realtime.visibility.' + row.visibility | translate }}</td>
+                <td class="sp-muted">{{ row.hidden.length ? row.hidden.join(', ') : '—' }}</td>
+                <td>{{ row.subscribers }}</td>
+                <td>
+                  <span class="sp-pill" [class.sp-pill--info]="!row.read_only">
+                    {{ 'studio_realtime.source.' + row.source | translate }}
+                  </span>
+                </td>
+                <td>
+                  @if (!row.table_exists) {
+                    <span class="sp-pill sp-pill--danger">{{ 'studio_realtime.state.missing_table' | translate }}</span>
+                  } @else if (inSync(row)) {
+                    <span class="sp-pill sp-pill--ok">{{ 'studio_realtime.state.active' | translate }}</span>
+                  } @else {
+                    <span class="sp-pill sp-pill--warn" [matTooltip]="'studio_realtime.state.out_of_sync_help' | translate">
+                      {{ 'studio_realtime.state.out_of_sync' | translate }}
+                    </span>
+                  }
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  @if (row.read_only) {
+                    <span class="sp-muted sp-small">{{ 'studio_realtime.read_only' | translate }}</span>
+                  } @else {
+                    <button
+                      mat-icon-button
+                      type="button"
+                      [disabled]="busy() === row.table"
+                      [attr.aria-label]="'studio_realtime.unpublish' | translate"
+                      [matTooltip]="'studio_realtime.unpublish' | translate"
+                      (click)="unpublish(row)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="sp-muted" colspan="8">{{ 'studio_realtime.publications.empty' | translate }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Publish a table -->
+    <section class="sp-section" aria-labelledby="realtime-add-title">
+      <div>
+        <h2 id="realtime-add-title" class="sp-section__title">{{ 'studio_realtime.add.title' | translate }}</h2>
+        <div class="sp-row__help">{{ 'studio_realtime.add.help' | translate }}</div>
+      </div>
+      <form class="contents" [formGroup]="form" (ngSubmit)="publish()" data-testid="realtime-add">
+        <div class="sp-row">
+          <label class="sp-row__text" for="realtime-table">
+            <div>{{ 'studio_realtime.columns.table' | translate }}</div>
+            <div class="sp-row__help">{{ 'studio_realtime.add.table_help' | translate }}</div>
+          </label>
+          <div class="sp-row__control">
+            <select id="realtime-table" class="sp-input w-72" formControlName="table">
+              <option value="">{{ 'studio_realtime.add.choose' | translate }}</option>
+              @for (table of publishable(); track table) {
+                <option [value]="table">{{ table }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="sp-row">
+          <div class="sp-row__text">
+            <div>{{ 'studio_realtime.columns.events' | translate }}</div>
+            <div class="sp-row__help">{{ 'studio_realtime.add.events_help' | translate }}</div>
+          </div>
+          <div class="sp-row__control">
+            @for (event of events; track event) {
+              <label class="flex items-center gap-1">
+                <input type="checkbox" [formControlName]="event" />
+                <span>{{ event }}</span>
+              </label>
+            }
+          </div>
+        </div>
+        <div class="sp-row">
+          <label class="sp-row__text" for="realtime-visibility">
+            <div>{{ 'studio_realtime.columns.visibility' | translate }}</div>
+            <div class="sp-row__help">{{ 'studio_realtime.add.visibility_help' | translate }}</div>
+          </label>
+          <div class="sp-row__control">
+            <select id="realtime-visibility" class="sp-input w-72" formControlName="visibility">
+              <option value="row">{{ 'studio_realtime.visibility.row' | translate }}</option>
+              <option value="table">{{ 'studio_realtime.visibility.table' | translate }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="sp-row">
+          <label class="sp-row__text" for="realtime-hidden">
+            <div>{{ 'studio_realtime.columns.hidden' | translate }}</div>
+            <div class="sp-row__help">{{ 'studio_realtime.add.hidden_help' | translate }}</div>
+          </label>
+          <div class="sp-row__control">
+            <input id="realtime-hidden" class="sp-input w-72" formControlName="hidden" maxlength="500" placeholder="password, token" />
+          </div>
+        </div>
+        @for (message of formErrors(); track message) {
+          <p role="alert" class="sp-alert px-0" data-testid="realtime-add-error">{{ message }}</p>
+        }
+        <div class="sp-row">
+          <span class="sp-grow"></span>
+          <button mat-flat-button color="primary" type="submit" data-testid="realtime-publish" [disabled]="!canPublish()">
+            {{ 'studio_realtime.add.submit' | translate }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Outbox -->
+    <section class="sp-section" aria-labelledby="realtime-outbox-title">
+      <div>
+        <h2 id="realtime-outbox-title" class="sp-section__title">{{ 'studio_realtime.outbox.title' | translate }}</h2>
+        <div class="sp-row__help">{{ 'studio_realtime.outbox.help' | translate }}</div>
+      </div>
+      @if (outbox(); as stats) {
+        <div class="sp-row" data-testid="outbox-pending">
+          <div class="sp-row__text">
+            <div>{{ 'studio_realtime.outbox.pending' | translate }}</div>
+            @if (stats.oldest_pending_at) {
+              <div class="sp-row__help">
+                {{ 'studio_realtime.outbox.oldest' | translate }} {{ stats.oldest_pending_at | date: 'short' }}
+              </div>
+            }
+          </div>
+          <div class="sp-row__control">
+            <span class="sp-pill" [class.sp-pill--warn]="stats.pending > 0">{{ stats.pending }}</span>
+          </div>
+        </div>
+        <div class="sp-row" data-testid="outbox-failed">
+          <div class="sp-row__text">
+            <div>{{ 'studio_realtime.outbox.failed' | translate }}</div>
+            <div class="sp-row__help">{{ 'studio_realtime.outbox.failed_help' | translate: { count: stats.max_attempts } }}</div>
+          </div>
+          <div class="sp-row__control">
+            <span class="sp-pill" [class.sp-pill--danger]="stats.failed > 0">{{ stats.failed }}</span>
+          </div>
+        </div>
+        <div class="sp-row" data-testid="outbox-published">
+          <div class="sp-row__text">
+            <div>{{ 'studio_realtime.outbox.published' | translate }}</div>
+            <div class="sp-row__help">{{ 'studio_realtime.outbox.published_help' | translate }}</div>
+          </div>
+          <div class="sp-row__control">
+            <span class="sp-pill sp-pill--ok">{{ stats.published }}</span>
+          </div>
+        </div>
+        <div class="sp-row">
+          <div class="sp-row__text">
+            <div>{{ 'studio_realtime.outbox.subscribers' | translate }}</div>
+            <div class="sp-row__help">{{ 'studio_realtime.outbox.subscribers_help' | translate }}</div>
+          </div>
+          <div class="sp-row__control">
+            <span class="sp-pill">{{ subscribers() }}</span>
+          </div>
+        </div>
+
+        @if (stats.failures.length) {
+          <div class="sp-scroll">
+            <table class="sp-table sp-table--flush" data-testid="outbox-failures">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>{{ 'studio_realtime.columns.table' | translate }}</th>
+                  <th>{{ 'studio_realtime.outbox.operation' | translate }}</th>
+                  <th>{{ 'studio_realtime.outbox.attempts' | translate }}</th>
+                  <th>{{ 'studio_ops.common.date' | translate }}</th>
+                  <th>{{ 'studio_realtime.outbox.last_error' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (failure of stats.failures; track failure.id) {
+                  <tr>
+                    <td>{{ failure.id }}</td>
+                    <td>{{ failure.table }}</td>
+                    <td><span class="sp-type">{{ failure.operation }}</span></td>
+                    <td>
+                      <span class="sp-pill" [class]="failure.abandoned ? 'sp-pill--danger' : 'sp-pill--warn'">
+                        {{ failure.attempts }} / {{ stats.max_attempts }}
+                      </span>
+                    </td>
+                    <td class="whitespace-nowrap">{{ failure.created_at | date: 'short' }}</td>
+                    <td class="break-all">{{ failure.last_error }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </section>
+
+    <!-- Rooms -->
+    <section class="sp-section" aria-labelledby="realtime-rooms-title">
+      <div>
+        <h2 id="realtime-rooms-title" class="sp-section__title">{{ 'studio_realtime.rooms.title' | translate }}</h2>
+        <div class="sp-row__help">{{ 'studio_realtime.rooms.help' | translate }}</div>
+      </div>
+      <div class="sp-row" data-testid="realtime-rooms">
+        <div class="sp-row__text">
+          @for (room of rooms(); track room) {
+            <code class="sp-type mr-1">{{ room }}</code>
+          } @empty {
+            <span class="sp-muted">{{ 'studio_realtime.rooms.empty' | translate }}</span>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <p class="sp-note">
+    {{ 'studio_realtime.note' | translate }}
+    <a class="sp-link" href="https://supabase.com/docs/guides/realtime/postgres-changes" target="_blank" rel="noopener noreferrer">
+      supabase.com/docs/guides/realtime/postgres-changes
+    </a>
+  </p>
+</div>

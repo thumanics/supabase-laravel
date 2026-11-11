@@ -1,0 +1,243 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_vector.title' | translate }}</h1>
+    @if (status(); as state) {
+      @if (!state.enabled) {
+        <span class="sp-pill sp-pill--warn">{{ 'studio_vector.disabled' | translate }}</span>
+      }
+    }
+    <span class="sp-grow"></span>
+    <button mat-stroked-button type="button" data-testid="vector-refresh" [disabled]="loading()" (click)="load()">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
+  }
+
+  @if (status(); as state) {
+    <div class="sp-settings">
+      <!-- Extension and provider -->
+      <section class="sp-section" aria-labelledby="vector-extension-title">
+        <div>
+          <h2 id="vector-extension-title" class="sp-section__title">{{ 'studio_vector.extension.title' | translate }}</h2>
+          <div class="sp-row__help">{{ 'studio_vector.extension.help' | translate }}</div>
+        </div>
+        <div class="sp-row" data-testid="vector-extension">
+          <div class="sp-row__text">
+            <div>pgvector</div>
+            <div class="sp-row__help">
+              @if (state.extension.installed) {
+                {{ 'studio_vector.extension.installed_help' | translate }}
+              } @else if (state.extension.available) {
+                {{ 'studio_vector.extension.available_help' | translate }}
+              } @else {
+                {{ 'studio_vector.extension.missing_help' | translate }}
+              }
+            </div>
+          </div>
+          <div class="sp-row__control">
+            @if (state.extension.installed) {
+              <span class="sp-pill sp-pill--ok">
+                {{ 'studio_vector.extension.installed' | translate }}
+                @if (state.extension.version) {
+                  · {{ state.extension.version }}
+                }
+              </span>
+            } @else if (state.extension.available) {
+              <span class="sp-pill sp-pill--warn">{{ 'studio_vector.extension.available' | translate }}</span>
+            } @else {
+              <span class="sp-pill sp-pill--danger">{{ 'studio_vector.extension.missing' | translate }}</span>
+            }
+          </div>
+        </div>
+        <div class="sp-row" data-testid="vector-provider">
+          <div class="sp-row__text">
+            <div>{{ 'studio_vector.provider.title' | translate }}</div>
+            <div class="sp-row__help">{{ 'studio_vector.provider.help' | translate }}</div>
+          </div>
+          <div class="sp-row__control">
+            <span class="sp-type">{{ state.provider.name }}</span>
+            @if (state.provider.model) {
+              <span class="sp-muted">{{ state.provider.model }}</span>
+            }
+          </div>
+        </div>
+        <div class="sp-row">
+          <div class="sp-row__text">
+            <div>{{ 'studio_vector.provider.dimensions' | translate }}</div>
+            <div class="sp-row__help">{{ 'studio_vector.provider.dimensions_help' | translate }}</div>
+          </div>
+          <div class="sp-row__control">
+            <span>{{ state.provider.dimensions ?? ('studio_vector.provider.model_default' | translate) }}</span>
+          </div>
+        </div>
+        <div class="sp-row">
+          <div class="sp-row__text">
+            <div>{{ 'studio_vector.queue.title' | translate }}</div>
+            <div class="sp-row__help">{{ 'studio_vector.queue.help' | translate }}</div>
+          </div>
+          <div class="sp-row__control">
+            <span class="sp-type">{{ state.queue.queue }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tables -->
+      <section class="sp-section" aria-labelledby="vector-tables-title">
+        <div>
+          <h2 id="vector-tables-title" class="sp-section__title">{{ 'studio_vector.tables.title' | translate }}</h2>
+          <div class="sp-row__help">{{ 'studio_vector.tables.help' | translate }}</div>
+        </div>
+        <div class="sp-scroll">
+          <table class="sp-table sp-table--flush" data-testid="vector-tables">
+            <thead>
+              <tr>
+                <th>{{ 'studio_vector.columns.table' | translate }}</th>
+                <th>{{ 'studio_vector.columns.sources' | translate }}</th>
+                <th>{{ 'studio_vector.columns.rows' | translate }}</th>
+                <th>{{ 'studio_vector.columns.embedded' | translate }}</th>
+                <th>{{ 'studio_vector.columns.missing' | translate }}</th>
+                <th>{{ 'studio_vector.columns.state' | translate }}</th>
+                <th class="text-right">{{ 'studio_ops.common.actions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (table of state.tables; track table.table) {
+                <tr>
+                  <td class="font-medium">{{ table.table }}</td>
+                  <td>
+                    <span class="sp-muted">{{ table.sources.join(' + ') }}</span>
+                    → <span class="sp-type">{{ table.column }}</span>
+                    @if (table.dimensions) {
+                      <span class="sp-muted sp-small">({{ table.dimensions }})</span>
+                    }
+                  </td>
+                  <td>{{ table.rows ?? '—' }}</td>
+                  <td>{{ table.embedded ?? '—' }}</td>
+                  <td>{{ table.missing ?? '—' }}</td>
+                  <td>
+                    @if (!table.exists) {
+                      <span class="sp-pill sp-pill--danger">{{ 'studio_vector.state.missing_table' | translate }}</span>
+                    } @else if (!table.column_exists) {
+                      <span class="sp-pill sp-pill--danger">{{ 'studio_vector.state.missing_column' | translate }}</span>
+                    } @else if (table.missing === 0) {
+                      <span class="sp-pill sp-pill--ok">{{ 'studio_vector.state.complete' | translate }}</span>
+                    } @else {
+                      <span class="sp-pill sp-pill--warn">{{ coverage(table) }} %</span>
+                    }
+                  </td>
+                  <td class="text-right whitespace-nowrap">
+                    <button
+                      mat-stroked-button
+                      class="sp-compact"
+                      type="button"
+                      [disabled]="!canReindex() || !table.column_exists || busy() === table.table"
+                      [matTooltip]="(canReindex() ? 'studio_vector.reindex_help' : 'studio_vector.reindex_unavailable') | translate"
+                      (click)="reindex(table)">
+                      {{ 'studio_vector.reindex' | translate }}
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="sp-muted" colspan="7">{{ 'studio_vector.tables.empty' | translate }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Semantic search try-out -->
+      <section class="sp-section" aria-labelledby="vector-search-title">
+        <div>
+          <h2 id="vector-search-title" class="sp-section__title">{{ 'studio_vector.search.title' | translate }}</h2>
+          <div class="sp-row__help">{{ 'studio_vector.search.help' | translate }}</div>
+        </div>
+        @if (searchable().length === 0) {
+          <div class="sp-row">
+            <div class="sp-row__text sp-muted" data-testid="vector-search-unavailable">
+              {{ 'studio_vector.search.unavailable' | translate }}
+            </div>
+          </div>
+        } @else {
+          <form class="contents" [formGroup]="search" (ngSubmit)="runSearch()" data-testid="vector-search">
+            <div class="sp-row">
+              <label class="sp-row__text" for="vector-search-table">{{ 'studio_vector.columns.table' | translate }}</label>
+              <div class="sp-row__control">
+                <select id="vector-search-table" class="sp-input w-72" formControlName="table">
+                  @for (table of searchable(); track table.table) {
+                    <option [value]="table.table">{{ table.table }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="sp-row">
+              <label class="sp-row__text" for="vector-search-query">
+                <div>{{ 'studio_vector.search.query' | translate }}</div>
+                <div class="sp-row__help">{{ 'studio_vector.search.query_help' | translate }}</div>
+              </label>
+              <div class="sp-row__control">
+                <input id="vector-search-query" class="sp-input w-72" formControlName="query" maxlength="2000" />
+              </div>
+            </div>
+            <div class="sp-row">
+              <label class="sp-row__text" for="vector-search-count">{{ 'studio_vector.search.count' | translate }}</label>
+              <div class="sp-row__control">
+                <input id="vector-search-count" class="sp-input" type="number" min="1" max="50" formControlName="count" />
+                <button mat-flat-button color="primary" type="submit" [disabled]="searching()">
+                  {{ 'studio_vector.search.submit' | translate }}
+                </button>
+              </div>
+            </div>
+          </form>
+          @if (searchError(); as message) {
+            <p role="alert" class="sp-alert px-0" data-testid="vector-search-error">{{ message }}</p>
+          }
+          @if (results(); as rows) {
+            <div class="sp-scroll">
+              <table class="sp-table sp-table--flush" data-testid="vector-results">
+                <thead>
+                  <tr>
+                    <th>{{ 'studio_vector.search.similarity' | translate }}</th>
+                    @for (column of resultColumns(); track column) {
+                      <th>{{ column }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of rows; track $index) {
+                    <tr>
+                      <td>{{ similarity(row) }}</td>
+                      @for (column of resultColumns(); track column) {
+                        <td>{{ cell(row, column) }}</td>
+                      }
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td class="sp-muted" [attr.colspan]="resultColumns().length + 1">
+                        {{ 'studio_vector.search.empty' | translate }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+      </section>
+    </div>
+  }
+
+  <p class="sp-note">
+    {{ 'studio_vector.note' | translate }}
+    <a class="sp-link" href="https://supabase.com/docs/guides/ai" target="_blank" rel="noopener noreferrer">
+      supabase.com/docs/guides/ai
+    </a>
+  </p>
+</div>

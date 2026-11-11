@@ -217,6 +217,12 @@ export const appRoutes: VexRoutes = [
             (m) => m.categorymenuRoutes
           )
       },
+      // Studio screens of the bricks that had no interface: admin only, lazy.
+      { path: 'studio/realtime', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/realtime/realtime.routes') },
+      { path: 'studio/vector', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/vector/vector.routes') },
+      { path: 'studio/backups', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/backups/backups.routes') },
+      // The backup card used to be reached as `backup`: it now lives in the studio.
+      { path: 'backup', pathMatch: 'full', redirectTo: 'studio/backups' },
       { path: 'studio/ops', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/ops/ops.routes') },
       {
         // Runtime, database-driven modules. ONE route for every module: the
