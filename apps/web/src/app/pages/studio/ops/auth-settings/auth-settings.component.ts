@@ -259,6 +259,12 @@ export class AuthSettingsComponent implements OnInit {
     }
     if (data) {
       this.apply(data.values, data.meta);
+      // The guest pages read this flag from the shared settings: keep it in step
+      // so "Create an account" follows without a page reload.
+      const shared = this.appSettings.setting;
+      if (shared) {
+        this.appSettings.setting = { ...shared, signup_enabled: data.values.signup_enabled };
+      }
     }
     this.notify('studio_ops.auth.saved');
   }

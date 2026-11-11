@@ -38,11 +38,19 @@ describe('signupOpenGuard', () => {
     expect(router.serializeUrl(result as UrlTree)).toBe('/login');
   });
 
-  it('uses the settings already loaded without calling the API', async () => {
-    settings.setting = { signup_enabled: false } as Setting;
+  it('reads the settings again even when some are in memory, and refreshes them', async () => {
+    settings.setting = { signup_enabled: true } as Setting;
+    settings.getSettings.and.returnValue(of({ signup_enabled: false } as Setting));
     const result = await run();
-    expect(settings.getSettings).not.toHaveBeenCalled();
+    expect(settings.getSettings).toHaveBeenCalled();
     expect(result instanceof UrlTree).toBeTrue();
+    expect(settings.setting?.signup_enabled).toBeFalse();
+  });
+
+  it('falls back to the settings in memory when the API is unreachable', async () => {
+    settings.setting = { signup_enabled: false } as Setting;
+    settings.getSettings.and.returnValue(throwError(() => new Error('offline')));
+    expect((await run()) instanceof UrlTree).toBeTrue();
   });
 
   it('opens the page when the API is older or unreachable', async () => {
