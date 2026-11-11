@@ -259,6 +259,27 @@ describe('AuthSettingsComponent', () => {
     expect(button().disabled).toBeTrue();
   });
 
+  it('keeps the general settings back while the auth settings are not stored', async () => {
+    await create();
+    component.authForm.controls.password_min_length.setValue(16);
+    component.authForm.controls.password_min_length.markAsDirty();
+    component.appForm.controls.site_name.setValue('Renamed');
+    component.appForm.controls.site_name.markAsDirty();
+
+    auth.update.and.resolveTo({ data: null, error: new OpsError('No.', 403, 'reauthentication_required') });
+    await component.save();
+
+    expect(component.reauthRequired()).toBeTrue();
+    expect(app.updateSetting).not.toHaveBeenCalled();
+
+    component.cancelReauth();
+    auth.update.and.resolveTo({ data: null, error: new OpsError('Refused.', 422, 'validation_failed') });
+    await component.save();
+
+    expect(app.updateSetting).not.toHaveBeenCalled();
+    expect(component.pending()).toBe(2);
+  });
+
   it('cancels the unsaved changes without calling the API', async () => {
     await create();
     component.authForm.controls.password_min_length.setValue(16);

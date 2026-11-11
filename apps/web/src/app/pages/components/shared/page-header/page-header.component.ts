@@ -1,10 +1,4 @@
-import {
-  Component,
-  Input,
-  signal,
-  ChangeDetectionStrategy,
-  input
-} from '@angular/core';
+import { Component, ChangeDetectionStrategy, input } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import {
   VexBreadcrumbsComponent,
@@ -30,6 +24,4 @@ import { SharedModule } from 'src/app/shared/shared.module';
 export class PageHeaderComponent {
   readonly title = input<string | undefined>('');
   readonly breadcrumbs = input<(string | BreadcrumbItem)[]>(['Dashboard']);
-  readonly showLayoutToggle = input<boolean>(true);
-  @Input() layoutControl: any;
 }

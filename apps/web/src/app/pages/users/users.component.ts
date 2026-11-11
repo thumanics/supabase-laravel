@@ -7,6 +7,7 @@ import {
   viewChild
 } from '@angular/core';
 
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
@@ -88,6 +89,10 @@ export class UsersComponent implements OnInit {
   readonly managed = signal<string | null>(
     this.route.snapshot.paramMap.get('slug')
   );
+  /** The route is reused from one `:slug` to another: the panel follows. */
+  private readonly slugChanges = this.route.paramMap
+    .pipe(takeUntilDestroyed())
+    .subscribe((params) => this.managed.set(params.get('slug')));
 
   /** One written state per account: blocked, banned, invited or active. */
   readonly extraColumns: TableColumn<User>[] = [

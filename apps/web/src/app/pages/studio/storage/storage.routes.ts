@@ -1,4 +1,19 @@
-import { Routes } from '@angular/router';
+import { Routes, UrlMatchResult, UrlSegment } from '@angular/router';
+
+/**
+ * `` and `bucket/:bucket` are ONE route, so the explorer is kept (and its
+ * buckets are listed once) when it opens the first bucket on arrival.
+ */
+export function explorerMatcher(segments: UrlSegment[]): UrlMatchResult | null {
+  if (segments.length === 0) {
+    return { consumed: [] };
+  }
+  if (segments.length === 2 && segments[0].path === 'bucket') {
+    return { consumed: segments, posParams: { bucket: segments[1] } };
+  }
+
+  return null;
+}
 
 /**
  * Studio › file explorer (`/index/studio/storage`), on top of
@@ -7,14 +22,6 @@ import { Routes } from '@angular/router';
  * (`buckets`) and the read-only RLS policies view.
  */
 export const storageRoutes: Routes = [
-  {
-    path: '',
-    pathMatch: 'full',
-    loadComponent: () =>
-      import('./storage-explorer/storage-explorer.component').then(
-        (m) => m.StorageExplorerComponent
-      )
-  },
   {
     path: 'buckets',
     loadComponent: () =>
@@ -30,7 +37,7 @@ export const storageRoutes: Routes = [
       )
   },
   {
-    path: 'bucket/:bucket',
+    matcher: explorerMatcher,
     loadComponent: () =>
       import('./storage-explorer/storage-explorer.component').then(
         (m) => m.StorageExplorerComponent

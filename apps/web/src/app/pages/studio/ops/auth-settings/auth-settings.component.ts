@@ -144,6 +144,10 @@ export class AuthSettingsComponent implements OnInit {
   async save(): Promise<void> {
     if (this.authForm.dirty || this.resetPending()) {
       await this.saveAuth();
+      if (this.reauthRequired() || this.authForm.dirty || this.resetPending()) {
+        // Refused or waiting for the password: the general settings wait too.
+        return;
+      }
     }
     if (this.appForm.dirty) {
       await this.saveApp();

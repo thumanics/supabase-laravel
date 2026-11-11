@@ -356,21 +356,41 @@
 .sp-pill--ok {
   background: theme("colors.green.100");
   color: theme("colors.green.800");
+
+  .dark & {
+    background: theme("colors.green.900 / 0.4");
+    color: theme("colors.green.300");
+  }
 }
 
 .sp-pill--info {
   background: theme("colors.primary.100");
   color: theme("colors.primary.800");
+
+  .dark & {
+    background: theme("colors.primary.900 / 0.4");
+    color: theme("colors.primary.300");
+  }
 }
 
 .sp-pill--danger {
   background: theme("colors.red.100");
   color: theme("colors.red.800");
+
+  .dark & {
+    background: theme("colors.red.900 / 0.4");
+    color: theme("colors.red.300");
+  }
 }
 
 .sp-pill--warn {
   background: theme("colors.amber.100");
   color: theme("colors.amber.800");
+
+  .dark & {
+    background: theme("colors.amber.900 / 0.4");
+    color: theme("colors.amber.300");
+  }
 }
 
 // Settings page: sections, one row per setting.

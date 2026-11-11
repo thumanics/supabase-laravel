@@ -107,6 +107,8 @@ export class StudioUserComponent {
   async load(): Promise<void> {
     this.loading.set(true);
     const slug = this.slug() ?? this.route.snapshot.paramMap.get('slug') ?? '';
+    // The former account goes at once, so its actions cannot be used meanwhile.
+    this.user.set(null);
     this.sessions.set([]);
     const { data } = await this.users.loadUser(slug);
     if (slug !== (this.slug() ?? slug)) {
@@ -128,6 +130,10 @@ export class StudioUserComponent {
     }
     this.sessionsLoading.set(true);
     const { data, error } = await this.users.listSessions(user.id);
+    if (this.user()?.id !== user.id) {
+      // Another account was selected meanwhile: this answer is not its own.
+      return;
+    }
     this.sessionsLoading.set(false);
     if (error) {
       this.fail(error);

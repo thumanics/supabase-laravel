@@ -48,8 +48,7 @@ import { StorageExplorerService } from '../storage-explorer.service';
         { label: 'menu.dashboards' | translate, link: '/index' },
         { label: 'studio_storage.title' | translate, link: root },
         'studio_storage.policies.title' | translate
-      ]"
-      [layoutControl]="layoutCtrl">
+      ]">
     </vex-page-header>
 
     <vex-page-layout-content
