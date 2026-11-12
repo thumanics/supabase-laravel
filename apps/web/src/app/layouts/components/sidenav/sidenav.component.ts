@@ -1,3 +1,5 @@
+import { RouterLink } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import {
   Component,
   DestroyRef,
@@ -40,7 +42,9 @@ import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
     MatRippleModule,
     VexScrollbarComponent,
     SidenavItemComponent,
-    AsyncPipe
+    AsyncPipe,
+    RouterLink,
+    TranslateModule
   ]
 })
 export class SidenavComponent implements OnInit {

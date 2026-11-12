@@ -142,6 +142,24 @@ describe('StudioTablesComponent', () => {
     expect(component.rows()).toEqual([]);
   });
 
+  it('pages by the size the API caps the page to', () => {
+    const rows = Array.from({ length: 20 }, (_, index) => ({ id: index + 1 }));
+    service.rows.and.returnValue(of({ data: rows, error: null, count: 152, status: 206 }));
+    create();
+
+    expect(component.serverCap()).toBe(20);
+    expect(component.query().pageSize).toBe(20);
+    expect(component.pageSizes()).toEqual([10, 20]);
+  });
+
+  it('shows a date the API formatted itself instead of failing', () => {
+    create();
+
+    expect(component.dateCell('20/05/2020', 'date')).toContain('2020');
+    expect(component.dateCell('not a date', 'date')).toBe('not a date');
+    expect(component.dateCell(null, 'date')).toBe('');
+  });
+
   it('reloads from the first page with the filters, the search and the sort', () => {
     create();
     component.onPage({ pageIndex: 3, pageSize: 10, length: 42 });

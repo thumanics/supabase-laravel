@@ -21,11 +21,13 @@ import addTypographyPlugin from '@tailwindcss/typography';
 export const tokens = {
   light: {
     surface: '#FFFFFF',
-    surfaceMuted: '#FAFAFA',
-    surfaceActive: '#EDEDED',
-    border: '#E5E5E5',
-    text: '#171717',
-    textSecondary: '#6B6B6B'
+    surfaceMuted: '#FBFBFD',
+    surfaceActive: '#E8E8ED',
+    border: '#E5E5EA',
+    text: '#1D1D1F',
+    textSecondary: '#6E6E73',
+    // Page behind the cards.
+    page: '#F5F5F7'
   },
   dark: {
     surface: '#171717',
@@ -129,8 +131,8 @@ export const themes: VexThemes = {
             elevation: colors.black,
             'hint-text': colors.neutral['500'],
             'secondary-text': tokens.light.textSecondary,
-            icon: colors.neutral['600'],
-            icons: colors.neutral['600'],
+            icon: tokens.light.textSecondary,
+            icons: tokens.light.textSecondary,
             text: tokens.light.text,
             'slider-min': colors.neutral['800'],
             'slider-off': colors.neutral['400'],
@@ -139,7 +141,7 @@ export const themes: VexThemes = {
           background: {
             'status-bar': tokens.light.border,
             'app-bar': tokens.light.surfaceMuted,
-            background: tokens.light.surface,
+            background: tokens.light.page,
             hover: chroma(tokens.light.text).alpha(0.04).css(),
             card: tokens.light.surface,
             dialog: tokens.light.surface,
@@ -243,10 +245,10 @@ export const themes: VexThemes = {
     }
   },
   /**
-   * Apple: the system blue as primary colour, the light grey Apple surfaces
-   * (#F5F5F7 page, white cards) and the Apple greys for text and hairlines.
-   * Shapes (18px cards, pill buttons, iOS switches) and the shell are in
-   * src/@vex/styles/partials/_theme-apple.scss.
+   * Apple: the system blue as primary colour. Like every Vex theme it only
+   * changes the primary palette; the Apple look itself (grey page, white
+   * 18px cards, pill buttons, iOS switches) is the design of the application,
+   * in `tokens` above and src/@vex/styles/partials/_theme-apple.scss.
    */
   apple: {
     colors: {
@@ -263,34 +265,6 @@ export const themes: VexThemes = {
           '800': '#00509E',
           '900': '#003D7A',
           '950': '#002754'
-        }
-      }
-    },
-    angularMaterial: {
-      colors: {
-        light: {
-          foreground: {
-            base: '#1D1D1F',
-            divider: '#E5E5EA',
-            dividers: '#E5E5EA',
-            'hint-text': '#86868B',
-            'secondary-text': '#6E6E73',
-            icon: '#6E6E73',
-            icons: '#6E6E73',
-            text: '#1D1D1F'
-          },
-          background: {
-            'status-bar': '#E5E5EA',
-            'app-bar': '#FBFBFD',
-            background: '#F5F5F7',
-            hover: 'rgba(0, 0, 0, 0.04)',
-            card: '#FFFFFF',
-            dialog: '#FFFFFF',
-            'raised-button': '#FFFFFF',
-            'focused-button': '#E8E8ED',
-            'selected-button': '#E8E8ED',
-            'unselected-chip': '#E8E8ED'
-          }
         }
       }
     }

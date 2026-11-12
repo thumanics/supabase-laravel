@@ -1,162 +1,107 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
-
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
-import { MatRippleModule } from '@angular/material/core';
+import { Router } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
+import { NavigationItem, NavigationLink } from '../../../../core/navigation/navigation-item.interface';
+import { NavigationService } from '../../../../core/navigation/navigation.service';
 
+interface SearchEntry {
+  label: string;
+  group: string;
+  icon?: string;
+  route: string;
+}
+
+/**
+ * Quick search of the sidenav (Ctrl K): filters the pages of the menu by
+ * name and opens the chosen one.
+ */
 @Component({
-  imports: [MatIconModule, MatButtonModule, MatRippleModule],
   selector: 'vex-search-modal',
+  imports: [MatIconModule, TranslateModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div>
       <div class="flex items-center gap-4 px-6 py-3 border-b border-divider">
-        <mat-icon
-          svgIcon="mat:search"
-          class="text-secondary flex-none"></mat-icon>
+        <mat-icon svgIcon="mat:search" class="text-secondary flex-none"></mat-icon>
         <input
-          type="text"
-          placeholder="Search..."
-          class="text-xl font-medium bg-transparent outline-none flex-auto placeholder-secondary" />
-        <button
-          class="flex-none ltr:-mr-2 rtl:-ml-2 text-secondary"
-          type="button"
-          mat-icon-button>
-          <mat-icon svgIcon="mat:settings"></mat-icon>
-        </button>
+          type="search"
+          cdkFocusInitial
+          data-testid="menu-search"
+          class="text-lg font-medium bg-transparent outline-none flex-auto placeholder-secondary"
+          [attr.aria-label]="'toolbar.quick_search' | translate"
+          [placeholder]="'toolbar.search_pages' | translate"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+          (keydown.enter)="openFirst()" />
       </div>
 
-      <div class="p-4">
-        <div class="text-xs font-semibold text-secondary px-2 mb-2">
-          Contacts
-        </div>
-
-        <div class="space-y-1">
-          <div
-            class="px-2 py-2 hover:bg-hover rounded transition duration-200 ease-out flex items-center gap-4 cursor-pointer select-none"
-            matRipple>
-            <img
-              src="assets/img/avatars/4.jpg"
-              class="w-8 h-8 rounded-full flex-none" />
-            <div class="flex-auto text-base font-medium">Alice Miller</div>
-            <div
-              class="flex-none text-xs text-secondary font-medium flex items-center gap-2">
-              <div>found in Contacts</div>
-              <mat-icon
-                svgIcon="mat:contacts"
-                class="icon-xs flex-none"></mat-icon>
-            </div>
-            <mat-icon
-              svgIcon="mat:chevron_right"
-              class="icon-sm flex-none"></mat-icon>
-          </div>
-
-          <div
-            class="px-2 py-2 hover:bg-hover rounded transition duration-200 ease-out flex items-center gap-4 cursor-pointer select-none"
-            matRipple>
-            <img
-              src="assets/img/avatars/3.jpg"
-              class="w-8 h-8 rounded-full flex-none" />
-            <div class="flex-auto text-base font-medium">Frank White</div>
-            <div
-              class="flex-none text-xs text-secondary font-medium flex items-center gap-2">
-              <div>found in Contacts</div>
-              <mat-icon
-                svgIcon="mat:contacts"
-                class="icon-xs flex-none"></mat-icon>
-            </div>
-            <mat-icon
-              svgIcon="mat:chevron_right"
-              class="icon-sm flex-none"></mat-icon>
-          </div>
-        </div>
-      </div>
-
-      <div class="p-4">
-        <div class="text-xs font-semibold text-secondary px-2 mb-2">Pages</div>
-
-        <div class="space-y-1">
-          <div
-            class="px-2 py-2 hover:bg-hover rounded transition duration-200 ease-out flex items-center gap-4 cursor-pointer select-none"
-            matRipple>
-            <div
-              class="flex items-center justify-center w-8 h-8 rounded-full bg-foreground/20">
-              <mat-icon svgIcon="mat:web" class="icon-sm flex-none"></mat-icon>
-            </div>
-            <div class="flex-auto text-base font-medium">
-              <div>Scrumboard</div>
-              <div class="text-secondary text-xs">/apps/scrumboard</div>
-            </div>
-            <mat-icon
-              svgIcon="mat:chevron_right"
-              class="icon-sm flex-none"></mat-icon>
-          </div>
-
-          <div
-            class="px-2 py-2 hover:bg-hover rounded transition duration-200 ease-out flex items-center gap-4 cursor-pointer select-none"
-            matRipple>
-            <div
-              class="flex items-center justify-center w-8 h-8 rounded-full bg-foreground/20">
-              <mat-icon svgIcon="mat:web" class="icon-sm flex-none"></mat-icon>
-            </div>
-            <div class="flex-auto text-base font-medium">
-              <div>Mailbox</div>
-              <div class="text-secondary text-xs">/apps/mailbox</div>
-            </div>
-            <mat-icon
-              svgIcon="mat:chevron_right"
-              class="icon-sm flex-none"></mat-icon>
-          </div>
-        </div>
-      </div>
-
-      <div class="p-4">
-        <div class="text-xs font-semibold text-secondary px-2 mb-2">Tasks</div>
-
-        <div class="space-y-1">
-          <div
-            class="px-2 py-2 hover:bg-hover rounded transition duration-200 ease-out flex items-center gap-4 cursor-pointer select-none"
-            matRipple>
-            <div
-              class="flex items-center justify-center w-8 h-8 rounded-full bg-foreground/20">
-              <mat-icon
-                svgIcon="mat:check"
-                class="icon-sm flex-none"
-                color="primary"></mat-icon>
-            </div>
-            <div class="flex-auto text-base font-medium">
-              Configure OrderController as defined in RVT-11
-            </div>
-            <mat-icon
-              svgIcon="mat:chevron_right"
-              class="icon-sm flex-none"></mat-icon>
-          </div>
-
-          <div
-            class="px-2 py-2 hover:bg-hover rounded transition duration-200 ease-out flex items-center gap-4 cursor-pointer select-none"
-            matRipple>
-            <div
-              class="flex items-center justify-center w-8 h-8 rounded-full bg-foreground/20">
-              <mat-icon
-                svgIcon="mat:check"
-                class="icon-sm flex-none"
-                color="primary"></mat-icon>
-            </div>
-            <div class="flex-auto text-base font-medium">
-              Add more data-models to product-controller
-            </div>
-            <mat-icon
-              svgIcon="mat:chevron_right"
-              class="icon-sm flex-none"></mat-icon>
-          </div>
-        </div>
-      </div>
+      <ul class="m-0 list-none p-3 max-h-[60vh] overflow-auto" data-testid="menu-search-results">
+        @for (entry of results(); track entry.route) {
+          <li>
+            <button
+              type="button"
+              class="w-full px-3 py-2 hover:bg-hover rounded flex items-center gap-4 text-left"
+              (click)="open(entry)">
+              @if (entry.icon) {
+                <mat-icon [svgIcon]="entry.icon" class="icon-sm flex-none text-primary-600"></mat-icon>
+              }
+              <span class="flex-auto font-medium">{{ entry.label }}</span>
+              <span class="flex-none text-xs text-secondary">{{ entry.group }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="px-3 py-2 text-secondary">{{ 'toolbar.search_empty' | translate }}</li>
+        }
+      </ul>
     </div>
-  `,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styles: [``]
+  `
 })
-export class SearchModalComponent implements OnInit {
-  constructor() {}
+export class SearchModalComponent {
+  private readonly router = inject(Router);
+  private readonly dialogRef = inject(MatDialogRef<SearchModalComponent>);
+  private readonly items = toSignal(inject(NavigationService).items$, { initialValue: [] as NavigationItem[] });
 
-  ngOnInit(): void {}
+  readonly query = signal('');
+
+  private readonly entries = computed(() => this.flatten(this.items(), ''));
+
+  readonly results = computed(() => {
+    const needle = this.normalise(this.query());
+    const entries = this.entries();
+    return needle ? entries.filter((entry) => this.normalise(`${entry.label} ${entry.group}`).includes(needle)) : entries;
+  });
+
+  open(entry: SearchEntry): void {
+    this.dialogRef.close();
+    void this.router.navigateByUrl(entry.route);
+  }
+
+  openFirst(): void {
+    const first = this.results()[0];
+    if (first) {
+      this.open(first);
+    }
+  }
+
+  private flatten(items: readonly NavigationItem[], group: string): SearchEntry[] {
+    return items.flatMap((item) => {
+      if (item.type === 'link') {
+        const link = item as NavigationLink;
+        return typeof link.route === 'string' ? [{ label: link.label, group, icon: link.icon, route: link.route }] : [];
+      }
+      return this.flatten(item.children ?? [], item.label);
+    });
+  }
+
+  /** Case and accent insensitive comparison ("parametres" finds "Paramètres"). */
+  private normalise(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .trim();
+  }
 }

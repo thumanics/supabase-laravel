@@ -29,7 +29,7 @@
             class="flex-none vex-sidenav-search__icon"
             svgIcon="mat:search"></mat-icon>
           <div class="flex-auto vex-sidenav-search__placeholder">
-            Quick Search
+            {{ 'toolbar.quick_search' | translate }}
           </div>
           <div class="flex-none vex-sidenav-search__keybind">Ctrl K</div>
         </div>
@@ -53,29 +53,23 @@
 
   @if (userVisible$ | async) {
     <div class="vex-sidenav-user__container flex-none">
-      <div
-        #userProfileMenuOriginRef
-        (click)="openProfileMenu(userProfileMenuOriginRef)"
-        [class.vex-sidenav-user--open]="userMenuOpen$ | async"
+      <a
+        [routerLink]="['/index/settings']"
         class="vex-sidenav-user flex items-center"
+        data-testid="sidenav-user"
         matRipple
         matRippleColor="var(--vex-sidenav-item-ripple-color)">
-        <img
-          alt="User Avatar"
-          class="vex-sidenav-user__image flex-none"
-          src="../../../../assets/img/avatars/1.jpg" />
-        <div class="vex-sidenav-user__content flex-auto">
-          @if (user$ | async; as user) {
-            <div class="vex-sidenav-user__title">
-              {{ user.first_name }} {{ user.last_name }}
-            </div>
+        @if (user$ | async; as user) {
+          <span aria-hidden="true" class="vex-sidenav-user__initials flex-none">
+            {{ (user.first_name || '').charAt(0) }}{{ (user.last_name || '').charAt(0) }}
+          </span>
+          <div class="vex-sidenav-user__content flex-auto">
+            <div class="vex-sidenav-user__title">{{ user.first_name }} {{ user.last_name }}</div>
             <div class="vex-sidenav-user__subtitle">{{ user.email }}</div>
-          }
-        </div>
-        <mat-icon
-          class="vex-sidenav-user__dropdown-icon flex-none"
-          svgIcon="mat:arrow_drop_down"></mat-icon>
-      </div>
+          </div>
+        }
+        <mat-icon class="vex-sidenav-user__dropdown-icon flex-none" svgIcon="mat:chevron_right"></mat-icon>
+      </a>
     </div>
   }
 </div>

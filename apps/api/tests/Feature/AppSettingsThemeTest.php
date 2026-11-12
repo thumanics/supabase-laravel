@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Http\Requests\AppSettingsRequest;
+use App\Models\User;
 use App\Settings\AppSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Validator;
+use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
@@ -37,5 +40,26 @@ class AppSettingsThemeTest extends TestCase
         $this->assertTrue(Validator::make(['site_theme' => 'green'], $rules)->passes());
         $this->assertTrue(Validator::make([], $rules)->passes());
         $this->assertFalse(Validator::make(['site_theme' => 'neon'], $rules)->passes());
+    }
+
+    public function test_an_administrator_changes_the_theme_alone(): void
+    {
+        Role::findOrCreate('admin', 'api');
+        $admin = User::factory()->create(['email_verified_at' => now(), 'otp_enabled' => false]);
+        $admin->assignRole('admin');
+        Sanctum::actingAs($admin);
+        $name = app(AppSettings::class)->site_name;
+
+        $this->putJson('/api/settings/theme', ['site_theme' => 'purple'])->assertOk()->assertJsonPath('site_theme', 'purple');
+        $this->putJson('/api/settings/theme', ['site_theme' => 'neon'])->assertStatus(422);
+
+        $settings = app(AppSettings::class)->refresh();
+        $this->assertSame('purple', $settings->site_theme);
+        $this->assertSame($name, $settings->site_name);
+    }
+
+    public function test_a_guest_cannot_change_the_theme(): void
+    {
+        $this->putJson('/api/settings/theme', ['site_theme' => 'purple'])->assertStatus(401);
     }
 }

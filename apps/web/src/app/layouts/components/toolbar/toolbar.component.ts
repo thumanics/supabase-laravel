@@ -13,6 +13,8 @@ import { NavigationService } from '../../../core/navigation/navigation.service';
 import { Observable } from 'rxjs';
 import { NavigationComponent } from '../navigation/navigation.component';
 import { ToolbarUserComponent } from './toolbar-user/toolbar-user.component';
+import { ToolbarThemeComponent } from './toolbar-theme/toolbar-theme.component';
+import { NgxPermissionsModule } from 'ngx-permissions';
 import { ToolbarNotificationsComponent } from './toolbar-notifications/toolbar-notifications.component';
 import { NavigationItemComponent } from '../navigation/navigation-item/navigation-item.component';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -42,6 +44,8 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
     NavigationItemComponent,
     ToolbarNotificationsComponent,
     ToolbarUserComponent,
+    ToolbarThemeComponent,
+    NgxPermissionsModule,
     NavigationComponent,
     AsyncPipe,
     ChangeLanguagueComponent,

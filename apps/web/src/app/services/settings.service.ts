@@ -38,6 +38,11 @@ export class SettingsService {
     }
   }
 
+  /** Saves the colour theme alone (administrators). */
+  updateTheme(theme: string): Observable<{ site_theme: string }> {
+    return this.http.put<{ site_theme: string }>(`${this.apiUrl}/settings/theme`, { site_theme: theme });
+  }
+
   updateSetting(setting: SettingModel): Observable<ResponseGlobalServer> {
     const formData = this.buildFormData(setting);
     return this.http.post<ResponseGlobalServer>(

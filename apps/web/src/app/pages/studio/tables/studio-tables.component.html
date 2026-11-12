@@ -126,6 +126,7 @@
               type="search"
               class="studio-search"
               [(ngModel)]="searchText"
+              (ngModelChange)="searchChanged()"
               (keyup.enter)="applySearch()" />
           </mat-form-field>
 
@@ -249,10 +250,7 @@
                           [attr.aria-label]="cell(row, entry)"></mat-icon>
                       }
                       @case ("date") {
-                        {{
-                          row[entry.column.name]
-                            | date: (entry.column.type === "date" ? "mediumDate" : "medium")
-                        }}
+                        {{ dateCell(row[entry.column.name], entry.column.type) }}
                       }
                       @default {
                         {{ cell(row, entry) }}
@@ -307,7 +305,7 @@
           [length]="count() ?? 0"
           [pageIndex]="query().page"
           [pageSize]="query().pageSize"
-          [pageSizeOptions]="pageSizes"
+          [pageSizeOptions]="pageSizes()"
           showFirstLastButtons
           (page)="onPage($event)"></mat-paginator>
       </section>

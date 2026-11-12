@@ -186,10 +186,10 @@ export class AppComponent implements OnInit, OnDestroy {
           this.settingsService.setting?.site_logo || 'assets/img/logo/logo.png',
         showCollapsePin: true,
         user: {
-          visible: false
+          visible: true
         },
         search: {
-          visible: false
+          visible: true
         },
         state: 'expanded'
       },

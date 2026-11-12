@@ -112,6 +112,7 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
         Route::get('/permissions/count', fn () => response()->json(['count' => Permission::count()]));
 
         Route::post('settings', [AppSettingsController::class, 'store'])->name('settings.store');
+        Route::put('settings/theme', [AppSettingsController::class, 'theme'])->name('settings.theme');
 
         Route::prefix('backup')->controller(BackupController::class)->group(function () {
             Route::post('/run', 'run')->middleware('throttle:5,1');

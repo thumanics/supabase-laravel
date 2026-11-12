@@ -6,6 +6,9 @@ use App\Helpers\ResponseServer;
 use App\Http\Requests\AppSettingsRequest;
 use App\Models\AppSettingsMedia;
 use App\Settings\AppSettings;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AppSettingsController extends Controller
 {
@@ -42,5 +45,21 @@ class AppSettingsController extends Controller
         $settings->save();
 
         return ResponseServer::settingsUpdatedSuccess($settings);
+    }
+
+    /**
+     * The colour theme alone, chosen from the toolbar: the other settings
+     * are left as they are.
+     */
+    public function theme(Request $request, AppSettings $settings): JsonResponse
+    {
+        $validated = $request->validate([
+            'site_theme' => ['required', 'string', Rule::in(AppSettings::THEMES)],
+        ]);
+
+        $settings->site_theme = $validated['site_theme'];
+        $settings->save();
+
+        return response()->json(['site_theme' => $settings->site_theme]);
     }
 }

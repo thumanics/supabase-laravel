@@ -167,3 +167,10 @@
 .vex-sidenav-search__keybind {
   @apply rounded border text-2xs px-1.5 py-0.5 font-medium transition duration-300 ease-out;
 }
+
+// Avatar of the user card: the initials on the primary tint.
+.vex-sidenav-user__initials {
+  @apply w-8 h-8 flex items-center justify-center rounded-full text-xs font-semibold uppercase;
+  background: rgb(var(--vex-color-primary-600) / 0.12);
+  color: rgb(var(--vex-color-primary-700));
+}

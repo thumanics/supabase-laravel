@@ -1558,6 +1558,10 @@
     }
   },
   "toolbar": {
+    "quick_search": "Pesquisa rápida",
+    "search_pages": "Procurar uma página…",
+    "search_empty": "Nenhuma página encontrada.",
+    "theme": "Tema de cores",
     "open_menu": "Abrir o menu",
     "collapse_menu": "Recolher o menu",
     "expand_menu": "Expandir o menu",

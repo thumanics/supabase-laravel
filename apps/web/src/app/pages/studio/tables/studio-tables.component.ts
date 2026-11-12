@@ -1,10 +1,12 @@
-import { DatePipe } from '@angular/common';
+import { formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ChangeDetectorRef,
   computed,
+  LOCALE_ID,
   inject,
   signal
 } from '@angular/core';
@@ -26,7 +28,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Subject, switchMap } from 'rxjs';
+import { Subject, debounceTime, switchMap } from 'rxjs';
 import { ConfirmDialogComponent } from 'src/app/pages/ui/confirm-dialog-component/confirm-dialog-component.component';
 import { columnKind, formatCell, toCsv } from './column-kind';
 import { PoliciesDialogComponent } from './policies-dialog/policies-dialog.component';
@@ -68,7 +70,6 @@ const DEFAULT_PAGE_SIZE = 25;
 @Component({
   selector: 'vex-studio-tables',
   imports: [
-    DatePipe,
     FormsModule,
     MatButtonModule,
     MatChipsModule,
@@ -95,9 +96,23 @@ export class StudioTablesComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly locale = inject(LOCALE_ID);
 
   readonly operators = GRID_FILTER_OPERATORS;
-  readonly pageSizes = [10, 25, 50, 100];
+  private readonly allPageSizes = [10, 25, 50, 100];
+  /**
+   * Largest page the API returns for the current table, once observed: a
+   * resource controller may cap it (20 rows for `users`). The grid then
+   * pages by that size, otherwise the rows past the cap would be skipped.
+   */
+  readonly serverCap = signal<number | null>(null);
+  readonly pageSizes = computed(() => {
+    const cap = this.serverCap();
+    return cap === null ? this.allPageSizes : [...this.allPageSizes.filter((size) => size < cap), cap];
+  });
+  /** Page size the user asked for, restored when another table opens. */
+  private preferredPageSize = DEFAULT_PAGE_SIZE;
+  private readonly searchTyped$ = new Subject<void>();
   readonly actionsColumn = ACTIONS_COLUMN;
 
   readonly tables = signal<ExposedTable[]>([]);
@@ -180,10 +195,29 @@ export class StudioTablesComponent {
           this.count.set(null);
           this.error.set(restErrorMessage(response.error, response.status));
         } else {
-          this.rows.set(response.data ?? []);
-          this.count.set(response.count);
+          const rows = response.data ?? [];
+          const { page, pageSize } = this.query();
+          const total = response.count;
+          if (
+            response.status === 206 &&
+            rows.length > 0 &&
+            rows.length < pageSize &&
+            total !== null &&
+            page * pageSize + rows.length < total
+          ) {
+            // Partial content (206) with fewer rows than asked although more
+            // remain: the API caps the page. Page by that size from now on, at the same offset.
+            const cap = rows.length;
+            this.serverCap.set(cap);
+            this.query.update((query) => ({ ...query, pageSize: cap, page: Math.floor((page * pageSize) / cap) }));
+          }
+          this.rows.set(rows);
+          this.count.set(total);
         }
       });
+
+    this.searchTyped$.pipe(debounceTime(350), takeUntilDestroyed()).subscribe(() => this.applySearch());
+
 
     this.service
       .tables()
@@ -217,7 +251,8 @@ export class StudioTablesComponent {
     this.table.set(table);
     this.rows.set([]);
     this.count.set(null);
-    this.query.set(emptyQuery(this.query().pageSize));
+    this.serverCap.set(null);
+    this.query.set(emptyQuery(this.preferredPageSize));
     this.searchText = '';
     this.resetFilterDraft();
     void this.router.navigate([], {
@@ -236,6 +271,9 @@ export class StudioTablesComponent {
   }
 
   onPage(event: PageEvent): void {
+    if (event.pageSize !== this.query().pageSize) {
+      this.preferredPageSize = event.pageSize;
+    }
     this.patch({ page: event.pageIndex, pageSize: event.pageSize });
   }
 
@@ -254,7 +292,35 @@ export class StudioTablesComponent {
     this.onSort({ active: column, direction });
   }
 
+  /**
+   * A date cell in the reader's locale. The value is an ISO date, or what a
+   * resource controller formatted itself ("20/05/2020" for `users.birthday`):
+   * a text the date pipe cannot read is shown as it is instead of throwing,
+   * which used to stop the rendering of the whole grid.
+   */
+  dateCell(value: unknown, type: string): string {
+    if (value === null || value === undefined || value === '') {
+      return '';
+    }
+    const text = String(value);
+    const dayFirst = /^(\d{2})\/(\d{2})\/(\d{4})(.*)$/.exec(text);
+    const readable = dayFirst ? `${dayFirst[3]}-${dayFirst[2]}-${dayFirst[1]}${dayFirst[4].replace(' ', 'T')}` : text;
+    const date = new Date(readable);
+    if (Number.isNaN(date.getTime())) {
+      return text;
+    }
+    return formatDate(dayFirst && !dayFirst[4] ? readable : date, type === 'date' ? 'mediumDate' : 'medium', this.locale);
+  }
+
+  /** Typing in the search box filters after a short pause (Enter: at once). */
+  searchChanged(): void {
+    this.searchTyped$.next();
+  }
+
   applySearch(): void {
+    if (this.searchText.trim() === this.query().search) {
+      return;
+    }
     this.patch({ page: 0, search: this.searchText.trim() });
   }
 

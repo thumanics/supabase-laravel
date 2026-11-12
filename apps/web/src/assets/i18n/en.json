@@ -1559,6 +1559,10 @@
     }
   },
   "toolbar": {
+    "quick_search": "Quick search",
+    "search_pages": "Search a page…",
+    "search_empty": "No page found.",
+    "theme": "Colour theme",
     "open_menu": "Open the menu",
     "collapse_menu": "Collapse the menu",
     "expand_menu": "Expand the menu",
