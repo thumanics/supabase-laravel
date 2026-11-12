@@ -1,0 +1,375 @@
+// Apple theme (`vex-theme-apple`, chosen in the configuration panel like the
+// other Vex themes). Its colours come from tailwind.config.ts (system blue,
+// #F5F5F7 page, white cards, Apple greys); this file gives it the Apple
+// shapes: 18px cards on a grey page, pill buttons, iOS switches, a light
+// sidenav with blue icons and a translucent toolbar. The page blocks of
+// _page.scss (.sp-*) become cards, so every studio screen follows.
+//
+// Geometry applies in both schemes; the colours that are not tokens only
+// apply in the light scheme (`:not(.dark)`), the dark one keeps the defaults.
+
+.vex-theme-apple {
+  --vex-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter var", "Inter", system-ui, sans-serif;
+  --vex-font-size: 14px;
+  // The configuration panel writes both radii inline on <body>: the theme
+  // keeps its own shapes whatever the panel says.
+  --vex-border-radius: 18px !important;
+  --vex-button-border-radius: 980px !important;
+  --vex-control-radius: 10px;
+  --vex-control-height: 36px;
+  --vex-toolbar-height: 56px;
+
+  --vex-sidenav-width: 264px;
+  --vex-sidenav-item-min-height: 36px;
+  --vex-sidenav-item-radius: 8px;
+  --vex-sidenav-item-icon-size: 20px;
+  --vex-sidenav-item-icon-gap: 12px;
+  --vex-sidenav-item-font-weight: 400;
+
+  // Material controls
+  --mat-form-field-outlined-container-shape: 10px;
+  --mat-card-elevated-container-shape: 18px;
+  --mat-card-outlined-container-shape: 18px;
+  --mat-dialog-container-shape: 18px;
+  --mat-menu-container-shape: 12px;
+  --mat-select-container-shape: 12px;
+  --mat-button-filled-label-text-weight: 500;
+  --mat-button-text-label-text-weight: 500;
+  --mat-button-outlined-label-text-weight: 500;
+  --mat-button-protected-label-text-weight: 500;
+
+  // iOS switch: 51 × 31 track, 27px white knob, green when on.
+  --mat-slide-toggle-track-width: 51px;
+  --mat-slide-toggle-track-height: 31px;
+  --mat-slide-toggle-track-shape: 999px;
+  --mat-slide-toggle-track-outline-width: 0;
+  --mat-slide-toggle-selected-track-outline-width: 0;
+  --mat-slide-toggle-handle-width: 27px;
+  --mat-slide-toggle-handle-height: 27px;
+  --mat-slide-toggle-handle-shape: 50%;
+  --mat-slide-toggle-selected-handle-size: 27px;
+  --mat-slide-toggle-unselected-handle-size: 27px;
+  --mat-slide-toggle-pressed-handle-size: 27px;
+  --mat-slide-toggle-with-icon-handle-size: 27px;
+  --mat-slide-toggle-selected-handle-horizontal-margin: 0 2px;
+  --mat-slide-toggle-unselected-handle-horizontal-margin: 0 2px;
+  --mat-slide-toggle-selected-pressed-handle-horizontal-margin: 0 2px;
+  --mat-slide-toggle-selected-icon-size: 0;
+  --mat-slide-toggle-unselected-icon-size: 0;
+  --mat-slide-toggle-handle-elevation-shadow: 0 3px 8px rgb(0 0 0 / 0.15), 0 1px 1px rgb(0 0 0 / 0.16);
+  font-family: var(--vex-font);
+  letter-spacing: -0.01em;
+}
+
+// Light scheme: the shell (sidenav, toolbar) and the colours that are not
+// tokens of tailwind.config.ts.
+.vex-theme-apple:not(.dark) {
+  --vex-control-border: #d2d2d7;
+  --vex-sidenav-background: #fbfbfd;
+  --vex-sidenav-toolbar-background: #fbfbfd;
+  --vex-sidenav-color: #1d1d1f;
+  --vex-sidenav-item-color: #1d1d1f;
+  --vex-sidenav-item-color-hover: #1d1d1f;
+  --vex-sidenav-item-color-active: #1d1d1f;
+  --vex-sidenav-item-icon-color: rgb(var(--vex-color-primary-600));
+  --vex-sidenav-item-icon-color-hover: rgb(var(--vex-color-primary-600));
+  --vex-sidenav-item-icon-color-active: rgb(var(--vex-color-primary-600));
+  --vex-sidenav-item-background-active: #e8e8ed;
+  --vex-sidenav-item-dropdown-background-active: #e8e8ed;
+  --vex-sidenav-subheading-color: #6e6e73;
+  --vex-toolbar-background: rgb(255 255 255 / 0.8);
+  --vex-secondary-toolbar-background: transparent;
+  --mat-form-field-outlined-outline-color: #d2d2d7;
+
+  .sp-link {
+    color: #0066cc;
+  }
+}
+
+.vex-theme-apple {
+  // Shell -----------------------------------------------------------------
+
+  vex-sidenav .vex-sidenav {
+    border-right: 1px solid var(--vex-foreground-divider);
+  }
+
+  .vex-sidenav-item.vex-sidenav-item--active,
+  .vex-sidenav-item--active {
+    font-weight: 600;
+  }
+
+  .vex-sidenav-subheading {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .toolbar {
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--vex-foreground-divider);
+  }
+
+  .card {
+    border-radius: 18px;
+    box-shadow: none;
+  }
+
+  // Page blocks (_page.scss) ----------------------------------------------
+
+  .sp-page {
+    background: var(--vex-background-background);
+  }
+
+  .sp-header {
+    border-bottom: 0;
+    min-height: 72px;
+    padding: 20px 24px 12px;
+  }
+
+  .sp-title {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  // Hero header: a tinted band the cards of the body overlap.
+  .sp-header--hero {
+    background: rgb(var(--vex-color-primary-600) / 0.1);
+    gap: 16px;
+    padding: 24px 24px 72px;
+  }
+
+  .sp-header--hero .sp-title {
+    font-size: 28px;
+  }
+
+  .sp-header--hero + .sp-body {
+    margin-top: -48px;
+  }
+
+  .sp-hero-icon {
+    height: 48px;
+    width: 48px;
+  }
+
+  .sp-body {
+    gap: 20px;
+    padding: 0 24px 24px;
+  }
+
+  // The left column is a menu sitting on the page (Vex contacts): the add
+  // button comes first, as a filled pill, then the entries.
+  .sp-aside {
+    background: transparent;
+    border-right: 0;
+    gap: 4px;
+    padding: 0;
+  }
+
+  .sp-aside__item {
+    border-radius: 10px;
+    color: var(--vex-foreground-text);
+    font-size: 15px;
+    min-height: 38px;
+    padding: 0 12px;
+
+    &.is-active {
+      background: rgb(var(--vex-color-primary-600) / 0.1);
+      color: rgb(var(--vex-color-primary-700));
+      font-weight: 600;
+    }
+  }
+
+  .sp-aside__add {
+    background: rgb(var(--vex-color-primary-600));
+    border: 0;
+    border-radius: 980px;
+    box-shadow: 0 4px 12px rgb(var(--vex-color-primary-600) / 0.3);
+    color: rgb(var(--vex-color-on-primary-600));
+    font-weight: 500;
+    justify-content: center;
+    margin: 0 0 12px;
+    min-height: 40px;
+    order: -1;
+
+    &:hover {
+      background: rgb(var(--vex-color-primary-700));
+    }
+
+    > :not(:first-child) {
+      color: inherit;
+    }
+  }
+
+  .sp-main,
+  .sp-panel,
+  .sp-list {
+    background: var(--vex-background-card);
+    border-radius: 18px;
+  }
+
+  .sp-main {
+    overflow: hidden;
+  }
+
+  .sp-panel {
+    border-left: 0;
+    padding: 24px;
+  }
+
+  .sp-panel__title {
+    font-size: 17px;
+  }
+
+  .sp-heading {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+
+  .sp-bar {
+    border-bottom-color: var(--vex-foreground-divider);
+    padding: 12px 20px;
+  }
+
+  .sp-box {
+    border-radius: 12px;
+  }
+
+  .sp-preview {
+    border: 0;
+    border-radius: 12px;
+  }
+
+  .sp-note,
+  .sp-alert {
+    padding: 12px 20px;
+  }
+
+  .sp-table {
+    --mat-table-header-container-height: 44px;
+    --mat-table-row-item-container-height: 52px;
+
+    th,
+    .mat-mdc-header-cell {
+      background: var(--vex-background-card);
+      color: var(--vex-foreground-secondary-text);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    td,
+    .mat-mdc-cell {
+      height: 52px;
+    }
+
+    th:first-child,
+    td:first-child {
+      padding-left: 20px;
+    }
+
+    th:last-child,
+    td:last-child {
+      padding-right: 20px;
+    }
+  }
+
+  .sp-pill {
+    font-weight: 600;
+    padding: 3px 10px;
+  }
+
+  // Settings: each section is an inset card (iOS grouped list).
+  .sp-settings {
+    gap: 20px;
+    padding: 4px 24px 32px;
+  }
+
+  .sp-section {
+    background: var(--vex-background-card);
+    border-bottom: 0;
+    border-radius: 18px;
+    padding: 20px 24px;
+  }
+
+  .sp-section__title {
+    font-size: 17px;
+  }
+
+  .mat-mdc-dialog-surface {
+    border: 0;
+  }
+}
+
+.vex-theme-apple:not(.dark) {
+  .sp-table td,
+  .sp-table .mat-mdc-cell {
+    border-bottom-color: #f2f2f7;
+  }
+
+  .sp-pill--ok {
+    background: #e3f9e9;
+    color: #1b7f3b;
+  }
+
+  .sp-pill--info {
+    background: #e0efff;
+    color: #0062c4;
+  }
+
+  .sp-pill--danger {
+    background: #fdecea;
+    color: #b3261e;
+  }
+
+  .sp-pill--warn {
+    background: #fff4e0;
+    color: #9a5b00;
+  }
+}
+
+// Material declares the switch colours on the component itself (and again
+// per palette): they are overridden there, not on <body>.
+.vex-theme-apple .mat-mdc-slide-toggle,
+.vex-theme-apple .mat-mdc-slide-toggle.mat-accent,
+.vex-theme-apple .mat-mdc-slide-toggle.mat-primary,
+.vex-theme-apple .mat-mdc-slide-toggle.mat-warn {
+  --mat-slide-toggle-disabled-unselected-handle-color: #fff;
+  --mat-slide-toggle-disabled-selected-handle-color: #fff;
+  --mat-slide-toggle-disabled-unselected-handle-opacity: 1;
+  --mat-slide-toggle-disabled-selected-handle-opacity: 1;
+  --mat-slide-toggle-disabled-track-opacity: 0.5;
+  --mat-slide-toggle-selected-track-color: #34c759;
+  --mat-slide-toggle-selected-hover-track-color: #34c759;
+  --mat-slide-toggle-selected-focus-track-color: #34c759;
+  --mat-slide-toggle-selected-pressed-track-color: #34c759;
+  --mat-slide-toggle-selected-handle-color: #fff;
+  --mat-slide-toggle-selected-hover-handle-color: #fff;
+  --mat-slide-toggle-selected-focus-handle-color: #fff;
+  --mat-slide-toggle-selected-pressed-handle-color: #fff;
+  --mat-slide-toggle-unselected-handle-color: #fff;
+  --mat-slide-toggle-unselected-hover-handle-color: #fff;
+  --mat-slide-toggle-unselected-focus-handle-color: #fff;
+  --mat-slide-toggle-unselected-pressed-handle-color: #fff;
+  --mat-slide-toggle-selected-hover-state-layer-opacity: 0;
+  --mat-slide-toggle-selected-focus-state-layer-opacity: 0;
+  --mat-slide-toggle-selected-pressed-state-layer-opacity: 0;
+  --mat-slide-toggle-unselected-hover-state-layer-opacity: 0;
+  --mat-slide-toggle-unselected-focus-state-layer-opacity: 0;
+  --mat-slide-toggle-unselected-pressed-state-layer-opacity: 0;
+}
+
+.vex-theme-apple:not(.dark) .mat-mdc-slide-toggle,
+.vex-theme-apple:not(.dark) .mat-mdc-slide-toggle.mat-accent,
+.vex-theme-apple:not(.dark) .mat-mdc-slide-toggle.mat-primary,
+.vex-theme-apple:not(.dark) .mat-mdc-slide-toggle.mat-warn {
+  --mat-slide-toggle-unselected-track-color: #e9e9ea;
+  --mat-slide-toggle-unselected-hover-track-color: #e9e9ea;
+  --mat-slide-toggle-unselected-focus-track-color: #e9e9ea;
+  --mat-slide-toggle-unselected-pressed-track-color: #e9e9ea;
+}

@@ -93,6 +93,15 @@ export class StudioUserComponent {
     const user = this.user();
     return [user?.first_name, user?.last_name].filter(Boolean).join(' ') || user?.email || '';
   });
+  /** Up to two initials, shown in the avatar of the profile head. */
+  readonly initials = computed(() =>
+    this.name()
+      .split(/[\s@.]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('')
+  );
   readonly bannedUntil = computed(() => activeBanEnd(this.user()));
   /** The Supabase `ban_duration` string the form currently describes. */
   readonly banDuration = computed(() => {

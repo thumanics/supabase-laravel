@@ -2,7 +2,8 @@ import { CSSValue } from '../interfaces/css-value.type';
 
 export enum VexTheme {
   DEFAULT = 'vex-theme-default',
-  TEAL = 'vex-theme-teal'
+  TEAL = 'vex-theme-teal',
+  APPLE = 'vex-theme-apple'
 }
 
 export enum VexConfigName {

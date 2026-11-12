@@ -32,6 +32,16 @@
       <button
         mat-icon-button
         type="button"
+        data-testid="storage-view"
+        [matTooltip]="(view() === 'grid' ? 'studio_storage.explorer.view_list' : 'studio_storage.explorer.view_grid') | translate"
+        [attr.aria-label]="(view() === 'grid' ? 'studio_storage.explorer.view_list' : 'studio_storage.explorer.view_grid') | translate"
+        (click)="view.set(view() === 'grid' ? 'list' : 'grid')">
+        <mat-icon [svgIcon]="view() === 'grid' ? 'mat:view_list' : 'mat:grid_view'"></mat-icon>
+      </button>
+
+      <button
+        mat-icon-button
+        type="button"
         [matTooltip]="'studio_storage.explorer.refresh' | translate"
         [attr.aria-label]="'studio_storage.explorer.refresh' | translate"
         (click)="reload()">
@@ -124,6 +134,59 @@
           <p role="alert" class="sp-alert">{{ error() }}</p>
         }
 
+        @if (view() === 'grid') {
+          <ul class="sp-grid" data-testid="storage-grid">
+            @for (entry of entries(); track entry.path) {
+              <li
+                class="sp-tile"
+                [class.is-selected]="entry.path === detail()?.path || selection().has(entry.path)">
+                <mat-checkbox
+                  class="sp-tile__check"
+                  [checked]="selection().has(entry.path)"
+                  [attr.aria-label]="entry.name"
+                  (change)="toggle(entry)"></mat-checkbox>
+                <button type="button" class="storage-entry sp-tile__body" (click)="show(entry)">
+                  <span class="sp-tile__icon" [class.sp-tile__icon--folder]="entry.isFolder">
+                    <mat-icon
+                      [svgIcon]="entry.isFolder ? 'mat:folder' : entry.isImage ? 'mat:image' : 'mat:insert_drive_file'"></mat-icon>
+                  </span>
+                  <span class="sp-tile__name">{{ entry.name }}</span>
+                  <span class="sp-muted sp-small">
+                    {{ entry.isFolder ? (entry.updatedAt ? (entry.updatedAt | date: "shortDate") : "—") : (entry.size | fileSize) }}
+                  </span>
+                </button>
+                <div class="sp-tile__actions">
+                  @if (!entry.isFolder) {
+                    <button
+                      mat-icon-button
+                      type="button"
+                      [matTooltip]="'studio_storage.explorer.download' | translate"
+                      [attr.aria-label]="'studio_storage.explorer.download' | translate"
+                      (click)="download(entry)">
+                      <mat-icon svgIcon="mat:download"></mat-icon>
+                    </button>
+                  }
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [matTooltip]="'studio_storage.explorer.rename' | translate"
+                    [attr.aria-label]="'studio_storage.explorer.rename' | translate"
+                    (click)="rename(entry)">
+                    <mat-icon svgIcon="mat:edit"></mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [matTooltip]="'studio_storage.explorer.delete' | translate"
+                    [attr.aria-label]="'studio_storage.explorer.delete' | translate"
+                    (click)="remove([entry])">
+                    <mat-icon svgIcon="mat:delete"></mat-icon>
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
         <div class="sp-scroll">
           <table
             mat-table
@@ -231,6 +294,7 @@
               [class.is-selected]="row.path === detail()?.path"></tr>
           </table>
         </div>
+        }
 
         <p class="sp-note">
           {{

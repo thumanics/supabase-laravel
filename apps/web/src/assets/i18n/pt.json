@@ -1483,6 +1483,8 @@
       "member_no": "Não"
     },
     "explorer": {
+      "view_grid": "Mostrar em grelha",
+      "view_list": "Mostrar em lista",
       "path": "Caminho da pasta",
       "search": "Pesquisar pelo início do nome",
       "refresh": "Atualizar",
