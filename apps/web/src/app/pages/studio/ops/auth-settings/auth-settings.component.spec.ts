@@ -8,6 +8,8 @@ import { of, throwError } from 'rxjs';
 import { ResponseGlobalServer } from 'src/app/interfaces/Response-globalServer';
 import { Setting } from 'src/app/interfaces/setting';
 import { SettingsService } from 'src/app/services/settings.service';
+import { VEX_THEMES } from '@vex/config/config.token';
+import { VexConfigService } from '@vex/config/vex-config.service';
 import { OpsError } from '../ops-http';
 import { AuthSettingsComponent } from './auth-settings.component';
 import { AuthSettingsProvider, AuthSettingsService, AuthSettingsState, AuthSettingsValues } from './auth-settings.service';
@@ -74,7 +76,9 @@ describe('AuthSettingsComponent', () => {
         provideNoopAnimations(),
         { provide: AuthSettingsService, useValue: auth },
         { provide: SettingsService, useValue: app },
-        { provide: MatSnackBar, useValue: snackbar }
+        { provide: MatSnackBar, useValue: snackbar },
+        { provide: VEX_THEMES, useValue: [{ name: 'Apple', className: 'vex-theme-apple' }] },
+        { provide: VexConfigService, useValue: jasmine.createSpyObj<VexConfigService>('VexConfigService', ['updateConfig']) }
       ]
     }).compileComponents();
   });

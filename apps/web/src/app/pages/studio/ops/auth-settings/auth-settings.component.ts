@@ -15,10 +15,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, merge } from 'rxjs';
+import { VEX_THEMES } from '@vex/config/config.token';
+import { VexConfigService } from '@vex/config/vex-config.service';
 import { Setting } from 'src/app/interfaces/setting';
 import { SettingsService } from 'src/app/services/settings.service';
 import { OpsError, toOpsError } from '../ops-http';
@@ -61,6 +64,7 @@ type NumericKey = keyof typeof AUTH_SETTINGS_BOUNDS;
     MatFormFieldModule,
     MatInputModule,
     MatProgressBarModule,
+    MatSelectModule,
     MatSlideToggleModule,
     TranslateModule
   ],
@@ -72,6 +76,12 @@ export class AuthSettingsComponent implements OnInit {
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
   private readonly fb = inject(FormBuilder);
+  private readonly vexConfig = inject(VexConfigService);
+  /** The Vex themes the application declares: stored without the `vex-theme-` prefix. */
+  protected readonly themes = inject(VEX_THEMES).map((theme) => ({
+    name: theme.name,
+    value: theme.className.replace('vex-theme-', '')
+  }));
 
   protected readonly bounds = AUTH_SETTINGS_BOUNDS;
   protected readonly numericKeys = Object.keys(AUTH_SETTINGS_BOUNDS) as NumericKey[];
@@ -135,7 +145,8 @@ export class AuthSettingsComponent implements OnInit {
     // AppSettingsRequest: site_web is `max:20`.
     site_web: ['', [Validators.required, Validators.maxLength(20)]],
     site_description: ['', [Validators.maxLength(500)]],
-    site_active: [true]
+    site_active: [true],
+    site_theme: ['apple']
   });
 
   /** Bumped on every form event: the forms are not signals. */
@@ -337,6 +348,12 @@ export class AuthSettingsComponent implements OnInit {
       );
       this.storedApp = this.appForm.getRawValue();
       this.appForm.markAsPristine();
+      // The chosen theme applies at once, without reloading the page.
+      const shared = this.appSettings.setting;
+      if (shared) {
+        this.appSettings.setting = { ...shared, site_theme: this.storedApp.site_theme };
+      }
+      this.vexConfig.updateConfig({ style: { themeClassName: `vex-theme-${this.storedApp.site_theme}` } });
       this.notify('studio_ops.auth.app_saved');
     } catch (error) {
       const failure = toOpsError(error);
@@ -361,7 +378,8 @@ export class AuthSettingsComponent implements OnInit {
         site_subtitle: settings.site_subtitle ?? '',
         site_web: settings.site_web ?? '',
         site_description: settings.site_description ?? '',
-        site_active: Boolean(settings.site_active)
+        site_active: Boolean(settings.site_active),
+        site_theme: settings.site_theme ?? 'apple'
       });
       this.storedApp = this.appForm.getRawValue();
       this.appLoadError.set(null);

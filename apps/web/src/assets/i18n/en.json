@@ -1651,6 +1651,7 @@
         "no_provider": "This server supports no OAuth provider."
       },
       "app_fields": {
+        "site_theme": "Colour theme",
         "site_name": "Site name",
         "site_subtitle": "Subtitle",
         "site_web": "Website",

@@ -14,6 +14,8 @@ export interface Setting {
     site_web: string;
     /** False when an administrator closed the sign-ups (absent on an older API). */
     signup_enabled?: boolean;
+    /** Vex theme of the application, without the `vex-theme-` prefix (absent on an older API). */
+    site_theme?: string;
 
   }
   export interface SettingModel {
@@ -23,6 +25,7 @@ export interface Setting {
     site_subtitle: string;
     site_active: boolean;
     site_web: string;
+    site_theme?: string;
 
   }
   export interface UpdateSettingModel {

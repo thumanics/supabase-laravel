@@ -63,6 +63,9 @@ export class SettingsService {
     formData.append('site_description', setting.site_description);
     formData.append('site_active', setting.site_active ? '1' : '0');
     formData.append('site_web', setting.site_web);
+    if (setting.site_theme) {
+      formData.append('site_theme', setting.site_theme);
+    }
      formData.append('site_subtitle', setting.site_subtitle);
 
     // Ajoutez le fichier image si présent

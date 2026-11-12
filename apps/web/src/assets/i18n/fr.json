@@ -1650,6 +1650,7 @@
         "no_provider": "Aucun fournisseur OAuth n'est pris en charge par ce serveur."
       },
       "app_fields": {
+        "site_theme": "Thème de couleur",
         "site_name": "Nom du site",
         "site_subtitle": "Sous-titre",
         "site_web": "Site web",

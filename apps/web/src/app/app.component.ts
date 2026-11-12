@@ -162,6 +162,8 @@ export class AppComponent implements OnInit, OnDestroy {
         visible: false
       },
       style: {
+        // The theme chosen on the settings screen (Apple when none is saved).
+        themeClassName: `vex-theme-${this.settingsService.setting?.site_theme ?? 'apple'}`,
         colorScheme: VexColorScheme.LIGHT,
         button: {
           borderRadius: undefined

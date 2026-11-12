@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Settings\AppSettings;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class AppSettingsRequest extends FormRequest
 {
@@ -21,6 +23,7 @@ class AppSettingsRequest extends FormRequest
             'site_logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif'],
             'site_active' => ['required'],
             'site_web' => ['required', 'string', 'max:20'],
+            'site_theme' => ['sometimes', 'string', Rule::in(AppSettings::THEMES)],
         ];
     }
 }

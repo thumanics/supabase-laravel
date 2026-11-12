@@ -1650,6 +1650,7 @@
         "no_provider": "Este servidor não suporta nenhum fornecedor OAuth."
       },
       "app_fields": {
+        "site_theme": "Tema de cores",
         "site_name": "Nome do site",
         "site_subtitle": "Subtítulo",
         "site_web": "Site",

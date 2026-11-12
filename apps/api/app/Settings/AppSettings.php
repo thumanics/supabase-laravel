@@ -23,6 +23,12 @@ class AppSettings extends Settings
 
     public ?string $accept_terms;
 
+    /** Vex colour theme of the web application (see THEMES). */
+    public string $site_theme = 'apple';
+
+    /** @var list<string> the themes declared in apps/web/tailwind.config.ts */
+    public const THEMES = ['apple', 'default', 'teal', 'green', 'purple', 'red', 'orange'];
+
     public static function group(): string
     {
         return 'general';

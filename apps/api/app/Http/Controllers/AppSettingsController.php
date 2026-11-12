@@ -27,7 +27,7 @@ class AppSettingsController extends Controller
         // (accept_terms is not even accepted by AppSettingsRequest, so every
         // save erased it), and an absent site_description/site_subtitle was
         // a 500 (undefined array key).
-        foreach (['site_description', 'site_information', 'site_subtitle', 'accept_terms'] as $optional) {
+        foreach (['site_description', 'site_information', 'site_subtitle', 'accept_terms', 'site_theme'] as $optional) {
             if (array_key_exists($optional, $validated)) {
                 $settings->{$optional} = $validated[$optional];
             }

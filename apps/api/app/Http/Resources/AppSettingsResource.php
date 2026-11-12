@@ -27,6 +27,8 @@ class AppSettingsResource extends JsonResource
             'site_active' => $this->site_active,
             'site_web' => $this->site_web,
             'accept_terms' => $this->accept_terms,
+            // Public: the theme is applied before sign-in (guest pages included).
+            'site_theme' => $this->site_theme,
             // Public on purpose: the guest pages hide "Create an account" when an
             // administrator closed the sign-ups (POST /api/register then answers 403).
             'signup_enabled' => app(AuthSettings::class)->signupEnabled(),
