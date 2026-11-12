@@ -15,6 +15,7 @@
     "logout": "Se déconnecter"
   },
   "global": {
+    "preview_unavailable": "Pas d'aperçu pour ce type de fichier : téléchargez-le pour l'ouvrir.",
     "save": "Enregistrer",
     "plus": "Plus",
     "addText": "Ajouter",

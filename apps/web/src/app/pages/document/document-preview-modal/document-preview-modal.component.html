@@ -7,8 +7,12 @@
 
 <mat-dialog-content class="p-0">
 
-  <ngx-doc-viewer [url]="data.url" [viewer]="viewerType" style="width:100%;height:80vh;">
-  </ngx-doc-viewer>
+  @if (viewerType; as viewer) {
+    <ngx-doc-viewer [url]="data.url" [viewer]="viewer" style="width:100%;height:80vh;">
+    </ngx-doc-viewer>
+  } @else {
+    <p class="sp-note" data-testid="preview-unavailable">{{ 'global.preview_unavailable' | translate }}</p>
+  }
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">

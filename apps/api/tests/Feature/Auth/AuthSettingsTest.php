@@ -388,6 +388,8 @@ class AuthSettingsTest extends AuthTestCase
         $enrolled = $this->send($api, 'POST', '/auth/v1/factors', ['factor_type' => 'totp'])->assertCreated()->json();
         $this->send($api, 'POST', '/auth/v1/factors/'.$enrolled['id'].'/verify', ['code' => Totp::fromConfig()->code($enrolled['totp']['secret'])])->assertOk();
         $this->send($api, 'POST', '/auth/v1/logout')->assertOk();
+        // A TOTP code is accepted once: the next one belongs to a later step.
+        $this->travel(90)->seconds();
 
         return $enrolled['totp']['secret'];
     }

@@ -138,6 +138,10 @@ class ModuleRecordController extends Controller
             return $this->notFound('The requested record does not exist.');
         }
 
+        if ($refusal = $this->refuseForeignRecord($request, $entity)) {
+            return $refusal;
+        }
+
         $entity->data = $this->validator->validate($module, $this->payload($request), $entity);
         $entity->save();
 
@@ -162,12 +166,35 @@ class ModuleRecordController extends Controller
             return $this->notFound('The requested record does not exist.');
         }
 
+        if ($refusal = $this->refuseForeignRecord($request, $entity)) {
+            return $refusal;
+        }
+
         $entity->delete();
 
         return response()->json([
             'data' => $entity->toApiArray(),
             'message' => __('The record has been deleted.'),
         ]);
+    }
+
+    /**
+     * Changing or deleting a record is for the account that created it and
+     * for administrators: seeing a module does not give a hand on the records
+     * of the other accounts.
+     */
+    private function refuseForeignRecord(Request $request, ModuleRecord $record): ?JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user !== null && ($user->hasRole('admin') || (int) $record->created_by === (int) $user->getKey())) {
+            return null;
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'You can only change the records you created.',
+        ], 403);
     }
 
     /**

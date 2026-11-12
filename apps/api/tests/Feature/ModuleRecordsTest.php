@@ -169,6 +169,21 @@ class ModuleRecordsTest extends TestCase
         $this->assertSoftDeleted('module_records', ['id' => $id]);
     }
 
+    public function test_only_its_author_or_an_administrator_changes_a_record(): void
+    {
+        $this->module();
+        Sanctum::actingAs($this->member());
+        $id = $this->postJson('/api/modules/invoices/records', ['reference' => 'INV-OWN'])->assertStatus(201)->json('data.id');
+
+        Sanctum::actingAs($this->member());
+        $this->putJson("/api/modules/invoices/records/{$id}", ['reference' => 'INV-STOLEN'])->assertStatus(403);
+        $this->deleteJson("/api/modules/invoices/records/{$id}")->assertStatus(403);
+        $this->getJson("/api/modules/invoices/records/{$id}")->assertOk();
+
+        Sanctum::actingAs($this->admin());
+        $this->deleteJson("/api/modules/invoices/records/{$id}")->assertOk();
+    }
+
     public function test_a_record_payload_may_be_wrapped_in_a_data_key(): void
     {
         $this->module();

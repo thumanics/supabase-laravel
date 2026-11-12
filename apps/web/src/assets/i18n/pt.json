@@ -3,6 +3,7 @@
     "en-cours": "Operação em curso…"
   },
   "global": {
+    "preview_unavailable": "Sem pré-visualização para este tipo de ficheiro: transfira-o para o abrir.",
     "save": "Guardar",
     "plus": "Mais",
     "addText": "Adicionar",

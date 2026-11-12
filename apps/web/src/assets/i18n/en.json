@@ -15,6 +15,7 @@
     "logout": "Sign out"
   },
   "global": {
+    "preview_unavailable": "No preview for this type of file: download it to open it.",
     "save": "Save",
     "update": "Update",
     "create": "Create",

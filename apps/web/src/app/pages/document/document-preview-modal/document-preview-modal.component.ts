@@ -26,21 +26,24 @@ export class DocumentPreviewModalComponent {
     mimeType: string;
   }>(MAT_DIALOG_DATA);
 
-  viewerType: viewerType = 'google'; // Viewer par défaut
+  /** Null: no in-app preview for this type, the file is offered for download. */
+  viewerType: viewerType | null = null;
 
   constructor() {
     const data = this.data;
 
     this.viewerType = this.getViewerType(data.mimeType);
   }
-  private getViewerType(mimeType: string): viewerType {
+  private getViewerType(mimeType: string): viewerType | null {
     switch (mimeType) {
       case 'application/pdf':
         return 'pdf';
 
       case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
       case 'application/msword':
-        return 'google';
+        // No Google viewer: it received the address and the name of a
+        // private document it cannot open anyway (the API needs the session).
+        return null;
 
       case 'image/png':
       case 'image/jpeg':

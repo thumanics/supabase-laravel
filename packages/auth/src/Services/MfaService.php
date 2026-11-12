@@ -5,6 +5,7 @@ namespace SupabaseLaravel\Auth\Services;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use SupabaseLaravel\Auth\Contracts\EmailOtpSender;
@@ -168,7 +169,7 @@ class MfaService
         }
 
         $valid = match ($factor->type) {
-            MfaFactor::TYPE_TOTP => Totp::fromConfig()->verify((string) $factor->secret, $code),
+            MfaFactor::TYPE_TOTP => $this->acceptTotp($factor, $code),
             MfaFactor::TYPE_EMAIL => $challenge !== null && app(EmailOtpSender::class)->verify($user, (string) $challenge->otp_id, $code),
             default => false,
         };
@@ -192,6 +193,23 @@ class MfaService
         $this->audit->log(AuditLogger::MFA_VERIFIED, $user, $session?->id, ['factor_id' => $factor->id, 'type' => $factor->type], $request);
 
         return $session;
+    }
+
+    /**
+     * A TOTP code is accepted once: its time step is remembered for as long
+     * as it would stay valid, so a code seen over a shoulder or captured in
+     * transit cannot be replayed inside its window.
+     */
+    private function acceptTotp(MfaFactor $factor, string $code): bool
+    {
+        $totp = Totp::fromConfig();
+        $counter = $totp->matchingCounter((string) $factor->secret, $code);
+
+        if ($counter === null) {
+            return false;
+        }
+
+        return Cache::add('supabase-auth:totp-used:'.$factor->id.':'.$counter, true, $totp->acceptanceSeconds());
     }
 
     public function unenroll(MfaFactor $factor): void

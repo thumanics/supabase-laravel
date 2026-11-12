@@ -36,7 +36,7 @@ class Totp
 
     public function code(string $secret, ?int $timestamp = null): string
     {
-        $counter = intdiv($timestamp ?? time(), $this->period);
+        $counter = intdiv($timestamp ?? now()->getTimestamp(), $this->period);
 
         return $this->hotp(self::base32Decode($secret), $counter);
     }
@@ -47,22 +47,40 @@ class Totp
      */
     public function verify(string $secret, string $code, ?int $timestamp = null): bool
     {
+        return $this->matchingCounter($secret, $code, $timestamp) !== null;
+    }
+
+    /**
+     * The time step the code belongs to, or null when it matches none of
+     * the accepted ones. The caller remembers it to refuse a second use of
+     * the same code (RFC 6238 §5.2).
+     */
+    public function matchingCounter(string $secret, string $code, ?int $timestamp = null): ?int
+    {
         $code = preg_replace('/\s+/', '', $code) ?? '';
 
         if (! ctype_digit($code) || strlen($code) !== $this->digits) {
-            return false;
+            return null;
         }
 
         $key = self::base32Decode($secret);
-        $counter = intdiv($timestamp ?? time(), $this->period);
+        $counter = intdiv($timestamp ?? now()->getTimestamp(), $this->period);
 
         for ($offset = -$this->window; $offset <= $this->window; $offset++) {
             if (hash_equals($this->hotp($key, $counter + $offset), $code)) {
-                return true;
+                return $counter + $offset;
             }
         }
 
-        return false;
+        return null;
+    }
+
+    /**
+     * Seconds during which a code of any accepted time step stays valid.
+     */
+    public function acceptanceSeconds(): int
+    {
+        return $this->period * (2 * $this->window + 2);
     }
 
     /**

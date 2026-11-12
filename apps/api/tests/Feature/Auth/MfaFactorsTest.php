@@ -451,8 +451,31 @@ class MfaFactorsTest extends AuthTestCase
             ->assertJsonPath('aal', 'aal2');
     }
 
+    /**
+     * The code of a new time step each time: a TOTP code is accepted once,
+     * so the tests let the clock move like a user waiting for the next code.
+     */
     private function codeFor(string $secret): string
     {
+        $this->travel(90)->seconds();
+
         return Totp::fromConfig()->code($secret);
+    }
+
+    public function test_a_totp_code_cannot_be_used_twice(): void
+    {
+        $user = $this->makeUser();
+        $secret = $this->enrollTotp($user);
+        $factorId = MfaFactor::query()->where('user_id', $user->id)->sole()->id;
+        $code = $this->codeFor($secret);
+
+        $first = $this->tokenDevice($this->tokenLogin($user, 'first')['token']);
+        $challenge = $this->send($first, 'POST', '/auth/v1/factors/'.$factorId.'/challenge')->assertCreated()->json('id');
+        $this->send($first, 'POST', '/auth/v1/factors/'.$factorId.'/verify', ['challenge_id' => $challenge, 'code' => $code])->assertOk();
+
+        // The same code, seen or captured, on another device inside its window.
+        $second = $this->tokenDevice($this->tokenLogin($user, 'second')['token']);
+        $challenge = $this->send($second, 'POST', '/auth/v1/factors/'.$factorId.'/challenge')->assertCreated()->json('id');
+        $this->assertNotSame(200, $this->send($second, 'POST', '/auth/v1/factors/'.$factorId.'/verify', ['challenge_id' => $challenge, 'code' => $code])->status());
     }
 }
