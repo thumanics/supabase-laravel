@@ -1,67 +1,62 @@
 @if (!showUserResendForm) {
-  <div
-    class="bg-pattern w-full h-full flex flex-col items-center justify-center">
-    <div [@fadeInUp] class="card overflow-hidden w-full max-w-md">
-      <div class="p-6 pb-0 flex flex-col items-center justify-center">
-        <img class="w-16" src="assets/img/logo/logo.png" alt="Logo" />
-      </div>
-      <div class="p-6 text-center space-y-4" role="status" aria-live="polite">
-        @if (state() === "loading") {
-          <div class="flex items-center justify-center p-4">
-            <mat-progress-spinner
-              mode="indeterminate"
-              color="primary"
-              diameter="48"></mat-progress-spinner>
-          </div>
-          <p class="body-2 m-0">{{ "email_verify.loading" | translate }}</p>
-        } @else {
-          <div
-            class="mx-auto w-16 h-16 rounded-full flex items-center justify-center"
-            [class.bg-green-100]="isSuccess"
-            [class.text-green-700]="isSuccess"
-            [class.bg-red-100]="!isSuccess"
-            [class.text-red-700]="!isSuccess">
-            <mat-icon
-              class="icon-3xl"
-              [svgIcon]="
-                isSuccess
-                  ? 'mat:check_circle'
-                  : state() === 'expired'
-                    ? 'mat:schedule'
-                    : 'mat:error'
-              "></mat-icon>
-          </div>
-          <h2 class="title m-0">
-            {{ "email_verify." + state() + ".title" | translate }}
-          </h2>
-          <p class="body-2 m-0">{{ textKey | translate }}</p>
-          @if (serverMessage() && state() === "error") {
-            <p class="body-2 text-secondary m-0">{{ serverMessage() }}</p>
-          }
-        }
-      </div>
-      @if (state() !== "loading") {
-        <div class="px-6 pb-6 flex flex-col gap-2">
-          @if (isSuccess) {
-            <button
-              (click)="goToLogin()"
-              color="primary"
-              mat-raised-button
-              type="button">
-              {{ "email_verify.go_login" | translate }}
-            </button>
-          }
-          <button
-            (click)="goHome()"
+  <vex-auth-shell>
+    <div class="p-6 pb-0 flex flex-col items-center justify-center"></div>
+    <div class="p-6 text-center space-y-4" role="status" aria-live="polite">
+      @if (state() === "loading") {
+        <div class="flex items-center justify-center p-4">
+          <mat-progress-spinner
+            mode="indeterminate"
             color="primary"
-            mat-stroked-button
-            type="button">
-            {{ "email_verify.go_home" | translate }}
-          </button>
+            diameter="48"></mat-progress-spinner>
         </div>
+        <p class="body-2 m-0">{{ "email_verify.loading" | translate }}</p>
+      } @else {
+        <div
+          class="mx-auto w-16 h-16 rounded-full flex items-center justify-center"
+          [class.bg-green-100]="isSuccess"
+          [class.text-green-700]="isSuccess"
+          [class.bg-red-100]="!isSuccess"
+          [class.text-red-700]="!isSuccess">
+          <mat-icon
+            class="icon-3xl"
+            [svgIcon]="
+              isSuccess
+                ? 'mat:check_circle'
+                : state() === 'expired'
+                  ? 'mat:schedule'
+                  : 'mat:error'
+            "></mat-icon>
+        </div>
+        <h2 class="title m-0">
+          {{ "email_verify." + state() + ".title" | translate }}
+        </h2>
+        <p class="body-2 m-0">{{ textKey | translate }}</p>
+        @if (serverMessage() && state() === "error") {
+          <p class="body-2 text-secondary m-0">{{ serverMessage() }}</p>
+        }
       }
     </div>
-  </div>
+    @if (state() !== "loading") {
+      <div class="px-6 pb-6 flex flex-col gap-2">
+        @if (isSuccess) {
+          <button
+            (click)="goToLogin()"
+            color="primary"
+            mat-raised-button
+            type="button">
+            {{ "email_verify.go_login" | translate }}
+          </button>
+        }
+        <button
+          (click)="goHome()"
+          color="primary"
+          mat-stroked-button
+          type="button">
+          {{ "email_verify.go_home" | translate }}
+        </button>
+      </div>
+    }
+  </vex-auth-shell>
 } @else {
   <vex-email-not-verify-expiry></vex-email-not-verify-expiry>
 }

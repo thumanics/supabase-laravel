@@ -1,3 +1,4 @@
+import { AuthShellComponent } from 'src/app/auth/components/auth-shell/auth-shell.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -39,7 +40,7 @@ export type EmailVerifyState =
   styleUrls: ['../auth.component.scss'],
   animations: [fadeInUp400ms],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [AuthShellComponent, 
     MatIconModule,
     MatButtonModule,
     MatProgressSpinnerModule,

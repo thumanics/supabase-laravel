@@ -1,3 +1,4 @@
+import { AuthShellComponent } from 'src/app/auth/components/auth-shell/auth-shell.component';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,7 +17,7 @@ import { AuthClient } from 'src/app/core/auth-client';
  */
 @Component({
   selector: 'vex-accept-invite',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, TranslateModule],
+  imports: [AuthShellComponent, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './accept-invite.component.html'
 })

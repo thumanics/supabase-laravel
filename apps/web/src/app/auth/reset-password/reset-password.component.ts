@@ -1,3 +1,4 @@
+import { AuthShellComponent } from 'src/app/auth/components/auth-shell/auth-shell.component';
 import {
   Component,
   OnInit,
@@ -36,7 +37,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
   animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
   styleUrl: '../auth.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [
+  imports: [AuthShellComponent, 
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,

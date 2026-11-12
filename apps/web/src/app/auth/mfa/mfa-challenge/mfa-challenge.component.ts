@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject } from '@angular/core';
+import { AuthShellComponent } from 'src/app/auth/components/auth-shell/auth-shell.component';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ViewEncapsulation,
+  computed,
+  inject
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslateModule } from '@ngx-translate/core';
@@ -14,37 +21,49 @@ import { MfaChallengeFormComponent } from '../mfa-challenge-form/mfa-challenge-f
  * The e-mailed code stays available (/otp?method=email).
  */
 @Component({
-    selector: 'vex-mfa-challenge',
-    animations: [fadeInUp400ms],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    encapsulation: ViewEncapsulation.None,
-    imports: [MatButtonModule, RouterLink, TranslateModule, MfaChallengeFormComponent],
-    styleUrl: '../../auth.component.scss',
-    template: `
-    <div class="w-full h-full bg-pattern flex flex-col items-center justify-center">
-      <div [@fadeInUp] class="card overflow-hidden w-full max-w-lg">
-        <div class="p-6 flex flex-col gap-4">
-          <div class="text-center">
-            <h2 class="title m-0">{{ 'mfa.challenge.title' | translate }}</h2>
-            <p class="body-2 text-secondary mt-2 mb-0">{{ 'mfa.challenge.subtitle' | translate }}</p>
-            @if (name()) {
-              <p class="body-2 mt-1 mb-0">{{ name() }}</p>
-            }
-          </div>
+  selector: 'vex-mfa-challenge',
+  animations: [fadeInUp400ms],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.None,
+  imports: [
+    AuthShellComponent,
+    MatButtonModule,
+    RouterLink,
+    TranslateModule,
+    MfaChallengeFormComponent
+  ],
+  styleUrl: '../../auth.component.scss',
+  template: `
+    <vex-auth-shell>
+      <div class="p-6 flex flex-col gap-4">
+        <div class="text-center">
+          <h2 class="title m-0">{{ 'mfa.challenge.title' | translate }}</h2>
+          <p class="body-2 text-secondary mt-2 mb-0">
+            {{ 'mfa.challenge.subtitle' | translate }}
+          </p>
+          @if (name()) {
+            <p class="body-2 mt-1 mb-0">{{ name() }}</p>
+          }
+        </div>
 
-          <vex-mfa-challenge-form (verified)="openApp()"></vex-mfa-challenge-form>
+        <vex-mfa-challenge-form (verified)="openApp()"></vex-mfa-challenge-form>
 
-          <div class="flex flex-col items-center gap-1">
-            @if (hasEmailFactor()) {
-              <a mat-button color="primary" routerLink="/otp" [queryParams]="{ method: 'email' }">
-                {{ 'mfa.challenge.use_email' | translate }}
-              </a>
-            }
-            <button mat-button type="button" (click)="logout()">{{ 'otp.logout' | translate }}</button>
-          </div>
+        <div class="flex flex-col items-center gap-1">
+          @if (hasEmailFactor()) {
+            <a
+              mat-button
+              color="primary"
+              routerLink="/otp"
+              [queryParams]="{ method: 'email' }">
+              {{ 'mfa.challenge.use_email' | translate }}
+            </a>
+          }
+          <button mat-button type="button" (click)="logout()">
+            {{ 'otp.logout' | translate }}
+          </button>
         </div>
       </div>
-    </div>
+    </vex-auth-shell>
   `
 })
 export class MfaChallengeComponent {
@@ -64,7 +83,9 @@ export class MfaChallengeComponent {
    * mailbox must not replace the app).
    */
   readonly hasEmailFactor = computed(() =>
-    (this.authClient.factors() ?? []).some((factor) => factor.type === 'email' && factor.status === 'verified')
+    (this.authClient.factors() ?? []).some(
+      (factor) => factor.type === 'email' && factor.status === 'verified'
+    )
   );
 
   openApp(): void {
@@ -72,7 +93,9 @@ export class MfaChallengeComponent {
   }
 
   logout(): void {
-    const isAdmin = !!this.authClient.user()?.roles?.some((role) => role.name === Authority.ADMIN);
+    const isAdmin = !!this.authClient
+      .user()
+      ?.roles?.some((role) => role.name === Authority.ADMIN);
     const target = isAdmin ? '/admin/login' : '/login';
     this.authService.logout().subscribe({
       next: () => void this.router.navigate([target]),

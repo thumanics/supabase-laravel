@@ -1,3 +1,4 @@
+import { AuthShellComponent } from 'src/app/auth/components/auth-shell/auth-shell.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -25,7 +26,7 @@ import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-s
   styleUrls: ['../auth.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush, // Changé à OnPush car nous utilisons des Signals
   animations: [fadeInUp400ms],
-  imports: [
+  imports: [AuthShellComponent, 
     MatButtonModule,
     MatIconModule,
     MatSnackBarModule,

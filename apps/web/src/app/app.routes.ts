@@ -159,11 +159,9 @@ export const appRoutes: VexRoutes = [
           )
       },
       {
+        // Every signed-in account reads its own notifications (the API routes
+        // are open to any authenticated user): no administrator gate here.
         path: 'notifications',
-        canActivate: [permissionGuard],
-        data: {
-          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
-        },
         loadChildren: () =>
           import('./pages/manage-notifications/notifications.routes')
       },

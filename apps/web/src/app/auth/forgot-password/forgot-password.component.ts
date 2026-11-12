@@ -1,3 +1,4 @@
+import { AuthShellComponent } from 'src/app/auth/components/auth-shell/auth-shell.component';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -33,7 +34,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../auth.component.scss'],
   animations: [fadeInUp400ms],
-  imports: [
+  imports: [AuthShellComponent, 
     ReactiveFormsModule,
     MatFormFieldModule,
     MatIconModule,

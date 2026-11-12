@@ -1,92 +1,86 @@
 @if (!isloading) {
-  <div
-    class="w-full h-full bg-pattern flex flex-col items-center justify-center">
-    <div [@fadeInUp] class="card overflow-hidden w-full max-w-lg">
-      <div class="text-center mt-4">
-        <h2 class="title m-0" rxTranslate="otp.title">Code OTP verification</h2>
+  <vex-auth-shell>
+    <div class="text-center mt-4">
+      <h2 class="title m-0" rxTranslate="otp.title">Code OTP verification</h2>
+      @if (!isOtpComplete && timeLeft > 0) {
+        <h4
+          class="body-2 text-lg font-semibold text-red-600 m-4"
+          rxTranslate="otp.subtile">
+          Un code est envoye par mail, veuillez verifier votre mail .
+        </h4>
+      }
+      @if (Errormessage) {
+        <h4 class="timer">
+          {{ Errormessage }}
+        </h4>
+      }
+    </div>
+    <div [formGroup]="formOTP" class="p-6 flex flex-col">
+      <div class="p-6 flex flex-col items-center">
+        <ngx-otp-input
+          #otpInput
+          (otpChange)="onOtpChange($event)"
+          [options]="otpOptions"
+          [disabled]="isInputDisabled">
+        </ngx-otp-input>
+        @if (timeLeft > 0 && !res) {
+          <div class="text-red-500 text-lg font-semibold">
+            <span rxTranslate="otp.time">Temps restant : </span>
+            {{ minutes }}:{{ seconds }}
+          </div>
+        }
+        @if (res) {
+          <div class="timer">
+            <span rxTranslate="otp.reessayer"> Réessayer dans </span>
+            {{ minutes }}:{{ seconds | number: "2.0" }}
+          </div>
+        }
         @if (!isOtpComplete && timeLeft > 0) {
-          <h4
-            class="body-2 text-lg font-semibold text-red-600 m-4"
-            rxTranslate="otp.subtile">
-            Un code est envoye par mail, veuillez verifier votre mail .
-          </h4>
+          <div class="info-message">
+            {{ "otp.message" | translate: { length: otpOptions.otpLength } }}
+          </div>
         }
-        @if (Errormessage) {
-          <h4 class="timer">
-            {{ Errormessage }}
-          </h4>
+        @if (timeLeft === 0) {
+          <div class="flex items-center justify-between">
+            <button
+              mat-raised-button
+              (click)="resendOtp($event)"
+              color="primary"
+              rxTranslate="otp.renvoie">
+              Renvoyer l'OTP
+            </button>
+          </div>
         }
-      </div>
-      <div [formGroup]="formOTP" class="p-6 flex flex-col">
-        <div class="p-6 flex flex-col items-center">
-          <ngx-otp-input
-            #otpInput
-            (otpChange)="onOtpChange($event)"
-            [options]="otpOptions"
-            [disabled]="isInputDisabled">
-          </ngx-otp-input>
-          @if (timeLeft > 0 && !res) {
-            <div class="text-red-500 text-lg font-semibold">
-              <span rxTranslate="otp.time">Temps restant : </span>
-              {{ minutes }}:{{ seconds }}
-            </div>
-          }
-          @if (res) {
-            <div class="timer">
-              <span rxTranslate="otp.reessayer"> Réessayer dans </span>
-              {{ minutes }}:{{ seconds | number: "2.0" }}
-            </div>
-          }
-          @if (!isOtpComplete && timeLeft > 0) {
-            <div class="info-message">
-              {{ "otp.message" | translate: { length: otpOptions.otpLength } }}
-            </div>
-          }
-          @if (timeLeft === 0) {
-            <div class="flex items-center justify-between">
-              <button
-                mat-raised-button
-                (click)="resendOtp($event)"
-                color="primary"
-                rxTranslate="otp.renvoie">
-                Renvoyer l'OTP
-              </button>
-            </div>
-          }
-          <button
-            (click)="sendOTP()"
-            class="mt-2"
-            color="primary"
-            [disabled]="!isOtpComplete || isInputDisabled"
-            mat-raised-button
-            type="button"
-            rxTranslate="otp.submit">
-            SEND
-          </button>
-          @if (hasAuthenticatorApp) {
-            <a class="mt-4" color="primary" mat-button routerLink="/mfa">
-              {{ "mfa.challenge.use_app" | translate }}
-            </a>
-          }
-          <button
-            (click)="logout()"
-            class="mt-4"
-            mat-button
-            type="button"
-            rxTranslate="otp.logout">
-            Se déconnecter
-          </button>
-        </div>
+        <button
+          (click)="sendOTP()"
+          class="mt-2"
+          color="primary"
+          [disabled]="!isOtpComplete || isInputDisabled"
+          mat-raised-button
+          type="button"
+          rxTranslate="otp.submit">
+          SEND
+        </button>
+        @if (hasAuthenticatorApp) {
+          <a class="mt-4" color="primary" mat-button routerLink="/mfa">
+            {{ "mfa.challenge.use_app" | translate }}
+          </a>
+        }
+        <button
+          (click)="logout()"
+          class="mt-4"
+          mat-button
+          type="button"
+          rxTranslate="otp.logout">
+          Se déconnecter
+        </button>
       </div>
     </div>
-  </div>
+  </vex-auth-shell>
 } @else {
-  <div
-    class="w-full h-full bg-pattern flex flex-col items-center justify-center">
-    <div [@fadeInUp] class="card overflow-hidden w-full max-w-lg">
-      <div class="p-6 flex items-center justify-center">
-        <vex-loading-spinner></vex-loading-spinner>
-      </div>
+  <vex-auth-shell>
+    <div class="p-6 flex items-center justify-center">
+      <vex-loading-spinner></vex-loading-spinner>
     </div>
-  </div>
+  </vex-auth-shell>
 }

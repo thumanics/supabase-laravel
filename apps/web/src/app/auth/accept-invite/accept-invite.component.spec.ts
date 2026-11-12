@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { AuthService } from 'src/app/services/auth-service';
 import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -17,6 +19,8 @@ describe('AcceptInviteComponent', () => {
         provideNoopAnimations(),
         importProvidersFrom(TranslateModule.forRoot()),
         { provide: AuthClient, useValue: auth },
+        // The frame of the guest pages shows the site (logo, subtitle, description).
+        { provide: AuthService, useValue: { image$: of(null), site_subtitle$: of(''), site_description$: of('') } },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } }
       ]
     });

@@ -1,3 +1,4 @@
+import { AuthShellComponent } from 'src/app/auth/components/auth-shell/auth-shell.component';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -34,7 +35,7 @@ import { AuthClient } from 'src/app/core/auth-client';
   selector: 'vex-otp',
   animations: [fadeInUp400ms],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [AuthShellComponent, 
     ReactiveFormsModule,
     MatFormFieldModule,
     MatIconModule,

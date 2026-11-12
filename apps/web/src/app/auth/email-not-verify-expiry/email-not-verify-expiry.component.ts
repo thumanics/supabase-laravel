@@ -1,3 +1,4 @@
+import { AuthShellComponent } from 'src/app/auth/components/auth-shell/auth-shell.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -34,7 +35,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [fadeInUp400ms],
-  imports: [
+  imports: [AuthShellComponent, 
     MatButtonModule,
     MatIconModule,
     MatSnackBarModule,
