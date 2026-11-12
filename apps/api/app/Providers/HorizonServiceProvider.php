@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\SecondFactorSession;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Horizon\Horizon;
@@ -36,6 +37,14 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
     {
         $this->gate();
 
-        Horizon::auth(fn (Request $request): bool => Gate::check('viewHorizon', [$request->user()]));
+        // The second factor of the session too: a session that only knows the
+        // password must not read job payloads.
+        Horizon::auth(function (Request $request): bool {
+            $user = $request->user();
+
+            return $user instanceof User
+                && Gate::check('viewHorizon', [$user])
+                && ! SecondFactorSession::isPending($request, $user);
+        });
     }
 }

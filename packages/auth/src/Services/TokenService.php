@@ -79,6 +79,13 @@ class TokenService
                 throw InvalidRefreshToken::banned(AccountBan::refusal($user));
             }
 
+            // A blocked account (the application's `is_blocked` flag) must not
+            // renew its access either: its refresh token is refused like an
+            // unknown one, nothing is said about the account.
+            if (! empty($user->is_blocked)) {
+                throw InvalidRefreshToken::unknown();
+            }
+
             if ($token->revoked) {
                 return $this->handleReuse($token, $session, $user);
             }

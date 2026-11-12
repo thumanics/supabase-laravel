@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use SupabaseLaravel\Auth\Services\SessionManager;
 use Throwable;
 
 class ResetPasswordService
@@ -63,6 +64,12 @@ class ResetPasswordService
         $user->save();
 
         $user->tokens()->delete();
+
+        // The sessions of packages/auth too, with their refresh tokens (valid
+        // 30 days): a stolen one kept working after the owner changed the
+        // password. The session making the change, if any, is kept.
+        $sessions = app(SessionManager::class);
+        $sessions->revokeAll($user, $sessions->current(request())?->id, 'password_changed');
     }
 
     public function deleteToken($email): void

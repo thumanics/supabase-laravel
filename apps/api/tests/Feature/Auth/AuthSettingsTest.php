@@ -95,6 +95,19 @@ class AuthSettingsTest extends AuthTestCase
         $this->actAs($admin);
         $admin->forceFill(['is_blocked' => true])->save();
 
+        // Blocking revokes the sessions of the account (401) and the route
+        // refuses a blocked account anyway (403): refused either way.
+        $this->assertContains($this->write(['signup_enabled' => false])->status(), [401, 403]);
+        $this->assertSame(0, DB::table('auth_settings')->count());
+    }
+
+    public function test_an_administrator_whose_second_factor_is_pending_is_refused(): void
+    {
+        $admin = $this->makeUser('admin');
+        $admin->forceFill(['otp_enabled' => true])->save();
+        $this->actAs($admin);
+
+        $this->read()->assertForbidden()->assertJsonPath('otp_required', true);
         $this->write(['signup_enabled' => false])->assertForbidden();
         $this->assertSame(0, DB::table('auth_settings')->count());
     }

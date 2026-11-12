@@ -20,6 +20,19 @@ use App\Services\Storage\RlsDatabaseContext;
 */
 return [
 
+    /*
+    | The authenticated /storage/v1 routes need what the data API needs: an
+    | account that is not blocked, a verified e-mail and the second factor of
+    | the session. With `auth:sanctum` alone, a session that only knew the
+    | password (code still pending) read and deleted private objects.
+    */
+    'routes' => [
+        'enabled' => true,
+        'prefix' => env('SUPABASE_STORAGE_PREFIX', 'storage/v1'),
+        'middleware' => ['api'],
+        'auth_middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'otp.verified'],
+    ],
+
     'rls' => [
         'enabled' => (bool) env('SUPABASE_STORAGE_RLS', true),
         'middleware' => ['rls'],

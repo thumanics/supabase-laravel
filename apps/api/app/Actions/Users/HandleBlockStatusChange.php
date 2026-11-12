@@ -12,6 +12,7 @@ use App\Notifications\UserBlockedNotification;
 use App\Services\NotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use SupabaseLaravel\Auth\Services\SessionManager;
 use SupabaseLaravel\Realtime\Facades\Realtime;
 use SupabaseLaravel\Rls\Facades\Rls;
 
@@ -76,6 +77,9 @@ final class HandleBlockStatusChange
     {
         DB::transaction(function () use ($user): void {
             $user->tokens()->delete();
+            // The sessions of packages/auth too (cookie and token sessions,
+            // with their refresh tokens): a blocked account kept renewing JWTs.
+            app(SessionManager::class)->revokeAll($user, null, 'blocked');
             $user->forceFill(['otp_status_auth' => 0])->save();
             activity()->event('logout')->causedBy($user)->log('logged out');
             Rls::asService(fn () => Realtime::forgetUser($user->id));

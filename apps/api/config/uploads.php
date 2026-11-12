@@ -48,9 +48,11 @@ return [
     | database (the file on disk is always renamed to a UUID) so this pattern
     | can safely be relaxed if end users need spaces or accented characters.
     */
-    'identifier_pattern' => '/^[A-Za-z0-9._-]{1,120}$/',
+    // No `.` or `..` segment: `chunks/{uid}/..` would resolve to the folder of
+    // every user's uploads in progress.
+    'identifier_pattern' => '/^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/',
     'original_name_pattern' => '/^[A-Za-z0-9._-]{1,120}$/',
-    'collection_pattern' => '/^[A-Za-z0-9._-]{1,64}$/',
+    'collection_pattern' => '/^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/',
 
     // Extensions accepted by the chunked endpoint (lower-case, no dot).
     'allowed_extensions' => [

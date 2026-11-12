@@ -9,6 +9,7 @@ use App\Http\Requests\ForgotPasswordRequest;
 use App\Http\Requests\ResetPasswordRequest;
 use App\Services\ForgotPasswordUserService;
 use App\Services\ResetPasswordService;
+use App\Services\SecondFactorSession;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
@@ -47,6 +48,13 @@ class ForgotPasswordController extends Controller
 
                 if (! $user) {
                     return ResponseServer::unauthorization();
+                }
+
+                // This route is outside the second-factor gate (the e-mailed
+                // link uses it too): a session that only knows the password
+                // must not change it and lock the owner out.
+                if (SecondFactorSession::isPending($request, $user)) {
+                    return response()->json(['message' => __('auth.otp_required'), 'otp_required' => true], 403);
                 }
 
                 if (! Hash::check($validatedData['current_password'], $user->password)) {
