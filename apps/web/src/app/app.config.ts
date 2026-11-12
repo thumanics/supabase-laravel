@@ -27,6 +27,7 @@ import { provideLuxon } from './core/luxon/luxon.provider';
 import { provideVex } from '@vex/vex.provider';
 import { provideNavigation } from './core/navigation/navigation.provider';
 import { vexConfigs } from '@vex/config/vex-configs';
+import { VexTheme } from '@vex/config/vex-config.interface';
 import { provideQuillConfig } from 'ngx-quill';
 import { httpInterceptors } from './interceptors';
 import { FORMLY_CONFIG, FormlyModule } from '@ngx-formly/core';
@@ -128,12 +129,19 @@ export const appConfig: ApplicationConfig = {
        * The config that will be used by default.
        * This can be changed at runtime via the config panel or using the VexConfigService.
        */
-      config: vexConfigs.ares,
+      config: {
+        ...vexConfigs.ares,
+        style: { ...vexConfigs.ares.style, themeClassName: VexTheme.APPLE }
+      },
       /**
        * Only themes that are available in the config in tailwind.config.ts should be listed here.
        * Any theme not listed here will not be available in the config panel.
        */
       availableThemes: [
+        {
+          name: 'Apple',
+          className: VexTheme.APPLE
+        },
         {
           name: 'Default',
           className: 'vex-theme-default'

@@ -241,6 +241,59 @@ export const themes: VexThemes = {
         }
       }
     }
+  },
+  /**
+   * Apple: the system blue as primary colour, the light grey Apple surfaces
+   * (#F5F5F7 page, white cards) and the Apple greys for text and hairlines.
+   * Shapes (18px cards, pill buttons, iOS switches) and the shell are in
+   * src/@vex/styles/partials/_theme-apple.scss.
+   */
+  apple: {
+    colors: {
+      primary: {
+        palette: {
+          '50': '#F0F7FF',
+          '100': '#E0EFFF',
+          '200': '#B8DBFF',
+          '300': '#80BDFF',
+          '400': '#3D97F5',
+          '500': '#0A84FF',
+          '600': '#0071E3',
+          '700': '#0062C4',
+          '800': '#00509E',
+          '900': '#003D7A',
+          '950': '#002754'
+        }
+      }
+    },
+    angularMaterial: {
+      colors: {
+        light: {
+          foreground: {
+            base: '#1D1D1F',
+            divider: '#E5E5EA',
+            dividers: '#E5E5EA',
+            'hint-text': '#86868B',
+            'secondary-text': '#6E6E73',
+            icon: '#6E6E73',
+            icons: '#6E6E73',
+            text: '#1D1D1F'
+          },
+          background: {
+            'status-bar': '#E5E5EA',
+            'app-bar': '#FBFBFD',
+            background: '#F5F5F7',
+            hover: 'rgba(0, 0, 0, 0.04)',
+            card: '#FFFFFF',
+            dialog: '#FFFFFF',
+            'raised-button': '#FFFFFF',
+            'focused-button': '#E8E8ED',
+            'selected-button': '#E8E8ED',
+            'unselected-chip': '#E8E8ED'
+          }
+        }
+      }
+    }
   }
 };
 
