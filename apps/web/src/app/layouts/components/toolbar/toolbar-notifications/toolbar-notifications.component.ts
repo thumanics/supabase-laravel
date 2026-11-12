@@ -44,16 +44,20 @@ export class ToolbarNotificationsComponent implements OnInit {
       throw new Error('originRef undefined!');
     }
 
+    // The host element has no size (the pill is position: fixed): anchor the
+    // list to the pill itself, centred right under it.
+    const island = (originRef.nativeElement as HTMLElement).querySelector<HTMLElement>('#island');
+
     const popoverRef = this.popover.open({
       content: ToolbarNotificationsDropdownComponent,
-      origin: originRef,
-      offsetY: 12,
+      origin: island ? new ElementRef(island) : originRef,
+      offsetY: 8,
       position: [
         {
           originX: 'center',
-          originY: 'top',
+          originY: 'bottom',
           overlayX: 'center',
-          overlayY: 'bottom'
+          overlayY: 'top'
         },
         {
           originX: 'end',
