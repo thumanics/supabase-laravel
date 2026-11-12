@@ -7,36 +7,38 @@
     <p class="sp-alert p-0" role="alert">{{ 'studio_users.errors.not_found' | translate }}</p>
   }
 
-  <div class="flex items-start gap-2">
-    <div class="min-w-0 flex-1">
-      @if (user(); as account) {
-        <h2 class="sp-title truncate">{{ name() }}</h2>
-        <p class="sp-muted m-0 truncate">{{ account.email }}</p>
-        <p class="m-0 mt-2 flex flex-wrap gap-1">
-          @if (account.invitation_status; as status) {
-            <span class="sp-pill" [class]="status === 'invited' ? 'sp-pill--info' : 'sp-pill--ok'">
-              {{ 'studio_users.status.' + status | translate }}
-            </span>
-          }
-          @if (account.is_blocked) {
-            <span class="sp-pill sp-pill--danger">{{ 'studio_users.status.blocked' | translate }}</span>
-          }
-          @if (bannedUntil(); as until) {
-            <span class="sp-pill sp-pill--danger" data-testid="banned-chip">
-              {{ 'studio_users.ban.until' | translate: { date: until | date: 'short' } }}
-            </span>
-          }
-        </p>
-      }
+  <div class="sp-profile">
+    <div class="sp-profile__cover">
+      <button
+        mat-icon-button
+        type="button"
+        class="sp-profile__close"
+        data-testid="close-panel"
+        [attr.aria-label]="'studio_users.list.close_panel' | translate"
+        (click)="closed.emit()">
+        <mat-icon svgIcon="mat:close"></mat-icon>
+      </button>
     </div>
-    <button
-      mat-icon-button
-      type="button"
-      data-testid="close-panel"
-      [attr.aria-label]="'studio_users.list.close_panel' | translate"
-      (click)="closed.emit()">
-      <mat-icon svgIcon="mat:close"></mat-icon>
-    </button>
+    @if (user(); as account) {
+      <span class="sp-profile__avatar" aria-hidden="true">{{ initials() }}</span>
+      <h2 class="sp-title max-w-full truncate">{{ name() }}</h2>
+      <p class="sp-muted m-0 max-w-full truncate">{{ account.email }}</p>
+      <p class="m-0 mt-2 flex flex-wrap justify-center gap-1">
+        @if (account.invitation_status; as status) {
+          <span class="sp-pill" [class]="status === 'invited' ? 'sp-pill--info' : 'sp-pill--ok'">
+            {{ 'studio_users.status.' + status | translate }}
+          </span>
+        }
+        @if (account.is_blocked) {
+          <span class="sp-pill sp-pill--danger">{{ 'studio_users.status.blocked' | translate }}</span>
+        }
+        @if (bannedUntil(); as until) {
+          <span class="sp-pill sp-pill--danger" data-testid="banned-chip">
+            {{ 'studio_users.ban.until' | translate: { date: until | date: 'short' } }}
+          </span>
+        }
+      </p>
+    }
   </div>
 
   @if (user()) {

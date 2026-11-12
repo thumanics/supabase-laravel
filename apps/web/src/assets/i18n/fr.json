@@ -1483,6 +1483,8 @@
       "member_no": "Non"
     },
     "explorer": {
+      "view_grid": "Afficher en grille",
+      "view_list": "Afficher en liste",
       "path": "Chemin du dossier",
       "search": "Rechercher par début de nom",
       "refresh": "Actualiser",

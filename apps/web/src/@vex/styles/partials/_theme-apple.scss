@@ -135,6 +135,26 @@
     line-height: 1.25;
   }
 
+  // Hero header: a tinted band the cards of the body overlap.
+  .sp-header--hero {
+    background: rgb(var(--vex-color-primary-600) / 0.1);
+    gap: 16px;
+    padding: 24px 24px 72px;
+  }
+
+  .sp-header--hero .sp-title {
+    font-size: 28px;
+  }
+
+  .sp-header--hero + .sp-body {
+    margin-top: -48px;
+  }
+
+  .sp-hero-icon {
+    height: 48px;
+    width: 48px;
+  }
+
   .sp-body {
     gap: 20px;
     padding: 0 24px 24px;

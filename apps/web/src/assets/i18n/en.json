@@ -1484,6 +1484,8 @@
       "member_no": "No"
     },
     "explorer": {
+      "view_grid": "Show as grid",
+      "view_list": "Show as list",
       "path": "Folder path",
       "search": "Search by name prefix",
       "refresh": "Refresh",

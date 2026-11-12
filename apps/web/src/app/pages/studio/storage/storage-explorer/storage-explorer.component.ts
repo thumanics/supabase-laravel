@@ -116,6 +116,8 @@ export class StorageExplorerComponent implements OnInit {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly hasMore = signal(false);
+  /** Files as tiles (default) or as the sortable list. */
+  readonly view = signal<'grid' | 'list'>('grid');
   readonly dragging = signal(false);
   readonly uploads = signal<UploadItem[]>([]);
   private uploadSequence = 0;
