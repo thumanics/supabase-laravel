@@ -108,7 +108,7 @@ describe('ShowSettingsComponent', () => {
         { provide: MatSnackBar, useValue: snackbar },
         {
           provide: ActivatedRoute,
-          useValue: { data: of({ usersData: { roles: [{ id: 1, name: role, display_name: role }], permissions: [] } }) }
+          useValue: { fragment: of(null), data: of({ usersData: { roles: [{ id: 1, name: role, display_name: role }], permissions: [] } }) }
         }
       ]
     }).compileComponents();
