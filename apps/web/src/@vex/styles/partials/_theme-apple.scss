@@ -215,6 +215,48 @@
     overflow: hidden;
   }
 
+  // A list page (roles, permissions, logs…) is one card with page gutters;
+  // inside a column screen the list is already in the card of .sp-main.
+  .sp-list {
+    margin: 0 24px 24px;
+    overflow: hidden;
+  }
+
+  // Table screens written flat (logs, jobs, cron, webhooks): the filter bar,
+  // the table and its paginator, direct children of the page, stack into
+  // one card with page gutters.
+  .sp-page > .sp-bar,
+  .sp-page > .sp-scroll,
+  .sp-page > mat-paginator {
+    background: var(--vex-background-card);
+    margin: 0 24px;
+  }
+
+  .sp-page > .sp-header + .sp-bar,
+  .sp-page > .sp-header + .sp-scroll,
+  .sp-page > mat-progress-bar + .sp-bar,
+  .sp-page > mat-progress-bar + .sp-scroll {
+    border-radius: 18px 18px 0 0;
+  }
+
+  .sp-page > mat-paginator,
+  .sp-page > .sp-scroll:not(:has(+ mat-paginator)) {
+    border-radius: 0 0 18px 18px;
+  }
+
+  .sp-page > .sp-header + .sp-scroll:not(:has(+ mat-paginator)) {
+    border-radius: 18px;
+  }
+
+  .sp-page > .sp-note {
+    padding: 12px 28px 24px;
+  }
+
+  .sp-main .sp-list {
+    border-radius: 0;
+    margin: 0;
+  }
+
   .sp-panel {
     border-left: 0;
     padding: 24px;
