@@ -14,7 +14,7 @@
 <mat-dialog-actions align="end">
   <a [href]="data.url" target="_blank" mat-stroked-button color="primary">
     <mat-icon svgIcon="mat:download" class="mr-2"></mat-icon>
-    Télécharger
+    {{ 'studio_storage.explorer.download' | translate }}
   </a>
-  <button mat-flat-button mat-dialog-close color="primary">Fermer</button>
+  <button mat-flat-button mat-dialog-close color="primary">{{ 'global.close' | translate }}</button>
 </mat-dialog-actions>

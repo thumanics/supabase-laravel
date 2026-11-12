@@ -7,12 +7,13 @@ import {
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
+import { TranslateModule } from '@ngx-translate/core';
 import { MatIconModule } from '@angular/material/icon';
 import { Document } from 'src/app/interfaces/Document';
 
 @Component({
   selector: 'vex-delete-element-component',
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatDividerModule],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatDividerModule, TranslateModule],
   templateUrl: './delete-element.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './delete-element.component.scss'

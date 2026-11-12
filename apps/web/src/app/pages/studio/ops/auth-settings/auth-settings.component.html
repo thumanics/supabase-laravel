@@ -4,7 +4,7 @@
     <span class="sp-grow"></span>
     @if (pending() > 0) {
       <span class="sp-muted sp-small" data-testid="pending-count">
-        {{ 'studio_ops.auth.pending' | translate: { count: pending() } }}
+        {{ (pending() === 1 ? 'studio_ops.auth.pending_one' : 'studio_ops.auth.pending_other') | translate: { count: pending() } }}
       </span>
     }
     @if (!loadError() || !appLoadError()) {

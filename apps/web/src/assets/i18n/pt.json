@@ -1,10 +1,10 @@
 {
   "response": {
-    "en-cours": "Operação em andamento…"
+    "en-cours": "Operação em curso…"
   },
   "global": {
-    "save": "Salvar",
-    "plus": "Adicionar",
+    "save": "Guardar",
+    "plus": "Mais",
     "addText": "Adicionar",
     "cancel": "Cancelar",
     "confirm": "Confirmar",
@@ -20,17 +20,17 @@
     "en": "Inglês",
     "pt": "Português",
     "language_name": "Idioma",
-    "rememberme": " Lembrar de mim",
-    "forgotpassword": " Esqueci a senha",
-    "loading": "Por favor, aguarde...",
-    "dashboard": "Painel de controle",
+    "rememberme": "Lembrar-me",
+    "forgotpassword": "Esqueci-me da palavra-passe",
+    "loading": "Aguarde...",
+    "dashboard": "Painel de controlo",
     "country": "País",
     "phone": "Telefone",
     "button-toggle-box": "Em caixa",
     "button-toggle-full": "Largura completa",
     "close": "Fechar",
     "show_dynamic_submit": "Atualizar",
-    "show_dynamic_descrip": "Gerencie suas informações pessoais, avatar e preferências de conta",
+    "show_dynamic_descrip": "Gira as suas informações pessoais, o avatar e as preferências da conta",
     "show_dynamic_cancel": "Cancelar",
     "logout": "Terminar sessão",
     "languages": "Idioma",
@@ -39,13 +39,19 @@
       "en": "Inglês",
       "pt": "Português"
     },
-    "no_data": "Não {{type}} encontrar.",
+    "no_data": "Nenhum elemento encontrado ({{type}}).",
     "no_description": "Nenhuma descrição disponível",
     "optional": "(Opcional)",
     "retry": "Tentar novamente",
+    "page_not_found": "Página não encontrada.",
+    "toggle_password_visibility": "Mostrar ou ocultar a palavra-passe",
+    "date_range_hint": "DD/MM/AAAA – DD/MM/AAAA",
+    "search_icon": "Pesquisar um ícone…",
+    "search_color": "Pesquisar uma cor…",
+    "no_country": "Nenhum país selecionado",
     "types": {
       "modules": "Módulo",
-      "users": "Usuário",
+      "users": "Utilizador",
       "users/actifs": "Utilizador ativo",
       "users/trashed": "Utilizador eliminado",
       "users/bloques": "Utilizador bloqueado",
@@ -64,26 +70,26 @@
       "Unfolded": "Reduzir"
     },
     "backup": {
-      "title": "Sistema de Backup",
-      "submit": "Iniciar backup",
-      "reset": "Reiniciar",
-      "process_title": "Inicializando o processo de backup...",
-      "show_process": "Backup do banco de dados em andamento..."
+      "title": "Sistema de cópias de segurança",
+      "submit": "Iniciar a cópia de segurança",
+      "reset": "Repor",
+      "process_title": "A iniciar o processo de cópia de segurança...",
+      "show_process": "Cópia de segurança da base de dados em curso..."
     },
     "filepond": {
-      "label_idle": "Arrastar e largar ou <span class='filepond--label-action'>Browse</span>"
+      "label_idle": "Arrastar e largar ou <span class='filepond--label-action'>Procurar</span>"
     }
   },
   "dashboard": {
     "welcome": "Bem-vindo",
-    "online": "Online",
+    "online": "Em linha",
     "modules": "Módulos",
-    "quick_links": "Acesso Rápido",
-    "quick_links_desc": "Acesse rapidamente seus módulos e funcionalidades",
+    "quick_links": "Acesso rápido",
+    "quick_links_desc": "Aceda rapidamente aos seus módulos e funcionalidades",
     "stats": {
       "usersInscrits": "Inscritos",
-      "usersActifs": "Contas Ativas",
-      "usersSupprimes": "Excluídos",
+      "usersActifs": "Contas ativas",
+      "usersSupprimes": "Eliminados",
       "usersBloques": "Bloqueados"
     },
     "load_error": "Não foi possível carregar as estatísticas. Tente novamente."
@@ -91,27 +97,27 @@
   "menu": {
     "home": "Painel",
     "dashboards": "Painel",
-    "users": "Usuários",
-    "settings": "Configurações",
+    "users": "Utilizadores",
+    "settings": "Definições",
     "analytics": "Análises",
     "roles": "Funções",
     "permissions": "Permissões",
     "autorisation": "Autorização",
     "administration": "Administração",
     "notifications": "Notificações",
-    "logs": "Registro de atividades",
+    "logs": "Registo de atividades",
     "documents": "Documentos",
     "user-jobs": "Tarefas",
-    "managemenu": "Gestão de Menus",
+    "managemenu": "Gestão de menus",
     "category": "Categoria",
     "filter_by_role": "Filtrar por função",
     "filter_by_category": "Filtrar por categoria",
     "menus": "Menus",
-    "menu_create": "Novo Menu",
+    "menu_create": "Novo menu",
     "categories": "Categorias",
-    "users/actifs": "Utilizadores Ativos",
-    "users/trashed": "Utilizadores Eliminados",
-    "users/bloques": "Utilizadores Bloqueados",
+    "users/actifs": "Utilizadores ativos",
+    "users/trashed": "Utilizadores eliminados",
+    "users/bloques": "Utilizadores bloqueados",
     "label": {
       "name": "Nome do menu",
       "description": "Descrição",
@@ -125,20 +131,20 @@
       "roles": "Funções",
       "actions": "Ações",
       "route": "Rota",
-      "disable": "Desabilitar Menu",
+      "disable": "Desativar menu",
       "category": "Categoria"
     },
     "placeholder": {
-      "name": "Digite o nome do menu",
-      "description": "Digite uma descrição para o menu",
-      "description_fr": "Digite a descrição em francês",
-      "description_en": "Digite a descrição em inglês",
-      "description_pt": "Digite a descrição em português",
-      "icon": "Digite o nome do ícone (ex: mat:home)",
-      "color": "Digite a classe de cor CSS (ex: bg-blue-600)",
-      "route": "Digite o caminho da rota (ex: /index/dashboard)",
+      "name": "Introduza o nome do menu",
+      "description": "Introduza uma descrição para o menu",
+      "description_fr": "Introduza a descrição em francês",
+      "description_en": "Introduza a descrição em inglês",
+      "description_pt": "Introduza a descrição em português",
+      "icon": "Introduza o nome do ícone (ex: mat:home)",
+      "color": "Introduza a classe de cor CSS (ex: bg-blue-600)",
+      "route": "Introduza o caminho da rota (ex: /index/dashboard)",
       "category": "Selecione a categoria do menu",
-      "roles": "Selecione as funções que podem acessar este menu"
+      "roles": "Selecione as funções que podem aceder a este menu"
     },
     "validation": {
       "description_maxlength": "A descrição não pode exceder 200 caracteres",
@@ -157,7 +163,8 @@
       "category_required": "A categoria é obrigatória",
       "roles_required": "Pelo menos uma função deve ser selecionada"
     },
-    "disabled": "Menu desabilitado",
+    "disabled": "Desativado",
+    "open": "Abrir",
     "studio-tables": "Tabelas",
     "studio-storage": "Armazenamento",
     "studio-auth": "Autenticação",
@@ -175,7 +182,8 @@
       "security": "Segurança",
       "administration": "Administração"
     },
-    "pending": "{{count}} alteração(ões) por guardar",
+    "pending_other": "{{count}} alterações por guardar",
+    "pending_one": "{{count}} alteração por guardar",
     "save": "Guardar",
     "saved": "Definições guardadas.",
     "save_error": "Não foi possível guardar as definições.",
@@ -191,11 +199,11 @@
   "menu_description": {
     "home": "Página inicial do painel com uma visão geral das principais estatísticas e informações importantes.",
     "analytics": "Veja as análises e estatísticas detalhadas da aplicação.",
-    "notifications": "O histórico de notificações enviadas para você está disponível através deste link.",
-    "documents": "Os documentos que você enviou estão disponíveis aqui.",
-    "settings": "Gira as configurações da sua conta, preferências e configurações da aplicação.",
+    "notifications": "O histórico das notificações que lhe foram enviadas está disponível através desta ligação.",
+    "documents": "Os documentos que enviou estão disponíveis aqui.",
+    "settings": "Gira as definições da sua conta, preferências e definições da aplicação.",
     "logs": "Consulte o histórico completo de atividades e ações realizadas na plataforma para um acompanhamento detalhado.",
-    "users": "Gira os utilizadores da plataforma: criação, modificação, exclusão e atribuição de funções.",
+    "users": "Gira os utilizadores da plataforma: criação, modificação, eliminação e atribuição de funções.",
     "managemenu": "Configure e organize os menus de navegação da aplicação de acordo com as suas necessidades.",
     "categories": "Crie e gira categorias para organizar e classificar os diferentes elementos da plataforma.",
     "roles": "Defina e gira as funções dos utilizadores com as suas permissões específicas para controlar o acesso.",
@@ -213,39 +221,39 @@
   },
   "login": {
     "title": "Bem-vindo",
-    "subtile": "Faça login com suas credenciais abaixo.",
-    "submit": "Entrar",
+    "subtile": "Inicie sessão com as suas credenciais abaixo.",
+    "submit": "Iniciar sessão",
     "session_expired": "A sua sessão expirou. Inicie sessão novamente."
   },
   "otp": {
-    "title": "Verificação de OTP",
-    "subtile": "Um código foi enviado por e-mail, por favor verifique sua caixa de entrada.",
+    "title": "Verificação do código OTP",
+    "subtile": "Foi-lhe enviado um código por e-mail. Consulte a sua caixa de entrada.",
     "time": "Tempo restante",
     "reessayer": "Tentar novamente em",
-    "message": "Por favor, insira o código OTP de {{length}} dígitos.",
+    "message": "Introduza os {{length}} dígitos do código OTP.",
     "renvoie": "Reenviar OTP",
     "submit": "Enviar",
     "logout": "Terminar sessão",
     "status": {
-      "active": "OTP ativo",
-      "disabled": "OTP inativo"
+      "active": "OTP ativado",
+      "disabled": "OTP desativado"
     }
   },
   "forgot-password": {
-    "title": "Redefinir Senha",
-    "subtile": "Digite seu e-mail para recuperação de senha.",
-    "submit": "Enviar link de recuperação",
+    "title": "Redefinir a palavra-passe",
+    "subtile": "Introduza o seu e-mail para recuperar a palavra-passe.",
+    "submit": "Enviar a ligação de recuperação",
     "success_bloc": {
-      "title": "Verifique seu e-mail para o link de redefinição.",
+      "title": "Consulte o seu e-mail: a ligação de redefinição foi-lhe enviada.",
       "submit": "Voltar"
     }
   },
   "reset-password": {
-    "title": "Redefinir senha",
-    "subtile": "Modifique sua senha.",
+    "title": "Redefinir a palavra-passe",
+    "subtile": "Altere a sua palavra-passe.",
     "submit": "Atualizar",
     "resender_bloc": {
-      "title": "Reenviar link de redefinição de senha."
+      "title": "Reenviar a ligação de redefinição da palavra-passe."
     }
   },
   "form": {
@@ -255,84 +263,87 @@
         "required": "O campo e-mail é obrigatório",
         "minLength": "O e-mail deve ter pelo menos 8 caracteres",
         "maxLength": "O e-mail não pode exceder 254 caracteres",
-        "pattern": "Por favor, insira um e-mail válido"
+        "pattern": "Introduza um endereço de e-mail válido"
       }
     },
     "password": {
-      "label": "Senha",
+      "label": "Palavra-passe",
       "validation": {
-        "required": "O campo senha é obrigatório",
-        "minLength": "A senha deve ter pelo menos 12 caracteres",
-        "passwordMismatch": "As senhas não coincidem",
-        "invalidLength": "A senha deve ter pelo menos 12 caracteres",
-        "containsLink": "Não pode conter links",
-        "containsEmail": "Contém e-mail",
-        "passwordStrength": "A senha deve conter pelo menos uma letra maiúscula, uma minúscula, um número e um caractere especial.",
-        "sameAsCurrent": "A nova senha deve ser diferente da senha atual"
+        "required": "O campo palavra-passe é obrigatório",
+        "minLength": "A palavra-passe deve ter pelo menos 12 caracteres",
+        "passwordMismatch": "As palavras-passe não coincidem",
+        "invalidLength": "A palavra-passe deve ter pelo menos 12 caracteres",
+        "containsLink": "Não pode conter ligações",
+        "containsEmail": "Não pode conter um endereço de e-mail",
+        "passwordStrength": "A palavra-passe deve conter pelo menos uma letra maiúscula, uma minúscula, um algarismo e um carácter especial.",
+        "sameAsCurrent": "A nova palavra-passe deve ser diferente da palavra-passe atual"
       }
     },
     "password_confirmation": {
-      "label": "Confirmação de senha",
+      "label": "Confirmação da palavra-passe",
       "validation": {
-        "required": "O campo senha é obrigatório",
-        "minLength": "A senha deve ter pelo menos 12 caracteres",
-        "passwordMismatch": "As senhas não coincidem",
-        "invalidLength": "A senha deve ter pelo menos 12 caracteres",
-        "containsLink": "Não pode conter links",
-        "containsEmail": "Contém e-mail",
-        "passwordStrength": "A senha deve conter pelo menos uma letra maiúscula, uma minúscula, um número e um caractere especial."
+        "required": "A confirmação da palavra-passe é obrigatória",
+        "minLength": "A palavra-passe deve ter pelo menos 12 caracteres",
+        "passwordMismatch": "As palavras-passe não coincidem",
+        "invalidLength": "A palavra-passe deve ter pelo menos 12 caracteres",
+        "containsLink": "Não pode conter ligações",
+        "containsEmail": "Não pode conter um endereço de e-mail",
+        "passwordStrength": "A palavra-passe deve conter pelo menos uma letra maiúscula, uma minúscula, um algarismo e um carácter especial."
       }
     },
     "current_password": {
-      "label": "Senha atual",
+      "label": "Palavra-passe atual",
       "validation": {
-        "required": "O campo senha atual é obrigatório",
-        "containsLink": "A senha atual não pode conter links",
-        "containsEmail": "A senha atual não pode conter um endereço de e-mail",
-        "passwordStrength": "A senha atual deve conter pelo menos uma letra maiúscula, uma minúscula, um número e um caractere especial"
+        "required": "O campo palavra-passe atual é obrigatório",
+        "containsLink": "A palavra-passe atual não pode conter ligações",
+        "containsEmail": "A palavra-passe atual não pode conter um endereço de e-mail",
+        "passwordStrength": "A palavra-passe atual deve conter pelo menos uma letra maiúscula, uma minúscula, um algarismo e um carácter especial."
       }
     },
     "first_name": {
-      "label": "Nome",
-      "placeholder": "Digite seu nome",
+      "label": "Nome próprio",
+      "placeholder": "Introduza o seu nome próprio",
       "validation": {
-        "required": "O campo nome é obrigatório",
-        "minLength": "O nome deve ter pelo menos 8 caracteres",
-        "maxLength": "O nome não pode exceder 254 caracteres"
+        "required": "O campo nome próprio é obrigatório",
+        "minLength": "O nome próprio deve ter pelo menos 8 caracteres",
+        "maxLength": "O nome próprio não pode exceder 254 caracteres"
       }
     },
     "last_name": {
-      "label": "Sobrenome",
-      "placeholder": "Digite seu sobrenome",
+      "label": "Apelido",
+      "placeholder": "Introduza o seu apelido",
       "validation": {
-        "required": "O campo sobrenome é obrigatório",
-        "minLength": "O sobrenome deve ter pelo menos 8 caracteres",
-        "maxLength": "O sobrenome não pode exceder 254 caracteres"
+        "required": "O campo apelido é obrigatório",
+        "minLength": "O apelido deve ter pelo menos 8 caracteres",
+        "maxLength": "O apelido não pode exceder 254 caracteres"
       }
     },
     "confirmed": {
-      "label": "Aceitar os termos e condições"
+      "label": "Aceitar os termos e condições",
+      "validation": {
+        "pattern": "Tem de aceitar os termos e condições."
+      }
     },
     "btn_reset": "Repor",
     "btn_previous": "Anterior",
     "btn_next": "Seguinte",
     "btn_continue": "Continuar",
     "remember_me": {
-      "label": "Lembrar de mim"
+      "label": "Lembrar-me"
     },
     "forgotpasswordurl": {
-      "label": "Esqueceu a senha?"
+      "label": "Esqueceu-se da palavra-passe?"
     },
     "roles": {
-      "label": "Nome do cargo",
+      "label": "Nome da função",
       "validation": {
-        "required": "O campo cargo é obrigatório"
+        "required": "O campo função é obrigatório"
       }
     },
     "birthday": {
       "label": "Data de nascimento",
       "placeholder": "Selecione uma data",
-      "format": "DD-MM-YYYY",
+      "format": "DD/MM/YYYY",
       "validation": {
         "minDate": "A data deve ser posterior a 01/01/1900",
         "maxDate": "A data não pode ser no futuro"
@@ -352,58 +363,58 @@
       }
     },
     "site_subtitle": {
-      "label": "Subtítulo do Site",
+      "label": "Subtítulo do site",
       "validation": {
-        "required": "O Subtítulo do Site é obrigatório",
-        "maxlength": "O Subtítulo do Site não pode exceder 100 caracteres"
+        "required": "O subtítulo do site é obrigatório",
+        "maxlength": "O subtítulo do site não pode exceder 100 caracteres"
       }
     },
     "site_web": {
       "label": "URL do site",
       "placeholder": "exemplo.com",
       "validation": {
-        "required": "A URL do site é obrigatória",
-        "pattern": "Por favor insira uma URL válida"
+        "required": "O URL do site é obrigatório",
+        "pattern": "Introduza um URL válido"
       }
     },
     "site_description": {
       "label": "Descrição do site",
-      "placeholder": "Digite a descrição do site",
+      "placeholder": "Introduza a descrição do site",
       "validation": {
         "maxlength": "A descrição não pode exceder 500 caracteres"
       }
     },
     "site_active": {
-      "label": "Status do site"
+      "label": "Estado do site"
     },
     "site_logo": {
       "label": "Logo do site"
     },
     "photo": {
-      "label": "Foto de perfil"
+      "label": "Fotografia de perfil"
     },
     "validation": {
-      "required": "O campo é obrigatório",
-      "email_match": "Os endereços de e-mail não correspondem",
+      "required": "Este campo é obrigatório",
+      "email_match": "Os endereços de e-mail não coincidem",
       "required_true": "Esta caixa tem de ser assinalada."
     },
-    "expiry_link": "Seu link de verificação expirou. Por favor, insira seu e-mail para receber um novo.",
+    "expiry_link": "A sua ligação de verificação expirou. Introduza o seu e-mail para receber uma nova.",
     "is_blocked": {
-      "label": "bloqueado"
+      "label": "Bloqueado"
     },
     "otp_enabled": {
-      "label": "Status OTP"
+      "label": "Estado OTP"
     }
   },
   "register": {
-    "title": "Registrar uma conta",
+    "title": "Criar uma conta",
     "subtile": "Basta preencher o formulário abaixo",
     "step": {
       "label_step1": "Identidade",
       "label_step2": "Contactos",
-      "label_step3": "Função"
+      "label_step3": "Cargo"
     },
-    "submit": "Criar Conta",
+    "submit": "Criar conta",
     "preview": {
       "button": "Seguinte"
     },
@@ -414,57 +425,57 @@
   },
   "auth": {
     "signup": {
-      "title": "Criar conta",
+      "title": "Criar uma conta",
       "button": "Registar-se"
     },
     "signin": {
-      "title": "Connexão",
+      "title": "Iniciar sessão",
       "button": "Iniciar sessão"
     }
   },
   "home": {
     "title": "Início",
     "header": "Bem-vindo",
-    "title_bloc": "Lista de usuários",
-    "subtile_bloc": "Lista de usuários do sistema"
+    "title_bloc": "Lista de utilizadores",
+    "subtile_bloc": "Lista de utilizadores do sistema"
   },
   "user": {
-    "title": "Usuários",
-    "select": "Usuário",
+    "title": "Utilizadores",
+    "select": "Utilizador",
     "selected": "selecionado",
     "search": "Pesquisar …",
     "mot_cle": "Palavra-chave",
-    "mot_cle_date_debut": "DATA DE INÍCIO",
-    "mot_cle_date_fin": "DATA DE FIM",
+    "mot_cle_date_debut": "Data de início",
+    "mot_cle_date_fin": "Data de fim",
     "filter": "Filtrar colunas",
     "filter_date": "Filtrar por data",
     "add-user": "Adicionar utilizador",
     "stats": {
-      "title": "Estatísticas de Utilizadores",
+      "title": "Estatísticas dos utilizadores",
       "subtitle": "Visão geral das contas de utilizador",
-      "actifs": "Contas Ativas",
+      "actifs": "Contas ativas",
       "supprimes": "Eliminados",
       "bloques": "Bloqueados"
     },
     "label": {
       "first_name": "Nome próprio",
       "last_name": "Apelido",
-      "role": "Cargo",
+      "role": "Função",
       "email": "E-mail",
-      "status": "Estatuto",
+      "status": "Estado",
       "actions": "Ações",
       "phone": "Telefone",
       "birthday": "Data de nascimento",
-      "is_blocked": "Status de Bloqueio",
-      "otp_enabled": "Status OTP",
-      "photo": "Foto",
+      "is_blocked": "Estado de bloqueio",
+      "otp_enabled": "Estado OTP",
+      "photo": "Fotografia",
       "roles": "Funções",
       "permissions": "Permissões"
     },
     "placeholder": {
-      "first_name": "Digite seu primeiro nome",
-      "last_name": "Digite seu sobrenome",
-      "email": "Digite seu e-mail",
+      "first_name": "Introduza o seu nome próprio",
+      "last_name": "Introduza o seu apelido",
+      "email": "Introduza o seu e-mail",
       "birthday": "Selecione a data de nascimento",
       "roles": "Selecione as funções",
       "permissions": "Selecione as permissões"
@@ -479,25 +490,26 @@
       "email_required": "O e-mail é obrigatório",
       "email_minlength": "O e-mail deve ter pelo menos 8 caracteres",
       "email_maxlength": "O e-mail não pode exceder 254 caracteres",
-      "email_pattern": "Por favor, introduza um endereço de e-mail válido",
+      "email_pattern": "Introduza um endereço de e-mail válido",
       "roles_required": "É necessária pelo menos uma função",
       "permissions_required": "É necessária pelo menos uma permissão"
     },
     "messages": {
       "create_success": "Utilizador criado com sucesso!",
+      "create_error": "Erro ao criar. Tente novamente.",
       "update_success": "Utilizador atualizado com sucesso!",
-      "update_error": "Erro ao atualizar. Por favor, tente novamente.",
+      "update_error": "Erro ao atualizar. Tente novamente.",
       "delete_success": "Utilizador eliminado com sucesso!",
-      "delete_error": "Erro ao eliminar. Por favor, tente novamente.",
+      "delete_error": "Erro ao eliminar. Tente novamente.",
       "unexpected_error": "Ocorreu um erro inesperado.",
       "already_blocked": "O utilizador já está bloqueado",
       "not_blocked": "O utilizador não está bloqueado",
       "block_success": "Utilizador bloqueado com sucesso!",
-      "block_error": "Erro ao bloquear. Por favor, tente novamente.",
+      "block_error": "Erro ao bloquear. Tente novamente.",
       "unblock_success": "Utilizador desbloqueado com sucesso!",
-      "unblock_error": "Erro ao desbloquear. Por favor, tente novamente.",
-      "toggle_success": "Status do utilizador atualizado com sucesso!",
-      "toggle_error": "Erro ao atualizar o status. Por favor, tente novamente."
+      "unblock_error": "Erro ao desbloquear. Tente novamente.",
+      "toggle_success": "Estado do utilizador atualizado com sucesso!",
+      "toggle_error": "Erro ao atualizar o estado. Tente novamente."
     },
     "no_user_matching": "Nenhum utilizador encontrado",
     "show": "Ver",
@@ -525,34 +537,34 @@
     "label": {
       "first_name": "Nome próprio",
       "last_name": "Apelido",
-      "role": "Cargo",
+      "role": "Função",
       "email": "E-mail",
-      "status": "Estatuto",
-      "photo": "Foto",
+      "status": "Estado",
+      "photo": "Fotografia",
       "actions": "Ações",
       "roles": "Funções",
       "permissions": "Permissões",
       "phone": "Telefone",
       "birthday": "Data de nascimento",
-      "is_blocked": "Status de Bloqueio",
-      "otp_enabled": "Status OTP"
+      "is_blocked": "Estado de bloqueio",
+      "otp_enabled": "Estado OTP"
     }
   },
   "users/trashed": {
     "label": {
       "first_name": "Nome próprio",
       "last_name": "Apelido",
-      "role": "Cargo",
+      "role": "Função",
       "email": "E-mail",
-      "status": "Estatuto",
-      "photo": "Foto",
+      "status": "Estado",
+      "photo": "Fotografia",
       "actions": "Ações",
       "roles": "Funções",
       "permissions": "Permissões",
       "phone": "Telefone",
       "birthday": "Data de nascimento",
-      "is_blocked": "Status de Bloqueio",
-      "otp_enabled": "Status OTP",
+      "is_blocked": "Estado de bloqueio",
+      "otp_enabled": "Estado OTP",
       "deleted_at": "Eliminado em"
     }
   },
@@ -560,31 +572,32 @@
     "label": {
       "first_name": "Nome próprio",
       "last_name": "Apelido",
-      "role": "Cargo",
+      "role": "Função",
       "email": "E-mail",
-      "status": "Estatuto",
-      "photo": "Foto",
+      "status": "Estado",
+      "photo": "Fotografia",
       "actions": "Ações",
       "roles": "Funções",
       "permissions": "Permissões",
       "phone": "Telefone",
       "birthday": "Data de nascimento",
-      "is_blocked": "Status de Bloqueio",
-      "otp_enabled": "Status OTP"
+      "is_blocked": "Estado de bloqueio",
+      "otp_enabled": "Estado OTP"
     }
   },
   "role": {
-    "role_create": "Nova Função",
+    "role_create": "Nova função",
+    "edit_title": "Editar a função",
     "select": "função",
     "label": {
-      "name": "Nome da Função",
-      "display_name": "Nome de Exibição",
-      "guard_name": "Nome do Guarda"
+      "name": "Nome da função",
+      "display_name": "Nome apresentado",
+      "guard_name": "Guard"
     },
     "placeholder": {
-      "name": "Digite o nome da função",
-      "display_name": "Digite o nome de exibição",
-      "guard_name": "Digite o nome do guarda"
+      "name": "Introduza o nome da função",
+      "display_name": "Introduza o nome apresentado",
+      "guard_name": "Introduza o nome do guard"
     },
     "validation": {
       "name": {
@@ -593,67 +606,70 @@
         "maxLength": "O nome da função não pode exceder 50 caracteres"
       },
       "display_name": {
-        "required": "O nome de exibição é obrigatório",
-        "minLength": "O nome de exibição deve ter pelo menos 4 caracteres",
-        "maxLength": "O nome de exibição não pode exceder 50 caracteres"
+        "required": "O nome apresentado é obrigatório",
+        "minLength": "O nome apresentado deve ter pelo menos 4 caracteres",
+        "maxLength": "O nome apresentado não pode exceder 50 caracteres"
       },
       "guard_name": {
-        "required": "O nome do guarda é obrigatório",
-        "minLength": "O nome do guarda deve ter pelo menos 3 caracteres",
-        "maxLength": "O nome do guarda não pode exceder 50 caracteres"
+        "required": "O nome do guard é obrigatório",
+        "minLength": "O nome do guard deve ter pelo menos 3 caracteres",
+        "maxLength": "O nome do guard não pode exceder 50 caracteres"
       }
     }
   },
   "permission": {
-    "permission_create": "Nova Permissão",
+    "permission_create": "Nova permissão",
+    "edit_title": "Editar a permissão",
     "select": "permissão",
     "label": {
-      "name": "Nome da Permissão",
-      "guard_name": "Nome do Guarda"
+      "name": "Nome da permissão",
+      "guard_name": "Guard"
     },
     "placeholder": {
-      "name": "Insira o nome da permissão",
-      "guard_name": "Insira o nome do guarda"
+      "name": "Introduza o nome da permissão",
+      "guard_name": "Introduza o nome do guard"
     },
     "validation": {
       "name_required": "O nome da permissão é obrigatório",
       "name_minlength": "O nome da permissão deve ter pelo menos 4 caracteres",
       "name_maxlength": "O nome da permissão não pode exceder 50 caracteres",
-      "guard_name_required": "O nome do guarda é obrigatório",
-      "guard_name_minlength": "O nome do guarda deve ter pelo menos 4 caracteres",
-      "guard_name_maxlength": "O nome do guarda não pode exceder 50 caracteres"
+      "guard_name_required": "O nome do guard é obrigatório",
+      "guard_name_minlength": "O nome do guard deve ter pelo menos 4 caracteres",
+      "guard_name_maxlength": "O nome do guard não pode exceder 50 caracteres"
     }
   },
   "document": {
-    "document_create": "Novo Documento",
+    "document_create": "Novo documento",
+    "add_files": "Adicionar ficheiros",
+    "no_files": "Nenhum ficheiro anexado",
     "select": "documento",
     "label": {
-      "name": "Nome do Documento",
-      "guard_name": "Nome do Guarda",
+      "name": "Nome do documento",
+      "guard_name": "Guard",
       "description": "Descrição",
-      "files": "Arquivo",
-      "size": "tamanho",
-      "file_count": "Número de arquivos"
+      "files": "Ficheiro",
+      "size": "Tamanho",
+      "file_count": "Número de ficheiros"
     },
     "create_update": {
-      "title": "Criar/Atualizar Documento",
-      "submit_button": "Salvar Documento",
+      "title": "Criar ou editar um documento",
+      "submit_button": "Guardar documento",
       "create_title": "Gestão de ficheiros",
       "edit_title": "Gestão de ficheiros"
     },
     "edit": {
-      "name": "editar"
+      "name": "Editar"
     },
     "detail": {
-      "title": "Documento detalhado"
+      "title": "Detalhes do documento"
     },
     "create": {
       "title": "Novo documento"
     },
     "status": {
-      "name": "Início do tratamento...",
-      "en_cours": "em andamento",
-      "tache": "mancha"
+      "name": "A iniciar o processamento...",
+      "en_cours": "em curso",
+      "tache": "tarefa"
     }
   },
   "paginator": {
@@ -662,12 +678,13 @@
     "previous_page": "Página anterior",
     "first_page": "Primeira página",
     "last_page": "Última página",
+    "select_page": "Selecionar uma página",
     "range": "{{start}} - {{end}} de {{length}}"
   },
   "file_upload": {
     "validation": {
       "file_type": "Tipo de ficheiro não permitido.",
-      "duplicate": "O arquivo {{filename}} já foi adicionado.",
+      "duplicate": "O ficheiro {{filename}} já foi adicionado.",
       "size_limit": "Adicionar {{filename}} excederia o limite de {{size}} MB."
     },
     "storage": {
@@ -677,37 +694,37 @@
   "card": {
     "profile": {
       "title": "Perfil",
-      "description": "Gerencie suas informações pessoais, avatar e preferências de conta"
+      "description": "Gira as suas informações pessoais, o avatar e as preferências da conta"
     },
     "settings": {
-      "title": "Configurações",
-      "description": "Configure as definições do aplicativo e personalize sua experiência"
+      "title": "Definições",
+      "description": "Configure as definições da aplicação e personalize a sua experiência"
     },
     "language": {
       "title": "Idioma do sistema",
-      "description": "Selecione o idioma que deseja usar na interface"
+      "description": "Selecione o idioma que pretende utilizar na interface"
     },
     "password": {
-      "title": "Segurança da senha",
-      "description": "Aumente a segurança da sua conta atualizando sua senha regularmente"
+      "title": "Segurança da palavra-passe",
+      "description": "Reforce a segurança da sua conta alterando regularmente a sua palavra-passe"
     },
     "backup": {
-      "title": "Backup de dados",
-      "description": "Configure e gerencie backups automáticos para evitar perda de dados",
-      "start": "Iniciar Backup",
-      "reset": "Redefinir Estado do Backup",
-      "status": "Status do Backup",
-      "no_status_backup": "Clique em 'Iniciar Backup' para começar um novo processo.",
-      "backup_process": "Processo de backup iniciado. À espera de conclusão...",
-      "backup_ready": "Pronto para iniciar o backup."
+      "title": "Cópia de segurança dos dados",
+      "description": "Configure e gira cópias de segurança automáticas para evitar a perda de dados",
+      "start": "Iniciar a cópia de segurança",
+      "reset": "Repor o estado da cópia de segurança",
+      "status": "Estado da cópia de segurança",
+      "no_status_backup": "Clique em «Iniciar a cópia de segurança» para começar um novo processo.",
+      "backup_process": "Processo de cópia de segurança iniciado. À espera da conclusão...",
+      "backup_ready": "Pronto para iniciar a cópia de segurança."
     },
     "otp": {
-      "title": "Autenticação em dois fatores (2FA)",
-      "description": "Ative ou desative a verificação em duas etapas para proteger melhor sua conta"
+      "title": "Autenticação de dois fatores (2FA)",
+      "description": "Ative ou desative a verificação em dois passos para proteger melhor a sua conta"
     },
     "maintenance": {
-      "title": "Modo de Manutenção",
-      "description": "Ative ou desative o modo de manutenção para bloquear o acesso dos usuários"
+      "title": "Modo de manutenção",
+      "description": "Ative ou desative o modo de manutenção para bloquear o acesso dos utilizadores"
     },
     "mfa": {
       "title": "Aplicação de autenticação (TOTP)",
@@ -715,22 +732,22 @@
     }
   },
   "NOTIFICATION_DETAIL": {
-    "GENERIC_TITLE": "Detalhes da Notificação",
+    "GENERIC_TITLE": "Detalhes da notificação",
     "GENERIC_DESCRIPTION": "Informações relacionadas à notificação.",
-    "USER_TITLE": "Detalhes da Notificação do Utilizador",
+    "USER_TITLE": "Detalhes da notificação do utilizador",
     "USER_DESCRIPTION": "Informações sobre a notificação do utilizador.",
-    "SETTINGS_TITLE": "Detalhes da Notificação de Configurações",
-    "SETTINGS_DESCRIPTION": "Informações sobre a notificação de configurações."
+    "SETTINGS_TITLE": "Detalhes da notificação de definições",
+    "SETTINGS_DESCRIPTION": "Informações sobre a notificação de definições."
   },
   "profile": {
-    "parameters": "parâmetros",
+    "parameters": "Definições",
     "parameters_description": "Definições da conta",
     "notifications": "Notificações",
     "notifications_description": "Lista de notificações"
   },
   "table": {
-    "guard_name": "NOME DO GUARDA",
-    "name": "NOME",
+    "guard_name": "Guard",
+    "name": "Nome",
     "actions": "Ações"
   },
   "notification_onglet": {
@@ -738,11 +755,11 @@
     "histories": "Histórico de notificações"
   },
   "log": {
-    "title": "Registos de atividade",
-    "description": "DESCRIÇÃO",
-    "event": "EVENT",
-    "causer": "USUARIOS",
-    "created_at": "CRIADO EM",
+    "title": "Registo de atividades",
+    "description": "Descrição",
+    "event": "Evento",
+    "causer": "Utilizador",
+    "created_at": "Criado em",
     "subtitle": "Histórico das ações efetuadas na plataforma",
     "apply": "Aplicar",
     "invalid_start_date": "Data de início inválida",
@@ -752,7 +769,7 @@
       "created": "Criação",
       "updated": "Modificação",
       "deleted": "Eliminação",
-      "restored": "Restauração",
+      "restored": "Restauro",
       "login": "Início de sessão",
       "logout": "Fim de sessão",
       "POST": "Ação",
@@ -765,7 +782,7 @@
       "created": "Criação",
       "updated": "Modificação",
       "deleted": "Eliminação",
-      "restored": "Restauração",
+      "restored": "Restauro",
       "logged_in": "Início de sessão",
       "logged_out": "Fim de sessão",
       "login": "Início de sessão",
@@ -788,7 +805,10 @@
     "no_notifications": "Nenhuma notificação",
     "see_more": "Ver mais",
     "new_notification_one": "Tem uma notificação nova",
-    "no_new_notification": "Nenhuma notificação nova"
+    "no_new_notification": "Nenhuma notificação nova",
+    "back_to_list": "Voltar à lista de notificações",
+    "other": "Outras notificações",
+    "no_detail": "Nenhum detalhe de notificação a mostrar."
   },
   "message": {
     "show": "Nova mensagem de {{name}}"
@@ -803,11 +823,11 @@
   "dashboard_analytic": {
     "log_activity_label": "Atividade do registo (por dia)",
     "unique_users": "Utilizadores únicos",
-    "online_users": "Utilizadores online",
+    "online_users": "Utilizadores em linha",
     "total_users": "Total de utilizadores (únicos)",
     "total_roles_permissions": "Total de funções e permissões",
     "logs_label": "Registos",
-    "log": "logas",
+    "log": "Registos",
     "label_role": "Funções",
     "label_permission": "Permissões"
   },
@@ -820,68 +840,70 @@
   "menu_action": {
     "show": "Ver",
     "edit": "Editar",
-    "delete": "Apagar",
+    "delete": "Eliminar",
     "action": "Ação",
     "block": "Bloquear",
     "unblock": "Desbloquear",
-    "download": "Carregando documentos",
+    "download": "Transferir todos os ficheiros",
     "create": "Criar"
   },
   "jobMonitor": {
     "title": "Tarefas em segundo plano",
-    "uploading": "Carregando {{count}} documento(s)",
-    "processing": "Processando...",
-    "multipleUploads": "{{jobCount}} uploads ({{totalFiles}} arquivos)",
-    "completed": "Upload concluído: {{count}} arquivos",
-    "files": "arquivos",
-    "globalProgress": "Progresso Global",
-    "estimatedTime": "Tempo Restante Estimado",
+    "jobs_singular": "tarefa",
+    "jobs_plural": "tarefas",
+    "uploading": "Documentos a enviar: {{count}}",
+    "processing": "A processar...",
+    "multipleUploads": "{{jobCount}} envios ({{totalFiles}} ficheiros)",
+    "completed": "Envio concluído. Ficheiros: {{count}}",
+    "files": "ficheiros",
+    "globalProgress": "Progresso global",
+    "estimatedTime": "Tempo restante estimado",
     "status": {
-      "executing": "Processando",
-      "queued": "Aguardando",
+      "executing": "A processar",
+      "queued": "Em espera",
       "completed": "Concluído",
       "failed": "Falhou"
     }
   },
   "uploadStatus": {
-    "initializing": "Inicializando...",
-    "waiting": "Aguardando...",
+    "initializing": "A inicializar...",
+    "waiting": "Em espera...",
     "completed": "Concluído",
     "failed": "Falhou"
   },
   "job_status": {
     "label": {
       "id": "ID",
-      "job_id": "ID do Trabalho",
+      "job_id": "ID do job",
       "type": "Tipo",
       "queue": "Fila",
       "status": "Estado",
       "attempts": "Tentativas",
       "progress": "Progresso",
-      "file_count": "Número de arquivos",
+      "file_count": "Número de ficheiros",
       "main_document_id": "ID do documento principal",
       "input_type": "Tipo de entrada",
       "created_at": "Criado em",
       "started_at": "Iniciado em",
       "finished_at": "Finalizado em",
-      "user_id": "ID do Usuário"
+      "user_id": "ID do utilizador"
     },
     "status": {
       "queued": "Na fila",
       "executing": "Em execução",
       "finished": "Concluído",
       "failed": "Falhou",
-      "retrying": "Repetindo"
+      "retrying": "A repetir"
     }
   },
   "categorie": {
     "label": {
-      "name": "Nome da Categoria",
-      "order": "Ordem de Exibição",
+      "name": "Nome da categoria",
+      "order": "Ordem de apresentação",
       "icon": "Ícone",
-      "navigation_type": "Tipo de Navegação",
-      "position_reference": "Referência de Posição",
-      "position_type": "Tipo de Posição"
+      "navigation_type": "Tipo de navegação",
+      "position_reference": "Referência de posição",
+      "position_type": "Tipo de posição"
     },
     "position_type": {
       "before": "Antes",
@@ -889,12 +911,12 @@
     },
     "navigation_type": {
       "subheading": "Subtítulo",
-      "dropdown": "Menu Suspenso"
+      "dropdown": "Menu pendente"
     },
     "placeholder": {
-      "name": "Insira o nome da categoria",
-      "order": "Insira a ordem de exibição",
-      "icon": "Insira o nome do ícone (ex: mat:folder)"
+      "name": "Introduza o nome da categoria",
+      "order": "Introduza a ordem de apresentação",
+      "icon": "Introduza o nome do ícone (ex: mat:folder)"
     },
     "validation": {
       "name_required": "O nome da categoria é obrigatório",
@@ -902,19 +924,23 @@
       "name_maxlength": "O nome da categoria não pode exceder 50 caracteres",
       "navigation_type_required": "O tipo de navegação é obrigatório"
     },
-    "categorie_create": "Nova Categoria"
+    "categorie_create": "Nova categoria"
   },
   "deleteDialog": {
-    "title": "Confirmar a exclusão",
-    "message": "Tem certeza de que deseja excluir este {{item}}?",
-    "message_plural": "Tem certeza de que deseja excluir {{count}} {{item}}s?",
+    "title": "Confirmar a eliminação",
+    "message": "Pretende mesmo eliminar este elemento ({{item}})?",
+    "message_plural": "Pretende mesmo eliminar estes {{count}} elementos ({{item}})?",
+    "confirm_one": "Pretende mesmo eliminar este elemento?",
+    "confirm_many": "Pretende mesmo eliminar todos os elementos selecionados?",
+    "item": "{{type}}: {{name}}",
+    "selected_count": "Elementos selecionados: {{count}}",
     "undo": "Esta ação não pode ser desfeita.",
     "cancel": "Cancelar",
-    "delete": "Excluir"
+    "delete": "Eliminar"
   },
   "modules": {
     "title": "Módulos",
-    "all_roles": "Todos os perfis",
+    "all_roles": "Todas as funções",
     "none": "Nenhuma",
     "state": {
       "enabled": "Ativado",
@@ -923,7 +949,7 @@
     "entry": {
       "title": "Módulos",
       "subtitle": "Criar e gerir os ecrãs CRUD descritos por dados",
-      "description": "Componha módulos: defina o esquema de campos, as ações disponíveis e os perfis autorizados. Cada módulo ativo aparece no menu e abre em /index/m/{slug}.",
+      "description": "Componha módulos: defina o esquema de campos, as ações disponíveis e as funções autorizadas. Cada módulo ativo aparece no menu e abre em /index/m/{slug}.",
       "open": "Gerir os módulos"
     },
     "steps": {
@@ -942,7 +968,7 @@
       "icon": "Ícone",
       "color": "Cor",
       "field_count": "Campos",
-      "roles": "Perfis",
+      "roles": "Funções",
       "enabled": "Estado"
     },
     "label": {
@@ -953,7 +979,7 @@
       "icon": "Ícone",
       "color": "Cor",
       "category": "Categoria do menu",
-      "roles": "Perfis autorizados",
+      "roles": "Funções autorizadas",
       "menu_order": "Ordem no menu",
       "page_size": "Elementos por página",
       "data_source": "Origem dos dados",
@@ -966,13 +992,13 @@
       "slug": "Ex.: contratos",
       "description": "Para que serve este módulo?",
       "category": "Escolher uma categoria",
-      "roles": "Escolher um ou mais perfis",
+      "roles": "Escolher uma ou mais funções",
       "resource": "Ex.: documents"
     },
     "hint": {
       "slug": "Identificador usado no URL e na API. Minúsculas, dígitos e hífenes.",
       "slug_locked": "O slug já não pode ser alterado: o URL do módulo e o caminho da API dependem dele.",
-      "roles": "Deixe vazio para autorizar todos os perfis autenticados.",
+      "roles": "Deixe vazio para autorizar todas as funções autenticadas.",
       "resource": "Chave do recurso da API existente exposto por este módulo.",
       "is_enabled": "Um módulo desativado é conservado mas desaparece do menu."
     },
@@ -1041,9 +1067,9 @@
     },
     "delete": {
       "title": "Eliminar o módulo",
-      "confirm_one": "Deseja mesmo eliminar este módulo?",
-      "confirm_many": "Deseja mesmo eliminar estes módulos?",
-      "count": "{{count}} módulo(s)",
+      "confirm_one": "Pretende mesmo eliminar este módulo?",
+      "confirm_many": "Pretende mesmo eliminar estes módulos?",
+      "count": "Módulos: {{count}}",
       "warning": "Os registos associados também serão perdidos.",
       "action": "Eliminar"
     },
@@ -1074,10 +1100,10 @@
       "text": "Texto curto",
       "textarea": "Texto longo",
       "number": "Número",
-      "boolean": "Caixa de seleção",
+      "boolean": "Caixa de verificação",
       "date": "Data",
       "datetime": "Data e hora",
-      "select": "Lista suspensa",
+      "select": "Lista pendente",
       "multiselect": "Escolha múltipla",
       "email": "E-mail",
       "url": "Ligação web",
@@ -1088,25 +1114,25 @@
   },
   "email_verify": {
     "loading": "A verificar o seu endereço de e-mail…",
-    "go_login": "Entrar",
+    "go_login": "Iniciar sessão",
     "go_home": "Voltar ao início",
     "verified": {
       "title": "Endereço de e-mail verificado",
       "text": "Obrigado! O seu pedido de inscrição foi confirmado. O formulário do pedido foi-lhe enviado por e-mail; um administrador irá analisar o seu pedido e receberá as suas credenciais de acesso por e-mail após a validação.",
-      "text_account": "O seu endereço de e-mail foi verificado. Já pode entrar."
+      "text_account": "O seu endereço de e-mail foi verificado. Já pode iniciar sessão."
     },
     "already_verified": {
       "title": "Endereço de e-mail já verificado",
       "text": "Este endereço de e-mail já foi verificado. O seu pedido está a ser tratado por um administrador.",
-      "text_account": "Este endereço de e-mail já foi verificado. Pode entrar."
+      "text_account": "Este endereço de e-mail já foi verificado. Pode iniciar sessão."
     },
     "expired": {
-      "title": "Link expirado",
-      "text": "Este link de verificação expirou. Acabou de lhe ser enviado um novo link por e-mail."
+      "title": "Ligação expirada",
+      "text": "Esta ligação de verificação expirou. Acabou de lhe ser enviada uma nova ligação por e-mail."
     },
     "invalid": {
-      "title": "Link inválido",
-      "text": "Este link de verificação é inválido ou incompleto. Utilize o link recebido por e-mail sem o modificar."
+      "title": "Ligação inválida",
+      "text": "Esta ligação de verificação é inválida ou incompleta. Utilize a ligação recebida por e-mail sem a modificar."
     },
     "error": {
       "title": "Verificação impossível",
@@ -1114,14 +1140,14 @@
     }
   },
   "email_resend": {
-    "button": "Reenviar o link de verificação",
+    "button": "Reenviar a ligação de verificação",
     "back": "Voltar",
-    "expired_message": "O seu link de verificação expirou. Introduza o seu endereço de e-mail para receber um novo.",
+    "expired_message": "A sua ligação de verificação expirou. Introduza o seu endereço de e-mail para receber uma nova.",
     "email_label": "Endereço de e-mail",
     "email_required": "O endereço de e-mail é obrigatório",
     "email_invalid": "Introduza um endereço de e-mail válido",
-    "sent": "Foi enviado um novo link de verificação para o seu endereço de e-mail.",
-    "error": "Não foi possível enviar o link de verificação. Tente novamente.",
+    "sent": "Foi enviada uma nova ligação de verificação para o seu endereço de e-mail.",
+    "error": "Não foi possível enviar a ligação de verificação. Tente novamente.",
     "close": "Fechar"
   },
   "access_denied": {
@@ -1134,7 +1160,7 @@
     "title": "Conta suspensa",
     "message": "A sua conta foi temporariamente suspensa por um administrador. Não pode aceder à aplicação neste momento.",
     "contact_admin": "Se achar que se trata de um erro, entre em contacto com um administrador.",
-    "logout": "Desligar"
+    "logout": "Terminar sessão"
   },
   "mfa": {
     "code_label": "Código de 6 dígitos",
@@ -1302,7 +1328,7 @@
       "blocked": "Bloqueado"
     },
     "list": {
-      "count": "{{count}} conta(s)",
+      "count": "Contas: {{count}}",
       "filter": "Lista apresentada",
       "panel": "Conta selecionada",
       "close_panel": "Fechar o painel"
@@ -1312,7 +1338,7 @@
     "title": "Editor de tabelas",
     "table": "Tabela",
     "search": "Pesquisar",
-    "row_count": "{{count}} linha(s)",
+    "row_count": "Linhas: {{count}}",
     "public_table": "leitura pública",
     "no_rows": "Nenhuma linha.",
     "empty_catalogue": "A API de dados não expõe nenhuma tabela.",
@@ -1396,7 +1422,7 @@
     "table_list": "Lista de tabelas",
     "find_table": "Procurar uma tabela",
     "no_table_match": "Nenhuma tabela corresponde.",
-    "table_count": "{{count}} tabela(s)",
+    "table_count": "Tabelas: {{count}}",
     "edit_hint": "Use o lápis de uma linha para a editar. Age sob as suas próprias políticas de acesso.",
     "sort": {
       "toggle": "Ordenar",
@@ -1525,7 +1551,7 @@
         "table": "Tabela",
         "name": "Política",
         "command": "Comando",
-        "roles": "Funções"
+        "roles": "Papéis"
       }
     }
   },
@@ -1576,7 +1602,7 @@
     },
     "auth": {
       "title": "Definições de autenticação",
-      "subtitle": "Registos, palavras-passe, segundo fator, durações de sessão e de token, fornecedores OAuth. Uma alteração aplica-se a partir do pedido seguinte.",
+      "subtitle": "Criação de contas, palavras-passe, segundo fator, durações de sessão e de token, fornecedores OAuth. Uma alteração aplica-se a partir do pedido seguinte.",
       "saved": "Definições de autenticação guardadas.",
       "invalid": "Alguns valores foram recusados: corrija os campos assinalados.",
       "default": "Predefinição:",
@@ -1591,10 +1617,10 @@
         "title": "Confirmação da palavra-passe"
       },
       "app_title": "Definições gerais da aplicação",
-      "app_subtitle": "Nome, subtítulo, sítio web e estado da plataforma. O logótipo altera-se na página Definições.",
+      "app_subtitle": "Nome, subtítulo, site e estado da plataforma. O logótipo altera-se na página Definições.",
       "app_saved": "Definições gerais guardadas.",
       "fields": {
-        "signup_enabled": "Permitir novos registos",
+        "signup_enabled": "Permitir que novos utilizadores se registem",
         "mfa_required_for_admins": "Segundo fator obrigatório para administradores",
         "password_min_length": "Comprimento mínimo da palavra-passe",
         "session_idle_minutes": "Inatividade máxima da sessão (minutos)",
@@ -1611,7 +1637,7 @@
         "socialite_missing": "O pacote laravel/socialite não está instalado no servidor: o início de sessão OAuth fica indisponível mesmo para um fornecedor ativado."
       },
       "hints": {
-        "signup_enabled": "Desativado, o registo responde «registos fechados»; um administrador pode sempre criar contas.",
+        "signup_enabled": "Desativado, o registo responde «registo fechado»; um administrador pode sempre criar contas.",
         "mfa_required_for_admins": "Um administrador sem fator registado recebe um código por e-mail em cada início de sessão.",
         "password_min_length": "Para qualquer NOVA palavra-passe.",
         "session_idle_minutes": "Sem atividade, a sessão expira. A duração própria de um utilizador tem prioridade.",
@@ -1622,16 +1648,17 @@
         "no_provider": "Este servidor não suporta nenhum fornecedor OAuth."
       },
       "app_fields": {
-        "site_name": "Nome do sítio",
+        "site_name": "Nome do site",
         "site_subtitle": "Subtítulo",
-        "site_web": "Sítio web",
+        "site_web": "Site",
         "site_description": "Descrição",
         "site_active": "Plataforma ativa"
       },
       "page_title": "Autenticação",
-      "pending": "{{count}} alteração(ões) por guardar",
+      "pending_other": "{{count}} alterações por guardar",
+      "pending_one": "{{count}} alteração por guardar",
       "sections": {
-        "access": "Registos e acesso",
+        "access": "Criação de contas e acesso",
         "limits": "Palavras-passe, sessões e tokens"
       },
       "reset_hint": "Os valores da configuração são repostos; nada é guardado antes de «Guardar»."
@@ -1951,7 +1978,7 @@
     "reindex": "Recalcular",
     "reindex_help": "Coloca em fila o cálculo do embedding de cada linha.",
     "reindex_unavailable": "Indisponível: a extensão pgvector não está instalada.",
-    "reindex_queued": "{{count}} cálculo(s) em fila para {{table}}.",
+    "reindex_queued": "Cálculos em fila para {{table}}: {{count}}",
     "note": "Pesquisa semântica ao estilo Supabase:",
     "extension": {
       "title": "Extensão e fornecedor",
@@ -1994,7 +2021,7 @@
     },
     "search": {
       "title": "Ensaio de pesquisa semântica",
-      "help": "Chama a função match_{table} da Data API com os seus direitos.",
+      "help": "Chama a função match_{table} da API de dados com os seus direitos.",
       "unavailable": "Nenhuma tabela pesquisável: é preciso pgvector e uma tabela exposta em config/rest.php.",
       "query": "Texto",
       "query_help": "Transformado em vetor pelo fornecedor.",
@@ -2007,10 +2034,10 @@
   "studio_backups": {
     "title": "Cópias de segurança",
     "running": "Cópia em curso",
-    "download": "Descarregar",
-    "download_error": "Não foi possível descarregar.",
+    "download": "Transferir",
+    "download_error": "Não foi possível transferir.",
     "run": {
-      "title": "Lançar uma cópia",
+      "title": "Lançar uma cópia de segurança",
       "help": "Colocada em fila; o estado é seguido em tempo real."
     },
     "archives": {
@@ -2028,7 +2055,7 @@
       "daily": "Cópia diária",
       "only_db": "Só a base de dados.",
       "db_and_files": "Base de dados e ficheiros.",
-      "disabled": "Desativado",
+      "disabled": "Desativada",
       "clean": "Limpeza dos arquivos antigos",
       "clean_help": "Aplica a retenção abaixo."
     },

@@ -11,6 +11,7 @@
     "build": "node --max-old-space-size=8192 ./node_modules/@angular/cli/bin/ng build --configuration production",
     "test": "ng test",
     "lint": "ng lint",
+    "i18n:check": "node scripts/check-i18n.mjs",
     "e2e": "ng e2e"
   },
   "dependencies": {

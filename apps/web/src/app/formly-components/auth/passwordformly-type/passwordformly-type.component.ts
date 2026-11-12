@@ -6,6 +6,7 @@ import { FieldType, FormlyModule, FieldTypeConfig } from '@ngx-formly/core';
 import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
 
 import { MatButtonModule } from '@angular/material/button';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-passwordformly-type',
@@ -16,7 +17,8 @@ import { MatButtonModule } from '@angular/material/button';
     ReactiveFormsModule,
     FormlyModule,
     ReactiveFormsModule,
-    MatButtonModule
+    MatButtonModule,
+    TranslateModule
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './passwordformly-type.component.html'

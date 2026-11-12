@@ -6,6 +6,7 @@ import {
   MatDialogRef
 } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
+import { TranslateModule } from '@ngx-translate/core';
 import { MatIconModule } from '@angular/material/icon';
 import { User } from 'src/app/models/user.model';
 
@@ -14,7 +15,7 @@ import { User } from 'src/app/models/user.model';
   templateUrl: './delete-element.component.html',
   styleUrl: './delete-element.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatDividerModule]
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatDividerModule, TranslateModule]
 })
 export class DeleteElementComponent {
   defaults = inject<User | User[]>(MAT_DIALOG_DATA);

@@ -88,7 +88,7 @@
             [pageIndex]="pagination.current_page - 1"
             [pageSize]="pagination.per_page"
             (page)="onPageChange($event)"
-            aria-label="Sélectionner une page">
+            [attr.aria-label]="'paginator.select_page' | translate">
           </mat-paginator>
         </div>
       }

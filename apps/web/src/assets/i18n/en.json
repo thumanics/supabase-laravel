@@ -12,7 +12,7 @@
     "title": "Account suspended",
     "message": "Your account has been temporarily suspended by an administrator. You cannot access the application at this time.",
     "contact_admin": "If you believe this is an error, please contact an administrator.",
-    "logout": "Logout"
+    "logout": "Sign out"
   },
   "global": {
     "save": "Save",
@@ -23,7 +23,7 @@
     "confirmation": "Confirmation",
     "confirm_default": "Are you sure you want to proceed with this action?",
     "back": "Back",
-    "plus": "more",
+    "plus": "More",
     "addText": "Add",
     "title": "resurex",
     "language": "English",
@@ -32,29 +32,35 @@
     "en": "English",
     "pt": "Portuguese",
     "country": "Country",
-    "phone": "phone",
+    "phone": "Phone",
     "language_name": "Language",
-    "rememberme": " remember me",
-    "forgotpassword": " forgot password",
+    "rememberme": "Remember me",
+    "forgotpassword": "Forgot password",
     "loading": "Please wait...",
     "dashboard": "Dashboard",
     "button-toggle-box": "Boxed",
-    "button-toggle-full": "Full-Width",
+    "button-toggle-full": "Full width",
     "close": "Close",
     "show_dynamic_submit": "Update",
     "show_dynamic_cancel": "Cancel",
     "show_dynamic_descrip": "Manage your personal information, avatar and account preferences",
-    "logout": "logout",
+    "logout": "Sign out",
     "languages": "Language",
     "lang": {
       "fr": "French",
       "en": "English",
       "pt": "Portuguese"
     },
-    "no_data": "No {{type}} found.",
+    "no_data": "No items found ({{type}}).",
     "no_description": "No description available",
     "optional": "(Optional)",
     "retry": "Retry",
+    "page_not_found": "Page not found.",
+    "toggle_password_visibility": "Show or hide the password",
+    "date_range_hint": "MM/DD/YYYY – MM/DD/YYYY",
+    "search_icon": "Search for an icon…",
+    "search_color": "Search for a color…",
+    "no_country": "No country selected",
     "types": {
       "modules": "Module",
       "users": "User",
@@ -63,28 +69,22 @@
       "users/bloques": "Blocked user",
       "roles": "Role",
       "permissions": "Permission",
-      "documents": "Documents",
-      "user-jobs": "Jobs",
+      "documents": "Document",
+      "user-jobs": "Job",
       "tous_les_menus": "All menus",
       "tous_les_roles": "All roles",
       "toutes_les_categories": "All categories",
       "menus": "Menus",
-      "category": "Category",
-      "module-managers": "Module Manager",
-      "registres": "Registre",
-      "gestion-actes": "Act",
-      "recep-act": "Receive procedural documents",
-      "significations": "List of served procedural acts",
-      "emailtemplates": "Email templates"
+      "category": "Category"
     },
     "expansion": {
       "Folded": "Show more",
       "Unfolded": "Collapse"
     },
     "backup": {
-      "title": "Backup System",
-      "submit": "start backup",
-      "reset": "reset",
+      "title": "Backup system",
+      "submit": "Start backup",
+      "reset": "Reset",
       "process_title": "Initializing backup process...",
       "show_process": "Database backup in progress..."
     },
@@ -96,15 +96,11 @@
     "welcome": "Welcome",
     "online": "Online",
     "modules": "Modules",
-    "quick_links": "Quick Access",
+    "quick_links": "Quick access",
     "quick_links_desc": "Quickly access your modules and features",
     "stats": {
-      "totalActes": "Total Acts",
-      "actesEnCours": "Filed Acts",
-      "actesValides": "Validated Acts",
-      "significations": "Services",
       "usersInscrits": "Registered",
-      "usersActifs": "Active Accounts",
+      "usersActifs": "Active accounts",
       "usersSupprimes": "Deleted",
       "usersBloques": "Blocked"
     },
@@ -121,21 +117,21 @@
     "autorisation": "Authorization",
     "administration": "Administration",
     "notifications": "Notifications",
-    "logs": "Activity Logs",
+    "logs": "Activity log",
     "documents": "Documents",
     "user-jobs": "Jobs",
-    "managemenu": "Menu Management",
+    "managemenu": "Menu management",
     "category": "Category",
     "filter_by_role": "Filter by role",
     "filter_by_category": "Filter by category",
     "menus": "Menus",
-    "menu_create": "New Menu",
-    "disabled": "Menu disabled",
+    "menu_create": "New menu",
+    "disabled": "Disabled",
     "open": "Open",
     "categories": "Categories",
-    "users/actifs": "Active Users",
-    "users/trashed": "Deleted Users",
-    "users/bloques": "Blocked Users",
+    "users/actifs": "Active users",
+    "users/trashed": "Deleted users",
+    "users/bloques": "Blocked users",
     "label": {
       "name": "Menu name",
       "description": "Description",
@@ -149,20 +145,20 @@
       "roles": "Roles",
       "actions": "Actions",
       "route": "Route",
-      "disable": "Disable Menu",
+      "disable": "Disable menu",
       "category": "Category"
     },
     "placeholder": {
       "name": "Enter the menu name",
       "description": "Enter a description for the menu",
-      "description_fr": "Enter description in French",
-      "description_en": "Enter description in English",
-      "description_pt": "Enter description in Portuguese",
-      "icon": "Enter icon name (e.g., mat:home)",
-      "color": "Enter CSS color class (e.g., bg-blue-600)",
-      "route": "Enter the route path (e.g., /index/dashboard)",
-      "category": "Select menu category",
-      "roles": "Select roles that can access this menu"
+      "description_fr": "Enter the description in French",
+      "description_en": "Enter the description in English",
+      "description_pt": "Enter the description in Portuguese",
+      "icon": "Enter the icon name (e.g. mat:home)",
+      "color": "Enter the CSS color class (e.g. bg-blue-600)",
+      "route": "Enter the route path (e.g. /index/dashboard)",
+      "category": "Select the menu category",
+      "roles": "Select the roles that can access this menu"
     },
     "validation": {
       "description_maxlength": "Description cannot exceed 200 characters",
@@ -181,16 +177,6 @@
       "category_required": "Category is required",
       "roles_required": "At least one role must be selected"
     },
-    "module-managers": "Module Managers",
-    "gestion-actes": "Submit an act",
-    "doc-supplementaires": "Submit additional documents",
-    "history-depot": "Consult the history of deposits.",
-    "history-confirmation": "History of confirmations",
-    "recep-act": "Receive procedural documents",
-    "sign-act": "Serve procedural acts",
-    "sign-list": "List of served procedural acts",
-    "registres": "Registres",
-    "significations": "List of served procedural acts",
     "studio-tables": "Tables",
     "studio-storage": "Storage",
     "studio-auth": "Authentication",
@@ -208,7 +194,8 @@
       "security": "Security",
       "administration": "Administration"
     },
-    "pending": "{{count}} unsaved change(s)",
+    "pending_other": "{{count}} unsaved changes",
+    "pending_one": "{{count}} unsaved change",
     "save": "Save",
     "saved": "Settings saved.",
     "save_error": "The settings could not be saved.",
@@ -223,25 +210,16 @@
   },
   "menu_description": {
     "home": "Dashboard homepage with an overview of key statistics and important information.",
-    "analytics": "View the platform statistics: recent activity, registered, active and blocked accounts, users online.",
-    "notifications": "The history of notifications addressed to you, concerning pending or closed cases, is available via this link.",
-    "documents": "The filings you have made, concerning open cases, are available here.",
+    "analytics": "View detailed application analytics and statistics.",
+    "notifications": "The history of the notifications addressed to you is available via this link.",
+    "documents": "The documents you have uploaded are available here.",
     "settings": "Manage your account settings, preferences, and application configurations.",
     "logs": "Consult the complete history of activities and actions performed on the platform for detailed monitoring.",
     "users": "Manage platform users: creation, modification, deletion, and role assignment.",
     "managemenu": "Configure and organize the application's navigation menus according to your needs.",
     "categories": "Create and manage categories to organize and classify the different elements of the platform.",
-    "module-managers": "Manage the platform's modules and extensions to expand its functionalities.",
-    "gestion-actes": "If you wish to submit a procedural document to the registry, click on Submit Document.",
-    "history-depot": "Consult the history of deposits.",
-    "history-confirmation": "History of confirmations",
     "roles": "Define and manage user roles with specific permissions to control access.",
-    "doc-supplementaires": "Submit additional documents.",
     "permissions": "Configure permissions and access rights for each application functionality.",
-    "registres": "If you have information about the parties, you can register them by clicking on Registers.",
-    "recep-act": "Receive procedural acts",
-    "sign-act": "Serve procedural acts",
-    "sign-list": "List of served procedural acts",
     "studio-tables": "Browse and edit the tables exposed by the Data API, under your own RLS policies."
   },
   "labels": {
@@ -256,77 +234,77 @@
   "login": {
     "title": "Welcome",
     "subtile": "Sign in with your credentials below.",
-    "submit": "Sign In",
+    "submit": "Sign in",
     "session_expired": "Your session has expired, please sign in again."
   },
   "otp": {
-    "title": "OTP Verification",
-    "subtile": "A code has been sent by email, please check your mailbox.",
+    "title": "OTP verification",
+    "subtile": "A code has been sent to you by email, please check your inbox.",
     "time": "Time remaining",
     "reessayer": "Retry in",
     "message": "Please enter the {{length}}-digit OTP code.",
     "renvoie": "Resend OTP",
     "submit": "Submit",
-    "logout": "Log out",
+    "logout": "Sign out",
     "status": {
       "active": "OTP enabled",
       "disabled": "OTP disabled"
     }
   },
   "forgot-password": {
-    "title": "Reset Password",
-    "subtile": "Enter your email for password recovery.",
+    "title": "Reset password",
+    "subtile": "Enter your email address to recover your password.",
     "submit": "Send recovery link",
     "success_bloc": {
-      "title": "Check your email for the reset link.",
-      "submit": "Go back"
+      "title": "Check your email: the reset link has been sent to you.",
+      "submit": "Back"
     }
   },
   "reset-password": {
-    "title": "Reset Password",
-    "subtile": "Modify your password.",
+    "title": "Reset password",
+    "subtile": "Change your password.",
     "submit": "Update",
     "resender_bloc": {
-      "title": " Resend password reset link."
+      "title": "Resend the password reset link."
     }
   },
   "form": {
     "email": {
-      "label": "email",
+      "label": "Email",
       "validation": {
-        "required": " the field email is required",
+        "required": "The email field is required",
         "minLength": "Email must be at least 8 characters",
         "maxLength": "Email cannot exceed 254 characters",
         "pattern": "Please enter a valid email address"
       }
     },
     "password": {
-      "label": "password",
+      "label": "Password",
       "validation": {
-        "required": " the field password is required",
+        "required": "The password field is required",
         "minLength": "Password must be at least 12 characters",
         "passwordMismatch": "Passwords do not match",
         "invalidLength": "Password must be at least 12 characters",
         "containsLink": "Cannot contain links",
-        "containsEmail": "containsEmail",
+        "containsEmail": "Cannot contain an email address",
         "passwordStrength": "The password must contain at least one uppercase letter, one lowercase letter, one number, and one special character.",
         "sameAsCurrent": "The new password must be different from the current one"
       }
     },
     "password_confirmation": {
-      "label": "password confirmation",
+      "label": "Password confirmation",
       "validation": {
-        "required": " the field password is required",
+        "required": "Password confirmation is required",
         "minLength": "Password must be at least 12 characters",
         "passwordMismatch": "Passwords do not match",
         "invalidLength": "Password must be at least 12 characters",
         "containsLink": "Cannot contain links",
-        "containsEmail": "containsEmail",
+        "containsEmail": "Cannot contain an email address",
         "passwordStrength": "The password must contain at least one uppercase letter, one lowercase letter, one number, and one special character."
       }
     },
     "current_password": {
-      "label": "Current Password",
+      "label": "Current password",
       "validation": {
         "required": "The current password field is required",
         "containsLink": "Current password cannot contain links",
@@ -335,46 +313,49 @@
       }
     },
     "first_name": {
-      "label": "first name",
+      "label": "First name",
       "placeholder": "Enter your first name",
       "validation": {
-        "required": " the field first name is required",
-        "minLength": "first name must be at least 8 characters",
-        "maxLength": "first name cannot exceed 254 characters"
+        "required": "The first name field is required",
+        "minLength": "First name must be at least 8 characters",
+        "maxLength": "First name cannot exceed 254 characters"
       }
     },
     "last_name": {
-      "label": "last name",
+      "label": "Last name",
       "placeholder": "Enter your last name",
       "validation": {
-        "required": " the field last name is required",
-        "minLength": "last name must be at least 8 characters",
-        "maxLength": "last name cannot exceed 254 characters"
+        "required": "The last name field is required",
+        "minLength": "Last name must be at least 8 characters",
+        "maxLength": "Last name cannot exceed 254 characters"
       }
     },
     "confirmed": {
-      "label": "Accept terms and conditions"
+      "label": "Accept terms and conditions",
+      "validation": {
+        "pattern": "You must accept the terms and conditions."
+      }
     },
     "btn_reset": "Reset",
     "btn_previous": "Previous",
     "btn_next": "Next",
     "btn_continue": "Continue",
     "remember_me": {
-      "label": "Remember Me"
+      "label": "Remember me"
     },
     "forgotpasswordurl": {
-      "label": "Forgot Password?"
+      "label": "Forgot password?"
     },
     "roles": {
       "label": "Role name",
       "validation": {
-        "required": "The field role is required"
+        "required": "The role field is required"
       }
     },
     "birthday": {
-      "label": "Birthday",
-      "placeholder": "Select birth date",
-      "format": "YYYY-MM-DD",
+      "label": "Date of birth",
+      "placeholder": "Select a date",
+      "format": "MM/DD/YYYY",
       "validation": {
         "minDate": "The date must be after 01/01/1900",
         "maxDate": "The date cannot be in the future"
@@ -383,69 +364,69 @@
     "permissions": {
       "label": "Permission name",
       "validation": {
-        "required": "The field permission is required"
+        "required": "The permission field is required"
       }
     },
     "is_blocked": {
-      "label": "Blocked User"
+      "label": "Blocked"
     },
     "otp_enabled": {
       "label": "OTP Status"
     },
     "site_name": {
-      "label": "Site Name",
+      "label": "Site name",
       "validation": {
-        "required": " Site name is required",
+        "required": "Site name is required",
         "maxlength": "Site name cannot exceed 100 characters"
       }
     },
     "site_subtitle": {
-      "label": "Site Subtitle",
+      "label": "Site subtitle",
       "validation": {
-        "required": " Site Subtitle is required",
-        "maxlength": "Site Subtitle cannot exceed 100 characters"
+        "required": "Site subtitle is required",
+        "maxlength": "Site subtitle cannot exceed 100 characters"
       }
     },
     "site_web": {
       "label": "Website URL",
       "placeholder": "example.com",
       "validation": {
-        "required": " Website URL is required",
+        "required": "Website URL is required",
         "pattern": "Please enter a valid URL"
       }
     },
     "site_description": {
-      "label": "Site Description",
-      "placeholder": "Enter site description",
+      "label": "Site description",
+      "placeholder": "Enter the site description",
       "validation": {
         "maxlength": "Description cannot exceed 500 characters"
       }
     },
     "site_active": {
-      "label": "Site Status"
+      "label": "Site status"
     },
     "site_logo": {
-      "label": "Site Logo"
+      "label": "Site logo"
     },
     "photo": {
-      "label": "Profile Picture"
+      "label": "Profile picture"
     },
     "validation": {
-      "required": " the field is required",
+      "required": "This field is required",
       "email_match": "Email addresses do not match",
       "required_true": "This box must be checked."
     },
     "expiry_link": "Your verification link has expired. Please enter your email to receive a new one."
   },
   "register": {
-    "title": "Register for an account",
+    "title": "Create an account",
     "subtile": "Simply fill out the form below",
     "step": {
       "label_step1": "Identity",
-      "label_step2": "Contact Information",
-      "label_step3": "Function"
+      "label_step2": "Contact details",
+      "label_step3": "Job title"
     },
-    "submit": "Create Account",
+    "submit": "Create account",
     "preview": {
       "button": "Next"
     },
@@ -456,18 +437,19 @@
   },
   "auth": {
     "signup": {
-      "title": "Sign Up",
-      "button": "Register"
+      "title": "Create an account",
+      "button": "Sign up"
     },
     "signin": {
-      "title": "Login",
-      "button": "Sign In"
+      "title": "Sign in",
+      "button": "Sign in"
     }
   },
   "home": {
-    "header": "welcome",
-    "title_bloc": "list of users",
-    "subtile_bloc": "list of users system"
+    "title": "Home",
+    "header": "Welcome",
+    "title_bloc": "User list",
+    "subtile_bloc": "List of the system users"
   },
   "user": {
     "title": "Users",
@@ -475,22 +457,22 @@
     "selected": "selected",
     "search": "Search …",
     "mot_cle": "Keyword",
-    "mot_cle_date_debut": "START DATE",
-    "mot_cle_date_fin": "END DATE",
-    "filter": "Filter Columns",
+    "mot_cle_date_debut": "Start date",
+    "mot_cle_date_fin": "End date",
+    "filter": "Filter columns",
     "filter_date": "Filter by date",
-    "add-user": "Add User",
+    "add-user": "Add user",
     "stats": {
-      "title": "User Statistics",
+      "title": "User statistics",
       "subtitle": "Overview of user accounts",
-      "actifs": "Active Accounts",
+      "actifs": "Active accounts",
       "supprimes": "Deleted",
       "bloques": "Blocked"
     },
     "label": {
-      "first_name": "First Name",
-      "last_name": "Last Name",
-      "role": "Role Name",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "role": "Role",
       "status": "Status",
       "photo": "Photo",
       "email": "Email",
@@ -498,15 +480,15 @@
       "roles": "Roles",
       "permissions": "Permissions",
       "phone": "Phone",
-      "birthday": "Birthday",
-      "is_blocked": "Blocked Status",
-      "otp_enabled": "OTP Status"
+      "birthday": "Date of birth",
+      "is_blocked": "Block status",
+      "otp_enabled": "OTP status"
     },
     "placeholder": {
       "first_name": "Enter your first name",
       "last_name": "Enter your last name",
       "email": "Enter your email",
-      "birthday": "Select birth date",
+      "birthday": "Select a date of birth",
       "roles": "Select roles",
       "permissions": "Select permissions"
     },
@@ -526,6 +508,7 @@
     },
     "messages": {
       "create_success": "User created successfully!",
+      "create_error": "Error creating user. Please try again.",
       "update_success": "User updated successfully!",
       "update_error": "Error updating user. Please try again.",
       "delete_success": "User deleted successfully!",
@@ -542,9 +525,9 @@
     },
     "no_user_matching": "No matching users found",
     "show": "Show",
-    "modify": "Modify",
+    "modify": "Edit",
     "delete": "Delete",
-    "user_create": "New User",
+    "user_create": "New user",
     "cancel": "Cancel",
     "block": "Block",
     "unblock": "Unblock",
@@ -564,8 +547,8 @@
   },
   "users/actifs": {
     "label": {
-      "first_name": "First Name",
-      "last_name": "Last Name",
+      "first_name": "First name",
+      "last_name": "Last name",
       "role": "Role",
       "email": "Email",
       "status": "Status",
@@ -574,15 +557,15 @@
       "roles": "Roles",
       "permissions": "Permissions",
       "phone": "Phone",
-      "birthday": "Birthday",
-      "is_blocked": "Block Status",
-      "otp_enabled": "OTP Status"
+      "birthday": "Date of birth",
+      "is_blocked": "Block status",
+      "otp_enabled": "OTP status"
     }
   },
   "users/trashed": {
     "label": {
-      "first_name": "First Name",
-      "last_name": "Last Name",
+      "first_name": "First name",
+      "last_name": "Last name",
       "role": "Role",
       "email": "Email",
       "status": "Status",
@@ -591,16 +574,16 @@
       "roles": "Roles",
       "permissions": "Permissions",
       "phone": "Phone",
-      "birthday": "Birthday",
-      "is_blocked": "Block Status",
-      "otp_enabled": "OTP Status",
-      "deleted_at": "Deleted At"
+      "birthday": "Date of birth",
+      "is_blocked": "Block status",
+      "otp_enabled": "OTP status",
+      "deleted_at": "Deleted on"
     }
   },
   "users/bloques": {
     "label": {
-      "first_name": "First Name",
-      "last_name": "Last Name",
+      "first_name": "First name",
+      "last_name": "Last name",
       "role": "Role",
       "email": "Email",
       "status": "Status",
@@ -609,18 +592,19 @@
       "roles": "Roles",
       "permissions": "Permissions",
       "phone": "Phone",
-      "birthday": "Birthday",
-      "is_blocked": "Block Status",
-      "otp_enabled": "OTP Status"
+      "birthday": "Date of birth",
+      "is_blocked": "Block status",
+      "otp_enabled": "OTP status"
     }
   },
   "role": {
-    "role_create": "New Role",
+    "role_create": "New role",
+    "edit_title": "Edit role",
     "select": "role",
     "label": {
-      "name": "Role Name",
-      "display_name": "Display Name",
-      "guard_name": "Guard Name"
+      "name": "Role name",
+      "display_name": "Display name",
+      "guard_name": "Guard"
     },
     "placeholder": {
       "name": "Enter the role name",
@@ -646,15 +630,16 @@
     }
   },
   "permission": {
-    "permission_create": "New Permission",
+    "permission_create": "New permission",
+    "edit_title": "Edit permission",
     "select": "permission",
     "label": {
-      "name": "Permission Name",
-      "guard_name": "Guard Name"
+      "name": "Permission name",
+      "guard_name": "Guard"
     },
     "placeholder": {
-      "name": "Enter permission name",
-      "guard_name": "Enter guard name"
+      "name": "Enter the permission name",
+      "guard_name": "Enter the guard name"
     },
     "validation": {
       "name_required": "Permission name is required",
@@ -666,34 +651,36 @@
     }
   },
   "document": {
-    "document_create": "New Document",
+    "document_create": "New document",
+    "add_files": "Add files",
+    "no_files": "No attached files",
     "select": "document",
     "label": {
-      "name": "Document Name",
-      "guard_name": "Guard Name",
+      "name": "Document name",
+      "guard_name": "Guard",
       "description": "Description",
       "files": "File",
       "size": "Size",
-      "file_count": "File Count"
+      "file_count": "Number of files"
     },
     "create_update": {
-      "title": "Create/Update Document",
-      "submit_button": "Save Document",
-      "create_title": "File Management",
-      "edit_title": "File Management"
+      "title": "Create or edit a document",
+      "submit_button": "Save document",
+      "create_title": "File management",
+      "edit_title": "File management"
     },
     "edit": {
-      "name": "edit"
+      "name": "Edit"
     },
     "detail": {
-      "title": "Detail document"
+      "title": "Document details"
     },
     "create": {
       "title": "New document"
     },
     "status": {
-      "name": "Starting treatment...",
-      "en_cours": "ongoing",
+      "name": "Starting processing...",
+      "en_cours": "in progress",
       "tache": "task"
     }
   },
@@ -704,12 +691,13 @@
     "previous_page": "Previous page",
     "first_page": "First page",
     "last_page": "Last page",
+    "select_page": "Select a page",
     "range": "{{start}} – {{end}} of {{length}}"
   },
   "file_upload": {
     "validation": {
       "file_type": "File type not allowed.",
-      "duplicate": "File {{filename}} is already added.",
+      "duplicate": "The file {{filename}} has already been added.",
       "size_limit": "Adding {{filename}} would exceed the {{size}} MB limit."
     },
     "storage": {
@@ -723,32 +711,32 @@
     },
     "settings": {
       "title": "Settings",
-      "description": "Configure application settings and customize your experience"
+      "description": "Configure the application settings and customize your experience"
     },
     "language": {
-      "title": "System Language",
+      "title": "System language",
       "description": "Select the language you want to use in the interface"
     },
     "password": {
-      "title": "Password Security",
+      "title": "Password security",
       "description": "Enhance your account's security by updating your password regularly"
     },
     "backup": {
-      "title": "Data Backup",
+      "title": "Data backup",
       "description": "Set up and manage automatic backups to prevent data loss",
-      "start": "Launch Backup",
-      "reset": "Reset Backup State",
-      "status": " Backup Status",
-      "no_status_backup": " Click Launch Backup to start a new process.",
-      "backup_process": "Backup process has been dispatched. Awaiting completion...",
+      "start": "Start backup",
+      "reset": "Reset backup status",
+      "status": "Backup status",
+      "no_status_backup": "Click \"Start backup\" to start a new process.",
+      "backup_process": "Backup process started. Waiting for completion...",
       "backup_ready": "Ready to start backup."
     },
     "otp": {
-      "title": "Two-Factor Authentication (2FA)",
+      "title": "Two-factor authentication (2FA)",
       "description": "Enable or disable two-step verification to better secure your account"
     },
     "maintenance": {
-      "title": "Maintenance Mode",
+      "title": "Maintenance mode",
       "description": "Enable or disable maintenance mode to block user access"
     },
     "mfa": {
@@ -757,22 +745,22 @@
     }
   },
   "NOTIFICATION_DETAIL": {
-    "GENERIC_TITLE": "Notification Details",
+    "GENERIC_TITLE": "Notification details",
     "GENERIC_DESCRIPTION": "Information related to the notification.",
-    "USER_TITLE": "User Notification Details",
+    "USER_TITLE": "User notification details",
     "USER_DESCRIPTION": "Information regarding the user notification.",
-    "SETTINGS_TITLE": "Settings Notification Details",
+    "SETTINGS_TITLE": "Settings notification details",
     "SETTINGS_DESCRIPTION": "Information regarding the settings notification."
   },
   "profile": {
-    "parameters": "Parameters",
-    "parameters_description": "Account Parameters",
+    "parameters": "Settings",
+    "parameters_description": "Account settings",
     "notifications": "Notifications",
-    "notifications_description": "Notifications List"
+    "notifications_description": "Notification list"
   },
   "table": {
-    "guard_name": "Guard Name",
-    "name": "NAME",
+    "guard_name": "Guard",
+    "name": "Name",
     "actions": "Actions"
   },
   "notification_onglet": {
@@ -780,11 +768,11 @@
     "histories": "Notification history"
   },
   "log": {
-    "title": "Activity Logs",
-    "description": "DESCRIPTION",
-    "event": "EVENT",
-    "causer": "UTILISATEUR",
-    "created_at": "CREATED AT",
+    "title": "Activity log",
+    "description": "Description",
+    "event": "Event",
+    "causer": "User",
+    "created_at": "Created on",
     "subtitle": "History of the actions performed on the platform",
     "apply": "Apply",
     "invalid_start_date": "Invalid start date",
@@ -795,8 +783,8 @@
       "updated": "Update",
       "deleted": "Deletion",
       "restored": "Restoration",
-      "login": "Login",
-      "logout": "Logout",
+      "login": "Sign-in",
+      "logout": "Sign-out",
       "POST": "Action",
       "PUT": "Update",
       "PATCH": "Update",
@@ -808,10 +796,10 @@
       "updated": "Update",
       "deleted": "Deletion",
       "restored": "Restoration",
-      "logged_in": "Login",
-      "logged_out": "Logout",
-      "login": "Login",
-      "logout": "Logout"
+      "logged_in": "Sign-in",
+      "logged_out": "Sign-out",
+      "login": "Sign-in",
+      "logout": "Sign-out"
     },
     "subjects": {
       "User": "user",
@@ -828,9 +816,12 @@
     "plural": "You have {{count}} notifications",
     "new_notification": "You have {{count}} new notifications",
     "no_notifications": "No notifications",
-    "see_more": "View all",
+    "see_more": "See more",
     "new_notification_one": "You have one new notification",
-    "no_new_notification": "No new notifications"
+    "no_new_notification": "No new notifications",
+    "back_to_list": "Back to the notification list",
+    "other": "Other notifications",
+    "no_detail": "No notification details to show."
   },
   "message": {
     "show": "New message from {{name}}"
@@ -844,10 +835,10 @@
   },
   "dashboard_analytic": {
     "log_activity_label": "Log activity (per day)",
-    "unique_users": "Unique Users",
-    "online_users": "Online Users",
-    "total_users": "Total Users (Unique)",
-    "total_roles_permissions": "Total Roles & Permissions",
+    "unique_users": "Unique users",
+    "online_users": "Online users",
+    "total_users": "Total users (unique)",
+    "total_roles_permissions": "Total roles and permissions",
     "logs_label": "Logs",
     "log": "Logs",
     "label_role": "Roles",
@@ -870,14 +861,16 @@
     "download": "Download all files"
   },
   "jobMonitor": {
-    "title": "Background Tasks",
-    "uploading": "Uploading {{count}} document(s)",
+    "title": "Background tasks",
+    "jobs_singular": "job",
+    "jobs_plural": "jobs",
+    "uploading": "Uploading documents: {{count}}",
     "processing": "Processing...",
     "multipleUploads": "{{jobCount}} uploads ({{totalFiles}} files)",
-    "completed": "Upload completed: {{count}} files",
+    "completed": "Upload completed. Files: {{count}}",
     "files": "files",
-    "globalProgress": "Global Progress",
-    "estimatedTime": "Estimated Time Remaining",
+    "globalProgress": "Overall progress",
+    "estimatedTime": "Estimated time remaining",
     "status": {
       "executing": "Processing",
       "queued": "Waiting",
@@ -902,7 +895,7 @@
       "progress": "Progress",
       "file_count": "Number of files",
       "main_document_id": "Main document ID",
-      "input_type": "Input Type",
+      "input_type": "Input type",
       "created_at": "Created on",
       "started_at": "Started on",
       "finished_at": "Finished on",
@@ -918,12 +911,12 @@
   },
   "categorie": {
     "label": {
-      "name": "Category Name",
-      "order": "Display Order",
+      "name": "Category name",
+      "order": "Display order",
       "icon": "Icon",
-      "navigation_type": "Navigation Type",
-      "position_reference": "Position Reference",
-      "position_type": "Position Type"
+      "navigation_type": "Navigation type",
+      "position_reference": "Position reference",
+      "position_type": "Position type"
     },
     "position_type": {
       "before": "Before",
@@ -935,8 +928,8 @@
     },
     "placeholder": {
       "name": "Enter the category name",
-      "order": "Enter display order",
-      "icon": "Enter icon name (e.g., mat:folder)"
+      "order": "Enter the display order",
+      "icon": "Enter the icon name (e.g. mat:folder)"
     },
     "validation": {
       "name_required": "Category name is required",
@@ -944,12 +937,16 @@
       "name_maxlength": "Category name cannot exceed 50 characters",
       "navigation_type_required": "Navigation type is required"
     },
-    "categorie_create": "New Category"
+    "categorie_create": "New category"
   },
   "deleteDialog": {
-    "title": "Confirm Deletion",
-    "message": "Are you sure you want to delete this {{item}}?",
-    "message_plural": "Are you sure you want to delete {{count}} {{item}}s?",
+    "title": "Confirm deletion",
+    "message": "Do you really want to delete this item ({{item}})?",
+    "message_plural": "Do you really want to delete these {{count}} items ({{item}})?",
+    "confirm_one": "Do you really want to delete this item?",
+    "confirm_many": "Do you really want to delete all the selected items?",
+    "item": "{{type}}: {{name}}",
+    "selected_count": "Selected items: {{count}}",
     "undo": "This action cannot be undone.",
     "cancel": "Cancel",
     "delete": "Delete"
@@ -982,7 +979,7 @@
       "label": "Label",
       "slug": "Slug",
       "icon": "Icon",
-      "color": "Colour",
+      "color": "Color",
       "field_count": "Fields",
       "roles": "Roles",
       "enabled": "Status"
@@ -993,7 +990,7 @@
       "slug": "Slug",
       "description": "Description",
       "icon": "Icon",
-      "color": "Colour",
+      "color": "Color",
       "category": "Menu category",
       "roles": "Allowed roles",
       "menu_order": "Menu order",
@@ -1085,7 +1082,7 @@
       "title": "Delete module",
       "confirm_one": "Do you really want to delete this module?",
       "confirm_many": "Do you really want to delete these modules?",
-      "count": "{{count}} module(s)",
+      "count": "Modules: {{count}}",
       "warning": "The related records will be lost as well.",
       "action": "Delete"
     },
@@ -1129,40 +1126,40 @@
     }
   },
   "email_verify": {
-    "loading": "Verifying your e-mail address…",
+    "loading": "Verifying your email address…",
     "go_login": "Sign in",
     "go_home": "Back to home",
     "verified": {
-      "title": "E-mail address verified",
-      "text": "Thank you! Your registration request has been confirmed. The request form has been e-mailed to you; an administrator will review your request and you will receive your login credentials by e-mail once it is approved.",
-      "text_account": "Your e-mail address has been verified. You can now sign in."
+      "title": "Email address verified",
+      "text": "Thank you! Your registration request has been confirmed. The request form has been emailed to you; an administrator will review your request and you will receive your sign-in credentials by email once it is approved.",
+      "text_account": "Your email address has been verified. You can now sign in."
     },
     "already_verified": {
-      "title": "E-mail address already verified",
-      "text": "This e-mail address has already been verified. Your request is being processed by an administrator.",
-      "text_account": "This e-mail address has already been verified. You can sign in."
+      "title": "Email address already verified",
+      "text": "This email address has already been verified. Your request is being processed by an administrator.",
+      "text_account": "This email address has already been verified. You can sign in."
     },
     "expired": {
       "title": "Link expired",
-      "text": "This verification link has expired. A new link has just been e-mailed to you."
+      "text": "This verification link has expired. A new link has just been emailed to you."
     },
     "invalid": {
       "title": "Invalid link",
-      "text": "This verification link is invalid or incomplete. Use the link received by e-mail without modifying it."
+      "text": "This verification link is invalid or incomplete. Use the link received by email without modifying it."
     },
     "error": {
       "title": "Verification failed",
-      "text": "Your e-mail address could not be verified."
+      "text": "Your email address could not be verified."
     }
   },
   "email_resend": {
     "button": "Resend the verification link",
     "back": "Back",
-    "expired_message": "Your verification link has expired. Enter your e-mail address to receive a new one.",
-    "email_label": "E-mail address",
-    "email_required": "E-mail address is required",
-    "email_invalid": "Please enter a valid e-mail address",
-    "sent": "A new verification link has been sent to your e-mail address.",
+    "expired_message": "Your verification link has expired. Enter your email address to receive a new one.",
+    "email_label": "Email address",
+    "email_required": "Email address is required",
+    "email_invalid": "Please enter a valid email address",
+    "sent": "A new verification link has been sent to your email address.",
     "error": "The verification link could not be sent. Please try again.",
     "close": "Close"
   },
@@ -1175,11 +1172,11 @@
       "factor_label": "App",
       "submit": "Verify",
       "no_factor": "No authenticator app is set up on this account.",
-      "use_email": "Get a code by e-mail instead",
+      "use_email": "Get a code by email instead",
       "use_app": "Use my authenticator app"
     },
     "step_up": {
-      "title": "Confirm it is you",
+      "title": "Confirm your identity",
       "subtitle": "This action requires a second factor: enter the code of your authenticator app."
     },
     "settings": {
@@ -1194,14 +1191,14 @@
       "qr_label": "Authenticator app setup QR code",
       "secret_label": "Cannot scan? Enter this key in the app:",
       "verify": "Enable",
-      "enrolled": "Authenticator app enabled: it will be asked at every sign-in.",
+      "enrolled": "Authenticator app enabled: it will be required at every sign-in.",
       "remove": "Remove",
       "confirm_remove": "Remove this authenticator app? It will no longer be usable to sign in.",
       "removed": "Authenticator app removed."
     },
     "errors": {
       "invalid_code": "Wrong code. Check your phone's clock and try again.",
-      "challenge_expired": "Too many attempts or the delay is over. Enter a new code.",
+      "challenge_expired": "Too many attempts or time limit exceeded. Enter a new code.",
       "challenge_required": "A verification is needed. Try again.",
       "invalid_challenge": "Invalid verification. Try again.",
       "not_found": "This authenticator app no longer exists.",
@@ -1239,10 +1236,10 @@
     "invite": {
       "open": "Invite a user",
       "title": "Invite a user",
-      "intro": "The account is created unconfirmed and receives a single-use invitation link by e-mail. Inviting a pending address again replaces its link.",
-      "email": "E-mail address",
-      "email_required": "The e-mail address is required.",
-      "email_invalid": "The e-mail address is not valid.",
+      "intro": "The account is created unconfirmed and receives a single-use invitation link by email. Inviting a pending address again replaces its link.",
+      "email": "Email address",
+      "email_required": "The email address is required.",
+      "email_invalid": "The email address is not valid.",
       "first_name": "First name",
       "last_name": "Last name",
       "role": "Role",
@@ -1332,7 +1329,7 @@
       "blocked": "Blocked"
     },
     "list": {
-      "count": "{{count}} account(s)",
+      "count": "Accounts: {{count}}",
       "filter": "List shown",
       "panel": "Selected account",
       "close_panel": "Close the panel"
@@ -1342,7 +1339,7 @@
     "title": "Table editor",
     "table": "Table",
     "search": "Search",
-    "row_count": "{{count}} row(s)",
+    "row_count": "Rows: {{count}}",
     "public_table": "public read",
     "no_rows": "No rows.",
     "empty_catalogue": "The Data API exposes no table.",
@@ -1426,7 +1423,7 @@
     "table_list": "Table list",
     "find_table": "Find a table",
     "no_table_match": "No table matches.",
-    "table_count": "{{count}} table(s)",
+    "table_count": "Tables: {{count}}",
     "edit_hint": "Use the pencil of a row to edit it. You act under your own access policies.",
     "sort": {
       "toggle": "Sort",
@@ -1642,7 +1639,7 @@
       },
       "hints": {
         "signup_enabled": "When off, the sign-up endpoint answers \"sign-ups disabled\"; an administrator can still create accounts.",
-        "mfa_required_for_admins": "An administrator without an enrolled factor receives an e-mailed code at every login.",
+        "mfa_required_for_admins": "An administrator without an enrolled factor receives an emailed code at every sign-in.",
         "password_min_length": "For every NEW password.",
         "session_idle_minutes": "Without activity, the session expires. A user's own duration takes precedence.",
         "session_max_minutes": "Empty: no limit.",
@@ -1659,7 +1656,8 @@
         "site_active": "Platform active"
       },
       "page_title": "Authentication",
-      "pending": "{{count}} unsaved change(s)",
+      "pending_other": "{{count}} unsaved changes",
+      "pending_one": "{{count}} unsaved change",
       "sections": {
         "access": "Sign-ups and access",
         "limits": "Passwords, sessions and tokens"
@@ -1894,7 +1892,7 @@
       "storage": "Storage",
       "realtime": "Realtime",
       "queue": "Job queue",
-      "mail": "E-mail",
+      "mail": "Email",
       "status": {
         "ok": "Operational",
         "down": "Unreachable",
@@ -1981,7 +1979,7 @@
     "reindex": "Recompute",
     "reindex_help": "Queues the embedding of every row.",
     "reindex_unavailable": "Unavailable: the pgvector extension is not installed.",
-    "reindex_queued": "{{count}} job(s) queued for {{table}}.",
+    "reindex_queued": "Embeddings queued for {{table}}: {{count}}",
     "note": "Supabase-style semantic search:",
     "extension": {
       "title": "Extension and provider",

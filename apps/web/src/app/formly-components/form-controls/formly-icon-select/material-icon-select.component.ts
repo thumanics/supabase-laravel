@@ -7,6 +7,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatOptionModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { ICONS_list } from 'src/static-data/static-icon-data';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-material-icon-select',
@@ -15,7 +16,8 @@ import { ICONS_list } from 'src/static-data/static-icon-data';
     MatFormFieldModule,
     MatSelectModule,
     MatOptionModule,
-    MatIconModule
+    MatIconModule,
+    TranslateModule
   ],
   templateUrl: './material-icon-select.component.html',
   styleUrl: './material-icon-select.component.scss',

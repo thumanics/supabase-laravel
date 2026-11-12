@@ -28,10 +28,12 @@ import { VexPageLayoutContentDirective } from '@vex/components/vex-page-layout/v
 import { rolesFormlyFields } from 'src/app/interfaces/Roles';
 import { UserUpdateModel } from 'src/app/interfaces/User';
 import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-role-create-update',
   imports: [
+    TranslateModule,
     MatButtonToggleModule,
     ReactiveFormsModule,
     MatButtonModule,

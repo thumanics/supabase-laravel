@@ -4,19 +4,19 @@
     <button
       mat-icon-button
       (click)="goBack()"
-      aria-label="Retour à la liste des notifications"
+      [attr.aria-label]="'notifications.back_to_list' | translate"
       class="mr-2">
       <mat-icon>arrow_back</mat-icon>
     </button>
     <!-- Changement du titre si vous le souhaitez pour correspondre au contenu -->
-    <h1 class="text-2xl font-semibold">Autres Notifications</h1>
+    <h1 class="text-2xl font-semibold">{{ 'notifications.other' | translate }}</h1>
   </div>
 
   <!-- SECTION POUR LE CHARGEMENT -->
   @if (isLoading) {
     <div class="flex justify-center items-center py-10">
       <mat-spinner diameter="50"></mat-spinner>
-      <p class="ml-4">Chargement des détails...</p>
+      <p class="ml-4">{{ 'global.loading' | translate }}</p>
     </div>
   }
 
@@ -25,7 +25,7 @@
     <div
       class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative"
       role="alert">
-      <strong class="font-bold">Erreur !</strong>
+      <strong class="font-bold">{{ 'studio_ops.common.error_label' | translate }}</strong>
       <span class="block sm:inline">{{ errorMessage }}</span>
     </div>
   }
@@ -49,7 +49,7 @@
   <!-- SECTION POUR AUCUNE DONNÉE (affichée si !isLoading ET PAS d'errorMessage ET PAS de données) -->
   @if (!notificationCardData && !isLoading && !errorMessage) {
     <div class="text-center py-10">
-      <p>Aucun détail de notification à afficher.</p>
+      <p>{{ 'notifications.no_detail' | translate }}</p>
     </div>
   }
 </div>

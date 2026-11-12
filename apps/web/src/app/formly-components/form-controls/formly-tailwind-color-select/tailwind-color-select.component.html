@@ -20,7 +20,7 @@
       (mousedown)="$event.stopPropagation()">
       <input
         type="text"
-        placeholder="Rechercher une couleur..."
+        [placeholder]="'global.search_color' | translate"
         [formControl]="searchControl"
         class="w-full focus:outline-none border-none p-1"
         (click)="$event.stopPropagation()"

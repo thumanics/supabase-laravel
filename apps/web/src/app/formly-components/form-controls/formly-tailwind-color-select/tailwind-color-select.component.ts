@@ -10,6 +10,7 @@ import {
   TAILWIND_COLORS,
   TailwindColor
 } from 'src/static-data/static-data-color';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-tailwind-color-select',
@@ -18,7 +19,8 @@ import {
     MatFormFieldModule,
     MatSelectModule,
     MatOptionModule,
-    MatIconModule
+    MatIconModule,
+    TranslateModule
   ],
   templateUrl: './tailwind-color-select.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
