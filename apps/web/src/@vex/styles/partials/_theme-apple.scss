@@ -335,10 +335,10 @@
 
 // Material declares the switch colours on the component itself (and again
 // per palette): they are overridden there, not on <body>.
-.vex-theme-apple .mat-mdc-slide-toggle,
-.vex-theme-apple .mat-mdc-slide-toggle.mat-accent,
-.vex-theme-apple .mat-mdc-slide-toggle.mat-primary,
-.vex-theme-apple .mat-mdc-slide-toggle.mat-warn {
+:root body.vex-theme-apple .mat-mdc-slide-toggle,
+:root body.vex-theme-apple .mat-mdc-slide-toggle.mat-accent,
+:root body.vex-theme-apple .mat-mdc-slide-toggle.mat-primary,
+:root body.vex-theme-apple .mat-mdc-slide-toggle.mat-warn {
   --mat-slide-toggle-disabled-unselected-handle-color: #fff;
   --mat-slide-toggle-disabled-selected-handle-color: #fff;
   --mat-slide-toggle-disabled-unselected-handle-opacity: 1;
@@ -364,10 +364,10 @@
   --mat-slide-toggle-unselected-pressed-state-layer-opacity: 0;
 }
 
-.vex-theme-apple:not(.dark) .mat-mdc-slide-toggle,
-.vex-theme-apple:not(.dark) .mat-mdc-slide-toggle.mat-accent,
-.vex-theme-apple:not(.dark) .mat-mdc-slide-toggle.mat-primary,
-.vex-theme-apple:not(.dark) .mat-mdc-slide-toggle.mat-warn {
+:root body.vex-theme-apple:not(.dark) .mat-mdc-slide-toggle,
+:root body.vex-theme-apple:not(.dark) .mat-mdc-slide-toggle.mat-accent,
+:root body.vex-theme-apple:not(.dark) .mat-mdc-slide-toggle.mat-primary,
+:root body.vex-theme-apple:not(.dark) .mat-mdc-slide-toggle.mat-warn {
   --mat-slide-toggle-unselected-track-color: #e9e9ea;
   --mat-slide-toggle-unselected-hover-track-color: #e9e9ea;
   --mat-slide-toggle-unselected-focus-track-color: #e9e9ea;
