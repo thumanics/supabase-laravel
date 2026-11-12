@@ -25,7 +25,7 @@
             <mat-icon
               class="ltr:mr-2 rtl:ml-2 ltr:-ml-1 rtl:-mr-1 icon-sm"
               svgIcon="mat:arrow_back"></mat-icon>
-            <span>Retour</span>
+            <span>{{ 'global.back' | translate }}</span>
           </button>
           <!-- <button (click)="addDocument()" class="flex-none hidden sm:inline-block" color="primary" mat-flat-button
           type="button" [disabled]="!document()">
@@ -42,7 +42,7 @@
             <mat-icon
               class="ltr:mr-2 rtl:ml-2 ltr:-ml-1 rtl:-mr-1 icon-sm"
               svgIcon="mat:add"></mat-icon>
-            <span>Add File</span>
+            <span>{{ 'document.add_files' | translate }}</span>
           </button>
         </div>
       </div>
@@ -88,7 +88,7 @@
           @scaleFadeIn
           class="min-h-[400px] flex flex-col items-center justify-center">
           <img class="m-12 h-64" src="assets/img/illustrations/idea.svg" />
-          <h2 class="headline m-0 text-center">Aucun fichier attaché</h2>
+          <h2 class="headline m-0 text-center">{{ 'document.no_files' | translate }}</h2>
         </div>
       }
     </div>

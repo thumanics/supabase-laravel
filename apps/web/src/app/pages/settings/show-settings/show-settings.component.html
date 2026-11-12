@@ -4,7 +4,7 @@
     <span class="sp-grow"></span>
     @if (pending() > 0) {
       <span class="sp-muted sp-small" data-testid="pending-count">
-        {{ 'settings_page.pending' | translate: { count: pending() } }}
+        {{ (pending() === 1 ? 'settings_page.pending_one' : 'settings_page.pending_other') | translate: { count: pending() } }}
       </span>
     }
     <button

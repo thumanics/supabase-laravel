@@ -2,10 +2,10 @@
   <!-- Header -->
   <div class="flex items-center justify-between" mat-dialog-title>
     @if (defaults) {
-      <h2 class="text-xl font-medium">Edit Permission</h2>
+      <h2 class="text-xl font-medium">{{ "permission.edit_title" | translate }}</h2>
     }
     @if (!defaults) {
-      <h2 class="text-xl font-medium">New Permission</h2>
+      <h2 class="text-xl font-medium">{{ "permission.permission_create" | translate }}</h2>
     }
     <button
       class="text-secondary"
@@ -23,7 +23,7 @@
 
   <!-- Actions -->
   <div class="flex justify-end mt-6">
-    <button mat-button mat-dialog-close type="button">Cancel</button>
+    <button mat-button mat-dialog-close type="button">{{ "global.cancel" | translate }}</button>
     @if (isCreateMode() || isUpdateMode()) {
       <button
         mat-raised-button
@@ -32,7 +32,7 @@
         [disabled]="!form.valid"
         (click)="submit()"
         class="ml-2">
-        <span class="capitalize">{{ mode }} permission</span>
+        <span>{{ (mode === "create" ? "global.create" : "global.update") | translate }}</span>
       </button>
     }
   </div>

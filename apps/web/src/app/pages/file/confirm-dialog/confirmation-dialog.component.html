@@ -3,7 +3,7 @@
         <div class="flex items-start justify-start gap-2">
             <mat-icon class="text-red-500" svgIcon="mat:delete"></mat-icon>
              <h2 class="headline m-0 flex-auto">
-                Delete Object
+                {{ "deleteDialog.title" | translate }}
             </h2>
         </div>
     </div>
@@ -11,16 +11,16 @@
     <mat-divider class="text-border"></mat-divider>
 
      <mat-dialog-content class="flex flex-col items-start justify-start space-y-2">
-       <p class="text-lg text-red-500 font-medium">Are you sure you want to delete?</p>
+       <p class="text-lg text-red-500 font-medium">{{ "deleteDialog.confirm_one" | translate }}</p>
             <p class="text-lg font-semibold">
-                FILE: {{ data.name }}
+                {{ "deleteDialog.item" | translate: { type: ("document.label.files" | translate), name: data.name } }}
             </p>
     </mat-dialog-content>
 
     <mat-dialog-actions align="end">
-        <button mat-button mat-dialog-close type="button">Cancel</button>
+        <button mat-button mat-dialog-close type="button">{{ "deleteDialog.cancel" | translate }}</button>
         <button color="primary" mat-flat-button type="submit" (click)="onConfirm()">
-            Delete
+            {{ "deleteDialog.delete" | translate }}
         </button>
     </mat-dialog-actions>
 </div>

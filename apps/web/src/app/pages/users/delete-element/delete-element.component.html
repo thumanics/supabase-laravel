@@ -2,7 +2,7 @@
   <div class="flex items-start justify-between" mat-dialog-title>
     <div class="flex items-start justify-start gap-2">
       <mat-icon color="warn" svgIcon="mat:delete"></mat-icon>
-      <h2 class="headline m-0 flex-auto">Delete Object</h2>
+      <h2 class="headline m-0 flex-auto">{{ "deleteDialog.title" | translate }}</h2>
     </div>
   </div>
 
@@ -12,22 +12,22 @@
     <!-- Affichage des informations de l'utilisateur -->
     @if (isSingleUser()) {
       <p class="text-lg text-red-500 font-medium">
-        Are you sure you want to delete?
+        {{ "deleteDialog.confirm_one" | translate }}
       </p>
-      <p class="text-lg font-semibold">USER: {{ getSingleUserName() }}</p>
+      <p class="text-lg font-semibold">{{ "deleteDialog.item" | translate: { type: ("global.types.users" | translate), name: getSingleUserName() } }}</p>
     } @else {
       <p class="text-lg text-red-500 font-medium">
-        Are you sure you want to delete all users?
+        {{ "deleteDialog.confirm_many" | translate }}
       </p>
-      <p class="text-lg font-semibold">NUMBERS: {{ getSingleUserName() }}</p>
+      <p class="text-lg font-semibold">{{ "deleteDialog.selected_count" | translate: { count: getSingleUserName() } }}</p>
     }
     <!-- Affichage pour un tableau d'utilisateurs -->
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
-    <button mat-button mat-dialog-close type="button">Cancel</button>
+    <button mat-button mat-dialog-close type="button">{{ "deleteDialog.cancel" | translate }}</button>
     <button color="primary" mat-flat-button type="submit" (click)="send()">
-      Delete
+      {{ "deleteDialog.delete" | translate }}
     </button>
   </mat-dialog-actions>
 </div>

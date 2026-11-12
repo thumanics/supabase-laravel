@@ -24,10 +24,12 @@ import {
   Permission,
   PermissionCreateUpdateModel
 } from 'src/app/models/permission.model';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-permission-create-update',
   imports: [
+    TranslateModule,
     ReactiveFormsModule,
     MatButtonModule,
     MatIconModule,

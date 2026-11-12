@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { FieldType, FieldTypeConfig, FormlyModule } from '@ngx-formly/core';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-date-range-picker-formly',
@@ -17,7 +18,8 @@ import { FieldType, FieldTypeConfig, FormlyModule } from '@ngx-formly/core';
     FormlyModule,
     ReactiveFormsModule,
     MatButtonModule,
-    MatDatepickerModule
+    MatDatepickerModule,
+    TranslateModule
   ],
   templateUrl: './date-range-picker-formly.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

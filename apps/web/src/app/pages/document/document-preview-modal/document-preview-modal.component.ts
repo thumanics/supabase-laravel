@@ -4,10 +4,12 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { NgxDocViewerModule, viewerType } from 'ngx-doc-viewer';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'vex-document-preview-modal',
   imports: [
+    TranslateModule,
     MatDialogModule,
     MatButtonModule,
     MatIconModule,

@@ -8,6 +8,7 @@ import {
 } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
+import { TranslateModule } from '@ngx-translate/core';
 
 // Interface pour les données que notre dialogue recevra
 export interface ConfirmationDialogData {
@@ -16,7 +17,7 @@ export interface ConfirmationDialogData {
 
 @Component({
   selector: 'app-confirmation-dialog',
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatDividerModule],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatDividerModule, TranslateModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './confirmation-dialog.component.html'
 })

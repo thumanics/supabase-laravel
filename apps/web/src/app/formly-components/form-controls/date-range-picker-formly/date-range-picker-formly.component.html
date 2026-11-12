@@ -1,24 +1,23 @@
 <mat-form-field>
     <mat-label>{{ props.label }}</mat-label>
     <mat-date-range-input [formGroup]="rangeGroup" [rangePicker]="picker">
-      <input matStartDate formControlName="start" 
-             [placeholder]="props['startPlaceholder'] || 'Start date'">
-      <input matEndDate formControlName="end" 
-             [placeholder]="props['endPlaceholder'] || 'End date'">
+      <input matStartDate formControlName="start"
+             [placeholder]="props['startPlaceholder'] || ('user.mot_cle_date_debut' | translate)">
+      <input matEndDate formControlName="end"
+             [placeholder]="props['endPlaceholder'] || ('user.mot_cle_date_fin' | translate)">
     </mat-date-range-input>
-    <mat-hint>MM/DD/YYYY – MM/DD/YYYY</mat-hint>
+    <mat-hint>{{ 'global.date_range_hint' | translate }}</mat-hint>
     <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
     <mat-date-range-picker #picker>
         <mat-date-range-picker-actions>
-          <button mat-button matDateRangePickerCancel>Cancel</button>
-          <button mat-raised-button matDateRangePickerApply>Apply</button>
+          <button mat-button matDateRangePickerCancel>{{ 'global.cancel' | translate }}</button>
+          <button mat-raised-button matDateRangePickerApply>{{ 'log.apply' | translate }}</button>
         </mat-date-range-picker-actions>
       </mat-date-range-picker>
       @if (rangeGroup.controls.start.hasError('matStartDateInvalid')) {
-        <mat-error>Invalid start date</mat-error>
+        <mat-error>{{ 'log.invalid_start_date' | translate }}</mat-error>
       }
       @if (rangeGroup.controls.end.hasError('matEndDateInvalid')) {
-        <mat-error>Invalid end date</mat-error>
+        <mat-error>{{ 'log.invalid_end_date' | translate }}</mat-error>
       }
   </mat-form-field>
- 

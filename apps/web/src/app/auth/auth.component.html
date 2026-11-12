@@ -25,7 +25,7 @@
       (click)="login()"
       class="ltr:ml-1 rtl:mr-1 flex-none sm:hidden bg-white text-primary-600"
       mat-mini-fab
-      matTooltip="Add Contact"
+      [attr.aria-label]="'auth.signin.title' | translate"
       type="button">
       <mat-icon svgIcon="mat:lock"></mat-icon>
     </button>
