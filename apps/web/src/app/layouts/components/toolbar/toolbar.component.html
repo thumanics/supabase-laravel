@@ -87,8 +87,6 @@
       <vex-change-languague></vex-change-languague>
     </div>
 
-    <vex-toolbar-theme *ngxPermissionsOnly="['admin']"></vex-toolbar-theme>
-
     @if (userVisible$ | async) {
       <vex-toolbar-user></vex-toolbar-user>
     }

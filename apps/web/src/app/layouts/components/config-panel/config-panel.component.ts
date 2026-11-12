@@ -1,3 +1,4 @@
+import { SettingsService } from 'src/app/services/settings.service';
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { VexConfigService } from '@vex/config/vex-config.service';
 import {
@@ -41,6 +42,7 @@ import { VEX_THEMES } from '@vex/config/config.token';
 export class ConfigPanelComponent {
   private readonly configService = inject(VexConfigService);
   readonly themes = inject(VEX_THEMES);
+  private readonly settingsService = inject(SettingsService);
 
   configs: VexConfig[] = this.configService.configs;
   config$: Observable<VexConfig> = this.configService.config$;
@@ -112,11 +114,23 @@ export class ConfigPanelComponent {
     });
   }
 
+  /** Applies the theme at once and saves it for every visitor. */
   selectTheme(theme: VexThemeProvider): void {
     this.configService.updateConfig({
       style: {
         themeClassName: theme.className
       }
+    });
+    const name = theme.className.replace('vex-theme-', '');
+    this.settingsService.updateTheme(name).subscribe({
+      next: () => {
+        const shared = this.settingsService.setting;
+        if (shared) {
+          this.settingsService.setting = { ...shared, site_theme: name };
+        }
+      },
+      // Not saved (offline, not an administrator): the choice stays local.
+      error: () => undefined
     });
   }
 

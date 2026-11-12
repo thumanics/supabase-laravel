@@ -1,3 +1,4 @@
+import { NgxPermissionsModule } from 'ngx-permissions';
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { VexLayoutService } from '@vex/services/vex-layout.service';
 import { combineLatest, Observable } from 'rxjs';
@@ -35,6 +36,7 @@ import { VexConfig } from '@vex/config/vex-config.interface';
     ConfigPanelToggleComponent,
     VexSidebarComponent,
     ConfigPanelComponent,
+    NgxPermissionsModule,
     MatDialogModule,
     MatSidenavModule,
     RouterOutlet,

@@ -12,10 +12,8 @@
 :root body {
   --vex-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter var", "Inter", system-ui, sans-serif;
   --vex-font-size: 14px;
-  // The configuration panel writes both radii inline on <body>: the theme
-  // keeps its own shapes whatever the panel says.
-  --vex-border-radius: 18px !important;
-  --vex-button-border-radius: 980px !important;
+  // Card and button radii come from the Vex configuration (18px and pill
+  // by default, see app.component.ts): the configuration panel changes them.
   --vex-control-radius: 10px;
   --vex-control-height: 36px;
   --vex-toolbar-height: 64px;
@@ -113,7 +111,7 @@
   }
 
   .card {
-    border-radius: 18px;
+    border-radius: var(--vex-border-radius);
     box-shadow: none;
   }
 
@@ -209,7 +207,7 @@
   .sp-panel,
   .sp-list {
     background: var(--vex-background-card);
-    border-radius: 18px;
+    border-radius: var(--vex-border-radius);
   }
 
   .sp-main {
@@ -237,16 +235,16 @@
   .sp-page > .sp-header + .sp-scroll,
   .sp-page > mat-progress-bar + .sp-bar,
   .sp-page > mat-progress-bar + .sp-scroll {
-    border-radius: 18px 18px 0 0;
+    border-radius: var(--vex-border-radius) var(--vex-border-radius) 0 0;
   }
 
   .sp-page > mat-paginator,
   .sp-page > .sp-scroll:not(:has(+ mat-paginator)) {
-    border-radius: 0 0 18px 18px;
+    border-radius: 0 0 var(--vex-border-radius) var(--vex-border-radius);
   }
 
   .sp-page > .sp-header + .sp-scroll:not(:has(+ mat-paginator)) {
-    border-radius: 18px;
+    border-radius: var(--vex-border-radius);
   }
 
   .sp-page > .sp-note {
@@ -388,7 +386,7 @@
   .sp-section {
     background: var(--vex-background-card);
     border-bottom: 0;
-    border-radius: 18px;
+    border-radius: var(--vex-border-radius);
     padding: 20px 24px;
   }
 

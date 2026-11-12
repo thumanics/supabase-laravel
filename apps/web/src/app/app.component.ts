@@ -158,15 +158,19 @@ export class AppComponent implements OnInit, OnDestroy {
       bodyClass: 'vex-layout-ares',
       imgSrc: '/vex-landing.visurel.com/assets/img/layouts/ares.png',
       direction: 'ltr',
+      // The Vex configuration panel (gear at the bottom right, administrators
+      // only): theme colour, dark mode, layout and radii, applied at once.
       showSettingTheme: {
-        visible: false
+        visible: true
       },
       style: {
-        // The theme chosen on the settings screen (Apple when none is saved).
+        // The theme saved in the settings (Apple when none is).
         themeClassName: `vex-theme-${this.settingsService.setting?.site_theme ?? 'apple'}`,
         colorScheme: VexColorScheme.LIGHT,
+        // Apple shapes by default; the panel can change them.
+        borderRadius: { value: 18, unit: 'px' },
         button: {
-          borderRadius: undefined
+          borderRadius: { value: 9999, unit: 'px' }
         }
       },
       layout: 'horizontal',

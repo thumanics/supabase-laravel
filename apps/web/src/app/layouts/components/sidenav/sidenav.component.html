@@ -53,9 +53,12 @@
 
   @if (userVisible$ | async) {
     <div class="vex-sidenav-user__container flex-none">
-      <a
-        [routerLink]="['/index/settings']"
-        class="vex-sidenav-user flex items-center"
+      <button
+        #userProfileMenuOriginRef
+        type="button"
+        (click)="openProfileMenu(userProfileMenuOriginRef)"
+        [class.vex-sidenav-user--open]="userMenuOpen$ | async"
+        class="vex-sidenav-user flex items-center w-full text-left"
         data-testid="sidenav-user"
         matRipple
         matRippleColor="var(--vex-sidenav-item-ripple-color)">
@@ -68,8 +71,8 @@
             <div class="vex-sidenav-user__subtitle">{{ user.email }}</div>
           </div>
         }
-        <mat-icon class="vex-sidenav-user__dropdown-icon flex-none" svgIcon="mat:chevron_right"></mat-icon>
-      </a>
+        <mat-icon class="vex-sidenav-user__dropdown-icon flex-none" svgIcon="mat:arrow_drop_up"></mat-icon>
+      </button>
     </div>
   }
 </div>

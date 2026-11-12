@@ -154,7 +154,7 @@ export class SidenavComponent implements OnInit {
       });
   }
 
-  openProfileMenu(origin: HTMLDivElement): void {
+  openProfileMenu(origin: HTMLElement): void {
     this.userMenuOpen$ = of(
       this.popoverService.open({
         content: SidenavUserMenuComponent,
