@@ -110,8 +110,29 @@
     border-bottom: 1px solid var(--vex-foreground-divider);
   }
 
+  // Cards and forms float on the page: one soft shadow for all of them
+  // (guest pages, dashboard widgets, page blocks, dialogs).
+  --vex-card-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.07);
+
   .card {
     border-radius: var(--vex-border-radius);
+    box-shadow: var(--vex-card-shadow);
+  }
+
+  .sp-main,
+  .sp-panel,
+  .sp-list,
+  .sp-section,
+  .sp-page > .sp-bar,
+  .sp-page > .sp-scroll,
+  .sp-page > mat-paginator,
+  .mat-mdc-card,
+  .mat-mdc-dialog-surface {
+    box-shadow: var(--vex-card-shadow);
+  }
+
+  // A list inside a column card is already in that card.
+  .sp-main .sp-list {
     box-shadow: none;
   }
 
