@@ -23,7 +23,6 @@ export class NavigationLoaderService {
   private readonly _items: BehaviorSubject<NavigationItem[]> =
     new BehaviorSubject<NavigationItem[]>([]);
 
-  private authorizationDropdown: NavigationDropdown | null = null;
 
   get items$(): Observable<NavigationItem[]> {
     return this._items.asObservable();
@@ -287,8 +286,11 @@ export class NavigationLoaderService {
           dropdownItem.children.push(menuItem);
         }
 
-        // Ajouter le dropdown à la section Administration (sera créé plus tard)
-        this.authorizationDropdown = dropdownItem;
+        // A dropdown category is an entry of the menu of its own, at its
+        // place among the groups. It used to wait for a category named
+        // "Administration" to be nested in: without one, its pages vanished
+        // from the menu.
+        navigationItems.push(dropdownItem);
       } else {
         // Pour les autres catégories, créer des NavigationCategory
         const categoryItem: NavigationCategory = {
@@ -331,15 +333,6 @@ export class NavigationLoaderService {
           }
 
           categoryItem.children.push(menuItem);
-        }
-
-        // Si c'est la section Administration et qu'on a un dropdown d'autorisation, l'ajouter
-        if (
-          category.name.toLowerCase().includes('administration') &&
-          this.authorizationDropdown
-        ) {
-          categoryItem.children.push(this.authorizationDropdown);
-          this.authorizationDropdown = null; // Reset pour éviter la duplication
         }
 
         navigationItems.push(categoryItem);
