@@ -87,6 +87,10 @@ export const appRoutes: VexRoutes = [
       },
       {
         path: 'dashboard',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
+        },
         loadComponent: () =>
           import(
             './pages/dashboard/dashboard-analytics/dashboard-analytics.component'

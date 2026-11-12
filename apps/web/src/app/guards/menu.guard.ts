@@ -38,8 +38,9 @@ export const menuGuard: CanActivateFn = (
   // If menus are not loaded, fetch them asynchronously
   return genericApi.getAlls<Menu>('user-menus').pipe(
     map((response) => {
+      // No list of menus: nothing says this page is allowed.
       if (!response || !response.data) {
-        return true;
+        return false;
       }
       return checkMenuAccess(response.data as Menu[], state.url, router);
     }),

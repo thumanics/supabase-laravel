@@ -1,3 +1,4 @@
+import { environment } from 'src/environments/environment';
 import { HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap, shareReplay, catchError, throwError } from 'rxjs';
@@ -53,11 +54,30 @@ export const jwtInterceptor: HttpInterceptorFn = (request, next) => {
     });
   };
 
+  // Only the API and the application's own origin get the session cookie
+  // and the CSRF token: a request to any other host goes out untouched.
+  if (!isTrustedTarget(request.url)) {
+    return next(request);
+  }
+
   const priming = primer.prime();
   return priming
     ? priming.pipe(switchMap(() => next(withCsrf(request))))
     : next(withCsrf(request));
 };
+
+/** A relative URL, the application's origin or the origin of the API. */
+export function isTrustedTarget(url: string): boolean {
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(url) && !url.startsWith('//')) {
+    return true;
+  }
+  try {
+    const origin = new URL(url, window.location.origin).origin;
+    return origin === window.location.origin || origin === new URL(environment.apiUrl, window.location.origin).origin;
+  } catch {
+    return false;
+  }
+}
 
 function getXSRFToken(): string | null {
   const cookies = document.cookie.split(';');

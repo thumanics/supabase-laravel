@@ -96,7 +96,6 @@ export class EmailNotVerifyExpiryComponent {
 
     this.authService.ResenderVerificationEmail(form).subscribe({
       next: (response) => {
-        console.log('Response from resendVerification:', response);
         this.isLoading.set(false);
         this.isSuccess.set(true);
         const sent =
