@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckUserIsBlocked
@@ -33,10 +34,13 @@ class CheckUserIsBlocked
             return $this->blocked();
         }
 
-        if ($user === null && $request->has('email')) {
+        // Sign-in of a blocked account: said only to who also sends the right
+        // password. Answering on the e-mail alone told anybody which accounts
+        // exist and are blocked.
+        if ($user === null && $request->filled('email') && $request->filled('password')) {
             $candidate = User::where('email', $request->input('email'))->first();
 
-            if ($candidate && $candidate->isBlocked()) {
+            if ($candidate && $candidate->isBlocked() && Hash::check((string) $request->input('password'), (string) $candidate->password)) {
                 return $this->blocked();
             }
         }

@@ -18,7 +18,7 @@ return [
     'url' => [
         'require_https' => env('WEBHOOKS_REQUIRE_HTTPS', env('APP_ENV', 'production') !== 'local'),
         'allow_private' => env('WEBHOOKS_ALLOW_PRIVATE_URLS', in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)),
-        'resolve_dns' => env('WEBHOOKS_RESOLVE_DNS', env('APP_ENV', 'production') === 'production'),
+        'resolve_dns' => env('WEBHOOKS_RESOLVE_DNS', ! in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)),
     ],
 
     'signature' => [

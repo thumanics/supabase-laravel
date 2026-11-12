@@ -157,7 +157,12 @@ class AuthServiceProvider extends ServiceProvider
     {
         $byEmailAndIp = fn (Request $request): string => Str::lower((string) $request->input('email')).'|'.$request->ip();
 
-        RateLimiter::for('supabase-auth.token', fn (Request $request) => Limit::perMinute(10)->by('sb-token|'.$byEmailAndIp($request)));
+        // The pair, then the account alone whatever the IP (distributed
+        // guessing): this endpoint checks passwords too.
+        RateLimiter::for('supabase-auth.token', fn (Request $request) => [
+            Limit::perMinute(10)->by('sb-token|'.$byEmailAndIp($request)),
+            Limit::perMinute(30)->by('sb-token-email|'.strtolower(trim((string) $request->input('email')))),
+        ]);
         RateLimiter::for('supabase-auth.mfa', fn (Request $request) => Limit::perMinute(10)->by('sb-mfa|'.($request->user()?->getAuthIdentifier() ?: 'guest|'.$request->ip())));
         RateLimiter::for('supabase-auth.magiclink', fn (Request $request) => Limit::perMinute(3)->by('sb-magic|'.$byEmailAndIp($request)));
     }

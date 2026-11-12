@@ -104,8 +104,15 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             $user = $request->user();
 
-            if (! $user || $request->is('api/files/upload-chunk')) {
+            if ($request->is('api/files/upload-chunk')) {
                 return Limit::none();
+            }
+
+            // Guests: a wide per-IP budget (the sign-in page fires a few calls
+            // at once). Without one, the public endpoints that have no limiter
+            // of their own (image transforms, signed downloads) were unlimited.
+            if (! $user) {
+                return Limit::perMinute(max(1, (int) config('app.guest_rate_limit', 300)))->by('guest|'.$request->ip());
             }
 
             return Limit::perMinute(max(1, (int) config('app.api_rate_limit', 120)))
@@ -117,7 +124,14 @@ class AppServiceProvider extends ServiceProvider
         // the other accounts.
         $byEmailAndIp = fn (Request $request): string => strtolower(trim((string) $request->input('email'))).'|'.$request->ip();
 
-        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by('login|'.$byEmailAndIp($request)));
+        // Two budgets: the pair (one client on one account) and the account
+        // alone, whatever the IP (distributed guessing of one account). No
+        // budget per IP alone: a shared address (office, campus) must not lock
+        // the other accounts out (RateLimitingTest).
+        RateLimiter::for('login', fn (Request $request) => [
+            Limit::perMinute(5)->by('login|'.$byEmailAndIp($request)),
+            Limit::perMinute(20)->by('login-email|'.strtolower(trim((string) $request->input('email')))),
+        ]);
 
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(3)->by('password-reset|'.$byEmailAndIp($request)));
 

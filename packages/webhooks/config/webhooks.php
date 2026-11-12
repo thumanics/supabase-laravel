@@ -48,7 +48,7 @@ return [
     |                    `testing` only; staging and any other environment
     |                    refuse them);
     |  - resolve_dns   : the host is resolved and every answer must pass the
-    |                    same check (default: production only).
+    |                    same check (default: everywhere but local/testing).
     | Credentials in the URL (user:pass@host) are always refused.
     | https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html
     |
@@ -56,7 +56,9 @@ return [
     'url' => [
         'require_https' => env('WEBHOOKS_REQUIRE_HTTPS', env('APP_ENV', 'production') !== 'local'),
         'allow_private' => env('WEBHOOKS_ALLOW_PRIVATE_URLS', in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)),
-        'resolve_dns' => env('WEBHOOKS_RESOLVE_DNS', env('APP_ENV', 'production') === 'production'),
+        // Everywhere but local and testing: a staging environment must not
+        // let a webhook reach an internal address through a public name.
+        'resolve_dns' => env('WEBHOOKS_RESOLVE_DNS', ! in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)),
     ],
 
     /*

@@ -31,7 +31,7 @@ return [
     'url' => env('APP_URL', 'http://localhost:8000'),
     'url_api' => env('APP_URL_API', 'http://localhost:8000/api/'),
     'url_frontend' => env('APP_URL_FRONTEND', 'http://localhost:4200/'),
-    'frontend_path' => env('FRONTEND_PATH', dirname(__DIR__, 2) . '/resurex-frontend'),
+    'frontend_path' => env('FRONTEND_PATH', dirname(__DIR__, 2).'/resurex-frontend'),
     'node_path' => env('NODE_PATH', 'node'),
     'time_expiration_token' => env('TIME_EXPIRATION_TOKEN', 180),
     'limit_pagination' => env('LIMIT_PAGINATION', 5),
@@ -63,8 +63,6 @@ return [
     |
     */
 
-
-
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
@@ -77,6 +75,9 @@ return [
     */
 
     'api_rate_limit' => (int) env('API_RATE_LIMIT', 120),
+
+    // Requests per minute of one IP that is not signed in (see the `api` limiter).
+    'guest_rate_limit' => (int) env('GUEST_RATE_LIMIT', 300),
 
     // Per-user budget of /api/files/* (chunk uploads are not counted by the
     // global `api` limiter).

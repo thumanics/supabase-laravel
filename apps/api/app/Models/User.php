@@ -327,6 +327,28 @@ class User extends Authenticatable implements HasMedia, LinksStorageObjects, Mus
     }
 
     /**
+     * An account changing its own e-mail address has to prove it owns the
+     * new one: the address becomes unverified and a verification link is
+     * sent to it. Otherwise any account could display a verified address it
+     * never owned, and a hijacked session could redirect the password
+     * resets. An administrator editing somebody else's account is trusted.
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (User $user): void {
+            if ($user->isDirty('email') && ! $user->isDirty('email_verified_at') && auth()->id() === $user->getKey()) {
+                $user->email_verified_at = null;
+            }
+        });
+
+        static::updated(function (User $user): void {
+            if ($user->wasChanged('email') && $user->email_verified_at === null && auth()->id() === $user->getKey()) {
+                $user->sendEmailVerificationNotification();
+            }
+        });
+    }
+
+    /**
      * Send the email verification notification.
      */
     public function sendEmailVerificationNotification(): void
