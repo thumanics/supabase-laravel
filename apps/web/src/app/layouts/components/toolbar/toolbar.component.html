@@ -43,9 +43,31 @@
     </div>
   }
 
+  @if ((isDesktop$ | async) && (isHorizontalLayout$ | async)) {
+    <ng-container *ngxPermissionsOnly="['admin']">
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        data-testid="toolbar-add"
+        [matMenuTriggerFor]="addMenu">
+        <mat-icon svgIcon="mat:add" class="icon-sm"></mat-icon>
+        <span>{{ 'toolbar.add.title' | translate }}</span>
+      </button>
+      <mat-menu #addMenu="matMenu" xPosition="after">
+        @for (shortcut of addShortcuts; track shortcut.route) {
+          <a mat-menu-item [routerLink]="shortcut.route">
+            <mat-icon [svgIcon]="shortcut.icon"></mat-icon>
+            <span>{{ shortcut.labelKey | translate }}</span>
+          </a>
+        }
+      </mat-menu>
+    </ng-container>
+  }
+
   <span class="flex-1"></span>
 
-  <div class="flex items-center gap-2">
+  <div class="toolbar__actions flex items-center gap-2">
     @if (searchVisible$ | async) {
       <button
         (click)="openSearch()"

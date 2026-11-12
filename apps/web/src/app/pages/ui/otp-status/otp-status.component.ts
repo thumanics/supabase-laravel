@@ -3,6 +3,7 @@ import {
   Component,
   inject,
   OnInit,
+  signal,
   ChangeDetectionStrategy
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
@@ -36,16 +37,16 @@ export class OtpStatusComponent implements OnInit {
   private snackbar = inject(MatSnackBar);
   private router = inject(Router);
 
-  status: boolean | undefined = false;
-  isLoading: boolean = false;
+  // Signals: the settings page is OnPush, a plain field changed in the
+  // answer of the request left the card on "please wait" for ever.
+  readonly status = signal<boolean | undefined>(false);
+  readonly isLoading = signal(false);
   private dialog = inject(MatDialog);
 
   getResponseInfo() {
     // The account's own flag (always loaded by /authenticate); the guards'
     // last answer is only kept in memory and is missing after a reload.
-    this.status =
-      this.authService.user?.otp_enabled ??
-      this.authService.response?.otp_required;
+    this.status.set(this.authService.user?.otp_enabled ?? this.authService.response?.otp_required);
   }
   ngOnInit() {
     this.getResponseInfo();
@@ -74,20 +75,20 @@ export class OtpStatusComponent implements OnInit {
   }
 
   private processToggleChange(newStatus: boolean) {
-    this.isLoading = true;
+    this.isLoading.set(true);
 
     this.authService.UpdateOtp({ otp_enabled: newStatus }).subscribe({
       next: (response) => {
-        this.status = newStatus;
+        this.status.set(newStatus);
         if (this.authService.user) {
           this.authService.user.otp_enabled = newStatus;
         }
-        this.isLoading = false;
+        this.isLoading.set(false);
         this.showMessage(response.message);
       },
       error: (error: HttpErrorResponse) => {
-        this.isLoading = false;
-        this.showMessage(error.error.message);
+        this.isLoading.set(false);
+        this.showMessage(error.error?.message);
       }
     });
   }

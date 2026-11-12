@@ -1558,6 +1558,14 @@
     }
   },
   "toolbar": {
+    "add": {
+      "title": "Adicionar",
+      "user": "Um utilizador",
+      "row": "Uma linha numa tabela",
+      "file": "Um ficheiro",
+      "cron": "Uma tarefa agendada",
+      "webhook": "Um webhook"
+    },
     "quick_search": "Pesquisa rápida",
     "search_pages": "Procurar uma página…",
     "search_empty": "Nenhuma página encontrada.",

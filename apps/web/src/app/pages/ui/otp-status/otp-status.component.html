@@ -1,7 +1,7 @@
 <!-- Conteneur principal -->
 <div class="otp-toggle-container">
   <!-- État de chargement -->
-  @if (isLoading) {
+  @if (isLoading()) {
     <div class="otp-loading-state">
       <span class="loading-text">
         {{ "global.loading" | translate }}
@@ -17,17 +17,17 @@
   }
 
   <!-- État normal (non chargement) -->
-  @if (!isLoading) {
+  @if (!isLoading()) {
     <div class="otp-active-state">
       <mat-slide-toggle
-        [checked]="status"
+        [checked]="status()"
         color="primary"
         (change)="onToggleChange($event)"
         class="otp-slide-toggle">
         <!-- Classe pour styler le toggle si besoin -->
       </mat-slide-toggle>
       <span class="status-text">
-        {{ (status ? "otp.status.active" : "otp.status.disabled") | translate }}
+        {{ (status() ? "otp.status.active" : "otp.status.disabled") | translate }}
       </span>
     </div>
   }

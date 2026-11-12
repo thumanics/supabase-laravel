@@ -21,3 +21,9 @@
 a {
   text-decoration: none;
 }
+
+// Vex toolbar: the action icons carry the primary colour.
+.toolbar__actions ::ng-deep .mat-mdc-icon-button .mat-icon,
+.toolbar__collapse {
+  color: rgb(var(--vex-color-primary-600));
+}

@@ -37,6 +37,6 @@ describe('OtpStatusComponent', () => {
   });
 
   it('has no second factor flag without an account', () => {
-    expect(component.status).toBeUndefined();
+    expect(component.status()).toBeUndefined();
   });
 });

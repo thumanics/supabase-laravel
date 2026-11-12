@@ -199,7 +199,7 @@ export class AppComponent implements OnInit, OnDestroy {
           visible: true
         },
         search: {
-          visible: false
+          visible: true
         },
         panel: {
           visible: false

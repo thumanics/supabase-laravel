@@ -18,7 +18,7 @@
   --vex-button-border-radius: 980px !important;
   --vex-control-radius: 10px;
   --vex-control-height: 36px;
-  --vex-toolbar-height: 56px;
+  --vex-toolbar-height: 64px;
 
   --vex-sidenav-width: 264px;
   --vex-sidenav-item-min-height: 36px;
@@ -327,10 +327,62 @@
     padding: 3px 10px;
   }
 
+  // Form grids: a field keeps its own height (it used to stretch to the
+  // tallest neighbour, the one with a help text) and the help under a field
+  // is a small secondary line, as on the settings page.
+  .sp-fields,
+  .sp-section formly-group {
+    align-items: start;
+  }
+
+  .mat-mdc-form-field-hint,
+  .mat-mdc-form-field-error {
+    font-size: 12px;
+    letter-spacing: 0;
+    line-height: 1.35;
+  }
+
+  .mat-mdc-form-field-hint {
+    color: var(--vex-foreground-secondary-text);
+  }
+
+  .mat-mdc-form-field-subscript-dynamic-size .mat-mdc-form-field-hint-wrapper,
+  .mat-mdc-form-field-subscript-dynamic-size .mat-mdc-form-field-error-wrapper {
+    padding: 4px 12px 0;
+  }
+
+  // Checkboxes and radios take the primary colour, whatever their palette.
+  .mat-mdc-checkbox,
+  .mat-mdc-checkbox.mat-accent {
+    --mat-checkbox-selected-icon-color: rgb(var(--vex-color-primary-600));
+    --mat-checkbox-selected-hover-icon-color: rgb(var(--vex-color-primary-600));
+    --mat-checkbox-selected-focus-icon-color: rgb(var(--vex-color-primary-600));
+    --mat-checkbox-selected-pressed-icon-color: rgb(var(--vex-color-primary-600));
+    --mat-checkbox-selected-checkmark-color: #fff;
+    --mat-checkbox-selected-hover-state-layer-color: rgb(var(--vex-color-primary-600));
+    --mat-checkbox-selected-focus-state-layer-color: rgb(var(--vex-color-primary-600));
+  }
+
+  .mat-mdc-radio-button,
+  .mat-mdc-radio-button.mat-accent {
+    --mat-radio-selected-icon-color: rgb(var(--vex-color-primary-600));
+    --mat-radio-selected-hover-icon-color: rgb(var(--vex-color-primary-600));
+    --mat-radio-selected-focus-icon-color: rgb(var(--vex-color-primary-600));
+    --mat-radio-selected-pressed-icon-color: rgb(var(--vex-color-primary-600));
+    --mat-radio-checked-ripple-color: rgb(var(--vex-color-primary-600));
+  }
+
   // Settings: each section is an inset card (iOS grouped list).
   .sp-settings {
     gap: 20px;
     padding: 4px 24px 32px;
+  }
+
+  // A form wrapping several sections keeps the gap between the cards.
+  .sp-settings > form:not(.contents) {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
   }
 
   .sp-section {
@@ -387,6 +439,7 @@
   --mat-slide-toggle-disabled-unselected-handle-opacity: 1;
   --mat-slide-toggle-disabled-selected-handle-opacity: 1;
   --mat-slide-toggle-disabled-track-opacity: 0.5;
+  --mat-slide-toggle-disabled-selected-track-color: #34c759;
   --mat-slide-toggle-selected-track-color: #34c759;
   --mat-slide-toggle-selected-hover-track-color: #34c759;
   --mat-slide-toggle-selected-focus-track-color: #34c759;
@@ -412,6 +465,8 @@
 :root body:not(.dark) .mat-mdc-slide-toggle.mat-primary,
 :root body:not(.dark) .mat-mdc-slide-toggle.mat-warn {
   --mat-slide-toggle-unselected-track-color: #e9e9ea;
+  --mat-slide-toggle-disabled-unselected-track-color: #e9e9ea;
+  --mat-slide-toggle-disabled-track-opacity: 1;
   --mat-slide-toggle-unselected-hover-track-color: #e9e9ea;
   --mat-slide-toggle-unselected-focus-track-color: #e9e9ea;
   --mat-slide-toggle-unselected-pressed-track-color: #e9e9ea;

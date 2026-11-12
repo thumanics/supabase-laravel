@@ -30,6 +30,9 @@ import { WebsocketService } from 'src/app/services/websocket.service';
 import { AuthService } from 'src/app/services/auth-service';
 import { User } from 'src/app/interfaces/User';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatDialog } from '@angular/material/dialog';
+import { MatMenuModule } from '@angular/material/menu';
+import { SearchModalComponent } from '../sidenav/search-modal/search-modal.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -45,6 +48,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
     ToolbarNotificationsComponent,
     ToolbarUserComponent,
     ToolbarThemeComponent,
+    MatMenuModule,
     NgxPermissionsModule,
     NavigationComponent,
     AsyncPipe,
@@ -60,6 +64,7 @@ export class ToolbarComponent implements OnInit {
   private websocketService = inject(WebsocketService);
   private authService = inject(AuthService);
   private readonly snackbar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   private readonly translate = inject(TranslateService);
 
   @HostBinding('class.shadow-b')
@@ -133,9 +138,23 @@ export class ToolbarComponent implements OnInit {
     }
   }
 
+  /** Quick search of the pages of the menu (the same as in the sidenav). */
   openSearch(): void {
-    this.layoutService.openSearch();
+    this.dialog.open(SearchModalComponent, {
+      panelClass: 'vex-dialog-glossy',
+      width: '100%',
+      maxWidth: '600px'
+    });
   }
+
+  /** Shortcuts of the "Add" button: the screens where each thing is created. */
+  readonly addShortcuts = [
+    { labelKey: 'toolbar.add.user', icon: 'mat:person_add', route: '/index/users' },
+    { labelKey: 'toolbar.add.row', icon: 'mat:table_rows', route: '/index/studio/tables' },
+    { labelKey: 'toolbar.add.file', icon: 'mat:upload_file', route: '/index/studio/storage' },
+    { labelKey: 'toolbar.add.cron', icon: 'mat:schedule', route: '/index/studio/ops/cron' },
+    { labelKey: 'toolbar.add.webhook', icon: 'mat:link', route: '/index/studio/ops/webhooks' }
+  ];
 
   getUserNtofication() {
     this.user = this.authService.user;
