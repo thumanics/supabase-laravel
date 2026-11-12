@@ -435,8 +435,8 @@ export class ModuleEditorComponent implements OnInit {
               description: this.translate.instant('modules.hint.resource')
             },
             expressions: {
-              hide: 'model.dataSource !== "resource"',
-              'props.required': 'model.dataSource === "resource"'
+              hide: (field: FormlyFieldConfig) => field.model?.dataSource !== 'resource',
+              'props.required': (field: FormlyFieldConfig) => field.model?.dataSource === 'resource'
             }
           }
         ]

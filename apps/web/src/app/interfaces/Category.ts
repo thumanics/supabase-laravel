@@ -126,7 +126,7 @@ export function getCategoryFormlyFields(
         ]
       },
       expressions: {
-        hide: '!model.position_reference_id'
+        hide: (field) => !field.model?.position_reference_id
       }
     },
     {

@@ -20,7 +20,8 @@ export function getDocumentCreationFormlyFields(
         onClick: () => component.onSubmit()
       },
       expressionProperties: {
-        'props.disabled': 'field.form.invalid || formState.isLoading'
+        'props.disabled': (_model: unknown, formState: { isLoading?: boolean } | undefined, field?: FormlyFieldConfig) =>
+          !!field?.form?.invalid || !!formState?.isLoading
       }
     },
     {
@@ -99,7 +100,8 @@ export function getFieldAddNewFile(
         onClick: () => component?.uploadNewFiles()
       },
       expressionProperties: {
-        'props.disabled': 'field.form.invalid || formState.isLoading'
+        'props.disabled': (_model: unknown, formState: { isLoading?: boolean } | undefined, field?: FormlyFieldConfig) =>
+          !!field?.form?.invalid || !!formState?.isLoading
       }
     }
   ];

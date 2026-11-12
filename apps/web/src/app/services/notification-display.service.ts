@@ -38,7 +38,10 @@ export class NotificationDisplayService {
             // }
           },
           expressions: {
-            hide: `!model.${key} && typeof model.${key} !== 'boolean' && typeof model.${key} !== 'number'`,
+            hide: (field: FormlyFieldConfig) => {
+              const value = field.model?.[key];
+              return !value && typeof value !== 'boolean' && typeof value !== 'number';
+            },
           },
         });
       }
