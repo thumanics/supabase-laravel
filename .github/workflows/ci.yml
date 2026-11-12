@@ -151,6 +151,9 @@ jobs:
       # errors, and on warnings above the "maxWarnings" ratchet of the lint
       # target in apps/web/angular.json (the legacy debt may shrink, not grow).
       - run: npm run lint
+      # fr / en / pt translations: same keys everywhere, no empty value, same
+      # {{param}} placeholders for a key in every language.
+      - run: npm run i18n:check
       # Specs are type-checked (compile-time checks of DataClient against
       # database.types.ts), then run once in the Chrome of ubuntu-latest
       # (karma-chrome-launcher reads CHROME_BIN; the launcher of
