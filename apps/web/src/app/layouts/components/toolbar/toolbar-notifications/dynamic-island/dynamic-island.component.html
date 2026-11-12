@@ -1,15 +1,15 @@
 <div class="flex flex-col items-center justify-center">
   <div
-    class="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 w-3/5 max-w-screen-sm pointer-events-none">
+    class="fixed top-2 left-1/2 -translate-x-1/2 z-50 px-4 w-3/5 max-w-screen-sm pointer-events-none">
     <div
       @fadeInUp
       id="island"
       (click)="onIslandClick($event)"
-      class="relative bg-black backdrop-blur-md flex items-center justify-center overflow-visible -mt-1 mx-auto transition-all duration-500 ease-in-out cursor-pointer pointer-events-auto shadow-[0_0_0_1px_rgba(255,255,255,0.1)_inset,0_4px_12px_rgba(0,0,0,0.5)] hover:shadow-[0_0_0_1px_rgba(255,255,255,0.15)_inset,0_6px_16px_rgba(0,0,0,0.6)]"
+      class="relative bg-black backdrop-blur-md flex items-center justify-center overflow-visible mx-auto transition-all duration-500 ease-in-out cursor-pointer pointer-events-auto shadow-[0_0_0_1px_rgba(255,255,255,0.1)_inset,0_4px_12px_rgba(0,0,0,0.5)] hover:shadow-[0_0_0_1px_rgba(255,255,255,0.15)_inset,0_6px_16px_rgba(0,0,0,0.6)]"
       [ngClass]="{
-        'w-10 h-10 rounded-full sm:w-10 sm:h-10 sm:rounded-full md:w-48 md:h-10 md:rounded-full':
+        'w-9 h-9 rounded-full sm:w-9 sm:h-9 sm:rounded-full md:w-44 md:h-9 md:rounded-full':
           currentState === IslandState.Pill,
-        'w-48 max-w-60 h-11 rounded-[2.5rem] sm:w-80':
+        'w-48 max-w-60 h-10 rounded-[2.5rem] sm:w-80':
           currentState === IslandState.Notification
       }">
       <!-- Badge pour unreadCount (visible en mode Pill pour tous les écrans) -->
