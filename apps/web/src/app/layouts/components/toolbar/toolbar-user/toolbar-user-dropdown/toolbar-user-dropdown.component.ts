@@ -86,6 +86,16 @@ export class ToolbarUserDropdownComponent implements OnInit {
     }
   ];
 
+  /**
+   * "Settings" menu of the header: each entry opens the settings page on
+   * the section it names (the page scrolls to the fragment).
+   */
+  readonly settingsShortcuts = [
+    { fragment: 'profile', icon: 'mat:person', labelKey: 'card.profile.title' },
+    { fragment: 'preferences', icon: 'mat:language', labelKey: 'card.language.title' },
+    { fragment: 'security', icon: 'mat:lock', labelKey: 'card.password.title' }
+  ];
+
   statuses: OnlineStatus[] = [
     {
       id: 'online',

@@ -131,6 +131,19 @@ export class ShowSettingsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // /index/settings/show#security (user menu of the toolbar): the page
+    // scrolls to that section once it is rendered.
+    this.activatedRoute.fragment.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((fragment) => {
+      if (!fragment) {
+        return;
+      }
+      const timer = setTimeout(
+        () => document.getElementById(`settings-${fragment}-title`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        300
+      );
+      this.destroyRef.onDestroy(() => clearTimeout(timer));
+    });
+
     this.activatedRoute.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
       const users = data['usersData'] as { roles?: Roles[]; permissions?: Permissions[] } | undefined;
       this.roles = users?.roles ?? [];

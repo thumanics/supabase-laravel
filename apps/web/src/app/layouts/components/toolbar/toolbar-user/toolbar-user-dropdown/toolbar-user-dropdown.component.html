@@ -13,7 +13,9 @@
     <button
       [matMenuTriggerFor]="settingsMenu"
       mat-icon-button
-      matTooltip="Settings"
+      data-testid="user-settings"
+      [matTooltip]="'profile.parameters' | translate"
+      [attr.aria-label]="'profile.parameters' | translate"
       matTooltipPosition="before"
       type="button">
       <mat-icon
@@ -67,9 +69,9 @@
 
       <!-- Statut hors ligne (gris) -->
     </button>
-    <a (click)="close()" color="primary" mat-button rxTranslate="global.logout"
-      >Logout</a
-    >
+    <button (click)="close()" color="primary" mat-button type="button" data-testid="user-logout">
+      {{ 'global.logout' | translate }}
+    </button>
   </div>
 </div>
 
@@ -85,23 +87,15 @@
 </mat-menu>
 
 <mat-menu #settingsMenu="matMenu" xPosition="before" yPosition="below">
-  <button mat-menu-item>
-    <mat-icon svgIcon="mat:business"></mat-icon>
-    <span>Change Address</span>
-  </button>
-
-  <button mat-menu-item>
-    <mat-icon svgIcon="mat:verified_user"></mat-icon>
-    <span>Change Username</span>
-  </button>
-
-  <button mat-menu-item>
-    <mat-icon svgIcon="mat:lock"></mat-icon>
-    <span>Change Password</span>
-  </button>
-
-  <button mat-menu-item>
-    <mat-icon svgIcon="mat:notifications_off"></mat-icon>
-    <span>Disable Notifications</span>
-  </button>
+  @for (shortcut of settingsShortcuts; track shortcut.fragment) {
+    <a
+      mat-menu-item
+      [routerLink]="'/index/settings/show'"
+      [fragment]="shortcut.fragment"
+      [attr.data-testid]="'user-settings-' + shortcut.fragment"
+      (click)="navigateAndClose()">
+      <mat-icon [svgIcon]="shortcut.icon"></mat-icon>
+      <span>{{ shortcut.labelKey | translate }}</span>
+    </a>
+  }
 </mat-menu>
