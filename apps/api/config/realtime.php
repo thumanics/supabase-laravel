@@ -1,6 +1,6 @@
 <?php
 
-use SupabaseLaravel\Realtime\Authorization\AuthenticatedRoomAuthorizer;
+use App\Services\Chat\ChatRoomAuthorizer;
 use SupabaseLaravel\Realtime\Authorization\RlsTableAccess;
 
 /*
@@ -50,7 +50,15 @@ return [
     |       'hidden' => ['otp_enabled', 'otp_status_auth', 'session_normal', 'session_expiration', 'session_user_second', 'confirmed'],
     |   ],
     */
-    'publications' => [],
+    'publications' => [
+        // Chat (phase 10): row visibility, so a message only reaches the
+        // members of its channel (policies of the migration
+        // create_chat_tables). A deletion is an update (soft delete).
+        'chat_messages' => ['visibility' => 'row', 'events' => ['insert', 'update']],
+        // Somebody joined, left or changed role. A DELETE only carries the
+        // id of the membership, to every subscriber, as documented.
+        'chat_members' => ['visibility' => 'row', 'events' => ['insert', 'update', 'delete']],
+    ],
 
     'channels' => [
         'table' => 'realtime.{table}',
@@ -79,7 +87,9 @@ return [
     // Closed by default: only the rooms listed in `open` (names or `*`
     // patterns) can be joined / relayed to, by verified unblocked accounts.
     'rooms' => [
-        'authorizer' => AuthenticatedRoomAuthorizer::class,
+        // Chat rooms (`chat-{channel id}`, `chat-lobby`) are decided by the
+        // chat; every other room keeps the default rule of the package.
+        'authorizer' => ChatRoomAuthorizer::class,
         'open' => [],
         'member' => ['id', 'first_name', 'last_name'],
     ],

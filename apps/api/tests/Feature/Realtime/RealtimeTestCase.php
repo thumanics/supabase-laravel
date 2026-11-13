@@ -38,6 +38,14 @@ abstract class RealtimeTestCase extends TestCase
             Role::findOrCreate($name, 'api');
         }
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        // These tests describe the package on an application that publishes
+        // nothing yet: what the application itself declares (the chat
+        // tables, config/realtime.php) is put aside for the test.
+        foreach (array_keys((array) config('realtime.publications', [])) as $table) {
+            Realtime::unpublish((string) $table);
+        }
+        $this->setPublications([]);
     }
 
     protected function createNotesTable(): void
