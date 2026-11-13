@@ -128,6 +128,18 @@ class RlsManager
     }
 
     /**
+     * The claims `asUser()` would set for this account, for a caller that
+     * runs many statements as the same account and builds them once (then
+     * `as($this->roleName('authenticated'), $claims, ...)`).
+     *
+     * @return array<string, mixed>
+     */
+    public function claimsForUser(Authenticatable $user): array
+    {
+        return $this->claims->forUser($user, null);
+    }
+
+    /**
      * Run the callback as an unauthenticated visitor (role `anon`).
      *
      * @template T

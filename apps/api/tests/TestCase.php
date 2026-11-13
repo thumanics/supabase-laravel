@@ -20,7 +20,12 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        config(['broadcasting.connections.pusher.client_options.handler' => self::offlinePusher()]);
+        config([
+            'broadcasting.connections.pusher.client_options.handler' => self::offlinePusher(),
+            // A test blocks an account and drains at once: no memory of the
+            // subscribers between two changes (production keeps them 2 s).
+            'realtime.subscriber_cache_ms' => 0,
+        ]);
     }
 
     /**

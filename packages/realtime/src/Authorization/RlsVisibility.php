@@ -32,6 +32,9 @@ class RlsVisibility implements Visibility
         protected Repository $config,
     ) {}
 
+    /** @var array<string, array{0: float, 1: array<string, mixed>}> */
+    protected array $claims = [];
+
     public function canReadTable(string $table): bool
     {
         $row = $this->rls->connection()->selectOne(
@@ -49,7 +52,7 @@ class RlsVisibility implements Visibility
         }
 
         try {
-            return (bool) $this->rls->asUser($user, function () use ($table, $key): bool {
+            return (bool) $this->rls->as($this->rls->roleName('authenticated'), $this->claimsOf($user), function () use ($table, $key): bool {
                 $query = $this->rls->connection()->table($table);
 
                 foreach ($key as $column => $value) {
@@ -61,6 +64,32 @@ class RlsVisibility implements Visibility
         } catch (QueryException) {
             return false;
         }
+    }
+
+    /**
+     * The claims of a subscriber, kept for a moment: a burst of changes is
+     * checked for the same accounts again and again, and building the claims
+     * (roles, permissions) cost more than the check itself. The moment is
+     * short (config realtime.subscriber_cache_ms, 2 s by default) so a role
+     * taken away stops counting almost at once.
+     *
+     * @return array<string, mixed>
+     */
+    protected function claimsOf(Authenticatable $user): array
+    {
+        $id = (string) $user->getAuthIdentifier();
+        $now = microtime(true);
+        $ttl = max(0, (int) $this->config->get('realtime.subscriber_cache_ms', 2000)) / 1000;
+
+        if (isset($this->claims[$id]) && $now - $this->claims[$id][0] < $ttl) {
+            return $this->claims[$id][1];
+        }
+
+        if (count($this->claims) > 5000) {
+            $this->claims = [];
+        }
+
+        return ($this->claims[$id] = [$now, $this->rls->claimsForUser($user)])[1];
     }
 
     public function readableColumns(string $table): array

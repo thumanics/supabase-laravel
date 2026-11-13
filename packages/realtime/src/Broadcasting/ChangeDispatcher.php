@@ -52,6 +52,9 @@ class ChangeDispatcher
     /** @var list<ChangeConsumer> */
     protected array $consumers = [];
 
+    /** @var array<string, array{0: float, 1: ?Authenticatable}> */
+    protected array $accounts = [];
+
     public function __construct(
         protected PublicationRegistry $registry,
         protected SubscriptionStore $subscriptions,
@@ -157,7 +160,7 @@ class ChangeDispatcher
         foreach ($subscribers as $id) {
             // The account as it is NOW: a subscriber blocked or no longer
             // verified since they joined receives nothing, DELETE included.
-            $user = $provider?->retrieveById($id);
+            $user = $this->account($provider, $id);
 
             if (! $user instanceof Authenticatable || ! AccountState::isActive($user)) {
                 continue;
@@ -171,6 +174,28 @@ class ChangeDispatcher
         }
 
         return $channels;
+    }
+
+    /**
+     * A subscriber, loaded at most once per short moment (same reason and
+     * same setting as the claims in RlsVisibility): a blocked account stops
+     * receiving within that moment, not within the request.
+     */
+    protected function account(?UserProvider $provider, int|string $id): ?Authenticatable
+    {
+        $key = (string) $id;
+        $now = microtime(true);
+        $ttl = max(0, (int) $this->config->get('realtime.subscriber_cache_ms', 2000)) / 1000;
+
+        if (isset($this->accounts[$key]) && $now - $this->accounts[$key][0] < $ttl) {
+            return $this->accounts[$key][1];
+        }
+
+        if (count($this->accounts) > 5000) {
+            $this->accounts = [];
+        }
+
+        return ($this->accounts[$key] = [$now, $provider?->retrieveById($id)])[1];
     }
 
     /**

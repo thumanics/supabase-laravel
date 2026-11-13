@@ -100,4 +100,19 @@ return [
         'prefix' => 'realtime/v1',
         'middleware' => ['api', 'auth:sanctum', 'user.is.blocked', 'otp.verified'],
     ],
+    /*
+    |--------------------------------------------------------------------------
+    | Memory of the subscribers during a burst
+    |--------------------------------------------------------------------------
+    |
+    | Each change is checked for every subscriber of its table. The account
+    | and its claims (roles, permissions) are kept this many milliseconds so
+    | a burst does not load them again for every change (about four times
+    | more deliveries per second). The price: a blocked account or a role
+    | taken away stops counting within that delay. 0 = always load again.
+    |
+    */
+
+    'subscriber_cache_ms' => (int) env('REALTIME_SUBSCRIBER_CACHE_MS', 2000),
+
 ];
