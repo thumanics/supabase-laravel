@@ -66,18 +66,34 @@ export class ChatFilesService {
     return error ? { path: null, error: error.message } : { path, error: null };
   }
 
-  /** Object URL of an image of the chat bucket (kept for the session), or null. */
-  objectUrl(path: string): Promise<string | null> {
-    let pending = this.urls.get(path);
+  /**
+   * Object URL of a file of the chat bucket (kept for the session), or null.
+   * With `size`, the API sends a square picture of that many pixels instead
+   * of the whole file (/storage/v1/render/image); what it cannot resize (a
+   * GIF, a server without GD) falls back to the file itself.
+   */
+  objectUrl(path: string, size?: number): Promise<string | null> {
+    const key = `${size ?? 'full'}:${path}`;
+    let pending = this.urls.get(key);
     if (!pending) {
-      pending = this.storage
-        .from(CHAT_BUCKET)
-        .download(path)
-        .then(({ data, error }) => (error || !data ? null : URL.createObjectURL(data)))
+      pending = this.read(path, size)
+        .then((blob) => (blob ? URL.createObjectURL(blob) : null))
         .catch(() => null);
-      this.urls.set(path, pending);
+      this.urls.set(key, pending);
     }
     return pending;
+  }
+
+  private async read(path: string, size?: number): Promise<Blob | null> {
+    const bucket = this.storage.from(CHAT_BUCKET);
+    if (size) {
+      const small = await bucket.download(path, { transform: { width: size, height: size, resize: 'cover', quality: 75 } });
+      if (small.data && !small.error) {
+        return small.data;
+      }
+    }
+    const { data, error } = await bucket.download(path);
+    return error || !data ? null : data;
   }
 
   /** Saves an attachment on the user's device; resolves to an error message or null. */

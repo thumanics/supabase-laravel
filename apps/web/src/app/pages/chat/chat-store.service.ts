@@ -383,7 +383,7 @@ export class ChatStore implements OnDestroy {
       this.avatarLoads.add(path);
       void this.injector
         .get(ChatFilesService)
-        .objectUrl(path)
+        .objectUrl(path, 128)
         .then((url) => this.avatars.update((urls) => ({ ...urls, [path]: url ?? '' })));
     }
     return known ? known : null;

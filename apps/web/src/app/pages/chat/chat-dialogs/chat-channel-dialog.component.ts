@@ -106,7 +106,7 @@ export class ChatChannelDialogComponent {
   constructor() {
     const path = this.avatarPath();
     if (path) {
-      void this.files.objectUrl(path).then((url) => {
+      void this.files.objectUrl(path, 192).then((url) => {
         if (this.avatarPath() === path) {
           this.preview.set(url);
         }

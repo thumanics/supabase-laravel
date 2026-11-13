@@ -3,6 +3,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { ChatFilesService } from '../chat-files.service';
 import { ChatAttachment } from '../chat.models';
 
+/** Pixels asked for a picture shown in a bubble or in the gallery. */
+const THUMB_SIZE = 480;
+
 export type ChatMediaKind = 'image' | 'video' | 'audio' | 'file';
 
 /** What an attachment is, from its media type. */
@@ -52,7 +55,7 @@ export class ChatThumbComponent {
       const attachment = this.attachment();
       this.url.set(null);
       if (mediaKind(attachment) === 'image') {
-        void this.files.objectUrl(attachment.path).then((url) => {
+        void this.files.objectUrl(attachment.path, THUMB_SIZE).then((url) => {
           if (this.attachment().path === attachment.path) {
             this.url.set(url);
           }
