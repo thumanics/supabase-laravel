@@ -1,8 +1,10 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   computed,
   effect,
   inject,
@@ -26,6 +28,9 @@ import { ChatApiService } from '../chat-api.service';
 import { ChatComposerComponent, ChatComposerSubmit } from '../chat-composer/chat-composer.component';
 import { ChatChannelDialogComponent } from '../chat-dialogs/chat-channel-dialog.component';
 import { ChatFilesService } from '../chat-files.service';
+import { ChatMediaDialogComponent } from '../chat-media/chat-media-dialog.component';
+import { openMediaViewer } from '../chat-media/chat-media-viewer.component';
+import { mediaKind } from '../chat-media/chat-thumb.component';
 import { ChatMessageComponent } from '../chat-message/chat-message.component';
 import { ChatStore } from '../chat-store.service';
 import { ChatAttachment, ChatChannel, ChatMessage, ChatQuote, channelTitle, initials, profileName } from '../chat.models';
@@ -38,6 +43,7 @@ import { ChatAttachment, ChatChannel, ChatMessage, ChatQuote, channelTitle, init
   selector: 'vex-chat-conversation',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DatePipe,
     RouterLink,
     MatButtonModule,
     MatIconModule,
@@ -61,6 +67,7 @@ export class ChatConversationComponent {
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private readonly composer = viewChild(ChatComposerComponent);
@@ -201,6 +208,35 @@ export class ChatConversationComponent {
     this.editing.set(null);
     this.replyingTo.set(message);
     this.composer()?.focus();
+  }
+
+  // ---- Pins and media: shown over the conversation, never in a side panel ----
+
+  /** What the pinned banner and the pinned list say of a message. */
+  protected pinText(message: ChatMessage): string {
+    return message.body || message.attachments[0]?.name || this.translate.instant('chat.list.attachment');
+  }
+
+  protected pinAuthor(message: ChatMessage): string {
+    return profileName(message.author);
+  }
+
+  protected canUnpin(message: ChatMessage): boolean {
+    return this.staff() || (this.channel()?.type === 'direct' && message.user_id === this.viewerId());
+  }
+
+  /** Opens an image, a video or a sound among the media of the conversation. */
+  protected view(attachment: ChatAttachment): void {
+    const media = this.store
+      .messages()
+      .filter((message) => message.deleted_at === null)
+      .flatMap((message) => message.attachments)
+      .filter((item) => mediaKind(item) !== 'file');
+    openMediaViewer(this.dialog, media, attachment);
+  }
+
+  protected openGallery(): void {
+    this.dialog.open(ChatMediaDialogComponent, { width: '640px', maxWidth: '96vw', injector: this.injector, autoFocus: false });
   }
 
   protected async react(message: ChatMessage, emoji: string): Promise<void> {

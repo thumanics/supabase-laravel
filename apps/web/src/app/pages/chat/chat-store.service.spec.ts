@@ -21,13 +21,14 @@ describe('ChatStore', () => {
 
   beforeEach(() => {
     api = jasmine.createSpyObj<ChatApiService>('ChatApiService', [
-      'channels', 'channel', 'messages', 'members', 'markRead', 'send', 'edit', 'remove', 'react', 'pin'
+      'channels', 'channel', 'messages', 'members', 'markRead', 'send', 'edit', 'remove', 'react', 'pin', 'pins'
     ]);
     realtime = new FakeRealtimeClient();
 
     api.channels.and.resolveTo(ok([channel({ id: 'c1' }), channel({ id: 'c2', name: 'random' })]));
     api.messages.and.resolveTo(ok({ items: [message({ id: messageId(1) })], hasMore: false }));
     api.members.and.resolveTo(ok([member({ user_id: 1, first_name: 'Alice', last_name: 'A' }), member()]));
+    api.pins.and.resolveTo(ok([]));
     api.markRead.and.resolveTo(ok({ channel_id: 'c1', last_read_message_id: null }));
 
     TestBed.configureTestingModule({

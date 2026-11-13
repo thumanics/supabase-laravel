@@ -2233,6 +2233,11 @@
       "placeholder": "Reply in the thread"
     },
     "media": {
+      "show": "Show in the conversation",
+      "loading": "Reading the history…",
+      "download": "Download",
+      "previous": "Previous",
+      "next": "Next",
       "title": "Media, links and docs",
       "media": "Media",
       "docs": "Docs",
@@ -2250,6 +2255,7 @@
       "not_found": "This message cannot be found in the conversation."
     },
     "pins": {
+      "banner": "{{count}} pinned message(s)",
       "title": "Pinned messages",
       "empty": "No pinned message."
     },

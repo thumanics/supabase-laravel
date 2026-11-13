@@ -2232,6 +2232,11 @@
       "placeholder": "Répondre dans le fil"
     },
     "media": {
+      "show": "Voir dans la conversation",
+      "loading": "Lecture de l'historique…",
+      "download": "Télécharger",
+      "previous": "Précédent",
+      "next": "Suivant",
       "title": "Médias, liens et docs",
       "media": "Médias",
       "docs": "Docs",
@@ -2249,6 +2254,7 @@
       "not_found": "Ce message est introuvable dans la conversation."
     },
     "pins": {
+      "banner": "{{count}} message(s) épinglé(s)",
       "title": "Messages épinglés",
       "empty": "Aucun message épinglé."
     },

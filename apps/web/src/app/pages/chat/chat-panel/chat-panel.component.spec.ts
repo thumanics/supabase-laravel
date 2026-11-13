@@ -49,6 +49,7 @@ describe('ChatPanelComponent', () => {
 
     api.messages.and.resolveTo(ok({ items: [message({ id: messageId(1), body: 'root', reply_count: 1 })], hasMore: false }));
     api.members.and.resolveTo(ok([member({ user_id: 1, first_name: 'Alice', last_name: 'A', role: 'owner' }), member()]));
+    api.pins.and.resolveTo(ok([]));
     api.markRead.and.resolveTo(ok({ channel_id: 'c1', last_read_message_id: null }));
 
     await TestBed.configureTestingModule({

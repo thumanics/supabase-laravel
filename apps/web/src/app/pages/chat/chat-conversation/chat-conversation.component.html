@@ -46,7 +46,7 @@
         <button
           mat-icon-button
           type="button"
-          (click)="store.togglePanel('pins')"
+          [matMenuTriggerFor]="pinsMenu"
           [attr.aria-label]="'chat.pins.title' | translate"
           [matTooltip]="'chat.pins.title' | translate"
           data-testid="open-pins">
@@ -55,7 +55,7 @@
         <button
           mat-icon-button
           type="button"
-          (click)="store.togglePanel('media')"
+          (click)="openGallery()"
           [attr.aria-label]="'chat.media.title' | translate"
           [matTooltip]="'chat.media.title' | translate"
           data-testid="open-media">
@@ -97,6 +97,44 @@
     }
   </header>
 
+  <!-- The pinned messages: a banner under the header and a list that drops from it. -->
+  <mat-menu #pinsMenu="matMenu" class="chat-pins-menu" xPosition="before">
+    <div class="chat-pins-menu__title">{{ 'chat.pins.title' | translate }}</div>
+    @for (pinned of store.pinned(); track pinned.id) {
+      <div mat-menu-item class="chat-pin" tabindex="0" (click)="store.jumpTo(pinned)" (keydown.enter)="store.jumpTo(pinned)" data-testid="pin-item">
+        <span class="chat-pin__body">
+          <span class="chat-pin__author">{{ pinAuthor(pinned) }} · {{ pinned.created_at | date: 'short' }}</span>
+          <span class="chat-pin__text">{{ pinText(pinned) }}</span>
+        </span>
+        @if (canUnpin(pinned)) {
+          <button
+            mat-icon-button
+            type="button"
+            class="sp-compact flex-none"
+            (click)="$event.stopPropagation(); pin(pinned, false)"
+            [attr.aria-label]="'chat.message.unpin' | translate"
+            [matTooltip]="'chat.message.unpin' | translate"
+            data-testid="pin-remove">
+            <mat-icon svgIcon="mat:close"></mat-icon>
+          </button>
+        }
+      </div>
+    } @empty {
+      <p class="sp-muted px-4 py-3" data-testid="no-pin">{{ 'chat.pins.empty' | translate }}</p>
+    }
+  </mat-menu>
+
+  @if (current.is_member && store.pinned().length > 0) {
+    <button type="button" class="chat-pinbar" [matMenuTriggerFor]="pinsMenu" data-testid="pin-bar">
+      <mat-icon class="icon-sm flex-none text-primary-600" svgIcon="mat:push_pin"></mat-icon>
+      <span class="min-w-0 flex-1 text-left">
+        <span class="chat-pinbar__label">{{ 'chat.pins.banner' | translate: { count: store.pinned().length } }}</span>
+        <span class="chat-pinbar__text">{{ pinText(store.pinned()[0]) }}</span>
+      </span>
+      <mat-icon class="icon-sm flex-none" svgIcon="mat:expand_more"></mat-icon>
+    </button>
+  }
+
   @if (store.loadingMessages()) {
     <mat-progress-bar mode="indeterminate"></mat-progress-bar>
   }
@@ -117,7 +155,9 @@
           [message]="message"
           [viewerId]="viewerId()"
           [staff]="staff()"
+          [direct]="current.type === 'direct'"
           [quoted]="quoteOf(message)"
+          (view)="view($event)"
           (react)="react(message, $event)"
           (quote)="startReply(message)"
           (jump)="store.jumpTo({ id: $event, parent_id: null })"

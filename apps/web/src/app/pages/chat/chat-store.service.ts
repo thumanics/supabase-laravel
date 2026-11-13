@@ -24,7 +24,7 @@ export const TYPING_THROTTLE_MS = 3000;
 
 const PAGE_SIZE = 50;
 
-export type ChatPanel = 'thread' | 'pins' | 'search' | 'members' | 'media';
+export type ChatPanel = 'thread' | 'pins' | 'search' | 'members';
 
 /**
  * State of the chat screen, one instance per visit of /index/chat.
@@ -73,6 +73,9 @@ export class ChatStore implements OnDestroy {
   readonly replies = signal<ChatMessage[]>([]);
   /** What the right panel shows, if anything. */
   readonly panel = signal<ChatPanel | null>(null);
+
+  /** Pinned messages of the open channel, the last pinned first. */
+  readonly pinned = signal<ChatMessage[]>([]);
 
   /** Message the conversation scrolls to and flashes; `n` tells two requests for the same one apart. */
   readonly focus = signal<{ id: string; n: number } | null>(null);
@@ -148,6 +151,7 @@ export class ChatStore implements OnDestroy {
     this.members.set([]);
     this.hasMore.set(false);
     this.closePanel();
+    this.pinned.set([]);
     this.clearHits();
     this.focus.set(null);
     this.typing.set(new Map());
@@ -166,7 +170,7 @@ export class ChatStore implements OnDestroy {
 
     if (this.active()?.is_member) {
       this.joinRoom(channelId);
-      await Promise.all([this.loadLatest(channelId), this.loadMembers(channelId)]);
+      await Promise.all([this.loadLatest(channelId), this.loadMembers(channelId), this.loadPins(channelId)]);
     }
   }
 
@@ -203,6 +207,41 @@ export class ChatStore implements OnDestroy {
       data.items.forEach((message) => this.remember(message.author));
       this.messages.update((messages) => this.merge(messages, data.items));
       this.hasMore.set(data.hasMore);
+    }
+  }
+
+  /** Reads the pinned messages of the channel (also those older than what is loaded). */
+  async loadPins(channelId = this.activeId()): Promise<void> {
+    if (channelId === null) {
+      return;
+    }
+    const { data } = await this.api.pins(channelId);
+    if (data && this.activeId() === channelId) {
+      this.pinned.set(this.sortPins(data.filter((message) => message.deleted_at === null)));
+    }
+  }
+
+  /** Loads the older pages until the first message (the gallery shows the whole history). */
+  async loadWholeHistory(maxPages = 40): Promise<void> {
+    for (let page = 0; page < maxPages && this.hasMore(); page++) {
+      const before = this.messages().length;
+      await this.loadOlder();
+      if (this.messages().length === before) {
+        break;
+      }
+    }
+  }
+
+  private sortPins(messages: ChatMessage[]): ChatMessage[] {
+    return [...messages].sort((a, b) => (b.pinned_at ?? '').localeCompare(a.pinned_at ?? ''));
+  }
+
+  /** A pin, an unpin, an edit or a deletion seen on a message: keep the pinned list true. */
+  private syncPin(message: ChatMessage): void {
+    const others = this.pinned().filter((pin) => pin.id !== message.id);
+    const keep = message.pinned_at != null && message.deleted_at == null;
+    if (keep || others.length !== this.pinned().length) {
+      this.pinned.set(this.sortPins(keep ? [...others, message] : others));
     }
   }
 
@@ -553,6 +592,11 @@ export class ChatStore implements OnDestroy {
     const mine = message.user_id === this.userId();
     const isActive = message.channel_id === this.activeId();
     let added = false;
+
+    if (isActive) {
+      const current = this.messages().find((existing) => existing.id === message.id);
+      this.syncPin(current ? { ...current, ...message, author: message.author ?? current.author } : message);
+    }
 
     if (isActive && message.parent_id === null) {
       const before = this.messages().length;

@@ -2232,6 +2232,11 @@
       "placeholder": "Responder no tópico"
     },
     "media": {
+      "show": "Ver na conversa",
+      "loading": "A ler o histórico…",
+      "download": "Transferir",
+      "previous": "Anterior",
+      "next": "Seguinte",
       "title": "Mídia, links e docs",
       "media": "Mídia",
       "docs": "Docs",
@@ -2249,6 +2254,7 @@
       "not_found": "Esta mensagem não foi encontrada na conversa."
     },
     "pins": {
+      "banner": "{{count}} mensagem(ns) fixada(s)",
       "title": "Mensagens fixadas",
       "empty": "Nenhuma mensagem fixada."
     },

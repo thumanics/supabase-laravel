@@ -1,12 +1,13 @@
 import { DatePipe } from '@angular/common';
 import { Clipboard } from '@angular/cdk/clipboard';
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
 import { FileSizePipe } from '../../studio/storage/file-size.pipe';
+import { ChatThumbComponent, mediaKind } from '../chat-media/chat-thumb.component';
 import { ChatAttachment, ChatMessage, ChatQuote, initials, profileName } from '../chat.models';
 
 /** Emoji offered by the quick picker (any emoji is accepted by the API). */
@@ -27,7 +28,7 @@ interface ReactionChip {
 @Component({
   selector: 'vex-chat-message',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslateModule, FileSizePipe],
+  imports: [DatePipe, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslateModule, FileSizePipe, ChatThumbComponent],
   templateUrl: './chat-message.component.html',
   host: {
     class: 'chat-message group flex gap-3 px-6 py-1.5',
@@ -46,6 +47,8 @@ export class ChatMessageComponent {
   /** Read-only rendering (pins, search results). */
   readonly readonly = input(false);
 
+  /** A direct conversation has no staff: each account pins its own messages. */
+  readonly direct = input(false);
   /** The message this one answers, when it quotes one. */
   readonly quoted = input<ChatQuote | null>(null);
 
@@ -59,6 +62,10 @@ export class ChatMessageComponent {
   readonly remove = output<void>();
   readonly pin = output<boolean>();
   readonly download = output<ChatAttachment>();
+  /** An image, a video or a sound was clicked: show it over the conversation. */
+  readonly view = output<ChatAttachment>();
+
+  private readonly menuTrigger = viewChild('menuTrigger', { read: MatMenuTrigger });
 
   private readonly clipboard = inject(Clipboard);
 
@@ -72,7 +79,7 @@ export class ChatMessageComponent {
   protected readonly avatar = computed(() => initials(this.authorName()));
   protected readonly canEdit = computed(() => this.mine() && !this.deleted());
   protected readonly canRemove = computed(() => (this.mine() || this.staff()) && !this.deleted());
-  protected readonly canPin = computed(() => this.staff() && !this.deleted());
+  protected readonly canPin = computed(() => (this.staff() || (this.direct() && this.mine())) && !this.deleted());
 
   protected readonly reactions = computed<ReactionChip[]>(() => {
     const viewer = this.viewerId();
@@ -89,7 +96,16 @@ export class ChatMessageComponent {
     this.clipboard.copy(this.message().body ?? '');
   }
 
-  protected isImage(attachment: ChatAttachment): boolean {
-    return attachment.type.startsWith('image/');
+  protected isMedia(attachment: ChatAttachment): boolean {
+    return mediaKind(attachment) !== 'file';
+  }
+
+  /** Right click on a bubble: the same menu as its chevron. */
+  protected openMenu(event: Event): void {
+    const trigger = this.menuTrigger();
+    if (trigger) {
+      event.preventDefault();
+      trigger.openMenu();
+    }
   }
 }

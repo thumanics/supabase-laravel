@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,7 +15,6 @@ import { ChatPeopleDialogComponent, ChatPeopleDialogData } from '../chat-dialogs
 import { ChatFilesService } from '../chat-files.service';
 import { ChatMessageComponent } from '../chat-message/chat-message.component';
 import { ChatStore } from '../chat-store.service';
-import { FileSizePipe } from '../../studio/storage/file-size.pipe';
 import { CHAT_ROLES, ChatAttachment, ChatMember, ChatMessage, ChatProfile, ChatRole, initials, profileName } from '../chat.models';
 
 /**
@@ -27,8 +25,6 @@ import { CHAT_ROLES, ChatAttachment, ChatMember, ChatMessage, ChatProfile, ChatR
   selector: 'vex-chat-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
-    FileSizePipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -58,54 +54,10 @@ export class ChatPanelComponent {
   protected readonly staff = computed(() => ['owner', 'moderator'].includes(this.role() ?? ''));
   protected readonly isDirect = computed(() => this.store.active()?.type === 'direct');
 
-  protected readonly pins = signal<ChatMessage[]>([]);
   protected readonly results = signal<ChatMessage[] | null>(null);
   protected readonly searching = signal(false);
   protected readonly sending = signal(false);
   protected readonly term = new FormControl('', { nonNullable: true });
-
-  // ---- Media, docs and links of the conversation ---------------------------
-
-  protected readonly mediaTabs = ['media', 'docs', 'links'] as const;
-  protected readonly mediaTab = signal<'media' | 'docs' | 'links'>('media');
-
-  /** Attachments of the loaded messages, newest first. */
-  private readonly attachments = computed(() =>
-    [...this.store.messages()]
-      .reverse()
-      .filter((message) => message.deleted_at == null)
-      .flatMap((message) => message.attachments.map((attachment) => ({ attachment, at: message.created_at })))
-  );
-  protected readonly mediaFiles = computed(() =>
-    this.attachments().filter(({ attachment }) => /^(image|video|audio)\//.test(attachment.type))
-  );
-  protected readonly docFiles = computed(() =>
-    this.attachments().filter(({ attachment }) => !/^(image|video|audio)\//.test(attachment.type))
-  );
-  /** Web addresses written in the messages (http and https only). */
-  protected readonly links = computed(() =>
-    [...this.store.messages()]
-      .reverse()
-      .filter((message) => message.deleted_at == null)
-      .flatMap((message) =>
-        ((message.body ?? '').match(/https?:\/\/[^\s<>"')]+/g) ?? []).map((url) => ({ url, at: message.created_at }))
-      )
-  );
-
-  protected mediaIcon(attachment: ChatAttachment): string {
-    if (attachment.type.startsWith('video/')) {
-      return 'mat:movie';
-    }
-    return attachment.type.startsWith('audio/') ? 'mat:audiotrack' : 'mat:image';
-  }
-
-  protected host(url: string): string {
-    try {
-      return new URL(url).host;
-    } catch {
-      return url;
-    }
-  }
 
   constructor() {
     // Opening the pins lists them; a pin or unpin elsewhere refreshes the list.
@@ -182,14 +134,7 @@ export class ChatPanelComponent {
   // ---- Pins and search -----------------------------------------------------
 
   private async loadPins(): Promise<void> {
-    const channelId = this.store.activeId();
-    if (channelId === null) {
-      return;
-    }
-    const { data } = await this.api.pins(channelId);
-    if (data && this.store.activeId() === channelId) {
-      this.pins.set(data);
-    }
+    await this.store.loadPins();
   }
 
   protected async search(): Promise<void> {

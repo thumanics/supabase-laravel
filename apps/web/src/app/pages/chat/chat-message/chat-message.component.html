@@ -11,12 +11,14 @@
     }
   </div>
 
-  <div class="chat-bubble-wrap">
+  <div class="chat-bubble-wrap" (contextmenu)="openMenu($event)">
     @if (!readonly() && !deleted()) {
       <button
         type="button"
+        #menuTrigger
         class="chat-bubble__chevron"
         [matMenuTriggerFor]="moreMenu"
+        [matTooltip]="'chat.message.more' | translate"
         [attr.aria-label]="'chat.message.more' | translate"
         data-testid="message-more">
         <mat-icon svgIcon="mat:expand_more"></mat-icon>
@@ -44,9 +46,15 @@
       }
 
       @for (attachment of message().attachments; track attachment.path) {
+        @if (isMedia(attachment)) {
+          <button type="button" class="chat-photo" (click)="view.emit(attachment)" [attr.title]="attachment.name" data-testid="message-media">
+            <vex-chat-thumb [attachment]="attachment" />
+            <span class="chat-photo__name">{{ attachment.name }}</span>
+          </button>
+        } @else {
         <button type="button" class="chat-attachment" (click)="download.emit(attachment)" data-testid="message-attachment">
           <span class="chat-attachment__icon">
-            <mat-icon class="text-primary-600" [svgIcon]="isImage(attachment) ? 'mat:image' : 'mat:description'"></mat-icon>
+            <mat-icon class="text-primary-600" svgIcon="mat:description"></mat-icon>
           </span>
           <span class="min-w-0 flex-1 text-left">
             <span class="block truncate text-sm font-medium">{{ attachment.name }}</span>
@@ -54,6 +62,7 @@
           </span>
           <mat-icon class="flex-none" svgIcon="mat:download"></mat-icon>
         </button>
+        }
       }
     }
 

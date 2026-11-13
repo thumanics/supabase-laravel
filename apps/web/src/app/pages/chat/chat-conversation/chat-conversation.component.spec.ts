@@ -52,7 +52,7 @@ describe('ChatConversationComponent', () => {
 
   beforeEach(async () => {
     api = jasmine.createSpyObj<ChatApiService>('ChatApiService', [
-      'channels', 'channel', 'messages', 'members', 'markRead', 'send', 'edit', 'remove', 'react', 'pin', 'join', 'leave', 'deleteChannel'
+      'channels', 'channel', 'messages', 'members', 'markRead', 'send', 'edit', 'remove', 'react', 'pin', 'pins', 'join', 'leave', 'deleteChannel'
     ]);
     files = jasmine.createSpyObj<ChatFilesService>('ChatFilesService', ['upload', 'download']);
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
@@ -70,6 +70,7 @@ describe('ChatConversationComponent', () => {
       })
     );
     api.members.and.resolveTo(ok([member({ user_id: 1, first_name: 'Alice', last_name: 'A', role: 'owner' }), member()]));
+    api.pins.and.resolveTo(ok([]));
     api.markRead.and.resolveTo(ok({ channel_id: 'c1', last_read_message_id: null }));
     files.upload.and.resolveTo({ attachments: [], error: null });
 
