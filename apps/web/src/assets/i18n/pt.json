@@ -1886,6 +1886,14 @@
     }
   },
   "admin_dashboard": {
+    "welcome": {
+      "title": "Olá {{name}}",
+      "subtitle": "Este é o estado da plataforma. Por onde quer começar?",
+      "shortcuts": "Atalhos",
+      "users": "Gerir os utilizadores",
+      "tables": "Abrir o editor de tabelas",
+      "logs": "Consultar os registos"
+    },
     "period": "Período",
     "period_days": "Últimos {{days}} dias",
     "loading": "A carregar…",

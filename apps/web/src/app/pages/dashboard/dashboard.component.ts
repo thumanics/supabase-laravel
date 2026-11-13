@@ -7,6 +7,7 @@ import {
   signal
 } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -52,7 +53,7 @@ export function menuLinks(items: NavigationItem[]): NavigationLink[] {
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatFormFieldModule, MatSelectModule, TranslateModule]
+  imports: [RouterLink, MatFormFieldModule, MatIconModule, MatSelectModule, TranslateModule]
 })
 export class DashboardComponent {
   private readonly service = inject(AdminDashboardService);
@@ -60,6 +61,14 @@ export class DashboardComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly periods = DASHBOARD_PERIODS;
+  /** Greeting of the welcome card. */
+  readonly firstName = inject(AuthService).user?.first_name ?? '';
+  /** Shortcuts of the welcome card: where an administrator goes next. */
+  readonly shortcuts = [
+    { labelKey: 'admin_dashboard.welcome.users', icon: 'mat:group', route: '/index/users' },
+    { labelKey: 'admin_dashboard.welcome.tables', icon: 'mat:table_chart', route: '/index/studio/tables' },
+    { labelKey: 'admin_dashboard.welcome.logs', icon: 'mat:receipt_long', route: '/index/studio/ops/logs' }
+  ];
   readonly isAdmin = inject(AuthService).getRolesNames().includes('admin');
 
   readonly days = signal<DashboardPeriod>(7);

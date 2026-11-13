@@ -1886,6 +1886,14 @@
     }
   },
   "admin_dashboard": {
+    "welcome": {
+      "title": "Bonjour {{name}}",
+      "subtitle": "Voici l’état de la plateforme. Par où voulez-vous commencer ?",
+      "shortcuts": "Raccourcis",
+      "users": "Gérer les utilisateurs",
+      "tables": "Ouvrir l’éditeur de tables",
+      "logs": "Consulter les journaux"
+    },
     "period": "Période",
     "period_days": "{{days}} derniers jours",
     "loading": "Chargement…",

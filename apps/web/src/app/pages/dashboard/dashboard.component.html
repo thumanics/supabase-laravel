@@ -1,5 +1,8 @@
 <div class="sp-page">
   <header class="sp-header">
+    <span class="sp-hero-icon" aria-hidden="true">
+      <mat-icon svgIcon="mat:space_dashboard"></mat-icon>
+    </span>
     <h1 class="sp-title">{{ 'menu.home' | translate }}</h1>
     <span class="sp-grow"></span>
     @if (isAdmin) {
@@ -31,7 +34,7 @@
   } @else {
 
     @if (failed()) {
-      <div class="dashboard__panel dashboard__error" role="alert">
+      <div class="dashboard__panel dashboard__error card" role="alert">
         <span>{{ 'admin_dashboard.load_error' | translate }}</span>
         <button type="button" class="dashboard__link" (click)="load()">
           {{ 'admin_dashboard.retry' | translate }}
@@ -40,33 +43,68 @@
     }
 
     @if (data(); as dashboard) {
-      <div class="dashboard__tiles" [attr.aria-busy]="loading()">
-        <div class="dashboard__tile">
-          <div class="dashboard__muted">{{ 'admin_dashboard.tiles.users' | translate }}</div>
-          <div class="dashboard__figure">{{ formatNumber(dashboard.stats.users) }}</div>
-          <div class="dashboard__muted">{{ 'admin_dashboard.tiles.users_note' | translate }}</div>
-        </div>
-        <div class="dashboard__tile">
-          <div class="dashboard__muted">{{ 'admin_dashboard.tiles.exposed_tables' | translate }}</div>
-          <div class="dashboard__figure">{{ formatNumber(dashboard.stats.exposed_tables) }}</div>
-          <div class="dashboard__muted">{{ 'admin_dashboard.tiles.exposed_tables_note' | translate }}</div>
-        </div>
-        <div class="dashboard__tile">
-          <div class="dashboard__muted">{{ 'admin_dashboard.tiles.buckets' | translate }}</div>
-          <div class="dashboard__figure">{{ formatNumber(dashboard.stats.buckets) }}</div>
-          <div class="dashboard__muted">
-            {{ 'admin_dashboard.tiles.objects' | translate: { count: formatNumber(dashboard.stats.objects) } }}
+      <div class="dashboard__top">
+        <section class="dashboard__welcome card" aria-labelledby="dashboard-welcome-title">
+          <h2 id="dashboard-welcome-title" class="dashboard__welcome-title">
+            {{ 'admin_dashboard.welcome.title' | translate: { name: firstName } }}
+          </h2>
+          <p class="dashboard__welcome-text">{{ 'admin_dashboard.welcome.subtitle' | translate }}</p>
+          <nav class="dashboard__welcome-links" [attr.aria-label]="'admin_dashboard.welcome.shortcuts' | translate">
+            @for (shortcut of shortcuts; track shortcut.route) {
+              <a [routerLink]="shortcut.route">
+                <mat-icon [svgIcon]="shortcut.icon" class="icon-sm"></mat-icon>
+                <span>{{ shortcut.labelKey | translate }}</span>
+              </a>
+            }
+          </nav>
+        </section>
+
+        <div class="dashboard__tiles" [attr.aria-busy]="loading()">
+          <div class="dashboard__tile card">
+            <span class="dashboard__tile-icon dashboard__tile-icon--primary" aria-hidden="true">
+              <mat-icon svgIcon="mat:group"></mat-icon>
+            </span>
+            <div class="min-w-0">
+              <div class="dashboard__figure">{{ formatNumber(dashboard.stats.users) }}</div>
+              <div class="dashboard__label">{{ 'admin_dashboard.tiles.users' | translate }}</div>
+              <div class="dashboard__muted">{{ 'admin_dashboard.tiles.users_note' | translate }}</div>
+            </div>
           </div>
-        </div>
-        <div class="dashboard__tile">
-          <div class="dashboard__muted">{{ 'admin_dashboard.tiles.failed_jobs' | translate }}</div>
-          <div class="dashboard__figure">{{ formatNumber(dashboard.stats.failed_jobs) }}</div>
-          <div class="dashboard__muted">{{ 'admin_dashboard.tiles.failed_jobs_note' | translate }}</div>
+          <div class="dashboard__tile card">
+            <span class="dashboard__tile-icon dashboard__tile-icon--teal" aria-hidden="true">
+              <mat-icon svgIcon="mat:table_chart"></mat-icon>
+            </span>
+            <div class="min-w-0">
+              <div class="dashboard__figure">{{ formatNumber(dashboard.stats.exposed_tables) }}</div>
+              <div class="dashboard__label">{{ 'admin_dashboard.tiles.exposed_tables' | translate }}</div>
+              <div class="dashboard__muted">{{ 'admin_dashboard.tiles.exposed_tables_note' | translate }}</div>
+            </div>
+          </div>
+          <div class="dashboard__tile card">
+            <span class="dashboard__tile-icon dashboard__tile-icon--purple" aria-hidden="true">
+              <mat-icon svgIcon="mat:folder"></mat-icon>
+            </span>
+            <div class="min-w-0">
+              <div class="dashboard__figure">{{ formatNumber(dashboard.stats.buckets) }}</div>
+              <div class="dashboard__label">{{ 'admin_dashboard.tiles.buckets' | translate }}</div>
+              <div class="dashboard__muted">{{ 'admin_dashboard.tiles.objects' | translate: { count: formatNumber(dashboard.stats.objects) } }}</div>
+            </div>
+          </div>
+          <div class="dashboard__tile card">
+            <span class="dashboard__tile-icon dashboard__tile-icon--orange" aria-hidden="true">
+              <mat-icon svgIcon="mat:error_outline"></mat-icon>
+            </span>
+            <div class="min-w-0">
+              <div class="dashboard__figure">{{ formatNumber(dashboard.stats.failed_jobs) }}</div>
+              <div class="dashboard__label">{{ 'admin_dashboard.tiles.failed_jobs' | translate }}</div>
+              <div class="dashboard__muted">{{ 'admin_dashboard.tiles.failed_jobs_note' | translate }}</div>
+            </div>
+          </div>
         </div>
       </div>
 
       <div class="dashboard__row">
-        <section class="dashboard__panel dashboard__panel--chart" aria-labelledby="dashboard-chart-title">
+        <section class="dashboard__panel dashboard__panel--chart card" aria-labelledby="dashboard-chart-title">
           <div class="dashboard__panel-head">
             <h2 id="dashboard-chart-title" class="dashboard__title">
               {{ 'admin_dashboard.chart.title' | translate }}
@@ -141,7 +179,7 @@
           </details>
         </section>
 
-        <section class="dashboard__panel dashboard__panel--services" aria-labelledby="dashboard-services-title">
+        <section class="dashboard__panel dashboard__panel--services card" aria-labelledby="dashboard-services-title">
           <h2 id="dashboard-services-title" class="dashboard__title">
             {{ 'admin_dashboard.services.title' | translate }}
           </h2>
@@ -179,7 +217,10 @@
                     <span class="dashboard__muted">· {{ service.detail }}</span>
                   }
                 </span>
-                <span class="services__state">
+                <span
+                  class="services__state sp-pill"
+                  [class.sp-pill--ok]="service.status === 'ok'"
+                  [class.sp-pill--warn]="service.status === 'down'">
                   {{ 'admin_dashboard.services.status.' + service.status | translate }}
                 </span>
               </li>
@@ -188,7 +229,7 @@
         </section>
       </div>
 
-      <section class="dashboard__panel dashboard__panel--flush" aria-labelledby="dashboard-activity-title">
+      <section class="dashboard__panel dashboard__panel--flush card" aria-labelledby="dashboard-activity-title">
         <div class="dashboard__panel-head dashboard__panel-head--ruled">
           <h2 id="dashboard-activity-title" class="dashboard__title">
             {{ 'admin_dashboard.activity.title' | translate }}
@@ -199,14 +240,15 @@
         </div>
         @for (entry of dashboard.recent_activity; track entry.id) {
           <div class="activity">
-            <span class="activity__when">{{ formatMoment(entry.created_at) }}</span>
+            <span class="activity__avatar" aria-hidden="true">{{ (entry.causer || '?').charAt(0) }}</span>
             <span class="activity__what">
               {{ entry.description }}
               @if (entry.subject) {
                 <span class="dashboard__muted">· {{ entry.subject }}</span>
               }
             </span>
-            <span class="dashboard__muted">{{ entry.causer }}</span>
+            <span class="activity__who">{{ entry.causer }}</span>
+            <span class="activity__when">{{ formatMoment(entry.created_at) }}</span>
           </div>
         } @empty {
           <p class="activity activity--empty">{{ 'admin_dashboard.activity.empty' | translate }}</p>

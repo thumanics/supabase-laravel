@@ -1887,6 +1887,14 @@
     }
   },
   "admin_dashboard": {
+    "welcome": {
+      "title": "Hello {{name}}",
+      "subtitle": "Here is the state of the platform. Where do you want to start?",
+      "shortcuts": "Shortcuts",
+      "users": "Manage users",
+      "tables": "Open the table editor",
+      "logs": "Read the logs"
+    },
     "period": "Period",
     "period_days": "Last {{days}} days",
     "loading": "Loading…",
