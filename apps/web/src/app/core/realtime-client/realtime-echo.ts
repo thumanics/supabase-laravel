@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { InjectionToken, inject } from '@angular/core';
 import Echo, { EchoOptions } from 'laravel-echo';
 import { environment } from 'src/environments/environment';
+import { PhoenixEcho } from './phoenix-echo';
 import { BROADCAST_AUTH_URL, BROADCAST_USER_AUTH_URL } from './realtime-client.config';
 
 /**
@@ -11,8 +12,33 @@ import { BROADCAST_AUTH_URL, BROADCAST_USER_AUTH_URL } from './realtime-client.c
  */
 export const REALTIME_ECHO = new InjectionToken<Echo<'pusher'>>('REALTIME_ECHO', {
   providedIn: 'root',
-  factory: () => createEcho(inject(HttpClient), inject(BROADCAST_AUTH_URL), inject(BROADCAST_USER_AUTH_URL))
+  factory: () => {
+    const http = inject(HttpClient);
+    const authUrl = inject(BROADCAST_AUTH_URL);
+    const userAuthUrl = inject(BROADCAST_USER_AUTH_URL);
+    // The Supabase Realtime (Phoenix) server instead of a Pusher one: the
+    // adapter exposes the same surface, so nothing else changes.
+    return realtimeDriver() === 'phoenix'
+      ? (new PhoenixEcho(http, authUrl.replace(/\/auth$/, '/phoenix')) as unknown as Echo<'pusher'>)
+      : createEcho(http, authUrl, userAuthUrl);
+  }
 });
+
+/**
+ * `environment.realtime_driver` ('pusher' by default, or 'phoenix'). A value
+ * kept in localStorage under `realtime_driver` wins, to try the other server
+ * on one browser without a build.
+ */
+export function realtimeDriver(): 'pusher' | 'phoenix' {
+  let chosen: string | null = null;
+  try {
+    chosen = localStorage.getItem('realtime_driver');
+  } catch {
+    chosen = null;
+  }
+  const driver = chosen ?? (environment as { realtime_driver?: string }).realtime_driver ?? 'pusher';
+  return driver === 'phoenix' ? 'phoenix' : 'pusher';
+}
 
 /**
  * pusher-js builds `ws://{wsHost}:{wsPort}`: a host that already carries the

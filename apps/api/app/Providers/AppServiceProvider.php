@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Broadcasting\PhoenixBroadcaster;
 use App\Console\Commands\SetupStorageDirectories;
 use App\Models\JobStatus as AppJobStatus;
 use App\Observers\JobStatusObserver;
@@ -10,6 +11,7 @@ use App\Services\Chat\PhoenixChatConsumer;
 use App\Services\Chat\PhoenixRealtime;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\RateLimiter;
@@ -68,6 +70,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // BROADCAST_CONNECTION=phoenix: everything the application broadcasts
+        // goes to the Supabase Realtime (Phoenix) server. That server has no
+        // "terminate the connections of a user": a blocked account stops
+        // receiving when its token ends (ten minutes at most).
+        Broadcast::extend('phoenix', fn ($app): PhoenixBroadcaster => new PhoenixBroadcaster($app->make(PhoenixRealtime::class)));
+
+        if (config('broadcasting.default') === 'phoenix') {
+            config(['realtime.terminate.connection' => null]);
+        }
+
         // Register the JobStatus observer on BOTH the imtigger parent class
         // and the App\Models\JobStatus subclass. Eloquent model events fire
         // against the concrete class the instance was queried with — registering

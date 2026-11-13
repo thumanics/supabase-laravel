@@ -25,6 +25,7 @@ use App\Http\Controllers\ManageMenuController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\ModuleRecordController;
 use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\PhoenixAuthController;
 use App\Http\Controllers\RolesController;
 use App\Http\Controllers\Studio\SqlController;
 use App\Http\Controllers\UserCountryController;
@@ -82,6 +83,11 @@ Broadcast::routes(['middleware' => ['auth:sanctum', 'user.is.blocked', 'otp.veri
 // Pusher user authentication (/api/broadcasting/user-auth), same gates: binds
 // the socket to the account so that blocking it can terminate its connections.
 Broadcast::userRoutes(['middleware' => ['auth:sanctum', 'user.is.blocked', 'otp.verified']]);
+// The same question asked by a client of the Phoenix realtime server: a
+// token listing the channels it may join (PhoenixBroadcaster::authorize).
+Route::post('/broadcasting/phoenix', PhoenixAuthController::class)
+    ->middleware(['auth:sanctum', 'user.is.blocked', 'otp.verified', 'throttle:120,1'])
+    ->name('broadcasting.phoenix');
 
 /*
 |--------------------------------------------------------------------------

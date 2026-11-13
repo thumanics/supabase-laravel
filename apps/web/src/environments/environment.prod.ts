@@ -15,6 +15,9 @@ export const environment = {
 
   // Configuration Pusher
   pusher_app_key: runtimeEnv['pusherKey'] || 'RWlMWEpEMmFPYUxHdnh4YjZzRnRpRTlKdHJKMmY4aVJpVG42RUljT2NuaHhqaG95M21FRnN0ajdhdHBjOFgwVw==',
+  // 'pusher' (Soketi) or 'phoenix' (Supabase Realtime); the API must broadcast
+  // on the same server (BROADCAST_CONNECTION).
+  realtime_driver: 'pusher',
   pusher_host: runtimeEnv['pusherHost'] || 'soketi.192.168.1.13.sslip.io',
   // ws:// (page en http) et wss:// (page en https : pusher-js passe alors en TLS)
   pusher_port_dev: runtimeNumber(runtimeEnv['pusherPort'], 80),

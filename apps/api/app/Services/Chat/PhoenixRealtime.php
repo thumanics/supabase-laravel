@@ -37,13 +37,18 @@ class PhoenixRealtime
      * Short-lived token a signed-in account presents to the server: the
      * role `authenticated` and its id, which the row policy reads.
      *
+     * `$topics`: the private topics the account was granted (the server
+     * checks that list, see the migration add_realtime_topics_policy).
+     *
+     * @param  list<string>  $topics
      * @return array{token: string, expires_in: int}
      */
-    public function tokenFor(User $user): array
+    public function tokenFor(User $user, array $topics = []): array
     {
         $ttl = max(60, (int) config('chat.phoenix.token_ttl', 600));
+        $claims = ['role' => 'authenticated', 'sub' => (string) $user->getKey()] + ($topics === [] ? [] : ['topics' => $topics]);
 
-        return ['token' => $this->sign(['role' => 'authenticated', 'sub' => (string) $user->getKey()], $ttl), 'expires_in' => $ttl];
+        return ['token' => $this->sign($claims, $ttl), 'expires_in' => $ttl];
     }
 
     /**
@@ -67,7 +72,7 @@ class PhoenixRealtime
         $sent = true;
 
         foreach (array_chunk($changes, 100) as $chunk) {
-            $sent = $this->post(array_map(static fn (array $change): array => [
+            $sent = $this->send(array_map(static fn (array $change): array => [
                 'topic' => self::topic($change[0]),
                 'event' => self::EVENT,
                 'payload' => $change[1],
@@ -79,9 +84,11 @@ class PhoenixRealtime
     }
 
     /**
+     * Posts messages `{topic, event, payload, private}` to the server.
+     *
      * @param  list<array<string, mixed>>  $messages
      */
-    private function post(array $messages): bool
+    public function send(array $messages): bool
     {
         try {
             $request = Http::timeout((int) config('chat.phoenix.timeout', 3))

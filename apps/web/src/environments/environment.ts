@@ -6,6 +6,9 @@ export const environment = {
   // Configuration Pusher
   pusher_app_key: 'SjFWbENQZURyWjhBMmxEeUhoY012cVc0ZFNuRGtSb01yZDdXOXNzckFReHdxQkhpMnVBZm15Q3R4Y2V3YmJ3Yg==',
   // Hôte seul : le port est donné par pusher_port_dev / pusher_port_prod.
+  // 'pusher' (Soketi) or 'phoenix' (Supabase Realtime); the API must broadcast
+  // on the same server (BROADCAST_CONNECTION).
+  realtime_driver: 'phoenix',
   pusher_host: '192.168.1.13',
   pusher_port_dev: 6001,
   pusher_port_prod: 6001,

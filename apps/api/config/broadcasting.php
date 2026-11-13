@@ -65,6 +65,12 @@ return [
             'driver' => 'log',
         ],
 
+        // Supabase Realtime (Phoenix): App\Broadcasting\PhoenixBroadcaster,
+        // settings in config/chat.php `phoenix` (CHAT_PHOENIX_*).
+        'phoenix' => [
+            'driver' => 'phoenix',
+        ],
+
         'null' => [
             'driver' => 'null',
         ],
