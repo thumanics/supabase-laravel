@@ -108,6 +108,10 @@ ENV PHP_OPCACHE_ENABLE=1
 
 # Copy Composer dependencies from Stage 1
 COPY --from=base --chown=www-data:www-data /var/www/html/vendor ./vendor
+# The monorepo packages are autoloaded from ../../packages (composer.json
+# psr-4 and path repository), i.e. /var/packages: without them every request
+# and every artisan command fails on a missing service provider.
+COPY --from=packages --chown=www-data:www-data . /var/packages/
 
 # Copy application source code
 COPY --chown=www-data:www-data composer.json composer.lock ./
