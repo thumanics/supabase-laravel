@@ -198,7 +198,8 @@
     "studio-jobs": "Jobs",
     "studio-realtime": "Realtime",
     "studio-vector": "Vectors",
-    "studio-backups": "Backups"
+    "studio-backups": "Backups",
+    "chat": "Chat"
   },
   "settings_page": {
     "sections": {
@@ -232,7 +233,8 @@
     "categories": "Create and manage categories to organize and classify the different elements of the platform.",
     "roles": "Define and manage user roles with specific permissions to control access.",
     "permissions": "Configure permissions and access rights for each application functionality.",
-    "studio-tables": "Browse and edit the tables exposed by the Data API, under your own RLS policies."
+    "studio-tables": "Browse and edit the tables exposed by the Data API, under your own RLS policies.",
+    "chat": "Talk in real time: public and private channels, direct messages, files and mentions."
   },
   "labels": {
     "menu_name": "Menu name",
@@ -2122,6 +2124,125 @@
       "help": "A restore is never run from the browser: it is a console operation, first into a throw-away database.",
       "command": "Command",
       "doc": "Procedure"
+    }
+  },
+  "chat": {
+    "title": "Chat",
+    "back": "Back to conversations",
+    "list": {
+      "title": "Conversations",
+      "new": "New conversation",
+      "new_direct": "Direct message",
+      "search": "Filter conversations",
+      "filter_all": "All",
+      "filter_channels": "Channels",
+      "filter_direct": "Direct",
+      "empty": "No conversation yet. Create a channel or write to somebody.",
+      "no_message": "No message",
+      "attachment": "Attachment",
+      "you": "You:",
+      "unread": "{{count}} unread"
+    },
+    "directory": {
+      "title": "Browse channels",
+      "search": "Search a public channel",
+      "empty": "No public channel to join."
+    },
+    "channel": {
+      "new": "New channel",
+      "settings": "Channel settings",
+      "name": "Channel name",
+      "name_invalid": "Letters, digits, spaces, dashes, underscores and dots only.",
+      "type": "Visibility",
+      "public": "Public",
+      "private": "Private",
+      "public_help": "Listed in the directory: anybody can join it.",
+      "private_help": "Visible to its members only, by invitation.",
+      "topic": "Topic",
+      "create": "Create channel",
+      "members": "{{count}} member(s)",
+      "actions": "Channel actions",
+      "leave": "Leave channel",
+      "leave_confirm": "Leave this channel? You will no longer receive its messages.",
+      "delete": "Delete channel",
+      "delete_confirm": "Delete this channel and all its messages? This cannot be undone.",
+      "join": "Join",
+      "join_prompt": "You are not a member of {{name}}. Join the channel to read and write.",
+      "missing": "This conversation does not exist or is not open to you."
+    },
+    "people": {
+      "search": "Search a person",
+      "empty": "Nobody matches."
+    },
+    "members": {
+      "title": "Members",
+      "invite": "Invite members",
+      "invite_confirm": "Invite",
+      "remove": "Remove from channel"
+    },
+    "roles": {
+      "owner": "Owner",
+      "moderator": "Moderator",
+      "member": "Member"
+    },
+    "presence": {
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "typing": {
+      "one": "{{name}} is typing…",
+      "many": "{{count}} people are typing…"
+    },
+    "message": {
+      "edited": "(edited)",
+      "pinned": "Pinned message",
+      "deleted": "This message was deleted.",
+      "replies": "{{count}} reply(ies)",
+      "react": "React",
+      "reply": "Reply in thread",
+      "more": "More actions",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "edit": "Edit",
+      "delete": "Delete",
+      "delete_confirm": "Delete this message?",
+      "load_older": "Older messages",
+      "empty": "No message yet. Write the first one."
+    },
+    "composer": {
+      "mention": "Mention a member",
+      "editing": "Editing the message",
+      "remove_file": "Remove file",
+      "file_too_many": "Five files at most per message.",
+      "file_too_big": "A file is larger than 10 MB and was not added.",
+      "attach": "Attach a file",
+      "placeholder": "Write a message",
+      "emoji": "Insert an emoji",
+      "send": "Send"
+    },
+    "thread": {
+      "title": "Thread",
+      "placeholder": "Reply in the thread"
+    },
+    "pins": {
+      "title": "Pinned messages",
+      "empty": "No pinned message."
+    },
+    "search": {
+      "title": "Search messages",
+      "placeholder": "Text to search",
+      "empty": "No message found.",
+      "hint": "Type at least two characters."
+    },
+    "errors": {
+      "send": "The message could not be sent.",
+      "download": "The file could not be downloaded.",
+      "generic": "The action did not go through.",
+      "last_owner": "Name another owner before leaving this channel."
+    },
+    "empty": {
+      "title": "Pick a conversation",
+      "help": "Open a conversation of the list, create a channel or send a direct message."
     }
   }
 }

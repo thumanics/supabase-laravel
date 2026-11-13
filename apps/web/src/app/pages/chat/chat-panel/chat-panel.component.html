@@ -1,0 +1,129 @@
+<header class="flex items-center gap-2">
+  <h2 class="sp-panel__title flex-1" data-testid="panel-title">
+    @switch (store.panel()) {
+      @case ('thread') {
+        {{ 'chat.thread.title' | translate }}
+      }
+      @case ('pins') {
+        {{ 'chat.pins.title' | translate }}
+      }
+      @case ('search') {
+        {{ 'chat.search.title' | translate }}
+      }
+      @case ('members') {
+        {{ 'chat.members.title' | translate }}
+      }
+    }
+  </h2>
+  <button mat-icon-button type="button" class="sp-compact" (click)="store.closePanel()" [attr.aria-label]="'global.close' | translate" data-testid="panel-close">
+    <mat-icon svgIcon="mat:close"></mat-icon>
+  </button>
+</header>
+
+@switch (store.panel()) {
+  @case ('thread') {
+    @if (store.threadRoot(); as root) {
+      <div class="chat-panel__scroll">
+        <vex-chat-message [message]="root" [viewerId]="viewerId()" [threads]="false" [readonly]="true" (download)="download($event)" />
+        <div class="chat-panel__rule">{{ 'chat.message.replies' | translate: { count: root.reply_count } }}</div>
+        @for (message of store.replies(); track message.id) {
+          <vex-chat-message
+            [message]="message"
+            [viewerId]="viewerId()"
+            [staff]="staff()"
+            [threads]="false"
+            (react)="react(message, $event)"
+            (remove)="remove(message)"
+            (download)="download($event)" />
+        }
+      </div>
+      <vex-chat-composer
+        [members]="store.members()"
+        [viewerId]="viewerId()"
+        [busy]="sending()"
+        [placeholder]="'chat.thread.placeholder' | translate"
+        (submitted)="reply($event)" />
+    }
+  }
+
+  @case ('pins') {
+    <div class="chat-panel__scroll" data-testid="pins">
+      @for (message of pins(); track message.id) {
+        <vex-chat-message [message]="message" [viewerId]="viewerId()" [threads]="false" [readonly]="true" (download)="download($event)" />
+      } @empty {
+        <p class="sp-muted py-6 text-center">{{ 'chat.pins.empty' | translate }}</p>
+      }
+    </div>
+  }
+
+  @case ('search') {
+    <form class="flex items-center gap-2" novalidate (submit)="$event.preventDefault(); search()">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1">
+        <mat-label>{{ 'chat.search.placeholder' | translate }}</mat-label>
+        <input matInput autocomplete="off" maxlength="100" [formControl]="term" data-testid="search-input" />
+      </mat-form-field>
+      <button mat-icon-button type="submit" [disabled]="searching()" [attr.aria-label]="'chat.search.title' | translate" data-testid="search-submit">
+        <mat-icon svgIcon="mat:search"></mat-icon>
+      </button>
+    </form>
+    <div class="chat-panel__scroll" data-testid="search-results">
+      @if (results(); as found) {
+        @for (message of found; track message.id) {
+          <vex-chat-message [message]="message" [viewerId]="viewerId()" [threads]="false" [readonly]="true" (download)="download($event)" />
+        } @empty {
+          <p class="sp-muted py-6 text-center">{{ 'chat.search.empty' | translate }}</p>
+        }
+      } @else {
+        <p class="sp-muted py-6 text-center">{{ 'chat.search.hint' | translate }}</p>
+      }
+    </div>
+  }
+
+  @case ('members') {
+    @if (staff() && !isDirect()) {
+      <button mat-stroked-button type="button" (click)="invite()" data-testid="invite">
+        <mat-icon svgIcon="mat:person_add"></mat-icon>
+        <span>{{ 'chat.members.invite' | translate }}</span>
+      </button>
+    }
+    <ul class="chat-panel__scroll chat-people" data-testid="members">
+      @for (member of store.members(); track member.user_id) {
+        <li class="flex items-center gap-3 py-2">
+          <span class="chat-avatar chat-avatar--sm flex-none" aria-hidden="true">{{ avatar(member) }}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-sm font-medium">{{ nameOf(member) }}</span>
+            <span class="flex items-center gap-1 text-xs text-secondary">
+              <span class="chat-dot" [class.chat-dot--on]="isOnline(member)"></span>
+              {{ (isOnline(member) ? 'chat.presence.online' : 'chat.presence.offline') | translate }}
+            </span>
+          </span>
+          @if (!isDirect()) {
+            @if (role() === 'owner' && member.user_id !== viewerId()) {
+              <button mat-button type="button" class="sp-compact flex-none" [matMenuTriggerFor]="roleMenu" data-testid="member-role">
+                {{ 'chat.roles.' + member.role | translate }}
+              </button>
+              <mat-menu #roleMenu="matMenu" xPosition="before">
+                @for (choice of roles; track choice) {
+                  <button mat-menu-item type="button" (click)="setRole(member, choice)">{{ 'chat.roles.' + choice | translate }}</button>
+                }
+              </mat-menu>
+            } @else {
+              <span class="sp-pill flex-none">{{ 'chat.roles.' + member.role | translate }}</span>
+            }
+            @if (canExclude(member)) {
+              <button
+                mat-icon-button
+                type="button"
+                class="sp-compact flex-none"
+                (click)="exclude(member)"
+                [attr.aria-label]="'chat.members.remove' | translate"
+                data-testid="member-remove">
+                <mat-icon svgIcon="mat:person_remove"></mat-icon>
+              </button>
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+}

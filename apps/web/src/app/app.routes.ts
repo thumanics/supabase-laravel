@@ -170,6 +170,12 @@ export const appRoutes: VexRoutes = [
           import('./pages/manage-notifications/notifications.routes')
       },
       {
+        // Chat (phase 10): every signed-in account talks; the API decides,
+        // row by row, which channels and messages it may read.
+        path: 'chat',
+        loadChildren: () => import('./pages/chat/chat.routes')
+      },
+      {
         path: 'role',
         canActivate: [permissionGuard],
         data: {

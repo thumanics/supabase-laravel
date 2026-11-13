@@ -1,0 +1,248 @@
+import { TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
+import { RealtimeClient } from '../../core/realtime-client';
+import { ChatApiService } from './chat-api.service';
+import { ChatStore, TYPING_THROTTLE_MS, TYPING_TTL_MS } from './chat-store.service';
+import { ChatMessage } from './chat.models';
+import { FakeRealtimeClient, channel, member, message, messageId } from './chat.testing';
+
+describe('ChatStore', () => {
+  let store: ChatStore;
+  let api: jasmine.SpyObj<ChatApiService>;
+  let realtime: FakeRealtimeClient;
+
+  const ok = <T>(data: T) => ({ data, error: null });
+  /** A change of chat_messages as the outbox broadcasts it (no author). */
+  const change = (type: 'INSERT' | 'UPDATE', row: ChatMessage) => {
+    const { author: _author, ...record } = row;
+    return { type, schema: 'public', table: 'chat_messages', commit_timestamp: '', record, old_record: null };
+  };
+  const emitMessage = (type: 'INSERT' | 'UPDATE', row: ChatMessage) =>
+    realtime.channel('chat-changes').emit('postgres_changes:chat_messages', change(type, row));
+
+  beforeEach(() => {
+    api = jasmine.createSpyObj<ChatApiService>('ChatApiService', [
+      'channels', 'channel', 'messages', 'members', 'markRead', 'send', 'edit', 'remove', 'react', 'pin'
+    ]);
+    realtime = new FakeRealtimeClient();
+
+    api.channels.and.resolveTo(ok([channel({ id: 'c1' }), channel({ id: 'c2', name: 'random' })]));
+    api.messages.and.resolveTo(ok({ items: [message({ id: messageId(1) })], hasMore: false }));
+    api.members.and.resolveTo(ok([member({ user_id: 1, first_name: 'Alice', last_name: 'A' }), member()]));
+    api.markRead.and.resolveTo(ok({ channel_id: 'c1', last_read_message_id: null }));
+
+    TestBed.configureTestingModule({
+      providers: [ChatStore, { provide: ChatApiService, useValue: api }, { provide: RealtimeClient, useValue: realtime }]
+    });
+    store = TestBed.inject(ChatStore);
+  });
+
+  afterEach(() => store.ngOnDestroy());
+
+  it('loads the conversations and subscribes once to the changes and the lobby', async () => {
+    await store.start();
+    await store.start();
+
+    expect(store.channels().map((item) => item.id)).toEqual(['c1', 'c2']);
+    expect(api.channels).toHaveBeenCalledTimes(2);
+    expect(realtime.channel('chat-changes').streams.has('postgres_changes:chat_messages')).toBeTrue();
+    expect(realtime.channel('chat-changes').streams.has('postgres_changes:chat_members')).toBeTrue();
+    expect(realtime.channel('chat-lobby').streams.has('presence:sync')).toBeTrue();
+  });
+
+  it('opens a channel: latest messages, members, read marker and typing room', async () => {
+    api.channels.and.resolveTo(ok([channel({ id: 'c1', unread_count: 4 })]));
+    await store.start();
+    await store.open('c1');
+
+    expect(api.messages).toHaveBeenCalledWith('c1', { limit: 50 });
+    expect(store.messages().map((item) => item.id)).toEqual([messageId(1)]);
+    expect(store.members().length).toBe(2);
+    expect(api.markRead).toHaveBeenCalledWith('c1');
+    expect(store.active()?.unread_count).toBe(0);
+    expect(realtime.channel('chat-c1').streams.has('broadcast:typing')).toBeTrue();
+    expect(store.totalUnread()).toBe(0);
+  });
+
+  it('appends a broadcast message once, with the name of its author', async () => {
+    await store.start();
+    await store.open('c1');
+    api.markRead.calls.reset();
+
+    const incoming = message({ id: messageId(2), body: 'from the stream', author: null });
+    emitMessage('INSERT', incoming);
+    emitMessage('INSERT', incoming);
+
+    expect(store.messages().map((item) => item.id)).toEqual([messageId(1), messageId(2)]);
+    // The broadcast row carries no author: the name comes from the members.
+    expect(store.messages()[1].author?.first_name).toBe('Bob');
+    expect(store.active()?.last_message?.body).toBe('from the stream');
+    expect(store.active()?.unread_count).toBe(0);
+    // Read as it arrives, once.
+    expect(api.markRead).toHaveBeenCalledOnceWith('c1');
+  });
+
+  it('counts a message of another channel as unread and moves that channel up', async () => {
+    await store.start();
+    await store.open('c1');
+
+    emitMessage('INSERT', message({ id: messageId(5), channel_id: 'c2', body: 'elsewhere' }));
+    emitMessage('INSERT', message({ id: messageId(6), channel_id: 'c2', user_id: 1, body: 'my own, from another tab' }));
+
+    expect(store.channels()[0].id).toBe('c2');
+    expect(store.channels()[0].unread_count).toBe(1);
+    expect(store.channels()[0].last_message?.body).toBe('my own, from another tab');
+    expect(store.messages().length).toBe(1);
+    expect(store.totalUnread()).toBe(1);
+  });
+
+  it('applies an edit, a deletion and a reaction received as updates', async () => {
+    await store.start();
+    await store.open('c1');
+
+    emitMessage('UPDATE', message({ id: messageId(1), body: 'edited', edited_at: '2026-11-13T10:05:00+00:00', reactions: { '👍': [2] } }));
+    expect(store.messages()[0].body).toBe('edited');
+    expect(store.messages()[0].reactions).toEqual({ '👍': [2] });
+
+    emitMessage('UPDATE', message({ id: messageId(1), body: null, deleted_at: '2026-11-13T10:06:00+00:00' }));
+    expect(store.messages()[0].deleted_at).not.toBeNull();
+    expect(store.active()?.last_message?.deleted).toBeTrue();
+
+    // An update of a message that is not loaded is not added to the list.
+    emitMessage('UPDATE', message({ id: messageId(0), body: 'old page' }));
+    expect(store.messages().length).toBe(1);
+    expect(store.active()?.unread_count).toBe(0);
+  });
+
+  it('sends a message and merges the copy the stream delivers afterwards', async () => {
+    await store.start();
+    await store.open('c1');
+    const mine = message({ id: messageId(3), user_id: 1, author: { id: 1, first_name: 'Alice', last_name: 'A' }, body: 'mine' });
+    api.send.and.resolveTo(ok(mine));
+
+    expect(await store.send({ body: 'mine' })).toBeNull();
+    emitMessage('INSERT', mine);
+
+    expect(api.send).toHaveBeenCalledWith('c1', { body: 'mine' });
+    expect(store.messages().map((item) => item.id)).toEqual([messageId(1), messageId(3)]);
+  });
+
+  it('loads older pages before the oldest message', async () => {
+    api.messages.and.resolveTo(ok({ items: [message({ id: messageId(10) })], hasMore: true }));
+    await store.start();
+    await store.open('c1');
+
+    api.messages.and.resolveTo(ok({ items: [message({ id: messageId(8) }), message({ id: messageId(9) })], hasMore: false }));
+    await store.loadOlder();
+
+    expect(api.messages).toHaveBeenCalledWith('c1', { before: messageId(10), limit: 50 });
+    expect(store.messages().map((item) => item.id)).toEqual([messageId(8), messageId(9), messageId(10)]);
+    expect(store.hasMore()).toBeFalse();
+  });
+
+  it('keeps a thread up to date with its replies and its reply count', async () => {
+    await store.start();
+    await store.open('c1');
+    const root = store.messages()[0];
+    api.messages.and.resolveTo(ok({ items: [message({ id: messageId(2), parent_id: root.id, body: 'first reply' })], hasMore: false }));
+
+    await store.openThread(root);
+    expect(store.panel()).toBe('thread');
+    expect(api.messages).toHaveBeenCalledWith('c1', { thread: root.id, limit: 100 });
+
+    emitMessage('INSERT', message({ id: messageId(3), parent_id: root.id, body: 'second reply' }));
+    emitMessage('UPDATE', { ...root, reply_count: 2 });
+
+    expect(store.replies().map((item) => item.body)).toEqual(['first reply', 'second reply']);
+    expect(store.threadRoot()?.reply_count).toBe(2);
+    // A reply is not a top-level message.
+    expect(store.messages().length).toBe(1);
+
+    store.closePanel();
+    expect(store.threadRoot()).toBeNull();
+    expect(store.panel()).toBeNull();
+  });
+
+  it('shows who is typing until the signal expires or the message arrives', fakeAsync(() => {
+    void store.start();
+    flushMicrotasks();
+    void store.open('c1');
+    flushMicrotasks();
+    const room = realtime.channel('chat-c1');
+
+    room.emit('broadcast:typing', { event: 'typing', payload: {}, from: 2 });
+    room.emit('broadcast:typing', { event: 'typing', payload: {}, from: 1 });
+    expect(store.typingNames()).toEqual(['Bob Martin']);
+
+    tick(TYPING_TTL_MS + 1000);
+    expect(store.typingNames()).toEqual([]);
+
+    room.emit('broadcast:typing', { event: 'typing', payload: {}, from: 2 });
+    emitMessage('INSERT', message({ id: messageId(2), user_id: 2 }));
+    expect(store.typingNames()).toEqual([]);
+
+    store.ngOnDestroy();
+  }));
+
+  it('sends its own typing signal at most once per throttle window', async () => {
+    await store.start();
+    await store.open('c1');
+    const room = realtime.channel('chat-c1');
+
+    store.notifyTyping(10_000);
+    store.notifyTyping(10_000 + TYPING_THROTTLE_MS - 1);
+    store.notifyTyping(10_000 + TYPING_THROTTLE_MS);
+
+    expect(room.sent).toEqual([
+      { type: 'broadcast', event: 'typing', payload: {} },
+      { type: 'broadcast', event: 'typing', payload: {} }
+    ]);
+  });
+
+  it('tracks who is online from the lobby', async () => {
+    await store.start();
+
+    realtime.channel('chat-lobby').emit('presence:sync', { '2': [{ id: 2 }], '9': [{ id: 9 }] });
+
+    expect([...store.online()]).toEqual([2, 9]);
+  });
+
+  it('reloads the conversations when a membership changes for this account', fakeAsync(() => {
+    void store.start();
+    flushMicrotasks();
+    void store.open('c1');
+    flushMicrotasks();
+    api.channels.calls.reset();
+    api.members.calls.reset();
+    const members = realtime.channel('chat-changes');
+
+    // Somebody else joined the open channel: one more member, list refreshed.
+    members.emit('postgres_changes:chat_members', { type: 'INSERT', record: { id: 9, channel_id: 'c1', user_id: 5, role: 'member' } });
+    expect(store.active()?.member_count).toBe(3);
+    expect(api.members).toHaveBeenCalledTimes(1);
+    expect(api.channels).not.toHaveBeenCalled();
+
+    // This account was removed from the open channel (a DELETE only carries the id).
+    api.channels.and.resolveTo(ok([channel({ id: 'c2' })]));
+    members.emit('postgres_changes:chat_members', { type: 'DELETE', record: null, old_record: { id: 3 } });
+    tick(300);
+    flushMicrotasks();
+
+    expect(api.channels).toHaveBeenCalledTimes(1);
+    expect(store.channels().map((item) => item.id)).toEqual(['c2']);
+    expect(store.activeId()).toBeNull();
+
+    store.ngOnDestroy();
+  }));
+
+  it('opens a public channel that is not joined without loading its messages', async () => {
+    api.channel.and.resolveTo(ok(channel({ id: 'c9', is_member: false, role: null })));
+    await store.start();
+    api.messages.calls.reset();
+
+    await store.open('c9');
+
+    expect(api.channel).toHaveBeenCalledWith('c9');
+    expect(store.active()?.is_member).toBeFalse();
+    expect(api.messages).not.toHaveBeenCalled();
+  });
+});

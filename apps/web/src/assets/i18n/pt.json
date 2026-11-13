@@ -186,7 +186,8 @@
     "studio-jobs": "Jobs",
     "studio-realtime": "Tempo real",
     "studio-vector": "Vetores",
-    "studio-backups": "Cópias de segurança"
+    "studio-backups": "Cópias de segurança",
+    "chat": "Mensagens"
   },
   "settings_page": {
     "sections": {
@@ -220,7 +221,8 @@
     "categories": "Crie e gira categorias para organizar e classificar os diferentes elementos da plataforma.",
     "roles": "Defina e gira as funções dos utilizadores com as suas permissões específicas para controlar o acesso.",
     "permissions": "Configure as permissões e direitos de acesso para cada funcionalidade da aplicação.",
-    "studio-tables": "Explore e edite as tabelas expostas pela API de dados, sob as suas próprias políticas RLS."
+    "studio-tables": "Explore e edite as tabelas expostas pela API de dados, sob as suas próprias políticas RLS.",
+    "chat": "Converse em tempo real: canais públicos e privados, mensagens diretas, ficheiros e menções."
   },
   "labels": {
     "menu_name": "Nome do menu",
@@ -2121,6 +2123,125 @@
       "help": "O restauro nunca se faz a partir do navegador: é uma operação de consola, primeiro numa base descartável.",
       "command": "Comando",
       "doc": "Procedimento"
+    }
+  },
+  "chat": {
+    "title": "Mensagens",
+    "back": "Voltar às conversas",
+    "list": {
+      "title": "Conversas",
+      "new": "Nova conversa",
+      "new_direct": "Mensagem direta",
+      "search": "Filtrar conversas",
+      "filter_all": "Tudo",
+      "filter_channels": "Canais",
+      "filter_direct": "Diretas",
+      "empty": "Nenhuma conversa. Crie um canal ou escreva a alguém.",
+      "no_message": "Nenhuma mensagem",
+      "attachment": "Anexo",
+      "you": "Você:",
+      "unread": "{{count}} não lida(s)"
+    },
+    "directory": {
+      "title": "Explorar canais",
+      "search": "Procurar um canal público",
+      "empty": "Nenhum canal público para entrar."
+    },
+    "channel": {
+      "new": "Novo canal",
+      "settings": "Definições do canal",
+      "name": "Nome do canal",
+      "name_invalid": "Apenas letras, dígitos, espaços, hifens, sublinhados e pontos.",
+      "type": "Visibilidade",
+      "public": "Público",
+      "private": "Privado",
+      "public_help": "Listado no diretório: qualquer pessoa pode entrar.",
+      "private_help": "Visível apenas para os seus membros, por convite.",
+      "topic": "Assunto",
+      "create": "Criar canal",
+      "members": "{{count}} membro(s)",
+      "actions": "Ações do canal",
+      "leave": "Sair do canal",
+      "leave_confirm": "Sair deste canal? Deixará de receber as suas mensagens.",
+      "delete": "Eliminar canal",
+      "delete_confirm": "Eliminar este canal e todas as suas mensagens? Esta ação é definitiva.",
+      "join": "Entrar",
+      "join_prompt": "Você não é membro de {{name}}. Entre no canal para ler e escrever.",
+      "missing": "Esta conversa não existe ou não está aberta para você."
+    },
+    "people": {
+      "search": "Procurar uma pessoa",
+      "empty": "Ninguém corresponde."
+    },
+    "members": {
+      "title": "Membros",
+      "invite": "Convidar membros",
+      "invite_confirm": "Convidar",
+      "remove": "Remover do canal"
+    },
+    "roles": {
+      "owner": "Proprietário",
+      "moderator": "Moderador",
+      "member": "Membro"
+    },
+    "presence": {
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "typing": {
+      "one": "{{name}} está a escrever…",
+      "many": "{{count}} pessoas estão a escrever…"
+    },
+    "message": {
+      "edited": "(editada)",
+      "pinned": "Mensagem fixada",
+      "deleted": "Esta mensagem foi eliminada.",
+      "replies": "{{count}} resposta(s)",
+      "react": "Reagir",
+      "reply": "Responder num tópico",
+      "more": "Mais ações",
+      "pin": "Fixar",
+      "unpin": "Desafixar",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "delete_confirm": "Eliminar esta mensagem?",
+      "load_older": "Mensagens mais antigas",
+      "empty": "Ainda não há mensagens. Escreva a primeira."
+    },
+    "composer": {
+      "mention": "Mencionar um membro",
+      "editing": "A editar a mensagem",
+      "remove_file": "Remover ficheiro",
+      "file_too_many": "No máximo cinco ficheiros por mensagem.",
+      "file_too_big": "Um ficheiro excede 10 MB e não foi adicionado.",
+      "attach": "Anexar um ficheiro",
+      "placeholder": "Escrever uma mensagem",
+      "emoji": "Inserir um emoji",
+      "send": "Enviar"
+    },
+    "thread": {
+      "title": "Tópico",
+      "placeholder": "Responder no tópico"
+    },
+    "pins": {
+      "title": "Mensagens fixadas",
+      "empty": "Nenhuma mensagem fixada."
+    },
+    "search": {
+      "title": "Procurar nas mensagens",
+      "placeholder": "Texto a procurar",
+      "empty": "Nenhuma mensagem encontrada.",
+      "hint": "Escreva pelo menos dois caracteres."
+    },
+    "errors": {
+      "send": "Não foi possível enviar a mensagem.",
+      "download": "Não foi possível transferir o ficheiro.",
+      "generic": "A ação não foi concluída.",
+      "last_owner": "Nomeie outro proprietário antes de sair deste canal."
+    },
+    "empty": {
+      "title": "Escolha uma conversa",
+      "help": "Abra uma conversa da lista, crie um canal ou envie uma mensagem direta."
     }
   }
 }

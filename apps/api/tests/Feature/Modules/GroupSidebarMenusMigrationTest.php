@@ -111,6 +111,8 @@ class GroupSidebarMenusMigrationTest extends TestCase
     {
         $this->installFormerSidebar();
         $this->migration()->up();
+        // The entries added since by their own data migration (the chat).
+        (require database_path('migrations/2026_11_13_130000_add_chat_sidebar_menu.php'))->up();
         $migrated = $this->sidebar();
         $created = fn (): array => DB::table('menus')->whereIn('slug', self::CREATED)->orderBy('slug')
             ->get(['slug', 'name', 'icon', 'color', 'route', 'roles', 'description', 'order', 'disable'])

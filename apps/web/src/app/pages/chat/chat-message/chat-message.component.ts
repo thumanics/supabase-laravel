@@ -1,0 +1,75 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { TranslateModule } from '@ngx-translate/core';
+import { FileSizePipe } from '../../studio/storage/file-size.pipe';
+import { ChatAttachment, ChatMessage, initials, profileName } from '../chat.models';
+
+/** Emoji offered by the quick picker (any emoji is accepted by the API). */
+export const QUICK_REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🙏', '👀'] as const;
+
+interface ReactionChip {
+  emoji: string;
+  count: number;
+  mine: boolean;
+}
+
+/**
+ * One message, from the bubbles of the Vex chat template: avatar, author
+ * and time, text, attachments, reactions, and the actions the viewer may
+ * take. The body is interpolated as text (line breaks kept by CSS), never
+ * bound as HTML.
+ */
+@Component({
+  selector: 'vex-chat-message',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslateModule, FileSizePipe],
+  templateUrl: './chat-message.component.html',
+  host: {
+    class: 'chat-message group flex gap-3 px-6 py-1.5',
+    '[class.chat-message--mine]': 'mine()',
+    '[attr.data-message-id]': 'message().id'
+  }
+})
+export class ChatMessageComponent {
+  readonly message = input.required<ChatMessage>();
+  /** Id of the viewer. */
+  readonly viewerId = input<number | null>(null);
+  /** The viewer is owner or moderator of the channel. */
+  readonly staff = input(false);
+  /** Whether "reply in thread" is offered (not inside a thread). */
+  readonly threads = input(true);
+  /** Read-only rendering (pins, search results). */
+  readonly readonly = input(false);
+
+  readonly react = output<string>();
+  readonly reply = output<void>();
+  readonly edit = output<void>();
+  readonly remove = output<void>();
+  readonly pin = output<boolean>();
+  readonly download = output<ChatAttachment>();
+
+  protected readonly quickReactions = QUICK_REACTIONS;
+
+  protected readonly mine = computed(() => this.viewerId() !== null && this.message().user_id === this.viewerId());
+  protected readonly deleted = computed(() => this.message().deleted_at !== null);
+  protected readonly authorName = computed(() => profileName(this.message().author));
+  protected readonly avatar = computed(() => initials(this.authorName()));
+  protected readonly canEdit = computed(() => this.mine() && !this.deleted());
+  protected readonly canRemove = computed(() => (this.mine() || this.staff()) && !this.deleted());
+  protected readonly canPin = computed(() => this.staff() && !this.deleted());
+
+  protected readonly reactions = computed<ReactionChip[]>(() => {
+    const viewer = this.viewerId();
+    return Object.entries(this.message().reactions ?? {})
+      .filter(([, users]) => Array.isArray(users) && users.length > 0)
+      .map(([emoji, users]) => ({ emoji, count: users.length, mine: viewer !== null && users.includes(viewer) }));
+  });
+
+  protected isImage(attachment: ChatAttachment): boolean {
+    return attachment.type.startsWith('image/');
+  }
+}

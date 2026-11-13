@@ -1,0 +1,92 @@
+<div class="sp-page chat-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'chat.title' | translate }}</h1>
+    @if (store.totalUnread() > 0) {
+      <span class="sp-pill sp-pill--info" data-testid="total-unread">{{ 'chat.list.unread' | translate: { count: store.totalUnread() } }}</span>
+    }
+    <span class="sp-grow"></span>
+    <button mat-stroked-button type="button" (click)="browse()" data-testid="browse-channels">
+      <mat-icon svgIcon="mat:travel_explore"></mat-icon>
+      <span>{{ 'chat.directory.title' | translate }}</span>
+    </button>
+    <button mat-flat-button color="primary" type="button" [matMenuTriggerFor]="newMenu" data-testid="new-chat">
+      <mat-icon svgIcon="mat:add_circle"></mat-icon>
+      <span>{{ 'chat.list.new' | translate }}</span>
+    </button>
+    <mat-menu #newMenu="matMenu" xPosition="before" yPosition="below">
+      <button mat-menu-item type="button" (click)="newDirect()" data-testid="new-direct">
+        <mat-icon matMenuItemIcon svgIcon="mat:person_add"></mat-icon>
+        <span>{{ 'chat.list.new_direct' | translate }}</span>
+      </button>
+      <button mat-menu-item type="button" (click)="newChannel()" data-testid="new-channel">
+        <mat-icon matMenuItemIcon svgIcon="mat:group"></mat-icon>
+        <span>{{ 'chat.channel.new' | translate }}</span>
+      </button>
+    </mat-menu>
+  </header>
+
+  @if (store.loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  <div class="sp-body">
+    <aside class="sp-aside chat-aside" [class.chat-aside--behind]="store.activeId()" [attr.aria-label]="'chat.list.title' | translate">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="vex-mat-dense-xs">
+        <mat-label>{{ 'chat.list.search' | translate }}</mat-label>
+        <mat-icon matIconPrefix class="icon-sm" svgIcon="mat:search"></mat-icon>
+        <input matInput autocomplete="off" [formControl]="term" data-testid="channel-search" />
+      </mat-form-field>
+
+      <div class="sp-tabs chat-filters" role="tablist">
+        @for (choice of filters; track choice) {
+          <button
+            type="button"
+            role="tab"
+            class="sp-tab"
+            [class.is-active]="filter() === choice"
+            [attr.aria-selected]="filter() === choice"
+            (click)="filter.set(choice)"
+            [attr.data-testid]="'filter-' + choice">
+            {{ 'chat.list.filter_' + choice | translate }}
+          </button>
+        }
+      </div>
+
+      <nav class="chat-list" data-testid="channel-list">
+        @for (channel of visible(); track channel.id) {
+          <a class="chat-item" [routerLink]="['./', channel.id]" routerLinkActive="is-active" [attr.data-channel-id]="channel.id">
+            <span class="chat-avatar flex-none" [class.chat-avatar--channel]="channel.type !== 'direct'" aria-hidden="true">
+              @if (channel.type === 'direct') {
+                {{ avatar(channel) }}
+                <span class="chat-dot chat-dot--corner" [class.chat-dot--on]="isOnline(channel)"></span>
+              } @else {
+                <mat-icon class="icon-sm" [svgIcon]="channel.type === 'private' ? 'mat:lock' : 'mat:tag'"></mat-icon>
+              }
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="flex items-baseline gap-2">
+                <span class="flex-1 truncate font-medium" [class.font-semibold]="channel.unread_count > 0">{{ title(channel) }}</span>
+                @if (channel.unread_count > 0) {
+                  <span class="chat-badge" data-testid="unread-badge">{{ channel.unread_count > 99 ? '99+' : channel.unread_count }}</span>
+                }
+              </span>
+              <span class="block truncate text-xs text-secondary">{{ preview(channel) }}</span>
+            </span>
+          </a>
+        } @empty {
+          @if (!store.loading()) {
+            <p class="sp-muted px-3 py-6 text-center" data-testid="no-channel">{{ 'chat.list.empty' | translate }}</p>
+          }
+        }
+      </nav>
+    </aside>
+
+    <router-outlet />
+
+    @if (store.panel()) {
+      <aside class="sp-panel sp-panel--wide chat-side">
+        <vex-chat-panel />
+      </aside>
+    }
+  </div>
+</div>

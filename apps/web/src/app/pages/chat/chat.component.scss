@@ -1,0 +1,365 @@
+// Chat screen. The component is not encapsulated: these rules also style
+// its child components (conversation, message, composer, panel) and the
+// dialogs it opens. Every class starts with `chat-`.
+//
+// Layout comes from the page blocks (`sp-page` / `sp-body` / `sp-aside` /
+// `sp-main` / `sp-panel`, coloured by the theme); what follows is only
+// what a chat needs on top: list items, bubbles, the message box.
+
+.chat-aside {
+  flex-basis: 300px;
+  gap: 10px;
+  max-width: 340px;
+}
+
+.chat-filters {
+  flex: none;
+}
+
+.chat-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.chat-item {
+  align-items: center;
+  border-radius: 10px;
+  color: inherit;
+  display: flex;
+  gap: 12px;
+  padding: 8px 10px;
+  text-decoration: none;
+  transition: background-color 120ms ease-out;
+
+  &:hover {
+    background: var(--vex-background-hover);
+  }
+
+  &.is-active {
+    background: var(--vex-background-selected-button);
+  }
+}
+
+.chat-avatar {
+  align-items: center;
+  background: theme("colors.primary.100");
+  border-radius: 9999px;
+  color: theme("colors.primary.700");
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 600;
+  height: 36px;
+  justify-content: center;
+  position: relative;
+  user-select: none;
+  width: 36px;
+
+  .dark & {
+    background: color-mix(in srgb, theme("colors.primary.500") 20%, transparent);
+    color: theme("colors.primary.200");
+  }
+}
+
+.chat-avatar--sm {
+  font-size: 11px;
+  height: 28px;
+  width: 28px;
+}
+
+.chat-avatar--channel {
+  background: var(--vex-background-hover);
+  color: var(--vex-foreground-secondary-text);
+}
+
+.chat-dot {
+  background: var(--vex-foreground-divider);
+  border-radius: 9999px;
+  display: inline-block;
+  flex: none;
+  height: 8px;
+  width: 8px;
+}
+
+.chat-dot--on {
+  background: theme("colors.green.500");
+}
+
+.chat-dot--corner {
+  border: 2px solid var(--vex-background-card);
+  bottom: -1px;
+  box-sizing: content-box;
+  position: absolute;
+  right: -1px;
+}
+
+.chat-badge {
+  background: theme("colors.primary.600");
+  border-radius: 9999px;
+  color: #fff;
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  min-width: 18px;
+  padding: 0 5px;
+  text-align: center;
+}
+
+// ---- Conversation ---------------------------------------------------------
+
+.chat-main {
+  min-height: 420px;
+  overflow: hidden;
+}
+
+.chat-header {
+  align-items: center;
+  border-bottom: 1px solid var(--vex-foreground-divider);
+  display: flex;
+  flex: none;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 16px;
+}
+
+.chat-scroller {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 0;
+}
+
+.chat-footer {
+  border-top: 1px solid var(--vex-foreground-divider);
+  flex: none;
+  position: relative;
+}
+
+.chat-message {
+  position: relative;
+
+  &:hover {
+    background: var(--vex-background-hover);
+  }
+}
+
+.chat-message__actions {
+  background: var(--vex-background-card);
+  border: 1px solid var(--vex-foreground-divider);
+  border-radius: 10px;
+  display: none;
+  position: absolute;
+  right: 16px;
+  top: -14px;
+  z-index: 1;
+}
+
+.chat-message:hover > .chat-message__actions,
+.chat-message:focus-within > .chat-message__actions {
+  display: flex;
+}
+
+.chat-bubble {
+  background: var(--vex-background-hover);
+  border-radius: 14px;
+  border-top-left-radius: 4px;
+  display: inline-block;
+  margin: 2px 0 0;
+  max-width: min(640px, 100%);
+  overflow-wrap: anywhere;
+  padding: 8px 12px;
+  // The body is plain text: keep its line breaks, never interpret it.
+  white-space: pre-wrap;
+}
+
+.chat-message--mine .chat-bubble {
+  background: theme("colors.primary.600");
+  color: #fff;
+}
+
+.chat-bubble--deleted,
+.chat-message--mine .chat-bubble--deleted {
+  background: none;
+  border: 1px dashed var(--vex-foreground-divider);
+  color: var(--vex-foreground-secondary-text);
+  font-style: italic;
+}
+
+.chat-attachment {
+  align-items: center;
+  background: var(--vex-background-hover);
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 12px;
+  margin-top: 4px;
+  max-width: min(360px, 100%);
+  padding: 8px 12px;
+  width: 100%;
+}
+
+.chat-attachment__icon {
+  align-items: center;
+  background: var(--vex-background-card);
+  border-radius: 10px;
+  display: inline-flex;
+  flex: none;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.chat-reaction {
+  align-items: center;
+  background: var(--vex-background-hover);
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  gap: 4px;
+  padding: 1px 8px;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.chat-reaction--mine {
+  border-color: theme("colors.primary.500");
+  color: theme("colors.primary.700");
+
+  .dark & {
+    color: theme("colors.primary.200");
+  }
+}
+
+.chat-reaction-choice.mat-mdc-menu-item {
+  border-radius: 8px;
+  font-size: 20px;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0;
+  text-align: center;
+
+  .mat-mdc-menu-item-text {
+    font-size: 20px;
+  }
+}
+
+// ---- Message box ----------------------------------------------------------
+
+.chat-composer__field .mat-mdc-form-field-infix {
+  min-height: 40px;
+}
+
+.chat-suggestions {
+  background: var(--vex-background-card);
+  border: 1px solid var(--vex-foreground-divider);
+  border-radius: 12px;
+  bottom: 100%;
+  left: 16px;
+  list-style: none;
+  margin: 0 0 4px;
+  max-width: 320px;
+  padding: 4px;
+  position: absolute;
+  width: calc(100% - 32px);
+  z-index: 2;
+}
+
+.chat-file {
+  align-items: center;
+  background: var(--vex-background-hover);
+  border-radius: 9999px;
+  display: inline-flex;
+  font-size: 12px;
+  gap: 6px;
+  max-width: 260px;
+  padding: 4px 10px;
+}
+
+// ---- Right panel and dialogs ----------------------------------------------
+
+.chat-side {
+  padding: 16px 0 0;
+}
+
+.chat-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+
+  > header,
+  > form,
+  > button {
+    margin: 0 16px;
+  }
+
+  vex-chat-composer {
+    border-top: 1px solid var(--vex-foreground-divider);
+    display: block;
+    position: relative;
+  }
+
+  .chat-message {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+.chat-panel__scroll {
+  flex: 1 1 0;
+  min-height: 120px;
+  overflow-y: auto;
+}
+
+.chat-panel__rule {
+  border-bottom: 1px solid var(--vex-foreground-divider);
+  color: var(--vex-foreground-secondary-text);
+  font-size: 12px;
+  margin: 8px 16px;
+  padding-bottom: 4px;
+}
+
+.chat-people {
+  list-style: none;
+  margin: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 0;
+}
+
+.chat-panel .chat-people {
+  max-height: none;
+  padding: 0 16px;
+}
+
+// Narrow screens: one column at a time, like the drawer of the template.
+@media (max-width: 959px) {
+  .chat-aside {
+    max-width: none;
+  }
+
+  .chat-aside--behind {
+    display: none;
+  }
+
+  .chat-main--empty {
+    display: none;
+  }
+
+  .chat-main {
+    height: calc(var(--sp-page-height, 100vh) - 80px);
+  }
+}

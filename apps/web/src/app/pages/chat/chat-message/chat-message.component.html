@@ -1,0 +1,126 @@
+<div class="chat-avatar flex-none" aria-hidden="true">{{ avatar() }}</div>
+
+<div class="min-w-0 flex-1">
+  <div class="flex items-baseline gap-2">
+    <span class="truncate text-sm font-semibold" data-testid="message-author">{{ authorName() }}</span>
+    <time class="flex-none text-xs text-secondary" [attr.datetime]="message().created_at">
+      {{ message().created_at | date: 'short' }}
+    </time>
+    @if (message().edited_at && !deleted()) {
+      <span class="flex-none text-xs text-secondary">{{ 'chat.message.edited' | translate }}</span>
+    }
+    @if (message().pinned_at) {
+      <mat-icon class="icon-xs flex-none text-primary-600" svgIcon="mat:push_pin" [matTooltip]="'chat.message.pinned' | translate"></mat-icon>
+    }
+  </div>
+
+  @if (deleted()) {
+    <p class="chat-bubble chat-bubble--deleted" data-testid="message-deleted">{{ 'chat.message.deleted' | translate }}</p>
+  } @else {
+    @if (message().body) {
+      <p class="chat-bubble" data-testid="message-body">{{ message().body }}</p>
+    }
+
+    @for (attachment of message().attachments; track attachment.path) {
+      <button type="button" class="chat-attachment" (click)="download.emit(attachment)" data-testid="message-attachment">
+        <span class="chat-attachment__icon">
+          <mat-icon class="text-primary-600" [svgIcon]="isImage(attachment) ? 'mat:image' : 'mat:description'"></mat-icon>
+        </span>
+        <span class="min-w-0 flex-1 text-left">
+          <span class="block truncate text-sm font-medium">{{ attachment.name }}</span>
+          <span class="block truncate text-xs text-secondary">{{ attachment.size | fileSize }}</span>
+        </span>
+        <mat-icon class="flex-none" svgIcon="mat:download"></mat-icon>
+      </button>
+    }
+  }
+
+  @if (reactions().length > 0) {
+    <div class="mt-1 flex flex-wrap gap-1" data-testid="message-reactions">
+      @for (reaction of reactions(); track reaction.emoji) {
+        <button
+          type="button"
+          class="chat-reaction"
+          [class.chat-reaction--mine]="reaction.mine"
+          [disabled]="readonly()"
+          [attr.aria-pressed]="reaction.mine"
+          (click)="react.emit(reaction.emoji)">
+          <span>{{ reaction.emoji }}</span>
+          <span class="text-xs font-medium">{{ reaction.count }}</span>
+        </button>
+      }
+    </div>
+  }
+
+  @if (threads() && message().reply_count > 0) {
+    <button type="button" class="sp-link mt-1 text-xs" (click)="reply.emit()" data-testid="message-replies">
+      {{ 'chat.message.replies' | translate: { count: message().reply_count } }}
+    </button>
+  }
+</div>
+
+@if (!readonly() && !deleted()) {
+  <div class="chat-message__actions flex-none">
+    <button
+      mat-icon-button
+      type="button"
+      class="sp-compact"
+      [matMenuTriggerFor]="reactionMenu"
+      [attr.aria-label]="'chat.message.react' | translate"
+      [matTooltip]="'chat.message.react' | translate">
+      <mat-icon svgIcon="mat:add_reaction"></mat-icon>
+    </button>
+    @if (threads()) {
+      <button
+        mat-icon-button
+        type="button"
+        class="sp-compact"
+        (click)="reply.emit()"
+        [attr.aria-label]="'chat.message.reply' | translate"
+        [matTooltip]="'chat.message.reply' | translate"
+        data-testid="message-reply">
+        <mat-icon svgIcon="mat:forum"></mat-icon>
+      </button>
+    }
+    @if (canEdit() || canRemove() || canPin()) {
+      <button
+        mat-icon-button
+        type="button"
+        class="sp-compact"
+        [matMenuTriggerFor]="moreMenu"
+        [attr.aria-label]="'chat.message.more' | translate"
+        data-testid="message-more">
+        <mat-icon svgIcon="mat:more_horiz"></mat-icon>
+      </button>
+    }
+  </div>
+
+  <mat-menu #reactionMenu="matMenu" class="chat-reaction-menu">
+    <div class="flex gap-1 px-2">
+      @for (emoji of quickReactions; track emoji) {
+        <button type="button" mat-menu-item class="chat-reaction-choice" (click)="react.emit(emoji)">{{ emoji }}</button>
+      }
+    </div>
+  </mat-menu>
+
+  <mat-menu #moreMenu="matMenu">
+    @if (canPin()) {
+      <button mat-menu-item type="button" (click)="pin.emit(!message().pinned_at)" data-testid="message-pin">
+        <mat-icon svgIcon="mat:push_pin"></mat-icon>
+        <span>{{ (message().pinned_at ? 'chat.message.unpin' : 'chat.message.pin') | translate }}</span>
+      </button>
+    }
+    @if (canEdit()) {
+      <button mat-menu-item type="button" (click)="edit.emit()" data-testid="message-edit">
+        <mat-icon svgIcon="mat:edit"></mat-icon>
+        <span>{{ 'chat.message.edit' | translate }}</span>
+      </button>
+    }
+    @if (canRemove()) {
+      <button mat-menu-item type="button" (click)="remove.emit()" data-testid="message-delete">
+        <mat-icon svgIcon="mat:delete"></mat-icon>
+        <span>{{ 'chat.message.delete' | translate }}</span>
+      </button>
+    }
+  </mat-menu>
+}

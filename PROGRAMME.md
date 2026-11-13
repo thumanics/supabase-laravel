@@ -195,7 +195,8 @@ Toute requête passe par le même middleware, qui exécute la requête SQL sous 
 
 ### Phase 10 — Premier module : le chat
 
-- [ ] Canaux, messages privés, fichiers, présence, notifications, construits uniquement avec les briques du socle.
+- [x] Canaux publics et privés, messages directs, rôles de canal, fils, non-lus, fichiers, mentions avec notification, réactions, épinglage, recherche, présence et « écrit… », construits uniquement avec les briques du socle : RLS sur toutes les tables `chat_*` (migration `create_chat_tables`), diffusion par l'outbox de `packages/realtime` (`php artisan realtime:listen` doit tourner) et salles `chat-{canal}` / `chat-lobby`, pièces jointes dans le bucket `chat-attachments` de `packages/storage`. API `/api/chat`, écran `/index/chat`.
+- [ ] Restent hors périmètre : appels audio/vidéo, fédération, bots et intégrations, accusés de lecture par message, notifications push, messages programmés, modération avancée.
 
 **Terminé quand** le chat tourne sans code d'infrastructure propre : c'est la preuve que le socle est réutilisable.
 

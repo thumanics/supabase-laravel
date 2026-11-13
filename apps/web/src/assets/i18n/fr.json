@@ -198,7 +198,8 @@
     "studio-jobs": "Jobs",
     "studio-realtime": "Temps réel",
     "studio-vector": "Vecteurs",
-    "studio-backups": "Sauvegardes"
+    "studio-backups": "Sauvegardes",
+    "chat": "Messagerie"
   },
   "settings_page": {
     "sections": {
@@ -232,7 +233,8 @@
     "categories": "Créez et gérez les catégories pour organiser et classifier les différents éléments de la plateforme.",
     "roles": "Définissez et gérez les rôles utilisateurs avec leurs permissions spécifiques pour contrôler les accès.",
     "permissions": "Configurez les permissions et droits d'accès pour chaque fonctionnalité de l'application.",
-    "studio-tables": "Parcourez et modifiez les tables exposées par l'API de données, sous vos propres politiques RLS."
+    "studio-tables": "Parcourez et modifiez les tables exposées par l'API de données, sous vos propres politiques RLS.",
+    "chat": "Discutez en temps réel : canaux publics et privés, messages directs, fichiers et mentions."
   },
   "labels": {
     "menu_name": "Nom du menu",
@@ -2121,6 +2123,125 @@
       "help": "La restauration ne se fait jamais depuis le navigateur : elle se lance en console, d'abord dans une base jetable.",
       "command": "Commande",
       "doc": "Procédure"
+    }
+  },
+  "chat": {
+    "title": "Messagerie",
+    "back": "Retour aux conversations",
+    "list": {
+      "title": "Conversations",
+      "new": "Nouvelle conversation",
+      "new_direct": "Message direct",
+      "search": "Filtrer les conversations",
+      "filter_all": "Tout",
+      "filter_channels": "Canaux",
+      "filter_direct": "Directs",
+      "empty": "Aucune conversation. Créez un canal ou écrivez à quelqu’un.",
+      "no_message": "Aucun message",
+      "attachment": "Pièce jointe",
+      "you": "Vous :",
+      "unread": "{{count}} non lu(s)"
+    },
+    "directory": {
+      "title": "Parcourir les canaux",
+      "search": "Rechercher un canal public",
+      "empty": "Aucun canal public à rejoindre."
+    },
+    "channel": {
+      "new": "Nouveau canal",
+      "settings": "Réglages du canal",
+      "name": "Nom du canal",
+      "name_invalid": "Lettres, chiffres, espaces, tirets, tirets bas et points uniquement.",
+      "type": "Visibilité",
+      "public": "Public",
+      "private": "Privé",
+      "public_help": "Visible dans l’annuaire : tout le monde peut le rejoindre.",
+      "private_help": "Visible par ses membres seulement, sur invitation.",
+      "topic": "Sujet",
+      "create": "Créer le canal",
+      "members": "{{count}} membre(s)",
+      "actions": "Actions du canal",
+      "leave": "Quitter le canal",
+      "leave_confirm": "Quitter ce canal ? Vous ne recevrez plus ses messages.",
+      "delete": "Supprimer le canal",
+      "delete_confirm": "Supprimer ce canal et tous ses messages ? Cette action est définitive.",
+      "join": "Rejoindre",
+      "join_prompt": "Vous n’êtes pas membre de {{name}}. Rejoignez le canal pour lire et écrire.",
+      "missing": "Cette conversation n’existe pas ou ne vous est pas ouverte."
+    },
+    "people": {
+      "search": "Rechercher une personne",
+      "empty": "Personne ne correspond."
+    },
+    "members": {
+      "title": "Membres",
+      "invite": "Inviter des membres",
+      "invite_confirm": "Inviter",
+      "remove": "Retirer du canal"
+    },
+    "roles": {
+      "owner": "Propriétaire",
+      "moderator": "Modérateur",
+      "member": "Membre"
+    },
+    "presence": {
+      "online": "En ligne",
+      "offline": "Hors ligne"
+    },
+    "typing": {
+      "one": "{{name}} est en train d’écrire…",
+      "many": "{{count}} personnes sont en train d’écrire…"
+    },
+    "message": {
+      "edited": "(modifié)",
+      "pinned": "Message épinglé",
+      "deleted": "Ce message a été supprimé.",
+      "replies": "{{count}} réponse(s)",
+      "react": "Réagir",
+      "reply": "Répondre dans un fil",
+      "more": "Autres actions",
+      "pin": "Épingler",
+      "unpin": "Désépingler",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "delete_confirm": "Supprimer ce message ?",
+      "load_older": "Messages plus anciens",
+      "empty": "Aucun message pour l’instant. Écrivez le premier."
+    },
+    "composer": {
+      "mention": "Mentionner un membre",
+      "editing": "Modification du message",
+      "remove_file": "Retirer le fichier",
+      "file_too_many": "Cinq fichiers au plus par message.",
+      "file_too_big": "Un fichier dépasse 10 Mo et n’a pas été ajouté.",
+      "attach": "Joindre un fichier",
+      "placeholder": "Écrire un message",
+      "emoji": "Insérer un emoji",
+      "send": "Envoyer"
+    },
+    "thread": {
+      "title": "Fil de discussion",
+      "placeholder": "Répondre dans le fil"
+    },
+    "pins": {
+      "title": "Messages épinglés",
+      "empty": "Aucun message épinglé."
+    },
+    "search": {
+      "title": "Rechercher dans les messages",
+      "placeholder": "Texte à rechercher",
+      "empty": "Aucun message trouvé.",
+      "hint": "Saisissez au moins deux caractères."
+    },
+    "errors": {
+      "send": "Le message n’a pas pu être envoyé.",
+      "download": "Le fichier n’a pas pu être téléchargé.",
+      "generic": "L’action n’a pas abouti.",
+      "last_owner": "Nommez un autre propriétaire avant de quitter ce canal."
+    },
+    "empty": {
+      "title": "Choisissez une conversation",
+      "help": "Ouvrez une conversation de la liste, créez un canal ou envoyez un message direct."
     }
   }
 }

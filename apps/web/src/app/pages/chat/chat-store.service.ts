@@ -23,6 +23,8 @@ export const TYPING_THROTTLE_MS = 3000;
 
 const PAGE_SIZE = 50;
 
+export type ChatPanel = 'thread' | 'pins' | 'search' | 'members';
+
 /**
  * State of the chat screen, one instance per visit of /index/chat.
  *
@@ -67,6 +69,8 @@ export class ChatStore implements OnDestroy {
   /** The open thread: its first message and the replies. */
   readonly threadRoot = signal<ChatMessage | null>(null);
   readonly replies = signal<ChatMessage[]>([]);
+  /** What the right panel shows, if anything. */
+  readonly panel = signal<ChatPanel | null>(null);
 
   /** Ids of the accounts connected to the chat right now. */
   readonly online = signal<ReadonlySet<number>>(new Set());
@@ -132,7 +136,7 @@ export class ChatStore implements OnDestroy {
     this.messages.set([]);
     this.members.set([]);
     this.hasMore.set(false);
-    this.closeThread();
+    this.closePanel();
     this.typing.set(new Map());
 
     if (channelId === null) {
@@ -262,6 +266,7 @@ export class ChatStore implements OnDestroy {
   async openThread(root: ChatMessage): Promise<void> {
     this.threadRoot.set(root);
     this.replies.set([]);
+    this.panel.set('thread');
     const { data } = await this.api.messages(root.channel_id, { thread: root.id, limit: 100 });
     if (data && this.threadRoot()?.id === root.id) {
       data.items.forEach((message) => this.remember(message.author));
@@ -272,6 +277,36 @@ export class ChatStore implements OnDestroy {
   closeThread(): void {
     this.threadRoot.set(null);
     this.replies.set([]);
+    if (this.panel() === 'thread') {
+      this.panel.set(null);
+    }
+  }
+
+  /** Opens a side panel, or closes it when it is already the one shown. */
+  togglePanel(panel: Exclude<ChatPanel, 'thread'>): void {
+    const next = this.panel() === panel ? null : panel;
+    this.threadRoot.set(null);
+    this.replies.set([]);
+    this.panel.set(next);
+  }
+
+  closePanel(): void {
+    this.threadRoot.set(null);
+    this.replies.set([]);
+    this.panel.set(null);
+  }
+
+  /** Replies in the open thread. */
+  async sendReply(input: ChatMessageInput): Promise<OpsError | null> {
+    const root = this.threadRoot();
+    if (root === null) {
+      return null;
+    }
+    const { data, error } = await this.api.send(root.channel_id, { ...input, parent_id: root.id });
+    if (data) {
+      this.applyMessage(data, true);
+    }
+    return error;
   }
 
   // ---------------------------------------------------------------------
@@ -284,7 +319,7 @@ export class ChatStore implements OnDestroy {
       return;
     }
     this.lastTypingSentAt = now;
-    void this.room.send({ event: 'typing', payload: {} });
+    void this.room.send({ type: 'broadcast', event: 'typing', payload: {} });
   }
 
   // ---------------------------------------------------------------------

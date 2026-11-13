@@ -1,0 +1,141 @@
+@if (channel(); as current) {
+  <header class="chat-header">
+    <a mat-icon-button class="lg:hidden" routerLink="../" [attr.aria-label]="'chat.back' | translate">
+      <mat-icon svgIcon="mat:arrow_back"></mat-icon>
+    </a>
+
+    <div class="chat-avatar flex-none" [class.chat-avatar--channel]="current.type !== 'direct'" aria-hidden="true">
+      @if (current.type === 'direct') {
+        {{ avatar() }}
+      } @else {
+        <mat-icon class="icon-sm" [svgIcon]="current.type === 'private' ? 'mat:lock' : 'mat:tag'"></mat-icon>
+      }
+    </div>
+
+    <div class="min-w-0 flex-1">
+      <h2 class="truncate text-sm font-semibold" data-testid="conversation-title">{{ title() }}</h2>
+      <div class="flex items-center gap-1 truncate text-xs text-secondary" data-testid="conversation-subtitle">
+        @if (typingText()) {
+          <span class="text-primary-600" data-testid="typing">{{ typingText() }}</span>
+        } @else if (current.type === 'direct') {
+          <span class="chat-dot" [class.chat-dot--on]="peerOnline()"></span>
+          <span>{{ (peerOnline() ? 'chat.presence.online' : 'chat.presence.offline') | translate }}</span>
+        } @else {
+          <span>{{ 'chat.channel.members' | translate: { count: current.member_count } }}</span>
+          @if (current.topic) {
+            <span aria-hidden="true">·</span>
+            <span class="truncate">{{ current.topic }}</span>
+          }
+        }
+      </div>
+    </div>
+
+    @if (current.is_member) {
+      <div class="flex flex-none items-center">
+        <button
+          mat-icon-button
+          type="button"
+          (click)="store.togglePanel('search')"
+          [attr.aria-label]="'chat.search.title' | translate"
+          [matTooltip]="'chat.search.title' | translate"
+          data-testid="open-search">
+          <mat-icon svgIcon="mat:search"></mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          (click)="store.togglePanel('pins')"
+          [attr.aria-label]="'chat.pins.title' | translate"
+          [matTooltip]="'chat.pins.title' | translate"
+          data-testid="open-pins">
+          <mat-icon svgIcon="mat:push_pin"></mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          (click)="store.togglePanel('members')"
+          [attr.aria-label]="'chat.members.title' | translate"
+          [matTooltip]="'chat.members.title' | translate"
+          data-testid="open-members">
+          <mat-icon svgIcon="mat:group"></mat-icon>
+        </button>
+        @if (current.type !== 'direct') {
+          <button mat-icon-button type="button" [matMenuTriggerFor]="channelMenu" [attr.aria-label]="'chat.channel.actions' | translate" data-testid="channel-menu">
+            <mat-icon svgIcon="mat:more_vert"></mat-icon>
+          </button>
+          <mat-menu #channelMenu="matMenu" xPosition="before">
+            @if (staff()) {
+              <button mat-menu-item type="button" (click)="settings(current)" data-testid="channel-settings">
+                <mat-icon svgIcon="mat:settings"></mat-icon>
+                <span>{{ 'chat.channel.settings' | translate }}</span>
+              </button>
+            }
+            <button mat-menu-item type="button" (click)="leave(current)" data-testid="channel-leave">
+              <mat-icon svgIcon="mat:logout"></mat-icon>
+              <span>{{ 'chat.channel.leave' | translate }}</span>
+            </button>
+            @if (current.role === 'owner') {
+              <button mat-menu-item type="button" (click)="destroy(current)" data-testid="channel-delete">
+                <mat-icon svgIcon="mat:delete"></mat-icon>
+                <span>{{ 'chat.channel.delete' | translate }}</span>
+              </button>
+            }
+          </mat-menu>
+        }
+      </div>
+    }
+  </header>
+
+  @if (store.loadingMessages()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  @if (current.is_member) {
+    <div #scroller class="chat-scroller" (scroll)="onScroll()" data-testid="messages">
+      @if (store.hasMore()) {
+        <div class="py-2 text-center">
+          <button mat-button type="button" class="sp-compact" (click)="store.loadOlder()" [disabled]="store.loadingMessages()" data-testid="load-older">
+            {{ 'chat.message.load_older' | translate }}
+          </button>
+        </div>
+      }
+
+      @for (message of store.messages(); track message.id) {
+        <vex-chat-message
+          [message]="message"
+          [viewerId]="viewerId()"
+          [staff]="staff()"
+          (react)="react(message, $event)"
+          (reply)="store.openThread(message)"
+          (edit)="editing.set(message)"
+          (remove)="remove(message)"
+          (pin)="pin(message, $event)"
+          (download)="download($event)" />
+      } @empty {
+        @if (!store.loadingMessages()) {
+          <p class="sp-muted m-auto px-6 py-10 text-center" data-testid="no-messages">{{ 'chat.message.empty' | translate }}</p>
+        }
+      }
+    </div>
+
+    <footer class="chat-footer">
+      <vex-chat-composer
+        [members]="store.members()"
+        [viewerId]="viewerId()"
+        [busy]="sending()"
+        [editing]="editing()"
+        (submitted)="submit($event)"
+        (typing)="store.notifyTyping()"
+        (cancelEdit)="editing.set(null)" />
+    </footer>
+  } @else {
+    <div class="m-auto flex flex-col items-center gap-3 px-6 py-10 text-center" data-testid="join-prompt">
+      <p class="sp-muted">{{ 'chat.channel.join_prompt' | translate: { name: title() } }}</p>
+      <button mat-flat-button color="primary" type="button" (click)="join(current)" data-testid="join-channel">
+        {{ 'chat.channel.join' | translate }}
+      </button>
+    </div>
+  }
+} @else if (!store.loading()) {
+  <p class="sp-muted m-auto px-6 py-10 text-center" data-testid="channel-missing">{{ 'chat.channel.missing' | translate }}</p>
+}
