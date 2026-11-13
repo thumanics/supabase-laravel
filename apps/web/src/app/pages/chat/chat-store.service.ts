@@ -1,9 +1,10 @@
-import { Injectable, Injector, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Injectable, Injector, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { PostgresChangesPayload, RealtimeChannel, RealtimeClient } from '../../core/realtime-client';
 import { OpsError } from '../studio/ops/ops-http';
 import { ChatApiService } from './chat-api.service';
 import { ChatFilesService } from './chat-files.service';
+import { ChatPhoenixService } from './chat-phoenix.service';
 import {
   CHAT_LOBBY_ROOM,
   ChatChannel,
@@ -46,6 +47,15 @@ export class ChatStore implements OnDestroy {
   private readonly api = inject(ChatApiService);
   private readonly realtime = inject(RealtimeClient);
   private readonly injector = inject(Injector);
+  private readonly phoenix = inject(ChatPhoenixService);
+
+  /** The rooms of the Phoenix server follow the channels of the account. */
+  private readonly rooms = effect(() => {
+    const ids = this.channels()
+      .filter((channel) => channel.is_member)
+      .map((channel) => channel.id);
+    untracked(() => this.phoenix.sync(ids));
+  });
 
   private readonly profiles = new Map<number, ChatProfile>();
   private readonly subscriptions = new Subscription();
@@ -110,12 +120,15 @@ export class ChatStore implements OnDestroy {
     if (!this.started) {
       this.started = true;
       this.listen();
+      // Also over the Phoenix server when the API has it on (no-op otherwise).
+      void this.phoenix.connect((change) => this.onMessageChange(change));
     }
     await this.loadChannels();
   }
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
+    this.phoenix.stop();
     this.leaveRoom();
     if (this.typingTimer !== null) {
       clearInterval(this.typingTimer);

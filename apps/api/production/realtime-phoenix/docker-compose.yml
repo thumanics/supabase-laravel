@@ -11,8 +11,9 @@
 #
 # Database: `realtime-prepare` runs prepare.sql (two schemas, a few no-login
 # roles, all "if missing") before the server starts, so nothing has to be
-# done by hand. Postgres Changes also needs PostgreSQL started with
-# `-c wal_level=logical`; Broadcast and Presence work without it.
+# done by hand. PostgreSQL MUST run with `wal_level=logical` (see the postgres
+# service of ../dokploy-server): the server opens a logical replication slot
+# when the first client connects, and closes every websocket without it.
 #
 # Tenant: the server seeds one tenant named `realtime-dev` (SEED_SELF_HOST).
 # It is selected by the first label of the host name, hence the container

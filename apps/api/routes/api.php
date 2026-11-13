@@ -16,6 +16,7 @@ use App\Http\Controllers\Chat\ChannelController;
 use App\Http\Controllers\Chat\MemberController;
 use App\Http\Controllers\Chat\MessageActionController;
 use App\Http\Controllers\Chat\MessageController;
+use App\Http\Controllers\Chat\RealtimeTokenController;
 use App\Http\Controllers\CountryController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FileUploadController;
@@ -219,6 +220,7 @@ Route::prefix('chat')
     ->middleware(['auth:sanctum', 'user.is.blocked', 'verified', 'otp.verified', 'language', 'rls'])
     ->group(function () {
         Route::get('users', [ChannelController::class, 'users'])->name('users');
+        Route::get('realtime', RealtimeTokenController::class)->name('realtime');
         Route::post('direct', [ChannelController::class, 'direct'])->name('direct');
 
         Route::get('channels', [ChannelController::class, 'index'])->name('channels.index');

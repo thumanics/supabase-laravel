@@ -1,3 +1,4 @@
+import type { ChatRealtimeSettings } from './chat-phoenix.service';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { OPS_API_URL, OpsResult, runOps, toParams } from '../studio/ops/ops-http';
@@ -149,6 +150,11 @@ export class ChatApiService {
 
   pins(channelId: string): Promise<OpsResult<ChatMessage[]>> {
     return runOps(this.http.get<Wrapped<ChatMessage[]>>(`${this.base}/channels/${channelId}/pins`), unwrap);
+  }
+
+  /** Whether the messages also arrive over the Phoenix realtime server, and how to reach it. */
+  realtime(): Promise<OpsResult<ChatRealtimeSettings>> {
+    return runOps(this.http.get<Wrapped<ChatRealtimeSettings>>(`${this.base}/realtime`), unwrap);
   }
 
   search(term: string, channelId?: string): Promise<OpsResult<ChatMessage[]>> {

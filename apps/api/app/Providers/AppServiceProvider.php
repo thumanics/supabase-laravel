@@ -6,6 +6,8 @@ use App\Console\Commands\SetupStorageDirectories;
 use App\Models\JobStatus as AppJobStatus;
 use App\Observers\JobStatusObserver;
 use App\Services\Chat\ChatProfiles;
+use App\Services\Chat\PhoenixChatConsumer;
+use App\Services\Chat\PhoenixRealtime;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Imtigger\LaravelJobStatus\JobStatus as ImtiggerJobStatus;
+use SupabaseLaravel\Realtime\Broadcasting\ChangeDispatcher;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -34,6 +37,19 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Chat over the Phoenix realtime server (config chat.phoenix): the
+        // changes of the messages go to the room of their channel, and are no
+        // longer sent member by member over the Pusher path.
+        $this->app->afterResolving(ChangeDispatcher::class, function (ChangeDispatcher $dispatcher): void {
+            if ($this->app->make(PhoenixRealtime::class)->enabled()) {
+                $dispatcher->addConsumer($this->app->make(PhoenixChatConsumer::class));
+                config(['realtime.delivered_elsewhere' => array_values(array_unique([
+                    ...(array) config('realtime.delivered_elsewhere', []),
+                    PhoenixChatConsumer::TABLE,
+                ]))]);
+            }
+        });
+
         // Configurer les disques de stockage AVANT le boot
         // pour que Spatie Media Library puisse les utiliser
         $this->configureStorageDisks();

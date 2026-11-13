@@ -93,6 +93,10 @@ class ChangeDispatcher
             $consumer->consume($entry, $publication);
         }
 
+        if ($this->deliveredElsewhere($entry->table)) {
+            return [];
+        }
+
         $channels = $publication->isRowLevel()
             ? $this->userChannels($entry, $publication)
             : [new PrivateChannel($this->channelName('table', ['table' => $entry->table]))];
@@ -186,6 +190,16 @@ class ChangeDispatcher
     }
 
     /**
+     * A table whose changes a consumer already delivers another way (config
+     * realtime.delivered_elsewhere): the consumers still see every change,
+     * but nothing is sent subscriber by subscriber.
+     */
+    protected function deliveredElsewhere(string $table): bool
+    {
+        return in_array($table, (array) $this->config->get('realtime.delivered_elsewhere', []), true);
+    }
+
+    /**
      * Called with a whole batch before its entries are dispatched: for the
      * tables published row by row, asks once per subscriber which rows of
      * the batch they may read, instead of once per subscriber and per change.
@@ -222,7 +236,7 @@ class ChangeDispatcher
             $column = (string) array_key_first($columns);
             $values = array_map('strval', array_keys($columns[$column]));
 
-            if (count($columns) !== 1 || count($values) < 2 || $publication === null || ! $publication->isRowLevel()) {
+            if (count($columns) !== 1 || count($values) < 2 || $publication === null || ! $publication->isRowLevel() || $this->deliveredElsewhere($table)) {
                 continue;
             }
 

@@ -49,4 +49,26 @@ return [
         'min_length' => 2,
         'limit' => 30,
     ],
+
+    /*
+    | Supabase Realtime (Phoenix) for the messages: one emission per channel
+    | room instead of one per member (App\Services\Chat\PhoenixRealtime,
+    | compose in production/realtime-phoenix). Off by default: the chat then
+    | only uses the Pusher path.
+    |
+    | `url`: where the API reaches the server (HTTP). `host`: the Host header
+    | to send when that address does not start with the tenant name
+    | (`realtime-dev.…`). `ws_url`: what the browser opens, e.g.
+    | ws://realtime-dev.example.org:4000/socket - its first label must be the
+    | tenant too. `jwt_secret`: the API_JWT_SECRET of the server.
+    */
+    'phoenix' => [
+        'enabled' => (bool) env('CHAT_PHOENIX_ENABLED', false),
+        'url' => env('CHAT_PHOENIX_URL', ''),
+        'host' => env('CHAT_PHOENIX_HOST', ''),
+        'ws_url' => env('CHAT_PHOENIX_WS_URL', ''),
+        'jwt_secret' => env('CHAT_PHOENIX_JWT_SECRET', ''),
+        'token_ttl' => (int) env('CHAT_PHOENIX_TOKEN_TTL', 600),
+        'timeout' => (int) env('CHAT_PHOENIX_TIMEOUT', 3),
+    ],
 ];
