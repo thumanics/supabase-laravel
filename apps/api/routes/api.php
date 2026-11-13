@@ -12,6 +12,9 @@ use App\Http\Controllers\Auth\OtpController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\Chat\ChannelController;
+use App\Http\Controllers\Chat\MemberController;
+use App\Http\Controllers\Chat\MessageController;
 use App\Http\Controllers\CountryController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FileUploadController;
@@ -195,3 +198,46 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
 
     Route::get('/user-jobs', [JobStatusController::class, 'indexForUser'])->name('user-jobs.index');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Chat (PROGRAMME.md, phase 10)
+|--------------------------------------------------------------------------
+| Same gates as the data API (verified account, second factor satisfied),
+| then `rls`: every query runs under the caller's database role and the row
+| policies of the chat tables decide (migration create_chat_tables). The ids
+| are plain strings resolved inside that context (App\Services\Chat\ChatAccess),
+| not route model bindings, which would be read as the connection role.
+*/
+Route::prefix('chat')
+    ->name('chat.')
+    ->middleware(['auth:sanctum', 'user.is.blocked', 'verified', 'otp.verified', 'language', 'rls'])
+    ->group(function () {
+        Route::get('users', [ChannelController::class, 'users'])->name('users');
+        Route::post('direct', [ChannelController::class, 'direct'])->name('direct');
+
+        Route::get('channels', [ChannelController::class, 'index'])->name('channels.index');
+        Route::get('channels/directory', [ChannelController::class, 'directory'])->name('channels.directory');
+        Route::post('channels', [ChannelController::class, 'store'])->name('channels.store');
+
+        Route::prefix('channels/{channel}')->whereUuid('channel')->group(function () {
+            Route::get('/', [ChannelController::class, 'show'])->name('channels.show');
+            Route::patch('/', [ChannelController::class, 'update'])->name('channels.update');
+            Route::delete('/', [ChannelController::class, 'destroy'])->name('channels.destroy');
+
+            Route::post('join', [MemberController::class, 'join'])->name('channels.join');
+            Route::post('leave', [MemberController::class, 'leave'])->name('channels.leave');
+            Route::get('members', [MemberController::class, 'index'])->name('members.index');
+            Route::post('members', [MemberController::class, 'store'])->name('members.store');
+            Route::patch('members/{user}', [MemberController::class, 'update'])->whereNumber('user')->name('members.update');
+            Route::delete('members/{user}', [MemberController::class, 'destroy'])->whereNumber('user')->name('members.destroy');
+
+            Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
+            Route::post('messages', [MessageController::class, 'store'])->middleware('throttle:chat-messages')->name('messages.store');
+            Route::post('read', [MessageController::class, 'read'])->name('channels.read');
+        });
+
+        Route::patch('messages/{message}', [MessageController::class, 'update'])->whereUuid('message')
+            ->middleware('throttle:chat-messages')->name('messages.update');
+        Route::delete('messages/{message}', [MessageController::class, 'destroy'])->whereUuid('message')->name('messages.destroy');
+    });

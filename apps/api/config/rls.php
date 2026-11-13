@@ -207,6 +207,22 @@ return [
             // worker write them as the connection role.
             'cron_jobs' => ['authenticated'],
             'cron_job_runs' => ['authenticated'],
+            // Chat (phase 10), served by /api/chat under the `rls` middleware.
+            // Row policies, guards and the same grants: migration
+            // create_chat_tables. Messages are never hard-deleted by a user
+            // and the columns the database maintains are not writable.
+            'chat_channels' => [
+                'authenticated' => ['select', 'insert', 'delete', 'update' => ['name', 'topic', 'type', 'updated_at']],
+            ],
+            'chat_members' => [
+                'authenticated' => ['select', 'insert', 'delete', 'update' => ['role', 'updated_at']],
+            ],
+            'chat_reads' => ['authenticated'],
+            'chat_messages' => [
+                'authenticated' => ['select', 'insert', 'update' => [
+                    'body', 'attachments', 'mentions', 'edited_at', 'pinned_at', 'pinned_by', 'deleted_at', 'updated_at',
+                ]],
+            ],
         ],
 
         'internal' => [

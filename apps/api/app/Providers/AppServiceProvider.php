@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Console\Commands\SetupStorageDirectories;
 use App\Models\JobStatus as AppJobStatus;
 use App\Observers\JobStatusObserver;
+use App\Services\Chat\ChatProfiles;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -36,6 +37,9 @@ class AppServiceProvider extends ServiceProvider
         // Configurer les disques de stockage AVANT le boot
         // pour que Spatie Media Library puisse les utiliser
         $this->configureStorageDisks();
+
+        // Chat: the names of the accounts are read once per request.
+        $this->app->scoped(ChatProfiles::class);
 
         if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
@@ -144,6 +148,11 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(max(1, (int) config('app.upload_rate_limit', 120)))
             ->by('uploads|'.($request->user()?->id ?: $request->ip())));
+
+        // Chat: messages (new, edited) one account may send per minute, on
+        // top of the global `api` budget.
+        RateLimiter::for('chat-messages', fn (Request $request) => Limit::perMinute(max(1, (int) config('chat.messages.rate_limit', 30)))
+            ->by('chat-messages|'.($request->user()?->id ?: $request->ip())));
     }
 
     /**
