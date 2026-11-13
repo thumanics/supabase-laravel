@@ -525,3 +525,271 @@
   max-width: 100%;
   text-decoration: none;
 }
+
+// ---- WhatsApp-like list, message menu, message box and navigation ---------
+
+.chat-avatar--lg {
+  font-size: 14px;
+  height: 46px;
+  width: 46px;
+}
+
+.chat-avatar--xl {
+  height: 72px;
+  width: 72px;
+}
+
+.chat-avatar__img {
+  border-radius: inherit;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  position: absolute;
+  width: 100%;
+}
+
+.chat-image-field {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  margin: 4px 0 16px;
+}
+
+.chat-item {
+  background: var(--vex-background-card);
+  padding: 10px;
+  position: relative;
+}
+
+.chat-item__time {
+  color: var(--vex-text-secondary, #6e6e73);
+  flex: none;
+  font-size: 11px;
+}
+
+.chat-item__time--unread {
+  color: theme("colors.primary.600");
+  font-weight: 600;
+}
+
+// The chevron of a bubble: shown on hover, opens the menu of the message.
+.chat-bubble__chevron {
+  align-items: center;
+  background: radial-gradient(circle at 70% 30%, var(--chat-in, #fff) 55%, transparent 80%);
+  border: 0;
+  border-radius: 9999px;
+  color: var(--chat-meta, #667781);
+  cursor: pointer;
+  display: flex;
+  height: 24px;
+  justify-content: center;
+  opacity: 0;
+  padding: 0;
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  transition: opacity 120ms ease-out;
+  width: 26px;
+  z-index: 1;
+
+  .mat-icon {
+    height: 20px;
+    width: 20px;
+  }
+}
+
+.chat-message--mine .chat-bubble__chevron {
+  background: radial-gradient(circle at 70% 30%, var(--chat-out, #d9fdd3) 55%, transparent 80%);
+}
+
+.chat-message:hover .chat-bubble__chevron,
+.chat-bubble__chevron:focus-visible,
+.chat-bubble__chevron[aria-expanded="true"] {
+  opacity: 1;
+}
+
+.chat-message-menu {
+  border-radius: 14px !important;
+  min-width: 200px !important;
+}
+
+.chat-message-menu__reactions {
+  border-bottom: 1px solid var(--vex-foreground-divider);
+  display: flex;
+  gap: 2px;
+  margin-bottom: 4px;
+  padding: 2px 8px 6px;
+
+  .chat-reaction-choice {
+    border-radius: 9999px;
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0 6px;
+  }
+
+  .mat-mdc-menu-item-text {
+    font-size: 20px;
+  }
+}
+
+.chat-message-menu__danger,
+.chat-message-menu__danger .mat-icon {
+  color: theme("colors.red.600") !important;
+}
+
+// A message reached from a search, a pin or the navigation bar.
+.chat-message--flash .chat-bubble-wrap {
+  animation: chat-flash 1.6s ease-out;
+}
+
+@keyframes chat-flash {
+  0%,
+  35% {
+    box-shadow: 0 0 0 3px theme("colors.primary.500");
+    filter: brightness(0.92);
+  }
+
+  100% {
+    box-shadow: 0 1px 0.5px rgb(11 20 26 / 0.13);
+    filter: none;
+  }
+}
+
+.chat-jump {
+  border-radius: 10px;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--vex-background-hover);
+    outline: none;
+  }
+}
+
+// The thread and its floating "latest messages" button.
+.chat-thread {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+}
+
+.chat-bottom {
+  align-items: center;
+  animation: chat-pop 160ms ease-out;
+  background: var(--vex-background-card);
+  border: 0;
+  border-radius: 9999px;
+  bottom: 16px;
+  box-shadow: 0 2px 8px rgb(11 20 26 / 0.26);
+  color: var(--vex-text-secondary, #6e6e73);
+  cursor: pointer;
+  display: flex;
+  height: 42px;
+  justify-content: center;
+  position: absolute;
+  right: 20px;
+  width: 42px;
+  z-index: 2;
+}
+
+.chat-bottom__count {
+  position: absolute;
+  right: -2px;
+  top: -8px;
+}
+
+@keyframes chat-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.8);
+  }
+}
+
+// Walking through what a search found, above the message box.
+.chat-hitbar {
+  align-items: center;
+  background: var(--vex-background-card);
+  border-top: 1px solid var(--vex-foreground-divider);
+  color: var(--vex-text-secondary, #6e6e73);
+  display: flex;
+  flex: none;
+  font-size: 12px;
+  gap: 4px;
+  padding: 4px 12px 4px 16px;
+}
+
+// The message box: one rounded field holding the emoji, the paper clip and
+// the text, and a round send button.
+.chat-footer {
+  background: var(--vex-background-hover);
+  border-top: 0;
+}
+
+.chat-composer {
+  align-items: flex-end;
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.chat-composer__pill {
+  align-items: flex-end;
+  background: var(--vex-background-card);
+  border-radius: 24px;
+  box-shadow: 0 1px 1px rgb(11 20 26 / 0.08);
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 2px 6px;
+}
+
+.chat-composer__field {
+  .mdc-notched-outline {
+    display: none !important;
+  }
+
+  .mat-mdc-text-field-wrapper {
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 6px;
+  }
+
+  .mat-mdc-form-field-focus-overlay {
+    display: none;
+  }
+}
+
+.chat-composer__send {
+  align-items: center;
+  background: theme("colors.primary.600");
+  border: 0;
+  border-radius: 9999px;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  flex: none;
+  height: 44px;
+  justify-content: center;
+  transition:
+    transform 120ms ease-out,
+    opacity 120ms ease-out;
+  width: 44px;
+
+  &:not(:disabled):hover {
+    transform: scale(1.06);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-message--flash .chat-bubble-wrap,
+  .chat-bottom {
+    animation: none;
+  }
+}

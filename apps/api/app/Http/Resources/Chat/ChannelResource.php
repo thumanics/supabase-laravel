@@ -32,6 +32,7 @@ class ChannelResource extends JsonResource
             'type' => $channel->type,
             'name' => $channel->name,
             'topic' => $channel->topic,
+            'avatar_path' => $channel->avatar_path,
             'created_by' => $channel->created_by,
             'role' => $role,
             'is_member' => $role !== null,

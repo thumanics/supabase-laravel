@@ -60,10 +60,9 @@ describe('ChatMessageComponent', () => {
   });
 
   it('offers the actions the viewer may take', () => {
-    // Somebody else's message, plain member: react and reply only.
+    // Somebody else's message, plain member: the menu (react, reply, copy).
     let root = render(message(), { viewerId: 1 });
-    expect(query(root, 'message-reply')).not.toBeNull();
-    expect(query(root, 'message-more')).toBeNull();
+    expect(query(root, 'message-more')).not.toBeNull();
 
     // The author edits and deletes; a moderator pins and deletes.
     root = render(message(), { viewerId: 2 });
@@ -71,11 +70,9 @@ describe('ChatMessageComponent', () => {
     root = render(message(), { viewerId: 1, staff: true });
     expect(query(root, 'message-more')).not.toBeNull();
 
-    // Read-only (pins, search results) and threads: nothing to click.
+    // Read-only (pins, search results): nothing to click.
     root = render(message(), { viewerId: 2, readonly: true });
     expect(query(root, 'message-more')).toBeNull();
-    root = render(message(), { viewerId: 1, threads: false });
-    expect(query(root, 'message-reply')).toBeNull();
   });
 
   it('shows the attachments and the number of replies, and emits their clicks', () => {

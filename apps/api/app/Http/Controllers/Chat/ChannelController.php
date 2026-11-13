@@ -103,7 +103,7 @@ class ChannelController extends Controller
         abort_if($model->isDirect(), 403, 'A direct conversation has no settings.');
         abort_unless($this->access->member($model, $request->userId())->isStaff(), 403);
 
-        $this->guardName(fn (): bool => $model->update($request->safe()->only(['name', 'topic', 'type'])));
+        $this->guardName(fn (): bool => $model->update($request->safe()->only(['name', 'topic', 'type', 'avatar_path'])));
 
         return new ChannelResource($this->summaries->one($model, $request->userId()));
     }

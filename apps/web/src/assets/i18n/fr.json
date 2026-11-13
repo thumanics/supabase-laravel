@@ -2129,6 +2129,7 @@
     "title": "Messagerie",
     "back": "Retour aux conversations",
     "list": {
+      "yesterday": "Hier",
       "title": "Conversations",
       "new": "Nouvelle conversation",
       "new_direct": "Message direct",
@@ -2148,6 +2149,11 @@
       "empty": "Aucun canal public à rejoindre."
     },
     "channel": {
+      "image": "Image du canal",
+      "image_change": "Changer l'image",
+      "image_remove": "Retirer",
+      "image_type": "Choisissez une image PNG, JPEG, WebP ou GIF.",
+      "image_size": "L'image ne doit pas dépasser 2 Mo.",
       "new": "Nouveau canal",
       "settings": "Réglages du canal",
       "name": "Nom du canal",
@@ -2193,6 +2199,7 @@
       "many": "{{count}} personnes sont en train d’écrire…"
     },
     "message": {
+      "copy": "Copier",
       "edited": "(modifié)",
       "pinned": "Message épinglé",
       "deleted": "Ce message a été supprimé.",
@@ -2231,6 +2238,14 @@
       "empty_media": "Aucun média dans cette conversation.",
       "empty_docs": "Aucun document dans cette conversation.",
       "empty_links": "Aucun lien dans cette conversation."
+    },
+    "nav": {
+      "bottom": "Aller aux derniers messages",
+      "previous": "Résultat précédent",
+      "next": "Résultat suivant",
+      "count": "{{index}} sur {{total}}",
+      "close": "Fermer la recherche",
+      "not_found": "Ce message est introuvable dans la conversation."
     },
     "pins": {
       "title": "Messages épinglés",

@@ -2129,6 +2129,7 @@
     "title": "Mensagens",
     "back": "Voltar às conversas",
     "list": {
+      "yesterday": "Ontem",
       "title": "Conversas",
       "new": "Nova conversa",
       "new_direct": "Mensagem direta",
@@ -2148,6 +2149,11 @@
       "empty": "Nenhum canal público para entrar."
     },
     "channel": {
+      "image": "Imagem do canal",
+      "image_change": "Alterar imagem",
+      "image_remove": "Remover",
+      "image_type": "Escolha uma imagem PNG, JPEG, WebP ou GIF.",
+      "image_size": "A imagem não deve ultrapassar 2 MB.",
       "new": "Novo canal",
       "settings": "Definições do canal",
       "name": "Nome do canal",
@@ -2193,6 +2199,7 @@
       "many": "{{count}} pessoas estão a escrever…"
     },
     "message": {
+      "copy": "Copiar",
       "edited": "(editada)",
       "pinned": "Mensagem fixada",
       "deleted": "Esta mensagem foi eliminada.",
@@ -2231,6 +2238,14 @@
       "empty_media": "Nenhuma mídia nesta conversa.",
       "empty_docs": "Nenhum documento nesta conversa.",
       "empty_links": "Nenhum link nesta conversa."
+    },
+    "nav": {
+      "bottom": "Ir para as últimas mensagens",
+      "previous": "Resultado anterior",
+      "next": "Resultado seguinte",
+      "count": "{{index}} de {{total}}",
+      "close": "Fechar a pesquisa",
+      "not_found": "Esta mensagem não foi encontrada na conversa."
     },
     "pins": {
       "title": "Mensagens fixadas",

@@ -25,10 +25,20 @@ export function safeFileName(name: string): string {
  * folder the storage policies open to the members of that channel, and
  * downloaded through the authenticated object route.
  */
+/** Image types a channel accepts, and the extension their object gets. */
+export const AVATAR_TYPES: Readonly<Record<string, string>> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif'
+};
+export const AVATAR_MAX_SIZE = 2 * 1024 * 1024;
+
 @Injectable({ providedIn: 'root' })
 export class ChatFilesService {
   private readonly storage = inject(StorageClient);
   private readonly document = inject(DOCUMENT);
+  private readonly urls = new Map<string, Promise<string | null>>();
 
   async upload(channelId: string, files: File[]): Promise<ChatUploadResult> {
     const attachments: ChatUploadResult['attachments'] = [];
@@ -43,6 +53,31 @@ export class ChatFilesService {
     }
 
     return { attachments, error: null };
+  }
+
+  /** Uploads the image of a channel in its folder; resolves to its path or an error. */
+  async uploadAvatar(channelId: string, file: File): Promise<{ path: string | null; error: string | null }> {
+    const extension = AVATAR_TYPES[file.type];
+    if (!extension) {
+      return { path: null, error: 'type' };
+    }
+    const path = `${channelId}/avatar-${crypto.randomUUID()}.${extension}`;
+    const { error } = await this.storage.from(CHAT_BUCKET).upload(path, file, { contentType: file.type });
+    return error ? { path: null, error: error.message } : { path, error: null };
+  }
+
+  /** Object URL of an image of the chat bucket (kept for the session), or null. */
+  objectUrl(path: string): Promise<string | null> {
+    let pending = this.urls.get(path);
+    if (!pending) {
+      pending = this.storage
+        .from(CHAT_BUCKET)
+        .download(path)
+        .then(({ data, error }) => (error || !data ? null : URL.createObjectURL(data)))
+        .catch(() => null);
+      this.urls.set(path, pending);
+    }
+    return pending;
   }
 
   /** Saves an attachment on the user's device; resolves to an error message or null. */

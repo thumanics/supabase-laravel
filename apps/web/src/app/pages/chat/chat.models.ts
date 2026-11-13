@@ -36,6 +36,8 @@ export interface ChatChannel {
   type: ChatChannelType;
   name: string | null;
   topic: string | null;
+  /** Image of the channel: an object of the chat bucket, or null. */
+  avatar_path?: string | null;
   created_by: number | null;
   role: ChatRole | null;
   is_member: boolean;
@@ -112,6 +114,7 @@ export interface ChatChannelInput {
   name: string;
   type: Exclude<ChatChannelType, 'direct'>;
   topic?: string | null;
+  avatar_path?: string | null;
   members?: number[];
 }
 

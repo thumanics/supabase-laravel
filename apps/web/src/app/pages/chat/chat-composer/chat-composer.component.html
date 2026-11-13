@@ -37,60 +37,62 @@
   <p role="alert" class="px-4 pt-2 text-xs text-red-600">{{ 'chat.composer.file_' + failure | translate }}</p>
 }
 
-<form class="flex items-end gap-2 px-4 py-3" novalidate (submit)="$event.preventDefault(); submit()">
-  @if (attachments() && !editing()) {
+<form class="chat-composer" novalidate (submit)="$event.preventDefault(); submit()">
+  <div class="chat-composer__pill">
     <button
       mat-icon-button
       type="button"
-      (click)="pickFiles()"
-      [attr.aria-label]="'chat.composer.attach' | translate"
-      [matTooltip]="'chat.composer.attach' | translate"
-      data-testid="composer-attach">
-      <mat-icon svgIcon="mat:attach_file"></mat-icon>
+      [matMenuTriggerFor]="emojiMenu"
+      [attr.aria-label]="'chat.composer.emoji' | translate"
+      [matTooltip]="'chat.composer.emoji' | translate">
+      <mat-icon svgIcon="mat:sentiment_satisfied"></mat-icon>
     </button>
-    <input #fileInput type="file" multiple hidden (change)="onFiles($event)" data-testid="composer-file-input" />
-  }
+    <mat-menu #emojiMenu="matMenu" yPosition="above">
+      <div class="flex gap-1 px-2">
+        @for (emoji of emojis; track emoji) {
+          <button type="button" mat-menu-item class="chat-reaction-choice" (click)="addEmoji(emoji)">{{ emoji }}</button>
+        }
+      </div>
+    </mat-menu>
 
-  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="chat-composer__field flex-1">
-    <mat-label>{{ placeholder() || ('chat.composer.placeholder' | translate) }}</mat-label>
-    <textarea
-      #textarea
-      matInput
-      cdkTextareaAutosize
-      cdkAutosizeMinRows="1"
-      cdkAutosizeMaxRows="6"
-      maxlength="4000"
-      autocomplete="off"
-      [formControl]="body"
-      (input)="onInput()"
-      (keydown)="onKeydown($event)"
-      data-testid="composer-input"></textarea>
-  </mat-form-field>
+    @if (attachments() && !editing()) {
+      <button
+        mat-icon-button
+        type="button"
+        (click)="pickFiles()"
+        [attr.aria-label]="'chat.composer.attach' | translate"
+        [matTooltip]="'chat.composer.attach' | translate"
+        data-testid="composer-attach">
+        <mat-icon svgIcon="mat:attach_file"></mat-icon>
+      </button>
+      <input #fileInput type="file" multiple hidden (change)="onFiles($event)" data-testid="composer-file-input" />
+    }
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="chat-composer__field flex-1">
+      <textarea
+        #textarea
+        matInput
+        cdkTextareaAutosize
+        cdkAutosizeMinRows="1"
+        cdkAutosizeMaxRows="6"
+        maxlength="4000"
+        autocomplete="off"
+        [placeholder]="placeholder() || ('chat.composer.placeholder' | translate)"
+        [attr.aria-label]="placeholder() || ('chat.composer.placeholder' | translate)"
+        [formControl]="body"
+        (input)="onInput()"
+        (keydown)="onKeydown($event)"
+        data-testid="composer-input"></textarea>
+    </mat-form-field>
+  </div>
 
   <button
-    mat-icon-button
-    type="button"
-    [matMenuTriggerFor]="emojiMenu"
-    [attr.aria-label]="'chat.composer.emoji' | translate"
-    [matTooltip]="'chat.composer.emoji' | translate">
-    <mat-icon svgIcon="mat:sentiment_satisfied"></mat-icon>
-  </button>
-  <mat-menu #emojiMenu="matMenu" yPosition="above">
-    <div class="flex gap-1 px-2">
-      @for (emoji of emojis; track emoji) {
-        <button type="button" mat-menu-item class="chat-reaction-choice" (click)="addEmoji(emoji)">{{ emoji }}</button>
-      }
-    </div>
-  </mat-menu>
-
-  <button
-    mat-flat-button
-    color="primary"
     type="submit"
+    class="chat-composer__send"
     [disabled]="!canSubmit()"
-    [attr.aria-label]="'chat.composer.send' | translate"
+    [attr.aria-label]="(editing() ? 'global.save' : 'chat.composer.send') | translate"
+    [matTooltip]="(editing() ? 'global.save' : 'chat.composer.send') | translate"
     data-testid="composer-send">
-    <mat-icon svgIcon="mat:send"></mat-icon>
-    <span>{{ (editing() ? 'global.save' : 'chat.composer.send') | translate }}</span>
+    <mat-icon [svgIcon]="editing() ? 'mat:check' : 'mat:send'"></mat-icon>
   </button>
 </form>

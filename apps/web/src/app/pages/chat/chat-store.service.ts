@@ -1,8 +1,9 @@
-import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Injectable, Injector, OnDestroy, computed, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { PostgresChangesPayload, RealtimeChannel, RealtimeClient } from '../../core/realtime-client';
 import { OpsError } from '../studio/ops/ops-http';
 import { ChatApiService } from './chat-api.service';
+import { ChatFilesService } from './chat-files.service';
 import {
   CHAT_LOBBY_ROOM,
   ChatChannel,
@@ -44,6 +45,7 @@ export type ChatPanel = 'thread' | 'pins' | 'search' | 'members' | 'media';
 export class ChatStore implements OnDestroy {
   private readonly api = inject(ChatApiService);
   private readonly realtime = inject(RealtimeClient);
+  private readonly injector = inject(Injector);
 
   private readonly profiles = new Map<number, ChatProfile>();
   private readonly subscriptions = new Subscription();
@@ -71,6 +73,15 @@ export class ChatStore implements OnDestroy {
   readonly replies = signal<ChatMessage[]>([]);
   /** What the right panel shows, if anything. */
   readonly panel = signal<ChatPanel | null>(null);
+
+  /** Message the conversation scrolls to and flashes; `n` tells two requests for the same one apart. */
+  readonly focus = signal<{ id: string; n: number } | null>(null);
+  /** Messages found by the last search, newest first, and the one being shown. */
+  readonly hits = signal<string[]>([]);
+  readonly hitIndex = signal(0);
+  /** storage path → object URL of a channel image ('' = it could not be read). */
+  private readonly avatars = signal<Record<string, string>>({});
+  private readonly avatarLoads = new Set<string>();
 
   /** Ids of the accounts connected to the chat right now. */
   readonly online = signal<ReadonlySet<number>>(new Set());
@@ -137,6 +148,8 @@ export class ChatStore implements OnDestroy {
     this.members.set([]);
     this.hasMore.set(false);
     this.closePanel();
+    this.clearHits();
+    this.focus.set(null);
     this.typing.set(new Map());
 
     if (channelId === null) {
@@ -288,6 +301,53 @@ export class ChatStore implements OnDestroy {
     this.threadRoot.set(null);
     this.replies.set([]);
     this.panel.set(next);
+  }
+
+  /** Shows a message in the conversation (the first message of its thread for a reply). */
+  jumpTo(message: Pick<ChatMessage, 'id' | 'parent_id'>): void {
+    this.focus.set({ id: message.parent_id ?? message.id, n: (this.focus()?.n ?? 0) + 1 });
+  }
+
+  /** Keeps what a search found, to walk through it from the conversation. */
+  setHits(messages: ChatMessage[]): void {
+    const ids = [...new Set(messages.map((message) => message.parent_id ?? message.id))].sort((a, b) => compareIds(b, a));
+    this.hits.set(ids);
+    this.hitIndex.set(0);
+    if (ids.length > 0) {
+      this.jumpTo({ id: ids[0], parent_id: null });
+    }
+  }
+
+  /** +1 = the older result, -1 = the newer one. */
+  stepHit(delta: number): void {
+    const index = this.hitIndex() + delta;
+    const id = this.hits()[index];
+    if (id !== undefined) {
+      this.hitIndex.set(index);
+      this.jumpTo({ id, parent_id: null });
+    }
+  }
+
+  clearHits(): void {
+    this.hits.set([]);
+    this.hitIndex.set(0);
+  }
+
+  /** Object URL of the image of a channel, once read; null meanwhile and when it has none. */
+  avatarUrl(channel: Pick<ChatChannel, 'avatar_path'> | null | undefined): string | null {
+    const path = channel?.avatar_path;
+    if (!path) {
+      return null;
+    }
+    const known = this.avatars()[path];
+    if (known === undefined && !this.avatarLoads.has(path)) {
+      this.avatarLoads.add(path);
+      void this.injector
+        .get(ChatFilesService)
+        .objectUrl(path)
+        .then((url) => this.avatars.update((urls) => ({ ...urls, [path]: url ?? '' })));
+    }
+    return known ? known : null;
   }
 
   closePanel(): void {

@@ -67,6 +67,10 @@ export class ChatConversationComponent {
 
   protected readonly sending = signal(false);
   protected readonly editing = signal<ChatMessage | null>(null);
+  /** The reader went back in the history: the "latest messages" button shows. */
+  protected readonly away = signal(false);
+  /** Messages that arrived below while the reader was away. */
+  protected readonly fresh = signal(0);
 
   protected readonly channel = this.store.active;
   protected readonly title = computed(() => channelTitle(this.channel()));
@@ -102,7 +106,21 @@ export class ChatConversationComponent {
       if (last !== lastId) {
         const initial = lastId === null;
         lastId = last;
-        untracked(() => this.followBottom(initial));
+        untracked(() => {
+          const newest = messages[messages.length - 1];
+          if (!initial && this.away() && newest && newest.user_id !== this.viewerId()) {
+            this.fresh.update((count) => count + 1);
+          }
+          this.followBottom(initial);
+        });
+      }
+    });
+
+    // A search result, a pinned message: show it where it is in the conversation.
+    effect(() => {
+      const focus = this.store.focus();
+      if (focus) {
+        untracked(() => void this.reveal(focus.id));
       }
     });
   }
@@ -167,8 +185,42 @@ export class ChatConversationComponent {
     }
   }
 
+  protected toBottom(): void {
+    const element = this.scroller()?.nativeElement;
+    element?.scrollTo({ top: element.scrollHeight, behavior: 'smooth' });
+  }
+
+  /** Scrolls to a message and flashes it, loading the older pages it may be in. */
+  private async reveal(id: string): Promise<void> {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const target = this.scroller()?.nativeElement.querySelector<HTMLElement>(`[data-message-id="${id}"]`);
+      if (target) {
+        target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        target.classList.remove('chat-message--flash');
+        void target.offsetWidth;
+        target.classList.add('chat-message--flash');
+        return;
+      }
+      if (!this.store.messages().some((message) => message.id === id)) {
+        if (!this.store.hasMore()) {
+          break;
+        }
+        await this.store.loadOlder();
+      }
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    this.notify('chat.nav.not_found');
+  }
+
   protected onScroll(): void {
     const element = this.scroller()?.nativeElement;
+    if (element) {
+      const away = element.scrollHeight - element.scrollTop - element.clientHeight > 240;
+      this.away.set(away);
+      if (!away) {
+        this.fresh.set(0);
+      }
+    }
     if (element && element.scrollTop < 80 && this.store.hasMore() && !this.store.loadingMessages()) {
       const before = element.scrollHeight;
       void this.store.loadOlder().then(() => {

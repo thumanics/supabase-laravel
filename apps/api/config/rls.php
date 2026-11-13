@@ -212,7 +212,7 @@ return [
             // create_chat_tables. Messages are never hard-deleted by a user
             // and the columns the database maintains are not writable.
             'chat_channels' => [
-                'authenticated' => ['select', 'insert', 'delete', 'update' => ['name', 'topic', 'type', 'updated_at']],
+                'authenticated' => ['select', 'insert', 'delete', 'update' => ['name', 'topic', 'type', 'avatar_path', 'updated_at']],
             ],
             'chat_members' => [
                 'authenticated' => ['select', 'insert', 'delete', 'update' => ['role', 'updated_at']],

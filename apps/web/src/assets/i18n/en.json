@@ -2130,6 +2130,7 @@
     "title": "Chat",
     "back": "Back to conversations",
     "list": {
+      "yesterday": "Yesterday",
       "title": "Conversations",
       "new": "New conversation",
       "new_direct": "Direct message",
@@ -2149,6 +2150,11 @@
       "empty": "No public channel to join."
     },
     "channel": {
+      "image": "Channel image",
+      "image_change": "Change image",
+      "image_remove": "Remove",
+      "image_type": "Pick a PNG, JPEG, WebP or GIF image.",
+      "image_size": "The image must not exceed 2 MB.",
       "new": "New channel",
       "settings": "Channel settings",
       "name": "Channel name",
@@ -2194,6 +2200,7 @@
       "many": "{{count}} people are typing…"
     },
     "message": {
+      "copy": "Copy",
       "edited": "(edited)",
       "pinned": "Pinned message",
       "deleted": "This message was deleted.",
@@ -2232,6 +2239,14 @@
       "empty_media": "No media in this conversation.",
       "empty_docs": "No document in this conversation.",
       "empty_links": "No link in this conversation."
+    },
+    "nav": {
+      "bottom": "Go to the latest messages",
+      "previous": "Previous result",
+      "next": "Next result",
+      "count": "{{index}} of {{total}}",
+      "close": "Close the search",
+      "not_found": "This message cannot be found in the conversation."
     },
     "pins": {
       "title": "Pinned messages",

@@ -52,11 +52,13 @@
         }
       </div>
 
-      <nav class="chat-list" data-testid="channel-list">
+      <nav #list class="chat-list" data-testid="channel-list">
         @for (channel of visible(); track channel.id) {
           <a class="chat-item" [routerLink]="['./', channel.id]" routerLinkActive="is-active" [attr.data-channel-id]="channel.id">
-            <span class="chat-avatar flex-none" [class.chat-avatar--channel]="channel.type !== 'direct'" aria-hidden="true">
-              @if (channel.type === 'direct') {
+            <span class="chat-avatar chat-avatar--lg flex-none" [class.chat-avatar--channel]="channel.type !== 'direct'" aria-hidden="true">
+              @if (store.avatarUrl(channel); as image) {
+                <img class="chat-avatar__img" [src]="image" alt="" />
+              } @else if (channel.type === 'direct') {
                 {{ avatar(channel) }}
                 <span class="chat-dot chat-dot--corner" [class.chat-dot--on]="isOnline(channel)"></span>
               } @else {
@@ -66,11 +68,14 @@
             <span class="min-w-0 flex-1">
               <span class="flex items-baseline gap-2">
                 <span class="flex-1 truncate font-medium" [class.font-semibold]="channel.unread_count > 0">{{ title(channel) }}</span>
+                <span class="chat-item__time" [class.chat-item__time--unread]="channel.unread_count > 0">{{ when(channel) }}</span>
+              </span>
+              <span class="flex items-center gap-2">
+                <span class="min-w-0 flex-1 truncate text-xs text-secondary">{{ preview(channel) }}</span>
                 @if (channel.unread_count > 0) {
                   <span class="chat-badge" data-testid="unread-badge">{{ channel.unread_count > 99 ? '99+' : channel.unread_count }}</span>
                 }
               </span>
-              <span class="block truncate text-xs text-secondary">{{ preview(channel) }}</span>
             </span>
           </a>
         } @empty {

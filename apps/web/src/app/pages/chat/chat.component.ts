@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, Component, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
+import { formatDate } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  LOCALE_ID,
+  OnInit,
+  ViewEncapsulation,
+  afterRenderEffect,
+  computed,
+  inject,
+  signal,
+  viewChild
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -56,6 +69,11 @@ export class ChatComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly translate = inject(TranslateService);
+  private readonly locale = inject(LOCALE_ID);
+
+  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
+  /** channel id → where its row was at the last render. */
+  private tops = new Map<string, number>();
 
   protected readonly filters: readonly ChatFilter[] = ['all', 'channels', 'direct'];
   protected readonly filter = signal<ChatFilter>('all');
@@ -76,6 +94,15 @@ export class ChatComponent implements OnInit {
     });
   });
 
+  constructor() {
+    // A conversation that receives a message goes to the top of the list:
+    // each row slides from where it was to where it now is (FLIP).
+    afterRenderEffect(() => {
+      this.visible();
+      this.slideRows();
+    });
+  }
+
   ngOnInit(): void {
     void this.store.start();
   }
@@ -90,6 +117,39 @@ export class ChatComponent implements OnInit {
 
   protected isOnline(channel: ChatChannel): boolean {
     return channel.peer !== null && this.store.online().has(channel.peer.id);
+  }
+
+  /** The time of the last message today, "Yesterday", or its date. */
+  protected when(channel: ChatChannel): string {
+    const value = channel.last_message_at ?? channel.last_message?.created_at;
+    if (!value) {
+      return '';
+    }
+    const date = new Date(value);
+    const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(date).setHours(0, 0, 0, 0)) / 86_400_000);
+    if (days <= 0) {
+      return formatDate(date, 'HH:mm', this.locale);
+    }
+    return days === 1 ? this.translate.instant('chat.list.yesterday') : formatDate(date, 'shortDate', this.locale);
+  }
+
+  private slideRows(): void {
+    const rows = this.list()?.nativeElement.querySelectorAll<HTMLElement>('[data-channel-id]') ?? [];
+    const tops = new Map<string, number>();
+    rows.forEach((row) => {
+      const id = row.dataset['channelId'] ?? '';
+      const top = row.offsetTop;
+      const before = this.tops.get(id);
+      tops.set(id, top);
+      if (before !== undefined && before !== top && typeof row.animate === 'function') {
+        row.style.zIndex = before > top ? '1' : '';
+        row.animate([{ transform: `translateY(${before - top}px)` }, { transform: 'translateY(0)' }], {
+          duration: 360,
+          easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)'
+        });
+      }
+    });
+    this.tops = tops;
   }
 
   /** "You: …", an attachment, a deleted message, or the text itself. */

@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { Clipboard } from '@angular/cdk/clipboard';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -52,7 +53,11 @@ export class ChatMessageComponent {
   readonly pin = output<boolean>();
   readonly download = output<ChatAttachment>();
 
+  private readonly clipboard = inject(Clipboard);
+
   protected readonly quickReactions = QUICK_REACTIONS;
+  /** The row of reactions at the top of the message menu. */
+  protected readonly menuReactions = QUICK_REACTIONS.slice(0, 6);
 
   protected readonly mine = computed(() => this.viewerId() !== null && this.message().user_id === this.viewerId());
   protected readonly deleted = computed(() => this.message().deleted_at !== null);
@@ -68,6 +73,10 @@ export class ChatMessageComponent {
       .filter(([, users]) => Array.isArray(users) && users.length > 0)
       .map(([emoji, users]) => ({ emoji, count: users.length, mine: viewer !== null && users.includes(viewer) }));
   });
+
+  protected copy(): void {
+    this.clipboard.copy(this.message().body ?? '');
+  }
 
   protected isImage(attachment: ChatAttachment): boolean {
     return attachment.type.startsWith('image/');

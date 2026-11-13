@@ -95,7 +95,7 @@ describe('ChatChannelDialogComponent', () => {
     fill('channel-topic', 'Weekly');
     await submit();
 
-    expect(api.updateChannel).toHaveBeenCalledWith('c1', { name: 'general', type: 'private', topic: 'Weekly' });
+    expect(api.updateChannel).toHaveBeenCalledWith('c1', { name: 'general', type: 'private', topic: 'Weekly', avatar_path: null });
     expect(dialogRef.close).toHaveBeenCalled();
   });
 });

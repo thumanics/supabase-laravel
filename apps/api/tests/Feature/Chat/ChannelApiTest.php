@@ -41,6 +41,20 @@ class ChannelApiTest extends ChatTestCase
             ->getJson('/api/chat/channels')->assertForbidden();
     }
 
+    public function test_the_staff_sets_and_removes_the_image_of_the_channel(): void
+    {
+        $owner = $this->makeUser();
+        $channel = $this->makeChannel($owner, Channel::TYPE_PUBLIC);
+        $url = "/api/chat/channels/{$channel->id}";
+
+        $this->actingAsUser($owner)->patchJson($url, ['avatar_path' => "{$channel->id}/avatar.png"])
+            ->assertOk()->assertJsonPath('data.avatar_path', "{$channel->id}/avatar.png");
+        $this->patchJson($url, ['avatar_path' => 'another-channel/avatar.png'])->assertStatus(422);
+        $this->patchJson($url, ['avatar_path' => "{$channel->id}/notes.pdf"])->assertStatus(422);
+        $this->patchJson($url, ['avatar_path' => null])->assertOk()->assertJsonPath('data.avatar_path', null);
+        $this->postJson('/api/chat/channels', ['name' => 'with image', 'avatar_path' => 'x/y.png'])->assertStatus(422);
+    }
+
     public function test_creating_a_channel_makes_its_creator_the_owner_and_invites_the_listed_accounts(): void
     {
         $alice = $this->makeUser();

@@ -52,7 +52,9 @@
   @case ('pins') {
     <div class="chat-panel__scroll" data-testid="pins">
       @for (message of pins(); track message.id) {
-        <vex-chat-message [message]="message" [viewerId]="viewerId()" [threads]="false" [readonly]="true" (download)="download($event)" />
+        <div class="chat-jump" role="button" tabindex="0" (click)="store.jumpTo(message)" (keydown.enter)="store.jumpTo(message)" data-testid="jump">
+          <vex-chat-message [message]="message" [viewerId]="viewerId()" [threads]="false" [readonly]="true" (download)="download($event)" />
+        </div>
       } @empty {
         <p class="sp-muted py-6 text-center">{{ 'chat.pins.empty' | translate }}</p>
       }
@@ -72,7 +74,9 @@
     <div class="chat-panel__scroll" data-testid="search-results">
       @if (results(); as found) {
         @for (message of found; track message.id) {
-          <vex-chat-message [message]="message" [viewerId]="viewerId()" [threads]="false" [readonly]="true" (download)="download($event)" />
+          <div class="chat-jump" role="button" tabindex="0" (click)="store.jumpTo(message)" (keydown.enter)="store.jumpTo(message)" data-testid="jump">
+            <vex-chat-message [message]="message" [viewerId]="viewerId()" [threads]="false" [readonly]="true" (download)="download($event)" />
+          </div>
         } @empty {
           <p class="sp-muted py-6 text-center">{{ 'chat.search.empty' | translate }}</p>
         }

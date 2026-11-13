@@ -5,7 +5,9 @@
     </a>
 
     <div class="chat-avatar flex-none" [class.chat-avatar--channel]="current.type !== 'direct'" aria-hidden="true">
-      @if (current.type === 'direct') {
+      @if (store.avatarUrl(current); as image) {
+        <img class="chat-avatar__img" [src]="image" alt="" />
+      } @else if (current.type === 'direct') {
         {{ avatar() }}
       } @else {
         <mat-icon class="icon-sm" [svgIcon]="current.type === 'private' ? 'mat:lock' : 'mat:tag'"></mat-icon>
@@ -100,6 +102,7 @@
   }
 
   @if (current.is_member) {
+    <div class="chat-thread">
     <div #scroller class="chat-scroller" (scroll)="onScroll()" data-testid="messages">
       @if (store.hasMore()) {
         <div class="py-2 text-center">
@@ -126,6 +129,61 @@
         }
       }
     </div>
+      @if (away()) {
+        <button
+          type="button"
+          class="chat-bottom"
+          (click)="toBottom()"
+          [attr.aria-label]="'chat.nav.bottom' | translate"
+          [matTooltip]="'chat.nav.bottom' | translate"
+          data-testid="to-bottom">
+          @if (fresh() > 0) {
+            <span class="chat-badge chat-bottom__count">{{ fresh() > 99 ? '99+' : fresh() }}</span>
+          }
+          <mat-icon svgIcon="mat:keyboard_arrow_down"></mat-icon>
+        </button>
+      }
+    </div>
+
+    @if (store.hits().length > 0) {
+      <div class="chat-hitbar" data-testid="search-nav">
+        <mat-icon class="icon-sm flex-none" svgIcon="mat:search"></mat-icon>
+        <span class="flex-1" data-testid="search-nav-count">
+          {{ 'chat.nav.count' | translate: { index: store.hitIndex() + 1, total: store.hits().length } }}
+        </span>
+        <button
+          mat-icon-button
+          type="button"
+          class="sp-compact"
+          [disabled]="store.hitIndex() >= store.hits().length - 1"
+          (click)="store.stepHit(1)"
+          [attr.aria-label]="'chat.nav.previous' | translate"
+          [matTooltip]="'chat.nav.previous' | translate"
+          data-testid="search-nav-up">
+          <mat-icon svgIcon="mat:keyboard_arrow_up"></mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          class="sp-compact"
+          [disabled]="store.hitIndex() === 0"
+          (click)="store.stepHit(-1)"
+          [attr.aria-label]="'chat.nav.next' | translate"
+          [matTooltip]="'chat.nav.next' | translate"
+          data-testid="search-nav-down">
+          <mat-icon svgIcon="mat:keyboard_arrow_down"></mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          class="sp-compact"
+          (click)="store.clearHits()"
+          [attr.aria-label]="'chat.nav.close' | translate"
+          data-testid="search-nav-close">
+          <mat-icon svgIcon="mat:close"></mat-icon>
+        </button>
+      </div>
+    }
 
     <footer class="chat-footer">
       <vex-chat-composer

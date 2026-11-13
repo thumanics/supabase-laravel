@@ -202,6 +202,7 @@ export class ChatPanelComponent {
     const { data, error } = await this.api.search(term, channelId);
     this.searching.set(false);
     this.results.set(data ?? []);
+    this.store.setHits(data ?? []);
     this.report(error);
   }
 

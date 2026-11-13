@@ -37,7 +37,7 @@ class Channel extends Model
 
     protected $table = 'chat_channels';
 
-    protected $fillable = ['type', 'name', 'topic', 'created_by'];
+    protected $fillable = ['type', 'name', 'topic', 'avatar_path', 'created_by'];
 
     /**
      * @return array<string, string>
