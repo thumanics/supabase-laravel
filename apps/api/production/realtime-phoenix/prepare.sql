@@ -29,9 +29,8 @@ where not exists (select from pg_roles where rolname = wanted.name)
 
 grant all on schema realtime to supabase_realtime_admin;
 
--- PostgreSQL must run with `wal_level=logical` for the server to accept
--- websockets at all. For Postgres Changes, the tables to stream are added to
--- this publication, for example
+-- Postgres Changes needs PostgreSQL started with `wal_level=logical`; the
+-- tables to stream are then added to this publication, for example
 --   alter publication supabase_realtime add table public.chat_messages;
 select 'create publication supabase_realtime'
 where not exists (select from pg_publication where pubname = 'supabase_realtime')

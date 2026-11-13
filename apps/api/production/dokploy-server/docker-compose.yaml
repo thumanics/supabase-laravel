@@ -8,9 +8,10 @@ services:
     # Même version majeure que le serveur (PostgreSQL 18) ; pgvector inclus.
     image: pgvector/pgvector:pg18
     restart: unless-stopped
-    # wal_level=logical: required by the Supabase Realtime (Phoenix) server of
-    # ../realtime-phoenix, which opens a logical replication slot as soon as a
-    # client connects (with `replica` it closes every websocket). Changing it
+    # wal_level=logical: what the Supabase Realtime (Phoenix) server of
+    # ../realtime-phoenix needs for Postgres Changes and for broadcasts sent
+    # from the database (realtime.send). The chat rooms (broadcast through
+    # its HTTP API) were checked working with `replica` too. Changing it
     # restarts PostgreSQL once; nothing else changes for the application.
     command: ['postgres', '-c', 'wal_level=logical']
     environment:
