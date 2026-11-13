@@ -190,6 +190,50 @@
     padding-top: 24px;
   }
 
+  // Tools of a panel header: icons in the primary colour, as in Vex.
+  .sp-header__row .mat-mdc-icon-button:not(:disabled) .mat-icon {
+    color: rgb(var(--vex-color-primary-600));
+  }
+
+  // Tile view (after the Vex contacts grid): no enclosing card, each tile
+  // is a card of its own sitting on the page.
+  .sp-main.sp-main--bare {
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+
+    .sp-grid {
+      gap: 20px;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      padding: 0;
+    }
+
+    .sp-tile {
+      background: var(--vex-background-card);
+      border: 0;
+      border-radius: var(--vex-border-radius);
+      box-shadow: var(--vex-card-shadow);
+
+      &.is-selected {
+        box-shadow:
+          0 0 0 2px rgb(var(--vex-color-primary-600)),
+          var(--vex-card-shadow);
+      }
+    }
+
+    .sp-tile__icon {
+      border-radius: 18px;
+      height: 64px;
+      width: 64px;
+    }
+
+    .sp-note,
+    .sp-alert {
+      padding-left: 4px;
+    }
+  }
+
   .sp-title {
     font-size: 24px;
     font-weight: 700;

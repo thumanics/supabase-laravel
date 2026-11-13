@@ -127,6 +127,7 @@
     @if (bucket()) {
       <section
         class="sp-main"
+        [class.sp-main--bare]="view() === 'grid'"
         [class.storage-dragging]="dragging()"
         (dragover)="onDragOver($event)"
         (dragleave)="dragging.set(false)"
