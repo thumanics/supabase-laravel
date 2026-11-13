@@ -60,8 +60,10 @@ body.is-blink {
   width: 100%;
 }
 
+// A card, as in the Vex template: rounded, lifted by the `shadow` of
+// Tailwind (the card shadow of PrimeNG Aura is the same one).
 .card {
-  @apply rounded-md border bg-foreground;
+  @apply rounded shadow bg-foreground;
 }
 
 .avatar {

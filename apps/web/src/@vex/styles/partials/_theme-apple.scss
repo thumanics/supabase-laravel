@@ -110,13 +110,14 @@
     border-bottom: 1px solid var(--vex-foreground-divider);
   }
 
-  // Cards and forms float on the page: one soft shadow for all of them
-  // (guest pages, dashboard widgets, page blocks, dialogs).
-  --vex-card-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.07);
+  // Cards and forms are lifted by the card shadow of the Vex template
+  // (Tailwind `shadow`): guest pages, dashboard widgets, page blocks.
+  --vex-card-shadow: theme("boxShadow.DEFAULT");
 
+  // `.card` already carries `shadow` (_misc.scss); no shadow is forced here
+  // so a utility on the element (`shadow-2xl` on the sign-in card) wins.
   .card {
     border-radius: var(--vex-border-radius);
-    box-shadow: var(--vex-card-shadow);
   }
 
   .sp-main,
@@ -126,9 +127,13 @@
   .sp-page > .sp-bar,
   .sp-page > .sp-scroll,
   .sp-page > mat-paginator,
-  .mat-mdc-card,
-  .mat-mdc-dialog-surface {
+  .mat-mdc-card {
     box-shadow: var(--vex-card-shadow);
+  }
+
+  // A dialog floats above the page: the larger shadow of the scale.
+  .mat-mdc-dialog-surface {
+    box-shadow: theme("boxShadow.2xl");
   }
 
   // A list inside a column card is already in that card.

@@ -39,9 +39,6 @@ export const tokens = {
   }
 };
 
-/** Flat surfaces: what used to be a drop shadow is a hairline. */
-const hairline = '0 0 0 1px var(--vex-foreground-divider)';
-
 export const themes: VexThemes = {
   default: {
     colors: {
@@ -309,14 +306,11 @@ export default {
         full: '9999px',
         button: 'var(--vex-button-border-radius)'
       },
+      // The shadow scale of Tailwind, as in the Vex template (`shadow` on a
+      // card, `shadow-lg` on a menu, `shadow-xl` on a floating panel…), plus
+      // the template's `shadow-b`.
       boxShadow: {
-        sm: hairline,
-        DEFAULT: hairline,
-        md: hairline,
-        lg: hairline,
-        xl: hairline,
-        '2xl': hairline,
-        b: 'none'
+        b: '0 10px 30px 0 rgba(82,63,104,.06)'
       },
       fontFamily: {
         sans: ['"Inter var"', ...defaultTheme.fontFamily.sans],
