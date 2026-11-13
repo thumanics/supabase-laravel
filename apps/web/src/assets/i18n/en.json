@@ -2200,6 +2200,7 @@
       "many": "{{count}} people are typing…"
     },
     "message": {
+      "quote": "Reply",
       "copy": "Copy",
       "edited": "(edited)",
       "pinned": "Pinned message",

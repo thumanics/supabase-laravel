@@ -7,7 +7,7 @@ namespace App\Http\Requests\Chat;
 use SupabaseLaravel\Storage\Rules\StorageObjectRef;
 
 /**
- * POST /api/chat/channels/{channel}/messages {body?, parent_id?, attachments?, mentions?}
+ * POST /api/chat/channels/{channel}/messages {body?, parent_id?, reply_to_id?, attachments?, mentions?}
  * PATCH /api/chat/messages/{message} {body, mentions?}
  *
  * The body is stored as written (plain text, line breaks kept) and shown
@@ -31,6 +31,7 @@ class StoreMessageRequest extends ChatRequest
         return [
             'body' => [$creating ? 'required_without:attachments' : 'required', 'nullable', 'string', 'max:'.(int) config('chat.messages.max_length', 4000)],
             'parent_id' => [$only, 'nullable', 'uuid'],
+            'reply_to_id' => [$only, 'nullable', 'uuid'],
             'attachments' => [$only, 'array', 'max:'.(int) config('chat.attachments.max_per_message', 5)],
             'attachments.*' => [
                 StorageObjectRef::make()
@@ -55,6 +56,14 @@ class StoreMessageRequest extends ChatRequest
         $body = $this->validated('body');
 
         return is_string($body) && $body !== '' ? $body : null;
+    }
+
+    /** The message of the same channel this one answers (quoted above it). */
+    public function replyToId(): ?string
+    {
+        $target = $this->validated('reply_to_id');
+
+        return is_string($target) && $target !== '' ? strtolower($target) : null;
     }
 
     public function parentId(): ?string

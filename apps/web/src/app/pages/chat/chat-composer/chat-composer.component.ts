@@ -195,6 +195,10 @@ export class ChatComposerComponent {
   }
 
   /** Empties the box once the message is sent (called by the parent). */
+  focus(): void {
+    queueMicrotask(() => this.textarea()?.nativeElement.focus());
+  }
+
   reset(): void {
     this.body.setValue('');
     this.files.set([]);

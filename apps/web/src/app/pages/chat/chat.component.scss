@@ -793,3 +793,59 @@
     animation: none;
   }
 }
+
+// A quoted message: above the text of the answer, and above the message box
+// while the answer is being written.
+.chat-quote {
+  background: rgb(11 20 26 / 0.06);
+  border: 0;
+  border-left: 4px solid theme("colors.primary.600");
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font: inherit;
+  gap: 1px;
+  margin-bottom: 4px;
+  max-width: 100%;
+  min-width: 140px;
+  padding: 5px 10px;
+  text-align: left;
+  width: 100%;
+}
+
+.chat-quote__author {
+  color: theme("colors.primary.600");
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.chat-quote__text {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--chat-meta, #667781);
+  display: -webkit-box;
+  font-size: 12.5px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.dark .chat-quote {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.chat-replybar {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px 0;
+}
+
+.chat-quote--bar {
+  background: var(--vex-background-card);
+  cursor: default;
+  flex: 1 1 0;
+  margin: 0;
+  min-width: 0;
+}

@@ -40,7 +40,7 @@ class Message extends Model
 
     protected $table = 'chat_messages';
 
-    protected $fillable = ['channel_id', 'user_id', 'parent_id', 'body', 'attachments', 'mentions'];
+    protected $fillable = ['channel_id', 'user_id', 'parent_id', 'reply_to_id', 'body', 'attachments', 'mentions'];
 
     /** @var array<string, mixed> */
     protected $attributes = [

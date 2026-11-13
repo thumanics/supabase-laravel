@@ -7,7 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
 import { FileSizePipe } from '../../studio/storage/file-size.pipe';
-import { ChatAttachment, ChatMessage, initials, profileName } from '../chat.models';
+import { ChatAttachment, ChatMessage, ChatQuote, initials, profileName } from '../chat.models';
 
 /** Emoji offered by the quick picker (any emoji is accepted by the API). */
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🙏', '👀'] as const;
@@ -46,7 +46,14 @@ export class ChatMessageComponent {
   /** Read-only rendering (pins, search results). */
   readonly readonly = input(false);
 
+  /** The message this one answers, when it quotes one. */
+  readonly quoted = input<ChatQuote | null>(null);
+
   readonly react = output<string>();
+  /** "Reply": quote this message in the next one. */
+  readonly quote = output<void>();
+  /** The quote was clicked: show the quoted message. */
+  readonly jump = output<string>();
   readonly reply = output<void>();
   readonly edit = output<void>();
   readonly remove = output<void>();
@@ -73,6 +80,10 @@ export class ChatMessageComponent {
       .filter(([, users]) => Array.isArray(users) && users.length > 0)
       .map(([emoji, users]) => ({ emoji, count: users.length, mine: viewer !== null && users.includes(viewer) }));
   });
+
+  protected quotedName(quote: ChatQuote): string {
+    return profileName(quote.author);
+  }
 
   protected copy(): void {
     this.clipboard.copy(this.message().body ?? '');

@@ -28,7 +28,7 @@ import { ChatChannelDialogComponent } from '../chat-dialogs/chat-channel-dialog.
 import { ChatFilesService } from '../chat-files.service';
 import { ChatMessageComponent } from '../chat-message/chat-message.component';
 import { ChatStore } from '../chat-store.service';
-import { ChatAttachment, ChatChannel, ChatMessage, channelTitle, initials } from '../chat.models';
+import { ChatAttachment, ChatChannel, ChatMessage, ChatQuote, channelTitle, initials, profileName } from '../chat.models';
 
 /**
  * The right side of the Vex chat template: header of the conversation, the
@@ -67,6 +67,8 @@ export class ChatConversationComponent {
 
   protected readonly sending = signal(false);
   protected readonly editing = signal<ChatMessage | null>(null);
+  /** The message the next one answers ("Reply" in the menu of a message). */
+  protected readonly replyingTo = signal<ChatMessage | null>(null);
   /** The reader went back in the history: the "latest messages" button shows. */
   protected readonly away = signal(false);
   /** Messages that arrived below while the reader was away. */
@@ -94,6 +96,7 @@ export class ChatConversationComponent {
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       this.editing.set(null);
+      this.replyingTo.set(null);
       void this.store.open(params.get('channelId'));
     });
     this.destroyRef.onDestroy(() => void this.store.open(null));
@@ -148,7 +151,8 @@ export class ChatConversationComponent {
             await this.store.send({
               body: event.body === '' ? null : event.body,
               attachments: upload.attachments,
-              mentions: event.mentions
+              mentions: event.mentions,
+              ...(this.replyingTo() ? { reply_to_id: this.replyingTo()?.id } : {})
             })
           )?.message ?? null;
       }
@@ -160,8 +164,43 @@ export class ChatConversationComponent {
       return;
     }
     this.editing.set(null);
+    this.replyingTo.set(null);
     this.composer()?.reset();
     this.followBottom(true);
+  }
+
+  /** What a message quotes: what the API sent, else the message itself if it is loaded. */
+  protected quoteOf(message: ChatMessage): ChatQuote | null {
+    if (!message.reply_to_id) {
+      return null;
+    }
+    if (message.reply_to) {
+      return message.reply_to;
+    }
+    const source = this.store.messages().find((candidate) => candidate.id === message.reply_to_id);
+    return source ? this.asQuote(source) : null;
+  }
+
+  protected asQuote(message: ChatMessage): ChatQuote {
+    const deleted = message.deleted_at !== null;
+    return {
+      id: message.id,
+      user_id: message.user_id,
+      author: message.author,
+      body: deleted ? null : message.body,
+      has_attachments: !deleted && message.attachments.length > 0,
+      deleted
+    };
+  }
+
+  protected nameOf(quote: ChatQuote): string {
+    return profileName(quote.author);
+  }
+
+  protected startReply(message: ChatMessage): void {
+    this.editing.set(null);
+    this.replyingTo.set(message);
+    this.composer()?.focus();
   }
 
   protected async react(message: ChatMessage, emoji: string): Promise<void> {

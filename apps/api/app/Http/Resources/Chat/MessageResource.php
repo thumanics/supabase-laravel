@@ -8,6 +8,7 @@ use App\Models\Chat\Message;
 use App\Services\Chat\ChatProfiles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Str;
 
 /**
  * A message with the name of its author. The body is plain text: clients
@@ -37,6 +38,8 @@ class MessageResource extends JsonResource
                 'last_name' => $author['last_name'],
             ],
             'parent_id' => $message->parent_id,
+            'reply_to_id' => $message->reply_to_id,
+            'reply_to' => $this->quoted($message),
             'body' => $message->body,
             'attachments' => $message->attachments,
             'mentions' => $message->mentions,
@@ -48,6 +51,40 @@ class MessageResource extends JsonResource
             'pinned_by' => $message->pinned_by,
             'deleted_at' => $message->deleted_at?->toIso8601String(),
             'created_at' => $message->created_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * What the answer shows of the message it quotes: who wrote it and the
+     * start of its text. Read under the caller's role, like the message.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function quoted(Message $message): ?array
+    {
+        if ($message->reply_to_id === null) {
+            return null;
+        }
+
+        $quoted = Message::query()->find($message->reply_to_id);
+
+        if (! $quoted instanceof Message) {
+            return null;
+        }
+
+        $author = app(ChatProfiles::class)->find($quoted->user_id);
+
+        return [
+            'id' => $quoted->id,
+            'user_id' => $quoted->user_id,
+            'author' => $author === null ? null : [
+                'id' => $author['id'],
+                'first_name' => $author['first_name'],
+                'last_name' => $author['last_name'],
+            ],
+            'body' => $quoted->isDeleted() ? null : Str::limit((string) $quoted->body, 160),
+            'has_attachments' => ! $quoted->isDeleted() && $quoted->attachments !== [],
+            'deleted' => $quoted->isDeleted(),
         ];
     }
 }

@@ -14,6 +14,27 @@ use App\Models\Chat\Message;
  */
 class MessageApiTest extends ChatTestCase
 {
+    public function test_a_message_quotes_another_message_of_the_same_channel(): void
+    {
+        $alice = $this->makeUser();
+        $bob = $this->makeUser();
+        $channel = $this->makeChannel($alice, Channel::TYPE_PUBLIC, $bob);
+        $elsewhere = $this->makeChannel($alice, Channel::TYPE_PUBLIC);
+        $url = "/api/chat/channels/{$channel->id}/messages";
+
+        $first = $this->actingAsUser($alice)->postJson($url, ['body' => 'Shall we ship on Friday?'])->assertCreated()->json('data.id');
+        $other = $this->postJson("/api/chat/channels/{$elsewhere->id}/messages", ['body' => 'unrelated'])->assertCreated()->json('data.id');
+
+        $this->actingAsUser($bob)->postJson($url, ['body' => 'Yes', 'reply_to_id' => $first])
+            ->assertCreated()
+            ->assertJsonPath('data.reply_to_id', $first)
+            ->assertJsonPath('data.reply_to.body', 'Shall we ship on Friday?')
+            ->assertJsonPath('data.reply_to.user_id', $alice->id)
+            ->assertJsonPath('data.parent_id', null);
+
+        $this->postJson($url, ['body' => 'No', 'reply_to_id' => $other])->assertStatus(422);
+    }
+
     public function test_a_member_sends_a_message_kept_as_plain_text(): void
     {
         $alice = $this->makeUser(['first_name' => 'Alice']);

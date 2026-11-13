@@ -2199,6 +2199,7 @@
       "many": "{{count}} pessoas estão a escrever…"
     },
     "message": {
+      "quote": "Responder",
       "copy": "Copiar",
       "edited": "(editada)",
       "pinned": "Mensagem fixada",

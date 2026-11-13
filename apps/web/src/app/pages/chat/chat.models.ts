@@ -67,12 +67,25 @@ export interface ChatAttachment {
   type: string;
 }
 
+/** What an answer shows of the message it quotes. */
+export interface ChatQuote {
+  id: string;
+  user_id: number | null;
+  author: ChatProfile | null;
+  body: string | null;
+  has_attachments: boolean;
+  deleted: boolean;
+}
+
 export interface ChatMessage {
   id: string;
   channel_id: string;
   user_id: number | null;
   author: ChatProfile | null;
   parent_id: string | null;
+  /** The message this one answers, quoted above its text. */
+  reply_to_id?: string | null;
+  reply_to?: ChatQuote | null;
   body: string | null;
   attachments: ChatAttachment[];
   mentions: number[];
@@ -106,6 +119,7 @@ export interface ChatMessagePage {
 export interface ChatMessageInput {
   body?: string | null;
   parent_id?: string | null;
+  reply_to_id?: string | null;
   attachments?: Array<Pick<ChatAttachment, 'bucket' | 'path' | 'name'>>;
   mentions?: number[];
 }

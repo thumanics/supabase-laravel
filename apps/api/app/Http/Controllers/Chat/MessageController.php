@@ -77,6 +77,12 @@ class MessageController extends Controller
             throw ValidationException::withMessages(['parent_id' => __('chat.no_reply')]);
         }
 
+        $replyToId = $request->replyToId();
+
+        if ($replyToId !== null && ! $this->isQuotable($model, $replyToId)) {
+            throw ValidationException::withMessages(['reply_to_id' => __('chat.no_reply')]);
+        }
+
         /** @var User $author */
         $author = $request->user();
         $mentioned = $this->mentions->members($model, $author->id, $request->mentions() ?? []);
@@ -85,6 +91,7 @@ class MessageController extends Controller
             'channel_id' => $model->id,
             'user_id' => $author->id,
             'parent_id' => $parentId,
+            'reply_to_id' => $replyToId,
             'body' => $request->body(),
             'attachments' => $this->attachments->handle($model, $author, $request->attachments()),
             'mentions' => $mentioned,
@@ -166,6 +173,16 @@ class MessageController extends Controller
         }
 
         return new JsonResponse(['data' => ['channel_id' => $model->id, 'last_read_message_id' => $current]]);
+    }
+
+    /** A message of this channel that still exists may be quoted. */
+    private function isQuotable(Channel $channel, string $messageId): bool
+    {
+        return Message::query()
+            ->whereKey($messageId)
+            ->where('channel_id', $channel->id)
+            ->whereNull('deleted_at')
+            ->exists();
     }
 
     private function isThreadRoot(Channel $channel, string $messageId): bool
