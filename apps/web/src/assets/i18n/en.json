@@ -198,6 +198,7 @@
     "studio-jobs": "Jobs",
     "studio-realtime": "Realtime",
     "studio-vector": "Vectors",
+    "studio-sql": "SQL editor",
     "studio-backups": "Backups",
     "chat": "Chat"
   },
@@ -2077,6 +2078,18 @@
       "similarity": "Similarity",
       "empty": "No result."
     }
+  },
+  "studio_sql": {
+    "title": "SQL editor",
+    "query": "SQL statement",
+    "hint": "One statement at a time. Ctrl + Enter to run.",
+    "run": "Run",
+    "allow_write": "Allow writes",
+    "mode_read": "Read only",
+    "mode_write": "Write",
+    "rows": "{{count}} row(s) · {{ms}} ms",
+    "affected": "{{count}} row(s) changed · {{ms}} ms",
+    "truncated": "result truncated"
   },
   "studio_backups": {
     "title": "Backups",

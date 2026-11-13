@@ -186,6 +186,7 @@
     "studio-jobs": "Jobs",
     "studio-realtime": "Tempo real",
     "studio-vector": "Vetores",
+    "studio-sql": "Editor SQL",
     "studio-backups": "Cópias de segurança",
     "chat": "Mensagens"
   },
@@ -2076,6 +2077,18 @@
       "similarity": "Similaridade",
       "empty": "Sem resultados."
     }
+  },
+  "studio_sql": {
+    "title": "Editor SQL",
+    "query": "Instrução SQL",
+    "hint": "Uma instrução de cada vez. Ctrl + Enter para executar.",
+    "run": "Executar",
+    "allow_write": "Permitir escritas",
+    "mode_read": "Só de leitura",
+    "mode_write": "Escrita",
+    "rows": "{{count}} linha(s) · {{ms}} ms",
+    "affected": "{{count}} linha(s) alterada(s) · {{ms}} ms",
+    "truncated": "resultado truncado"
   },
   "studio_backups": {
     "title": "Cópias de segurança",

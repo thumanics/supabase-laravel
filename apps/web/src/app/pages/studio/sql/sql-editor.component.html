@@ -1,0 +1,74 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_sql.title' | translate }}</h1>
+    <span class="sp-pill" [class.sp-pill--info]="!write.value" data-testid="sql-mode">
+      {{ (write.value ? 'studio_sql.mode_write' : 'studio_sql.mode_read') | translate }}
+    </span>
+    <span class="sp-grow"></span>
+    <mat-slide-toggle [formControl]="write" data-testid="sql-write">{{ 'studio_sql.allow_write' | translate }}</mat-slide-toggle>
+    <button mat-flat-button color="primary" type="button" [disabled]="running() || query.value.trim() === ''" (click)="run()" data-testid="sql-run">
+      <mat-icon svgIcon="mat:play_arrow"></mat-icon>
+      <span>{{ 'studio_sql.run' | translate }}</span>
+    </button>
+  </header>
+
+  @if (running()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  <div class="sp-stack p-6">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+      <mat-label>{{ 'studio_sql.query' | translate }}</mat-label>
+      <textarea
+        matInput
+        rows="8"
+        spellcheck="false"
+        autocomplete="off"
+        class="font-mono"
+        [formControl]="query"
+        (keydown)="onKeydown($event)"
+        data-testid="sql-query"></textarea>
+      <mat-hint>{{ 'studio_sql.hint' | translate }}</mat-hint>
+    </mat-form-field>
+
+    @if (failure(); as message) {
+      <p role="alert" class="sp-alert font-mono" data-testid="sql-error">{{ message }}</p>
+    }
+
+    @if (result(); as answer) {
+      <p class="sp-muted" data-testid="sql-summary">
+        @if (answer.affected !== null) {
+          {{ 'studio_sql.affected' | translate: { count: answer.affected, ms: answer.duration_ms } }}
+        } @else {
+          {{ 'studio_sql.rows' | translate: { count: answer.row_count, ms: answer.duration_ms } }}
+          @if (answer.truncated) {
+            · {{ 'studio_sql.truncated' | translate }}
+          }
+        }
+      </p>
+
+      @if (answer.columns.length > 0) {
+        <div class="card overflow-auto" style="max-height: 60vh">
+          <table class="sp-table sp-table--flush w-full" data-testid="sql-result">
+            <thead>
+              <tr>
+                @for (column of answer.columns; track $index) {
+                  <th>{{ column }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of answer.rows; track $index) {
+                <tr>
+                  @for (value of row; track $index) {
+                    <td class="font-mono whitespace-nowrap" [class.text-secondary]="value === null">{{ cell(value) }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </div>
+</div>

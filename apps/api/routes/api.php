@@ -25,6 +25,7 @@ use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\ModuleRecordController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RolesController;
+use App\Http\Controllers\Studio\SqlController;
 use App\Http\Controllers\UserCountryController;
 use App\Http\Controllers\UserLanguageController;
 use App\Http\Controllers\UserNotificationsController;
@@ -130,6 +131,9 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             ->where('name', '[A-Za-z0-9][A-Za-z0-9._-]*')
             ->middleware('throttle:30,1')
             ->name('backup.archives.link');
+
+        // Studio > SQL: one statement, read only unless config studio.sql.allow_writes.
+        Route::post('/studio/sql', SqlController::class)->middleware('throttle:60,1')->name('studio.sql');
 
         // Dashboard: key figures, sign-ins per day, state of the services.
         Route::get('/admin/dashboard', DashboardController::class)->name('admin.dashboard');
