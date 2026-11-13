@@ -41,6 +41,7 @@ class ChatRealtimeTest extends ChatTestCase
                 'broadcasting.connections.pusher.key' => 'test-key',
                 'broadcasting.connections.pusher.secret' => 'test-secret',
                 'broadcasting.connections.pusher.app_id' => 'test-app',
+                'broadcasting.connections.pusher.client_options.handler' => self::offlinePusher(),
             ]);
         });
         $app->make(ConsoleKernel::class)->bootstrap();

@@ -5,6 +5,8 @@ namespace SupabaseLaravel\Auth\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 
 /**
@@ -17,6 +19,8 @@ use Laravel\Socialite\Facades\Socialite;
  */
 class ExternalProviderController extends Controller
 {
+    private const STATE_PREFIX = 'supabase-auth:oauth-state:';
+
     public function authorize(Request $request): JsonResponse|RedirectResponse
     {
         $provider = (string) $request->query('provider', '');
@@ -25,8 +29,15 @@ class ExternalProviderController extends Controller
             return $this->error("Provider `{$provider}` is not enabled.", 'provider_disabled', 404);
         }
 
+        // The API is stateless (no session to hold Socialite's own state), so
+        // the anti-forgery `state` is kept server side for a few minutes and
+        // must come back, once, with the callback.
+        $state = Str::random(40);
+        Cache::put(self::STATE_PREFIX.$state, $provider, now()->addMinutes(10));
+
         $redirect = Socialite::driver($provider)
             ->stateless()
+            ->with(['state' => $state])
             ->redirect();
 
         return $request->wantsJson()
@@ -42,6 +53,12 @@ class ExternalProviderController extends Controller
 
         if (! app()->bound('supabase-auth.external.resolver')) {
             return $this->error('No external identity resolver is bound.', 'not_implemented', 501);
+        }
+
+        $state = (string) $request->query('state', '');
+
+        if ($state === '' || Cache::pull(self::STATE_PREFIX.$state) !== $provider) {
+            return $this->error('The sign-in was not started here, or it expired.', 'invalid_state', 400);
         }
 
         $identity = Socialite::driver($provider)->stateless()->user();

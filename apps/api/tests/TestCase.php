@@ -20,6 +20,16 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        config(['broadcasting.connections.pusher.client_options.handler' => static fn () => Create::promiseFor(new Response(200, [], '{}'))]);
+        config(['broadcasting.connections.pusher.client_options.handler' => self::offlinePusher()]);
+    }
+
+    /**
+     * Guzzle handler answering 200 without any network. A test that selects
+     * the pusher broadcaster while the application boots (the broadcaster is
+     * built when routes/channels.php loads) sets it in that same config.
+     */
+    public static function offlinePusher(): callable
+    {
+        return static fn () => Create::promiseFor(new Response(200, [], '{}'));
     }
 }
