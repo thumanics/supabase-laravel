@@ -9,10 +9,18 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Private topics of the Supabase Realtime (Phoenix) server, for everything
  * the application broadcasts (BROADCAST_CONNECTION=phoenix): an account may
- * read a topic, and write to it (presence, client events), when the token
+ * read a topic, and announce its presence on it, when the token
  * the API signed for it lists that topic (claim `topics`, see
  * App\Http\Controllers\PhoenixAuthController). The decision stays in the
  * channel callbacks of the application; the database only checks the list.
+ *
+ * A client may NOT broadcast on a topic: the write policy only covers the
+ * `presence` extension. Only the API emits events (HTTP API of the server,
+ * service token); otherwise any member of a shared channel could send the
+ * others an event that looks like one of the application's. What a client
+ * sends to a room goes through the API (/realtime/v1/broadcast), which
+ * checks it. The presence a client announces is its own word: it is only
+ * used to show who is there.
  *
  * Nothing is done where the server never ran (no realtime.messages table).
  */
@@ -32,7 +40,7 @@ return new class extends Migration
             DB::unprepared("drop policy if exists {$name} on realtime.messages");
             DB::unprepared($command === 'select'
                 ? "create policy {$name} on realtime.messages for select to authenticated using ({$granted})"
-                : "create policy {$name} on realtime.messages for insert to authenticated with check ({$granted})");
+                : "create policy {$name} on realtime.messages for insert to authenticated with check ({$granted} and extension = 'presence')");
         }
     }
 

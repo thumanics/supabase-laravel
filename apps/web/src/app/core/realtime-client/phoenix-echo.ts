@@ -101,8 +101,14 @@ export class PhoenixEchoChannel {
     return this.on(`client-${event}`, callback);
   }
 
-  whisper(event: string, data: Record<string, unknown>): this {
-    void this.room?.send({ type: 'broadcast', event: `client-${event}`, payload: data });
+  /**
+   * Client events are not allowed on this server (the row policy only lets
+   * a client announce its presence): a member could otherwise send the
+   * others an event that looks like one of the application's. Rooms send
+   * through the API instead (RealtimeClient.relay). Kept as a no-op so code
+   * written for pusher-js does not break.
+   */
+  whisper(_event: string, _data: Record<string, unknown>): this {
     return this;
   }
 
