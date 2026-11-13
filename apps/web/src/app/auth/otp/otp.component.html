@@ -1,5 +1,5 @@
 @if (!isloading) {
-  <vex-auth-shell>
+  <vex-auth-shell descriptionKey="guest_pages.otp">
     <div class="text-center mt-4">
       <h2 class="title m-0" rxTranslate="otp.title">Code OTP verification</h2>
       @if (!isOtpComplete && timeLeft > 0) {
@@ -78,7 +78,7 @@
     </div>
   </vex-auth-shell>
 } @else {
-  <vex-auth-shell>
+  <vex-auth-shell descriptionKey="guest_pages.otp">
     <div class="p-6 flex items-center justify-center">
       <vex-loading-spinner></vex-loading-spinner>
     </div>

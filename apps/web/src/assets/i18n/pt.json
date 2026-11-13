@@ -1,4 +1,15 @@
 {
+  "guest_pages": {
+    "login": "Inicie sessão para voltar ao seu espaço.",
+    "forgot_password": "Indique o seu e-mail: enviamos-lhe uma ligação para escolher uma nova palavra-passe.",
+    "reset_password": "Escolha uma nova palavra-passe para proteger a sua conta.",
+    "otp": "Introduza o código recebido por e-mail para confirmar que é mesmo você.",
+    "mfa": "Introduza o código da sua aplicação de autenticação para concluir o início de sessão.",
+    "email_verify": "Estamos a verificar o seu endereço de e-mail para ativar a sua conta.",
+    "email_not_verified": "O seu endereço de e-mail ainda não foi verificado: peça uma nova ligação.",
+    "link_expired": "Esta ligação expirou: peça uma nova para continuar.",
+    "invite": "Foi convidado: escolha a sua palavra-passe para ativar a sua conta."
+  },
   "response": {
     "en-cours": "Operação em curso…"
   },

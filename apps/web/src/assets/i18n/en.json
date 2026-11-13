@@ -1,4 +1,15 @@
 {
+  "guest_pages": {
+    "login": "Sign in to get back to your space.",
+    "forgot_password": "Enter your e-mail: we send you a link to choose a new password.",
+    "reset_password": "Choose a new password to secure your account.",
+    "otp": "Enter the code received by e-mail to confirm it is you.",
+    "mfa": "Enter the code from your authenticator app to finish signing in.",
+    "email_verify": "We are verifying your e-mail address to activate your account.",
+    "email_not_verified": "Your e-mail address is not verified yet: ask for a new link.",
+    "link_expired": "This link has expired: ask for a new one to continue.",
+    "invite": "You have been invited: choose your password to activate your account."
+  },
   "response": {
     "en-cours": "Operation in progress…"
   },

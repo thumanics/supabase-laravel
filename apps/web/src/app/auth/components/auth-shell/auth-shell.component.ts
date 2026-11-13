@@ -1,17 +1,18 @@
 import { AsyncPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { TranslateModule } from '@ngx-translate/core';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
 
 /**
  * Frame of every guest page (forgot / reset password, one-time code, e-mail
  * verification, invitation…): the same card as the sign-in page, at the same
- * place — the site (logo, subtitle, description) on the left, the content of
- * the page on the right.
+ * place — the site (logo, subtitle) and a sentence saying what the page is
+ * for on the left, the content of the page on the right.
  */
 @Component({
   selector: 'vex-auth-shell',
-  imports: [AsyncPipe],
+  imports: [AsyncPipe, TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [fadeInUp400ms],
   template: `
@@ -31,7 +32,11 @@ import { AuthService } from 'src/app/services/auth-service';
                 {{ authService.site_subtitle$ | async }}
               </p>
               <p class="mt-4 text-base text-slate-600 leading-normal text-center">
-                {{ authService.site_description$ | async }}
+                @if (descriptionKey(); as key) {
+                  {{ key | translate }}
+                } @else {
+                  {{ authService.site_description$ | async }}
+                }
               </p>
             </div>
           </div>
@@ -45,4 +50,10 @@ import { AuthService } from 'src/app/services/auth-service';
 })
 export class AuthShellComponent {
   protected readonly authService = inject(AuthService);
+
+  /**
+   * Translation key of the sentence shown under the site name: what this
+   * page is for. Without it, the description of the site (settings).
+   */
+  readonly descriptionKey = input<string>();
 }

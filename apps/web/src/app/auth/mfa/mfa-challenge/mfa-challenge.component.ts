@@ -34,7 +34,7 @@ import { MfaChallengeFormComponent } from '../mfa-challenge-form/mfa-challenge-f
   ],
   styleUrl: '../../auth.component.scss',
   template: `
-    <vex-auth-shell>
+    <vex-auth-shell descriptionKey="guest_pages.mfa">
       <div class="p-6 flex flex-col gap-4">
         <div class="text-center">
           <h2 class="title m-0">{{ 'mfa.challenge.title' | translate }}</h2>
