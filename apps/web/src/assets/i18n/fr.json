@@ -1495,6 +1495,15 @@
       "member_no": "Non"
     },
     "explorer": {
+      "filters": {
+        "label": "Filtrer les fichiers",
+        "all": "Tous les fichiers",
+        "recent": "Récents",
+        "shared": "Partagés",
+        "recent_empty": "Aucun fichier modifié ces 7 derniers jours dans ce dossier.",
+        "shared_empty": "Aucun fichier dans ce dossier.",
+        "shared_private": "Ce bucket est privé : aucun fichier n’est accessible publiquement."
+      },
       "view_grid": "Afficher en grille",
       "view_list": "Afficher en liste",
       "path": "Chemin du dossier",

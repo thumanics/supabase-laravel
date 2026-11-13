@@ -66,6 +66,11 @@ export interface UploadItem {
  * `StorageExplorerService` → `StorageClient`, under the administrator's own
  * session and RLS role.
  */
+type StorageFilter = 'all' | 'recent' | 'shared';
+
+/** "Recent" means changed during the last seven days. */
+const RECENT_DAYS = 7;
+
 @Component({
   selector: 'vex-storage-explorer',
   templateUrl: './storage-explorer.component.html',
@@ -128,6 +133,30 @@ export class StorageExplorerComponent implements OnInit {
   });
 
   readonly crumbs = computed(() => this.explorer.breadcrumbs(this.prefix()));
+
+  /**
+   * Filter of the current folder: everything, the files changed in the last
+   * seven days (newest first), or the files anyone can read — those of a
+   * public bucket; a private bucket shares nothing.
+   */
+  readonly filter = signal<StorageFilter>('all');
+  readonly filters: StorageFilter[] = ['all', 'recent', 'shared'];
+  readonly bucketIsPublic = computed(() => this.buckets().find((item) => item.id === this.bucket())?.public === true);
+  readonly shown = computed<ExplorerEntry[]>(() => {
+    const entries = this.entries();
+    switch (this.filter()) {
+      case 'recent': {
+        const since = Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000;
+        return entries
+          .filter((entry) => !entry.isFolder && entry.updatedAt !== null && Date.parse(entry.updatedAt) >= since)
+          .sort((a, b) => Date.parse(b.updatedAt as string) - Date.parse(a.updatedAt as string));
+      }
+      case 'shared':
+        return this.bucketIsPublic() ? entries.filter((entry) => !entry.isFolder) : [];
+      default:
+        return entries;
+    }
+  });
   readonly selected = computed(() =>
     this.entries().filter((entry) => this.selection().has(entry.path))
   );

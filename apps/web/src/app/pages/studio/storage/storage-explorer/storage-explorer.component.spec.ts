@@ -258,4 +258,32 @@ describe('StorageExplorerComponent', () => {
     expect(component.copyName('a/photo.png')).toBe('a/photo-copy.png');
     expect(component.copyName('LICENSE')).toBe('LICENSE-copy');
   });
+
+  it('filters the folder: recent files first, shared ones only in a public bucket', () => {
+    const day = 24 * 60 * 60 * 1000;
+    const entry = (name: string, isFolder: boolean, ageInDays: number) => ({
+      name,
+      path: name,
+      isFolder,
+      size: isFolder ? null : 10,
+      mimeType: isFolder ? null : 'text/plain',
+      updatedAt: new Date(Date.now() - ageInDays * day).toISOString(),
+      createdAt: null,
+      owner: null,
+      isImage: false
+    });
+    component.entries.set([entry('old.txt', false, 30), entry('folder', true, 1), entry('yesterday.txt', false, 1), entry('today.txt', false, 0)]);
+    component.bucket.set('docs');
+
+    expect(component.shown().length).toBe(4);
+
+    component.filter.set('recent');
+    expect(component.shown().map((item) => item.name)).toEqual(['today.txt', 'yesterday.txt']);
+
+    component.filter.set('shared');
+    component.buckets.set([{ id: 'docs', public: false } as never]);
+    expect(component.shown()).toEqual([]);
+    component.buckets.set([{ id: 'docs', public: true } as never]);
+    expect(component.shown().map((item) => item.name)).toEqual(['old.txt', 'yesterday.txt', 'today.txt']);
+  });
 });

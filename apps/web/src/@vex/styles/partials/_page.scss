@@ -249,6 +249,35 @@
   }
 }
 
+// Filter pills above a list ("All", "Recent"…): one is pressed at a time.
+.sp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px;
+}
+
+.sp-filter {
+  background: var(--vex-background-hover);
+  border: 0;
+  border-radius: 999px;
+  color: var(--vex-foreground-text);
+  cursor: pointer;
+  font: inherit;
+  min-height: 32px;
+  padding: 0 14px;
+
+  &:hover {
+    background: var(--vex-background-selected-button);
+  }
+
+  &.is-active {
+    background: var(--vex-foreground-text);
+    color: var(--vex-background-card);
+    font-weight: 500;
+  }
+}
+
 .sp-muted {
   color: var(--vex-foreground-secondary-text);
 }

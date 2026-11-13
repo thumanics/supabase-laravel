@@ -232,6 +232,14 @@
     .sp-alert {
       padding-left: 4px;
     }
+
+    .sp-filters {
+      padding: 0 0 20px;
+    }
+
+    .sp-filter:not(.is-active) {
+      background: var(--vex-background-card);
+    }
   }
 
   .sp-title {

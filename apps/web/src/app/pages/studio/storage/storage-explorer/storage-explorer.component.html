@@ -132,6 +132,20 @@
         (dragover)="onDragOver($event)"
         (dragleave)="dragging.set(false)"
         (drop)="onDrop($event)">
+        <div class="sp-filters" role="group" [attr.aria-label]="'studio_storage.explorer.filters.label' | translate">
+          @for (option of filters; track option) {
+            <button
+              type="button"
+              class="sp-filter"
+              [class.is-active]="filter() === option"
+              [attr.aria-pressed]="filter() === option"
+              [attr.data-testid]="'storage-filter-' + option"
+              (click)="filter.set(option)">
+              {{ 'studio_storage.explorer.filters.' + option | translate }}
+            </button>
+          }
+        </div>
+
         @if (uploads().length > 0) {
           <div class="sp-bar">
             <span class="sp-heading sp-grow">{{ "studio_storage.explorer.uploads" | translate }}</span>
@@ -162,7 +176,7 @@
 
         @if (view() === 'grid') {
           <ul class="sp-grid" data-testid="storage-grid">
-            @for (entry of entries(); track entry.path) {
+            @for (entry of shown(); track entry.path) {
               <li
                 class="sp-tile"
                 [class.is-selected]="entry.path === detail()?.path || selection().has(entry.path)">
@@ -225,7 +239,7 @@
             matSortDirection="asc"
             matSortDisableClear
             class="sp-table"
-            [dataSource]="entries()"
+            [dataSource]="shown()"
             (matSortChange)="onSort($event)">
             <ng-container matColumnDef="select">
               <th mat-header-cell *matHeaderCellDef class="w-12">
@@ -326,13 +340,21 @@
         </div>
         }
 
-        <p class="sp-note">
-          {{
-            (!loading() && !error() && entries().length === 0
-              ? "studio_storage.explorer.empty"
-              : "studio_storage.explorer.drop_hint"
-            ) | translate
-          }}
+        <p class="sp-note" data-testid="storage-note">
+          @if (!loading() && !error() && shown().length === 0) {
+            {{
+              (filter() === 'recent'
+                ? 'studio_storage.explorer.filters.recent_empty'
+                : filter() === 'shared'
+                  ? bucketIsPublic()
+                    ? 'studio_storage.explorer.filters.shared_empty'
+                    : 'studio_storage.explorer.filters.shared_private'
+                  : 'studio_storage.explorer.empty'
+              ) | translate
+            }}
+          } @else {
+            {{ 'studio_storage.explorer.drop_hint' | translate }}
+          }
         </p>
 
         @if (hasMore()) {

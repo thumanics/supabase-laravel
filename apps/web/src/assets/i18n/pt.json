@@ -1495,6 +1495,15 @@
       "member_no": "Não"
     },
     "explorer": {
+      "filters": {
+        "label": "Filtrar os ficheiros",
+        "all": "Todos os ficheiros",
+        "recent": "Recentes",
+        "shared": "Partilhados",
+        "recent_empty": "Nenhum ficheiro alterado nos últimos 7 dias nesta pasta.",
+        "shared_empty": "Nenhum ficheiro nesta pasta.",
+        "shared_private": "Este bucket é privado: nenhum ficheiro está acessível publicamente."
+      },
       "view_grid": "Mostrar em grelha",
       "view_list": "Mostrar em lista",
       "path": "Caminho da pasta",
