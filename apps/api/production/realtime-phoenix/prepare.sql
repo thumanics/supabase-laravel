@@ -1,58 +1,47 @@
--- Supabase Realtime (Phoenix): one-time preparation of the application
--- database. Run as a superuser, with the password of the new role:
+-- Supabase Realtime (Phoenix): preparation of the application database.
 --
---   psql -v realtime_password="'<the password>'" -d supabaselaravel -f prepare.sql
+-- The compose runs this file by itself before the server starts (service
+-- `realtime-prepare`); it can also be run by hand as a superuser:
 --
--- Safe to run again. It does not touch the application tables.
+--   psql -v ON_ERROR_STOP=1 -d supabaselaravel -f prepare.sql
+--
+-- Additive and safe to run again: two schemas and the roles the migrations
+-- of the server grant to. It does not touch the application tables and
+-- creates no login role and no password. Without the `_realtime` schema the
+-- server stops at boot with "Could not create schema migrations table".
 
 -- Where the server keeps its tenants and its own migrations.
 create schema if not exists _realtime;
 -- Where it installs its functions (realtime.apply_rls, subscriptions...).
 create schema if not exists realtime;
 
--- The role the server connects with. Supabase runs it as a superuser
--- (supabase_admin): it creates replication slots and takes the role of each
--- subscriber. Keep its password in Dokploy only.
-do $$
-begin
-    if not exists (select from pg_roles where rolname = 'supabase_admin') then
-        create role supabase_admin login superuser createrole createdb replication bypassrls;
-    end if;
+-- Roles its migrations grant to. anon / authenticated / service_role already
+-- exist here (packages/rls); each one is created only where it is missing.
+select format('create role %I %s', wanted.name, wanted.options)
+from (values
+    ('supabase_realtime_admin', 'noinherit nologin'),
+    ('anon', 'nologin noinherit'),
+    ('authenticated', 'nologin noinherit'),
+    ('service_role', 'nologin noinherit bypassrls')
+) as wanted(name, options)
+where not exists (select from pg_roles where rolname = wanted.name)
+\gexec
 
-    -- Roles the migrations of the server grant to. anon / authenticated /
-    -- service_role already exist here (packages/rls); they are created only
-    -- on a database that does not have them.
-    if not exists (select from pg_roles where rolname = 'supabase_realtime_admin') then
-        create role supabase_realtime_admin noinherit nologin;
-    end if;
-    if not exists (select from pg_roles where rolname = 'anon') then
-        create role anon nologin noinherit;
-    end if;
-    if not exists (select from pg_roles where rolname = 'authenticated') then
-        create role authenticated nologin noinherit;
-    end if;
-    if not exists (select from pg_roles where rolname = 'service_role') then
-        create role service_role nologin noinherit bypassrls;
-    end if;
-end
-$$;
+grant all on schema realtime to supabase_realtime_admin;
 
-alter role supabase_admin with password :realtime_password;
-
-grant all on schema _realtime to supabase_admin;
-grant all on schema realtime to supabase_admin, supabase_realtime_admin;
-
--- Postgres Changes only (needs wal_level=logical): the tables to stream are
--- added to this publication, for example
+-- Postgres Changes only (needs `wal_level=logical`, i.e. PostgreSQL started
+-- with `-c wal_level=logical`): the tables to stream are added to this
+-- publication, for example
 --   alter publication supabase_realtime add table public.chat_messages;
-do $$
-begin
-    if not exists (select from pg_publication where pubname = 'supabase_realtime') then
-        create publication supabase_realtime;
-    end if;
-end
-$$;
+select 'create publication supabase_realtime'
+where not exists (select from pg_publication where pubname = 'supabase_realtime')
+\gexec
 
+-- The server connects with REALTIME_DB_USER. It needs to own what it
+-- creates in these two schemas, to create a replication slot and to take
+-- the role of each subscriber: a superuser (what Supabase does with
+-- `supabase_admin`), which the `postgres` role of this database already is.
+--
 -- Tokens: the server verifies HS256 tokens signed with REALTIME_JWT_SECRET
 -- and reads the claims `role` (anon / authenticated / service_role), `sub`
 -- and `exp`. The API of this project signs its access tokens with its own
