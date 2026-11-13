@@ -1,0 +1,16 @@
+#!/bin/sh
+
+# Realtime listener: LISTENs on the outbox of packages/realtime and
+# broadcasts every captured change (chat messages, published tables) to
+# Soketi. Without it nothing reaches the browsers in real time. The command
+# reconnects by itself when the database connection drops; --timeout makes
+# it exit every hour so s6 starts a fresh process (memory, new code after a
+# deploy). REALTIME_ENABLED=false makes it exit at once: s6 would restart it
+# in a loop, so it sleeps instead.
+cd /var/www/html
+
+if [ "${REALTIME_ENABLED:-true}" = "false" ]; then
+    exec sleep infinity
+fi
+
+exec php artisan realtime:listen --timeout=3600

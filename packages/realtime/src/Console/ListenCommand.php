@@ -6,7 +6,9 @@ namespace SupabaseLaravel\Realtime\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Support\Facades\DB;
 use SupabaseLaravel\Realtime\Listener\NotificationListener;
+use Throwable;
 
 /**
  * Long-running consumer of the outbox (run it under a supervisor):
@@ -45,10 +47,41 @@ class ListenCommand extends Command
 
         $this->info(sprintf('Listening on the outbox%s...', $deadline === null ? '' : " for {$timeout}s"));
 
-        $listener->listen(
-            is_numeric($interval) ? (int) $interval : null,
-            static fn (NotificationListener $listener, int $iteration): bool => $deadline === null || time() < $deadline,
-        );
+        // A database connection that drops (idle timeout, restart of the
+        // server, network cut) used to end the command: nothing was broadcast
+        // any more until somebody noticed. The listener now reconnects, with
+        // a short growing pause, until its deadline.
+        $failures = 0;
+
+        while (true) {
+            $startedAt = time();
+
+            try {
+                $listener->listen(
+                    is_numeric($interval) ? (int) $interval : null,
+                    static fn (NotificationListener $listener, int $iteration): bool => $deadline === null || time() < $deadline,
+                );
+
+                break;
+            } catch (Throwable $exception) {
+                if ($deadline !== null && time() >= $deadline) {
+                    break;
+                }
+
+                // A listener that ran for a while was healthy: start the pauses over.
+                $failures = time() - $startedAt > 60 ? 1 : $failures + 1;
+                $pause = min(30, 2 ** min($failures, 5));
+
+                report($exception);
+                $this->warn(sprintf('Listener interrupted (%s). Reconnecting in %ds...', $exception->getMessage(), $pause));
+
+                foreach (array_keys(DB::getConnections()) as $name) {
+                    DB::purge($name);
+                }
+
+                sleep($pause);
+            }
+        }
 
         $this->info("{$listener->processed} change(s) broadcast, {$listener->notifications} notification(s) received.");
 
