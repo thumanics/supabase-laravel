@@ -1,8 +1,15 @@
 #!/bin/sh
 
 # Laravel Horizon: one master process running the supervisors of
-# config/horizon.php (app: default/high/low, media: media_queue, backups:
-# SimpleBackupJob::QUEUE). It replaces the two plain `queue:work` services
+# config/horizon.php, one per family of queues:
+#   app           default, high, low
+#   mail          mail, notifications
+#   media         media_queue, files
+#   integrations  webhooks, cron
+#   embeddings    embeddings
+#   backups       SimpleBackupJob::QUEUE
+# A queue that no supervisor lists is never worked: add it there, not here.
+# It replaces the two plain `queue:work` services
 # (queue, queue-backups) that listened to default/high/low and backups and
 # left media_queue unheard. Dashboard: /horizon, administrators only
 # (App\Providers\HorizonServiceProvider). A deploy restarts the container,

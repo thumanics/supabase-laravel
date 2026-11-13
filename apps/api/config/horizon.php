@@ -195,11 +195,17 @@ return [
     | others (what the s6 services "queue" and "queue-backups" used to do
     | with two plain queue:work processes):
     |
-    | - app: default, high, low (mails, notifications, user files, cron
-    |   runs); the ones every user-facing action waits for;
+    | - app: default, high, low: whatever names no queue of its own;
+    | - mail: the e-mails and the in-app notifications (config/queue.php
+    |   `names`), so a mailing never holds the rest back;
     | - media: `media_queue`, the image conversions of spatie/laravel-medialibrary
     |   (config/media-library.php `queue_name`), which nobody listened to
-    |   before Horizon: queued conversions stayed in Redis for ever;
+    |   before Horizon: queued conversions stayed in Redis for ever; and
+    |   `files`, the documents and user files processed after an upload;
+    | - integrations: the webhook deliveries (packages/webhooks) and the runs
+    |   of the scheduled jobs (packages/cron), which call the outside world;
+    | - embeddings: the vector refreshes (packages/vector), slow and rate
+    |   limited by the provider;
     | - backups: SimpleBackupJob::QUEUE, one process, one try, one hour
     |   (a backup must never be killed by the 600 s timeout of the others).
     |
@@ -224,7 +230,7 @@ return [
         ],
         'media' => [
             'connection' => 'redis',
-            'queue' => [env('MEDIA_QUEUE', 'media_queue')],
+            'queue' => [env('MEDIA_QUEUE', 'media_queue'), env('FILES_QUEUE', 'files')],
             'balance' => 'auto',
             'autoScalingStrategy' => 'size',
             'maxProcesses' => 1,
@@ -234,6 +240,44 @@ return [
             'tries' => 3,
             'timeout' => 600,
             'nice' => 5,
+        ],
+        'mail' => [
+            'connection' => 'redis',
+            'queue' => [env('MAIL_QUEUE', 'mail'), env('NOTIFICATIONS_QUEUE', 'notifications')],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 1,
+            'maxTime' => 3600,
+            'maxJobs' => 1000,
+            'memory' => 256,
+            'tries' => 3,
+            'timeout' => 300,
+            'nice' => 0,
+        ],
+        'integrations' => [
+            'connection' => 'redis',
+            'queue' => [env('WEBHOOKS_QUEUE', 'webhooks'), env('CRON_QUEUE', 'cron')],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 1,
+            'maxTime' => 3600,
+            'maxJobs' => 1000,
+            'memory' => 512,
+            'tries' => 1,
+            'timeout' => 900,
+            'nice' => 5,
+        ],
+        'embeddings' => [
+            'connection' => 'redis',
+            'queue' => [env('VECTOR_QUEUE', 'embeddings')],
+            'balance' => 'false',
+            'maxProcesses' => 1,
+            'maxTime' => 3600,
+            'maxJobs' => 500,
+            'memory' => 512,
+            'tries' => 3,
+            'timeout' => 600,
+            'nice' => 10,
         ],
         'backups' => [
             'connection' => 'redis',
@@ -261,6 +305,17 @@ return [
                 'minProcesses' => 1,
                 'maxProcesses' => (int) env('HORIZON_MEDIA_PROCESSES', 2),
             ],
+            'mail' => [
+                'minProcesses' => 1,
+                'maxProcesses' => (int) env('HORIZON_MAIL_PROCESSES', 2),
+            ],
+            'integrations' => [
+                'minProcesses' => 1,
+                'maxProcesses' => (int) env('HORIZON_INTEGRATIONS_PROCESSES', 2),
+            ],
+            'embeddings' => [
+                'maxProcesses' => 1,
+            ],
             'backups' => [
                 'maxProcesses' => 1,
             ],
@@ -270,7 +325,16 @@ return [
             'app' => [
                 'maxProcesses' => 2,
             ],
+            'mail' => [
+                'maxProcesses' => 1,
+            ],
             'media' => [
+                'maxProcesses' => 1,
+            ],
+            'integrations' => [
+                'maxProcesses' => 1,
+            ],
+            'embeddings' => [
                 'maxProcesses' => 1,
             ],
             'backups' => [

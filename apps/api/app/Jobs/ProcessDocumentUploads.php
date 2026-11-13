@@ -41,6 +41,7 @@ class ProcessDocumentUploads implements ShouldQueue
         int $mainDocumentId,
     ) {
         $this->disk = Config::get('filesystems.default');
+        $this->onQueue((string) config('queue.names.files', 'files'));
 
         $this->tempFilePaths = $tempFilePaths;
         $this->originalFileNames = $originalFileNames;

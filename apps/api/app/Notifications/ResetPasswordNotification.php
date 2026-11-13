@@ -10,6 +10,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 class ResetPasswordNotification extends ResetPassword implements ShouldQueue
 {
     use Queueable;
+    use RoutesToQueues;
 
     /**
      * Get the mail representation of the notification.

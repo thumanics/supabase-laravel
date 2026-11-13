@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\URL;
 class VerifyEmailNotification extends VerifyEmail implements ShouldQueue
 {
     use Queueable;
+    use RoutesToQueues;
 
     /**
      * Get the mail representation of the notification.

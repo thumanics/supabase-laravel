@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Log;
 class UserSpecificNotification extends Notification implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use RoutesToQueues;
 
     public int $userId;
 

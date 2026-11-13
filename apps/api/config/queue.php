@@ -103,6 +103,25 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Queue names
+    |--------------------------------------------------------------------------
+    |
+    | One queue per family of work, each listened to by a supervisor of
+    | config/horizon.php: e-mails, in-app notifications, file processing.
+    | The other families keep their own config: media-library.queue_name,
+    | webhooks.delivery.queue, vector.queue.queue, cron.queue and
+    | SimpleBackupJob::QUEUE.
+    |
+    */
+
+    'names' => [
+        'mail' => env('MAIL_QUEUE', 'mail'),
+        'notifications' => env('NOTIFICATIONS_QUEUE', 'notifications'),
+        'files' => env('FILES_QUEUE', 'files'),
+    ],
+
     'failed' => [
         'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
         'database' => env('DB_CONNECTION', 'sqlite'),

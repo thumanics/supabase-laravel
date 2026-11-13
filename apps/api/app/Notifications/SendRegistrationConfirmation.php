@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 class SendRegistrationConfirmation extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RoutesToQueues;
 
     public $name;
 

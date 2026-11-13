@@ -110,7 +110,7 @@ return [
     | `retention_days`: runs older than this are removed by `cron:prune`.
     |
     */
-    'queue' => env('CRON_QUEUE'),
+    'queue' => env('CRON_QUEUE', 'cron'),
     'timeout' => (int) env('CRON_TIMEOUT', 3600),
     'timezone' => env('CRON_TIMEZONE'),
     'output_limit' => 65536,

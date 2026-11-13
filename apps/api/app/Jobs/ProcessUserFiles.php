@@ -27,6 +27,7 @@ class ProcessUserFiles implements ShouldQueue
         $this->user = $user;
         $this->collection = $collection;
         $this->temporaryDirectoryDisk = $temporaryDirectoryDisk;
+        $this->onQueue((string) config('queue.names.files', 'files'));
     }
 
     public function handle()

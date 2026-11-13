@@ -13,6 +13,7 @@ use Illuminate\Notifications\Notification;
 class sendEmailNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RoutesToQueues;
 
     public string $type;
 

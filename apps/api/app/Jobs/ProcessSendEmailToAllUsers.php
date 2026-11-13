@@ -20,7 +20,10 @@ class ProcessSendEmailToAllUsers implements ShouldQueue
 
     public int $tries = 3;
 
-    public function __construct() {}
+    public function __construct()
+    {
+        $this->onQueue((string) config('queue.names.mail', 'mail'));
+    }
 
     public function handle(NotificationService $notificationService): void
     {

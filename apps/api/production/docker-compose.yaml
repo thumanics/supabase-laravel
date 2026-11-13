@@ -64,12 +64,21 @@ services:
       # the s6 service `horizon` inside this container, next to nginx, php-fpm
       # and the scheduler, so no second service of the same image is declared
       # here (it would start nginx and the migrations a second time). The
-      # supervisors (app, media, backups) are in config/horizon.php; these
+      # supervisors (app, mail, media, integrations, embeddings, backups) are
+      # in config/horizon.php, one per family of queues; these
       # variables size them. Dashboard: ${APP_URL}/horizon, administrators only.
       HORIZON_PATH: '${HORIZON_PATH:-horizon}'
       HORIZON_APP_PROCESSES: '${HORIZON_APP_PROCESSES:-4}'
       HORIZON_MEDIA_PROCESSES: '${HORIZON_MEDIA_PROCESSES:-2}'
+      HORIZON_MAIL_PROCESSES: '${HORIZON_MAIL_PROCESSES:-2}'
+      HORIZON_INTEGRATIONS_PROCESSES: '${HORIZON_INTEGRATIONS_PROCESSES:-2}'
       MEDIA_QUEUE: '${MEDIA_QUEUE:-media_queue}'
+      FILES_QUEUE: '${FILES_QUEUE:-files}'
+      MAIL_QUEUE: '${MAIL_QUEUE:-mail}'
+      NOTIFICATIONS_QUEUE: '${NOTIFICATIONS_QUEUE:-notifications}'
+      WEBHOOKS_QUEUE: '${WEBHOOKS_QUEUE:-webhooks}'
+      VECTOR_QUEUE: '${VECTOR_QUEUE:-embeddings}'
+      CRON_QUEUE: '${CRON_QUEUE:-cron}'
       # --- CRON (packages/cron, scheduled jobs managed from /api/cron) ---
       CRON_ENABLED: '${CRON_ENABLED:-true}'
       CRON_RETENTION_DAYS: '${CRON_RETENTION_DAYS:-30}'
