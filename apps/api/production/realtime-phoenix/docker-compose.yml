@@ -11,10 +11,9 @@
 #
 # Database: `realtime-prepare` runs prepare.sql (two schemas, a few no-login
 # roles, all "if missing") before the server starts, so nothing has to be
-# done by hand. Postgres Changes and broadcasts sent from the database need
-# PostgreSQL started with `wal_level=logical` (see the postgres service of
-# ../dokploy-server); the chat rooms, broadcast through the HTTP API of the
-# server, were checked working with `replica` too.
+# done by hand. PostgreSQL must run with `wal_level=logical` (see the postgres
+# service of ../dokploy-server): with `replica` the server delivers but keeps
+# dropping its database connection, and the open channels with it.
 #
 # Tenant: the server seeds one tenant named `realtime-dev` (SEED_SELF_HOST).
 # It is selected by the first label of the host name, hence the container

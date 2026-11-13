@@ -8,11 +8,15 @@ services:
     # Même version majeure que le serveur (PostgreSQL 18) ; pgvector inclus.
     image: pgvector/pgvector:pg18
     restart: unless-stopped
-    # wal_level=logical: what the Supabase Realtime (Phoenix) server of
-    # ../realtime-phoenix needs for Postgres Changes and for broadcasts sent
-    # from the database (realtime.send). The chat rooms (broadcast through
-    # its HTTP API) were checked working with `replica` too. Changing it
+    # wal_level=logical: REQUIRED by the Supabase Realtime (Phoenix) server of
+    # ../realtime-phoenix. With `replica` it still delivers, but it fails to
+    # open its replication slot (StartListenAndReplicationFailed), shuts its
+    # database connection down again and again, and the channels that were
+    # open on it stop (seen: 70 in one hour, presence lost). Changing it
     # restarts PostgreSQL once; nothing else changes for the application.
+    # Where the compose of Dokploy cannot be changed, the same is obtained with
+    #   docker exec <container> psql -U postgres -c "alter system set wal_level = 'logical'"
+    # followed by a restart of the container.
     command: ['postgres', '-c', 'wal_level=logical']
     environment:
       # Lus UNIQUEMENT à la création du volume : changer ensuite le mot de passe

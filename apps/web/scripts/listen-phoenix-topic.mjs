@@ -14,6 +14,10 @@ const client = new RealtimeClient(`ws://${host}/socket`, { params: { apikey: tok
 await client.setAuth(token);
 const room = client.channel(topic, { config: { private: true } });
 room.on('broadcast', { event: '*' }, ({ event, payload }) => console.log(`RECEIVED ${event} ${JSON.stringify(payload)}`));
+room.on('presence', { event: 'sync' }, () => {
+  const members = Object.entries(room.presenceState()).map(([key, presences]) => `${key}:${JSON.stringify(presences[0])}`);
+  console.log(`PRESENCE ${members.length} member(s) ${members.join(' | ').slice(0, 400)}`);
+});
 room.subscribe((status, error) => console.log(`STATUS ${status}${error ? ` ${error.message}` : ''}`));
 
 setTimeout(() => {
