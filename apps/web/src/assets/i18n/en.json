@@ -198,6 +198,7 @@
     "studio-jobs": "Jobs",
     "studio-realtime": "Realtime",
     "studio-vector": "Vectors",
+    "studio-policies": "Row policies",
     "studio-sql": "SQL editor",
     "studio-backups": "Backups",
     "chat": "Chat"
@@ -2078,6 +2079,27 @@
       "similarity": "Similarity",
       "empty": "No result."
     }
+  },
+  "studio_policies": {
+    "title": "Row level security policies",
+    "mode_read": "Read only",
+    "mode_write": "Changes allowed",
+    "tables": "Tables",
+    "search": "Search a table",
+    "off": "RLS off",
+    "rls": "RLS enabled",
+    "rls_off": "Row level security is off on this table: its policies do not apply.",
+    "add": "New policy",
+    "name": "Name",
+    "name_hint": "Lowercase letters, digits and underscores.",
+    "command": "Command",
+    "roles": "Roles",
+    "using_hint": "Which existing rows the policy lets through.",
+    "check_hint": "What a written row must satisfy.",
+    "create": "Create the policy",
+    "drop": "Drop the policy",
+    "empty": "No policy on this table.",
+    "none": "No table."
   },
   "studio_sql": {
     "title": "SQL editor",

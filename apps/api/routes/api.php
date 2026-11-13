@@ -27,6 +27,7 @@ use App\Http\Controllers\ModuleRecordController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PhoenixAuthController;
 use App\Http\Controllers\RolesController;
+use App\Http\Controllers\Studio\PolicyController;
 use App\Http\Controllers\Studio\SqlController;
 use App\Http\Controllers\UserCountryController;
 use App\Http\Controllers\UserLanguageController;
@@ -141,6 +142,12 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
 
         // Studio > SQL: one statement, read only unless config studio.sql.allow_writes.
         Route::post('/studio/sql', SqlController::class)->middleware('throttle:60,1')->name('studio.sql');
+
+        // Studio > Row policies: read always; writes need config studio.policies.allow_writes.
+        Route::get('/studio/policies', [PolicyController::class, 'index'])->name('studio.policies.index');
+        Route::post('/studio/policies', [PolicyController::class, 'store'])->middleware('throttle:60,1')->name('studio.policies.store');
+        Route::put('/studio/policies/{table}/rls', [PolicyController::class, 'rls'])->middleware('throttle:60,1')->name('studio.policies.rls');
+        Route::delete('/studio/policies/{table}/{policy}', [PolicyController::class, 'destroy'])->middleware('throttle:60,1')->name('studio.policies.destroy');
 
         // Dashboard: key figures, sign-ins per day, state of the services.
         Route::get('/admin/dashboard', DashboardController::class)->name('admin.dashboard');

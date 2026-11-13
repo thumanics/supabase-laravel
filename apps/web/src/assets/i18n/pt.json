@@ -186,6 +186,7 @@
     "studio-jobs": "Jobs",
     "studio-realtime": "Tempo real",
     "studio-vector": "Vetores",
+    "studio-policies": "Regras RLS",
     "studio-sql": "Editor SQL",
     "studio-backups": "Cópias de segurança",
     "chat": "Mensagens"
@@ -2077,6 +2078,27 @@
       "similarity": "Similaridade",
       "empty": "Sem resultados."
     }
+  },
+  "studio_policies": {
+    "title": "Regras de segurança das linhas",
+    "mode_read": "Só de leitura",
+    "mode_write": "Alteração permitida",
+    "tables": "Tabelas",
+    "search": "Procurar uma tabela",
+    "off": "RLS inativo",
+    "rls": "RLS ativado",
+    "rls_off": "A segurança das linhas está inativa nesta tabela: as suas regras não se aplicam.",
+    "add": "Nova regra",
+    "name": "Nome",
+    "name_hint": "Minúsculas, algarismos e sublinhados.",
+    "command": "Comando",
+    "roles": "Funções",
+    "using_hint": "Que linhas existentes a regra deixa ver ou alterar.",
+    "check_hint": "O que uma linha escrita deve verificar.",
+    "create": "Criar a regra",
+    "drop": "Eliminar a regra",
+    "empty": "Nenhuma regra nesta tabela.",
+    "none": "Nenhuma tabela."
   },
   "studio_sql": {
     "title": "Editor SQL",

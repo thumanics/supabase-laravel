@@ -26,4 +26,20 @@ return [
         'masked_columns' => '/pass(word)?|secret|token|code_hash|private_key|otp_code/i',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Row policies (Studio > Row policies, /api/studio/policies)
+    |--------------------------------------------------------------------------
+    |
+    | Administrators always read the row level security of the tables. With
+    | `allow_writes` (STUDIO_POLICY_WRITES=true) they also create and drop
+    | policies and switch RLS on a table: that decides who reads and writes
+    | what, so it is off unless asked for. Every change is logged.
+    |
+    */
+
+    'policies' => [
+        'allow_writes' => (bool) env('STUDIO_POLICY_WRITES', false),
+    ],
+
 ];

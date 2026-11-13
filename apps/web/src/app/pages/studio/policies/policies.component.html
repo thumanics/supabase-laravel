@@ -1,0 +1,161 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_policies.title' | translate }}</h1>
+    <span class="sp-pill" [class.sp-pill--info]="!writable()" data-testid="policies-mode">
+      {{ (writable() ? 'studio_policies.mode_write' : 'studio_policies.mode_read') | translate }}
+    </span>
+    <span class="sp-grow"></span>
+    <button mat-stroked-button type="button" [disabled]="loading()" (click)="load()" data-testid="policies-refresh">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+  </header>
+
+  @if (loading() || saving()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  <div class="sp-body">
+    <aside class="sp-aside" [attr.aria-label]="'studio_policies.tables' | translate">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="vex-mat-dense-xs">
+        <mat-label>{{ 'studio_policies.search' | translate }}</mat-label>
+        <input matInput autocomplete="off" [formControl]="search" data-testid="policies-search" />
+      </mat-form-field>
+      <nav class="flex min-h-0 flex-col gap-0.5 overflow-y-auto" data-testid="policies-tables">
+        @for (entry of shown(); track entry.table) {
+          <button type="button" class="sp-aside__item" [class.is-active]="entry.table === selected()" (click)="pick(entry.table)">
+            <span class="min-w-0 flex-1 truncate text-left">{{ entry.table }}</span>
+            <span class="sp-pill flex-none" [class.sp-pill--info]="entry.rls">
+              {{ entry.rls ? entry.policies.length : ('studio_policies.off' | translate) }}
+            </span>
+          </button>
+        }
+      </nav>
+    </aside>
+
+    <section class="sp-main">
+      @if (current(); as table) {
+        <div class="sp-bar">
+          <h2 class="min-w-0 flex-1 truncate font-medium" data-testid="policies-table">{{ table.table }}</h2>
+          <mat-slide-toggle
+            [checked]="table.rls"
+            [disabled]="!writable() || saving()"
+            (change)="setRls($event.checked)"
+            data-testid="policies-rls">
+            {{ 'studio_policies.rls' | translate }}
+          </mat-slide-toggle>
+          @if (writable()) {
+            <button mat-flat-button color="primary" type="button" (click)="adding.set(!adding())" data-testid="policies-add">
+              <mat-icon svgIcon="mat:add"></mat-icon>
+              <span>{{ 'studio_policies.add' | translate }}</span>
+            </button>
+          }
+        </div>
+
+        @if (failure(); as message) {
+          <p role="alert" class="sp-alert m-4" data-testid="policies-error">{{ message }}</p>
+        }
+        @if (!table.rls) {
+          <p class="sp-muted px-6 pt-4" data-testid="policies-rls-off">{{ 'studio_policies.rls_off' | translate }}</p>
+        }
+
+        @if (adding()) {
+          <form class="sp-fields p-6" novalidate [formGroup]="form" (submit)="$event.preventDefault(); create()" data-testid="policies-form">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ 'studio_policies.name' | translate }}</mat-label>
+              <input matInput autocomplete="off" maxlength="63" formControlName="name" data-testid="policy-name" />
+              <mat-hint>{{ 'studio_policies.name_hint' | translate }}</mat-hint>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ 'studio_policies.command' | translate }}</mat-label>
+              <mat-select formControlName="command" data-testid="policy-command">
+                @for (command of commands(); track command) {
+                  <mat-option [value]="command">{{ command }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ 'studio_policies.roles' | translate }}</mat-label>
+              <mat-select multiple formControlName="roles" data-testid="policy-roles">
+                @for (role of roles(); track role) {
+                  <mat-option [value]="role">{{ role }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            @if (takesUsing()) {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="sp-field--full">
+                <mat-label>USING</mat-label>
+                <textarea matInput rows="2" spellcheck="false" class="font-mono" formControlName="using" data-testid="policy-using"></textarea>
+                <mat-hint>{{ 'studio_policies.using_hint' | translate }}</mat-hint>
+              </mat-form-field>
+            }
+            @if (takesCheck()) {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="sp-field--full">
+                <mat-label>WITH CHECK</mat-label>
+                <textarea matInput rows="2" spellcheck="false" class="font-mono" formControlName="check" data-testid="policy-check"></textarea>
+                <mat-hint>{{ 'studio_policies.check_hint' | translate }}</mat-hint>
+              </mat-form-field>
+            }
+            <div class="sp-field--full flex justify-end gap-2">
+              <button mat-button type="button" (click)="adding.set(false)">{{ 'global.cancel' | translate }}</button>
+              <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || saving()" data-testid="policy-save">
+                {{ 'studio_policies.create' | translate }}
+              </button>
+            </div>
+          </form>
+        }
+
+        <div class="min-h-0 flex-1 overflow-auto">
+          <table class="sp-table sp-table--flush w-full" data-testid="policies-list">
+            <thead>
+              <tr>
+                <th>{{ 'studio_policies.name' | translate }}</th>
+                <th>{{ 'studio_policies.command' | translate }}</th>
+                <th>{{ 'studio_policies.roles' | translate }}</th>
+                <th>USING</th>
+                <th>WITH CHECK</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (policy of table.policies; track policy.name) {
+                <tr>
+                  <td class="whitespace-nowrap font-medium">
+                    {{ policy.name }}
+                    @if (!policy.permissive) {
+                      <span class="sp-pill ml-1">restrictive</span>
+                    }
+                  </td>
+                  <td class="uppercase">{{ policy.command }}</td>
+                  <td>{{ policy.roles.join(', ') }}</td>
+                  <td class="font-mono text-xs">{{ policy.using ?? '—' }}</td>
+                  <td class="font-mono text-xs">{{ policy.check ?? '—' }}</td>
+                  <td class="text-right">
+                    @if (writable()) {
+                      <button
+                        mat-icon-button
+                        type="button"
+                        class="sp-compact"
+                        [disabled]="saving()"
+                        (click)="drop(policy)"
+                        [attr.aria-label]="'studio_policies.drop' | translate"
+                        [matTooltip]="'studio_policies.drop' | translate"
+                        data-testid="policy-drop">
+                        <mat-icon svgIcon="mat:delete"></mat-icon>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="sp-muted py-8 text-center" data-testid="policies-empty">{{ 'studio_policies.empty' | translate }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (!loading()) {
+        <p class="sp-muted m-auto p-10 text-center">{{ failure() ?? ('studio_policies.none' | translate) }}</p>
+      }
+    </section>
+  </div>
+</div>
