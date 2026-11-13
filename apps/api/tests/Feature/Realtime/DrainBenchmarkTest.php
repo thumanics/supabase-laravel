@@ -8,6 +8,7 @@ use App\Models\Chat\Channel;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use SupabaseLaravel\Realtime\Facades\Realtime;
 use SupabaseLaravel\Realtime\Subscriptions\SubscriptionStore;
 use Tests\Feature\Chat\ChatTestCase;
@@ -19,6 +20,7 @@ use Tests\Feature\Chat\ChatTestCase;
  * Pusher protocol (the HTTP call itself is answered locally).
  *
  *   REALTIME_BENCH=1 php artisan test --filter=DrainBenchmarkTest
+ *   REALTIME_BENCH=1 REALTIME_BENCH_PHOENIX=1 php artisan test --filter=DrainBenchmarkTest
  *
  * Skipped otherwise, so the suite stays fast. The volumes stay small: the
  * whole measure runs inside the transaction of the test, whose lock table
@@ -38,6 +40,18 @@ class DrainBenchmarkTest extends ChatTestCase
                 'broadcasting.connections.pusher.app_id' => 'test-app',
                 'broadcasting.connections.pusher.client_options.handler' => self::offlinePusher(),
             ]);
+
+            // REALTIME_BENCH_PHOENIX=1: the messages go to the room of their
+            // channel on the Phoenix server (answered locally here) instead of
+            // member by member.
+            if (env('REALTIME_BENCH_PHOENIX')) {
+                $app['config']->set([
+                    'chat.phoenix.enabled' => true,
+                    'chat.phoenix.url' => 'http://phoenix.test:4000',
+                    'chat.phoenix.ws_url' => 'ws://realtime-dev.test:4000/socket',
+                    'chat.phoenix.jwt_secret' => 'a-shared-secret-of-at-least-32-characters',
+                ]);
+            }
         });
         $app->make(ConsoleKernel::class)->bootstrap();
 
@@ -51,6 +65,7 @@ class DrainBenchmarkTest extends ChatTestCase
         }
 
         config(['realtime.subscriber_cache_ms' => 2000]);
+        Http::fake(['phoenix.test*' => Http::response(['ok' => true], 202)]);
 
         foreach ([[10, 200], [50, 200], [200, 200]] as [$subscribers, $messages]) {
             $owner = $this->makeUser();

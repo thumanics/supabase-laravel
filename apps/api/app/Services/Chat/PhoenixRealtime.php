@@ -54,6 +54,35 @@ class PhoenixRealtime
      */
     public function broadcast(string $channelId, array $payload): bool
     {
+        return $this->broadcastMany([[$channelId, $payload]]);
+    }
+
+    /**
+     * Sends several changes in as few requests as possible (100 per request).
+     *
+     * @param  list<array{0: string, 1: array<string, mixed>}>  $changes  [channel id, payload]
+     */
+    public function broadcastMany(array $changes): bool
+    {
+        $sent = true;
+
+        foreach (array_chunk($changes, 100) as $chunk) {
+            $sent = $this->post(array_map(static fn (array $change): array => [
+                'topic' => self::topic($change[0]),
+                'event' => self::EVENT,
+                'payload' => $change[1],
+                'private' => true,
+            ], $chunk)) && $sent;
+        }
+
+        return $sent;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $messages
+     */
+    private function post(array $messages): bool
+    {
         try {
             $request = Http::timeout((int) config('chat.phoenix.timeout', 3))
                 ->withToken($this->sign(['role' => 'service_role'], 60))
@@ -64,14 +93,7 @@ class PhoenixRealtime
                 $request = $request->withHeaders(['Host' => $host]);
             }
 
-            $response = $request->post(rtrim((string) config('chat.phoenix.url'), '/').'/api/broadcast', [
-                'messages' => [[
-                    'topic' => self::topic($channelId),
-                    'event' => self::EVENT,
-                    'payload' => $payload,
-                    'private' => true,
-                ]],
-            ]);
+            $response = $request->post(rtrim((string) config('chat.phoenix.url'), '/').'/api/broadcast', ['messages' => $messages]);
 
             if ($response->failed()) {
                 Log::warning('chat: the realtime server refused a broadcast', ['status' => $response->status()]);

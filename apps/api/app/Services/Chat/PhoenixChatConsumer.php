@@ -13,11 +13,17 @@ use SupabaseLaravel\Realtime\Publications\Publication;
  * Consumer of the realtime outbox: every change of chat_messages (written
  * by the API or by a trigger: reaction, pin, reply count) goes to the room
  * of its channel on the Phoenix server, with the same payload the Pusher
- * path would have sent to each member.
+ * path would have sent to each member. The changes of a batch leave in one
+ * request.
  */
 class PhoenixChatConsumer implements ChangeConsumer
 {
     public const TABLE = 'chat_messages';
+
+    private const BATCH = 100;
+
+    /** @var list<array{0: string, 1: array<string, mixed>}> */
+    private array $pending = [];
 
     public function __construct(
         private readonly PhoenixRealtime $phoenix,
@@ -33,9 +39,26 @@ class PhoenixChatConsumer implements ChangeConsumer
         $channelId = $entry->record['channel_id'] ?? $entry->oldRecord['channel_id'] ?? null;
 
         if (is_string($channelId) && $channelId !== '') {
-            $this->phoenix->broadcast($channelId, $this->payloads->build($entry, $publication));
+            $this->pending[] = [$channelId, $this->payloads->build($entry, $publication)];
+        }
+
+        if (count($this->pending) >= self::BATCH) {
+            $this->flush();
         }
     }
 
-    public function flush(): void {}
+    /**
+     * Sends what the batch gathered: the listener calls it between two
+     * batches and at the end of a drain, so a lone message leaves at once.
+     */
+    public function flush(): void
+    {
+        if ($this->pending === []) {
+            return;
+        }
+
+        $changes = $this->pending;
+        $this->pending = [];
+        $this->phoenix->broadcastMany($changes);
+    }
 }

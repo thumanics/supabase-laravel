@@ -67,6 +67,9 @@ class NotificationListener
             $count += $claimed;
         } while ($claimed >= $this->outbox->batchSize());
 
+        // The consumers that gather a batch send what is left of it.
+        $this->dispatcher->flush();
+
         $this->outbox->prune();
         $this->subscriptions->prune();
         $this->processed += $count;
