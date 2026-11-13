@@ -64,8 +64,15 @@ services:
       start_period: 20s
     networks:
       - dockploynetwoork
+      # The network of the PostgreSQL container: the server reaches the
+      # database by its container name, not through the host (the firewall of
+      # the host drops what a container sends to the host's own address).
+      - database
 
 networks:
   dockploynetwoork:
     name: dockploynetwoork
     driver: bridge
+  database:
+    name: ${REALTIME_DB_NETWORK:?REALTIME_DB_NETWORK est obligatoire}
+    external: true
