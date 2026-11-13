@@ -113,6 +113,9 @@
   // Cards and forms are lifted by the card shadow of the Vex template
   // (Tailwind `shadow`): guest pages, dashboard widgets, page blocks.
   --vex-card-shadow: theme("boxShadow.DEFAULT");
+  // Inside the administration (right of the menu) the cards are lifted
+  // more: the `shadow-lg` of the scale.
+  --vex-admin-card-shadow: theme("boxShadow.lg");
 
   // `.card` already carries `shadow` (_misc.scss); no shadow is forced here
   // so a utility on the element (`shadow-2xl` on the sign-in card) wins.
@@ -134,6 +137,14 @@
   // A dialog floats above the page: the larger shadow of the scale.
   .mat-mdc-dialog-surface {
     box-shadow: theme("boxShadow.2xl");
+  }
+
+  .vex-layout-sidenav-content {
+    --vex-card-shadow: var(--vex-admin-card-shadow);
+
+    .card {
+      box-shadow: var(--vex-card-shadow);
+    }
   }
 
   // A list inside a column card is already in that card.
