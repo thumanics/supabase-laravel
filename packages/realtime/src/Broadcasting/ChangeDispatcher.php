@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SupabaseLaravel\Realtime\Broadcasting;
 
 use Illuminate\Auth\AuthManager;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -13,6 +14,7 @@ use Illuminate\Contracts\Config\Repository;
 use Psr\Log\LoggerInterface;
 use SupabaseLaravel\Realtime\Authorization\AccountState;
 use SupabaseLaravel\Realtime\Contracts\BatchVisibility;
+use SupabaseLaravel\Realtime\Contracts\BulkVisibility;
 use SupabaseLaravel\Realtime\Contracts\ChangeConsumer;
 use SupabaseLaravel\Realtime\Contracts\Visibility;
 use SupabaseLaravel\Realtime\Events\PostgresChange;
@@ -197,7 +199,9 @@ class ChangeDispatcher
         $this->primed = [];
         $this->primedKeys = [];
 
-        if (! $this->visibility instanceof BatchVisibility) {
+        $visibility = $this->visibility;
+
+        if (! $visibility instanceof BatchVisibility) {
             return;
         }
 
@@ -222,14 +226,28 @@ class ChangeDispatcher
                 continue;
             }
 
-            foreach ($this->subscriptions->subscribers($table) as $id) {
+            $users = [];
+            $subscribers = $this->subscriptions->subscribers($table);
+            $this->loadAccounts($provider, $subscribers);
+
+            foreach ($subscribers as $id) {
                 $user = $this->account($provider, $id);
 
-                if (! $user instanceof Authenticatable || ! AccountState::isActive($user)) {
-                    continue;
+                if ($user instanceof Authenticatable && AccountState::isActive($user)) {
+                    $users[$id] = $user;
                 }
+            }
 
-                $visible = $this->visibility->visibleKeys($user, $table, $column, $values);
+            // Every subscriber in one round trip when the database can do it,
+            // else one round trip per subscriber.
+            $answers = $visibility instanceof BulkVisibility
+                ? $visibility->visibleKeysByUser($users, $table, $column, $values)
+                : null;
+
+            foreach ($users as $id => $user) {
+                $visible = $answers === null
+                    ? $visibility->visibleKeys($user, $table, $column, $values)
+                    : ($answers[(string) $id] ?? []);
 
                 if ($visible !== null) {
                     $this->primed[$table][(string) $id] = array_fill_keys($visible, true);
@@ -256,6 +274,44 @@ class ChangeDispatcher
         }
 
         return $this->visibility->canSeeRow($user, $entry->table, $entry->rowKey);
+    }
+
+    /**
+     * Loads in one query the subscribers that are not remembered, with what
+     * their claims are built from (roles and permissions), instead of a few
+     * queries per subscriber. Only for an Eloquent provider; any other one
+     * keeps loading account by account.
+     *
+     * @param  list<int|string>  $ids
+     */
+    protected function loadAccounts(?UserProvider $provider, array $ids): void
+    {
+        if (! $provider instanceof EloquentUserProvider) {
+            return;
+        }
+
+        $now = microtime(true);
+        $ttl = max(0, (int) $this->config->get('realtime.subscriber_cache_ms', 2000)) / 1000;
+        $missing = array_values(array_filter(
+            $ids,
+            fn (int|string $id): bool => ! isset($this->accounts[(string) $id]) || $now - $this->accounts[(string) $id][0] >= $ttl,
+        ));
+
+        if (count($missing) < 2 || $ttl <= 0.0) {
+            return;
+        }
+
+        $model = $provider->createModel();
+        $relations = array_values(array_filter(
+            ['roles.permissions', 'permissions'],
+            static fn (string $relation): bool => method_exists($model, explode('.', $relation)[0]),
+        ));
+
+        foreach (array_chunk($missing, 1000) as $chunk) {
+            foreach ($model->newQuery()->whereKey($chunk)->with($relations)->get() as $user) {
+                $this->accounts[(string) $user->getAuthIdentifier()] = [$now, $user];
+            }
+        }
     }
 
     /**

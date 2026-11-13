@@ -10,8 +10,10 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use stdClass;
 use SupabaseLaravel\Realtime\Contracts\BatchVisibility;
+use SupabaseLaravel\Realtime\Contracts\BulkVisibility;
 use SupabaseLaravel\Realtime\Contracts\Visibility;
 use SupabaseLaravel\Realtime\Support\Sql;
+use SupabaseLaravel\Rls\RlsContext;
 use SupabaseLaravel\Rls\RlsManager;
 
 /**
@@ -26,7 +28,7 @@ use SupabaseLaravel\Rls\RlsManager;
  * the row re-selected with the subscriber's claims), columns included:
  * the ones the role cannot SELECT are dropped from the payload.
  */
-class RlsVisibility implements BatchVisibility, Visibility
+class RlsVisibility implements BatchVisibility, BulkVisibility, Visibility
 {
     public function __construct(
         protected RlsManager $rls,
@@ -83,6 +85,61 @@ class RlsVisibility implements BatchVisibility, Visibility
         } catch (QueryException) {
             return null;
         }
+    }
+
+    /**
+     * One call to realtime_visible_keys() (migration of this package) for
+     * every subscriber. Null where the function is missing or refuses: the
+     * caller falls back to one check per subscriber.
+     */
+    public function visibleKeysByUser(array $users, string $table, string $column, array $values): ?array
+    {
+        $visible = array_fill_keys(array_map('strval', array_keys($users)), []);
+
+        if ($users === [] || $values === []) {
+            return $visible;
+        }
+
+        $role = $this->rls->roleName('authenticated');
+        $claims = [];
+
+        foreach ($users as $id => $user) {
+            $context = new RlsContext($role, $this->claimsOf($user) + ['role' => $role]);
+            $claims[] = json_encode((string) $id, JSON_THROW_ON_ERROR).':'.$context->claimsJson();
+        }
+
+        $keys = '{'.implode(',', array_map(
+            static fn (int|string $value): string => '"'.addcslashes((string) $value, '"\\').'"',
+            $values,
+        )).'}';
+
+        $connection = $this->rls->connection();
+
+        try {
+            // A savepoint: a refusal gives the role and the claims back and
+            // leaves the transaction of the batch usable.
+            $connection->beginTransaction();
+
+            try {
+                $rows = $connection->select(
+                    'select subscriber, visible_key from public.realtime_visible_keys(?::regclass, ?, ?::text[], ?::jsonb, ?, ?)',
+                    [$this->qualified($table), Sql::name($column), $keys, '{'.implode(',', $claims).'}', $role, RlsManager::CLAIMS_SETTING],
+                );
+                $connection->commit();
+            } catch (QueryException $exception) {
+                $connection->rollBack();
+
+                throw $exception;
+            }
+        } catch (QueryException) {
+            return null;
+        }
+
+        foreach ($rows as $row) {
+            $visible[(string) $row->subscriber][] = (string) $row->visible_key;
+        }
+
+        return $visible;
     }
 
     /**
