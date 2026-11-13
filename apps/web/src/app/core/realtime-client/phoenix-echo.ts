@@ -64,6 +64,8 @@ export class PhoenixEchoChannel {
   };
 
   joined = false;
+  /** Joined at least once: a later error is an interruption, not a refusal. */
+  everJoined = false;
   room: PhoenixChannel | null = null;
   private readonly globals = new Set<Listener>();
   private readonly listeners = new Map<string, Set<Callback>>();
@@ -151,6 +153,7 @@ export class PhoenixEchoChannel {
 
   succeed(): void {
     this.joined = true;
+    this.everJoined = true;
     this.receive('pusher:subscription_succeeded', this.membersPayload());
     this.onSubscribed.forEach((callback) => callback());
     this.onHere.forEach((callback) => callback(Object.values(this.members)));
@@ -189,8 +192,17 @@ export class PhoenixEchoChannel {
     this.onHere.forEach((callback) => callback(Object.values(next)));
   }
 
+  /** The topic stopped for a moment: nobody is known to be there until it is joined again. */
+  interrupt(): void {
+    if (this.joined && this.presence) {
+      this.syncMembers({});
+    }
+    this.joined = false;
+  }
+
   reset(): void {
     this.joined = false;
+    this.everJoined = false;
     this.room = null;
     this.members = {};
   }
@@ -360,8 +372,13 @@ export class PhoenixEcho {
       return;
     }
     if (!grant?.enabled || !grant.url || !grant.token) {
+      // The API did not answer, or has no realtime server for now: the
+      // channels wait (their listeners stay) and the question is asked again.
       this.setState('unavailable');
-      this.channels.forEach((channel) => channel.fail(503, 'The realtime server is not available.'));
+      if (this.refresh !== null) {
+        clearTimeout(this.refresh);
+      }
+      this.refresh = setTimeout(() => void this.authorize(), 10_000);
       return;
     }
     this.grant = grant;
@@ -426,9 +443,20 @@ export class PhoenixEcho {
         }
         channel.succeed();
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        channel.fail(status === 'TIMED_OUT' ? 408 : 403, error?.message ?? status);
+        // Only a refusal of a channel that never opened is final. Anything
+        // else (the server restarted, lost its database for a moment, the
+        // token ended) is an interruption: the client joins again by itself,
+        // with a fresh token, and the listeners stay in place. Reporting it
+        // as an error would end them for good.
+        const refused = /permission|unauthori[sz]ed/i.test(error?.message ?? '');
+        if (refused && !channel.everJoined) {
+          channel.fail(403, error?.message ?? status);
+        } else {
+          channel.interrupt();
+          this.schedule();
+        }
       } else if (status === 'CLOSED') {
-        channel.joined = false;
+        channel.interrupt();
       }
     });
   }
