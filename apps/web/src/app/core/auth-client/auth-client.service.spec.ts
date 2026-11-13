@@ -177,7 +177,11 @@ describe('AuthClient', () => {
       event: 'SIGNED_OUT',
       sender: 'other-tab'
     });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // BroadcastChannel delivers asynchronously, with no bound on a busy CI
+    // runner: wait for the message itself rather than a fixed delay.
+    for (let waited = 0; changes.length === 0 && waited < 3000; waited += 20) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
     otherTab.close();
 
     expect(changes).toEqual([{ event: 'SIGNED_OUT', fromOtherTab: true }]);
