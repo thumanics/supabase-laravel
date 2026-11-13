@@ -7,6 +7,7 @@ namespace Tests\Feature\Realtime;
 use App\Models\Chat\Channel;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\DB;
 use SupabaseLaravel\Realtime\Facades\Realtime;
 use SupabaseLaravel\Realtime\Subscriptions\SubscriptionStore;
 use Tests\Feature\Chat\ChatTestCase;
@@ -51,7 +52,7 @@ class DrainBenchmarkTest extends ChatTestCase
 
         config(['realtime.subscriber_cache_ms' => 2000]);
 
-        foreach ([[10, 200], [50, 100]] as [$subscribers, $messages]) {
+        foreach ([[10, 200], [50, 200], [200, 200]] as [$subscribers, $messages]) {
             $owner = $this->makeUser();
             $channel = $this->makeChannel($owner, Channel::TYPE_PUBLIC);
             $store = app(SubscriptionStore::class);
@@ -79,6 +80,7 @@ class DrainBenchmarkTest extends ChatTestCase
             ));
 
             $this->assertGreaterThanOrEqual($messages, $drained);
+            $this->assertSame(0, DB::table('realtime_outbox')->whereNotNull('last_error')->count(), 'no change may fail while being measured');
         }
     }
 }

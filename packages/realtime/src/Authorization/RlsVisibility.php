@@ -9,6 +9,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use stdClass;
+use SupabaseLaravel\Realtime\Contracts\BatchVisibility;
 use SupabaseLaravel\Realtime\Contracts\Visibility;
 use SupabaseLaravel\Realtime\Support\Sql;
 use SupabaseLaravel\Rls\RlsManager;
@@ -25,7 +26,7 @@ use SupabaseLaravel\Rls\RlsManager;
  * the row re-selected with the subscriber's claims), columns included:
  * the ones the role cannot SELECT are dropped from the payload.
  */
-class RlsVisibility implements Visibility
+class RlsVisibility implements BatchVisibility, Visibility
 {
     public function __construct(
         protected RlsManager $rls,
@@ -63,6 +64,24 @@ class RlsVisibility implements Visibility
             });
         } catch (QueryException) {
             return false;
+        }
+    }
+
+    public function visibleKeys(Authenticatable $user, string $table, string $column, array $values): ?array
+    {
+        if ($values === []) {
+            return [];
+        }
+
+        try {
+            return $this->rls->as($this->rls->roleName('authenticated'), $this->claimsOf($user), function () use ($table, $column, $values): array {
+                $name = Sql::name($column);
+
+                return array_values($this->rls->connection()->table($table)->whereIn($name, $values)->pluck($name)
+                    ->map(static fn (mixed $value): string => (string) $value)->all());
+            });
+        } catch (QueryException) {
+            return null;
         }
     }
 

@@ -223,6 +223,32 @@ class ChatRealtimeTest extends ChatTestCase
         return [$alice, $bob, $outsider, $channel];
     }
 
+    public function test_a_burst_of_changes_is_checked_together_and_still_follows_the_row_policies(): void
+    {
+        [$alice, $bob, $outsider, $channel] = $this->scene();
+        $elsewhere = $this->makeChannel($outsider, Channel::TYPE_PRIVATE);
+        Realtime::drain();
+        Event::fake([PostgresChange::class]);
+
+        // Three changes drained in one batch: each subscriber is asked once
+        // which of them they may read (ChangeDispatcher::prime).
+        $first = $this->say($channel, $alice, 'one');
+        $second = $this->say($channel, $bob, 'two');
+        $third = $this->say($elsewhere, $outsider, 'not for them');
+
+        Realtime::drain();
+
+        $names = [];
+        foreach ($this->changes('chat_messages') as $event) {
+            $names[$event->payload['record']['id']] = $event->channelNames();
+        }
+
+        $this->assertCount(3, $names);
+        $this->assertEqualsCanonicalizing([$this->userChannel($alice), $this->userChannel($bob)], $names[$first->id]);
+        $this->assertEqualsCanonicalizing([$this->userChannel($alice), $this->userChannel($bob)], $names[$second->id]);
+        $this->assertSame([$this->userChannel($outsider)], $names[$third->id]);
+    }
+
     private function subscribe(User $user): void
     {
         foreach (['chat_messages', 'chat_members'] as $table) {

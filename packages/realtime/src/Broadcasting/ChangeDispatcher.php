@@ -12,6 +12,7 @@ use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Contracts\Config\Repository;
 use Psr\Log\LoggerInterface;
 use SupabaseLaravel\Realtime\Authorization\AccountState;
+use SupabaseLaravel\Realtime\Contracts\BatchVisibility;
 use SupabaseLaravel\Realtime\Contracts\ChangeConsumer;
 use SupabaseLaravel\Realtime\Contracts\Visibility;
 use SupabaseLaravel\Realtime\Events\PostgresChange;
@@ -54,6 +55,12 @@ class ChangeDispatcher
 
     /** @var array<string, array{0: float, 1: ?Authenticatable}> */
     protected array $accounts = [];
+
+    /** @var array<string, array<string, array<string, true>>> table → subscriber → keys of the rows they may read */
+    protected array $primed = [];
+
+    /** @var array<string, array<string, true>> table → keys answered by the last prime() */
+    protected array $primedKeys = [];
 
     public function __construct(
         protected PublicationRegistry $registry,
@@ -166,7 +173,7 @@ class ChangeDispatcher
                 continue;
             }
 
-            if ($entry->operation !== 'DELETE' && ! $this->visibility->canSeeRow($user, $entry->table, $entry->rowKey)) {
+            if ($entry->operation !== 'DELETE' && ! $this->sees($user, $id, $entry)) {
                 continue;
             }
 
@@ -174,6 +181,81 @@ class ChangeDispatcher
         }
 
         return $channels;
+    }
+
+    /**
+     * Called with a whole batch before its entries are dispatched: for the
+     * tables published row by row, asks once per subscriber which rows of
+     * the batch they may read, instead of once per subscriber and per change.
+     * Only single-column keys are grouped; anything else, and whatever could
+     * not be answered, is still checked row by row in dispatch().
+     *
+     * @param  list<OutboxEntry>  $entries
+     */
+    public function prime(array $entries): void
+    {
+        $this->primed = [];
+        $this->primedKeys = [];
+
+        if (! $this->visibility instanceof BatchVisibility) {
+            return;
+        }
+
+        $keys = [];
+
+        foreach ($entries as $entry) {
+            if ($entry->operation === 'DELETE' || $entry->schema !== 'public' || count($entry->rowKey) !== 1) {
+                continue;
+            }
+
+            $keys[$entry->table][(string) array_key_first($entry->rowKey)][(string) array_values($entry->rowKey)[0]] = true;
+        }
+
+        $provider = $this->userProvider();
+
+        foreach ($keys as $table => $columns) {
+            $publication = $this->registry->find($table);
+            $column = (string) array_key_first($columns);
+            $values = array_map('strval', array_keys($columns[$column]));
+
+            if (count($columns) !== 1 || count($values) < 2 || $publication === null || ! $publication->isRowLevel()) {
+                continue;
+            }
+
+            foreach ($this->subscriptions->subscribers($table) as $id) {
+                $user = $this->account($provider, $id);
+
+                if (! $user instanceof Authenticatable || ! AccountState::isActive($user)) {
+                    continue;
+                }
+
+                $visible = $this->visibility->visibleKeys($user, $table, $column, $values);
+
+                if ($visible !== null) {
+                    $this->primed[$table][(string) $id] = array_fill_keys($visible, true);
+                }
+            }
+
+            $this->primedKeys[$table] = array_fill_keys($values, true);
+        }
+    }
+
+    /**
+     * Whether a subscriber may read the row of a change: the answer prime()
+     * prepared for the batch when there is one, else a check of that row.
+     */
+    protected function sees(Authenticatable $user, int|string $id, OutboxEntry $entry): bool
+    {
+        if (count($entry->rowKey) === 1) {
+            $value = (string) array_values($entry->rowKey)[0];
+            $answers = $this->primed[$entry->table][(string) $id] ?? null;
+
+            if ($answers !== null && isset($this->primedKeys[$entry->table][$value])) {
+                return isset($answers[$value]);
+            }
+        }
+
+        return $this->visibility->canSeeRow($user, $entry->table, $entry->rowKey);
     }
 
     /**

@@ -60,7 +60,10 @@ class NotificationListener
             $this->dispatcher->flush();
             ['claimed' => $claimed, 'last_id' => $afterId] = $this->outbox->drain(function (OutboxEntry $entry): void {
                 $this->dispatcher->dispatch($entry);
-            }, $afterId);
+            }, $afterId, function (array $entries): void {
+                /** @var list<OutboxEntry> $entries */
+                $this->dispatcher->prime($entries);
+            });
             $count += $claimed;
         } while ($claimed >= $this->outbox->batchSize());
 

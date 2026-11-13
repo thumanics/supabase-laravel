@@ -45,12 +45,12 @@ class OutboxRepository
      * @param  Closure(OutboxEntry): void  $callback
      * @return array{claimed: int, last_id: int}
      */
-    public function drain(Closure $callback, int $afterId = 0): array
+    public function drain(Closure $callback, int $afterId = 0, ?Closure $prepare = null): array
     {
         $connection = $this->connection();
 
         /** @var array{claimed: int, last_id: int} */
-        return $connection->transaction(function () use ($connection, $callback, $afterId): array {
+        return $connection->transaction(function () use ($connection, $callback, $afterId, $prepare): array {
             $rows = $this->pending($connection)
                 ->where('id', '>', $afterId)
                 ->orderBy('id')
@@ -59,6 +59,19 @@ class OutboxRepository
                 ->get();
 
             $lastId = $afterId;
+
+            // The whole batch is known before its first entry is handled: the
+            // caller may prepare what the entries have in common. A failure
+            // there only costs the preparation, never the batch.
+            if ($prepare !== null && $rows->isNotEmpty()) {
+                try {
+                    $connection->beginTransaction();
+                    $prepare(array_values($rows->map(static fn (object $row): OutboxEntry => OutboxEntry::fromRow($row))->all()));
+                    $connection->commit();
+                } catch (Throwable) {
+                    $connection->rollBack();
+                }
+            }
 
             foreach ($rows as $row) {
                 $entry = OutboxEntry::fromRow($row);
