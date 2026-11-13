@@ -32,11 +32,12 @@ services:
       APP_NAME: realtime
       # Database holding the tenants (`_realtime` schema) and, for the seeded
       # tenant, the application tables whose changes are streamed.
-      DB_HOST: ${REALTIME_DB_HOST:?REALTIME_DB_HOST est obligatoire}
-      DB_PORT: ${REALTIME_DB_PORT:-5432}
-      DB_NAME: ${REALTIME_DB_NAME:?REALTIME_DB_NAME est obligatoire}
-      DB_USER: ${REALTIME_DB_USER:-supabase_admin}
-      DB_PASSWORD: ${REALTIME_DB_PASSWORD:?REALTIME_DB_PASSWORD est obligatoire}
+      DB_HOST: ${REALTIME_DB_HOST}
+      DB_PORT: ${REALTIME_DB_PORT}
+      DB_NAME: ${REALTIME_DB_NAME}
+      DB_USER: ${REALTIME_DB_USER}
+      DB_PASSWORD: ${REALTIME_DB_PASSWORD}
+
       DB_AFTER_CONNECT_QUERY: 'SET search_path TO _realtime'
       # 16 characters: encrypts the tenant secrets stored in `_realtime`.
       DB_ENC_KEY: ${REALTIME_DB_ENC_KEY:?REALTIME_DB_ENC_KEY est obligatoire (16 caracteres)}
