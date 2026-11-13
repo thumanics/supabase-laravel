@@ -139,6 +139,14 @@
     box-shadow: theme("boxShadow.2xl");
   }
 
+  // Guest pages (sign-in, register, forgot password…): the card stands
+  // alone on the page, with a deep shadow.
+  vex-auth .card {
+    box-shadow:
+      0 32px 72px -16px rgb(0 0 0 / 0.38),
+      0 10px 24px -10px rgb(0 0 0 / 0.22);
+  }
+
   .vex-layout-sidenav-content {
     --vex-card-shadow: var(--vex-admin-card-shadow);
 
