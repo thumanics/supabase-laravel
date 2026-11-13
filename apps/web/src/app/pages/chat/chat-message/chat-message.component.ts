@@ -69,7 +69,6 @@ export class ChatMessageComponent {
 
   private readonly clipboard = inject(Clipboard);
 
-  protected readonly quickReactions = QUICK_REACTIONS;
   /** The row of reactions at the top of the message menu. */
   protected readonly menuReactions = QUICK_REACTIONS.slice(0, 6);
 

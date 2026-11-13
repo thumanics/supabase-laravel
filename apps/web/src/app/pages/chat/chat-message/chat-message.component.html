@@ -100,30 +100,7 @@
   }
 </div>
 
-@if (!readonly() && !deleted()) {
-  <div class="chat-message__actions flex-none">
-    <button
-      mat-icon-button
-      type="button"
-      class="sp-compact"
-      [matMenuTriggerFor]="reactionMenu"
-      [attr.aria-label]="'chat.message.react' | translate"
-      [matTooltip]="'chat.message.react' | translate">
-      <mat-icon svgIcon="mat:add_reaction"></mat-icon>
-    </button>
-  </div>
-}
-
-<!-- Declared at the root of the template so the chevron inside the bubble can reach them. -->
-<mat-menu #reactionMenu="matMenu" class="chat-reaction-menu">
-  <div class="flex gap-1 px-2">
-    @for (emoji of quickReactions; track emoji) {
-      <button type="button" mat-menu-item class="chat-reaction-choice" (click)="react.emit(emoji)">{{ emoji }}</button>
-    }
-  </div>
-</mat-menu>
-
-<!-- The menu of a message, as in WhatsApp: reactions first, then the actions. -->
+<!-- Declared at the root of the template so the chevron inside the bubble can reach it. -->
 <mat-menu #moreMenu="matMenu" class="chat-message-menu" [xPosition]="mine() ? 'before' : 'after'">
   <div class="chat-message-menu__reactions">
     @for (emoji of menuReactions; track emoji) {
