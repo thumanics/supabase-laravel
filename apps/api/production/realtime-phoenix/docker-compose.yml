@@ -1,79 +1,57 @@
-# Supabase Realtime (the Phoenix / Elixir server) for Dokploy.
-#
-# What it is for: Broadcast and Presence over websockets at the scale of
-# Supabase (one emission per room whatever the number of members), and
-# Postgres Changes read from the WAL. It does NOT replace Soketi by itself:
-# the web app speaks the Pusher protocol today; it must use the Phoenix
-# client (@supabase/realtime-js) for whatever is moved to this server.
-#
-# Before the first start (once, see prepare.sql in this folder):
-#   1. PostgreSQL must run with `wal_level=logical` (Dokploy > the database >
-#      command: `postgres -c wal_level=logical`, then restart it). Only
-#      needed for Postgres Changes; Broadcast and Presence work without.
-#   2. Run prepare.sql on the application database as a superuser: it
-#      creates the `_realtime` schema and the role this server connects with.
-#
-# Variables: copy .env.example to the Environment tab of the Dokploy
-# service and fill in the secrets there (never commit them).
-#
-# Tenant: the server seeds one tenant named `realtime-dev` (SEED_SELF_HOST).
-# It is selected by the first label of the host name, hence the container
-# name below; behind a domain, route `realtime-dev.<your domain>` to port
-# 4000, or keep the name and reach it inside the Docker network.
+
+# Supabase Realtime - Dokploy
 services:
   realtime:
     image: supabase/realtime:${REALTIME_IMAGE_TAG:-v2.34.47}
     container_name: realtime-dev.supabase-realtime
     restart: unless-stopped
-    ports:
-      - '${REALTIME_PORT:-4000}:4000'
-    environment:
-      PORT: 4000
-      APP_NAME: realtime
-      # Database holding the tenants (`_realtime` schema) and, for the seeded
-      # tenant, the application tables whose changes are streamed.
-      DB_HOST: ${REALTIME_DB_HOST}
-      DB_PORT: ${REALTIME_DB_PORT}
-      DB_NAME: ${REALTIME_DB_NAME}
-      DB_USER: ${REALTIME_DB_USER}
-      DB_PASSWORD: ${REALTIME_DB_PASSWORD}
 
-      DB_AFTER_CONNECT_QUERY: 'SET search_path TO _realtime'
-      # 16 characters: encrypts the tenant secrets stored in `_realtime`.
-      DB_ENC_KEY: ${REALTIME_DB_ENC_KEY:?REALTIME_DB_ENC_KEY est obligatoire (16 caracteres)}
-      # HS256 secret of the tokens the clients present. The API must sign the
-      # realtime tokens with the same secret (or the tenant is given the JWKS
-      # of the API afterwards, see the notes of prepare.sql).
-      API_JWT_SECRET: ${REALTIME_JWT_SECRET:?REALTIME_JWT_SECRET est obligatoire}
-      # At least 64 characters: signs the sessions of the server itself.
-      SECRET_KEY_BASE: ${REALTIME_SECRET_KEY_BASE:?REALTIME_SECRET_KEY_BASE est obligatoire (64 caracteres au moins)}
-      ERL_AFLAGS: -proto_dist inet_tcp
-      DNS_NODES: "''"
-      RLIMIT_NOFILE: '${REALTIME_RLIMIT_NOFILE:-10000}'
-      SEED_SELF_HOST: 'true'
-      RUN_JANITOR: 'true'
+    ports:
+      - "${REALTIME_PORT:-4000}:4000"
+
+    environment:
+      PORT: "4000"
+      APP_NAME: realtime
+
+      # PostgreSQL
+      DB_HOST: "${REALTIME_DB_HOST}"
+      DB_PORT: "${REALTIME_DB_PORT}"
+      DB_NAME: "${REALTIME_DB_NAME}"
+      DB_USER: "${REALTIME_DB_USER}"
+      DB_PASSWORD: "${REALTIME_DB_PASSWORD}"
+      DB_AFTER_CONNECT_QUERY: "SET search_path TO _realtime"
+
+      # Realtime encryption
+      DB_ENC_KEY: "${REALTIME_DB_ENC_KEY:?DB_ENC_KEY obligatoire}"
+      SECRET_KEY_BASE: "${REALTIME_SECRET_KEY_BASE:?SECRET_KEY_BASE obligatoire}"
+
+      # JWT
+      API_JWT_SECRET: "${REALTIME_JWT_SECRET:?JWT_SECRET obligatoire}"
+
+      # Elixir / Erlang
+      ERL_AFLAGS: "-proto_dist inet_tcp"
+      RLIMIT_NOFILE: "${REALTIME_RLIMIT_NOFILE:-10000}"
+
+      # Supabase Realtime
+      SEED_SELF_HOST: "true"
+      RUN_JANITOR: "true"
+
     healthcheck:
-      # Answers 200 only with a token signed by REALTIME_JWT_SECRET.
       test:
-        [
-          'CMD-SHELL',
-          'curl -sSfL --head -o /dev/null -H "Authorization: Bearer ${REALTIME_HEALTH_TOKEN:-}" http://localhost:4000/api/tenants/realtime-dev/health'
-        ]
+        - CMD-SHELL
+        - >-
+          curl -sSfL --head -o /dev/null
+          -H "Authorization: Bearer ${REALTIME_HEALTH_TOKEN}"
+          http://localhost:4000/api/tenants/realtime-dev/health
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      start_period: 30s
+
     networks:
       - dockploynetwoork
-      # The network of the PostgreSQL container: the server reaches the
-      # database by its container name, not through the host (the firewall of
-      # the host drops what a container sends to the host's own address).
-      - database
 
 networks:
   dockploynetwoork:
     name: dockploynetwoork
     driver: bridge
-  database:
-    name: ${REALTIME_DB_NETWORK:?REALTIME_DB_NETWORK est obligatoire}
-    external: true
