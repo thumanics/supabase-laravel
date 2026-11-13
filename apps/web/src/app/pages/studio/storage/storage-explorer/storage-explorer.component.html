@@ -1,21 +1,58 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ "studio_storage.title" | translate }}</h1>
-    @if (bucket()) {
-      <nav class="storage-crumbs sp-crumbs" [attr.aria-label]="'studio_storage.explorer.path' | translate">
-        @for (crumb of crumbs(); track crumb.prefix; let last = $last) {
-          <span aria-hidden="true">/</span>
-          @if (last) {
-            <span aria-current="page">{{ crumb.prefix === "" ? bucket() : crumb.label }}</span>
-          } @else {
-            <button type="button" class="sp-link" (click)="goTo(crumb.prefix)">
-              {{ crumb.prefix === "" ? bucket() : crumb.label }}
-            </button>
+  <header class="sp-header sp-header--panel">
+    <span class="sp-hero-icon" aria-hidden="true">
+      <mat-icon svgIcon="mat:folder"></mat-icon>
+    </span>
+    <div class="min-w-0">
+      <h1 class="sp-title">{{ "studio_storage.title" | translate }}</h1>
+      @if (bucket()) {
+        <nav class="storage-crumbs sp-crumbs" [attr.aria-label]="'studio_storage.explorer.path' | translate">
+          @for (crumb of crumbs(); track crumb.prefix; let last = $last) {
+            <span aria-hidden="true">/</span>
+            @if (last) {
+              <span aria-current="page">{{ crumb.prefix === "" ? bucket() : crumb.label }}</span>
+            } @else {
+              <button type="button" class="sp-link" (click)="goTo(crumb.prefix)">
+                {{ crumb.prefix === "" ? bucket() : crumb.label }}
+              </button>
+            }
           }
+        </nav>
+      }
+    </div>
+
+    <div class="sp-header__row">
+      <nav class="sp-tabs" [attr.aria-label]="'studio_storage.buckets.title' | translate">
+        @for (item of buckets(); track item.id) {
+          <a
+            class="storage-bucket sp-tab"
+            [class.is-active]="item.id === bucket()"
+            [attr.aria-current]="item.id === bucket() ? 'page' : null"
+            [routerLink]="[root, 'bucket', item.id]">
+            <span>{{ item.id }}</span>
+            <span>
+              {{ (item.public ? "studio_storage.buckets.public" : "studio_storage.buckets.private") | translate }}
+            </span>
+          </a>
         }
+        <button
+          mat-icon-button
+          type="button"
+          class="storage-new-bucket"
+          [matTooltip]="'studio_storage.buckets.actions.create' | translate"
+          [attr.aria-label]="'studio_storage.buckets.actions.create' | translate"
+          (click)="newBucket()">
+          <mat-icon svgIcon="mat:add"></mat-icon>
+        </button>
+        <a
+          mat-icon-button
+          [routerLink]="[root, 'buckets']"
+          [matTooltip]="'studio_storage.explorer.manage_buckets' | translate"
+          [attr.aria-label]="'studio_storage.explorer.manage_buckets' | translate">
+          <mat-icon svgIcon="mat:settings"></mat-icon>
+        </a>
       </nav>
-    }
-    <span class="sp-grow"></span>
+      <span class="sp-grow"></span>
 
     @if (bucket()) {
       <mat-form-field subscriptSizing="dynamic" class="w-56">
@@ -57,8 +94,14 @@
         <mat-icon svgIcon="mat:policy"></mat-icon>
       </a>
 
-      <button mat-stroked-button type="button" [disabled]="busy()" (click)="newFolder()">
-        {{ "studio_storage.explorer.new_folder" | translate }}
+      <button
+        mat-icon-button
+        type="button"
+        [disabled]="busy()"
+        [matTooltip]="'studio_storage.explorer.new_folder' | translate"
+        [attr.aria-label]="'studio_storage.explorer.new_folder' | translate"
+        (click)="newFolder()">
+        <mat-icon svgIcon="mat:create_new_folder"></mat-icon>
       </button>
 
       <input #picker type="file" multiple hidden (change)="onFilesPicked(picker)" />
@@ -66,38 +109,20 @@
         {{ "studio_storage.explorer.upload" | translate }}
       </button>
     }
+    </div>
   </header>
 
   @if (loading() || busy()) {
     <mat-progress-bar mode="indeterminate"></mat-progress-bar>
   }
 
+  @if (bucketsError()) {
+    <p class="sp-alert">{{ bucketsError() }}</p>
+  } @else if (bucketsLoaded() && buckets().length === 0) {
+    <p class="sp-note">{{ "studio_storage.buckets.empty" | translate }}</p>
+  }
+
   <div class="sp-body">
-    <aside class="sp-aside" [attr.aria-label]="'studio_storage.buckets.title' | translate">
-      @for (item of buckets(); track item.id) {
-        <a
-          class="storage-bucket sp-aside__item"
-          [class.is-active]="item.id === bucket()"
-          [attr.aria-current]="item.id === bucket() ? 'page' : null"
-          [routerLink]="[root, 'bucket', item.id]">
-          <span>{{ item.id }}</span>
-          <span>
-            {{ (item.public ? "studio_storage.buckets.public" : "studio_storage.buckets.private") | translate }}
-          </span>
-        </a>
-      }
-      @if (bucketsError()) {
-        <p class="sp-alert">{{ bucketsError() }}</p>
-      } @else if (bucketsLoaded() && buckets().length === 0) {
-        <p class="sp-note">{{ "studio_storage.buckets.empty" | translate }}</p>
-      }
-      <button type="button" class="storage-new-bucket sp-aside__item sp-aside__add" (click)="newBucket()">
-        <span>{{ "studio_storage.buckets.actions.create" | translate }}</span>
-      </button>
-      <a class="sp-link sp-small mt-3 px-2" [routerLink]="[root, 'buckets']">
-        {{ "studio_storage.explorer.manage_buckets" | translate }}
-      </a>
-    </aside>
 
     @if (bucket()) {
       <section
@@ -146,7 +171,11 @@
                   [attr.aria-label]="entry.name"
                   (change)="toggle(entry)"></mat-checkbox>
                 <button type="button" class="storage-entry sp-tile__body" (click)="show(entry)">
-                  <span class="sp-tile__icon" [class.sp-tile__icon--folder]="entry.isFolder">
+                  <span
+                    class="sp-tile__icon"
+                    [class.sp-tile__icon--folder]="entry.isFolder"
+                    [class.sp-tile__icon--image]="entry.isImage"
+                    [class.sp-tile__icon--pdf]="!entry.isFolder && entry.name.toLowerCase().endsWith('.pdf')">
                     <mat-icon
                       [svgIcon]="entry.isFolder ? 'mat:folder' : entry.isImage ? 'mat:image' : 'mat:insert_drive_file'"></mat-icon>
                   </span>

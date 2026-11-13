@@ -172,6 +172,24 @@
     padding: 20px 24px 12px;
   }
 
+  .sp-header--panel {
+    column-gap: 16px;
+    padding: 24px 24px 0;
+
+    .sp-title {
+      font-size: 28px;
+    }
+
+    .sp-hero-icon {
+      height: 48px;
+      width: 48px;
+    }
+  }
+
+  .sp-header--panel ~ .sp-body {
+    padding-top: 24px;
+  }
+
   .sp-title {
     font-size: 24px;
     font-weight: 700;
