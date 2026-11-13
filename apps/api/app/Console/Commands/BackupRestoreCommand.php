@@ -162,7 +162,7 @@ class BackupRestoreCommand extends Command
         $names = array_map(static fn (string $file): string => basename($file), $files);
         rsort($names);
 
-        return array_values($names);
+        return $names;
     }
 
     /**

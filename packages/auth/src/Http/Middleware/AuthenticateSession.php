@@ -11,8 +11,8 @@ use SupabaseLaravel\Auth\Models\AuthSession;
 use SupabaseLaravel\Auth\Services\AuditLogger;
 use SupabaseLaravel\Auth\Services\MfaService;
 use SupabaseLaravel\Auth\Services\SessionManager;
-use SupabaseLaravel\Auth\Support\AccountBan;
 use SupabaseLaravel\Auth\Settings\AuthSettings;
+use SupabaseLaravel\Auth\Support\AccountBan;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

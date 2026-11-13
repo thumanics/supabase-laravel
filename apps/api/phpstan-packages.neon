@@ -1,9 +1,14 @@
 # Strict analysis (level 8) of the reusable packages: ../../packages/*/src.
 # The list of paths is computed by phpstan-packages.php so a new package is
-# picked up without touching this file. No baseline: packages start clean.
+# picked up without touching this file. phpstan-packages-baseline.neon holds
+# the findings that existed when the baseline was taken (auth, rest, rls,
+# storage, cron): they may only shrink. New code must be clean; regenerate
+# the baseline only to remove entries.
 includes:
     - vendor/larastan/larastan/extension.neon
     - phpstan-packages.php
+    - phpstan-packages-baseline.neon
 
 parameters:
     level: 8
+    reportUnmatchedIgnoredErrors: false

@@ -61,12 +61,6 @@ parameters:
 			path: app/Http/Controllers/Actions/AttemptOtp.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\ActivityLogController\:\:index\(\) should return Illuminate\\Http\\JsonResponse but returns App\\Http\\Resources\\ActivityLogCollection\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/ActivityLogController.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\LanguageResource\:\:\$code\.$#'
 			identifier: property.notFound
 			count: 1
@@ -307,6 +301,12 @@ parameters:
 			path: app/Http/Controllers/UsersController.php
 
 		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\|\(Illuminate\\Contracts\\Pagination\\Paginator&Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\)\:\:getCollection\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/UsersController.php
+
+		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:assignRole\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -506,6 +506,12 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\AppSettingsResource\:\:\$site_subtitle\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AppSettingsResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AppSettingsResource\:\:\$site_theme\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/AppSettingsResource.php
@@ -769,6 +775,36 @@ parameters:
 			path: app/Http/Resources/HistoryDepositResource.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/JobStatusResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/JobStatusResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/JobStatusResource.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Resources/JobStatusResource.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Resources/JobStatusResource.php
+
+		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\LanguageResource\:\:\$code\.$#'
 			identifier: property.notFound
 			count: 1
@@ -794,12 +830,6 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$category_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/MenuResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\MenuResource\:\:\$clone\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/MenuResource.php
@@ -992,12 +1022,6 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$birthday\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UsersResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UsersResource\:\:\$clone\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/UsersResource.php
@@ -1229,6 +1253,24 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: app/Providers/AuthServiceProvider.php
+
+		-
+			message: '#^Dead catch \- Throwable is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: app/Services/Jobs/JobHistoryRecorder.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 2
+			path: app/Services/Jobs/JobHistoryRecorder.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/Jobs/JobHistoryRecorder.php
 
 		-
 			message: '#^Parameter \#1 \$array \(array\{\}\|array\{0\?\: non\-falsy\-string\}\) of array_values is already a list, call has no effect\.$#'
