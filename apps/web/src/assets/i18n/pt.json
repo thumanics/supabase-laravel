@@ -2223,6 +2223,15 @@
       "title": "Tópico",
       "placeholder": "Responder no tópico"
     },
+    "media": {
+      "title": "Mídia, links e docs",
+      "media": "Mídia",
+      "docs": "Docs",
+      "links": "Links",
+      "empty_media": "Nenhuma mídia nesta conversa.",
+      "empty_docs": "Nenhum documento nesta conversa.",
+      "empty_links": "Nenhum link nesta conversa."
+    },
     "pins": {
       "title": "Mensagens fixadas",
       "empty": "Nenhuma mensagem fixada."

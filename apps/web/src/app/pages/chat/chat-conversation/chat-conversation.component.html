@@ -53,6 +53,15 @@
         <button
           mat-icon-button
           type="button"
+          (click)="store.togglePanel('media')"
+          [attr.aria-label]="'chat.media.title' | translate"
+          [matTooltip]="'chat.media.title' | translate"
+          data-testid="open-media">
+          <mat-icon svgIcon="mat:perm_media"></mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
           (click)="store.togglePanel('members')"
           [attr.aria-label]="'chat.members.title' | translate"
           [matTooltip]="'chat.members.title' | translate"

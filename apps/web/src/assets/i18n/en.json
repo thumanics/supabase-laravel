@@ -2224,6 +2224,15 @@
       "title": "Thread",
       "placeholder": "Reply in the thread"
     },
+    "media": {
+      "title": "Media, links and docs",
+      "media": "Media",
+      "docs": "Docs",
+      "links": "Links",
+      "empty_media": "No media in this conversation.",
+      "empty_docs": "No document in this conversation.",
+      "empty_links": "No link in this conversation."
+    },
     "pins": {
       "title": "Pinned messages",
       "empty": "No pinned message."

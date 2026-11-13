@@ -23,7 +23,7 @@ export const TYPING_THROTTLE_MS = 3000;
 
 const PAGE_SIZE = 50;
 
-export type ChatPanel = 'thread' | 'pins' | 'search' | 'members';
+export type ChatPanel = 'thread' | 'pins' | 'search' | 'members' | 'media';
 
 /**
  * State of the chat screen, one instance per visit of /index/chat.

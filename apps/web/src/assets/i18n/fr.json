@@ -2223,6 +2223,15 @@
       "title": "Fil de discussion",
       "placeholder": "Répondre dans le fil"
     },
+    "media": {
+      "title": "Médias, liens et docs",
+      "media": "Médias",
+      "docs": "Docs",
+      "links": "Liens",
+      "empty_media": "Aucun média dans cette conversation.",
+      "empty_docs": "Aucun document dans cette conversation.",
+      "empty_links": "Aucun lien dans cette conversation."
+    },
     "pins": {
       "title": "Messages épinglés",
       "empty": "Aucun message épinglé."

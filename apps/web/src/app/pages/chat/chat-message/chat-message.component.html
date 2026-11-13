@@ -3,9 +3,6 @@
 <div class="min-w-0 flex-1">
   <div class="flex items-baseline gap-2">
     <span class="truncate text-sm font-semibold" data-testid="message-author">{{ authorName() }}</span>
-    <time class="flex-none text-xs text-secondary" [attr.datetime]="message().created_at">
-      {{ message().created_at | date: 'short' }}
-    </time>
     @if (message().edited_at && !deleted()) {
       <span class="flex-none text-xs text-secondary">{{ 'chat.message.edited' | translate }}</span>
     }
@@ -14,26 +11,37 @@
     }
   </div>
 
-  @if (deleted()) {
-    <p class="chat-bubble chat-bubble--deleted" data-testid="message-deleted">{{ 'chat.message.deleted' | translate }}</p>
-  } @else {
-    @if (message().body) {
-      <p class="chat-bubble" data-testid="message-body">{{ message().body }}</p>
+  <div class="chat-bubble-wrap">
+    @if (deleted()) {
+      <p class="chat-bubble chat-bubble--deleted" data-testid="message-deleted">{{ 'chat.message.deleted' | translate }}</p>
+    } @else {
+      @if (message().body) {
+        <p class="chat-bubble" data-testid="message-body">{{ message().body }}</p>
+      }
+
+      @for (attachment of message().attachments; track attachment.path) {
+        <button type="button" class="chat-attachment" (click)="download.emit(attachment)" data-testid="message-attachment">
+          <span class="chat-attachment__icon">
+            <mat-icon class="text-primary-600" [svgIcon]="isImage(attachment) ? 'mat:image' : 'mat:description'"></mat-icon>
+          </span>
+          <span class="min-w-0 flex-1 text-left">
+            <span class="block truncate text-sm font-medium">{{ attachment.name }}</span>
+            <span class="block truncate text-xs text-secondary">{{ attachment.size | fileSize }}</span>
+          </span>
+          <mat-icon class="flex-none" svgIcon="mat:download"></mat-icon>
+        </button>
+      }
     }
 
-    @for (attachment of message().attachments; track attachment.path) {
-      <button type="button" class="chat-attachment" (click)="download.emit(attachment)" data-testid="message-attachment">
-        <span class="chat-attachment__icon">
-          <mat-icon class="text-primary-600" [svgIcon]="isImage(attachment) ? 'mat:image' : 'mat:description'"></mat-icon>
-        </span>
-        <span class="min-w-0 flex-1 text-left">
-          <span class="block truncate text-sm font-medium">{{ attachment.name }}</span>
-          <span class="block truncate text-xs text-secondary">{{ attachment.size | fileSize }}</span>
-        </span>
-        <mat-icon class="flex-none" svgIcon="mat:download"></mat-icon>
-      </button>
-    }
-  }
+    <span class="chat-bubble__meta">
+      <time [attr.datetime]="message().created_at" [attr.title]="message().created_at | date: 'short'">
+        {{ message().created_at | date: 'HH:mm' }}
+      </time>
+      @if (mine() && !deleted()) {
+        <mat-icon class="chat-bubble__check" svgIcon="mat:done_all" aria-hidden="true"></mat-icon>
+      }
+    </span>
+  </div>
 
   @if (reactions().length > 0) {
     <div class="mt-1 flex flex-wrap gap-1" data-testid="message-reactions">

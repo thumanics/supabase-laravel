@@ -13,6 +13,9 @@
       @case ('members') {
         {{ 'chat.members.title' | translate }}
       }
+      @case ('media') {
+        {{ 'chat.media.title' | translate }}
+      }
     }
   </h2>
   <button mat-icon-button type="button" class="sp-compact" (click)="store.closePanel()" [attr.aria-label]="'global.close' | translate" data-testid="panel-close">
@@ -75,6 +78,75 @@
         }
       } @else {
         <p class="sp-muted py-6 text-center">{{ 'chat.search.hint' | translate }}</p>
+      }
+    </div>
+  }
+
+  @case ('media') {
+    <div class="chat-media-tabs" role="tablist">
+      @for (tab of mediaTabs; track tab) {
+        <button
+          type="button"
+          role="tab"
+          class="chat-media-tab"
+          [class.chat-media-tab--active]="mediaTab() === tab"
+          [attr.aria-selected]="mediaTab() === tab"
+          (click)="mediaTab.set(tab)"
+          [attr.data-testid]="'media-tab-' + tab">
+          {{ 'chat.media.' + tab | translate }}
+        </button>
+      }
+    </div>
+    <div class="chat-panel__scroll" data-testid="media-list">
+      @switch (mediaTab()) {
+        @case ('media') {
+          <div class="chat-media-grid">
+            @for (item of mediaFiles(); track item.attachment.path) {
+              <button
+                type="button"
+                class="chat-media-tile"
+                (click)="download(item.attachment)"
+                [attr.title]="item.attachment.name"
+                data-testid="media-item">
+                <mat-icon [svgIcon]="mediaIcon(item.attachment)"></mat-icon>
+                <span class="chat-media-tile__name">{{ item.attachment.name }}</span>
+              </button>
+            }
+          </div>
+          @if (mediaFiles().length === 0) {
+            <p class="sp-muted py-6 text-center">{{ 'chat.media.empty_media' | translate }}</p>
+          }
+        }
+        @case ('docs') {
+          @for (item of docFiles(); track item.attachment.path) {
+            <button type="button" class="chat-attachment chat-attachment--row" (click)="download(item.attachment)" data-testid="media-item">
+              <span class="chat-attachment__icon">
+                <mat-icon class="text-primary-600" svgIcon="mat:description"></mat-icon>
+              </span>
+              <span class="min-w-0 flex-1 text-left">
+                <span class="block truncate text-sm font-medium">{{ item.attachment.name }}</span>
+                <span class="block truncate text-xs text-secondary">{{ item.attachment.size | fileSize }} · {{ item.at | date: 'shortDate' }}</span>
+              </span>
+            </button>
+          } @empty {
+            <p class="sp-muted py-6 text-center">{{ 'chat.media.empty_docs' | translate }}</p>
+          }
+        }
+        @case ('links') {
+          @for (item of links(); track $index) {
+            <a class="chat-attachment chat-attachment--row" [href]="item.url" target="_blank" rel="noopener noreferrer" data-testid="media-item">
+              <span class="chat-attachment__icon">
+                <mat-icon class="text-primary-600" svgIcon="mat:link"></mat-icon>
+              </span>
+              <span class="min-w-0 flex-1 text-left">
+                <span class="block truncate text-sm font-medium">{{ host(item.url) }}</span>
+                <span class="block truncate text-xs text-secondary">{{ item.url }}</span>
+              </span>
+            </a>
+          } @empty {
+            <p class="sp-muted py-6 text-center">{{ 'chat.media.empty_links' | translate }}</p>
+          }
+        }
       }
     </div>
   }
