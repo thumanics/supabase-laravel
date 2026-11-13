@@ -21,6 +21,8 @@ class ExternalProviderController extends Controller
 {
     private const STATE_PREFIX = 'supabase-auth:oauth-state:';
 
+    private const STATE_COOKIE = 'oauth_state';
+
     public function authorize(Request $request): JsonResponse|RedirectResponse
     {
         $provider = (string) $request->query('provider', '');
@@ -40,9 +42,15 @@ class ExternalProviderController extends Controller
             ->with(['state' => $state])
             ->redirect();
 
-        return $request->wantsJson()
+        $response = $request->wantsJson()
             ? response()->json(['url' => $redirect->getTargetUrl(), 'provider' => $provider])
             : $redirect;
+
+        // The state is also bound to the browser that started the sign-in: a
+        // link carrying somebody else's state is refused (login CSRF).
+        return $response->withCookie(cookie(
+            self::STATE_COOKIE, $state, 10, '/', null, $request->isSecure(), true, false, 'lax',
+        ));
     }
 
     public function callback(Request $request, string $provider): JsonResponse
@@ -57,7 +65,9 @@ class ExternalProviderController extends Controller
 
         $state = (string) $request->query('state', '');
 
-        if ($state === '' || Cache::pull(self::STATE_PREFIX.$state) !== $provider) {
+        $bound = $request->cookie(self::STATE_COOKIE);
+
+        if ($state === '' || ! is_string($bound) || ! hash_equals($bound, $state) || Cache::pull(self::STATE_PREFIX.$state) !== $provider) {
             return $this->error('The sign-in was not started here, or it expired.', 'invalid_state', 400);
         }
 
