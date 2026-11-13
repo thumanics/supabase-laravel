@@ -6,11 +6,13 @@ use App\Models\User;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use SupabaseLaravel\Rls\Facades\Rls;
 use SupabaseLaravel\Storage\Models\Bucket;
 use Tests\TestCase;
 
@@ -58,6 +60,15 @@ abstract class StorageTestCase extends TestCase
         parent::setUp();
 
         Storage::fake((string) config('supabase-storage.disk'));
+
+        // These tests describe the package on an application that stores
+        // nothing yet: the bucket and the object policies the chat adds
+        // (migration add_chat_reactions_and_attachments, covered by
+        // tests/Feature/Chat) are put aside for the test.
+        DB::table('storage_buckets')->where('id', (string) config('chat.attachments.bucket'))->delete();
+        foreach (['select', 'insert', 'update'] as $command) {
+            Rls::dropPolicy('storage_objects', "chat_attachments_{$command}_member");
+        }
 
         Role::findOrCreate('user', 'api');
         Role::findOrCreate('admin', 'api');

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Chat;
 
+use App\Actions\Chat\NotifyMentions;
+use App\Actions\Chat\ResolveAttachments;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Chat\ChatRequest;
 use App\Http\Requests\Chat\ListMessagesRequest;
@@ -13,6 +15,7 @@ use App\Http\Resources\Chat\MessageResource;
 use App\Models\Chat\Channel;
 use App\Models\Chat\Message;
 use App\Models\Chat\Read;
+use App\Models\User;
 use App\Services\Chat\ChatAccess;
 use App\Services\Chat\ChatProfiles;
 use Illuminate\Database\Eloquent\Collection;
@@ -21,8 +24,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Messages of a channel: history by pages, sending, replying in a thread,
- * editing, deleting, and the read marker.
+ * Messages of a channel: history by pages, sending (text, attachments,
+ * mentions), replying in a thread, editing, deleting, and the read marker.
  *
  * History is paged by message id (UUID v7, sorted like time): `before`
  * walks back, `after` catches up. A deleted message stays in the history,
@@ -33,6 +36,8 @@ class MessageController extends Controller
     public function __construct(
         private readonly ChatAccess $access,
         private readonly ChatProfiles $profiles,
+        private readonly ResolveAttachments $attachments,
+        private readonly NotifyMentions $mentions,
     ) {}
 
     public function index(ListMessagesRequest $request, string $channel): JsonResponse
@@ -72,12 +77,20 @@ class MessageController extends Controller
             throw ValidationException::withMessages(['parent_id' => __('chat.no_reply')]);
         }
 
+        /** @var User $author */
+        $author = $request->user();
+        $mentioned = $this->mentions->members($model, $author->id, $request->mentions() ?? []);
+
         $message = Message::query()->create([
             'channel_id' => $model->id,
-            'user_id' => $request->userId(),
+            'user_id' => $author->id,
             'parent_id' => $parentId,
             'body' => $request->body(),
+            'attachments' => $this->attachments->handle($model, $author, $request->attachments()),
+            'mentions' => $mentioned,
         ]);
+
+        $this->mentions->notify($message, $model, $author, $mentioned);
 
         return $this->one($message->refresh())->response()->setStatusCode(201);
     }
@@ -88,7 +101,23 @@ class MessageController extends Controller
 
         abort_if($model->isDeleted() || $model->user_id !== $request->userId(), 403, 'Only its author edits a message.');
 
-        $model->forceFill(['body' => $request->body(), 'edited_at' => now()])->save();
+        /** @var User $author */
+        $author = $request->user();
+        $changes = ['body' => $request->body(), 'edited_at' => now()];
+        $added = [];
+
+        if ($request->mentions() !== null) {
+            $channel = $this->access->channel($model->channel_id);
+            $changes['mentions'] = $this->mentions->members($channel, $author->id, $request->mentions());
+            // Only the accounts this edit adds are told.
+            $added = array_values(array_diff($changes['mentions'], $model->mentions));
+        }
+
+        $model->forceFill($changes)->save();
+
+        if ($added !== []) {
+            $this->mentions->notify($model, $this->access->channel($model->channel_id), $author, $added);
+        }
 
         return $this->one($model->refresh());
     }

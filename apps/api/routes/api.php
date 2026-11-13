@@ -14,6 +14,7 @@ use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\Chat\ChannelController;
 use App\Http\Controllers\Chat\MemberController;
+use App\Http\Controllers\Chat\MessageActionController;
 use App\Http\Controllers\Chat\MessageController;
 use App\Http\Controllers\CountryController;
 use App\Http\Controllers\DocumentController;
@@ -235,6 +236,14 @@ Route::prefix('chat')
             Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
             Route::post('messages', [MessageController::class, 'store'])->middleware('throttle:chat-messages')->name('messages.store');
             Route::post('read', [MessageController::class, 'read'])->name('channels.read');
+            Route::get('pins', [MessageActionController::class, 'pins'])->name('channels.pins');
+        });
+
+        Route::get('search', [MessageActionController::class, 'search'])->middleware('throttle:60,1')->name('search');
+        Route::prefix('messages/{message}')->whereUuid('message')->group(function () {
+            Route::post('reactions', [MessageActionController::class, 'react'])->middleware('throttle:120,1')->name('messages.react');
+            Route::post('pin', [MessageActionController::class, 'pin'])->name('messages.pin');
+            Route::delete('pin', [MessageActionController::class, 'unpin'])->name('messages.unpin');
         });
 
         Route::patch('messages/{message}', [MessageController::class, 'update'])->whereUuid('message')
