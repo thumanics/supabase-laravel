@@ -50,8 +50,15 @@ export class PhoenixEchoChannel {
   readonly subscription = {
     bind_global: (listener: Listener): void => {
       this.globals.add(listener);
+      // A listener added to a topic that is already joined is told so, but
+      // never during the call: pusher-js does not call back synchronously,
+      // and the caller registers the channel right after binding.
       if (this.joined) {
-        listener('pusher:subscription_succeeded', this.membersPayload());
+        queueMicrotask(() => {
+          if (this.joined && this.globals.has(listener)) {
+            listener('pusher:subscription_succeeded', this.membersPayload());
+          }
+        });
       }
     },
     unbind_global: (listener?: Listener): void => {
@@ -257,6 +264,8 @@ export class PhoenixEcho {
   private pending: ReturnType<typeof setTimeout> | null = null;
   private refresh: ReturnType<typeof setTimeout> | null = null;
   private state = 'initialized';
+  /** Number of the last token request sent: an older answer is ignored. */
+  private requests = 0;
 
   constructor(
     private readonly http: HttpClient,
@@ -361,6 +370,8 @@ export class PhoenixEcho {
       return;
     }
     const wanted = [...this.channels.values()].filter((channel) => channel.guarded).map((channel) => channel.topic);
+    const asked = new Set(wanted);
+    const request = ++this.requests;
     let grant: Grant | null = null;
     try {
       const body = await firstValueFrom(this.http.post<{ data: Grant }>(this.tokenUrl, { channels: wanted }, { withCredentials: true }));
@@ -368,7 +379,9 @@ export class PhoenixEcho {
     } catch {
       grant = null;
     }
-    if (!this.active) {
+    // A channel asked for while this request was on its way has its own
+    // request behind it: this answer is out of date, the next one decides.
+    if (!this.active || request !== this.requests) {
       return;
     }
     if (!grant?.enabled || !grant.url || !grant.token) {
@@ -393,7 +406,13 @@ export class PhoenixEcho {
     const granted = new Set(grant.topics ?? []);
     for (const channel of this.channels.values()) {
       if (channel.guarded && !granted.has(channel.topic)) {
-        channel.fail(403, 'This channel is refused to this account.');
+        // Refused only if it was part of the question; a channel added since
+        // was not asked about yet (its request is scheduled).
+        if (asked.has(channel.topic)) {
+          channel.fail(403, 'This channel is refused to this account.');
+        } else {
+          this.schedule();
+        }
       } else if (!channel.room) {
         this.open(channel);
       }
