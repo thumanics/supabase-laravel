@@ -50,13 +50,27 @@ class PhoneOtpController extends Controller
         $user = $phone === null ? null : $this->otp->accountFor($phone);
 
         if ($phone !== null && $user !== null && empty($user->is_blocked) && ! AccountBan::isBanned($user)) {
-            try {
-                $this->otp->send($phone, PhoneOtpService::SIGN_IN, $user);
-                $this->audit->log(AuditLogger::SMS_OTP_SENT, $user, null, ['purpose' => PhoneOtpService::SIGN_IN], $request);
-            } catch (Throwable $exception) {
-                // Same answer as for an unknown number; the failure is ours to see.
-                $this->log->error('supabase-auth: SMS could not be sent', ['error' => $exception->getMessage()]);
-            }
+            // Sent once the answer has left: calling the provider takes time,
+            // and an answer slower for a known number would tell which
+            // numbers have an account.
+            $sent = false;
+
+            app()->terminating(function () use ($phone, $user, $request, &$sent): void {
+                // A terminating callback stays registered where the application
+                // outlives the request (tests, a long-running server).
+                if ($sent) {
+                    return;
+                }
+                $sent = true;
+
+                try {
+                    $this->otp->send($phone, PhoneOtpService::SIGN_IN, $user);
+                    $this->audit->log(AuditLogger::SMS_OTP_SENT, $user, null, ['purpose' => PhoneOtpService::SIGN_IN], $request);
+                } catch (Throwable $exception) {
+                    // Same answer as for an unknown number; the failure is ours to see.
+                    $this->log->error('supabase-auth: SMS could not be sent', ['error' => $exception->getMessage()]);
+                }
+            });
         }
 
         return response()->json(['message' => 'If the number is known, a code has been sent.']);

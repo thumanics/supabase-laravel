@@ -6,6 +6,7 @@ namespace SupabaseLaravel\Auth\Services;
 
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Database\Eloquent\Model;
@@ -94,34 +95,58 @@ class PhoneOtpService
     /**
      * The id of the account the code was sent for, when the code is the
      * right one; the code is then spent. A wrong code counts an attempt.
+     *
+     * Read, compare and update happen under a lock: two requests sent at
+     * the same instant can neither both spend the code nor both count as
+     * the same attempt.
      */
     public function consume(string $phone, string $purpose, string $code): int|string|null
     {
         $key = $this->key($phone, $purpose);
-        $pending = $this->cache->get($key);
 
-        if (! is_array($pending)) {
-            return null;
-        }
+        return $this->locked($key, function () use ($key, $code): int|string|null {
+            $pending = $this->cache->get($key);
 
-        $expected = (string) ($pending['hash'] ?? '');
-        $given = hash_hmac('sha256', trim($code), (string) $this->config->get('app.key'));
-
-        if (! hash_equals($expected, $given)) {
-            $attempts = (int) ($pending['attempts'] ?? 0) + 1;
-
-            if ($attempts >= max(1, (int) $this->config->get('supabase-auth.sms.max_attempts', 5))) {
-                $this->cache->forget($key);
-            } else {
-                $this->cache->put($key, ['attempts' => $attempts] + $pending, max(60, (int) $this->config->get('supabase-auth.sms.ttl_seconds', 300)));
+            if (! is_array($pending)) {
+                return null;
             }
 
-            return null;
-        }
+            $expected = (string) ($pending['hash'] ?? '');
+            $given = hash_hmac('sha256', trim($code), (string) $this->config->get('app.key'));
 
-        $this->cache->forget($key);
+            if (! hash_equals($expected, $given)) {
+                $attempts = (int) ($pending['attempts'] ?? 0) + 1;
 
-        return $pending['user'] ?? null;
+                if ($attempts >= max(1, (int) $this->config->get('supabase-auth.sms.max_attempts', 5))) {
+                    $this->cache->forget($key);
+                } else {
+                    $this->cache->put($key, ['attempts' => $attempts] + $pending, max(60, (int) $this->config->get('supabase-auth.sms.ttl_seconds', 300)));
+                }
+
+                return null;
+            }
+
+            $this->cache->forget($key);
+
+            return $pending['user'] ?? null;
+        });
+    }
+
+    /**
+     * @template T
+     *
+     * @param  \Closure(): T  $callback
+     * @return T
+     */
+    private function locked(string $key, \Closure $callback): mixed
+    {
+        $store = $this->cache->getStore();
+
+        // Every cache store used in production (redis, database, memcached)
+        // provides locks; one that does not is a local file or array store.
+        return $store instanceof LockProvider
+            ? $store->lock($key.':lock', 10)->block(5, $callback)
+            : $callback();
     }
 
     public function markVerified(Authenticatable $user): void
