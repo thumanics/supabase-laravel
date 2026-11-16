@@ -101,6 +101,26 @@ return [
             ]) : [],
         ],
 
+        // Read replica (production/postgres-ha), as a connection of its own:
+        // only code that asks for it reads there (the SQL editor of the
+        // studio in read mode). The default connection never reads from a
+        // replica: a few milliseconds behind, it could still show a session
+        // just revoked, an account just blocked or a code just spent.
+        // Without DB_READ_HOST it is the primary under another name.
+        'pgsql_read' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_READ_HOST') ?: env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_READ_PORT') ?: env('DB_PORT', '5432'),
+            'database' => env('DB_DATABASE', 'laravel'),
+            'username' => env('DB_USERNAME', 'root'),
+            'password' => env('DB_PASSWORD', ''),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => 'prefer',
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
@@ -122,20 +142,6 @@ return [
                 'dump_binary_path' => env('DB_DUMP_BINARY_PATH', ''),
                 'timeout' => (int) env('DB_DUMP_TIMEOUT', 3600),
             ],
-            // Read replica (production/postgres-ha): with DB_READ_HOST, the
-            // SELECTs made outside a transaction go to the replica(s), comma
-            // separated; writes, transactions (so everything under the row
-            // policies, which run in one) and LISTEN stay on DB_HOST.
-            // `sticky`: a request that wrote reads its own writes from the
-            // primary, the replica being a few milliseconds behind.
-            ...(env('DB_READ_HOST') ? [
-                'read' => [
-                    'host' => array_values(array_filter(array_map('trim', explode(',', (string) env('DB_READ_HOST'))))),
-                    'port' => env('DB_READ_PORT', env('DB_PORT', '5432')),
-                ],
-                'write' => ['host' => [env('DB_HOST', '127.0.0.1')]],
-                'sticky' => true,
-            ] : []),
         ],
 
         'sqlsrv' => [

@@ -18,8 +18,13 @@
 # MinIO is refused).
 #
 # Replica: asynchronous, a few milliseconds behind on a quiet server. The
-# API reads from it when DB_READ_HOST is set (config/database.php); writes
-# and everything inside a transaction stay on the primary.
+# API only reads from it where it asks to (connection `pgsql_read`, used by
+# the SQL editor of the studio): sessions, bans and codes are always read
+# from the primary.
+#
+# Network: both ports are published on 127.0.0.1 only (POSTGRES_BIND). The
+# containers of the same Docker network reach the services by their names;
+# publish wider only behind a firewall that names who may connect.
 #
 # Moving an existing database here: this file starts from an empty volume.
 # To keep the data of the current server, restore a dump into the new
@@ -63,7 +68,7 @@ services:
       - -c
       - hba_file=/etc/postgresql/pg_hba.conf
     ports:
-      - '${POSTGRES_PORT:-5433}:5432'
+      - '${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5433}:5432'
     volumes:
       - pgdata:/var/lib/postgresql
       - pgbackrest:/var/lib/pgbackrest
@@ -132,7 +137,7 @@ services:
       REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?REPLICATION_PASSWORD est obligatoire}
     entrypoint: ['replica-entrypoint.sh']
     ports:
-      - '${POSTGRES_REPLICA_PORT:-5434}:5432'
+      - '${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_REPLICA_PORT:-5434}:5432'
     volumes:
       - pgreplica:/var/lib/postgresql
     healthcheck:

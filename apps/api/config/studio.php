@@ -21,6 +21,10 @@ return [
 
     'sql' => [
         'allow_writes' => (bool) env('STUDIO_SQL_WRITES', false),
+        // Where a read runs: the replica when DB_READ_HOST is set (a long
+        // query then costs the primary nothing). A write always runs on
+        // the default connection.
+        'read_connection' => env('DB_READ_HOST') ? 'pgsql_read' : null,
         'timeout_ms' => (int) env('STUDIO_SQL_TIMEOUT_MS', 10000),
         'max_rows' => (int) env('STUDIO_SQL_MAX_ROWS', 500),
         'masked_columns' => '/pass(word)?|secret|token|code_hash|private_key|otp_code/i',

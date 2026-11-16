@@ -38,16 +38,17 @@ class SqlController extends Controller
         $maxRows = max(1, (int) config('studio.sql.max_rows', 500));
         $started = microtime(true);
 
-        DB::beginTransaction();
+        $connection = DB::connection($write ? null : config('studio.sql.read_connection'));
+        $connection->beginTransaction();
 
         try {
-            DB::statement('set local statement_timeout = '.max(100, (int) config('studio.sql.timeout_ms', 10000)));
+            $connection->statement('set local statement_timeout = '.max(100, (int) config('studio.sql.timeout_ms', 10000)));
 
             if (! $write) {
-                DB::statement('set local transaction_read_only = on');
+                $connection->statement('set local transaction_read_only = on');
             }
 
-            $statement = DB::getPdo()->prepare($sql);
+            $statement = $connection->getPdo()->prepare($sql);
             $statement->execute();
 
             $columns = [];
@@ -71,9 +72,9 @@ class SqlController extends Controller
             $affected = $columns === [] ? $statement->rowCount() : null;
             $statement->closeCursor();
 
-            $write ? DB::commit() : DB::rollBack();
+            $write ? $connection->commit() : $connection->rollBack();
         } catch (Throwable $exception) {
-            DB::rollBack();
+            $connection->rollBack();
             $this->audit($request, $sql, $write, null, $exception->getMessage());
 
             return new JsonResponse(['message' => $this->cleanMessage($exception)], 422);
