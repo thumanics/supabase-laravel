@@ -291,6 +291,22 @@ class PasskeysTest extends AuthTestCase
         $this->send($device, 'POST', '/auth/v1/passkeys/options')->assertOk();
     }
 
+    public function test_registering_a_passkey_through_the_factor_routes_needs_a_recent_authentication(): void
+    {
+        $user = $this->makeUser();
+        $device = $this->tokenDevice($this->tokenLogin($user)['token']);
+
+        // Past the re-authentication window: the factor routes must not be a
+        // way around what POST /passkeys asks for.
+        $this->travel(((int) config('supabase-auth.reauth.window_minutes', 5)) + 1)->minutes();
+
+        $this->send($device, 'POST', '/auth/v1/factors', ['factor_type' => 'webauthn'])
+            ->assertForbidden()
+            ->assertJsonPath('reauthentication_required', true);
+
+        $this->assertDatabaseCount('auth_webauthn_credentials', 0);
+    }
+
     public function test_the_passkeys_are_the_webauthn_second_factor(): void
     {
         $user = $this->makeUser();
