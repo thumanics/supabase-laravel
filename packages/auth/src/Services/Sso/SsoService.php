@@ -100,7 +100,7 @@ class SsoService
 
         $target = $this->origin($requested);
 
-        if ($target === null || str_contains($target['path'], '..')) {
+        if ($target === null || str_contains($target['path'], '..') || stripos($target['path'], '%2e') !== false) {
             return null;
         }
 

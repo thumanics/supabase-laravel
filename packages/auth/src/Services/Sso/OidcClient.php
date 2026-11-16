@@ -119,7 +119,7 @@ class OidcClient
         }
 
         try {
-            $response = $request->post((string) $discovery['token_endpoint'], $form);
+            $response = $request->withOptions($this->urls->pinned((string) $discovery['token_endpoint']))->post((string) $discovery['token_endpoint'], $form);
         } catch (ConnectionException $exception) {
             throw new SsoException('provider_unreachable', status: 502, detail: $exception->getMessage());
         }
@@ -348,7 +348,7 @@ class OidcClient
         }
 
         try {
-            $response = $this->http()->get($url);
+            $response = $this->http()->withOptions($this->urls->pinned($url))->get($url);
         } catch (ConnectionException $exception) {
             throw new SsoException('provider_unreachable', status: 502, detail: $exception->getMessage());
         }

@@ -26,6 +26,13 @@ class UrlGuard
     private const SUFFIXES = ['.localhost', '.local', '.internal', '.home.arpa', '.lan'];
 
     /**
+     * The addresses each host resolved to when it was last accepted.
+     *
+     * @var array<string, list<string>>
+     */
+    private array $vetted = [];
+
+    /**
      * The reason the URL is refused, or null when it may be fetched.
      */
     public function reject(string $url, ?bool $resolve = null): ?string
@@ -72,6 +79,8 @@ class UrlGuard
                     return "The host resolves to a private or reserved address ({$address}).";
                 }
             }
+
+            $this->vetted[$host] = $addresses;
         }
 
         return null;
@@ -129,14 +138,51 @@ class UrlGuard
             return true;
         }
 
-        // IPv4-mapped ::ffff:a.b.c.d is judged as the IPv4 address it reaches.
-        if (substr($packed, 0, 12) === "\0\0\0\0\0\0\0\0\0\0\xff\xff") {
-            $mapped = inet_ntop(substr($packed, 12));
+        // An IPv6 address that carries an IPv4 one is judged as the IPv4
+        // address it reaches: mapped ::ffff:a.b.c.d, compatible ::a.b.c.d,
+        // NAT64 64:ff9b::a.b.c.d, and 6to4 2002:AABB:CCDD::.
+        $embedded = match (true) {
+            substr($packed, 0, 12) === "\0\0\0\0\0\0\0\0\0\0\xff\xff",
+            substr($packed, 0, 12) === "\0\0\0\0\0\0\0\0\0\0\0\0",
+            substr($packed, 0, 12) === "\0\x64\xff\x9b\0\0\0\0\0\0\0\0" => substr($packed, 12),
+            substr($packed, 0, 2) === "\x20\x02" => substr($packed, 2, 4),
+            default => null,
+        };
+
+        if ($embedded !== null) {
+            $mapped = inet_ntop($embedded);
 
             return $mapped === false || $this->isPrivateAddress($mapped);
         }
 
         return false;
+    }
+
+    /**
+     * Options of the HTTP client for a URL reject() just accepted: the
+     * connection goes to the very addresses that were checked, so a name
+     * that answers differently a moment later (DNS rebinding) cannot move
+     * the request to an internal address.
+     *
+     * @return array<string, mixed>
+     */
+    public function pinned(string $url): array
+    {
+        $parts = parse_url($url);
+
+        if (! is_array($parts) || ! isset($parts['host'])) {
+            return [];
+        }
+
+        $addresses = $this->vetted[rtrim(strtolower(trim($parts['host'], '[]')), '.')] ?? [];
+
+        if ($addresses === []) {
+            return [];
+        }
+
+        $list = implode(',', array_map(fn (string $address): string => str_contains($address, ':') ? "[{$address}]" : $address, $addresses));
+
+        return ['curl' => [CURLOPT_RESOLVE => [$parts['host'].':'.($parts['port'] ?? 443).':'.$list]]];
     }
 
     /**

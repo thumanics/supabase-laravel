@@ -258,7 +258,7 @@ class AdminSsoProviderController extends Controller
     private function metadata(string $url): array
     {
         try {
-            $response = Http::timeout(max(1, (int) config('supabase-auth.sso.http_timeout', 10)))->withoutRedirecting()->get($url);
+            $response = Http::timeout(max(1, (int) config('supabase-auth.sso.http_timeout', 10)))->withoutRedirecting()->withOptions($this->urls->pinned($url))->get($url);
         } catch (ConnectionException) {
             $response = null;
         }
