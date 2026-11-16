@@ -63,6 +63,87 @@ services:
       sms-gateway-db:
         condition: service_healthy
 
+  # --- Profile `lan`: no domain, the phone reaches the server by its private
+  # IP address (COMPOSE_PROFILES=lan). The application still wants HTTPS: the
+  # certificate authority of the project (https://docs.sms-gate.app/services/ca/),
+  # whose root the application embeds, signs a certificate for a private
+  # address (10/8, 172.16/12, 192.168/16), valid one year. Only the
+  # certificate request (public key and that address) is sent to it.
+  # Phone: API URL https://<SMS_GATEWAY_IP>:<SMS_GATEWAY_TLS_PORT>/api/mobile/v1.
+  sms-gateway-cert:
+    profiles: ['lan']
+    image: alpine:3.20
+    restart: 'no'
+    environment:
+      SMS_GATEWAY_IP: ${SMS_GATEWAY_IP:-}
+    volumes:
+      - sms-gateway-certs:/certs
+    # Asks for a certificate when there is none, when it is for another
+    # address or when it expires within 30 days (restart the stack to renew).
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        test -n "$$SMS_GATEWAY_IP" || { echo "SMS_GATEWAY_IP is required with the profile lan"; exit 1; }
+        apk add --no-cache openssl curl jq >/dev/null
+        cd /certs
+        if [ -s server.crt ] && [ -s server.key ] \
+          && openssl x509 -in server.crt -noout -checkend 2592000 >/dev/null \
+          && openssl x509 -in server.crt -noout -ext subjectAltName | grep -q "IP Address:$$SMS_GATEWAY_IP$$"; then
+          echo "certificate still valid"; exit 0
+        fi
+        printf '[req]\ndistinguished_name=dn\nreq_extensions=v3\nprompt=no\n[dn]\nCN=%s\n[v3]\nkeyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=IP:%s\n' "$$SMS_GATEWAY_IP" "$$SMS_GATEWAY_IP" > req.cnf
+        openssl genrsa -out new.key 2048 2>/dev/null
+        openssl req -new -key new.key -out new.csr -config req.cnf
+        id=$$(jq -n --rawfile content new.csr '{content: $$content}' \
+          | curl -fsS -m 30 -X POST -H 'Content-Type: application/json' -d @- https://ca.sms-gate.app/api/v1/csr | jq -r .request_id)
+        for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+          sleep 5
+          curl -fsS -m 30 "https://ca.sms-gate.app/api/v1/csr/$$id" > answer.json || continue
+          if [ "$$(jq -r .status answer.json)" = approved ]; then
+            jq -r .certificate answer.json > new.crt
+            openssl x509 -in new.crt -noout >/dev/null
+            mv new.key server.key; mv new.crt server.crt
+            rm -f new.csr req.cnf answer.json
+            echo "certificate issued for $$SMS_GATEWAY_IP"; exit 0
+          fi
+        done
+        echo "the certificate authority did not answer in time"; exit 1
+
+  sms-gateway-tls:
+    profiles: ['lan']
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      sms-gateway-cert:
+        condition: service_completed_successfully
+      sms-gateway:
+        condition: service_started
+    volumes:
+      - sms-gateway-certs:/certs:ro
+    ports:
+      - '${SMS_GATEWAY_TLS_BIND:-0.0.0.0}:${SMS_GATEWAY_TLS_PORT:-3443}:443'
+    command:
+      - sh
+      - -ec
+      - |
+        cat > /etc/nginx/conf.d/default.conf <<'CONF'
+        server {
+          listen 443 ssl;
+          ssl_certificate /certs/server.crt;
+          ssl_certificate_key /certs/server.key;
+          ssl_protocols TLSv1.2 TLSv1.3;
+          location / {
+            proxy_pass http://sms-gateway:3000;
+            proxy_set_header Host $$host;
+            proxy_set_header X-Forwarded-For $$remote_addr;
+            proxy_set_header X-Forwarded-Proto https;
+            proxy_read_timeout 120s;
+          }
+        }
+        CONF
+        exec nginx -g 'daemon off;'
+
   sms-gateway-db:
     image: mariadb:lts
     restart: unless-stopped
@@ -83,3 +164,4 @@ services:
 
 volumes:
   sms-gateway-db:
+  sms-gateway-certs:
