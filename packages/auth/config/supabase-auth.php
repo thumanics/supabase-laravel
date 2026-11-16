@@ -247,12 +247,32 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | WebAuthn (passkeys) — extension point
+    | WebAuthn (passkeys)
     |--------------------------------------------------------------------------
-    | Bind an implementation of SupabaseLaravel\Auth\Contracts\WebAuthnFactor
-    | in the container to enable the `webauthn` factor type.
+    | A signed-in account registers passkeys (/auth/v1/passkeys), anybody signs
+    | in with one (/auth/v1/passkeys/sign-in), and the same passkeys are the
+    | `webauthn` second factor. Off by default; needs web-auth/webauthn-lib.
+    |
+    | `rp_id`: the domain the passkeys are bound to, the host of the front end
+    | or a parent domain of it (never a scheme or a port). Changing it makes
+    | every registered passkey unusable.
+    | `origins`: the pages allowed to run a ceremony, scheme and port included
+    | (comma separated in AUTH_WEBAUTHN_ORIGINS).
+    |
+    | To plug another implementation of the second factor, bind
+    | SupabaseLaravel\Auth\Contracts\WebAuthnFactor in the container.
     */
     'webauthn' => [
         'enabled' => (bool) env('AUTH_WEBAUTHN_ENABLED', false),
+        'rp_id' => env('AUTH_WEBAUTHN_RP_ID', parse_url((string) env('FRONTEND_URL', env('APP_URL', 'http://localhost')), PHP_URL_HOST) ?: 'localhost'),
+        'rp_name' => env('AUTH_WEBAUTHN_RP_NAME', env('APP_NAME', 'Laravel')),
+        'origins' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'AUTH_WEBAUTHN_ORIGINS',
+            rtrim((string) env('FRONTEND_URL', env('APP_URL', 'http://localhost')), '/'),
+        ))))),
+        // A challenge is answered once, within this time.
+        'challenge_ttl_seconds' => 300,
+        // How long the browser waits for the authenticator.
+        'timeout_ms' => 60000,
     ],
 ];

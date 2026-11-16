@@ -35,7 +35,8 @@
         "spatie/laravel-translation-loader": "^2.8",
         "spatie/temporary-directory": "^2.3",
         "supabase-laravel/rest": "*@dev",
-        "tailflow/laravel-orion": "^2.23"
+        "tailflow/laravel-orion": "^2.23",
+        "web-auth/webauthn-lib": "^5.3"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

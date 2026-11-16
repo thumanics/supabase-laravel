@@ -18,7 +18,10 @@ class VerifyFactorRequest extends FormRequest
     {
         return [
             'challenge_id' => ['sometimes', 'nullable', 'uuid'],
-            'code' => ['required', 'string', 'max:16'],
+            // A `webauthn` factor has no code: the answer of the authenticator
+            // (navigator.credentials.create() or .get(), as JSON) stands for it.
+            'code' => ['required_without:webauthn', 'nullable', 'string', 'max:16'],
+            'webauthn' => ['sometimes', 'array'],
         ];
     }
 
@@ -28,7 +31,7 @@ class VerifyFactorRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'code.required' => 'The code field is required.',
+            'code.required_without' => 'The code field is required.',
             'challenge_id.uuid' => 'The challenge_id must be a valid identifier.',
         ];
     }

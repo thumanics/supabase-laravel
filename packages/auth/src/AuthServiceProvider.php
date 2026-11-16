@@ -25,6 +25,7 @@ use SupabaseLaravel\Auth\Console\KeysCommand;
 use SupabaseLaravel\Auth\Console\PruneCommand;
 use SupabaseLaravel\Auth\Contracts\EmailOtpSender;
 use SupabaseLaravel\Auth\Contracts\SmsSender;
+use SupabaseLaravel\Auth\Contracts\WebAuthnFactor;
 use SupabaseLaravel\Auth\Guards\JwtGuard;
 use SupabaseLaravel\Auth\Http\Middleware\ApplyAuthSettings;
 use SupabaseLaravel\Auth\Http\Middleware\AuthenticateSession;
@@ -42,6 +43,8 @@ use SupabaseLaravel\Auth\Services\Jwt;
 use SupabaseLaravel\Auth\Services\KeyManager;
 use SupabaseLaravel\Auth\Services\MfaService;
 use SupabaseLaravel\Auth\Services\OtpzEmailOtpSender;
+use SupabaseLaravel\Auth\Services\PasskeyFactor;
+use SupabaseLaravel\Auth\Services\PasskeyService;
 use SupabaseLaravel\Auth\Services\PhoneOtpService;
 use SupabaseLaravel\Auth\Services\SessionManager;
 use SupabaseLaravel\Auth\Services\Sms\LogSmsSender;
@@ -78,6 +81,12 @@ class AuthServiceProvider extends ServiceProvider
             };
         });
         $this->app->bind(EmailOtpSender::class, OtpzEmailOtpSender::class);
+        $this->app->singleton(PasskeyService::class);
+        // The `webauthn` second factor is the passkeys of the package, unless
+        // the application bound its own or the library is not installed.
+        if (PasskeyService::available()) {
+            $this->app->bindIf(WebAuthnFactor::class, PasskeyFactor::class);
+        }
 
         $this->registerGuard();
     }
@@ -182,6 +191,17 @@ class AuthServiceProvider extends ServiceProvider
         RateLimiter::for('supabase-auth.sms', fn (Request $request) => [
             Limit::perMinute(3)->by('sb-sms|'.preg_replace('/\D+/', '', (string) $request->input('phone')).'|'.$request->ip()),
             Limit::perHour(10)->by('sb-sms-number|'.preg_replace('/\D+/', '', (string) ($request->input('phone') ?: $request->user()?->getAuthIdentifier()))),
+        ]);
+        // Sign-in with a passkey: nothing to guess (the answer is a signature)
+        // and often no e-mail to count by, hence per IP address only. Two
+        // requests make one sign-in.
+        RateLimiter::for('supabase-auth.passkey', fn (Request $request) => Limit::perMinute(20)->by('sb-passkey|'.$request->ip()));
+        // Guessing a code: per number and address, then per number alone
+        // whatever the address (the limiter of /token is keyed by e-mail,
+        // which these requests do not carry).
+        RateLimiter::for('supabase-auth.sms-verify', fn (Request $request) => [
+            Limit::perMinute(10)->by('sb-sms-verify|'.preg_replace('/\D+/', '', (string) $request->input('phone')).'|'.$request->ip()),
+            Limit::perMinute(30)->by('sb-sms-verify-number|'.preg_replace('/\D+/', '', (string) $request->input('phone'))),
         ]);
         RateLimiter::for('supabase-auth.magiclink', fn (Request $request) => Limit::perMinute(3)->by('sb-magic|'.$byEmailAndIp($request)));
     }

@@ -10,6 +10,7 @@ use SupabaseLaravel\Auth\Http\Controllers\ExternalProviderController;
 use SupabaseLaravel\Auth\Http\Controllers\FactorController;
 use SupabaseLaravel\Auth\Http\Controllers\JwksController;
 use SupabaseLaravel\Auth\Http\Controllers\MagicLinkController;
+use SupabaseLaravel\Auth\Http\Controllers\PasskeyController;
 use SupabaseLaravel\Auth\Http\Controllers\PhoneOtpController;
 use SupabaseLaravel\Auth\Http\Controllers\ReauthenticateController;
 use SupabaseLaravel\Auth\Http\Controllers\RecoveryCodeController;
@@ -29,7 +30,9 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
         Route::get('/authorize', [ExternalProviderController::class, 'authorize'])->name('authorize');
         Route::get('/callback/{provider}', [ExternalProviderController::class, 'callback'])->name('callback');
         Route::post('/otp', [PhoneOtpController::class, 'send'])->middleware('throttle:supabase-auth.sms')->name('otp');
-        Route::post('/otp/verify', [PhoneOtpController::class, 'verify'])->middleware('throttle:supabase-auth.token')->name('otp.verify');
+        Route::post('/otp/verify', [PhoneOtpController::class, 'verify'])->middleware('throttle:supabase-auth.sms-verify')->name('otp.verify');
+        Route::post('/passkeys/sign-in/options', [PasskeyController::class, 'signInOptions'])->middleware('throttle:supabase-auth.passkey')->name('passkeys.sign-in.options');
+        Route::post('/passkeys/sign-in', [PasskeyController::class, 'signIn'])->middleware('throttle:supabase-auth.passkey')->name('passkeys.sign-in');
 
         // ---- Authenticated (cookie session or Bearer JWT), aal1 allowed --------
         Route::middleware(config('supabase-auth.routes.auth_middleware', ['auth:sanctum']))->group(function () {
@@ -40,6 +43,13 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
             Route::post('/logout', [SessionController::class, 'logout'])->name('logout');
             Route::post('/phone/challenge', [PhoneOtpController::class, 'challenge'])->middleware('throttle:supabase-auth.sms')->name('phone.challenge');
             Route::post('/phone/verify', [PhoneOtpController::class, 'confirm'])->middleware('throttle:supabase-auth.mfa')->name('phone.verify');
+
+            // A passkey opens the account by itself: adding or removing one
+            // needs a recent authentication, like the recovery codes.
+            Route::get('/passkeys', [PasskeyController::class, 'index'])->name('passkeys.index');
+            Route::post('/passkeys/options', [PasskeyController::class, 'options'])->middleware(['throttle:supabase-auth.mfa', 'auth.reauth'])->name('passkeys.options');
+            Route::post('/passkeys', [PasskeyController::class, 'store'])->middleware(['throttle:supabase-auth.mfa', 'auth.reauth'])->name('passkeys.store');
+            Route::delete('/passkeys/{id}', [PasskeyController::class, 'destroy'])->middleware('auth.reauth')->whereUuid('id')->name('passkeys.destroy');
 
             Route::get('/factors', [FactorController::class, 'index'])->name('factors.index');
             Route::post('/factors', [FactorController::class, 'store'])->middleware('throttle:supabase-auth.mfa')->name('factors.store');

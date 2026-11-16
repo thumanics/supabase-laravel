@@ -21,6 +21,7 @@ use SupabaseLaravel\Auth\Models\AuthSession;
 use SupabaseLaravel\Auth\Models\MfaChallenge;
 use SupabaseLaravel\Auth\Models\MfaFactor;
 use SupabaseLaravel\Auth\Models\RecoveryCode;
+use SupabaseLaravel\Auth\Models\WebAuthnCredential;
 
 /**
  * Enrollment, challenge and verification of the second factors (TOTP,
@@ -114,17 +115,34 @@ class MfaService
 
     /**
      * WebAuthn enrollment is delegated to the bound implementation (extension
-     * point); none is shipped.
+     * point): the passkeys of the package once web-auth/webauthn-lib is
+     * installed, or whatever the application binds instead.
      *
      * @return array<string, mixed>
      */
     public function enrollWebAuthn(Authenticatable $user, ?string $friendlyName = null): array
     {
+        return $this->webAuthn()->enroll($user, $friendlyName);
+    }
+
+    /**
+     * The PublicKeyCredentialRequestOptions that go with a challenge of a
+     * `webauthn` factor: what the authenticator has to sign.
+     *
+     * @return array<string, mixed>
+     */
+    public function webAuthnChallenge(Authenticatable $user): array
+    {
+        return $this->webAuthn()->challenge($user);
+    }
+
+    private function webAuthn(): WebAuthnFactor
+    {
         if (! config('supabase-auth.webauthn.enabled') || ! app()->bound(WebAuthnFactor::class)) {
             throw MfaException::unsupported('webauthn');
         }
 
-        return app(WebAuthnFactor::class)->enroll($user, $friendlyName);
+        return app(WebAuthnFactor::class);
     }
 
     public function challenge(MfaFactor $factor, Request $request): MfaChallenge
@@ -171,6 +189,7 @@ class MfaService
         $valid = match ($factor->type) {
             MfaFactor::TYPE_TOTP => $this->acceptTotp($factor, $code),
             MfaFactor::TYPE_EMAIL => $challenge !== null && app(EmailOtpSender::class)->verify($user, (string) $challenge->otp_id, $code),
+            MfaFactor::TYPE_WEBAUTHN => $user instanceof Authenticatable && $this->acceptWebAuthn($user, $request),
             default => false,
         };
 
@@ -212,6 +231,21 @@ class MfaService
         return Cache::add('supabase-auth:totp-used:'.$factor->id.':'.$counter, true, $totp->acceptanceSeconds());
     }
 
+    /**
+     * A passkey has no code to type: the answer of the authenticator comes
+     * in the `webauthn` field of the request, and is checked against the
+     * ceremony the server started (enrollment or challenge).
+     */
+    private function acceptWebAuthn(Authenticatable $user, Request $request): bool
+    {
+        $response = $request->input('webauthn');
+
+        return is_array($response)
+            && config('supabase-auth.webauthn.enabled')
+            && app()->bound(WebAuthnFactor::class)
+            && app(WebAuthnFactor::class)->verify($user, $response);
+    }
+
     public function unenroll(MfaFactor $factor): void
     {
         $factor->delete();
@@ -228,6 +262,9 @@ class MfaService
     {
         $count = MfaFactor::query()->where('user_id', $user->getAuthIdentifier())->delete();
         RecoveryCode::query()->where('user_id', $user->getAuthIdentifier())->delete();
+        // The passkeys too: they open a session on their own, so leaving them
+        // would leave a lost or stolen device able to sign in.
+        WebAuthnCredential::query()->where('user_id', $user->getAuthIdentifier())->delete();
 
         AuthSession::query()
             ->where('user_id', $user->getAuthIdentifier())

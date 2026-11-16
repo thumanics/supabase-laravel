@@ -87,13 +87,22 @@ class FactorController extends Controller
             return $this->error(__('query.no_results'), 'not_found', 404);
         }
 
+        $user = $request->user();
+
+        try {
+            // Asked first: without it the challenge could not be answered.
+            $webauthn = $model->type === MfaFactor::TYPE_WEBAUTHN && $user !== null ? $this->mfa->webAuthnChallenge($user) : null;
+        } catch (MfaException $e) {
+            return $this->error($e->getMessage(), $e->reason, $e->status);
+        }
+
         $challenge = $this->mfa->challenge($model, $request);
 
         return response()->json([
             'id' => $challenge->id,
             'type' => $model->type,
             'expires_at' => $challenge->expires_at->getTimestamp(),
-        ], 201);
+        ] + ($webauthn === null ? [] : ['webauthn' => ['type' => 'get', 'options' => $webauthn]]), 201);
     }
 
     public function verify(VerifyFactorRequest $request, string $factor): JsonResponse
@@ -101,6 +110,17 @@ class FactorController extends Controller
         $model = $this->factorOf($request, $factor);
         if ($model === null) {
             return $this->error(__('query.no_results'), 'not_found', 404);
+        }
+
+        // Completing the enrollment of a passkey needs no secret only the
+        // person who started it knows (a TOTP code needs the secret shown
+        // once): on an account that requires a second factor it is held to
+        // the rule of store(), or a password alone would finish it with an
+        // authenticator of its own.
+        if ($model->type === MfaFactor::TYPE_WEBAUTHN && ! $model->isVerified()
+            && $request->attributes->get('auth.mfa_required') === true
+            && $request->attributes->get(SessionManager::ATTRIBUTE_AAL) !== AuthSession::AAL2) {
+            return EnsureAal2::refuse();
         }
 
         $challenge = $request->filled('challenge_id')

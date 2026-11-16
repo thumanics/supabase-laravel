@@ -69,6 +69,14 @@ class AuditLogger
 
     public const PHONE_VERIFIED = 'phone_verified';
 
+    public const PASSKEY_REGISTERED = 'passkey_registered';
+
+    public const PASSKEY_DELETED = 'passkey_deleted';
+
+    public const PASSKEY_USED = 'passkey_used';
+
+    public const PASSKEY_FAILED = 'passkey_failed';
+
     /**
      * @param  array<string, mixed>  $payload
      */
