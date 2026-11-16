@@ -7,9 +7,11 @@ namespace SupabaseLaravel\GraphQL\Http\Middleware;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Laragraph\Utils\RequestParser;
 use Nuwave\Lighthouse\Schema\SchemaBuilder;
 use SupabaseLaravel\GraphQL\Http\TableAccess;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 /**
  * Runs after the authentication stack and BEFORE the Row Level Security
@@ -31,10 +33,15 @@ class PrepareGraphQL
 
     public function handle(Request $request, Closure $next): Response
     {
-        /** @var array<array-key, mixed> $body */
-        $body = $request->json()->all();
+        // Counted the way the server itself reads the request (JSON, form or
+        // multipart `operations`), so no other shape of body gets a batch in.
+        try {
+            $operations = (new RequestParser)->parseRequest($request);
+        } catch (Throwable) {
+            $operations = null;
+        }
 
-        if ($body !== [] && array_is_list($body) && count($body) > max(1, (int) config('graphql.max_batch', 1))) {
+        if (is_array($operations) && count($operations) > max(1, (int) config('graphql.max_batch', 1))) {
             return new JsonResponse(['errors' => [['message' => 'Too many operations in one request.', 'extensions' => ['status' => 400]]]], 400);
         }
 
