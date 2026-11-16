@@ -13,6 +13,9 @@ export interface AuthSettingsValues {
   signup_enabled: boolean;
   password_min_length: number;
   mfa_required_for_admins: boolean;
+  passkeys_enabled: boolean;
+  sms_enabled: boolean;
+  sso_enabled: boolean;
   session_idle_minutes: number;
   session_max_minutes: number | null;
   jwt_ttl_seconds: number;

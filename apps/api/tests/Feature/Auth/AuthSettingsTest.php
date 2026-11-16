@@ -283,6 +283,22 @@ class AuthSettingsTest extends AuthTestCase
         $this->assertSame(600, $settings->get('jwt_ttl_seconds'));
     }
 
+    public function test_the_sign_in_methods_are_switched_on_from_the_settings_and_shown_to_guests(): void
+    {
+        config(['supabase-auth.webauthn.enabled' => false, 'supabase-auth.sms.enabled' => false, 'supabase-auth.sso.enabled' => false]);
+
+        $this->getJson('/api/settings')->assertOk()->assertJsonPath('sign_in_methods', ['passkey' => false, 'sms' => false, 'sso' => false]);
+
+        $this->actAs($this->makeUser('admin'));
+        $this->write(['passkeys_enabled' => true, 'sms_enabled' => true, 'sso_enabled' => true])
+            ->assertOk()
+            ->assertJsonPath('data.sso_enabled', true);
+
+        $this->assertTrue((bool) config('supabase-auth.sso.enabled'));
+        $this->assertTrue((bool) config('supabase-auth.sms.enabled'));
+        $this->getJson('/api/settings')->assertOk()->assertJsonPath('sign_in_methods', ['passkey' => true, 'sms' => true, 'sso' => true]);
+    }
+
     public function test_mfa_required_for_administrators_gates_their_next_login_only(): void
     {
         $admin = $this->makeUser('admin');

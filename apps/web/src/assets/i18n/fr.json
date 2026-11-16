@@ -1671,6 +1671,9 @@
       "fields": {
         "signup_enabled": "Autoriser les nouvelles inscriptions",
         "mfa_required_for_admins": "Second facteur obligatoire pour les administrateurs",
+        "passkeys_enabled": "Connexion par clé d'accès (passkey)",
+        "sms_enabled": "Connexion par code SMS",
+        "sso_enabled": "Connexion unique d'entreprise (SSO)",
         "password_min_length": "Longueur minimale du mot de passe",
         "session_idle_minutes": "Inactivité maximale d'une session (minutes)",
         "session_max_minutes": "Durée maximale d'une session (minutes)",
@@ -1688,6 +1691,9 @@
       "hints": {
         "signup_enabled": "Désactivé, la page d'inscription répond « inscriptions fermées » ; un administrateur peut toujours créer un compte.",
         "mfa_required_for_admins": "Un administrateur sans facteur enrôlé reçoit un code par e-mail à chaque connexion.",
+        "passkeys_enabled": "Les utilisateurs peuvent enregistrer une clé d'accès et se connecter sans mot de passe.",
+        "sms_enabled": "Un code est envoyé au numéro vérifié du compte ; l'envoi réel demande un fournisseur SMS configuré sur le serveur.",
+        "sso_enabled": "La page de connexion propose le SSO ; les fournisseurs se déclarent dans « Fournisseurs SSO ».",
         "password_min_length": "Pour tout NOUVEAU mot de passe.",
         "session_idle_minutes": "Sans activité, la session expire. La durée propre à un utilisateur reste prioritaire.",
         "session_max_minutes": "Vide : pas de limite.",

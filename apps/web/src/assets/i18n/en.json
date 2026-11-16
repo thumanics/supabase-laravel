@@ -1672,6 +1672,9 @@
       "fields": {
         "signup_enabled": "Allow new users to sign up",
         "mfa_required_for_admins": "Second factor required for administrators",
+        "passkeys_enabled": "Sign-in with a passkey",
+        "sms_enabled": "Sign-in with a code by SMS",
+        "sso_enabled": "Enterprise single sign-on (SSO)",
         "password_min_length": "Minimum password length",
         "session_idle_minutes": "Session idle timeout (minutes)",
         "session_max_minutes": "Maximum session lifetime (minutes)",
@@ -1689,6 +1692,9 @@
       "hints": {
         "signup_enabled": "When off, the sign-up endpoint answers \"sign-ups disabled\"; an administrator can still create accounts.",
         "mfa_required_for_admins": "An administrator without an enrolled factor receives an emailed code at every sign-in.",
+        "passkeys_enabled": "Users can register a passkey and sign in without a password.",
+        "sms_enabled": "A code is sent to the verified number of the account; real delivery needs an SMS provider configured on the server.",
+        "sso_enabled": "The login page offers SSO; providers are declared under \"SSO providers\".",
         "password_min_length": "For every NEW password.",
         "session_idle_minutes": "Without activity, the session expires. A user's own duration takes precedence.",
         "session_max_minutes": "Empty: no limit.",

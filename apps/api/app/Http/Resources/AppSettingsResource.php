@@ -32,6 +32,8 @@ class AppSettingsResource extends JsonResource
             // Public on purpose: the guest pages hide "Create an account" when an
             // administrator closed the sign-ups (POST /api/register then answers 403).
             'signup_enabled' => app(AuthSettings::class)->signupEnabled(),
+            // Public too: the login page only offers the methods that are on.
+            'sign_in_methods' => app(AuthSettings::class)->signInMethods(),
             'translations' => [
                 'site_description' => [
                     'fr' => __('app_settings.site_description', [], 'fr'),

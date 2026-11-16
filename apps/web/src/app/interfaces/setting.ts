@@ -14,6 +14,8 @@ export interface Setting {
     site_web: string;
     /** False when an administrator closed the sign-ups (absent on an older API). */
     signup_enabled?: boolean;
+    /** The sign-in methods switched on besides the password (absent on an older API). */
+    sign_in_methods?: { passkey: boolean; sms: boolean; sso: boolean };
     /** Vex theme of the application, without the `vex-theme-` prefix (absent on an older API). */
     site_theme?: string;
 

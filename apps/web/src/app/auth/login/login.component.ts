@@ -209,6 +209,11 @@ export class LoginComponent implements OnInit {
     if (this.isAdminLogin || this.disabledMethods().includes(method)) {
       return false;
     }
+    // What the administrator switched on; an API that does not say is trusted
+    // to answer `disabled` when the method is tried.
+    if (this.settingsService.setting?.sign_in_methods?.[method] === false) {
+      return false;
+    }
     return method !== 'passkey' || this.passkeySupported;
   }
 
@@ -249,7 +254,9 @@ export class LoginComponent implements OnInit {
 
   /** The server has the method turned off: back to the password form, without its button. */
   markDisabled(method: AlternativeMethod): void {
-    this.disabledMethods.update((list) => (list.includes(method) ? list : [...list, method]));
+    this.disabledMethods.update((list) =>
+      list.includes(method) ? list : [...list, method]
+    );
     this.method.set('password');
     this.methodError.set('sign_in.errors.disabled');
   }

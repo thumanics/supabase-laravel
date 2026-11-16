@@ -86,9 +86,22 @@ export class AuthSettingsComponent implements OnInit {
   }));
 
   protected readonly bounds = AUTH_SETTINGS_BOUNDS;
-  protected readonly numericKeys = Object.keys(AUTH_SETTINGS_BOUNDS) as NumericKey[];
-  protected readonly toggleKeys = ['signup_enabled', 'mfa_required_for_admins'] as const;
-  protected readonly appTextKeys = ['site_name', 'site_subtitle', 'site_web', 'site_description'] as const;
+  protected readonly numericKeys = Object.keys(
+    AUTH_SETTINGS_BOUNDS
+  ) as NumericKey[];
+  protected readonly toggleKeys = [
+    'signup_enabled',
+    'mfa_required_for_admins',
+    'passkeys_enabled',
+    'sms_enabled',
+    'sso_enabled'
+  ] as const;
+  protected readonly appTextKeys = [
+    'site_name',
+    'site_subtitle',
+    'site_web',
+    'site_description'
+  ] as const;
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -107,9 +120,13 @@ export class AuthSettingsComponent implements OnInit {
   readonly reauthRequired = signal(false);
   readonly reauthenticating = signal(false);
   readonly reauthFailed = signal(false);
-  readonly reauthPassword = this.fb.nonNullable.control('', [Validators.required]);
+  readonly reauthPassword = this.fb.nonNullable.control('', [
+    Validators.required
+  ]);
 
-  readonly availableProviders = computed(() => this.meta()?.available_providers ?? []);
+  readonly availableProviders = computed(
+    () => this.meta()?.available_providers ?? []
+  );
   /**
    * Every provider the API supports, configured or not. An API that does not
    * send the list yet only knows the configured ones.
@@ -122,14 +139,24 @@ export class AuthSettingsComponent implements OnInit {
 
     return (
       meta.providers ??
-      meta.available_providers.map((name) => ({ name, configured: true, enabled: false, env: [] }))
+      meta.available_providers.map((name) => ({
+        name,
+        configured: true,
+        enabled: false,
+        env: []
+      }))
     );
   });
-  readonly overridden = computed(() => new Set<string>(this.meta()?.overridden ?? []));
+  readonly overridden = computed(
+    () => new Set<string>(this.meta()?.overridden ?? [])
+  );
 
   readonly authForm = this.fb.nonNullable.group({
     signup_enabled: [true],
     mfa_required_for_admins: [false],
+    passkeys_enabled: [false],
+    sms_enabled: [false],
+    sso_enabled: [false],
     password_min_length: [12, this.range('password_min_length')],
     session_idle_minutes: [120, this.range('session_idle_minutes')],
     session_max_minutes: this.fb.control<number | null>(null, [
@@ -167,7 +194,8 @@ export class AuthSettingsComponent implements OnInit {
   readonly invalid = computed(() => {
     this.formTick();
     return (
-      (this.authForm.dirty && this.authForm.invalid) || (this.appForm.dirty && this.appForm.invalid)
+      (this.authForm.dirty && this.authForm.invalid) ||
+      (this.appForm.dirty && this.appForm.invalid)
     );
   });
   readonly saving = computed(() => this.savingAuth() || this.savingApp());
@@ -232,7 +260,10 @@ export class AuthSettingsComponent implements OnInit {
 
   async load(): Promise<void> {
     this.loading.set(true);
-    const [auth] = await Promise.all([this.authSettings.load(), this.loadApp()]);
+    const [auth] = await Promise.all([
+      this.authSettings.load(),
+      this.loadApp()
+    ]);
     this.loadError.set(auth.error);
     if (auth.data) {
       this.apply(auth.data.values, auth.data.meta);
@@ -267,7 +298,10 @@ export class AuthSettingsComponent implements OnInit {
     }
     if (error) {
       this.fieldErrors.set(error.details ?? {});
-      this.notify(error.details ? 'studio_ops.auth.invalid' : 'studio_ops.common.error', error);
+      this.notify(
+        error.details ? 'studio_ops.auth.invalid' : 'studio_ops.common.error',
+        error
+      );
       return;
     }
     if (data) {
@@ -276,7 +310,15 @@ export class AuthSettingsComponent implements OnInit {
       // so "Create an account" follows without a page reload.
       const shared = this.appSettings.setting;
       if (shared) {
-        this.appSettings.setting = { ...shared, signup_enabled: data.values.signup_enabled };
+        this.appSettings.setting = {
+          ...shared,
+          signup_enabled: data.values.signup_enabled,
+          sign_in_methods: {
+            passkey: data.values.passkeys_enabled,
+            sms: data.values.sms_enabled,
+            sso: data.values.sso_enabled
+          }
+        };
       }
     }
     this.notify('studio_ops.auth.saved');
@@ -304,7 +346,9 @@ export class AuthSettingsComponent implements OnInit {
   private showReauth(): void {
     afterNextRender(
       () => {
-        const input = this.host.nativeElement.querySelector<HTMLInputElement>('[data-testid="reauth-password"]');
+        const input = this.host.nativeElement.querySelector<HTMLInputElement>(
+          '[data-testid="reauth-password"]'
+        );
         input?.scrollIntoView({ block: 'center' });
         input?.focus();
       },
@@ -319,7 +363,9 @@ export class AuthSettingsComponent implements OnInit {
       return;
     }
     this.reauthenticating.set(true);
-    const { error } = await this.authSettings.reauthenticate(this.reauthPassword.value);
+    const { error } = await this.authSettings.reauthenticate(
+      this.reauthPassword.value
+    );
     this.reauthenticating.set(false);
     this.reauthPassword.reset('');
 
@@ -346,22 +392,33 @@ export class AuthSettingsComponent implements OnInit {
     this.savingApp.set(true);
     try {
       await firstValueFrom(
-        this.appSettings.updateSetting({ ...this.appForm.getRawValue(), site_logo: this.currentLogo })
+        this.appSettings.updateSetting({
+          ...this.appForm.getRawValue(),
+          site_logo: this.currentLogo
+        })
       );
       this.storedApp = this.appForm.getRawValue();
       this.appForm.markAsPristine();
       // The chosen theme applies at once, without reloading the page.
       const shared = this.appSettings.setting;
       if (shared) {
-        this.appSettings.setting = { ...shared, site_theme: this.storedApp.site_theme };
+        this.appSettings.setting = {
+          ...shared,
+          site_theme: this.storedApp.site_theme
+        };
       }
-      this.vexConfig.updateConfig({ style: { themeClassName: `vex-theme-${this.storedApp.site_theme}` } });
+      this.vexConfig.updateConfig({
+        style: { themeClassName: `vex-theme-${this.storedApp.site_theme}` }
+      });
       this.notify('studio_ops.auth.app_saved');
     } catch (error) {
       const failure = toOpsError(error);
       // A 422 carries the message of the refused field: show the first one.
       const detail = Object.values(failure.details ?? {})[0]?.[0];
-      this.notify('studio_ops.common.error', detail ? new OpsError(detail, failure.status, failure.code) : failure);
+      this.notify(
+        'studio_ops.common.error',
+        detail ? new OpsError(detail, failure.status, failure.code) : failure
+      );
     } finally {
       this.savingApp.set(false);
     }
@@ -404,7 +461,9 @@ export class AuthSettingsComponent implements OnInit {
    */
   private authPayload(): AuthSettingsUpdate {
     const controls = this.authForm.controls;
-    const dirty = (Object.keys(controls) as (keyof AuthSettingsValues)[]).filter((key) => controls[key].dirty);
+    const dirty = (
+      Object.keys(controls) as (keyof AuthSettingsValues)[]
+    ).filter((key) => controls[key].dirty);
     const payload: AuthSettingsUpdate = {};
     const raw = this.authForm.getRawValue();
 
@@ -414,11 +473,14 @@ export class AuthSettingsComponent implements OnInit {
     if (payload.external_providers) {
       // A provider that lost its credentials on the server would be refused (422).
       const available = this.availableProviders();
-      payload.external_providers = payload.external_providers.filter((provider) => available.includes(provider));
+      payload.external_providers = payload.external_providers.filter(
+        (provider) => available.includes(provider)
+      );
     }
     if (this.resetPending()) {
       const reset = [...this.overridden()].filter(
-        (key): key is keyof AuthSettingsValues => !dirty.includes(key as keyof AuthSettingsValues)
+        (key): key is keyof AuthSettingsValues =>
+          !dirty.includes(key as keyof AuthSettingsValues)
       );
       if (reset.length > 0) {
         payload.reset = reset;
@@ -429,13 +491,21 @@ export class AuthSettingsComponent implements OnInit {
   }
 
   private range(key: NumericKey) {
-    return [Validators.required, Validators.min(AUTH_SETTINGS_BOUNDS[key].min), Validators.max(AUTH_SETTINGS_BOUNDS[key].max)];
+    return [
+      Validators.required,
+      Validators.min(AUTH_SETTINGS_BOUNDS[key].min),
+      Validators.max(AUTH_SETTINGS_BOUNDS[key].max)
+    ];
   }
 
   private notify(key: string, error?: OpsError): void {
     const message = this.translate.instant(key);
-    this.snackbar.open(error && !error.details ? `${message} ${error.message}` : message, undefined, {
-      duration: 4000
-    });
+    this.snackbar.open(
+      error && !error.details ? `${message} ${error.message}` : message,
+      undefined,
+      {
+        duration: 4000
+      }
+    );
   }
 }

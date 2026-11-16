@@ -10,6 +10,7 @@ use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use SupabaseLaravel\Auth\Models\AuthSetting;
+use SupabaseLaravel\Auth\Services\PasskeyService;
 
 /**
  * The auth settings of the platform, what the Supabase dashboard exposes
@@ -43,6 +44,12 @@ final class AuthSettings
 
     public const EXTERNAL_PROVIDERS = 'external_providers';
 
+    public const PASSKEYS_ENABLED = 'passkeys_enabled';
+
+    public const SMS_ENABLED = 'sms_enabled';
+
+    public const SSO_ENABLED = 'sso_enabled';
+
     /**
      * Setting key => config key holding its default (and receiving the
      * effective value through apply()).
@@ -58,6 +65,9 @@ final class AuthSettings
         self::JWT_TTL_SECONDS => 'supabase-auth.jwt.ttl_seconds',
         self::REFRESH_TTL_MINUTES => 'supabase-auth.refresh.ttl_minutes',
         self::EXTERNAL_PROVIDERS => 'supabase-auth.external.providers',
+        self::PASSKEYS_ENABLED => 'supabase-auth.webauthn.enabled',
+        self::SMS_ENABLED => 'supabase-auth.sms.enabled',
+        self::SSO_ENABLED => 'supabase-auth.sso.enabled',
     ];
 
     /** @var array<string, mixed> the config values before any override */
@@ -121,6 +131,21 @@ final class AuthSettings
     public function signupEnabled(): bool
     {
         return (bool) $this->get(self::SIGNUP_ENABLED);
+    }
+
+    /**
+     * The sign-in methods a guest page may offer besides the password:
+     * switched on, and usable (the passkeys need their library).
+     *
+     * @return array{passkey: bool, sms: bool, sso: bool}
+     */
+    public function signInMethods(): array
+    {
+        return [
+            'passkey' => (bool) $this->get(self::PASSKEYS_ENABLED) && PasskeyService::available(),
+            'sms' => (bool) $this->get(self::SMS_ENABLED),
+            'sso' => (bool) $this->get(self::SSO_ENABLED),
+        ];
     }
 
     public function passwordMinLength(): int
@@ -280,7 +305,8 @@ final class AuthSettings
     private function normalize(string $key, mixed $value): mixed
     {
         return match ($key) {
-            self::SIGNUP_ENABLED, self::MFA_REQUIRED_FOR_ADMINS => filter_var($value, FILTER_VALIDATE_BOOLEAN),
+            self::SIGNUP_ENABLED, self::MFA_REQUIRED_FOR_ADMINS,
+            self::PASSKEYS_ENABLED, self::SMS_ENABLED, self::SSO_ENABLED => filter_var($value, FILTER_VALIDATE_BOOLEAN),
             self::SESSION_MAX_MINUTES => $value === null || $value === '' ? null : (int) $value,
             self::EXTERNAL_PROVIDERS => array_values(array_filter(array_map(
                 static fn (mixed $provider): string => strtolower(trim(is_scalar($provider) ? (string) $provider : '')),

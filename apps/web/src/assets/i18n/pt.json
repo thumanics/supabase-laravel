@@ -1671,6 +1671,9 @@
       "fields": {
         "signup_enabled": "Permitir que novos utilizadores se registem",
         "mfa_required_for_admins": "Segundo fator obrigatório para administradores",
+        "passkeys_enabled": "Início de sessão com chave de acesso (passkey)",
+        "sms_enabled": "Início de sessão com código por SMS",
+        "sso_enabled": "Início de sessão único empresarial (SSO)",
         "password_min_length": "Comprimento mínimo da palavra-passe",
         "session_idle_minutes": "Inatividade máxima da sessão (minutos)",
         "session_max_minutes": "Duração máxima da sessão (minutos)",
@@ -1688,6 +1691,9 @@
       "hints": {
         "signup_enabled": "Desativado, o registo responde «registo fechado»; um administrador pode sempre criar contas.",
         "mfa_required_for_admins": "Um administrador sem fator registado recebe um código por e-mail em cada início de sessão.",
+        "passkeys_enabled": "Os utilizadores podem registar uma chave de acesso e iniciar sessão sem palavra-passe.",
+        "sms_enabled": "É enviado um código para o número verificado da conta; o envio real requer um fornecedor de SMS configurado no servidor.",
+        "sso_enabled": "A página de início de sessão propõe o SSO; os fornecedores declaram-se em «Fornecedores SSO».",
         "password_min_length": "Para qualquer NOVA palavra-passe.",
         "session_idle_minutes": "Sem atividade, a sessão expira. A duração própria de um utilizador tem prioridade.",
         "session_max_minutes": "Vazio: sem limite.",
