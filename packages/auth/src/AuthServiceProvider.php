@@ -24,6 +24,7 @@ use Illuminate\Support\Str;
 use SupabaseLaravel\Auth\Console\KeysCommand;
 use SupabaseLaravel\Auth\Console\PruneCommand;
 use SupabaseLaravel\Auth\Contracts\EmailOtpSender;
+use SupabaseLaravel\Auth\Contracts\SmsSender;
 use SupabaseLaravel\Auth\Guards\JwtGuard;
 use SupabaseLaravel\Auth\Http\Middleware\ApplyAuthSettings;
 use SupabaseLaravel\Auth\Http\Middleware\AuthenticateSession;
@@ -41,7 +42,10 @@ use SupabaseLaravel\Auth\Services\Jwt;
 use SupabaseLaravel\Auth\Services\KeyManager;
 use SupabaseLaravel\Auth\Services\MfaService;
 use SupabaseLaravel\Auth\Services\OtpzEmailOtpSender;
+use SupabaseLaravel\Auth\Services\PhoneOtpService;
 use SupabaseLaravel\Auth\Services\SessionManager;
+use SupabaseLaravel\Auth\Services\Sms\LogSmsSender;
+use SupabaseLaravel\Auth\Services\Sms\TwilioSmsSender;
 use SupabaseLaravel\Auth\Services\TokenService;
 use SupabaseLaravel\Auth\Settings\AuthSettings;
 
@@ -63,6 +67,16 @@ class AuthServiceProvider extends ServiceProvider
         $this->app->singleton(BanService::class);
         $this->app->singleton(InvitationService::class);
         $this->app->singleton(AuthSettings::class);
+        $this->app->singleton(PhoneOtpService::class);
+        $this->app->bindIf(SmsSender::class, function ($app): SmsSender {
+            $driver = (string) config('supabase-auth.sms.driver', 'log');
+
+            return match ($driver) {
+                'log' => $app->make(LogSmsSender::class),
+                'twilio' => $app->make(TwilioSmsSender::class),
+                default => $app->make($driver),
+            };
+        });
         $this->app->bind(EmailOtpSender::class, OtpzEmailOtpSender::class);
 
         $this->registerGuard();
@@ -164,6 +178,11 @@ class AuthServiceProvider extends ServiceProvider
             Limit::perMinute(30)->by('sb-token-email|'.strtolower(trim((string) $request->input('email')))),
         ]);
         RateLimiter::for('supabase-auth.mfa', fn (Request $request) => Limit::perMinute(10)->by('sb-mfa|'.($request->user()?->getAuthIdentifier() ?: 'guest|'.$request->ip())));
+        // A code costs money to send and is short: few per number and per address.
+        RateLimiter::for('supabase-auth.sms', fn (Request $request) => [
+            Limit::perMinute(3)->by('sb-sms|'.preg_replace('/\D+/', '', (string) $request->input('phone')).'|'.$request->ip()),
+            Limit::perHour(10)->by('sb-sms-number|'.preg_replace('/\D+/', '', (string) ($request->input('phone') ?: $request->user()?->getAuthIdentifier()))),
+        ]);
         RateLimiter::for('supabase-auth.magiclink', fn (Request $request) => Limit::perMinute(3)->by('sb-magic|'.$byEmailAndIp($request)));
     }
 

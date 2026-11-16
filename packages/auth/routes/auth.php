@@ -10,6 +10,7 @@ use SupabaseLaravel\Auth\Http\Controllers\ExternalProviderController;
 use SupabaseLaravel\Auth\Http\Controllers\FactorController;
 use SupabaseLaravel\Auth\Http\Controllers\JwksController;
 use SupabaseLaravel\Auth\Http\Controllers\MagicLinkController;
+use SupabaseLaravel\Auth\Http\Controllers\PhoneOtpController;
 use SupabaseLaravel\Auth\Http\Controllers\ReauthenticateController;
 use SupabaseLaravel\Auth\Http\Controllers\RecoveryCodeController;
 use SupabaseLaravel\Auth\Http\Controllers\SessionController;
@@ -27,6 +28,8 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
         Route::post('/verify', [MagicLinkController::class, 'verify'])->middleware('throttle:supabase-auth.token')->name('verify');
         Route::get('/authorize', [ExternalProviderController::class, 'authorize'])->name('authorize');
         Route::get('/callback/{provider}', [ExternalProviderController::class, 'callback'])->name('callback');
+        Route::post('/otp', [PhoneOtpController::class, 'send'])->middleware('throttle:supabase-auth.sms')->name('otp');
+        Route::post('/otp/verify', [PhoneOtpController::class, 'verify'])->middleware('throttle:supabase-auth.token')->name('otp.verify');
 
         // ---- Authenticated (cookie session or Bearer JWT), aal1 allowed --------
         Route::middleware(config('supabase-auth.routes.auth_middleware', ['auth:sanctum']))->group(function () {
@@ -35,6 +38,8 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
             Route::get('/sessions', [SessionController::class, 'index'])->name('sessions.index');
             Route::delete('/sessions/{id}', [SessionController::class, 'destroy'])->name('sessions.destroy');
             Route::post('/logout', [SessionController::class, 'logout'])->name('logout');
+            Route::post('/phone/challenge', [PhoneOtpController::class, 'challenge'])->middleware('throttle:supabase-auth.sms')->name('phone.challenge');
+            Route::post('/phone/verify', [PhoneOtpController::class, 'confirm'])->middleware('throttle:supabase-auth.mfa')->name('phone.verify');
 
             Route::get('/factors', [FactorController::class, 'index'])->name('factors.index');
             Route::post('/factors', [FactorController::class, 'store'])->middleware('throttle:supabase-auth.mfa')->name('factors.store');

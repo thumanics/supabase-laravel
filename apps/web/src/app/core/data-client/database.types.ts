@@ -270,6 +270,7 @@ export type Database = {
           otp_enabled: boolean;
           otp_status_auth: boolean;
           phone: string | null;
+          phone_verified_at: string | null;
           photo: string | null;
           session_expiration: number;
           session_normal: number;

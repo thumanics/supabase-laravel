@@ -63,6 +63,12 @@ class AuditLogger
 
     public const SETTINGS_UPDATED = 'settings_updated';
 
+    public const SMS_OTP_SENT = 'sms_otp_sent';
+
+    public const SMS_OTP_USED = 'sms_otp_used';
+
+    public const PHONE_VERIFIED = 'phone_verified';
+
     /**
      * @param  array<string, mixed>  $payload
      */

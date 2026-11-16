@@ -17,16 +17,20 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
-use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\HasMedia; // AJOUTER CECI
 use Spatie\MediaLibrary\InteractsWithMedia; // AJOUTER CECI
-use Spatie\Permission\Traits\HasRoles; // AJOUTER CECI
+use Spatie\Permission\Traits\HasRoles;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 use SupabaseLaravel\Storage\Concerns\HasStorageObjects;
 use SupabaseLaravel\Storage\Contracts\LinksStorageObjects;
 
+/**
+ * @property Carbon|null $phone_verified_at when the account proved it holds its phone number (packages/auth)
+ */
 #[ObservedBy(UserObserver::class)]
 class User extends Authenticatable implements HasMedia, LinksStorageObjects, MustVerifyEmail, Otpable
 {
@@ -81,6 +85,7 @@ class User extends Authenticatable implements HasMedia, LinksStorageObjects, Mus
     {
         return [
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'birthday' => 'date',
             'is_blocked' => 'boolean',
@@ -338,6 +343,12 @@ class User extends Authenticatable implements HasMedia, LinksStorageObjects, Mus
         static::updating(function (User $user): void {
             if ($user->isDirty('email') && ! $user->isDirty('email_verified_at') && auth()->id() === $user->getKey()) {
                 $user->email_verified_at = null;
+            }
+
+            // A new phone number is not a proven one: sign-in by text
+            // message only accepts a number verified by a code.
+            if ($user->isDirty('phone') && ! $user->isDirty('phone_verified_at')) {
+                $user->phone_verified_at = null;
             }
         });
 

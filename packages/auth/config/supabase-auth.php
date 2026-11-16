@@ -167,6 +167,34 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Sign-in by text message (signInWithOtp({ phone }))
+    |--------------------------------------------------------------------------
+    | POST /auth/v1/otp sends a code to an account whose phone number is
+    | verified (POST /auth/v1/phone/challenge then /phone/verify, signed in);
+    | POST /auth/v1/otp/verify opens the session. Off by default.
+    |
+    | `driver`: `log` (development, the code is written to the log),
+    | `twilio`, or the class of another SupabaseLaravel\Auth\Contracts\SmsSender.
+    | `template`: :code, :app and :minutes are replaced.
+    */
+    'sms' => [
+        'enabled' => (bool) env('AUTH_SMS_ENABLED', false),
+        'driver' => env('AUTH_SMS_DRIVER', 'log'),
+        'code_length' => 6,
+        'ttl_seconds' => 300,
+        'max_attempts' => 5,
+        'timeout' => 10,
+        'template' => env('AUTH_SMS_TEMPLATE', ':app: your code is :code (valid :minutes min).'),
+        'twilio' => [
+            'account_sid' => env('TWILIO_ACCOUNT_SID'),
+            'auth_token' => env('TWILIO_AUTH_TOKEN'),
+            'from' => env('TWILIO_FROM'),
+            'messaging_service_sid' => env('TWILIO_MESSAGING_SERVICE_SID'),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Invitations (auth.admin.inviteUserByEmail)
     |--------------------------------------------------------------------------
     | POST /auth/v1/admin/invite creates the account unconfirmed and e-mails a
