@@ -9,6 +9,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use SupabaseLaravel\Auth\Contracts\SmsSender;
+use SupabaseLaravel\Auth\Services\Sms\AndroidGatewaySmsSender;
 use SupabaseLaravel\Auth\Services\Sms\TwilioSmsSender;
 
 /**
@@ -123,6 +124,24 @@ class PhoneOtpTest extends AuthTestCase
         $this->postJson('/auth/v1/otp', ['phone' => '+33677777777'])->assertNotFound();
         $this->postJson('/auth/v1/otp/verify', ['phone' => '+33677777777', 'token' => '123456'])->assertNotFound();
         $this->assertSame([], $this->sent);
+    }
+
+    public function test_the_android_gateway_driver_posts_the_message_to_the_phone(): void
+    {
+        Http::fake(['192.168.1.50:8080/*' => Http::response(['id' => 'm1', 'state' => 'Pending'], 202)]);
+        config(['supabase-auth.sms.android_gateway' => ['url' => 'http://192.168.1.50:8080/', 'username' => 'sms', 'password' => 'pw', 'sim_number' => null]]);
+
+        app(AndroidGatewaySmsSender::class)->send('+221700000000', 'Your code is 123456');
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'http://192.168.1.50:8080/message'
+            && $request->hasHeader('Authorization', 'Basic '.base64_encode('sms:pw'))
+            && $request['textMessage'] === ['text' => 'Your code is 123456']
+            && $request['phoneNumbers'] === ['+221700000000']
+            && ! isset($request['simNumber']));
+
+        config(['supabase-auth.sms.android_gateway.url' => null]);
+        $this->expectException(\RuntimeException::class);
+        app(AndroidGatewaySmsSender::class)->send('+221700000000', 'x');
     }
 
     public function test_the_twilio_driver_posts_the_message_with_the_account_credentials(): void

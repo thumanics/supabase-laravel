@@ -50,6 +50,7 @@ use SupabaseLaravel\Auth\Services\PasskeyFactor;
 use SupabaseLaravel\Auth\Services\PasskeyService;
 use SupabaseLaravel\Auth\Services\PhoneOtpService;
 use SupabaseLaravel\Auth\Services\SessionManager;
+use SupabaseLaravel\Auth\Services\Sms\AndroidGatewaySmsSender;
 use SupabaseLaravel\Auth\Services\Sms\LogSmsSender;
 use SupabaseLaravel\Auth\Services\Sms\TwilioSmsSender;
 use SupabaseLaravel\Auth\Services\Sso\OidcClient;
@@ -84,6 +85,7 @@ class AuthServiceProvider extends ServiceProvider
             return match ($driver) {
                 'log' => $app->make(LogSmsSender::class),
                 'twilio' => $app->make(TwilioSmsSender::class),
+                'android_gateway' => $app->make(AndroidGatewaySmsSender::class),
                 default => $app->make($driver),
             };
         });

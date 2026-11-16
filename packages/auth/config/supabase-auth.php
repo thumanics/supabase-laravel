@@ -191,6 +191,16 @@ return [
             'from' => env('TWILIO_FROM'),
             'messaging_service_sid' => env('TWILIO_MESSAGING_SERVICE_SID'),
         ],
+        // Driver `android_gateway`: a phone running "SMS Gateway for Android"
+        // in local server mode (https://docs.sms-gate.app); the message
+        // leaves with its SIM card. URL like http://192.168.1.50:8080.
+        'android_gateway' => [
+            'url' => env('SMS_GATEWAY_URL'),
+            'username' => env('SMS_GATEWAY_USERNAME'),
+            'password' => env('SMS_GATEWAY_PASSWORD'),
+            // 1 to 3 on a phone with several SIM cards; empty: its default.
+            'sim_number' => env('SMS_GATEWAY_SIM'),
+        ],
     ],
 
     /*
