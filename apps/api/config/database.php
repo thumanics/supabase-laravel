@@ -122,6 +122,20 @@ return [
                 'dump_binary_path' => env('DB_DUMP_BINARY_PATH', ''),
                 'timeout' => (int) env('DB_DUMP_TIMEOUT', 3600),
             ],
+            // Read replica (production/postgres-ha): with DB_READ_HOST, the
+            // SELECTs made outside a transaction go to the replica(s), comma
+            // separated; writes, transactions (so everything under the row
+            // policies, which run in one) and LISTEN stay on DB_HOST.
+            // `sticky`: a request that wrote reads its own writes from the
+            // primary, the replica being a few milliseconds behind.
+            ...(env('DB_READ_HOST') ? [
+                'read' => [
+                    'host' => array_values(array_filter(array_map('trim', explode(',', (string) env('DB_READ_HOST'))))),
+                    'port' => env('DB_READ_PORT', env('DB_PORT', '5432')),
+                ],
+                'write' => ['host' => [env('DB_HOST', '127.0.0.1')]],
+                'sticky' => true,
+            ] : []),
         ],
 
         'sqlsrv' => [

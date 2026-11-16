@@ -1,0 +1,147 @@
+# PostgreSQL with restore to a point in time and a read replica.
+#
+#   postgres          the primary: archives its WAL with pgBackRest
+#   postgres-setup    one-shot: the replication role (created if missing)
+#   postgres-backup   base backups on a schedule, into the same repository
+#   postgres-replica  hot standby following the primary (reads only)
+#
+# Point in time: the repository (volume `pgbackrest`) holds base backups and
+# every WAL segment since the oldest one kept, so the primary can be put
+# back as it was at any second in between (scripts/restore-pitr.sh). The WAL
+# is shipped when a segment fills up or every ARCHIVE_TIMEOUT seconds: that
+# is the most that can be lost if the server disappears.
+#
+# The repository is a volume of THIS host: it survives a wrong DELETE or a
+# broken release, not the loss of the host. Put the volume on another disk
+# or a network share, or point pgBackRest at an S3 bucket over HTTPS with
+# the PGBACKREST_REPO1_* variables (repo1-type=s3 needs TLS: plain-http
+# MinIO is refused).
+#
+# Replica: asynchronous, a few milliseconds behind on a quiet server. The
+# API reads from it when DB_READ_HOST is set (config/database.php); writes
+# and everything inside a transaction stay on the primary.
+#
+# Moving an existing database here: this file starts from an empty volume.
+# To keep the data of the current server, restore a dump into the new
+# primary (php artisan backup:restore) rather than reusing its volume: the
+# first base backup is taken right after.
+#
+# Variables: see .env.example. Real values go in Dokploy > Environment.
+services:
+  postgres:
+    build: .
+    image: supabase-laravel/postgres-ha:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est obligatoire}
+      POSTGRES_DB: ${POSTGRES_DB:-supabaselaravel}
+      PGBACKREST_STANZA: main
+      PGBACKREST_PG1_PATH: /var/lib/postgresql/18/docker
+      PGBACKREST_PG1_SOCKET_PATH: /var/run/postgresql
+      PGBACKREST_REPO1_PATH: /var/lib/pgbackrest
+      PGBACKREST_REPO1_RETENTION_FULL: '${BACKUP_RETENTION_FULL:-2}'
+      PGBACKREST_LOG_LEVEL_CONSOLE: info
+      PGBACKREST_LOG_LEVEL_FILE: 'off'
+      PGBACKREST_START_FAST: 'y'
+    # wal_level=logical: required by the Supabase Realtime (Phoenix) server.
+    # archive_command: each finished WAL segment goes to the repository.
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest --stanza=main archive-push %p
+      - -c
+      - archive_timeout=${ARCHIVE_TIMEOUT:-60}
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_replication_slots=10
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+    ports:
+      - '${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - pgbackrest:/var/lib/pgbackrest
+      - pgsocket:/var/run/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      retries: 20
+
+  postgres-setup:
+    image: supabase-laravel/postgres-ha:18
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est obligatoire}
+      PGDATABASE: ${POSTGRES_DB:-supabaselaravel}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?REPLICATION_PASSWORD est obligatoire}
+    # The role the replica connects with; its password follows the variable.
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        psql -v ON_ERROR_STOP=1 -v pw="$$REPLICATION_PASSWORD" <<'SQL'
+        select 'create role replicator with replication login' where not exists (select from pg_roles where rolname = 'replicator') \gexec
+        alter role replicator with password :'pw';
+        SQL
+
+  postgres-backup:
+    image: supabase-laravel/postgres-ha:18
+    restart: unless-stopped
+    user: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      PGBACKREST_STANZA: main
+      PGBACKREST_PG1_PATH: /var/lib/postgresql/18/docker
+      PGBACKREST_PG1_SOCKET_PATH: /var/run/postgresql
+      PGBACKREST_PG1_USER: ${POSTGRES_USER:-postgres}
+      PGBACKREST_REPO1_PATH: /var/lib/pgbackrest
+      PGBACKREST_REPO1_RETENTION_FULL: '${BACKUP_RETENTION_FULL:-2}'
+      PGBACKREST_LOG_LEVEL_CONSOLE: info
+      PGBACKREST_LOG_LEVEL_FILE: 'off'
+      PGBACKREST_START_FAST: 'y'
+      BACKUP_INTERVAL_HOURS: '${BACKUP_INTERVAL_HOURS:-24}'
+      BACKUP_FULL_EVERY_DAYS: '${BACKUP_FULL_EVERY_DAYS:-7}'
+    entrypoint: ['backup-loop.sh']
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - pgbackrest:/var/lib/pgbackrest
+      - pgsocket:/var/run/postgresql
+
+  postgres-replica:
+    image: supabase-laravel/postgres-ha:18
+    restart: unless-stopped
+    depends_on:
+      postgres-setup:
+        condition: service_completed_successfully
+    environment:
+      PRIMARY_HOST: postgres
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?REPLICATION_PASSWORD est obligatoire}
+    entrypoint: ['replica-entrypoint.sh']
+    ports:
+      - '${POSTGRES_REPLICA_PORT:-5434}:5432'
+    volumes:
+      - pgreplica:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      retries: 30
+
+volumes:
+  pgdata:
+  pgbackrest:
+  pgsocket:
+  pgreplica:
