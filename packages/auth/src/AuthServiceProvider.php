@@ -14,6 +14,9 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
@@ -49,8 +52,12 @@ use SupabaseLaravel\Auth\Services\PhoneOtpService;
 use SupabaseLaravel\Auth\Services\SessionManager;
 use SupabaseLaravel\Auth\Services\Sms\LogSmsSender;
 use SupabaseLaravel\Auth\Services\Sms\TwilioSmsSender;
+use SupabaseLaravel\Auth\Services\Sso\OidcClient;
+use SupabaseLaravel\Auth\Services\Sso\SamlClient;
+use SupabaseLaravel\Auth\Services\Sso\SsoService;
 use SupabaseLaravel\Auth\Services\TokenService;
 use SupabaseLaravel\Auth\Settings\AuthSettings;
+use SupabaseLaravel\Auth\Support\UrlGuard;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -82,6 +89,10 @@ class AuthServiceProvider extends ServiceProvider
         });
         $this->app->bind(EmailOtpSender::class, OtpzEmailOtpSender::class);
         $this->app->singleton(PasskeyService::class);
+        $this->app->singleton(SsoService::class);
+        $this->app->singleton(OidcClient::class);
+        $this->app->singleton(SamlClient::class);
+        $this->app->singleton(UrlGuard::class);
         // The `webauthn` second factor is the passkeys of the package, unless
         // the application bound its own or the library is not installed.
         if (PasskeyService::available()) {
@@ -115,6 +126,7 @@ class AuthServiceProvider extends ServiceProvider
 
         $this->registerListeners();
         $this->registerRateLimiters();
+        $this->registerSsoExemptions();
         $this->allowCorsOnAuthRoutes();
 
         if (config('supabase-auth.routes.enabled', true)) {
@@ -203,7 +215,32 @@ class AuthServiceProvider extends ServiceProvider
             Limit::perMinute(10)->by('sb-sms-verify|'.preg_replace('/\D+/', '', (string) $request->input('phone')).'|'.$request->ip()),
             Limit::perMinute(30)->by('sb-sms-verify-number|'.preg_replace('/\D+/', '', (string) $request->input('phone'))),
         ]);
+        // Nothing to guess here either (state, code and assertion are random
+        // or signed); the limit keeps one address from making the server
+        // call the providers in a loop.
+        RateLimiter::for('supabase-auth.sso', fn (Request $request) => Limit::perMinute(30)->by('sb-sso|'.$request->ip()));
         RateLimiter::for('supabase-auth.magiclink', fn (Request $request) => Limit::perMinute(3)->by('sb-magic|'.$byEmailAndIp($request)));
+    }
+
+    /**
+     * Two requests of a single sign-on do not come from the front end.
+     * The cookie binding a sign-in to its browser is set by a request of
+     * the front end (stateful: cookies encrypted) and read on the return
+     * from the provider (stateless: cookies as sent), so it is left as it
+     * is: a random value, of which the server only keeps a hash. And the
+     * SAML answer is posted by the identity provider, which has no CSRF
+     * token to send; the signed assertion and the request id authenticate
+     * it.
+     */
+    private function registerSsoExemptions(): void
+    {
+        EncryptCookies::except([SsoService::COOKIE]);
+
+        $prefix = trim((string) config('supabase-auth.routes.prefix', 'auth/v1'), '/');
+
+        // Laravel 12 only has the former name of the middleware.
+        $csrf = class_exists(PreventRequestForgery::class) ? PreventRequestForgery::class : ValidateCsrfToken::class;
+        $csrf::except([$prefix.'/sso/saml/acs/*']);
     }
 
     private function allowCorsOnAuthRoutes(): void

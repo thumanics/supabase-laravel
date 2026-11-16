@@ -28,6 +28,9 @@ abstract class AuthTestCase extends TestCase
 
     protected const SPA_ORIGIN = 'http://localhost:4200';
 
+    /** Cookies the application neither encrypts nor expects encrypted. */
+    protected const PLAIN_COOKIES = ['auth_session_minutes', 'sso_state'];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -132,7 +135,7 @@ abstract class AuthTestCase extends TestCase
             $headers['User-Agent'] = $device['user_agent'] ?? 'Mozilla/5.0 (TestBrowser)';
             $this->withCredentials();
             foreach ($device['jar'] ?? [] as $name => $value) {
-                if ($name === 'auth_session_minutes') {
+                if (in_array($name, self::PLAIN_COOKIES, true)) {
                     $this->withUnencryptedCookie($name, $value);
                 } else {
                     $this->withCookie($name, $value);
@@ -150,7 +153,7 @@ abstract class AuthTestCase extends TestCase
 
                     continue;
                 }
-                $device['jar'][$name] = $name === 'auth_session_minutes'
+                $device['jar'][$name] = in_array($name, self::PLAIN_COOKIES, true)
                     ? $cookie->getValue()
                     : (string) $response->getCookie($name)?->getValue();
             }

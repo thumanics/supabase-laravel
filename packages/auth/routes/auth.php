@@ -5,6 +5,7 @@ use SupabaseLaravel\Auth\Http\Controllers\AdminBanController;
 use SupabaseLaravel\Auth\Http\Controllers\AdminFactorController;
 use SupabaseLaravel\Auth\Http\Controllers\AdminInviteController;
 use SupabaseLaravel\Auth\Http\Controllers\AdminSessionController;
+use SupabaseLaravel\Auth\Http\Controllers\AdminSsoProviderController;
 use SupabaseLaravel\Auth\Http\Controllers\AuthSettingsController;
 use SupabaseLaravel\Auth\Http\Controllers\ExternalProviderController;
 use SupabaseLaravel\Auth\Http\Controllers\FactorController;
@@ -15,6 +16,7 @@ use SupabaseLaravel\Auth\Http\Controllers\PhoneOtpController;
 use SupabaseLaravel\Auth\Http\Controllers\ReauthenticateController;
 use SupabaseLaravel\Auth\Http\Controllers\RecoveryCodeController;
 use SupabaseLaravel\Auth\Http\Controllers\SessionController;
+use SupabaseLaravel\Auth\Http\Controllers\SsoController;
 use SupabaseLaravel\Auth\Http\Controllers\TokenController;
 use SupabaseLaravel\Auth\Http\Controllers\UserController;
 
@@ -33,6 +35,16 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
         Route::post('/otp/verify', [PhoneOtpController::class, 'verify'])->middleware('throttle:supabase-auth.sms-verify')->name('otp.verify');
         Route::post('/passkeys/sign-in/options', [PasskeyController::class, 'signInOptions'])->middleware('throttle:supabase-auth.passkey')->name('passkeys.sign-in.options');
         Route::post('/passkeys/sign-in', [PasskeyController::class, 'signIn'])->middleware('throttle:supabase-auth.passkey')->name('passkeys.sign-in');
+
+        // Single sign-on: the callback and the assertion consumer are reached
+        // from the identity provider, the exchange from the front end.
+        Route::middleware('throttle:supabase-auth.sso')->group(function () {
+            Route::post('/sso', [SsoController::class, 'start'])->name('sso');
+            Route::get('/sso/callback', [SsoController::class, 'callback'])->name('sso.callback');
+            Route::post('/sso/exchange', [SsoController::class, 'exchange'])->name('sso.exchange');
+            Route::get('/sso/saml/metadata/{provider}', [SsoController::class, 'metadata'])->whereUuid('provider')->name('sso.saml.metadata');
+            Route::post('/sso/saml/acs/{provider}', [SsoController::class, 'acs'])->whereUuid('provider')->name('sso.saml.acs');
+        });
 
         // ---- Authenticated (cookie session or Bearer JWT), aal1 allowed --------
         Route::middleware(config('supabase-auth.routes.auth_middleware', ['auth:sanctum']))->group(function () {
@@ -81,6 +93,14 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
 
             Route::post('/admin/users/{user}/ban', [AdminBanController::class, 'ban'])->middleware($adminWrite)->whereNumber('user')->name('admin.users.ban');
             Route::post('/admin/users/{user}/unban', [AdminBanController::class, 'unban'])->middleware($adminWrite)->whereNumber('user')->name('admin.users.unban');
+            // Identity providers of the single sign-on. Whoever adds one decides
+            // who signs in for its domains: reauthentication on every write.
+            Route::get('/admin/sso/providers', [AdminSsoProviderController::class, 'index'])->middleware($admin)->name('admin.sso.providers.index');
+            Route::post('/admin/sso/providers', [AdminSsoProviderController::class, 'store'])->middleware($adminWrite)->name('admin.sso.providers.store');
+            Route::get('/admin/sso/providers/{id}', [AdminSsoProviderController::class, 'show'])->middleware($admin)->whereUuid('id')->name('admin.sso.providers.show');
+            Route::put('/admin/sso/providers/{id}', [AdminSsoProviderController::class, 'update'])->middleware($adminWrite)->whereUuid('id')->name('admin.sso.providers.update');
+            Route::delete('/admin/sso/providers/{id}', [AdminSsoProviderController::class, 'destroy'])->middleware($adminWrite)->whereUuid('id')->name('admin.sso.providers.destroy');
+
             // Auth settings of the platform (Supabase dashboard: Authentication >
             // General configuration). Administrators only: the route middleware
             // and the Form Requests both check it. Changing them (closing the

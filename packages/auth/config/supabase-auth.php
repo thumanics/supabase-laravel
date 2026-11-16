@@ -275,4 +275,55 @@ return [
         // How long the browser waits for the authenticator.
         'timeout_ms' => 60000,
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Enterprise single sign-on (signInWithSSO): OpenID Connect and SAML 2.0
+    |--------------------------------------------------------------------------
+    | An administrator registers the identity providers of an organisation
+    | (/auth/v1/admin/sso/providers) with the e-mail domains each one serves;
+    | POST /auth/v1/sso sends a person of such a domain to its provider, and
+    | the front end trades the `code` it gets back for a session
+    | (POST /auth/v1/sso/exchange). Off by default. OpenID Connect needs
+    | firebase/php-jwt, SAML needs onelogin/php-saml.
+    |
+    | `base_url`: the public address of this API, from which the URLs given
+    | to the identity providers are built: the OIDC redirect URI
+    | {base_url}/auth/v1/sso/callback, the SAML assertion consumer
+    | {base_url}/auth/v1/sso/saml/acs/{provider} and the SAML entity id
+    | {base_url}/auth/v1/sso/saml/metadata/{provider}. Changing it means
+    | registering them again at every provider.
+    | `redirect`: the front-end page that receives `?code=` or `?error=`.
+    | `redirect_allow_list`: the only origins (with an optional path prefix)
+    | a caller may ask to be sent back to instead (comma separated in
+    | AUTH_SSO_REDIRECT_URLS).
+    | `url`: every URL an administrator supplies and the server fetches must
+    | be https and public; `allow_private` lifts the address check for a
+    | provider inside the network.
+    */
+    'sso' => [
+        'enabled' => (bool) env('AUTH_SSO_ENABLED', false),
+        'base_url' => env('AUTH_SSO_BASE_URL', env('APP_URL', 'http://localhost')),
+        'redirect' => env('AUTH_SSO_REDIRECT', rtrim((string) env('FRONTEND_URL', 'http://localhost:4200'), '/').'/auth/sso'),
+        'redirect_allow_list' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'AUTH_SSO_REDIRECT_URLS',
+            rtrim((string) env('FRONTEND_URL', 'http://localhost:4200'), '/'),
+        ))))),
+        // Role of an account created at its first sign-in (`auto_provision`
+        // of the provider); null: none.
+        'default_role' => 'user',
+        // A sign-in must come back from the provider within this time.
+        'state_ttl_seconds' => 600,
+        // The code of the redirect is traded at once by the front end.
+        'code_ttl_seconds' => 60,
+        // Clock difference tolerated on the dates of an ID token.
+        'leeway_seconds' => 60,
+        // Discovery document and signing keys of an OIDC provider.
+        'discovery_ttl_seconds' => 3600,
+        'http_timeout' => 10,
+        'url' => [
+            'allow_private' => (bool) env('AUTH_SSO_ALLOW_PRIVATE_URLS', false),
+            'resolve_dns' => (bool) env('AUTH_SSO_RESOLVE_DNS', true),
+        ],
+    ],
 ];

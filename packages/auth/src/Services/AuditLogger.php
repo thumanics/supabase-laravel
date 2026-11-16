@@ -77,6 +77,16 @@ class AuditLogger
 
     public const PASSKEY_FAILED = 'passkey_failed';
 
+    public const SSO_PROVIDER_CREATED = 'sso_provider_created';
+
+    public const SSO_PROVIDER_UPDATED = 'sso_provider_updated';
+
+    public const SSO_PROVIDER_DELETED = 'sso_provider_deleted';
+
+    public const SSO_SIGNED_IN = 'sso_signed_in';
+
+    public const SSO_FAILED = 'sso_failed';
+
     /**
      * @param  array<string, mixed>  $payload
      */

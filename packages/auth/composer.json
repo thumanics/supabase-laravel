@@ -15,6 +15,8 @@
         "laravel/sanctum": "^4.0"
     },
     "suggest": {
+        "firebase/php-jwt": "Required for single sign-on with OpenID Connect (^7.0): verifies the ID token of the provider.",
+        "onelogin/php-saml": "Required for single sign-on with SAML 2.0 (^4.3): /auth/v1/sso/saml/*.",
         "web-auth/webauthn-lib": "Required for passkeys (^5.3): /auth/v1/passkeys and the webauthn second factor."
     },
     "autoload": {
