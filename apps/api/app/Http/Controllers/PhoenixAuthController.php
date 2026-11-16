@@ -34,6 +34,18 @@ class PhoenixAuthController extends Controller
 
         /** @var User $user */
         $user = $request->user();
+
+        // A row-level table (packages/realtime) records who listens to it
+        // under the socket of the request, and the listener only re-reads a
+        // change for the recorded accounts. A Phoenix client has no socket
+        // id to send: without one nobody was recorded and the changes sent
+        // to `private-realtime.user.{id}` (an invitation to a channel, a
+        // role) never left. One stable id per account, refreshed with each
+        // token, stands for its sockets.
+        if (! is_string($request->input('socket_id')) || $request->input('socket_id') === '') {
+            $request->merge(['socket_id' => 'phoenix.'.$user->getKey()]);
+        }
+
         $broadcaster = Broadcast::connection('phoenix');
         $granted = $broadcaster instanceof PhoenixBroadcaster
             ? $broadcaster->authorize($request, array_values($validated['channels']))

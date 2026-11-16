@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
+use SupabaseLaravel\Realtime\Subscriptions\SubscriptionStore;
 use Tests\TestCase;
 
 /**
@@ -87,6 +88,26 @@ class PhoenixBroadcasterTest extends TestCase
         $this->assertSame('authenticated', $claims['role']);
         $this->assertSame((string) $user->id, $claims['sub']);
         $this->assertEqualsCanonicalizing($data['topics'], $claims['topics']);
+    }
+
+    public function test_asking_for_a_row_level_table_records_the_account_as_its_subscriber(): void
+    {
+        $user = $this->signIn('user');
+        $channels = ['private-realtime.chat_members', "private-realtime.user.{$user->id}"];
+
+        // No socket id, as a Phoenix client asks: the account is recorded all
+        // the same, or the listener would have nobody to send an invitation
+        // to a channel to.
+        $this->postJson('/api/broadcasting/phoenix', ['channels' => $channels])
+            ->assertOk()
+            ->assertJsonPath('data.topics', $channels);
+
+        $this->assertSame([$user->id], app(SubscriptionStore::class)->subscribers('chat_members'));
+
+        // Asked again with each new token: still one row for the account.
+        $this->postJson('/api/broadcasting/phoenix', ['channels' => $channels])->assertOk();
+        $this->assertDatabaseCount('realtime_subscriptions', 1);
+        $this->assertDatabaseHas('realtime_subscriptions', ['user_id' => $user->id, 'table_name' => 'chat_members', 'socket_id' => "phoenix.{$user->id}"]);
     }
 
     public function test_a_guest_gets_no_token(): void
