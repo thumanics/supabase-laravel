@@ -139,6 +139,12 @@ class PhoneOtpTest extends AuthTestCase
             && $request['phoneNumbers'] === ['+221700000000']
             && ! isset($request['simNumber']));
 
+        // A private server: another path, the same body.
+        Http::fake(['sms.example.com/*' => Http::response(['id' => 'm2'], 202)]);
+        config(['supabase-auth.sms.android_gateway.url' => 'https://sms.example.com', 'supabase-auth.sms.android_gateway.path' => '/api/3rdparty/v1/messages']);
+        app(AndroidGatewaySmsSender::class)->send('+221700000000', 'Your code is 123456');
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://sms.example.com/api/3rdparty/v1/messages');
+
         config(['supabase-auth.sms.android_gateway.url' => null]);
         $this->expectException(\RuntimeException::class);
         app(AndroidGatewaySmsSender::class)->send('+221700000000', 'x');

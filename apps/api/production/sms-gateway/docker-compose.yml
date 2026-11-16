@@ -1,0 +1,85 @@
+# SMS through a phone of yours: the private server of the open-source
+# "SMS Gateway for Android" (https://docs.sms-gate.app).
+#
+#   sms-gateway         the server the API posts messages to, and the phone
+#                       fetches them from
+#   sms-gateway-worker  housekeeping (old messages, devices that left)
+#   sms-gateway-db      MariaDB: accounts of the phones, messages, states
+#
+# What this is NOT: nothing here sends a text message by itself. The message
+# leaves with the SIM card of an Android phone running the application,
+# registered against this server. The phone only needs the Internet (Wi-Fi
+# or mobile data), not the same network as the server: that is what this
+# stack adds over the "local server" mode of the application, where the API
+# has to reach the phone by its local IP address.
+#
+# Two constraints of the application:
+#   - it only talks to its server over HTTPS, with a certificate it trusts:
+#     give this service a domain in Dokploy (Domains > port 3000, HTTPS with
+#     Let's Encrypt). An IP address or plain http:// is refused by the phone;
+#   - the phone is woken up through the project's public relay
+#     (GATEWAY__UPSTREAM_URL, api.sms-gate.app): the server must be able to
+#     reach it. Without it the phone still gets its messages, on its next
+#     poll.
+#
+# The phone: Settings > Cloud Server > API URL https://<domain>/api/mobile/v1
+# and Private token = SMS_GATEWAY_PRIVATE_TOKEN, then Start Service. The
+# application then shows a username and a password: they go in the .env of
+# the API (SMS_GATEWAY_USERNAME / SMS_GATEWAY_PASSWORD), with
+#   AUTH_SMS_DRIVER=android_gateway
+#   SMS_GATEWAY_URL=https://<domain>            (or http://sms-gateway:3000
+#                                                from the same Docker network)
+#   SMS_GATEWAY_PATH=/api/3rdparty/v1/messages
+#
+# Variables: see .env.example. Real values go in Dokploy > Environment.
+services:
+  sms-gateway:
+    image: ghcr.io/android-sms-gateway/server:latest
+    restart: unless-stopped
+    environment: &gateway-env
+      GATEWAY__MODE: private
+      GATEWAY__PRIVATE_TOKEN: ${SMS_GATEWAY_PRIVATE_TOKEN:?SMS_GATEWAY_PRIVATE_TOKEN est obligatoire}
+      HTTP__LISTEN: 0.0.0.0:3000
+      DATABASE__HOST: sms-gateway-db
+      DATABASE__PORT: '3306'
+      DATABASE__USER: sms
+      DATABASE__PASSWORD: ${SMS_GATEWAY_DB_PASSWORD:?SMS_GATEWAY_DB_PASSWORD est obligatoire}
+      DATABASE__DATABASE: sms
+      DATABASE__TIMEZONE: UTC
+    # Published on this host only (Dokploy's own interface already uses
+    # 3000): the domain of Dokploy reaches the container directly.
+    ports:
+      - '${SMS_GATEWAY_BIND:-127.0.0.1}:${SMS_GATEWAY_PORT:-3080}:3000'
+    depends_on:
+      sms-gateway-db:
+        condition: service_healthy
+
+  sms-gateway-worker:
+    image: ghcr.io/android-sms-gateway/server:latest
+    restart: unless-stopped
+    command: ['/app/app', 'worker']
+    environment: *gateway-env
+    depends_on:
+      sms-gateway-db:
+        condition: service_healthy
+
+  sms-gateway-db:
+    image: mariadb:lts
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${SMS_GATEWAY_DB_ROOT_PASSWORD:?SMS_GATEWAY_DB_ROOT_PASSWORD est obligatoire}
+      MARIADB_DATABASE: sms
+      MARIADB_USER: sms
+      MARIADB_PASSWORD: ${SMS_GATEWAY_DB_PASSWORD:?SMS_GATEWAY_DB_PASSWORD est obligatoire}
+      MARIADB_AUTO_UPGRADE: '1'
+    volumes:
+      - sms-gateway-db:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+volumes:
+  sms-gateway-db:

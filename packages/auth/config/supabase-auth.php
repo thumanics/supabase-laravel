@@ -196,6 +196,9 @@ return [
         // leaves with its SIM card. URL like http://192.168.1.50:8080.
         'android_gateway' => [
             'url' => env('SMS_GATEWAY_URL'),
+            // `/message` on the phone itself (local server mode),
+            // `/api/3rdparty/v1/messages` on a private server.
+            'path' => env('SMS_GATEWAY_PATH', '/message'),
             'username' => env('SMS_GATEWAY_USERNAME'),
             'password' => env('SMS_GATEWAY_PASSWORD'),
             // 1 to 3 on a phone with several SIM cards; empty: its default.
