@@ -67,6 +67,10 @@ return [
     */
     'max_related_rows' => 1000,
 
+    // Operations accepted in one HTTP request (a JSON list). The rate limit
+    // and the complexity cap are per operation: a batch multiplies them.
+    'max_batch' => 1,
+
     /*
     | The generated schema is cached in a PHP file, built on the first
     | request. It is cleared after every migration run; rebuild it by hand

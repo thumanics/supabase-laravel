@@ -39,6 +39,10 @@ return [
 
     'max_related_rows' => 1000,
 
+    // Operations accepted in one HTTP request (a JSON list). The rate limit
+    // and the complexity cap are per operation: a batch multiplies them.
+    'max_batch' => 1,
+
     // Cleared after every migration run; by hand: php artisan lighthouse:clear-cache.
     'schema_cache' => [
         'enable' => env('GRAPHQL_SCHEMA_CACHE', ! in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)),

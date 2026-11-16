@@ -231,10 +231,13 @@ class SchemaGenerator implements SchemaSourceProvider
         foreach ($entries as $entry) {
             $used = array_fill_keys(array_map(fn (Column $column): string => $column->name, $entry->table->columns), true);
             $fields = [];
+            // A relation is followed from a column of the parent: only one the
+            // caller may read, or the related row would give its value away.
+            $readable = array_map(fn (Column $column): string => $column->name, $entry->rowColumns());
 
             foreach ($foreignKeys[$entry->connection] ?? [] as $foreignKey) {
                 $target = $targets[$entry->connection.'|'.$foreignKey->foreignTable] ?? null;
-                if ($foreignKey->table !== $entry->table->table || $target === null || ! $target->isFilterable($foreignKey->foreignColumn)) {
+                if ($foreignKey->table !== $entry->table->table || $target === null || ! $target->isFilterable($foreignKey->foreignColumn) || ! in_array($foreignKey->column, $readable, true)) {
                     continue;
                 }
 
@@ -251,10 +254,10 @@ class SchemaGenerator implements SchemaSourceProvider
                 $fields[] = "  {$name}: {$target->type} ".$this->directive('one', $target, $foreignKey->foreignColumn, $foreignKey->column);
             }
 
-            $incoming = array_values(array_filter($foreignKeys[$entry->connection] ?? [], function (ForeignKey $foreignKey) use ($entry, $targets): bool {
+            $incoming = array_values(array_filter($foreignKeys[$entry->connection] ?? [], function (ForeignKey $foreignKey) use ($entry, $targets, $readable): bool {
                 $child = $targets[$entry->connection.'|'.$foreignKey->table] ?? null;
 
-                return $foreignKey->foreignTable === $entry->table->table && $child !== null && $child->isFilterable($foreignKey->column);
+                return $foreignKey->foreignTable === $entry->table->table && $child !== null && $child->isFilterable($foreignKey->column) && in_array($foreignKey->foreignColumn, $readable, true);
             }));
             $perChild = array_count_values(array_map(fn (ForeignKey $foreignKey): string => $foreignKey->table, $incoming));
             foreach ($incoming as $foreignKey) {

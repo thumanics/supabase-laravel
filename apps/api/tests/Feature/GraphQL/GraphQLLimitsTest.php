@@ -58,6 +58,15 @@ class GraphQLLimitsTest extends GraphQLTestCase
         $this->assertStringStartsWith('Max query complexity should be 100', $response->json('errors.0.message'));
     }
 
+    public function test_a_batch_of_operations_is_refused(): void
+    {
+        $operation = ['query' => '{ categoriesCollection { nodes { id } } }'];
+
+        $this->postJson('/graphql/v1', [$operation, $operation])
+            ->assertStatus(400)
+            ->assertJsonPath('errors.0.message', 'Too many operations in one request.');
+    }
+
     public function test_introspection_is_available_by_default(): void
     {
         $data = $this->data('{ __schema { queryType { name } mutationType { name } } }');
