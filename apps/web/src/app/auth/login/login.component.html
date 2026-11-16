@@ -49,24 +49,127 @@
                   Sign in with your credentials below.
                 </h4>
               </div>
-              <!-- Formulaire -->
-              <div class="flex flex-col gap-4">
-                <div class="flex flex-col">
-                  <formly-form
-                    [form]="loginFormGroup"
-                    [fields]="loginfields"
-                    [model]="loginModel"></formly-form>
-                </div>
-                <!-- Bouton de connexion -->
+              @switch (method()) {
+                @case ('sms') {
+                  <!-- Code par SMS -->
+                  <section aria-labelledby="sign-in-sms-title">
+                    <h3 id="sign-in-sms-title" class="m-0 mb-2 text-base font-medium">
+                      {{ 'sign_in.sms.title' | translate }}
+                    </h3>
+                    <vex-sms-sign-in
+                      (signedIn)="onSignedIn()"
+                      (unavailable)="markDisabled('sms')" />
+                  </section>
+                }
+                @case ('sso') {
+                  <!-- SSO d'entreprise -->
+                  <section aria-labelledby="sign-in-sso-title">
+                    <h3 id="sign-in-sso-title" class="m-0 mb-2 text-base font-medium">
+                      {{ 'sign_in.sso.title' | translate }}
+                    </h3>
+                    <vex-sso-sign-in (unavailable)="markDisabled('sso')" />
+                  </section>
+                }
+                @default {
+                  <!-- Formulaire -->
+                  <div class="flex flex-col gap-4">
+                    <div class="flex flex-col">
+                      <formly-form
+                        [form]="loginFormGroup"
+                        [fields]="loginfields"
+                        [model]="loginModel"></formly-form>
+                    </div>
+                    <!-- Bouton de connexion -->
+                    <button
+                      (click)="send()"
+                      [disabled]="loginFormGroup.invalid"
+                      color="primary"
+                      class="w-full"
+                      mat-raised-button>
+                      <span rxTranslate="login.submit">SIGN IN</span>
+                    </button>
+                  </div>
+                }
+              }
+
+              @if (methodError(); as key) {
+                <p
+                  class="text-red-600 text-sm mt-3 mb-0"
+                  role="alert"
+                  data-testid="sign-in-method-error">
+                  {{ key | translate }}
+                </p>
+              }
+
+              <!-- Autres moyens de connexion (packages/auth) -->
+              @if (method() !== 'password') {
                 <button
-                  (click)="send()"
-                  [disabled]="loginFormGroup.invalid"
-                  color="primary"
-                  class="w-full"
-                  mat-raised-button>
-                  <span rxTranslate="login.submit">SIGN IN</span>
+                  mat-button
+                  type="button"
+                  class="mt-4 w-full"
+                  data-testid="sign-in-back"
+                  (click)="choose('password')">
+                  <mat-icon svgIcon="mat:arrow_back"></mat-icon>
+                  {{ 'sign_in.back_to_password' | translate }}
                 </button>
-              </div>
+              } @else if (offersAny) {
+                <div
+                  class="mt-6"
+                  role="group"
+                  aria-labelledby="sign-in-methods-title">
+                  <div class="flex items-center gap-3 mb-3">
+                    <span class="flex-auto border-t"></span>
+                    <span
+                      id="sign-in-methods-title"
+                      class="text-secondary text-xs">
+                      {{ 'sign_in.other_methods' | translate }}
+                    </span>
+                    <span class="flex-auto border-t"></span>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    @if (offers('passkey')) {
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        class="flex-auto"
+                        data-testid="sign-in-passkey"
+                        [disabled]="passkeyBusy()"
+                        [attr.aria-label]="'sign_in.passkey.label' | translate"
+                        [matTooltip]="'sign_in.passkey.label' | translate"
+                        (click)="signInWithPasskey()">
+                        <mat-icon svgIcon="mat:fingerprint"></mat-icon>
+                        {{ 'sign_in.passkey.short' | translate }}
+                      </button>
+                    }
+                    @if (offers('sms')) {
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        class="flex-auto"
+                        data-testid="sign-in-sms"
+                        [attr.aria-label]="'sign_in.sms.label' | translate"
+                        [matTooltip]="'sign_in.sms.label' | translate"
+                        (click)="choose('sms')">
+                        <mat-icon svgIcon="mat:sms"></mat-icon>
+                        {{ 'sign_in.sms.short' | translate }}
+                      </button>
+                    }
+                    @if (offers('sso')) {
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        class="flex-auto"
+                        data-testid="sign-in-sso"
+                        [attr.aria-label]="'sign_in.sso.label' | translate"
+                        [matTooltip]="'sign_in.sso.label' | translate"
+                        (click)="choose('sso')">
+                        <mat-icon svgIcon="mat:domain"></mat-icon>
+                        {{ 'sign_in.sso.short' | translate }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
             } @else {
               <div class="flex items-center justify-center min-h-[300px]">
                 <vex-loading-spinner></vex-loading-spinner>

@@ -7,6 +7,9 @@
         {{ (pending() === 1 ? 'studio_ops.auth.pending_one' : 'studio_ops.auth.pending_other') | translate: { count: pending() } }}
       </span>
     }
+    <a mat-button routerLink="../sso-providers" data-testid="to-sso-providers">
+      {{ 'studio_sso.title' | translate }}
+    </a>
     @if (!loadError() || !appLoadError()) {
       <button
         mat-stroked-button

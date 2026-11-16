@@ -8,7 +8,8 @@
     "email_verify": "Nous vérifions votre adresse e-mail pour activer votre compte.",
     "email_not_verified": "Votre adresse e-mail n’est pas encore vérifiée : demandez un nouveau lien.",
     "link_expired": "Ce lien a expiré : demandez-en un nouveau pour continuer.",
-    "invite": "Vous avez été invité : choisissez votre mot de passe pour activer votre compte."
+    "invite": "Vous avez été invité : choisissez votre mot de passe pour activer votre compte.",
+    "sso": "Votre organisation vous connecte : nous terminons la connexion."
   },
   "response": {
     "en-cours": "Opération en cours…"
@@ -201,7 +202,8 @@
     "studio-policies": "Règles RLS",
     "studio-sql": "Éditeur SQL",
     "studio-backups": "Sauvegardes",
-    "chat": "Messagerie"
+    "chat": "Messagerie",
+    "studio-sso": "Fournisseurs SSO"
   },
   "settings_page": {
     "sections": {
@@ -757,6 +759,14 @@
     "mfa": {
       "title": "Application d'authentification (TOTP)",
       "description": "Protégez votre compte avec les codes à 6 chiffres d'une application comme Google Authenticator, Microsoft Authenticator ou FreeOTP"
+    },
+    "passkeys": {
+      "title": "Clés d'accès",
+      "description": "Connectez-vous sans mot de passe, avec votre empreinte, votre visage ou le code de votre appareil"
+    },
+    "phone": {
+      "title": "Numéro de téléphone",
+      "description": "Prouvez que le numéro de votre profil est le vôtre pour vous connecter avec un code reçu par SMS"
     }
   },
   "NOTIFICATION_DETAIL": {
@@ -2308,6 +2318,212 @@
     "empty": {
       "title": "Choisissez une conversation",
       "help": "Ouvrez une conversation de la liste, créez un canal ou envoyez un message direct."
+    }
+  },
+  "sign_in": {
+    "other_methods": "Ou se connecter avec",
+    "back_to_password": "Revenir à la connexion par mot de passe",
+    "passkey": {
+      "label": "Se connecter avec une clé d'accès",
+      "short": "Clé d'accès"
+    },
+    "sms": {
+      "label": "Se connecter avec un code par SMS",
+      "short": "Code SMS",
+      "title": "Connexion avec un code par SMS",
+      "intro": "Saisissez le numéro de téléphone vérifié de votre compte : nous vous envoyons un code à 6 chiffres.",
+      "phone": "Numéro de téléphone",
+      "phone_hint": "Format international, par exemple +33612345678",
+      "phone_invalid": "Saisissez le numéro au format international, avec + et l'indicatif du pays.",
+      "send": "Envoyer le code",
+      "sent": "Si {{phone}} est le numéro vérifié d'un compte, un code vient de lui être envoyé. Il est valable quelques minutes.",
+      "code": "Code reçu par SMS",
+      "code_hint": "Les 6 chiffres du message",
+      "verify": "Se connecter",
+      "resend": "Envoyer un nouveau code",
+      "resend_in": "Nouveau code possible dans {{seconds}} s",
+      "change_number": "Utiliser un autre numéro"
+    },
+    "sso": {
+      "label": "Se connecter avec le SSO",
+      "short": "SSO",
+      "title": "Connexion avec votre organisation (SSO)",
+      "intro": "Saisissez votre e-mail professionnel : vous êtes envoyé vers la page de connexion de votre organisation.",
+      "email": "E-mail professionnel",
+      "email_invalid": "Saisissez une adresse e-mail valide.",
+      "continue": "Continuer",
+      "redirecting": "Redirection…"
+    },
+    "errors": {
+      "disabled": "Ce moyen de connexion n'est pas activé sur ce serveur.",
+      "invalid_token": "Code incorrect ou expiré. Vérifiez-le ou demandez-en un nouveau.",
+      "invalid_passkey": "Cette clé d'accès n'a pas été reconnue. Réessayez ou utilisez un autre moyen.",
+      "invalid_code": "Le code de connexion est invalide ou expiré.",
+      "invalid_phone": "Le numéro de téléphone n'est pas au format international.",
+      "sms_failed": "Le SMS n'a pas pu être envoyé. Réessayez plus tard.",
+      "user_blocked": "Ce compte est bloqué. Contactez un administrateur.",
+      "user_banned": "Ce compte est temporairement suspendu.",
+      "sso_provider_not_found": "Aucune connexion SSO n'est configurée pour cette adresse. Vérifiez-la ou utilisez un autre moyen.",
+      "invalid_redirect": "L'adresse de retour de la connexion n'est pas autorisée par le serveur.",
+      "provider_unreachable": "Le fournisseur d'identité est injoignable. Réessayez plus tard.",
+      "provider_misconfigured": "Le fournisseur d'identité est mal configuré. Contactez un administrateur.",
+      "validation_failed": "La valeur saisie n'est pas valide.",
+      "aal2_required": "Cette action demande votre second facteur.",
+      "reauthentication_required": "Action annulée : confirmez votre mot de passe pour continuer.",
+      "not_found": "Cet élément n'existe plus.",
+      "session_expired": "Votre session a expiré. Reconnectez-vous.",
+      "network_error": "Le serveur est injoignable. Vérifiez votre connexion.",
+      "webauthn_exists": "Cet appareil possède déjà une clé d'accès pour votre compte.",
+      "webauthn_unavailable": "Les clés d'accès ne sont pas utilisables sur cette page (connexion non sécurisée ou autre domaine).",
+      "webauthn_failed": "L'appareil n'a pas pu terminer l'opération. Réessayez.",
+      "rate_limited": "Trop de tentatives. Patientez une minute avant de réessayer.",
+      "generic": "Une erreur est survenue. Réessayez."
+    }
+  },
+  "sso_callback": {
+    "title": "Connexion SSO",
+    "working": "Finalisation de la connexion…",
+    "back_to_login": "Retour à la connexion",
+    "errors": {
+      "email_domain_not_allowed": "Le domaine de l'e-mail de votre compte n'est pas servi par ce fournisseur d'identité.",
+      "email_missing": "Le fournisseur d'identité n'a pas transmis votre adresse e-mail. Contactez votre administrateur.",
+      "email_not_verified": "Le fournisseur d'identité indique que votre adresse e-mail n'est pas vérifiée.",
+      "invalid_id_token": "La réponse du fournisseur d'identité n'a pas pu être vérifiée. Réessayez.",
+      "invalid_identity": "Le fournisseur d'identité n'a pas transmis d'identité utilisable.",
+      "invalid_saml_response": "La réponse du fournisseur d'identité n'a pas pu être vérifiée. Réessayez.",
+      "provider_error": "Le fournisseur d'identité a refusé la connexion.",
+      "provider_misconfigured": "Le fournisseur d'identité est mal configuré. Contactez un administrateur.",
+      "provider_unreachable": "Le fournisseur d'identité est injoignable. Réessayez plus tard.",
+      "token_exchange_failed": "Le fournisseur d'identité n'a pas confirmé la connexion. Réessayez.",
+      "user_banned": "Ce compte est temporairement suspendu.",
+      "user_blocked": "Ce compte est bloqué. Contactez un administrateur.",
+      "user_not_found": "Aucun compte ne correspond à votre identité, et les comptes ne sont pas créés automatiquement. Contactez un administrateur.",
+      "invalid_state": "Cette connexion n'a pas été commencée dans ce navigateur, ou elle a expiré. Recommencez.",
+      "invalid_code": "Ce lien de connexion est invalide, expiré ou déjà utilisé. Recommencez depuis la page de connexion, dans le même navigateur.",
+      "disabled": "La connexion SSO n'est pas activée sur ce serveur.",
+      "network_error": "Le serveur est injoignable. Vérifiez votre connexion.",
+      "rate_limited": "Trop de tentatives. Patientez une minute avant de réessayer.",
+      "generic": "La connexion n'a pas pu aboutir. Réessayez."
+    }
+  },
+  "passkeys": {
+    "loading": "Chargement des clés d'accès",
+    "disabled": "Les clés d'accès ne sont pas activées sur ce serveur.",
+    "empty": "Aucune clé d'accès n'est enregistrée.",
+    "default_name": "Clé d'accès",
+    "synced": "Synchronisée",
+    "device_bound": "Cet appareil uniquement",
+    "added_on": "Ajoutée le",
+    "last_used": "dernière utilisation",
+    "never_used": "jamais utilisée",
+    "remove": "Supprimer",
+    "remove_named": "Supprimer la clé d'accès {{name}}",
+    "name_label": "Nom (facultatif)",
+    "name_placeholder": "Ex. ordinateur du bureau",
+    "name_hint": "Le nom ne peut pas être modifié ensuite.",
+    "add": "Ajouter une clé d'accès",
+    "unsupported": "Ce navigateur ne peut pas créer de clé d'accès ici.",
+    "added": "Clé d'accès ajoutée : vous pouvez vous connecter avec.",
+    "removed": "Clé d'accès supprimée.",
+    "confirm_remove": "Supprimer la clé d'accès {{name}} ? Elle ne permettra plus de se connecter."
+  },
+  "phone_verify": {
+    "verified": "Vérifié",
+    "unverified": "Non vérifié",
+    "intro": "Recevez un code par SMS sur ce numéro pour prouver qu'il est le vôtre. Seul un numéro vérifié permet la connexion par SMS.",
+    "send": "Envoyer un code",
+    "code_hint": "Les 6 chiffres envoyés au {{phone}}",
+    "confirm": "Vérifier",
+    "missing": "Votre profil n'a pas de numéro de téléphone. Ajoutez-en un dans votre profil, au format international (+33612345678), puis enregistrez.",
+    "done": "Numéro de téléphone vérifié.",
+    "errors": {
+      "invalid_phone": "Le code ne peut pas être envoyé : le numéro de votre profil n'est pas au format international (+33612345678), ou les SMS ne sont pas activés sur ce serveur."
+    }
+  },
+  "studio_sso": {
+    "title": "Fournisseurs SSO",
+    "subtitle": "Fournisseurs d'identité (OpenID Connect ou SAML) qui connectent les comptes de leurs domaines e-mail. Un domaine appartient à un seul fournisseur activé. Les secrets sont écrits, jamais affichés.",
+    "auth_settings": "Réglages d'authentification",
+    "new": "Nouveau fournisseur",
+    "empty": "Aucun fournisseur d'identité.",
+    "created": "Fournisseur créé.",
+    "updated": "Fournisseur mis à jour.",
+    "deleted": "Fournisseur supprimé.",
+    "delete_confirm": "Supprimer le fournisseur {{name}} ? Les comptes qui lui sont liés ne pourront plus se connecter par lui.",
+    "toggle_named": "Activer {{name}}",
+    "fields": {
+      "name": "Nom",
+      "type": "Protocole",
+      "domains": "Domaines e-mail",
+      "enabled": "Activé",
+      "issuer": "URL de l'émetteur",
+      "client_id": "Identifiant client",
+      "client_secret": "Secret client",
+      "scopes": "Scopes",
+      "email_claim": "Claim de l'e-mail",
+      "require_verified_email": "Exiger un e-mail vérifié",
+      "saml_source": "Réglages du fournisseur d'identité",
+      "metadata_url": "URL des métadonnées",
+      "idp_entity_id": "Entity ID du fournisseur d'identité",
+      "idp_sso_url": "URL de connexion",
+      "idp_certificates": "Certificats de signature (X.509)",
+      "email_attribute": "Attribut de l'e-mail",
+      "name_id_format": "Format du NameID",
+      "auto_provision": "Créer les comptes à leur première connexion"
+    },
+    "types": {
+      "oidc": "OpenID Connect",
+      "saml": "SAML 2.0"
+    },
+    "saml_sources": {
+      "metadata": "Lus depuis une URL de métadonnées",
+      "manual": "Saisis à la main"
+    },
+    "name_id_formats": {
+      "0": "Non spécifié",
+      "1": "Adresse e-mail",
+      "2": "Persistant"
+    },
+    "hints": {
+      "type": "Ne peut plus être changé une fois le fournisseur créé.",
+      "type_locked": "Le protocole d'un fournisseur ne peut pas changer.",
+      "name": "Visible des administrateurs uniquement.",
+      "domains": "Séparés par des virgules. Les comptes de ces domaines se connectent par ce fournisseur.",
+      "issuer": "Adresse https de l'émetteur ; son document de découverte y est lu.",
+      "client_secret": "Obligatoire. Il est stocké chiffré et n'est plus jamais affiché.",
+      "client_secret_keep": "Laissez vide pour conserver le secret actuel.",
+      "scopes": "Séparés par des espaces ; doivent contenir openid.",
+      "email_claim": "Le claim du jeton d'identité qui porte l'adresse e-mail.",
+      "require_verified_email": "Refuse une identité dont le fournisseur ne déclare pas l'e-mail vérifié.",
+      "metadata_url": "Adresse https du document de métadonnées : il est lu maintenant et son contenu enregistré.",
+      "idp_sso_url": "Adresse https vers laquelle le navigateur est envoyé.",
+      "idp_certificates": "Un ou plusieurs certificats au format PEM.",
+      "email_attribute": "Attribut de l'assertion qui porte l'e-mail ; vide : le NameID.",
+      "auto_provision": "Désactivé : seuls les comptes qui existent déjà peuvent se connecter.",
+      "enabled": "Un fournisseur désactivé ne connecte personne et libère ses domaines."
+    },
+    "errors": {
+      "reauthentication_required": "Action annulée : une authentification récente est requise.",
+      "invalid": "Certaines valeurs ont été refusées : voyez les champs ci-dessous.",
+      "client_secret": "Le secret client est obligatoire."
+    },
+    "urls": {
+      "open": "Adresses pour le fournisseur d'identité",
+      "title": "Adresses à donner à {{name}}",
+      "intro_oidc": "Autorisez cette URI de redirection dans l'application déclarée chez le fournisseur d'identité.",
+      "intro_saml": "Configurez le fournisseur d'identité avec ces adresses, ou donnez-lui l'URL des métadonnées.",
+      "redirect_uri": "URI de redirection",
+      "entity_id": "Entity ID (audience)",
+      "acs_url": "URL du service consommateur d'assertions (ACS)",
+      "metadata_url": "URL des métadonnées de ce fournisseur de service",
+      "copy_named": "Copier : {{label}}",
+      "copied": "Copié dans le presse-papiers.",
+      "hint": "Ces adresses restent disponibles depuis la liste.",
+      "done": "Terminé"
+    },
+    "dialog": {
+      "create_title": "Nouveau fournisseur d'identité",
+      "edit_title": "Modifier le fournisseur d'identité"
     }
   }
 }

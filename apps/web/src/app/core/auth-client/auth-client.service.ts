@@ -6,7 +6,10 @@ import { AUTH_BROADCAST_CHANNEL, AUTH_STATUS_URL, AUTH_URL } from './auth-client
 import { runAuthRequest, toAuthError } from './auth-http';
 import { AuthAdminApi } from './auth-admin-api';
 import { AuthMfaApi } from './auth-mfa-api';
+import { AuthPasskeyApi } from './auth-passkey-api';
 import {
+  SsoSignInParams,
+  SsoStart,
   AuthChangeEvent,
   AuthError,
   AuthResult,
@@ -112,6 +115,13 @@ export class AuthClient implements OnDestroy {
 
   /** Administration of the accounts (role admin): invitations, sessions, MFA reset, bans. */
   readonly admin = new AuthAdminApi(this.http, this.url);
+
+  /** Passkeys (WebAuthn) of the account and sign-in with one; the ceremony is run by `PasskeyService`. */
+  readonly passkeys = new AuthPasskeyApi(this.http, this.url, {
+    onSignedIn: async () => {
+      await this.reload('SIGNED_IN');
+    }
+  });
 
   ngOnDestroy(): void {
     this.broadcast.close();
@@ -249,6 +259,84 @@ export class AuthClient implements OnDestroy {
       body['password'] = params.password;
     }
     const result = await runAuthRequest(this.http.post<{ user?: AuthUser | null }>(`${this.url}/verify`, body), (res) => ({
+      user: res.user ?? null
+    }));
+    if (result.data) {
+      await this.reload('SIGNED_IN');
+    }
+    return result;
+  }
+
+  /**
+   * POST /auth/v1/otp (supabase-js `signInWithOtp({ phone })`): a code by
+   * text message. The answer is the same whether the number is known or
+   * not; 404 `disabled` when the server has the method turned off.
+   */
+  signInWithOtp(params: { phone: string }): Promise<AuthResult<{ message: string }>> {
+    return runAuthRequest(this.http.post<{ message?: string }>(`${this.url}/otp`, { phone: params.phone }), (res) => ({
+      message: res.message ?? ''
+    }));
+  }
+
+  /** POST /auth/v1/otp/verify: the code of the text message opens the session. */
+  async verifyPhoneOtp(params: { phone: string; token: string }): Promise<AuthResult<{ user: AuthUser | null }>> {
+    const result = await runAuthRequest(
+      this.http.post<{ user?: AuthUser | null }>(`${this.url}/otp/verify`, { phone: params.phone, token: params.token }),
+      (res) => ({ user: res.user ?? null })
+    );
+    if (result.data) {
+      await this.reload('SIGNED_IN');
+    }
+    return result;
+  }
+
+  /** POST /auth/v1/phone/challenge: a code to the number of the signed-in profile. */
+  challengePhone(): Promise<AuthResult<{ message: string }>> {
+    return runAuthRequest(this.http.post<{ message?: string }>(`${this.url}/phone/challenge`, {}), (res) => ({
+      message: res.message ?? ''
+    }));
+  }
+
+  /** POST /auth/v1/phone/verify: marks the number of the profile as verified. */
+  verifyPhone(params: { token: string }): Promise<AuthResult<{ phone_verified: boolean }>> {
+    return runAuthRequest(
+      this.http.post<{ phone_verified?: boolean }>(`${this.url}/phone/verify`, { token: params.token }),
+      (res) => ({ phone_verified: res.phone_verified === true })
+    );
+  }
+
+  /**
+   * POST /auth/v1/sso (supabase-js `signInWithSSO`): the address of the
+   * identity provider the browser must go to. The API also sets an
+   * HttpOnly cookie binding the sign-in to this browser.
+   */
+  signInWithSSO(params: SsoSignInParams): Promise<AuthResult<SsoStart>> {
+    const body: Record<string, string> = {};
+    if (params.email) {
+      body['email'] = params.email;
+    }
+    if (params.domain) {
+      body['domain'] = params.domain;
+    }
+    if (params.providerId) {
+      body['provider_id'] = params.providerId;
+    }
+    if (params.redirectTo) {
+      body['redirect_to'] = params.redirectTo;
+    }
+    return runAuthRequest(this.http.post<SsoStart>(`${this.url}/sso`, body), (res) => ({
+      url: res.url,
+      provider: res.provider ?? null
+    }));
+  }
+
+  /**
+   * POST /auth/v1/sso/exchange: trades the single-use code the identity
+   * provider sent the browser back with for the session (same browser: the
+   * cookie of `signInWithSSO` travels with the request).
+   */
+  async exchangeSsoCode(code: string): Promise<AuthResult<{ user: AuthUser | null }>> {
+    const result = await runAuthRequest(this.http.post<{ user?: AuthUser | null }>(`${this.url}/sso/exchange`, { code }), (res) => ({
       user: res.user ?? null
     }));
     if (result.data) {

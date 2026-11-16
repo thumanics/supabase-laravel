@@ -65,6 +65,15 @@ const authRoute: VexRoutes = [
           )
       },
       {
+        // Where the identity provider sends the browser back after a single
+        // sign-on (packages/auth `sso.redirect`): ?code=… or ?error=….
+        path: 'auth/sso',
+        loadComponent: () =>
+          import('./sso-callback/sso-callback.component').then(
+            (m) => m.SsoCallbackComponent
+          )
+      },
+      {
         path: 'not-found-auth',
         loadComponent: () =>
           import('./errors/error-404/error-404.component').then(

@@ -231,3 +231,34 @@ export interface BanState {
   /** ISO date of the end of the ban; null once lifted. */
   banned_until: string | null;
 }
+
+// ---------------------------------------------------------------------
+// Sign-in by text message, passkeys, single sign-on
+// ---------------------------------------------------------------------
+
+/** A passkey of the account (GET /auth/v1/passkeys). */
+export interface Passkey {
+  id: string;
+  friendly_name: string | null;
+  transports: string[];
+  aaguid: string | null;
+  /** Synced by its provider (iCloud Keychain, Google Password Manager…) rather than bound to one device. */
+  backed_up: boolean | null;
+  last_used_at: string | null;
+  created_at: string | null;
+}
+
+/** POST /auth/v1/sso: where the browser goes to sign in. */
+export interface SsoStart {
+  url: string;
+  provider: { id: string; type: 'oidc' | 'saml'; name: string } | null;
+}
+
+/** What POST /auth/v1/sso takes: one of the three finds the provider. */
+export interface SsoSignInParams {
+  email?: string;
+  domain?: string;
+  providerId?: string;
+  /** Must be in the allow-list of the API; its own default (`/auth/sso`) when left out. */
+  redirectTo?: string;
+}

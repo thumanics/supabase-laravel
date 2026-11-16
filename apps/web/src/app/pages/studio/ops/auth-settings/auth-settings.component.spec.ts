@@ -2,6 +2,7 @@ import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -74,6 +75,7 @@ describe('AuthSettingsComponent', () => {
       providers: [
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
+        provideRouter([]),
         { provide: AuthSettingsService, useValue: auth },
         { provide: SettingsService, useValue: app },
         { provide: MatSnackBar, useValue: snackbar },

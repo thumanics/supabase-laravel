@@ -18,6 +18,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, merge } from 'rxjs';
 import { VEX_THEMES } from '@vex/config/config.token';
@@ -66,6 +67,7 @@ type NumericKey = keyof typeof AUTH_SETTINGS_BOUNDS;
     MatProgressBarModule,
     MatSelectModule,
     MatSlideToggleModule,
+    RouterLink,
     TranslateModule
   ],
   templateUrl: './auth-settings.component.html'

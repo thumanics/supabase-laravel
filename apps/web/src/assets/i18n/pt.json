@@ -8,7 +8,8 @@
     "email_verify": "Estamos a verificar o seu endereço de e-mail para ativar a sua conta.",
     "email_not_verified": "O seu endereço de e-mail ainda não foi verificado: peça uma nova ligação.",
     "link_expired": "Esta ligação expirou: peça uma nova para continuar.",
-    "invite": "Foi convidado: escolha a sua palavra-passe para ativar a sua conta."
+    "invite": "Foi convidado: escolha a sua palavra-passe para ativar a sua conta.",
+    "sso": "A sua organização inicia a sua sessão: estamos a concluir o início de sessão."
   },
   "response": {
     "en-cours": "Operação em curso…"
@@ -189,7 +190,8 @@
     "studio-policies": "Regras RLS",
     "studio-sql": "Editor SQL",
     "studio-backups": "Cópias de segurança",
-    "chat": "Mensagens"
+    "chat": "Mensagens",
+    "studio-sso": "Fornecedores SSO"
   },
   "settings_page": {
     "sections": {
@@ -745,6 +747,14 @@
     "mfa": {
       "title": "Aplicação de autenticação (TOTP)",
       "description": "Proteja a sua conta com os códigos de 6 dígitos de uma aplicação como Google Authenticator, Microsoft Authenticator ou FreeOTP"
+    },
+    "passkeys": {
+      "title": "Chaves de acesso",
+      "description": "Inicie sessão sem palavra-passe, com a impressão digital, o rosto ou o código do seu dispositivo"
+    },
+    "phone": {
+      "title": "Número de telefone",
+      "description": "Prove que o número do seu perfil é seu para iniciar sessão com um código recebido por SMS"
     }
   },
   "NOTIFICATION_DETAIL": {
@@ -2308,6 +2318,212 @@
     "empty": {
       "title": "Escolha uma conversa",
       "help": "Abra uma conversa da lista, crie um canal ou envie uma mensagem direta."
+    }
+  },
+  "sign_in": {
+    "other_methods": "Ou iniciar sessão com",
+    "back_to_password": "Voltar ao início de sessão com palavra-passe",
+    "passkey": {
+      "label": "Iniciar sessão com uma chave de acesso",
+      "short": "Chave de acesso"
+    },
+    "sms": {
+      "label": "Iniciar sessão com um código por SMS",
+      "short": "Código SMS",
+      "title": "Início de sessão com um código por SMS",
+      "intro": "Introduza o número de telefone verificado da sua conta: enviamos-lhe um código de 6 dígitos.",
+      "phone": "Número de telefone",
+      "phone_hint": "Formato internacional, por exemplo +351912345678",
+      "phone_invalid": "Introduza o número no formato internacional, com + e o indicativo do país.",
+      "send": "Enviar o código",
+      "sent": "Se {{phone}} for o número verificado de uma conta, acabou de lhe ser enviado um código. É válido durante alguns minutos.",
+      "code": "Código recebido por SMS",
+      "code_hint": "Os 6 dígitos da mensagem",
+      "verify": "Iniciar sessão",
+      "resend": "Enviar um novo código",
+      "resend_in": "Novo código possível dentro de {{seconds}} s",
+      "change_number": "Usar outro número"
+    },
+    "sso": {
+      "label": "Iniciar sessão com SSO",
+      "short": "SSO",
+      "title": "Início de sessão com a sua organização (SSO)",
+      "intro": "Introduza o seu e-mail profissional: é enviado para a página de início de sessão da sua organização.",
+      "email": "E-mail profissional",
+      "email_invalid": "Introduza um endereço de e-mail válido.",
+      "continue": "Continuar",
+      "redirecting": "A redirecionar…"
+    },
+    "errors": {
+      "disabled": "Este método de início de sessão não está ativado neste servidor.",
+      "invalid_token": "Código incorreto ou expirado. Verifique-o ou peça um novo.",
+      "invalid_passkey": "Esta chave de acesso não foi reconhecida. Tente novamente ou use outro método.",
+      "invalid_code": "O código de início de sessão é inválido ou expirou.",
+      "invalid_phone": "O número de telefone não está no formato internacional.",
+      "sms_failed": "Não foi possível enviar o SMS. Tente novamente mais tarde.",
+      "user_blocked": "Esta conta está bloqueada. Contacte um administrador.",
+      "user_banned": "Esta conta está temporariamente suspensa.",
+      "sso_provider_not_found": "Nenhum SSO está configurado para este endereço. Verifique-o ou use outro método.",
+      "invalid_redirect": "O endereço de retorno do início de sessão não é permitido pelo servidor.",
+      "provider_unreachable": "O fornecedor de identidade está inacessível. Tente novamente mais tarde.",
+      "provider_misconfigured": "O fornecedor de identidade está mal configurado. Contacte um administrador.",
+      "validation_failed": "O valor introduzido não é válido.",
+      "aal2_required": "Esta ação exige o seu segundo fator.",
+      "reauthentication_required": "Ação cancelada: confirme a sua palavra-passe para continuar.",
+      "not_found": "Este elemento já não existe.",
+      "session_expired": "A sua sessão expirou. Inicie sessão novamente.",
+      "network_error": "O servidor está inacessível. Verifique a sua ligação.",
+      "webauthn_exists": "Este dispositivo já tem uma chave de acesso para a sua conta.",
+      "webauthn_unavailable": "As chaves de acesso não podem ser usadas nesta página (ligação não segura ou outro domínio).",
+      "webauthn_failed": "O dispositivo não conseguiu concluir a operação. Tente novamente.",
+      "rate_limited": "Demasiadas tentativas. Aguarde um minuto antes de tentar novamente.",
+      "generic": "Ocorreu um erro. Tente novamente."
+    }
+  },
+  "sso_callback": {
+    "title": "Início de sessão SSO",
+    "working": "A concluir o início de sessão…",
+    "back_to_login": "Voltar ao início de sessão",
+    "errors": {
+      "email_domain_not_allowed": "O domínio do e-mail da sua conta não é servido por este fornecedor de identidade.",
+      "email_missing": "O fornecedor de identidade não transmitiu o seu endereço de e-mail. Contacte o seu administrador.",
+      "email_not_verified": "O fornecedor de identidade indica que o seu endereço de e-mail não está verificado.",
+      "invalid_id_token": "Não foi possível verificar a resposta do fornecedor de identidade. Tente novamente.",
+      "invalid_identity": "O fornecedor de identidade não transmitiu uma identidade utilizável.",
+      "invalid_saml_response": "Não foi possível verificar a resposta do fornecedor de identidade. Tente novamente.",
+      "provider_error": "O fornecedor de identidade recusou o início de sessão.",
+      "provider_misconfigured": "O fornecedor de identidade está mal configurado. Contacte um administrador.",
+      "provider_unreachable": "O fornecedor de identidade está inacessível. Tente novamente mais tarde.",
+      "token_exchange_failed": "O fornecedor de identidade não confirmou o início de sessão. Tente novamente.",
+      "user_banned": "Esta conta está temporariamente suspensa.",
+      "user_blocked": "Esta conta está bloqueada. Contacte um administrador.",
+      "user_not_found": "Nenhuma conta corresponde à sua identidade, e as contas não são criadas automaticamente. Contacte um administrador.",
+      "invalid_state": "Este início de sessão não foi começado neste navegador, ou expirou. Recomece.",
+      "invalid_code": "Esta ligação de início de sessão é inválida, expirou ou já foi usada. Recomece a partir da página de início de sessão, no mesmo navegador.",
+      "disabled": "O SSO não está ativado neste servidor.",
+      "network_error": "O servidor está inacessível. Verifique a sua ligação.",
+      "rate_limited": "Demasiadas tentativas. Aguarde um minuto antes de tentar novamente.",
+      "generic": "Não foi possível concluir o início de sessão. Tente novamente."
+    }
+  },
+  "passkeys": {
+    "loading": "A carregar as chaves de acesso",
+    "disabled": "As chaves de acesso não estão ativadas neste servidor.",
+    "empty": "Nenhuma chave de acesso registada.",
+    "default_name": "Chave de acesso",
+    "synced": "Sincronizada",
+    "device_bound": "Apenas este dispositivo",
+    "added_on": "Adicionada em",
+    "last_used": "última utilização",
+    "never_used": "nunca utilizada",
+    "remove": "Remover",
+    "remove_named": "Remover a chave de acesso {{name}}",
+    "name_label": "Nome (opcional)",
+    "name_placeholder": "Ex.: portátil do trabalho",
+    "name_hint": "O nome não pode ser alterado depois.",
+    "add": "Adicionar uma chave de acesso",
+    "unsupported": "Este navegador não pode criar uma chave de acesso aqui.",
+    "added": "Chave de acesso adicionada: pode iniciar sessão com ela.",
+    "removed": "Chave de acesso removida.",
+    "confirm_remove": "Remover a chave de acesso {{name}}? Deixará de poder ser usada para iniciar sessão."
+  },
+  "phone_verify": {
+    "verified": "Verificado",
+    "unverified": "Não verificado",
+    "intro": "Receba um código por SMS neste número para provar que é seu. Só um número verificado permite iniciar sessão por SMS.",
+    "send": "Enviar um código",
+    "code_hint": "Os 6 dígitos enviados para {{phone}}",
+    "confirm": "Verificar",
+    "missing": "O seu perfil não tem número de telefone. Adicione um no seu perfil, no formato internacional (+351912345678), e guarde.",
+    "done": "Número de telefone verificado.",
+    "errors": {
+      "invalid_phone": "O código não pode ser enviado: o número do seu perfil não está no formato internacional (+351912345678), ou os SMS não estão ativados neste servidor."
+    }
+  },
+  "studio_sso": {
+    "title": "Fornecedores SSO",
+    "subtitle": "Fornecedores de identidade (OpenID Connect ou SAML) que iniciam a sessão das contas dos seus domínios de e-mail. Um domínio pertence a um único fornecedor ativado. Os segredos são escritos, nunca mostrados.",
+    "auth_settings": "Definições de autenticação",
+    "new": "Novo fornecedor",
+    "empty": "Nenhum fornecedor de identidade.",
+    "created": "Fornecedor criado.",
+    "updated": "Fornecedor atualizado.",
+    "deleted": "Fornecedor eliminado.",
+    "delete_confirm": "Eliminar o fornecedor {{name}}? As contas ligadas a ele deixam de poder iniciar sessão através dele.",
+    "toggle_named": "Ativar {{name}}",
+    "fields": {
+      "name": "Nome",
+      "type": "Protocolo",
+      "domains": "Domínios de e-mail",
+      "enabled": "Ativado",
+      "issuer": "URL do emissor",
+      "client_id": "ID do cliente",
+      "client_secret": "Segredo do cliente",
+      "scopes": "Scopes",
+      "email_claim": "Claim do e-mail",
+      "require_verified_email": "Exigir um e-mail verificado",
+      "saml_source": "Definições do fornecedor de identidade",
+      "metadata_url": "URL dos metadados",
+      "idp_entity_id": "Entity ID do fornecedor de identidade",
+      "idp_sso_url": "URL de início de sessão",
+      "idp_certificates": "Certificados de assinatura (X.509)",
+      "email_attribute": "Atributo do e-mail",
+      "name_id_format": "Formato do NameID",
+      "auto_provision": "Criar as contas no primeiro início de sessão"
+    },
+    "types": {
+      "oidc": "OpenID Connect",
+      "saml": "SAML 2.0"
+    },
+    "saml_sources": {
+      "metadata": "Lidas de um URL de metadados",
+      "manual": "Introduzidas à mão"
+    },
+    "name_id_formats": {
+      "0": "Não especificado",
+      "1": "Endereço de e-mail",
+      "2": "Persistente"
+    },
+    "hints": {
+      "type": "Não pode ser alterado depois de o fornecedor ser criado.",
+      "type_locked": "O protocolo de um fornecedor não pode mudar.",
+      "name": "Visível apenas para os administradores.",
+      "domains": "Separados por vírgulas. As contas destes domínios iniciam sessão através deste fornecedor.",
+      "issuer": "Endereço https do emissor; o seu documento de descoberta é lido a partir dele.",
+      "client_secret": "Obrigatório. É guardado cifrado e nunca mais é mostrado.",
+      "client_secret_keep": "Deixe vazio para manter o segredo atual.",
+      "scopes": "Separados por espaços; devem incluir openid.",
+      "email_claim": "O claim do token de identidade que contém o endereço de e-mail.",
+      "require_verified_email": "Recusa uma identidade cujo e-mail o fornecedor não declara verificado.",
+      "metadata_url": "Endereço https do documento de metadados: é lido agora e o seu conteúdo guardado.",
+      "idp_sso_url": "Endereço https para onde o navegador é enviado.",
+      "idp_certificates": "Um ou vários certificados em formato PEM.",
+      "email_attribute": "Atributo da asserção que contém o e-mail; vazio: o NameID.",
+      "auto_provision": "Desativado: só as contas que já existem podem iniciar sessão.",
+      "enabled": "Um fornecedor desativado não inicia a sessão de ninguém e liberta os seus domínios."
+    },
+    "errors": {
+      "reauthentication_required": "Ação cancelada: é necessária uma autenticação recente.",
+      "invalid": "Alguns valores foram recusados: veja os campos abaixo.",
+      "client_secret": "O segredo do cliente é obrigatório."
+    },
+    "urls": {
+      "open": "Endereços para o fornecedor de identidade",
+      "title": "Endereços a dar a {{name}}",
+      "intro_oidc": "Autorize este URI de redirecionamento na aplicação registada no fornecedor de identidade.",
+      "intro_saml": "Configure o fornecedor de identidade com estes endereços, ou dê-lhe o URL dos metadados.",
+      "redirect_uri": "URI de redirecionamento",
+      "entity_id": "Entity ID (audiência)",
+      "acs_url": "URL do serviço consumidor de asserções (ACS)",
+      "metadata_url": "URL dos metadados deste fornecedor de serviço",
+      "copy_named": "Copiar: {{label}}",
+      "copied": "Copiado para a área de transferência.",
+      "hint": "Estes endereços continuam disponíveis a partir da lista.",
+      "done": "Concluído"
+    },
+    "dialog": {
+      "create_title": "Novo fornecedor de identidade",
+      "edit_title": "Editar o fornecedor de identidade"
     }
   }
 }

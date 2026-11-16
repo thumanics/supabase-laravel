@@ -26,12 +26,11 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
 import { AdminAuthService } from 'src/app/services/admin-auth.service';
 import { SettingsService } from 'src/app/services/settings.service';
-import {
-  getAndClearRedirectUrl,
-  isReturnUrlAllowed
-} from 'src/app/guards/auth.guard';
-import { GenericApiService } from 'src/app/services/generic-api.service';
-import { Menu } from 'src/app/interfaces/Menu';
+import { PasskeyService } from '../sign-in/passkey.service';
+import { PostLoginRedirect } from '../sign-in/post-login-redirect.service';
+import { isMethodDisabled, signInErrorKey } from '../sign-in/sign-in-errors';
+import { SmsSignInComponent } from '../sign-in/sms-sign-in.component';
+import { SsoSignInComponent } from '../sign-in/sso-sign-in.component';
 import { credentialsFormLogin } from 'src/app/interfaces/Credentials-form-login';
 import { loginFormFormlyFields } from 'src/app/interfaces/User';
 import { Setting } from 'src/app/interfaces/setting';
@@ -39,6 +38,9 @@ import { EmailNotVerifiedComponent } from '../email-not-verified/email-not-verif
 import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { switchMap } from 'rxjs';
+
+type AlternativeMethod = 'passkey' | 'sms' | 'sso';
+type SignInMethod = 'password' | 'sms' | 'sso';
 
 @Component({
   selector: 'vex-login',
@@ -64,7 +66,9 @@ import { switchMap } from 'rxjs';
     EmailNotVerifiedComponent,
     LoadingSpinnerComponent,
     AsyncPipe,
-    SharedModule
+    SharedModule,
+    SmsSignInComponent,
+    SsoSignInComponent
   ]
 })
 export class LoginComponent implements OnInit {
@@ -74,7 +78,8 @@ export class LoginComponent implements OnInit {
   private readonly settingsService = inject(SettingsService);
   public readonly authService = inject(AuthService);
   private readonly adminAuthService = inject(AdminAuthService);
-  private readonly genericApi = inject(GenericApiService);
+  private readonly postLogin = inject(PostLoginRedirect);
+  private readonly passkeys = inject(PasskeyService);
 
   // Signals pour l'état du composant
   readonly inputType = signal<string>('password');
@@ -85,6 +90,23 @@ export class LoginComponent implements OnInit {
   readonly sucess = signal<boolean>(false);
   readonly LoadingForm = signal<boolean>(false);
   readonly mailmessage = signal<string | undefined>('');
+
+  /**
+   * What the right-hand column shows: the password form, or one of the
+   * other sign-in methods of packages/auth (a code by text message, single
+   * sign-on). A passkey needs no form: its button opens the browser prompt.
+   */
+  readonly method = signal<SignInMethod>('password');
+  /**
+   * Methods the server answered `disabled` for. The API publishes no flag
+   * saying which ones are on, so each is offered until it says so.
+   */
+  readonly disabledMethods = signal<readonly AlternativeMethod[]>([]);
+  /** The browser can use passkeys (WebAuthn API present, secure context). */
+  readonly passkeySupported = this.passkeys.supported();
+  readonly passkeyBusy = signal(false);
+  /** Translation key of the last failure of an alternative method. */
+  readonly methodError = signal<string | null>(null);
 
   settings: Setting | null = null;
   isAdminLogin: boolean = false;
@@ -171,31 +193,65 @@ export class LoginComponent implements OnInit {
 
   redirectAfterLogin(): void {
     // URL sauvegardée (session expirée) ou page d'accueil par défaut. L'URL
-    // n'est suivie que si le rôle du compte connecté y a accès (menus).
-    const redirectUrl = getAndClearRedirectUrl();
-    if (!redirectUrl) {
-      this.navigateAfterLogin('/index');
-      return;
-    }
-    this.genericApi.getAlls<Menu>('user-menus').subscribe({
-      next: (response) => {
-        const menus = (response?.data as Menu[] | undefined) ?? [];
-        this.navigateAfterLogin(
-          isReturnUrlAllowed(redirectUrl, menus) ? redirectUrl : '/index'
-        );
-      },
-      error: () => this.navigateAfterLogin('/index')
-    });
-  }
-
-  private navigateAfterLogin(targetUrl: string): void {
-    this.router.navigateByUrl(targetUrl).then((navigated) => {
+    // n'est suivie que si le rôle du compte connecté y a accès (menus) :
+    // PostLoginRedirect, partagé avec la page de retour du SSO.
+    void this.postLogin.go().then((navigated) => {
       // Reset uniquement si la navigation a été rejetée (guard return false, etc.)
       // pour ne pas laisser l'utilisateur bloqué sur un spinner.
       if (!navigated) {
         this.isLoading.set(false);
       }
     });
+  }
+
+  /** The alternative methods still on offer (never on the administrators' login page). */
+  offers(method: AlternativeMethod): boolean {
+    if (this.isAdminLogin || this.disabledMethods().includes(method)) {
+      return false;
+    }
+    return method !== 'passkey' || this.passkeySupported;
+  }
+
+  get offersAny(): boolean {
+    return this.offers('passkey') || this.offers('sms') || this.offers('sso');
+  }
+
+  choose(method: SignInMethod): void {
+    this.methodError.set(null);
+    this.method.set(method);
+  }
+
+  /** The browser prompt of the passkeys; a prompt the person closes says nothing. */
+  async signInWithPasskey(): Promise<void> {
+    if (this.passkeyBusy()) {
+      return;
+    }
+    this.passkeyBusy.set(true);
+    this.methodError.set(null);
+    const { error } = await this.passkeys.signIn();
+    this.passkeyBusy.set(false);
+
+    if (error) {
+      this.methodError.set(signInErrorKey(error));
+      if (isMethodDisabled(error)) {
+        this.markDisabled('passkey');
+      }
+      return;
+    }
+    this.onSignedIn();
+  }
+
+  /** A session opened by a passkey or a text message: same continuation as the password. */
+  onSignedIn(): void {
+    this.isLoading.set(true);
+    this.redirectAfterLogin();
+  }
+
+  /** The server has the method turned off: back to the password form, without its button. */
+  markDisabled(method: AlternativeMethod): void {
+    this.disabledMethods.update((list) => (list.includes(method) ? list : [...list, method]));
+    this.method.set('password');
+    this.methodError.set('sign_in.errors.disabled');
   }
 
   private sendLoginWithAdmin(): void {

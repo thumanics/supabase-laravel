@@ -8,7 +8,8 @@
     "email_verify": "We are verifying your e-mail address to activate your account.",
     "email_not_verified": "Your e-mail address is not verified yet: ask for a new link.",
     "link_expired": "This link has expired: ask for a new one to continue.",
-    "invite": "You have been invited: choose your password to activate your account."
+    "invite": "You have been invited: choose your password to activate your account.",
+    "sso": "Your organisation signs you in: we are finishing the sign-in."
   },
   "response": {
     "en-cours": "Operation in progress…"
@@ -201,7 +202,8 @@
     "studio-policies": "Row policies",
     "studio-sql": "SQL editor",
     "studio-backups": "Backups",
-    "chat": "Chat"
+    "chat": "Chat",
+    "studio-sso": "SSO providers"
   },
   "settings_page": {
     "sections": {
@@ -758,6 +760,14 @@
     "mfa": {
       "title": "Authenticator app (TOTP)",
       "description": "Protect your account with the 6-digit codes of an app such as Google Authenticator, Microsoft Authenticator or FreeOTP"
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "description": "Sign in without a password, with your fingerprint, your face or the PIN of your device"
+    },
+    "phone": {
+      "title": "Phone number",
+      "description": "Prove that you hold the number of your profile to sign in with a code by text message"
     }
   },
   "NOTIFICATION_DETAIL": {
@@ -2309,6 +2319,212 @@
     "empty": {
       "title": "Pick a conversation",
       "help": "Open a conversation of the list, create a channel or send a direct message."
+    }
+  },
+  "sign_in": {
+    "other_methods": "Or sign in with",
+    "back_to_password": "Back to the password sign-in",
+    "passkey": {
+      "label": "Sign in with a passkey",
+      "short": "Passkey"
+    },
+    "sms": {
+      "label": "Sign in with a code by SMS",
+      "short": "SMS code",
+      "title": "Sign in with a code by SMS",
+      "intro": "Enter the phone number verified on your account: we send you a 6-digit code.",
+      "phone": "Phone number",
+      "phone_hint": "International format, for example +33612345678",
+      "phone_invalid": "Enter the number in the international format, starting with + and the country code.",
+      "send": "Send the code",
+      "sent": "If {{phone}} is the verified number of an account, a code was just sent to it. It is valid for a few minutes.",
+      "code": "Code received by SMS",
+      "code_hint": "The 6 digits of the message",
+      "verify": "Sign in",
+      "resend": "Send a new code",
+      "resend_in": "New code available in {{seconds}} s",
+      "change_number": "Use another number"
+    },
+    "sso": {
+      "label": "Sign in with SSO",
+      "short": "SSO",
+      "title": "Sign in with your organisation (SSO)",
+      "intro": "Enter your work e-mail: you are sent to the sign-in page of your organisation.",
+      "email": "Work e-mail",
+      "email_invalid": "Enter a valid e-mail address.",
+      "continue": "Continue",
+      "redirecting": "Redirecting…"
+    },
+    "errors": {
+      "disabled": "This sign-in method is not enabled on this server.",
+      "invalid_token": "Wrong or expired code. Check it or ask for a new one.",
+      "invalid_passkey": "This passkey was not recognised. Try again or use another method.",
+      "invalid_code": "The sign-in code is invalid or expired.",
+      "invalid_phone": "The phone number is not in the international format.",
+      "sms_failed": "The text message could not be sent. Try again later.",
+      "user_blocked": "This account is blocked. Contact an administrator.",
+      "user_banned": "This account is temporarily suspended.",
+      "sso_provider_not_found": "No single sign-on is set up for this address. Check it or use another method.",
+      "invalid_redirect": "The return address of the sign-in is not allowed by the server.",
+      "provider_unreachable": "The identity provider cannot be reached. Try again later.",
+      "provider_misconfigured": "The identity provider is not set up correctly. Contact an administrator.",
+      "validation_failed": "The value entered is not valid.",
+      "aal2_required": "This action requires your second factor.",
+      "reauthentication_required": "Action cancelled: confirm your password to continue.",
+      "not_found": "This item no longer exists.",
+      "session_expired": "Your session has expired. Please sign in again.",
+      "network_error": "The server cannot be reached. Check your connection.",
+      "webauthn_exists": "This device already holds a passkey for your account.",
+      "webauthn_unavailable": "Passkeys cannot be used on this page (insecure connection or another domain).",
+      "webauthn_failed": "The device could not complete the operation. Try again.",
+      "rate_limited": "Too many attempts. Wait a minute before trying again.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "sso_callback": {
+    "title": "Single sign-on",
+    "working": "Finishing the sign-in…",
+    "back_to_login": "Back to sign-in",
+    "errors": {
+      "email_domain_not_allowed": "The e-mail domain of your account is not served by this identity provider.",
+      "email_missing": "The identity provider did not send your e-mail address. Contact your administrator.",
+      "email_not_verified": "The identity provider says your e-mail address is not verified.",
+      "invalid_id_token": "The answer of the identity provider could not be verified. Try again.",
+      "invalid_identity": "The identity provider did not send a usable identity.",
+      "invalid_saml_response": "The answer of the identity provider could not be verified. Try again.",
+      "provider_error": "The identity provider refused the sign-in.",
+      "provider_misconfigured": "The identity provider is not set up correctly. Contact an administrator.",
+      "provider_unreachable": "The identity provider cannot be reached. Try again later.",
+      "token_exchange_failed": "The identity provider did not confirm the sign-in. Try again.",
+      "user_banned": "This account is temporarily suspended.",
+      "user_blocked": "This account is blocked. Contact an administrator.",
+      "user_not_found": "No account matches your identity, and accounts are not created automatically. Contact an administrator.",
+      "invalid_state": "This sign-in was not started in this browser, or it expired. Start again.",
+      "invalid_code": "This sign-in link is invalid, expired or already used. Start again from the sign-in page, in the same browser.",
+      "disabled": "Single sign-on is not enabled on this server.",
+      "network_error": "The server cannot be reached. Check your connection.",
+      "rate_limited": "Too many attempts. Wait a minute before trying again.",
+      "generic": "The sign-in could not be completed. Try again."
+    }
+  },
+  "passkeys": {
+    "loading": "Loading the passkeys",
+    "disabled": "Passkeys are not enabled on this server.",
+    "empty": "No passkey is registered.",
+    "default_name": "Passkey",
+    "synced": "Synced",
+    "device_bound": "This device only",
+    "added_on": "Added on",
+    "last_used": "last used",
+    "never_used": "never used",
+    "remove": "Remove",
+    "remove_named": "Remove the passkey {{name}}",
+    "name_label": "Name (optional)",
+    "name_placeholder": "E.g. work laptop",
+    "name_hint": "The name cannot be changed afterwards.",
+    "add": "Add a passkey",
+    "unsupported": "This browser cannot create a passkey here.",
+    "added": "Passkey added: you can sign in with it.",
+    "removed": "Passkey removed.",
+    "confirm_remove": "Remove the passkey {{name}}? It will no longer be usable to sign in."
+  },
+  "phone_verify": {
+    "verified": "Verified",
+    "unverified": "Not verified",
+    "intro": "Receive a code by text message on this number to prove you hold it. Only a verified number can sign in by SMS.",
+    "send": "Send a code",
+    "code_hint": "The 6 digits sent to {{phone}}",
+    "confirm": "Verify",
+    "missing": "Your profile has no phone number. Add one in your profile, in the international format (+33612345678), then save.",
+    "done": "Phone number verified.",
+    "errors": {
+      "invalid_phone": "The code cannot be sent: the number of your profile is not in the international format (+33612345678), or text messages are not enabled on this server."
+    }
+  },
+  "studio_sso": {
+    "title": "SSO providers",
+    "subtitle": "Identity providers (OpenID Connect or SAML) that sign in the accounts of their e-mail domains. A domain belongs to one enabled provider. Secrets are written, never shown.",
+    "auth_settings": "Authentication settings",
+    "new": "New provider",
+    "empty": "No identity provider.",
+    "created": "Provider created.",
+    "updated": "Provider updated.",
+    "deleted": "Provider deleted.",
+    "delete_confirm": "Delete the provider {{name}}? The accounts linked to it can no longer sign in through it.",
+    "toggle_named": "Enable {{name}}",
+    "fields": {
+      "name": "Name",
+      "type": "Protocol",
+      "domains": "E-mail domains",
+      "enabled": "Enabled",
+      "issuer": "Issuer URL",
+      "client_id": "Client ID",
+      "client_secret": "Client secret",
+      "scopes": "Scopes",
+      "email_claim": "E-mail claim",
+      "require_verified_email": "Require a verified e-mail",
+      "saml_source": "Identity provider settings",
+      "metadata_url": "Metadata URL",
+      "idp_entity_id": "Entity ID of the identity provider",
+      "idp_sso_url": "Sign-on URL",
+      "idp_certificates": "Signing certificates (X.509)",
+      "email_attribute": "E-mail attribute",
+      "name_id_format": "NameID format",
+      "auto_provision": "Create the accounts at their first sign-in"
+    },
+    "types": {
+      "oidc": "OpenID Connect",
+      "saml": "SAML 2.0"
+    },
+    "saml_sources": {
+      "metadata": "Read from a metadata URL",
+      "manual": "Typed by hand"
+    },
+    "name_id_formats": {
+      "0": "Unspecified",
+      "1": "E-mail address",
+      "2": "Persistent"
+    },
+    "hints": {
+      "type": "Cannot be changed once the provider is created.",
+      "type_locked": "The protocol of a provider cannot change.",
+      "name": "Shown to administrators only.",
+      "domains": "Separated by commas. The accounts of these domains sign in through this provider.",
+      "issuer": "https address of the issuer; its discovery document is read from it.",
+      "client_secret": "Required. It is stored encrypted and never shown again.",
+      "client_secret_keep": "Leave empty to keep the current secret.",
+      "scopes": "Separated by spaces; must include openid.",
+      "email_claim": "The claim of the ID token holding the e-mail address.",
+      "require_verified_email": "Refuses an identity whose e-mail the provider does not report as verified.",
+      "metadata_url": "https address of the metadata document: it is read now and its content stored.",
+      "idp_sso_url": "https address the browser is sent to.",
+      "idp_certificates": "One or several certificates in PEM format.",
+      "email_attribute": "Attribute of the assertion holding the e-mail; empty: the NameID.",
+      "auto_provision": "Off: only the accounts that already exist can sign in.",
+      "enabled": "A disabled provider signs nobody in and frees its domains."
+    },
+    "errors": {
+      "reauthentication_required": "Action cancelled: a recent authentication is required.",
+      "invalid": "Some values were refused: see the fields below.",
+      "client_secret": "The client secret is required."
+    },
+    "urls": {
+      "open": "Addresses for the identity provider",
+      "title": "Addresses to give to {{name}}",
+      "intro_oidc": "Allow this redirect URI in the application registered at the identity provider.",
+      "intro_saml": "Configure the identity provider with these addresses, or give it the metadata URL.",
+      "redirect_uri": "Redirect URI",
+      "entity_id": "Entity ID (audience)",
+      "acs_url": "Assertion consumer service (ACS) URL",
+      "metadata_url": "Metadata URL of this service provider",
+      "copy_named": "Copy: {{label}}",
+      "copied": "Copied to the clipboard.",
+      "hint": "These addresses stay available from the list.",
+      "done": "Done"
+    },
+    "dialog": {
+      "create_title": "New identity provider",
+      "edit_title": "Edit the identity provider"
     }
   }
 }

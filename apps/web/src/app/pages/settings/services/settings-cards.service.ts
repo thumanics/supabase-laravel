@@ -8,6 +8,8 @@ import { BackupComponent } from '../../backup/backup.component';
 import { OtpStatusComponent } from '../../ui/otp-status/otp-status.component';
 import { ModulesAdminEntryComponent } from '../../modules-admin/modules-admin-entry/modules-admin-entry.component';
 import { MfaTotpSettingsComponent } from '../mfa-totp/mfa-totp-settings.component';
+import { PasskeysSettingsComponent } from '../passkeys/passkeys-settings.component';
+import { PhoneSettingsComponent } from '../phone/phone-settings.component';
 
 /** Section of the settings page a card is listed under. */
 export type SettingsSection = 'preferences' | 'security' | 'administration';
@@ -68,6 +70,22 @@ export class SettingsCardsService {
         title: this.translate.instant('card.mfa.title'),
         description: this.translate.instant('card.mfa.description'),
         component: MfaTotpSettingsComponent,
+        section: 'security',
+        layout: 'block'
+      },
+      {
+        icon: 'fingerprint',
+        title: this.translate.instant('card.passkeys.title'),
+        description: this.translate.instant('card.passkeys.description'),
+        component: PasskeysSettingsComponent,
+        section: 'security',
+        layout: 'block'
+      },
+      {
+        icon: 'smartphone',
+        title: this.translate.instant('card.phone.title'),
+        description: this.translate.instant('card.phone.description'),
+        component: PhoneSettingsComponent,
         section: 'security',
         layout: 'block'
       }

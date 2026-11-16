@@ -17,6 +17,12 @@ export const opsRoutes: Routes = [
           import('./auth-settings/auth-settings.component').then((m) => m.AuthSettingsComponent)
       },
       {
+        // Identity providers of the single sign-on, next to the auth settings.
+        path: 'sso-providers',
+        loadComponent: () =>
+          import('./sso-providers/sso-providers.component').then((m) => m.SsoProvidersComponent)
+      },
+      {
         path: 'logs',
         loadComponent: () => import('./logs/logs.component').then((m) => m.LogsComponent)
       },

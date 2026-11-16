@@ -1,0 +1,187 @@
+@if (revealed(); as provider) {
+  <!-- What the identity provider must be given -->
+  <h2 mat-dialog-title>{{ 'studio_sso.urls.title' | translate: { name: provider.name } }}</h2>
+  <mat-dialog-content>
+    <p class="text-sm mt-0">
+      {{ (provider.type === 'saml' ? 'studio_sso.urls.intro_saml' : 'studio_sso.urls.intro_oidc') | translate }}
+    </p>
+    <dl class="m-0 flex flex-col gap-3" data-testid="sso-urls">
+      @for (url of urls(); track url.key) {
+        <div>
+          <dt class="text-secondary text-xs mb-1">{{ 'studio_sso.urls.' + url.key | translate }}</dt>
+          <dd class="m-0 flex items-center gap-2">
+            <code class="flex-auto min-w-0 rounded bg-app-bar p-3 text-sm break-all" [attr.data-testid]="'sso-url-' + url.key">{{ url.value }}</code>
+            <button
+              mat-icon-button
+              type="button"
+              class="flex-none"
+              [attr.aria-label]="'studio_sso.urls.copy_named' | translate: { label: ('studio_sso.urls.' + url.key | translate) }"
+              (click)="copy(url)">
+              <mat-icon>{{ copied() === url.key ? 'check' : 'content_copy' }}</mat-icon>
+            </button>
+          </dd>
+        </div>
+      }
+    </dl>
+    <p class="text-secondary text-xs" aria-live="polite">
+      {{ (copied() ? 'studio_sso.urls.copied' : 'studio_sso.urls.hint') | translate }}
+    </p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-flat-button color="primary" type="button" cdkFocusInitial data-testid="sso-urls-done" (click)="done()">
+      {{ 'studio_sso.urls.done' | translate }}
+    </button>
+  </mat-dialog-actions>
+} @else {
+  <h2 mat-dialog-title>
+    {{ (data.provider ? 'studio_sso.dialog.edit_title' : 'studio_sso.dialog.create_title') | translate }}
+  </h2>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <mat-dialog-content class="flex flex-col gap-1">
+      @if (formError(); as message) {
+        <p role="alert" class="sp-alert p-0 mb-3" data-testid="sso-form-error">{{ message | translate }}</p>
+      }
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
+          <mat-label>{{ 'studio_sso.fields.type' | translate }}</mat-label>
+          <mat-select formControlName="type" data-testid="sso-type">
+            <mat-option value="oidc">{{ 'studio_sso.types.oidc' | translate }}</mat-option>
+            <mat-option value="saml">{{ 'studio_sso.types.saml' | translate }}</mat-option>
+          </mat-select>
+          <mat-hint>{{ errorOf('type') ?? ((data.provider ? 'studio_sso.hints.type_locked' : 'studio_sso.hints.type') | translate) }}</mat-hint>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
+          <mat-label>{{ 'studio_sso.fields.name' | translate }}</mat-label>
+          <input matInput formControlName="name" maxlength="120" autocomplete="off" cdkFocusInitial />
+          <mat-hint>{{ errorOf('name') ?? ('studio_sso.hints.name' | translate) }}</mat-hint>
+          <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+        </mat-form-field>
+      </div>
+
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_sso.fields.domains' | translate }}</mat-label>
+        <input matInput formControlName="domains" autocomplete="off" placeholder="example.com, example.org" />
+        <mat-hint>{{ errorOf('domains') ?? ('studio_sso.hints.domains' | translate) }}</mat-hint>
+        <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+      </mat-form-field>
+
+      @if (type() === 'oidc') {
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
+          <mat-label>{{ 'studio_sso.fields.issuer' | translate }}</mat-label>
+          <input matInput type="url" formControlName="issuer" maxlength="2048" autocomplete="off" placeholder="https://login.example.com" />
+          <mat-hint>{{ errorOf('config.issuer') ?? ('studio_sso.hints.issuer' | translate) }}</mat-hint>
+          <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+        </mat-form-field>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_sso.fields.client_id' | translate }}</mat-label>
+            <input matInput formControlName="client_id" maxlength="255" autocomplete="off" />
+            <mat-hint>{{ errorOf('config.client_id') }}</mat-hint>
+            <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_sso.fields.client_secret' | translate }}</mat-label>
+            <input matInput type="password" formControlName="client_secret" maxlength="2048" autocomplete="new-password" data-testid="sso-client-secret" />
+            <mat-hint>
+              {{ errorOf('config.client_secret') ?? ((secretRequired() ? 'studio_sso.hints.client_secret' : 'studio_sso.hints.client_secret_keep') | translate) }}
+            </mat-hint>
+            <mat-error>{{ 'studio_sso.errors.client_secret' | translate }}</mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_sso.fields.scopes' | translate }}</mat-label>
+            <input matInput formControlName="scopes" maxlength="255" autocomplete="off" />
+            <mat-hint>{{ errorOf('config.scopes') ?? ('studio_sso.hints.scopes' | translate) }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_sso.fields.email_claim' | translate }}</mat-label>
+            <mat-select formControlName="email_claim">
+              @for (claim of emailClaims; track claim) {
+                <mat-option [value]="claim">{{ claim }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>{{ errorOf('config.email_claim') ?? ('studio_sso.hints.email_claim' | translate) }}</mat-hint>
+          </mat-form-field>
+        </div>
+
+        <mat-slide-toggle formControlName="require_verified_email">
+          {{ 'studio_sso.fields.require_verified_email' | translate }}
+        </mat-slide-toggle>
+        <p class="text-secondary text-xs mt-0">{{ 'studio_sso.hints.require_verified_email' | translate }}</p>
+      } @else {
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
+          <mat-label>{{ 'studio_sso.fields.saml_source' | translate }}</mat-label>
+          <mat-select formControlName="saml_source" data-testid="sso-saml-source">
+            <mat-option value="metadata">{{ 'studio_sso.saml_sources.metadata' | translate }}</mat-option>
+            <mat-option value="manual">{{ 'studio_sso.saml_sources.manual' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        @if (samlSource() === 'metadata') {
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_sso.fields.metadata_url' | translate }}</mat-label>
+            <input matInput type="url" formControlName="metadata_url" maxlength="2048" autocomplete="off" placeholder="https://idp.example.com/metadata" />
+            <mat-hint>{{ errorOf('config.metadata_url') ?? ('studio_sso.hints.metadata_url' | translate) }}</mat-hint>
+            <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+          </mat-form-field>
+        } @else {
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_sso.fields.idp_entity_id' | translate }}</mat-label>
+            <input matInput formControlName="idp_entity_id" maxlength="1024" autocomplete="off" />
+            <mat-hint>{{ errorOf('config.idp_entity_id') }}</mat-hint>
+            <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_sso.fields.idp_sso_url' | translate }}</mat-label>
+            <input matInput type="url" formControlName="idp_sso_url" maxlength="2048" autocomplete="off" placeholder="https://idp.example.com/sso" />
+            <mat-hint>{{ errorOf('config.idp_sso_url') ?? ('studio_sso.hints.idp_sso_url' | translate) }}</mat-hint>
+            <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_sso.fields.idp_certificates' | translate }}</mat-label>
+            <textarea matInput formControlName="idp_certificates" rows="5" class="font-mono" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
+            <mat-hint>{{ errorOf('config.idp_certificates') ?? ('studio_sso.hints.idp_certificates' | translate) }}</mat-hint>
+            <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+          </mat-form-field>
+        }
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_sso.fields.email_attribute' | translate }}</mat-label>
+            <input matInput formControlName="email_attribute" maxlength="255" autocomplete="off" />
+            <mat-hint>{{ errorOf('config.email_attribute') ?? ('studio_sso.hints.email_attribute' | translate) }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_sso.fields.name_id_format' | translate }}</mat-label>
+            <mat-select formControlName="name_id_format">
+              @for (format of nameIdFormats; track format) {
+                <mat-option [value]="format">{{ 'studio_sso.name_id_formats.' + $index | translate }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>{{ errorOf('config.name_id_format') }}</mat-hint>
+          </mat-form-field>
+        </div>
+      }
+
+      <mat-slide-toggle formControlName="auto_provision" class="mt-2">
+        {{ 'studio_sso.fields.auto_provision' | translate }}
+      </mat-slide-toggle>
+      <p class="text-secondary text-xs mt-0">{{ 'studio_sso.hints.auto_provision' | translate }}</p>
+
+      <mat-slide-toggle formControlName="enabled">{{ 'studio_sso.fields.enabled' | translate }}</mat-slide-toggle>
+      <p class="text-secondary text-xs mt-0">{{ 'studio_sso.hints.enabled' | translate }}</p>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+      <button mat-button type="button" mat-dialog-close>{{ 'studio_ops.common.cancel' | translate }}</button>
+      <button mat-flat-button color="primary" type="submit" data-testid="sso-save" [disabled]="saving()">
+        {{ 'studio_ops.common.save' | translate }}
+      </button>
+    </mat-dialog-actions>
+  </form>
+}
