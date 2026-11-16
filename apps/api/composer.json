@@ -24,6 +24,7 @@
         "laravel/telescope": "^5.11",
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
+        "nuwave/lighthouse": "^6.74",
         "onelogin/php-saml": "^4.3",
         "pestphp/pest": "^4.0",
         "predis/predis": "^2.3",
@@ -64,7 +65,8 @@
             "SupabaseLaravel\\Webhooks\\": "../../packages/webhooks/src/",
             "SupabaseLaravel\\Auth\\": "../../packages/auth/src/",
             "SupabaseLaravel\\Auth\\Database\\Factories\\": "../../packages/auth/database/factories/",
-            "SupabaseLaravel\\Cron\\": "../../packages/cron/src/"
+            "SupabaseLaravel\\Cron\\": "../../packages/cron/src/",
+            "SupabaseLaravel\\GraphQL\\": "../../packages/graphql/src/"
         }
     },
     "autoload-dev": {

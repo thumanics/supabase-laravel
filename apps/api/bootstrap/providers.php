@@ -9,6 +9,7 @@ use App\Providers\TelescopeServiceProvider;
 use Imtigger\LaravelJobStatus\LaravelJobStatusBusServiceProvider;
 use SupabaseLaravel\Auth\AuthServiceProvider as SupabaseAuthServiceProvider;
 use SupabaseLaravel\Cron\CronServiceProvider;
+use SupabaseLaravel\GraphQL\GraphQLServiceProvider;
 use SupabaseLaravel\Realtime\RealtimeServiceProvider;
 use SupabaseLaravel\Rls\RlsServiceProvider;
 use SupabaseLaravel\Storage\StorageServiceProvider;
@@ -30,4 +31,5 @@ return [
     VectorServiceProvider::class,
     CronServiceProvider::class,
     WebhooksServiceProvider::class,
+    GraphQLServiceProvider::class,
 ];
