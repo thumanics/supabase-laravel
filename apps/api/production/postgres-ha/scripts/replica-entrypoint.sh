@@ -8,12 +8,24 @@
 # Next starts: PostgreSQL resumes from where it stopped.
 #
 # After the primary is restored to a point in time, this replica follows a
-# history that no longer exists: remove its volume and start it again.
+# history that no longer exists and can never catch up. A watchdog notices
+# it (the primary answers, yet nothing is received for
+# REPLICA_RECLONE_AFTER_SECONDS): it stops PostgreSQL, Docker restarts the
+# container and the copy is taken again. 0 turns the watchdog off (then
+# remove the volume by hand after a restore).
 set -eu
 
 PRIMARY_HOST="${PRIMARY_HOST:-postgres}"
 PRIMARY_PORT="${PRIMARY_PORT:-5432}"
 SLOT="${REPLICA_SLOT:-replica1}"
+RECLONE_AFTER="${REPLICA_RECLONE_AFTER_SECONDS:-300}"
+RECLONE_MARK="$(dirname "$PGDATA")/reclone"
+
+if [ -e "$RECLONE_MARK" ]; then
+  echo "replica: the history of the primary changed, copying it again"
+  rm -rf "${PGDATA:?}"
+  rm -f "$RECLONE_MARK"
+fi
 
 if [ ! -s "$PGDATA/PG_VERSION" ]; then
   echo "replica: first start, copying the primary ($PRIMARY_HOST:$PRIMARY_PORT)"
@@ -34,6 +46,27 @@ if [ ! -s "$PGDATA/PG_VERSION" ]; then
     gosu postgres env PGPASSWORD="$REPLICATION_PASSWORD" pg_basebackup \
         -h "$PRIMARY_HOST" -p "$PRIMARY_PORT" -U replicator -D "$PGDATA" -R -X stream --slot="$SLOT"
   fi
+fi
+
+if [ "$RECLONE_AFTER" -gt 0 ]; then
+  (
+    silent=0
+    while sleep 30; do
+      receiving=$(gosu postgres psql -h /var/run/postgresql -U "${POSTGRES_USER:-postgres}" -d postgres -XAtqc \
+        "select count(*) from pg_stat_wal_receiver where status = 'streaming'" 2>/dev/null) || continue
+      if [ "$receiving" = "1" ] || ! gosu postgres pg_isready -q -h "$PRIMARY_HOST" -p "$PRIMARY_PORT"; then
+        silent=0
+        continue
+      fi
+      silent=$((silent + 30))
+      if [ "$silent" -ge "$RECLONE_AFTER" ]; then
+        echo "replica: nothing received for ${silent}s while the primary answers"
+        touch "$RECLONE_MARK"
+        kill -INT "$(head -n 1 "$PGDATA/postmaster.pid")"
+        exit 0
+      fi
+    done
+  ) &
 fi
 
 # A standby archives nothing and takes no backup of its own.

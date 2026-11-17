@@ -1,0 +1,100 @@
+<h2 mat-dialog-title>{{ 'studio_database.remote.dialog_title' | translate }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <mat-dialog-content class="flex flex-col gap-1">
+    @if (formError(); as message) {
+      <p role="alert" class="sp-alert p-0 mb-3" data-testid="remote-form-error">{{ message | translate }}</p>
+    }
+    <p class="text-secondary text-xs mt-0 mb-3">{{ 'studio_database.remote.pickup' | translate }}</p>
+
+    <mat-form-field subscriptSizing="dynamic" class="mb-3">
+      <mat-label>{{ 'studio_database.remote.fields.endpoint' | translate }}</mat-label>
+      <input
+        matInput
+        formControlName="s3_endpoint"
+        maxlength="260"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="s3.eu-west-1.amazonaws.com"
+        cdkFocusInitial
+        data-testid="remote-endpoint" />
+      <mat-hint>{{ errorOf('s3_endpoint') ?? ('studio_database.remote.hints.endpoint' | translate) }}</mat-hint>
+      <mat-error>
+        {{ (form.controls.s3_endpoint.hasError('pattern') ? 'studio_database.remote.hints.endpoint' : 'studio_ops.common.required') | translate }}
+      </mat-error>
+    </mat-form-field>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_database.remote.fields.region' | translate }}</mat-label>
+        <input matInput formControlName="s3_region" maxlength="63" autocomplete="off" spellcheck="false" placeholder="eu-west-1" />
+        <mat-hint>{{ errorOf('s3_region') ?? ('studio_database.remote.hints.region' | translate) }}</mat-hint>
+        <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_database.remote.fields.bucket' | translate }}</mat-label>
+        <input matInput formControlName="s3_bucket" maxlength="63" autocomplete="off" spellcheck="false" data-testid="remote-bucket" />
+        <mat-hint>{{ errorOf('s3_bucket') }}</mat-hint>
+        <mat-error>
+          {{ (form.controls.s3_bucket.hasError('pattern') ? 'studio_database.remote.hints.bucket' : 'studio_ops.common.required') | translate }}
+        </mat-error>
+      </mat-form-field>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_database.remote.fields.path' | translate }}</mat-label>
+        <input matInput formControlName="s3_path" maxlength="255" autocomplete="off" spellcheck="false" placeholder="/pgbackrest" />
+        <mat-hint>{{ errorOf('s3_path') ?? ('studio_database.remote.hints.path' | translate) }}</mat-hint>
+        <mat-error>{{ 'studio_database.remote.hints.path' | translate }}</mat-error>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_database.remote.fields.uri_style' | translate }}</mat-label>
+        <mat-select formControlName="s3_uri_style" data-testid="remote-uri-style">
+          <mat-option value="host">{{ 'studio_database.remote.uri_styles.host' | translate }}</mat-option>
+          <mat-option value="path">{{ 'studio_database.remote.uri_styles.path' | translate }}</mat-option>
+        </mat-select>
+        <mat-hint>{{ errorOf('s3_uri_style') ?? ('studio_database.remote.hints.uri_style' | translate) }}</mat-hint>
+      </mat-form-field>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_database.remote.fields.key_id' | translate }}</mat-label>
+        <input matInput formControlName="s3_key_id" maxlength="255" autocomplete="off" spellcheck="false" />
+        <mat-hint>{{ errorOf('s3_key_id') }}</mat-hint>
+        <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_database.remote.fields.secret' | translate }}</mat-label>
+        <input matInput type="password" formControlName="s3_secret" maxlength="1024" autocomplete="new-password" data-testid="remote-secret" />
+        <mat-hint data-testid="remote-secret-hint">
+          {{ errorOf('s3_secret') ?? ((hasSecret ? 'studio_database.remote.hints.secret_keep' : 'studio_database.remote.hints.secret') | translate) }}
+        </mat-hint>
+        <mat-error>{{ 'studio_database.remote.errors.secret' | translate }}</mat-error>
+      </mat-form-field>
+    </div>
+
+    <mat-form-field subscriptSizing="dynamic" class="mb-3">
+      <mat-label>{{ 'studio_database.remote.fields.retention' | translate }}</mat-label>
+      <input matInput type="number" formControlName="retention_full" min="1" max="30" step="1" inputmode="numeric" />
+      <mat-hint>{{ errorOf('retention_full') ?? ('studio_database.remote.hints.retention' | translate) }}</mat-hint>
+      <mat-error>{{ 'studio_database.remote.hints.retention' | translate }}</mat-error>
+    </mat-form-field>
+
+    <mat-slide-toggle formControlName="verify_tls">{{ 'studio_database.remote.fields.verify_tls' | translate }}</mat-slide-toggle>
+    <p class="text-secondary text-xs mt-0">{{ errorOf('verify_tls') ?? ('studio_database.remote.hints.verify_tls' | translate) }}</p>
+
+    <mat-slide-toggle formControlName="enabled" data-testid="remote-enabled">
+      {{ 'studio_database.remote.fields.enabled' | translate }}
+    </mat-slide-toggle>
+    <p class="text-secondary text-xs mt-0">{{ errorOf('enabled') ?? ('studio_database.remote.hints.enabled' | translate) }}</p>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>{{ 'studio_ops.common.cancel' | translate }}</button>
+    <button mat-flat-button color="primary" type="submit" data-testid="remote-save" [disabled]="saving()">
+      {{ 'studio_ops.common.save' | translate }}
+    </button>
+  </mat-dialog-actions>
+</form>

@@ -243,7 +243,343 @@
           }
         </section>
 
-        <!-- How to restore -->
+        <!-- Remote storage of the backups -->
+        <section class="db-card" aria-labelledby="database-remote-title" data-testid="database-remote">
+          <div class="db-card__head">
+            <h2 id="database-remote-title" class="sp-section__title">{{ 'studio_database.remote.title' | translate }}</h2>
+            <span class="sp-grow"></span>
+            @if (state.remote.available && state.remote.key_configured) {
+              <span class="sp-pill" [class]="remoteTone(remoteState())" data-testid="database-remote-state">
+                {{ 'studio_database.remote.states.' + remoteState() | translate }}
+              </span>
+            }
+          </div>
+
+          @if (!state.remote.available) {
+            <p class="sp-muted m-0" data-testid="database-remote-unavailable">
+              {{ 'studio_database.unavailable' | translate }}
+              {{ 'studio_database.reasons.' + (state.remote.reason ?? 'error') | translate }}
+            </p>
+          } @else if (!state.remote.key_configured) {
+            <div data-testid="database-remote-key">
+              <p class="m-0 font-medium">{{ 'studio_database.remote.key_missing' | translate }}</p>
+              <p class="sp-row__help m-0 mt-1">{{ 'studio_database.remote.key_help' | translate }}</p>
+            </div>
+            <pre class="db-code">openssl rand -hex 32
+BACKUP_SETTINGS_KEY=…</pre>
+          } @else {
+            <div>
+              <p class="m-0 font-medium" data-testid="database-remote-help">
+                {{ 'studio_database.remote.help.' + remoteState() | translate }}
+              </p>
+              @if (remoteState() === 'error') {
+                <p role="alert" class="sp-alert p-0 m-0 mt-2 break-words" data-testid="database-remote-error">
+                  {{ state.backups.remote_error ?? ('studio_database.reasons.error' | translate) }}
+                </p>
+              }
+              @if (state.remote.enabled && state.backups.remote_checked_at; as checked) {
+                <p class="sp-row__help m-0 mt-1" data-testid="database-remote-checked">
+                  {{ 'studio_database.remote.checked_at' | translate: { date: (checked | date: 'medium') } }}
+                </p>
+              }
+            </div>
+
+            @if (state.remote.s3_endpoint || state.remote.s3_bucket || state.remote.has_secret) {
+              <dl class="sp-facts db-facts" data-testid="database-remote-facts">
+                <dt>{{ 'studio_database.remote.fields.endpoint' | translate }}</dt>
+                <dd class="db-mono break-all">{{ state.remote.s3_endpoint ?? '—' }}</dd>
+                <dt>{{ 'studio_database.remote.fields.bucket' | translate }}</dt>
+                <dd class="db-mono break-all">{{ state.remote.s3_bucket ?? '—' }}{{ state.remote.s3_path }}</dd>
+                <dt>{{ 'studio_database.remote.fields.region' | translate }}</dt>
+                <dd class="db-mono">{{ state.remote.s3_region ?? '—' }}</dd>
+                <dt>{{ 'studio_database.remote.fields.uri_style' | translate }}</dt>
+                <dd>{{ 'studio_database.remote.uri_styles.' + state.remote.s3_uri_style | translate }}</dd>
+                <dt>{{ 'studio_database.remote.fields.key_id' | translate }}</dt>
+                <dd class="db-mono break-all">{{ state.remote.s3_key_id ?? '—' }}</dd>
+                <dt>{{ 'studio_database.remote.fields.secret' | translate }}</dt>
+                <dd>
+                  {{ (state.remote.has_secret ? 'studio_database.remote.secret_stored' : 'studio_database.remote.secret_missing') | translate }}
+                </dd>
+                <dt>TLS</dt>
+                <dd>
+                  {{ (state.remote.verify_tls ? 'studio_database.remote.tls_verified' : 'studio_database.remote.tls_unverified') | translate }}
+                </dd>
+                <dt>{{ 'studio_database.remote.fields.retention' | translate }}</dt>
+                <dd>{{ 'studio_database.remote.retention_value' | translate: { count: state.remote.retention_full } }}</dd>
+              </dl>
+            } @else {
+              <p class="sp-muted m-0" data-testid="database-remote-empty">{{ 'studio_database.remote.not_configured' | translate }}</p>
+            }
+
+            <div class="sp-row__help">{{ 'studio_database.remote.pickup' | translate }}</div>
+
+            <div class="db-actions">
+              <button
+                mat-stroked-button
+                class="sp-compact"
+                type="button"
+                data-testid="database-remote-edit"
+                [disabled]="busy() === 'remote'"
+                (click)="editRemote(state.remote)">
+                {{ 'studio_database.remote.configure' | translate }}
+              </button>
+              @if (state.remote.enabled) {
+                <button
+                  mat-stroked-button
+                  class="sp-compact"
+                  type="button"
+                  data-testid="database-remote-toggle"
+                  [disabled]="busy() === 'remote'"
+                  (click)="setRemoteEnabled(state.remote, false)">
+                  {{ 'studio_database.remote.disable' | translate }}
+                </button>
+              } @else if (state.remote.s3_bucket && state.remote.has_secret) {
+                <button
+                  mat-stroked-button
+                  class="sp-compact"
+                  type="button"
+                  data-testid="database-remote-toggle"
+                  [disabled]="busy() === 'remote'"
+                  (click)="setRemoteEnabled(state.remote, true)">
+                  {{ 'studio_database.remote.enable' | translate }}
+                </button>
+              }
+              @if (state.remote.enabled || state.remote.has_secret || state.remote.s3_key_id) {
+                <button
+                  mat-button
+                  color="warn"
+                  class="sp-compact"
+                  type="button"
+                  data-testid="database-remote-remove"
+                  [disabled]="busy() === 'remote'"
+                  (click)="removeRemote()">
+                  {{ 'studio_database.remote.remove' | translate }}
+                </button>
+              }
+            </div>
+          }
+        </section>
+
+        <!-- Backups -->
+        <section class="db-card db-card--wide" aria-labelledby="database-backups-title" data-testid="database-backups">
+          <div class="db-card__head">
+            <h2 id="database-backups-title" class="sp-section__title">{{ 'studio_database.backups.title' | translate }}</h2>
+            <span class="sp-grow"></span>
+            @if (state.backups.available) {
+              <span class="sp-pill" [class.sp-pill--ok]="state.backups.items.length > 0" [class.sp-pill--warn]="state.backups.items.length === 0">
+                {{ 'studio_database.backups.count' | translate: { count: state.backups.items.length } }}
+              </span>
+            }
+          </div>
+
+          @if (!state.backups.available) {
+            <p class="sp-muted m-0" data-testid="database-backups-unavailable">
+              {{ 'studio_database.unavailable' | translate }}
+              {{ 'studio_database.reasons.' + (state.backups.reason ?? 'error') | translate }}
+            </p>
+          } @else {
+            <div>
+              @if (window(); as range) {
+                <p class="db-lead" data-testid="database-backups-window">
+                  {{
+                    'studio_database.backups.window'
+                      | translate: { from: (range.from | date: 'medium'), until: (range.until | date: 'medium') }
+                  }}
+                </p>
+              } @else {
+                <p class="db-lead" data-testid="database-backups-window">{{ 'studio_database.backups.no_window' | translate }}</p>
+                <p class="sp-row__help m-0 mt-1">{{ 'studio_database.backups.no_window_help' | translate }}</p>
+              }
+            </div>
+
+            @if (state.backups.repositories.length > 0) {
+              <ul class="db-actions m-0 p-0 list-none" data-testid="database-backups-repositories">
+                @for (repository of state.backups.repositories; track repository.key) {
+                  <li>
+                    <span
+                      class="sp-pill"
+                      [class.sp-pill--ok]="repository.ok"
+                      [class.sp-pill--danger]="!repository.ok"
+                      [matTooltip]="repository.ok ? '' : (repository.message ?? '')">
+                      {{ 'studio_database.backups.repositories.' + repository.name | translate }} ·
+                      {{ (repository.ok ? 'studio_database.backups.repository_ok' : 'studio_database.backups.repository_error') | translate }}
+                    </span>
+                    @if (!repository.ok && repository.message) {
+                      <span class="sp-muted sp-small break-words"> {{ repository.message }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+
+            @if (state.backups.items.length === 0) {
+              <p class="sp-muted m-0" data-testid="database-backups-empty">{{ 'studio_database.backups.empty' | translate }}</p>
+            } @else {
+              <div class="sp-scroll">
+                <table class="sp-table sp-table--flush">
+                  <thead>
+                    <tr>
+                      <th>{{ 'studio_database.backups.columns.date' | translate }}</th>
+                      <th>{{ 'studio_database.backups.columns.type' | translate }}</th>
+                      <th>{{ 'studio_database.backups.columns.size' | translate }}</th>
+                      <th>{{ 'studio_database.backups.columns.place' | translate }}</th>
+                      <th>{{ 'studio_database.backups.columns.label' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (backup of state.backups.items; track backup.repository + backup.label) {
+                      <tr>
+                        <td class="whitespace-nowrap font-medium">{{ (backup.stopped_at | date: 'medium') ?? '—' }}</td>
+                        <td>
+                          @switch (backup.type) {
+                            @case ('full') {
+                              {{ 'studio_database.backups.types.full' | translate }}
+                            }
+                            @case ('diff') {
+                              {{ 'studio_database.backups.types.diff' | translate }}
+                            }
+                            @case ('incr') {
+                              {{ 'studio_database.backups.types.incr' | translate }}
+                            }
+                            @default {
+                              {{ backup.type || '—' }}
+                            }
+                          }
+                        </td>
+                        <td class="whitespace-nowrap">{{ formatBytes(backup.size) }}</td>
+                        <td>
+                          <span class="sp-pill" [class.sp-pill--info]="backup.repository === 'remote'">
+                            {{ 'studio_database.backups.places.' + backup.repository | translate }}
+                          </span>
+                        </td>
+                        <td class="db-mono whitespace-nowrap">{{ backup.label }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            @if (state.backups.checked_at; as checked) {
+              <div class="sp-row__help">{{ 'studio_database.backups.checked_at' | translate: { date: (checked | date: 'medium') } }}</div>
+            }
+          }
+        </section>
+
+        <!-- Restore to a point in time -->
+        <section class="db-card" aria-labelledby="database-pitr-title" data-testid="database-pitr">
+          <div class="db-card__head">
+            <h2 id="database-pitr-title" class="sp-section__title">{{ 'studio_database.pitr.title' | translate }}</h2>
+            <span class="sp-grow"></span>
+            @if (openRestore(); as running) {
+              <span class="sp-pill" [class]="restoreTone(running.status)" data-testid="database-pitr-running">
+                {{ 'studio_database.pitr.statuses.' + running.status | translate }}
+              </span>
+            }
+          </div>
+
+          @if (!state.restore_requests.enabled) {
+            <p class="sp-muted m-0" data-testid="database-pitr-disabled">{{ 'studio_database.pitr.disabled' | translate }}</p>
+          } @else {
+            <div class="sp-row__help">{{ 'studio_database.pitr.help' | translate }}</div>
+
+            @if (openRestore()) {
+              <p class="sp-note m-0 p-0" role="status" data-testid="database-pitr-progress">{{ 'studio_database.pitr.running' | translate }}</p>
+            } @else if (window(); as range) {
+              <div class="db-target">
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>{{ 'studio_database.pitr.target' | translate }}</mat-label>
+                  <input
+                    #targetField
+                    matInput
+                    type="datetime-local"
+                    step="1"
+                    data-testid="database-pitr-target"
+                    [min]="toLocalInput(range.from)"
+                    [max]="toLocalInput(range.until)"
+                    [value]="targetInput()"
+                    (input)="targetInput.set(targetField.value)" />
+                  <mat-hint>
+                    @if (targetInput() && targetProblem(); as problem) {
+                      <span class="sp-alert p-0" data-testid="database-pitr-problem">{{ 'studio_database.pitr.problems.' + problem | translate }}</span>
+                    } @else {
+                      {{
+                        'studio_database.pitr.window'
+                          | translate: { from: (range.from | date: 'medium'), until: (range.until | date: 'medium') }
+                      }}
+                    }
+                  </mat-hint>
+                </mat-form-field>
+                <div class="db-actions">
+                  <button mat-stroked-button type="button" data-testid="database-pitr-latest" (click)="useLatest(range)">
+                    {{ 'studio_database.pitr.latest' | translate }}
+                  </button>
+                  <button
+                    mat-flat-button
+                    color="warn"
+                    type="button"
+                    data-testid="database-pitr-submit"
+                    [disabled]="targetProblem() !== null || busy() !== null"
+                    (click)="askRestore()">
+                    {{ 'studio_database.pitr.submit' | translate }}
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <p class="sp-muted m-0" data-testid="database-pitr-empty">{{ 'studio_database.pitr.no_window' | translate }}</p>
+            }
+          }
+
+          @if (state.restore_requests.items.length > 0) {
+            <div class="sp-scroll" data-testid="database-pitr-history">
+              <table class="sp-table sp-table--flush" [attr.aria-label]="'studio_database.pitr.history' | translate">
+                <thead>
+                  <tr>
+                    <th>{{ 'studio_database.pitr.columns.requested_at' | translate }}</th>
+                    <th>{{ 'studio_database.pitr.columns.target' | translate }}</th>
+                    <th>{{ 'studio_database.pitr.columns.status' | translate }}</th>
+                    <th>{{ 'studio_database.pitr.columns.message' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (request of state.restore_requests.items; track request.id) {
+                    <tr>
+                      <td class="whitespace-nowrap">{{ (request.requested_at | date: 'short') ?? '—' }}</td>
+                      <td class="whitespace-nowrap font-medium">{{ (request.target | date: 'medium') ?? '—' }}</td>
+                      <td>
+                        <span class="sp-pill" [class]="restoreTone(request.status)">
+                          @switch (request.status) {
+                            @case ('pending') {
+                              {{ 'studio_database.pitr.statuses.pending' | translate }}
+                            }
+                            @case ('accepted') {
+                              {{ 'studio_database.pitr.statuses.accepted' | translate }}
+                            }
+                            @case ('completed') {
+                              {{ 'studio_database.pitr.statuses.completed' | translate }}
+                            }
+                            @case ('failed') {
+                              {{ 'studio_database.pitr.statuses.failed' | translate }}
+                            }
+                            @case ('refused') {
+                              {{ 'studio_database.pitr.statuses.refused' | translate }}
+                            }
+                            @default {
+                              {{ request.status }}
+                            }
+                          }
+                        </span>
+                      </td>
+                      <td class="break-words">{{ request.message ?? '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <!-- How to restore by hand (fallback) -->
         <section class="db-card" aria-labelledby="database-restore-title" data-testid="database-restore">
           <div class="db-card__head">
             <h2 id="database-restore-title" class="sp-section__title">{{ 'studio_database.restore.title' | translate }}</h2>

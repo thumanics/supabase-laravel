@@ -46,4 +46,27 @@ return [
         'allow_writes' => (bool) env('STUDIO_POLICY_WRITES', false),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Database (Studio > Database, /api/studio/database)
+    |--------------------------------------------------------------------------
+    |
+    | The API only writes rows the backup companion of the database stack
+    | (production/postgres-ha) picks up; pgBackRest runs there.
+    |
+    | `backup_settings_key`: the key the secret of the remote (S3) repository
+    | is encrypted with, in SQL (pgcrypto). The SAME value must be set on the
+    | database stack, which decrypts it. Empty: the remote repository cannot
+    | be saved. Generate one with `openssl rand -hex 32`.
+    | `restore_enabled`: let an administrator ask for a restore to a point in
+    | time from the Studio (everything written after that instant is lost
+    | and the database restarts). Off unless STUDIO_DATABASE_RESTORE=true.
+    |
+    */
+
+    'database' => [
+        'backup_settings_key' => (string) env('BACKUP_SETTINGS_KEY', ''),
+        'restore_enabled' => (bool) env('STUDIO_DATABASE_RESTORE', false),
+    ],
+
 ];

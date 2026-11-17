@@ -2547,7 +2547,8 @@
       "timeout": "Le serveur a mis trop de temps à répondre.",
       "unsupported": "Ce serveur ne la fournit pas.",
       "unreachable": "Le serveur ne répond pas.",
-      "error": "La requête a échoué."
+      "error": "La requête a échoué.",
+      "no_report": "Le service de sauvegarde de la pile de la base n'a encore rien rapporté."
     },
     "archiving": {
       "title": "Archivage et instant de restauration",
@@ -2617,9 +2618,148 @@
       "not_replica_help": "Ce serveur répond mais n'est pas en récupération : c'est un primaire, pas une réplique. Vérifiez DB_READ_HOST.",
       "unreachable_help": "Les lectures envoyées à cette connexion échouent tant que le serveur ne répond pas."
     },
+    "errors": {
+      "reauthentication_required": "Action annulée : une authentification récente est nécessaire.",
+      "invalid": "Des valeurs ont été refusées : voir les champs ci-dessous."
+    },
+    "backups": {
+      "title": "Sauvegardes",
+      "count": "{{count}} sauvegarde(s)",
+      "checked_at": "Rapporté par le service de sauvegarde le {{date}}.",
+      "window": "Restaurable du {{from}} jusqu'au {{until}}",
+      "no_window": "Aucun instant n'est encore restaurable",
+      "no_window_help": "Une restauration demande une sauvegarde complète et des segments WAL archivés après elle.",
+      "empty": "Aucune sauvegarde pour le moment. La première sauvegarde complète est prise par le service de sauvegarde de la pile de la base.",
+      "repository_ok": "joignable",
+      "repository_error": "en erreur",
+      "repositories": {
+        "local": "Dépôt local",
+        "remote": "Dépôt distant"
+      },
+      "places": {
+        "local": "Local",
+        "remote": "Distant"
+      },
+      "types": {
+        "full": "Complète",
+        "diff": "Différentielle",
+        "incr": "Incrémentale"
+      },
+      "columns": {
+        "date": "Terminée",
+        "type": "Type",
+        "size": "Taille de la base",
+        "place": "Stockée",
+        "label": "Libellé"
+      }
+    },
+    "remote": {
+      "title": "Stockage distant (compatible S3)",
+      "dialog_title": "Stockage distant des sauvegardes",
+      "pickup": "Le service de sauvegarde prend un changement en compte en une minute environ et fait là-bas une première sauvegarde complète. Les points d'accès en http simple ne sont pas pris en charge : TLS est obligatoire.",
+      "not_configured": "Aucun stockage distant n'est défini : les sauvegardes ne vivent que sur l'hôte de la base.",
+      "checked_at": "Vérifié le {{date}}.",
+      "secret_stored": "Enregistrée (jamais affichée)",
+      "secret_missing": "Non définie",
+      "tls_verified": "Certificat vérifié",
+      "tls_unverified": "Certificat non vérifié",
+      "retention_value": "{{count}} sauvegarde(s) complète(s)",
+      "configure": "Configurer",
+      "enable": "Activer",
+      "disable": "Désactiver",
+      "remove": "Retirer",
+      "remove_confirm": "Désactiver le stockage distant et oublier sa clé d'accès et sa clé secrète ? Les sauvegardes déjà stockées là-bas ne sont pas supprimées.",
+      "saved": "Stockage distant enregistré. Le service de sauvegarde le prend en compte en une minute environ.",
+      "removed": "Stockage distant désactivé et identifiants oubliés.",
+      "key_missing": "La clé secrète est enregistrée chiffrée, avec une clé que l'API et la pile de la base partagent. Cette clé n'est pas encore définie sur l'API.",
+      "key_help": "Générez une valeur, définissez-la comme BACKUP_SETTINGS_KEY dans le .env de l'API et dans celui de la pile de la base (la même valeur), puis redémarrez les deux :",
+      "states": {
+        "disabled": "Désactivé",
+        "pending": "En attente du service de sauvegarde",
+        "ok": "OK",
+        "error": "Erreur"
+      },
+      "help": {
+        "disabled": "Désactivé : les sauvegardes ne vivent que sur l'hôte de la base.",
+        "pending": "Activé ; le service de sauvegarde n'en a pas encore rendu compte.",
+        "ok": "Le service de sauvegarde atteint le bucket et y envoie les sauvegardes et les segments WAL.",
+        "error": "Le service de sauvegarde ne peut pas utiliser ce stockage :"
+      },
+      "fields": {
+        "endpoint": "Point d'accès",
+        "region": "Région",
+        "bucket": "Bucket",
+        "path": "Chemin dans le bucket",
+        "uri_style": "Style d'adressage",
+        "key_id": "Clé d'accès",
+        "secret": "Clé secrète",
+        "verify_tls": "Vérifier le certificat TLS",
+        "retention": "Sauvegardes complètes conservées",
+        "enabled": "Envoyer les sauvegardes vers ce stockage"
+      },
+      "uri_styles": {
+        "host": "Bucket dans le nom d'hôte (AWS)",
+        "path": "Bucket dans le chemin (MinIO…)"
+      },
+      "hints": {
+        "endpoint": "Nom d'hôte, éventuellement :port. Sans https:// ni chemin.",
+        "region": "us-east-1 quand le fournisseur n'en a pas.",
+        "bucket": "3 à 63 lettres minuscules, chiffres, points ou tirets.",
+        "path": "Commence par /.",
+        "uri_style": "La plupart des serveurs auto-hébergés demandent le style chemin.",
+        "secret": "Écrite, jamais réaffichée.",
+        "secret_keep": "Laisser vide pour conserver l'actuelle.",
+        "verify_tls": "À désactiver seulement pour un certificat auto-signé sur un réseau de confiance.",
+        "retention": "De 1 à 30.",
+        "enabled": "Activé, tous les champs ci-dessus sont nécessaires."
+      },
+      "errors": {
+        "secret": "La clé secrète est obligatoire."
+      }
+    },
+    "pitr": {
+      "title": "Restaurer à un instant donné",
+      "disabled": "La restauration depuis le Studio est désactivée sur cette installation. Définissez STUDIO_DATABASE_RESTORE=true sur l'API pour l'autoriser, ou restaurez à la main avec les commandes ci-dessous.",
+      "no_window": "Rien ne peut encore être restauré : il faut une sauvegarde complète et des segments WAL archivés.",
+      "help": "La base revient à l'instant choisi. Le service de sauvegarde s'en charge : la base redémarre et tous les utilisateurs sont déconnectés.",
+      "target": "Instant auquel revenir",
+      "window": "Entre le {{from}} et le {{until}}.",
+      "latest": "Dernier instant",
+      "submit": "Restaurer…",
+      "requested": "Restauration demandée. Le service de sauvegarde la prend en compte en une minute environ.",
+      "running": "Une restauration est en cours. Cette page peut ne pas se charger pendant que la base redémarre ; elle réessaie.",
+      "history": "Dernières demandes",
+      "problems": {
+        "missing": "Choisissez un instant.",
+        "too_old": "Aucune sauvegarde ne remonte aussi loin.",
+        "too_recent": "Les WAL archivés jusqu'ici n'atteignent pas cet instant."
+      },
+      "statuses": {
+        "pending": "En attente",
+        "accepted": "En cours",
+        "completed": "Terminée",
+        "failed": "Échouée",
+        "refused": "Refusée"
+      },
+      "columns": {
+        "requested_at": "Demandée",
+        "target": "Instant",
+        "status": "État",
+        "message": "Message"
+      },
+      "confirm": {
+        "title": "Restaurer la base ?",
+        "target": "La base revient au {{date}}.",
+        "lost": "Tout ce qui a été écrit après cet instant est perdu, définitivement.",
+        "restart": "La base redémarre : tous les utilisateurs sont déconnectés et l'application est indisponible pendant ce temps.",
+        "replica": "La réplique, s'il y en a une, doit être reconstruite ensuite.",
+        "type": "Saisissez {{word}} pour confirmer",
+        "submit": "Restaurer"
+      }
+    },
     "restore": {
-      "title": "Comment restaurer",
-      "help": "Une restauration ne peut pas être lancée d'ici : la base doit être arrêtée. Sur l'hôte de la base, dans le dossier de la pile PostgreSQL, avec l'instant auquel revenir :",
+      "title": "Restaurer à la main",
+      "help": "Le recours quand une restauration ne peut pas être demandée d'ici, ou quand la base ne démarre plus. Sur l'hôte de la base, dans le dossier de la pile PostgreSQL, avec l'instant auquel revenir :",
       "after": "Tout ce qui a été écrit après cet instant est perdu, et la réplique doit être reconstruite (supprimez son volume puis démarrez-la). Sans instant, la restauration va jusqu'à la fin de l'archive. Script :",
       "copy": "Copier la commande",
       "copied": "Copié"

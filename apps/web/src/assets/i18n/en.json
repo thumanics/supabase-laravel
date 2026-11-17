@@ -2548,7 +2548,8 @@
       "timeout": "The server took too long to answer.",
       "unsupported": "This server does not provide it.",
       "unreachable": "The server does not answer.",
-      "error": "The query failed."
+      "error": "The query failed.",
+      "no_report": "The backup service of the database stack has not reported anything yet."
     },
     "archiving": {
       "title": "Archiving and point in time",
@@ -2618,9 +2619,148 @@
       "not_replica_help": "This server answers but is not in recovery: it is a primary, not a replica. Check DB_READ_HOST.",
       "unreachable_help": "The reads sent to this connection fail until the server answers again."
     },
+    "errors": {
+      "reauthentication_required": "Action cancelled: a recent authentication is required.",
+      "invalid": "Some values were refused: see the fields below."
+    },
+    "backups": {
+      "title": "Backups",
+      "count": "{{count}} backup(s)",
+      "checked_at": "Reported by the backup service at {{date}}.",
+      "window": "Restorable from {{from}} until {{until}}",
+      "no_window": "No instant can be restored yet",
+      "no_window_help": "A restore needs a full backup and WAL segments archived after it.",
+      "empty": "No backup yet. The first full backup is taken by the backup service of the database stack.",
+      "repository_ok": "reachable",
+      "repository_error": "in error",
+      "repositories": {
+        "local": "Local repository",
+        "remote": "Remote repository"
+      },
+      "places": {
+        "local": "Local",
+        "remote": "Remote"
+      },
+      "types": {
+        "full": "Full",
+        "diff": "Differential",
+        "incr": "Incremental"
+      },
+      "columns": {
+        "date": "Finished",
+        "type": "Type",
+        "size": "Database size",
+        "place": "Stored",
+        "label": "Label"
+      }
+    },
+    "remote": {
+      "title": "Remote storage (S3-compatible)",
+      "dialog_title": "Remote storage of the backups",
+      "pickup": "The backup service picks a change up within about a minute and takes a first full backup there. Plain-http endpoints are not supported: TLS is required.",
+      "not_configured": "No remote storage is set: the backups only live on the database host.",
+      "checked_at": "Checked at {{date}}.",
+      "secret_stored": "Stored (never shown)",
+      "secret_missing": "Not set",
+      "tls_verified": "Certificate verified",
+      "tls_unverified": "Certificate not verified",
+      "retention_value": "{{count}} full backup(s)",
+      "configure": "Configure",
+      "enable": "Enable",
+      "disable": "Disable",
+      "remove": "Remove",
+      "remove_confirm": "Switch the remote storage off and forget its access key and secret? The backups already stored there are not deleted.",
+      "saved": "Remote storage saved. The backup service picks it up within about a minute.",
+      "removed": "Remote storage switched off and credentials forgotten.",
+      "key_missing": "The secret key is stored encrypted, with a key the API and the database stack share. That key is not set on the API yet.",
+      "key_help": "Generate a value, set it as BACKUP_SETTINGS_KEY in the .env of the API and in the one of the database stack (the same value), then restart both:",
+      "states": {
+        "disabled": "Disabled",
+        "pending": "Waiting for the backup service",
+        "ok": "OK",
+        "error": "Error"
+      },
+      "help": {
+        "disabled": "Switched off: the backups only live on the database host.",
+        "pending": "Switched on; the backup service has not reported on it yet.",
+        "ok": "The backup service reaches the bucket and ships the backups and the WAL segments there.",
+        "error": "The backup service cannot use this storage:"
+      },
+      "fields": {
+        "endpoint": "Endpoint",
+        "region": "Region",
+        "bucket": "Bucket",
+        "path": "Path in the bucket",
+        "uri_style": "Addressing style",
+        "key_id": "Access key",
+        "secret": "Secret key",
+        "verify_tls": "Verify the TLS certificate",
+        "retention": "Full backups kept",
+        "enabled": "Send the backups to this storage"
+      },
+      "uri_styles": {
+        "host": "Bucket in the host name (AWS)",
+        "path": "Bucket in the path (MinIO…)"
+      },
+      "hints": {
+        "endpoint": "Host name, optionally :port. No https:// and no path.",
+        "region": "us-east-1 when the provider has none.",
+        "bucket": "3 to 63 lower case letters, digits, dots or hyphens.",
+        "path": "Starts with /.",
+        "uri_style": "Most self-hosted servers need the path style.",
+        "secret": "Written, never shown again.",
+        "secret_keep": "Leave empty to keep the current one.",
+        "verify_tls": "Switch off only for a self-signed certificate on a network you trust.",
+        "retention": "From 1 to 30.",
+        "enabled": "Switched on, every field above is needed."
+      },
+      "errors": {
+        "secret": "The secret key is required."
+      }
+    },
+    "pitr": {
+      "title": "Restore to a point in time",
+      "disabled": "Restoring from the Studio is switched off on this installation. Set STUDIO_DATABASE_RESTORE=true on the API to allow it, or restore by hand with the commands below.",
+      "no_window": "Nothing can be restored yet: a full backup and archived WAL segments are needed.",
+      "help": "The database goes back to the instant chosen. The backup service does it: the database restarts and every user is disconnected.",
+      "target": "Instant to go back to",
+      "window": "Between {{from}} and {{until}}.",
+      "latest": "Latest instant",
+      "submit": "Restore…",
+      "requested": "Restore asked. The backup service picks it up within about a minute.",
+      "running": "A restore is being carried out. This page may fail to load while the database restarts; it keeps trying.",
+      "history": "Latest requests",
+      "problems": {
+        "missing": "Choose an instant.",
+        "too_old": "No backup reaches that far back.",
+        "too_recent": "The WAL archived so far do not reach that instant."
+      },
+      "statuses": {
+        "pending": "Pending",
+        "accepted": "In progress",
+        "completed": "Completed",
+        "failed": "Failed",
+        "refused": "Refused"
+      },
+      "columns": {
+        "requested_at": "Asked",
+        "target": "Instant",
+        "status": "Status",
+        "message": "Message"
+      },
+      "confirm": {
+        "title": "Restore the database?",
+        "target": "The database goes back to {{date}}.",
+        "lost": "Everything written after that instant is lost, for good.",
+        "restart": "The database restarts: every user is disconnected and the application is unavailable meanwhile.",
+        "replica": "The replica, if there is one, must be rebuilt afterwards.",
+        "type": "Type {{word}} to confirm",
+        "submit": "Restore"
+      }
+    },
     "restore": {
-      "title": "How to restore",
-      "help": "A restore cannot be started from here: the database has to be stopped. On the database host, in the folder of the PostgreSQL stack, with the instant to go back to:",
+      "title": "Restore by hand",
+      "help": "The fallback when a restore cannot be asked from here, or when the database no longer starts. On the database host, in the folder of the PostgreSQL stack, with the instant to go back to:",
       "after": "Everything written after that instant is gone, and the replica must be rebuilt (remove its volume, then start it). Without an instant, the restore goes to the end of the archive. Script:",
       "copy": "Copy the command",
       "copied": "Copied"

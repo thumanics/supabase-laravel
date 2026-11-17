@@ -27,6 +27,7 @@ use App\Http\Controllers\ModuleRecordController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PhoenixAuthController;
 use App\Http\Controllers\RolesController;
+use App\Http\Controllers\Studio\DatabaseBackupController;
 use App\Http\Controllers\Studio\DatabaseStatusController;
 use App\Http\Controllers\Studio\PolicyController;
 use App\Http\Controllers\Studio\SqlController;
@@ -150,8 +151,15 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
         Route::put('/studio/policies/{table}/rls', [PolicyController::class, 'rls'])->middleware('throttle:60,1')->name('studio.policies.rls');
         Route::delete('/studio/policies/{table}/{policy}', [PolicyController::class, 'destroy'])->middleware('throttle:60,1')->name('studio.policies.destroy');
 
-        // Studio > Database: WAL archiving (point in time) and replica, read only.
+        // Studio > Database: WAL archiving (point in time), replica and backups.
         Route::get('/studio/database/status', DatabaseStatusController::class)->name('studio.database.status');
+        // Writes: rows the backup companion of the database stack picks up.
+        // Each needs a recent authentication (auth.reauth, packages/auth).
+        Route::middleware(['auth.reauth', 'throttle:60,1'])->group(function () {
+            Route::put('/studio/database/remote', [DatabaseBackupController::class, 'updateRemote'])->name('studio.database.remote.update');
+            Route::delete('/studio/database/remote', [DatabaseBackupController::class, 'destroyRemote'])->name('studio.database.remote.destroy');
+            Route::post('/studio/database/restore', [DatabaseBackupController::class, 'restore'])->name('studio.database.restore');
+        });
 
         // Dashboard: key figures, sign-ins per day, state of the services.
         Route::get('/admin/dashboard', DashboardController::class)->name('admin.dashboard');

@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { ReauthService } from 'src/app/auth/sign-in/reauth.service';
 import { OPS_API_URL, OpsResult, formatDuration, runOps } from '../ops-http';
 
 /** Why a block could not be read: a short code, never the message of the driver. */
@@ -75,6 +76,95 @@ export interface RestoreHelp {
   steps: string[];
 }
 
+export type BackupRepositoryName = 'local' | 'remote';
+
+/** One backup pgBackRest holds, as the backup companion reported it. */
+export interface BackupItem {
+  label: string;
+  /** `full`, `diff` or `incr`. */
+  type: string;
+  started_at: string | null;
+  stopped_at: string | null;
+  /** Bytes of the database at the time of the backup. */
+  size: number | null;
+  repository: BackupRepositoryName;
+}
+
+export interface BackupRepository {
+  key: number;
+  name: BackupRepositoryName;
+  ok: boolean;
+  message: string | null;
+}
+
+/** What the backup companion of the database stack last reported. */
+export interface BackupsStatus {
+  available: boolean;
+  /** `no_report`: the companion has written nothing yet. */
+  reason: ProbeReason | 'no_report' | null;
+  checked_at: string | null;
+  /** The most recent first. */
+  items: BackupItem[];
+  repositories: BackupRepository[];
+  /** End of the oldest full backup: nothing older can be restored. */
+  restorable_from: string | null;
+  /** `disabled`, `ok` or `error`, as the companion saw the remote repository. */
+  remote_state: string | null;
+  remote_error: string | null;
+  remote_checked_at: string | null;
+}
+
+export type S3UriStyle = 'host' | 'path';
+
+/** The S3-compatible repository. Its secret is written, never read back. */
+export interface RemoteSettings extends Probe {
+  enabled: boolean;
+  s3_endpoint: string | null;
+  s3_region: string | null;
+  s3_bucket: string | null;
+  s3_path: string;
+  s3_uri_style: S3UriStyle;
+  s3_key_id: string | null;
+  verify_tls: boolean;
+  retention_full: number;
+  has_secret: boolean;
+  updated_at: string | null;
+  /** BACKUP_SETTINGS_KEY is set on the API: the secret can be encrypted. */
+  key_configured: boolean;
+}
+
+/** Body of `PUT …/remote`; without `s3_secret` the stored one is kept. */
+export interface RemoteInput {
+  enabled: boolean;
+  s3_endpoint: string | null;
+  s3_region: string | null;
+  s3_bucket: string | null;
+  s3_path: string;
+  s3_uri_style: S3UriStyle;
+  s3_key_id: string | null;
+  s3_secret?: string;
+  verify_tls: boolean;
+  retention_full: number;
+}
+
+export interface RestoreRequest {
+  id: string;
+  target: string | null;
+  /** `pending` → `accepted` → `completed` | `failed`; `refused` by the companion. */
+  status: string;
+  message: string | null;
+  requested_by: number | null;
+  requested_at: string | null;
+  finished_at: string | null;
+}
+
+export interface RestoreRequests extends Probe {
+  /** STUDIO_DATABASE_RESTORE: a restore may be asked from the Studio. */
+  enabled: boolean;
+  /** The five latest, the most recent first. */
+  items: RestoreRequest[];
+}
+
 export interface DatabaseStatus {
   checked_at: string;
   primary: PrimaryStatus;
@@ -82,6 +172,129 @@ export interface DatabaseStatus {
   replicas: ReplicasStatus;
   read_connection: ReadConnectionStatus;
   restore: RestoreHelp;
+  backups: BackupsStatus;
+  remote: RemoteSettings;
+  restore_requests: RestoreRequests;
+}
+
+/** The word to type before a restore is asked. */
+export const RESTORE_CONFIRMATION = 'RESTORE';
+
+/**
+ * State of the remote repository, in the order it is decided: `disabled`
+ * (switched off here), then what the companion reported — `ok`, `error` —
+ * and `pending` while it has not picked the settings up yet.
+ */
+export type RemoteState = 'disabled' | 'pending' | 'ok' | 'error';
+
+export function remoteState(remote: RemoteSettings, backups: BackupsStatus): RemoteState {
+  if (!remote.enabled) {
+    return 'disabled';
+  }
+  if (backups.remote_state === 'ok' || backups.remote_state === 'error') {
+    return backups.remote_state;
+  }
+  return 'pending';
+}
+
+const REMOTE_TONES: Readonly<Record<RemoteState, string>> = {
+  disabled: '',
+  pending: 'sp-pill--warn',
+  ok: 'sp-pill--ok',
+  error: 'sp-pill--danger'
+};
+
+export function remoteTone(state: RemoteState): string {
+  return REMOTE_TONES[state];
+}
+
+/** The stored settings as a body of `PUT …/remote`, the switch set to `enabled`. */
+export function remoteInput(remote: RemoteSettings, enabled: boolean): RemoteInput {
+  return {
+    enabled,
+    s3_endpoint: remote.s3_endpoint,
+    s3_region: remote.s3_region,
+    s3_bucket: remote.s3_bucket,
+    s3_path: remote.s3_path,
+    s3_uri_style: remote.s3_uri_style,
+    s3_key_id: remote.s3_key_id,
+    verify_tls: remote.verify_tls,
+    retention_full: remote.retention_full
+  };
+}
+
+const RESTORE_TONES: Readonly<Record<string, string>> = {
+  pending: 'sp-pill--warn',
+  accepted: 'sp-pill--info',
+  completed: 'sp-pill--ok',
+  failed: 'sp-pill--danger',
+  refused: 'sp-pill--danger'
+};
+
+export function restoreTone(status: string | null | undefined): string {
+  return RESTORE_TONES[status ?? ''] ?? '';
+}
+
+/** A request the companion has not finished: no other one may be asked. */
+export function isOpenRestore(request: RestoreRequest): boolean {
+  return request.status === 'pending' || request.status === 'accepted';
+}
+
+/** The instants a restore can reach: from the oldest full backup to the last archived segment. */
+export interface RestoreWindow {
+  from: string;
+  until: string;
+}
+
+/**
+ * Null when nothing can be restored: no full backup reported, or one more
+ * recent than the last archived segment. Without a known last segment
+ * (archiving not readable) the window ends at `now`.
+ */
+export function restoreWindow(status: DatabaseStatus, now: Date = new Date()): RestoreWindow | null {
+  const from = status.backups.restorable_from;
+  if (!status.backups.available || from === null) {
+    return null;
+  }
+  const until = status.archiving.restorable_until ?? now.toISOString();
+  return Date.parse(from) <= Date.parse(until) ? { from, until } : null;
+}
+
+const pad = (value: number): string => String(value).padStart(2, '0');
+
+/** An instant as a `datetime-local` field takes it: local time, to the second. */
+export function toLocalInput(iso: string | null | undefined): string {
+  const date = new Date(iso ?? '');
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  );
+}
+
+/** The value of a `datetime-local` field as an ISO 8601 instant (UTC, to the second), or null. */
+export function fromLocalInput(value: string | null | undefined): string | null {
+  if (!value) {
+    return null;
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : `${date.toISOString().slice(0, 19)}Z`;
+}
+
+/** Why an instant cannot be asked, or null when it lies in the window. */
+export type TargetProblem = 'missing' | 'too_old' | 'too_recent';
+
+export function targetProblem(target: string | null, window: RestoreWindow): TargetProblem | null {
+  if (target === null) {
+    return 'missing';
+  }
+  const instant = Date.parse(target);
+  if (instant < Date.parse(window.from)) {
+    return 'too_old';
+  }
+  return instant > Date.parse(window.until) ? 'too_recent' : null;
 }
 
 /**
@@ -159,16 +372,43 @@ export function formatSeconds(seconds: number | null | undefined, dayUnit = 'd')
 }
 
 /**
- * `/api/studio/database/status` (administrators): what PostgreSQL tells of
- * its WAL archiving (restore to a point in time) and of its replicas. Read
- * only: restoring is a console operation.
+ * `/api/studio/database` (administrators). `status`: what PostgreSQL tells
+ * of its WAL archiving and of its replicas, and what the backup companion of
+ * the database stack reported. The writes only file rows that companion
+ * picks up (the remote repository, a restore to a point in time); each needs
+ * a recent authentication: when the API answers `reauthentication_required`
+ * the password is asked once and the write is retried (ReauthService).
  */
 @Injectable({ providedIn: 'root' })
 export class DatabaseStatusService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${inject(OPS_API_URL)}/studio/database/status`;
+  private readonly reauth = inject(ReauthService);
+  private readonly base = `${inject(OPS_API_URL)}/studio/database`;
 
   status(): Promise<OpsResult<DatabaseStatus>> {
-    return runOps(this.http.get<{ data: DatabaseStatus }>(this.url), (body) => body.data);
+    return runOps(this.http.get<{ data: DatabaseStatus }>(`${this.base}/status`), (body) => body.data);
+  }
+
+  saveRemote(input: RemoteInput): Promise<OpsResult<RemoteSettings>> {
+    return this.reauth.run(() =>
+      runOps(this.http.put<{ data: RemoteSettings }>(`${this.base}/remote`, input), (body) => body.data)
+    );
+  }
+
+  /** Switches the remote repository off and forgets its credentials. */
+  removeRemote(): Promise<OpsResult<RemoteSettings>> {
+    return this.reauth.run(() =>
+      runOps(this.http.delete<{ data: RemoteSettings }>(`${this.base}/remote`), (body) => body.data)
+    );
+  }
+
+  /** Asks the companion to restore the database to `target` (ISO 8601). */
+  requestRestore(target: string): Promise<OpsResult<RestoreRequest>> {
+    return this.reauth.run(() =>
+      runOps(
+        this.http.post<{ data: RestoreRequest }>(`${this.base}/restore`, { target, confirm: RESTORE_CONFIRMATION }),
+        (body) => body.data
+      )
+    );
   }
 }

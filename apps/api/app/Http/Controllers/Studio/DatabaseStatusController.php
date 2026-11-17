@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Studio;
 
 use App\Http\Controllers\Controller;
+use App\Services\Studio\DatabaseBackups;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use PDO;
@@ -17,10 +18,13 @@ use Throwable;
  * - GET /api/studio/database/status
  *
  * Read only. pgBackRest lives in the database container
- * (production/postgres-ha): the API cannot ask it which backups exist, nor
- * restore. What is shown is what PostgreSQL knows: its settings,
- * pg_stat_archiver, pg_stat_replication and, when DB_READ_HOST names a
- * replica, what that server answers.
+ * (production/postgres-ha): the API cannot run it. What is shown is what
+ * PostgreSQL knows (its settings, pg_stat_archiver, pg_stat_replication
+ * and, when DB_READ_HOST names a replica, what that server answers) and
+ * what the backup companion of that stack wrote in its tables: the backups
+ * it sees, the remote repository and the restores asked from here
+ * (`backups`, `remote`, `restore_requests`; see DatabaseBackups and
+ * DatabaseBackupController for the writes).
  *
  * Every block is probed on its own, in a short transaction with a statement
  * timeout: a missing privilege, a missing view or a replica that does not
@@ -39,7 +43,7 @@ class DatabaseStatusController extends Controller
 
     private const RESTORE_SCRIPT = 'apps/api/production/postgres-ha/scripts/restore-pitr.sh';
 
-    public function __invoke(): JsonResponse
+    public function __invoke(DatabaseBackups $backups): JsonResponse
     {
         $archiving = $this->archiving();
 
@@ -51,6 +55,9 @@ class DatabaseStatusController extends Controller
                 'replicas' => $this->replicas(),
                 'read_connection' => $this->readConnection(),
                 'restore' => $this->restore($archiving['restorable_until'] ?? null),
+                'backups' => $backups->backups(),
+                'remote' => $backups->remote(),
+                'restore_requests' => $backups->restoreRequests(),
             ],
         ]);
     }

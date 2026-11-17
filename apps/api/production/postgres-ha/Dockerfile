@@ -7,9 +7,9 @@ FROM pgvector/pgvector:pg18
 RUN apt-get update \
     && apt-get install -y --no-install-recommends pgbackrest ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /var/lib/pgbackrest /var/log/pgbackrest /var/spool/pgbackrest /etc/pgbackrest /etc/postgresql \
+    && mkdir -p /var/lib/pgbackrest /var/log/pgbackrest /var/spool/pgbackrest /etc/pgbackrest/conf.d /etc/postgresql \
     && chown -R postgres:postgres /var/lib/pgbackrest /var/log/pgbackrest /var/spool/pgbackrest /etc/pgbackrest
 
 COPY pg_hba.conf /etc/postgresql/pg_hba.conf
 COPY scripts/ /usr/local/bin/
-RUN chmod +x /usr/local/bin/backup-loop.sh /usr/local/bin/replica-entrypoint.sh /usr/local/bin/restore-pitr.sh
+RUN chmod +x /usr/local/bin/primary-entrypoint.sh /usr/local/bin/backup-loop.sh /usr/local/bin/replica-entrypoint.sh /usr/local/bin/restore-pitr.sh

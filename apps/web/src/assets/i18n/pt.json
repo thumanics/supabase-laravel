@@ -2547,7 +2547,8 @@
       "timeout": "O servidor demorou demasiado a responder.",
       "unsupported": "Este servidor não a fornece.",
       "unreachable": "O servidor não responde.",
-      "error": "A consulta falhou."
+      "error": "A consulta falhou.",
+      "no_report": "O serviço de cópias de segurança da pilha da base de dados ainda não comunicou nada."
     },
     "archiving": {
       "title": "Arquivo e instante de restauro",
@@ -2617,9 +2618,148 @@
       "not_replica_help": "Este servidor responde mas não está em recuperação: é um primário, não uma réplica. Verifique DB_READ_HOST.",
       "unreachable_help": "As leituras enviadas para esta ligação falham enquanto o servidor não responder."
     },
+    "errors": {
+      "reauthentication_required": "Ação cancelada: é necessária uma autenticação recente.",
+      "invalid": "Alguns valores foram recusados: veja os campos abaixo."
+    },
+    "backups": {
+      "title": "Cópias de segurança",
+      "count": "{{count}} cópia(s)",
+      "checked_at": "Comunicado pelo serviço de cópias de segurança em {{date}}.",
+      "window": "Restaurável de {{from}} até {{until}}",
+      "no_window": "Ainda não há nenhum instante restaurável",
+      "no_window_help": "Um restauro precisa de uma cópia completa e de segmentos WAL arquivados depois dela.",
+      "empty": "Ainda não há cópias. A primeira cópia completa é feita pelo serviço de cópias de segurança da pilha da base de dados.",
+      "repository_ok": "acessível",
+      "repository_error": "em erro",
+      "repositories": {
+        "local": "Repositório local",
+        "remote": "Repositório remoto"
+      },
+      "places": {
+        "local": "Local",
+        "remote": "Remoto"
+      },
+      "types": {
+        "full": "Completa",
+        "diff": "Diferencial",
+        "incr": "Incremental"
+      },
+      "columns": {
+        "date": "Terminada",
+        "type": "Tipo",
+        "size": "Tamanho da base",
+        "place": "Guardada",
+        "label": "Etiqueta"
+      }
+    },
+    "remote": {
+      "title": "Armazenamento remoto (compatível com S3)",
+      "dialog_title": "Armazenamento remoto das cópias de segurança",
+      "pickup": "O serviço de cópias de segurança aplica uma alteração em cerca de um minuto e faz lá uma primeira cópia completa. Os endpoints em http simples não são suportados: o TLS é obrigatório.",
+      "not_configured": "Não há armazenamento remoto definido: as cópias só existem no anfitrião da base de dados.",
+      "checked_at": "Verificado em {{date}}.",
+      "secret_stored": "Guardada (nunca mostrada)",
+      "secret_missing": "Não definida",
+      "tls_verified": "Certificado verificado",
+      "tls_unverified": "Certificado não verificado",
+      "retention_value": "{{count}} cópia(s) completa(s)",
+      "configure": "Configurar",
+      "enable": "Ativar",
+      "disable": "Desativar",
+      "remove": "Remover",
+      "remove_confirm": "Desativar o armazenamento remoto e esquecer a chave de acesso e a chave secreta? As cópias já guardadas lá não são apagadas.",
+      "saved": "Armazenamento remoto guardado. O serviço de cópias de segurança aplica-o em cerca de um minuto.",
+      "removed": "Armazenamento remoto desativado e credenciais esquecidas.",
+      "key_missing": "A chave secreta é guardada cifrada, com uma chave partilhada pela API e pela pilha da base de dados. Essa chave ainda não está definida na API.",
+      "key_help": "Gere um valor, defina-o como BACKUP_SETTINGS_KEY no .env da API e no da pilha da base de dados (o mesmo valor) e reinicie ambos:",
+      "states": {
+        "disabled": "Desativado",
+        "pending": "À espera do serviço de cópias",
+        "ok": "OK",
+        "error": "Erro"
+      },
+      "help": {
+        "disabled": "Desativado: as cópias só existem no anfitrião da base de dados.",
+        "pending": "Ativado; o serviço de cópias de segurança ainda não deu conta dele.",
+        "ok": "O serviço de cópias de segurança chega ao bucket e envia para lá as cópias e os segmentos WAL.",
+        "error": "O serviço de cópias de segurança não consegue usar este armazenamento:"
+      },
+      "fields": {
+        "endpoint": "Endpoint",
+        "region": "Região",
+        "bucket": "Bucket",
+        "path": "Caminho no bucket",
+        "uri_style": "Estilo de endereçamento",
+        "key_id": "Chave de acesso",
+        "secret": "Chave secreta",
+        "verify_tls": "Verificar o certificado TLS",
+        "retention": "Cópias completas conservadas",
+        "enabled": "Enviar as cópias para este armazenamento"
+      },
+      "uri_styles": {
+        "host": "Bucket no nome do anfitrião (AWS)",
+        "path": "Bucket no caminho (MinIO…)"
+      },
+      "hints": {
+        "endpoint": "Nome do anfitrião, opcionalmente :porta. Sem https:// e sem caminho.",
+        "region": "us-east-1 quando o fornecedor não tem nenhuma.",
+        "bucket": "3 a 63 letras minúsculas, algarismos, pontos ou hífenes.",
+        "path": "Começa por /.",
+        "uri_style": "A maioria dos servidores auto-alojados pede o estilo caminho.",
+        "secret": "Escrita, nunca mais mostrada.",
+        "secret_keep": "Deixe vazio para manter a atual.",
+        "verify_tls": "Desative apenas para um certificado auto-assinado numa rede de confiança.",
+        "retention": "De 1 a 30.",
+        "enabled": "Ativado, todos os campos acima são necessários."
+      },
+      "errors": {
+        "secret": "A chave secreta é obrigatória."
+      }
+    },
+    "pitr": {
+      "title": "Restaurar para um instante",
+      "disabled": "O restauro a partir do Studio está desativado nesta instalação. Defina STUDIO_DATABASE_RESTORE=true na API para o permitir, ou restaure à mão com os comandos abaixo.",
+      "no_window": "Ainda não é possível restaurar nada: é precisa uma cópia completa e segmentos WAL arquivados.",
+      "help": "A base de dados volta ao instante escolhido. O serviço de cópias de segurança trata disso: a base de dados reinicia e todos os utilizadores são desligados.",
+      "target": "Instante a que voltar",
+      "window": "Entre {{from}} e {{until}}.",
+      "latest": "Último instante",
+      "submit": "Restaurar…",
+      "requested": "Restauro pedido. O serviço de cópias de segurança aplica-o em cerca de um minuto.",
+      "running": "Está um restauro em curso. Esta página pode não carregar enquanto a base de dados reinicia; continua a tentar.",
+      "history": "Últimos pedidos",
+      "problems": {
+        "missing": "Escolha um instante.",
+        "too_old": "Nenhuma cópia de segurança recua tanto.",
+        "too_recent": "Os WAL arquivados até agora não chegam a esse instante."
+      },
+      "statuses": {
+        "pending": "Pendente",
+        "accepted": "Em curso",
+        "completed": "Concluído",
+        "failed": "Falhado",
+        "refused": "Recusado"
+      },
+      "columns": {
+        "requested_at": "Pedido",
+        "target": "Instante",
+        "status": "Estado",
+        "message": "Mensagem"
+      },
+      "confirm": {
+        "title": "Restaurar a base de dados?",
+        "target": "A base de dados volta a {{date}}.",
+        "lost": "Tudo o que foi escrito depois desse instante perde-se, definitivamente.",
+        "restart": "A base de dados reinicia: todos os utilizadores são desligados e a aplicação fica indisponível entretanto.",
+        "replica": "A réplica, se existir, tem de ser reconstruída depois.",
+        "type": "Escreva {{word}} para confirmar",
+        "submit": "Restaurar"
+      }
+    },
     "restore": {
-      "title": "Como restaurar",
-      "help": "Um restauro não pode ser iniciado daqui: a base de dados tem de estar parada. No anfitrião da base de dados, na pasta da pilha PostgreSQL, com o instante a que voltar:",
+      "title": "Restaurar à mão",
+      "help": "O recurso quando um restauro não pode ser pedido daqui, ou quando a base de dados já não arranca. No anfitrião da base de dados, na pasta da pilha PostgreSQL, com o instante a que voltar:",
       "after": "Tudo o que foi escrito depois desse instante perde-se, e a réplica tem de ser reconstruída (remova o volume e inicie-a). Sem instante, o restauro vai até ao fim do arquivo. Script:",
       "copy": "Copiar o comando",
       "copied": "Copiado"
