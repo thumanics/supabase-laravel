@@ -97,9 +97,36 @@ describe('Sign-out owed to the server (pending flag)', () => {
       expect(pending.isPending()).toBeFalse();
     });
 
-    it('is cleared by a replay the server answered (2xx, 401, 419) and kept when it could not be reached', async () => {
+    it('is kept by a replay refused for its CSRF token (419), which fetches the cookie again and retries once', async () => {
       start();
-      for (const status of [200, 401, 419]) {
+      const csrfUrl = logoutUrl.replace(/logout$/, 'csrf-cookie');
+      const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+
+      // Refused twice: nothing was ended on the server, the sign-out is still owed.
+      pending.mark();
+      const refused = pending.replay();
+      http.expectOne(logoutUrl).flush({}, { status: 419, statusText: 'x' });
+      await settle();
+      http.expectOne(csrfUrl).flush({});
+      await settle();
+      http.expectOne(logoutUrl).flush({}, { status: 419, statusText: 'x' });
+      expect(await refused).toBe('offline');
+      expect(pending.isPending()).toBeTrue();
+
+      // Refused, then accepted with the fresh cookie.
+      const retried = pending.replay();
+      http.expectOne(logoutUrl).flush({}, { status: 419, statusText: 'x' });
+      await settle();
+      http.expectOne(csrfUrl).flush({});
+      await settle();
+      http.expectOne(logoutUrl).flush({});
+      expect(await retried).toBe('done');
+      expect(pending.isPending()).toBeFalse();
+    });
+
+    it('is cleared by a replay the server answered (2xx, 401) and kept when it could not be reached', async () => {
+      start();
+      for (const status of [200, 401]) {
         pending.mark();
         const replay = pending.replay();
         http.expectOne(logoutUrl).flush({}, { status, statusText: 'x' });

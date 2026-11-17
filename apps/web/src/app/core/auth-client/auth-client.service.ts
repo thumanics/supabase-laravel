@@ -390,8 +390,10 @@ export class AuthClient implements OnDestroy {
     // as an error of the local sign-out; the other devices are untouched.
     if (scope !== 'others') {
       this.notifySignedOut();
-      if (error !== null && isNetworkFailure(error.status)) {
-        // Signed out here only: the server session is still open.
+      if (error !== null && error.status !== 401) {
+        // Signed out here only: unless the server said the session is
+        // already gone (401), it is still open there (network failure, 5xx,
+        // a refused CSRF token) and the sign-out is owed.
         this.pendingSignOut.mark();
       }
       return { error: error !== null && isNetworkFailure(error.status) && scope === 'local' ? null : error };

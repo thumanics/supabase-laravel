@@ -17,13 +17,16 @@ export const PENDING_SIGNOUT_KEY = 'pending_signout_at';
  * While it is set nothing may establish a session: the snapshot is not
  * restored, `/authenticate` is not asked, a sign-in waits. Before any session
  * check the sign-out is replayed (`POST /logout` with the cookie); only an
- * answer of the server (2xx, 401, 419: the session is gone either way) clears
- * the flag. A network failure keeps it.
+ * answer that says the session is over (2xx, or 401: already gone) clears the
+ * flag. A network failure or a 5xx keeps it. So does a 419: the server refused
+ * the request for its CSRF token and ended nothing; the cookie is fetched
+ * again and the sign-out sent once more.
  */
 @Injectable({ providedIn: 'root' })
 export class PendingSignOutService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl.replace(/\/+$/, '')}/logout`;
+  private readonly csrfUrl = `${environment.apiUrl.replace(/\/+$/, '')}/csrf-cookie`;
   private readonly flag = signal(read());
   private inFlight: Promise<'done' | 'offline'> | null = null;
 
@@ -69,20 +72,28 @@ export class PendingSignOutService {
   }
 
   /**
-   * Tells the server to end the session. 'done': it answered with 2xx, 401 or
-   * 419, the flag is cleared. 'offline': it could not be reached (or failed),
+   * Tells the server to end the session. 'done': it answered with 2xx or 401,
+   * the flag is cleared (a 419 gets a fresh CSRF cookie and one more try). 'offline': it could not be reached (or failed),
    * the flag stays. Concurrent callers share one request. Nothing pending: 'done'.
    */
   replay(): Promise<'done' | 'offline'> {
     if (!this.isPending()) {
       return Promise.resolve('done');
     }
-    this.inFlight ??= firstValueFrom(this.http.post(this.url, {}))
-      .then(() => 'done' as const)
-      .catch((error: unknown) => {
-        const status = (error as { status?: number } | null)?.status;
-        return status === 401 || status === 419 ? ('done' as const) : ('offline' as const);
+    const send = (): Promise<'done' | number | undefined> =>
+      firstValueFrom(this.http.post(this.url, {}))
+        .then(() => 'done' as const)
+        .catch((error: unknown) => (error as { status?: number } | null)?.status);
+    this.inFlight ??= send()
+      .then(async (first) => {
+        if (first !== 419) {
+          return first;
+        }
+        // Refused for its CSRF token: nothing was ended. A fresh cookie, once.
+        await firstValueFrom(this.http.get(this.csrfUrl)).catch(() => undefined);
+        return send();
       })
+      .then((outcome) => (outcome === 'done' || outcome === 401 ? ('done' as const) : ('offline' as const)))
       .then((outcome) => {
         if (outcome === 'done') {
           this.clear();

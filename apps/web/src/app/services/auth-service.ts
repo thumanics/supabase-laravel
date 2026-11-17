@@ -204,12 +204,14 @@ export class AuthService {
         // a shared device nothing may stay behind. Only an answer of the
         // server (a 5xx) is still reported to the caller.
         this.forgetSession();
-        if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 419)) {
+        if (error instanceof HttpErrorResponse && error.status === 401) {
           // The session is over on the server too.
           this.pendingSignOut.clear();
-        } else if (error instanceof HttpErrorResponse && (isNetworkFailure(error.status) || error.status >= 500)) {
-          // Signed out HERE only: the server session (the cookie) is still
-          // open and would sign this browser back in when the network returns.
+        } else {
+          // Signed out HERE only. Any other outcome (network failure, 5xx,
+          // 419: the server refused the request for its CSRF token and did
+          // NOT end the session) leaves the server session open: it would
+          // sign this browser back in. The sign-out is owed and replayed.
           this.pendingSignOut.mark();
         }
         if (error instanceof HttpErrorResponse && isNetworkFailure(error.status)) {
