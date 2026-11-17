@@ -1,6 +1,7 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -8,23 +9,20 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { firstValueFrom } from 'rxjs';
-import {
-  ConfirmDialogComponent,
-  ConfirmDialogData
-} from '../../../ui/confirm-dialog-component/confirm-dialog-component.component';
+import { firstValueFrom, map } from 'rxjs';
 import { formatBytes } from '../../storage/file-size.pipe';
 import { OpsError } from '../ops-http';
-import { DatabaseRemoteDialogComponent, DatabaseRemoteDialogData } from './database-remote-dialog.component';
+import { DatabaseRemotesComponent } from './database-remotes.component';
 import { DatabaseRestoreDialogComponent, DatabaseRestoreDialogData } from './database-restore-dialog.component';
 import {
   ArchivingState,
   DatabaseStatus,
   DatabaseStatusService,
-  RemoteSettings,
-  RemoteState,
+  REMOTE_SUMMARY_STATES,
   RestoreRequest,
   RestoreWindow,
   TargetProblem,
@@ -33,8 +31,6 @@ import {
   formatSeconds,
   fromLocalInput,
   isOpenRestore,
-  remoteInput,
-  remoteState,
   remoteTone,
   replicaTone,
   restoreTone,
@@ -49,17 +45,22 @@ export const DATABASE_REFRESH_MS = 30_000;
 /** And this often while a restore asked from here is not finished. */
 export const DATABASE_RESTORE_POLL_MS = 5_000;
 
+/** The tabs of the page; the one shown is kept in the URL (`?tab=remotes`). */
+export type DatabaseTab = 'overview' | 'remotes';
+
 /**
- * Studio › database: replica and restore to a point in time. The state of
- * what PostgreSQL tells (settings, pg_stat_archiver, pg_stat_replication,
- * the read connection) and of what the backup companion of the database
- * stack reported (backups, remote repository), reloaded every 30 seconds
- * until the page is left.
+ * Studio › database: replica and restore to a point in time, in two tabs.
  *
- * Two things are asked of that companion from here, both by writing a row
- * it picks up: the S3-compatible repository of the backups, and a restore
- * to a point in time (when the API allows it), whose progress is then
- * polled. The commands to restore by hand stay shown as the fallback.
+ * "Overview": the state of what PostgreSQL tells (settings,
+ * pg_stat_archiver, pg_stat_replication, the read connection) and of what
+ * the backup companion of the database stack reported (backups, a summary
+ * of the remote storages), reloaded every 30 seconds until the page is
+ * left. A restore to a point in time is asked from there (when the API
+ * allows it) by writing a row the companion picks up, and its progress is
+ * then polled; the commands to restore by hand stay shown as the fallback.
+ *
+ * "Remote storage": the S3-compatible storages of the backups
+ * (DatabaseRemotesComponent).
  */
 @Component({
   selector: 'vex-studio-database-status',
@@ -71,11 +72,18 @@ export const DATABASE_RESTORE_POLL_MS = 5_000;
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
+    MatTabsModule,
     MatTooltipModule,
-    TranslateModule
+    RouterLink,
+    TranslateModule,
+    DatabaseRemotesComponent
   ],
   templateUrl: './database-status.component.html',
   styles: `
+    .db-tabs {
+      padding: 0 24px;
+    }
+
     .db-grid {
       display: grid;
       gap: 24px;
@@ -181,7 +189,9 @@ export class DatabaseStatusComponent implements OnInit {
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly remotesTab = viewChild(DatabaseRemotesComponent);
 
+  protected readonly summaryStates = REMOTE_SUMMARY_STATES;
   protected readonly formatBytes = formatBytes;
   protected readonly replicaTone = replicaTone;
   protected readonly remoteTone = remoteTone;
@@ -192,8 +202,8 @@ export class DatabaseStatusComponent implements OnInit {
   readonly loading = signal(false);
   readonly error = signal<OpsError | null>(null);
   readonly copied = signal(false);
-  /** A write is running: the remote repository, or the restore request. */
-  readonly busy = signal<'remote' | 'restore' | null>(null);
+  /** A write is running: the restore request. */
+  readonly busy = signal<'restore' | null>(null);
   /** Value of the date-time field of the restore (local time), as typed. */
   readonly targetInput = signal('');
 
@@ -203,10 +213,13 @@ export class DatabaseStatusComponent implements OnInit {
   });
   readonly archivingTone = computed(() => archivingTone(this.archivingState() ?? 'unavailable'));
 
-  readonly remoteState = computed<RemoteState>(() => {
-    const status = this.status();
-    return status ? remoteState(status.remote, status.backups) : 'disabled';
-  });
+  /** The tab shown, read from the URL: a reload stays on it. */
+  readonly tab = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(
+      map((params): DatabaseTab => (params.get('tab') === 'remotes' ? 'remotes' : 'overview'))
+    ),
+    { initialValue: 'overview' as DatabaseTab }
+  );
   /** The instants a restore can reach; null when there is none. */
   readonly window = computed<RestoreWindow | null>(() => {
     const status = this.status();
@@ -260,54 +273,10 @@ export class DatabaseStatusComponent implements OnInit {
     this.copied.set(this.clipboard.copy(command));
   }
 
-  /** The form of the remote repository; the dialog saves by itself. */
-  async editRemote(remote: RemoteSettings): Promise<void> {
-    const saved = await firstValueFrom(
-      this.dialog
-        .open<DatabaseRemoteDialogComponent, DatabaseRemoteDialogData, RemoteSettings>(DatabaseRemoteDialogComponent, {
-          width: '720px',
-          maxWidth: '95vw',
-          disableClose: true,
-          data: { remote }
-        })
-        .afterClosed()
-    );
-    if (saved) {
-      this.applyRemote(saved, 'studio_database.remote.saved');
-    }
-  }
-
-  /** Switches the remote repository on or off, its settings unchanged. */
-  async setRemoteEnabled(remote: RemoteSettings, enabled: boolean): Promise<void> {
-    this.busy.set('remote');
-    const { data, error } = await this.api.saveRemote(remoteInput(remote, enabled));
-    this.busy.set(null);
-    if (error) {
-      this.fail(error);
-    } else if (data) {
-      this.applyRemote(data, 'studio_database.remote.saved');
-    }
-  }
-
-  async removeRemote(): Promise<void> {
-    const confirmed = await firstValueFrom(
-      this.dialog
-        .open<ConfirmDialogComponent, ConfirmDialogData, boolean>(ConfirmDialogComponent, {
-          data: { message: this.translate.instant('studio_database.remote.remove_confirm') }
-        })
-        .afterClosed()
-    );
-    if (!confirmed) {
-      return;
-    }
-    this.busy.set('remote');
-    const { data, error } = await this.api.removeRemote();
-    this.busy.set(null);
-    if (error) {
-      this.fail(error);
-    } else if (data) {
-      this.applyRemote(data, 'studio_database.remote.removed');
-    }
+  /** The button of the header: the state of the database, and the storages when they are shown. */
+  refresh(): void {
+    void this.load();
+    void this.remotesTab()?.load();
   }
 
   /** The latest instant the archive reaches, as the field takes it. */
@@ -361,12 +330,6 @@ export class DatabaseStatusComponent implements OnInit {
   /** "12.0 s", "3 h 12 min", "5 d" (the letter of the day is translated). */
   protected seconds(value: number | null | undefined): string {
     return formatSeconds(value, this.translate.instant('studio_database.units.day'));
-  }
-
-  private applyRemote(remote: RemoteSettings, message: string): void {
-    this.status.update((status) => (status ? { ...status, remote } : status));
-    this.notify(message);
-    void this.load();
   }
 
   private fail(error: OpsError): void {

@@ -11,14 +11,18 @@
 #   every BACKUP_FULL_EVERY_DAYS, in each repository. pgBackRest expires what
 #   the retention no longer keeps, WAL included.
 #
-# Remote repository (studio > Database > Remote storage)
-# - the settings are a row of `backup_remote_settings`; the secret is
-#   decrypted with BACKUP_SETTINGS_KEY, the same value as on the API;
-# - they become the repository 2 of pgBackRest (conf.d/repo2.conf, read by
-#   the primary at every WAL segment it archives and by this companion);
-# - a repository that stops answering is set aside after a few minutes: a
-#   primary that cannot archive keeps its WAL and fills its disk. It is put
-#   back, with a fresh backup, as soon as it answers again.
+# Remote storages (studio > Database > Remote storage)
+# - each row of `backup_remotes` is one more repository of pgBackRest, the
+#   number being its `repo_key` (2 to 9): conf.d/repoN.conf, read by the
+#   primary at every WAL segment it archives and by this companion. The
+#   secret is decrypted with BACKUP_SETTINGS_KEY, the same value as on the API;
+# - a storage is tried apart before the primary is allowed to archive to
+#   it, then gets a first full backup;
+# - a storage that stops answering is set aside after a few minutes: a
+#   primary that cannot archive to ALL its repositories keeps its WAL and
+#   fills its disk. It is put back, with a fresh backup, as soon as it
+#   answers again;
+# - the state of each one (ok, error, disabled) is written in its row.
 #
 # Restore asked from the studio (`database_restore_requests`)
 # - only with RESTORE_FROM_STUDIO=true; the instant must lie between the
@@ -44,9 +48,7 @@ DB_USER="${POSTGRES_USER:-postgres}"
 DB_NAME="${POSTGRES_DB:-$DB_USER}"
 
 CONF_DIR=/etc/pgbackrest/conf.d
-LIVE="$CONF_DIR/repo2.conf"
 STAGING_DIR=/tmp/pgbackrest-staging
-STAGING="$STAGING_DIR/repo2.conf"
 CONTROL=/var/lib/pgbackrest/control
 REQUEST="$CONTROL/restore.request"
 RESULT="$CONTROL/restore.result"
@@ -67,7 +69,12 @@ wait_primary() {
   done
 }
 
-remote_live() { [ -s "$LIVE" ]; }
+# The numbers of the remote repositories in service, one per line.
+live_keys() {
+  for key in 2 3 4 5 6 7 8 9; do
+    if [ -s "$CONF_DIR/repo$key.conf" ]; then echo "$key"; fi
+  done
+}
 
 has_full() { pgbackrest --stanza="$STANZA" --repo="$1" info --output=json 2>/dev/null | grep -q '"type":"full"'; }
 
@@ -76,13 +83,10 @@ backup() { # repository, type
   pgbackrest --stanza="$STANZA" --repo="$1" --type="$2" backup
 }
 
-set_remote_state() { # state, error
-  has_table backup_status || return 0
-  sql -v state="$1" -v error="$2" <<'SQL' >/dev/null 2>&1 || true
-insert into backup_status (id, remote_state, remote_error, remote_checked_at)
-values (1, :'state', nullif(:'error', ''), now())
-on conflict (id) do update set remote_state = excluded.remote_state,
-  remote_error = excluded.remote_error, remote_checked_at = excluded.remote_checked_at;
+set_state() { # repository, state, error
+  sql -v key="$1" -v state="$2" -v error="$3" <<'SQL' >/dev/null 2>&1 || true
+update backup_remotes set state = :'state', error = nullif(:'error', ''), checked_at = now()
+where repo_key = :'key'::smallint;
 SQL
 }
 
@@ -96,82 +100,120 @@ SQL
   last_report=$(date +%s)
 }
 
-sync_remote() {
-  has_table backup_remote_settings || return 0
-
-  if [ -z "${BACKUP_SETTINGS_KEY:-}" ]; then
-    if [ "$(echo "select count(*) from backup_remote_settings where enabled" | sql 2>/dev/null)" = "1" ]; then
-      set_remote_state error "BACKUP_SETTINGS_KEY is not set on the database stack."
-    fi
-    return 0
-  fi
-
-  mkdir -p "$STAGING_DIR"
-  # The key is a setting of the session (PGOPTIONS), never part of the text
-  # of the statement: a statement that fails is written to the server log.
-  if ! wanted=$(PGOPTIONS="-c backup.key=$BACKUP_SETTINGS_KEY" sql <<'SQL' 2>/dev/null
+# The configuration of one remote repository, from its row; empty when the
+# storage is switched off. Fails when the secret cannot be decrypted. The
+# key is a setting of the session (PGOPTIONS), never part of the text of
+# the statement: a statement that fails is written to the server log.
+wanted_conf() { # repository
+  PGOPTIONS="-c backup.key=$BACKUP_SETTINGS_KEY" sql -v key="$1" <<'SQL' 2>/dev/null
 select format(
-  E'[global]\nrepo2-type=s3\nrepo2-s3-endpoint=%s\nrepo2-s3-region=%s\nrepo2-s3-bucket=%s\nrepo2-path=%s\nrepo2-s3-uri-style=%s\nrepo2-s3-key=%s\nrepo2-s3-key-secret=%s\nrepo2-storage-verify-tls=%s\nrepo2-retention-full=%s',
+  E'[global]\nrepo%1$s-type=s3\nrepo%1$s-s3-endpoint=%2$s\nrepo%1$s-s3-region=%3$s\nrepo%1$s-s3-bucket=%4$s\nrepo%1$s-path=%5$s\nrepo%1$s-s3-uri-style=%6$s\nrepo%1$s-s3-key=%7$s\nrepo%1$s-s3-key-secret=%8$s\nrepo%1$s-storage-verify-tls=%9$s\nrepo%1$s-retention-full=%10$s',
+  repo_key,
   regexp_replace(s3_endpoint, '[\r\n]', '', 'g'), regexp_replace(s3_region, '[\r\n]', '', 'g'),
   regexp_replace(s3_bucket, '[\r\n]', '', 'g'), regexp_replace(s3_path, '[\r\n]', '', 'g'),
   regexp_replace(s3_uri_style, '[\r\n]', '', 'g'), regexp_replace(s3_key_id, '[\r\n]', '', 'g'),
   regexp_replace(pgp_sym_decrypt(s3_secret, current_setting('backup.key')), '[\r\n]', '', 'g'),
   case when verify_tls then 'y' else 'n' end, retention_full)
-from backup_remote_settings
-where enabled and s3_secret is not null;
+from backup_remotes
+where repo_key = :'key'::smallint and enabled;
 SQL
-  ); then
-    set_remote_state error "The secret cannot be decrypted: BACKUP_SETTINGS_KEY differs from the one of the API."
+}
+
+sync_one() { # repository
+  key=$1
+  live="$CONF_DIR/repo$key.conf"
+  staging="$STAGING_DIR/repo$key.conf"
+  eval "failures=\${failures_$key:-0}"
+
+  if [ -z "${BACKUP_SETTINGS_KEY:-}" ]; then
+    set_state "$key" error "BACKUP_SETTINGS_KEY is not set on the database stack."
+    return 0
+  fi
+
+  if ! wanted=$(wanted_conf "$key"); then
+    set_state "$key" error "The secret cannot be decrypted: BACKUP_SETTINGS_KEY differs from the one of the API."
     return 0
   fi
 
   if [ -z "$wanted" ]; then
-    if remote_live || [ -s "$STAGING" ]; then
-      log "remote repository: switched off"
-      rm -f "$LIVE" "$STAGING"
-      report
+    if [ -e "$live" ] || [ -e "$staging" ]; then
+      log "remote storage $key: switched off"
+      rm -f "$live" "$staging"
+      changed=1
     fi
-    remote_failures=0
-    set_remote_state disabled ""
+    eval "failures_$key=0"
+    set_state "$key" disabled ""
     return 0
   fi
 
-  if [ ! -s "$STAGING" ] || [ "$wanted" != "$(cat "$STAGING")" ]; then
-    log "remote repository: new settings"
-    (umask 077; printf '%s\n' "$wanted" > "$STAGING")
-    rm -f "$LIVE"
-    remote_failures=0
+  if [ ! -s "$staging" ] || [ "$wanted" != "$(cat "$staging")" ]; then
+    log "remote storage $key: new settings"
+    (umask 077; printf '%s\n' "$wanted" > "$staging")
+    rm -f "$live"
+    failures=0
+    changed=1
   fi
 
-  if remote_live; then
+  if [ -s "$live" ]; then
     # In service: does it still answer?
-    if pgbackrest --stanza="$STANZA" --repo=2 --io-timeout=20 info --output=json 2>/dev/null | grep -q '"status":{"code":0'; then
-      remote_failures=0
-      set_remote_state ok ""
+    if pgbackrest --stanza="$STANZA" --repo="$key" --io-timeout=20 info --output=json 2>/dev/null | grep -q '"status":{"code":0'; then
+      failures=0
+      set_state "$key" ok ""
     else
-      remote_failures=$((remote_failures + 1))
-      if [ "$remote_failures" -ge "$REMOTE_FAILURES_MAX" ]; then
-        log "remote repository: no answer, set aside so that the primary keeps archiving"
-        rm -f "$LIVE"
-        set_remote_state error "The remote storage stopped answering; it is retried every few minutes. Local backups continue."
-        report
+      failures=$((failures + 1))
+      if [ "$failures" -ge "$REMOTE_FAILURES_MAX" ]; then
+        log "remote storage $key: no answer, set aside so that the primary keeps archiving"
+        rm -f "$live"
+        changed=1
+        set_state "$key" error "The storage stopped answering; it is retried every few minutes. The other backups continue."
       fi
     fi
+    eval "failures_$key=$failures"
     return 0
   fi
 
-  # Not in service (new settings, or set aside): try it apart from the live
-  # configuration, and only then let the primary archive to it.
-  if output=$(pgbackrest --config-include-path="$STAGING_DIR" --stanza="$STANZA" stanza-create 2>&1); then
-    (umask 077; cp "$STAGING" "$LIVE")
-    remote_failures=0
-    log "remote repository: in service"
-    set_remote_state ok ""
-    if has_full 2; then backup 2 diff; else backup 2 full; fi
-    report
+  # Not in service (new settings, or set aside): try it apart, next to the
+  # repositories already in service, and only then let the primary archive
+  # to it.
+  try="$STAGING_DIR/try"
+  rm -rf "$try"; mkdir -p "$try"
+  for other in $(live_keys); do cp "$CONF_DIR/repo$other.conf" "$try/"; done
+  cp "$staging" "$try/"
+  if output=$(pgbackrest --config-include-path="$try" --stanza="$STANZA" stanza-create 2>&1); then
+    (umask 077; cp "$staging" "$live")
+    failures=0
+    changed=1
+    log "remote storage $key: in service"
+    set_state "$key" ok ""
+    if has_full "$key"; then backup "$key" diff; else backup "$key" full; fi
   else
-    set_remote_state error "$(printf '%s' "$output" | grep -m1 -E 'ERROR|WARN' | cut -c1-400)"
+    set_state "$key" error "$(printf '%s' "$output" | grep -m1 -E 'ERROR|WARN' | cut -c1-400)"
   fi
+  rm -rf "$try"
+  eval "failures_$key=$failures"
+}
+
+sync_remotes() {
+  has_table backup_remotes || return 0
+  keys=$(echo "select repo_key from backup_remotes order by repo_key" | sql 2>/dev/null) || return 0
+  mkdir -p "$STAGING_DIR"
+  changed=0
+
+  # A storage that was removed leaves the configuration.
+  for key in 2 3 4 5 6 7 8 9; do
+    if ! printf '%s\n' "$keys" | grep -qx "$key"; then
+      if [ -e "$CONF_DIR/repo$key.conf" ] || [ -e "$STAGING_DIR/repo$key.conf" ]; then
+        log "remote storage $key: removed"
+        rm -f "$CONF_DIR/repo$key.conf" "$STAGING_DIR/repo$key.conf"
+        eval "failures_$key=0"
+        changed=1
+      fi
+    fi
+  done
+
+  for key in $keys; do sync_one "$key"; done
+
+  if [ "$changed" = 1 ]; then report; fi
 }
 
 restore_result() {
@@ -208,7 +250,7 @@ alter system reset restore_command;
 SQL
     pgbackrest --stanza="$STANZA" stanza-create >/dev/null 2>&1 || true
     backup 1 full && last_full=$(date +%s)
-    if remote_live; then backup 2 full; fi
+    for key in $(live_keys); do backup "$key" full; done
   fi
   report
 }
@@ -270,7 +312,6 @@ fi
 
 last_backup=$(date +%s)
 last_report=0
-remote_failures=0
 report
 
 while true; do
@@ -279,16 +320,16 @@ while true; do
 
   restore_result
   restore_request
-  sync_remote
+  sync_remotes
 
   now=$(date +%s)
   if [ "$((now - last_backup))" -ge "$((INTERVAL_HOURS * 3600))" ]; then
     type=diff
     if [ "$((now - last_full))" -ge "$((FULL_EVERY_DAYS * 86400))" ]; then type=full; fi
     backup 1 "$type" && { last_backup=$now; if [ "$type" = full ]; then last_full=$now; fi; }
-    if remote_live; then
-      if has_full 2; then backup 2 "$type"; else backup 2 full; fi
-    fi
+    for key in $(live_keys); do
+      if has_full "$key"; then backup "$key" "$type"; else backup "$key" full; fi
+    done
     report
   fi
 

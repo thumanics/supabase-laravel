@@ -2535,6 +2535,10 @@
   },
   "studio_database": {
     "title": "Base de dados: réplica e restauro para um instante",
+    "tabs": {
+      "overview": "Visão geral",
+      "remotes": "Armazenamentos remotos"
+    },
     "checked_at": "Verificado às {{time}}",
     "empty": "Ainda não há estado para mostrar.",
     "unavailable": "Esta informação não pode ser lida.",
@@ -2633,12 +2637,10 @@
       "repository_ok": "acessível",
       "repository_error": "em erro",
       "repositories": {
-        "local": "Repositório local",
-        "remote": "Repositório remoto"
+        "local": "Repositório local"
       },
       "places": {
-        "local": "Local",
-        "remote": "Remoto"
+        "local": "Local"
       },
       "types": {
         "full": "Completa",
@@ -2651,26 +2653,12 @@
         "size": "Tamanho da base",
         "place": "Guardada",
         "label": "Etiqueta"
-      }
+      },
+      "removed_storage": "Armazenamento removido (repositório {{key}})"
     },
     "remote": {
-      "title": "Armazenamento remoto (compatível com S3)",
-      "dialog_title": "Armazenamento remoto das cópias de segurança",
       "pickup": "O serviço de cópias de segurança aplica uma alteração em cerca de um minuto e faz lá uma primeira cópia completa. Os endpoints em http simples não são suportados: o TLS é obrigatório.",
-      "not_configured": "Não há armazenamento remoto definido: as cópias só existem no anfitrião da base de dados.",
       "checked_at": "Verificado em {{date}}.",
-      "secret_stored": "Guardada (nunca mostrada)",
-      "secret_missing": "Não definida",
-      "tls_verified": "Certificado verificado",
-      "tls_unverified": "Certificado não verificado",
-      "retention_value": "{{count}} cópia(s) completa(s)",
-      "configure": "Configurar",
-      "enable": "Ativar",
-      "disable": "Desativar",
-      "remove": "Remover",
-      "remove_confirm": "Desativar o armazenamento remoto e esquecer a chave de acesso e a chave secreta? As cópias já guardadas lá não são apagadas.",
-      "saved": "Armazenamento remoto guardado. O serviço de cópias de segurança aplica-o em cerca de um minuto.",
-      "removed": "Armazenamento remoto desativado e credenciais esquecidas.",
       "key_missing": "A chave secreta é guardada cifrada, com uma chave partilhada pela API e pela pilha da base de dados. Essa chave ainda não está definida na API.",
       "key_help": "Gere um valor, defina-o como BACKUP_SETTINGS_KEY no .env da API e no da pilha da base de dados (o mesmo valor) e reinicie ambos:",
       "states": {
@@ -2679,13 +2667,8 @@
         "ok": "OK",
         "error": "Erro"
       },
-      "help": {
-        "disabled": "Desativado: as cópias só existem no anfitrião da base de dados.",
-        "pending": "Ativado; o serviço de cópias de segurança ainda não deu conta dele.",
-        "ok": "O serviço de cópias de segurança chega ao bucket e envia para lá as cópias e os segmentos WAL.",
-        "error": "O serviço de cópias de segurança não consegue usar este armazenamento:"
-      },
       "fields": {
+        "name": "Nome",
         "endpoint": "Endpoint",
         "region": "Região",
         "bucket": "Bucket",
@@ -2702,6 +2685,7 @@
         "path": "Bucket no caminho (MinIO…)"
       },
       "hints": {
+        "name": "Mostrado na lista de armazenamentos e junto de cada cópia de segurança.",
         "endpoint": "Nome do anfitrião, opcionalmente :porta. Sem https:// e sem caminho.",
         "region": "us-east-1 quando o fornecedor não tem nenhuma.",
         "bucket": "3 a 63 letras minúsculas, algarismos, pontos ou hífenes.",
@@ -2711,10 +2695,47 @@
         "secret_keep": "Deixe vazio para manter a atual.",
         "verify_tls": "Desative apenas para um certificado auto-assinado numa rede de confiança.",
         "retention": "De 1 a 30.",
-        "enabled": "Ativado, todos os campos acima são necessários."
+        "enabled": "Desativado, o armazenamento fica guardado mas nada mais é enviado para lá."
       },
       "errors": {
         "secret": "A chave secreta é obrigatória."
+      }
+    },
+    "remotes": {
+      "title": "Armazenamentos remotos",
+      "add": "Adicionar um armazenamento",
+      "limit": "O máximo de {{max}} armazenamentos remotos foi atingido: remova um para adicionar outro.",
+      "empty": "Nenhum armazenamento remoto",
+      "empty_help": "Um armazenamento remoto (compatível com S3) recebe uma cópia das cópias de segurança e dos segmentos WAL: sobrevive à perda deste servidor. O serviço de cópias de segurança aplica um novo armazenamento em cerca de um minuto e faz lá uma primeira cópia completa. Apenas endpoints em HTTPS são suportados.",
+      "repository": "Repositório n.º {{key}}",
+      "never_checked": "Ainda não verificado pelo serviço de cópias de segurança.",
+      "toggle": "Enviar as cópias para {{name}}",
+      "delete_confirm": "Eliminar o armazenamento «{{name}}» e esquecer as suas credenciais? As cópias já guardadas lá não são apagadas, mas deixam de ser listadas aqui.",
+      "created": "Armazenamento remoto adicionado. O serviço de cópias de segurança aplica-o em cerca de um minuto.",
+      "saved": "Armazenamento remoto guardado. O serviço de cópias de segurança aplica-o em cerca de um minuto.",
+      "switched_on": "Armazenamento remoto ativado.",
+      "switched_off": "Armazenamento remoto desativado.",
+      "deleted": "Armazenamento remoto eliminado.",
+      "columns": {
+        "name": "Nome",
+        "target": "Endpoint e bucket",
+        "state": "Estado",
+        "enabled": "Ativo"
+      },
+      "dialog": {
+        "add_title": "Adicionar um armazenamento remoto",
+        "edit_title": "Editar o armazenamento remoto"
+      },
+      "summary": {
+        "count": "{{count}} armazenamento(s) remoto(s):",
+        "ok": "{{count}} OK",
+        "error": "{{count}} com erro",
+        "pending": "{{count}} em espera",
+        "disabled": "{{count}} desativado(s)",
+        "none": "Nenhum armazenamento remoto",
+        "none_help": "As cópias só existem no anfitrião da base de dados: adicione um armazenamento para guardar uma cópia noutro local.",
+        "manage": "Gerir os armazenamentos",
+        "add": "Adicionar um armazenamento remoto"
       }
     },
     "pitr": {

@@ -1,0 +1,126 @@
+@if (loading() && !remotes()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (error(); as failure) {
+  <p role="alert" class="sp-alert p-0 m-0" data-testid="remotes-error">
+    {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}
+  </p>
+}
+
+@if (remotes(); as list) {
+  @if (!list.available) {
+    <p class="sp-muted m-0" data-testid="remotes-unavailable">
+      {{ 'studio_database.unavailable' | translate }}
+      {{ 'studio_database.reasons.' + (list.reason ?? 'error') | translate }}
+    </p>
+  } @else {
+    @if (!list.key_configured) {
+      <div data-testid="remotes-key">
+        <p class="m-0 font-medium">{{ 'studio_database.remote.key_missing' | translate }}</p>
+        <p class="sp-row__help m-0 mt-1">{{ 'studio_database.remote.key_help' | translate }}</p>
+      </div>
+      <pre class="dbr-code">openssl rand -hex 32
+BACKUP_SETTINGS_KEY=…</pre>
+    } @else {
+      <div class="dbr-bar">
+        <p class="sp-row__help dbr-lead m-0" data-testid="remotes-lead">
+          @if (full()) {
+            {{ 'studio_database.remotes.limit' | translate: { max: list.max } }}
+          } @else {
+            {{ 'studio_database.remote.pickup' | translate }}
+          }
+        </p>
+        <button mat-flat-button color="primary" type="button" data-testid="remotes-add" [disabled]="full()" (click)="edit(null)">
+          <mat-icon>add</mat-icon>
+          {{ 'studio_database.remotes.add' | translate }}
+        </button>
+      </div>
+    }
+
+    <div class="dbr-box">
+      @if (list.items.length === 0) {
+        <div class="dbr-empty" data-testid="remotes-empty">
+          <p class="m-0 font-medium">{{ 'studio_database.remotes.empty' | translate }}</p>
+          <p class="sp-row__help m-0">{{ 'studio_database.remotes.empty_help' | translate }}</p>
+        </div>
+      } @else {
+        <div class="sp-scroll">
+          <table class="sp-table sp-table--flush" data-testid="remotes-table">
+            <thead>
+              <tr>
+                <th>{{ 'studio_database.remotes.columns.name' | translate }}</th>
+                <th>{{ 'studio_database.remotes.columns.target' | translate }}</th>
+                <th>{{ 'studio_database.remotes.columns.state' | translate }}</th>
+                <th>{{ 'studio_database.remotes.columns.enabled' | translate }}</th>
+                <th class="text-right">{{ 'studio_ops.common.actions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (remote of list.items; track remote.id) {
+                <tr [attr.data-testid]="'remote-row-' + remote.id">
+                  <td>
+                    <div class="font-medium break-words">{{ remote.name }}</div>
+                    <div class="sp-muted sp-small whitespace-nowrap">
+                      {{ 'studio_database.remotes.repository' | translate: { key: remote.repo_key } }}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="dbr-mono break-all">{{ remote.s3_endpoint }}</div>
+                    <div class="dbr-mono sp-muted break-all">{{ remote.s3_bucket }}{{ remote.s3_path }}</div>
+                  </td>
+                  <td class="dbr-state">
+                    <span class="sp-pill" [class]="remoteTone(remote.state)" data-testid="remote-state">
+                      {{ 'studio_database.remote.states.' + remote.state | translate }}
+                    </span>
+                    @if (remote.state === 'error') {
+                      <div role="alert" class="sp-alert p-0 m-0 mt-1 break-words" data-testid="remote-error">
+                        {{ remote.error ?? ('studio_database.reasons.error' | translate) }}
+                      </div>
+                    }
+                    <div class="sp-muted sp-small mt-1" data-testid="remote-checked">
+                      @if (remote.checked_at; as checked) {
+                        {{ 'studio_database.remote.checked_at' | translate: { date: (checked | date: 'medium') } }}
+                      } @else {
+                        {{ 'studio_database.remotes.never_checked' | translate }}
+                      }
+                    </div>
+                  </td>
+                  <td>
+                    <mat-slide-toggle
+                      data-testid="remote-toggle"
+                      [checked]="remote.enabled"
+                      [disabled]="busy() === remote.id || !list.key_configured"
+                      [attr.aria-label]="'studio_database.remotes.toggle' | translate: { name: remote.name }"
+                      (change)="setEnabled(remote, $event)" />
+                  </td>
+                  <td class="text-right whitespace-nowrap">
+                    <button
+                      mat-icon-button
+                      type="button"
+                      data-testid="remote-edit"
+                      [disabled]="busy() === remote.id || !list.key_configured"
+                      [attr.aria-label]="'studio_ops.common.edit' | translate"
+                      [matTooltip]="'studio_ops.common.edit' | translate"
+                      (click)="edit(remote)">
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button
+                      mat-icon-button
+                      type="button"
+                      data-testid="remote-delete"
+                      [disabled]="busy() === remote.id"
+                      [attr.aria-label]="'studio_ops.common.delete' | translate"
+                      [matTooltip]="'studio_ops.common.delete' | translate"
+                      (click)="remove(remote)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+}

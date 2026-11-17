@@ -6,10 +6,12 @@ namespace App\Http\Controllers\Studio;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Studio\RestoreDatabaseRequest;
+use App\Http\Requests\Studio\StoreBackupRemoteRequest;
 use App\Http\Requests\Studio\UpdateBackupRemoteRequest;
 use App\Services\Studio\DatabaseBackups;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use SupabaseLaravel\Rest\Replica\ReadReplica;
 
@@ -17,9 +19,11 @@ use SupabaseLaravel\Rest\Replica\ReadReplica;
  * Studio > Database: what an administrator asks of the backup companion of
  * the database stack.
  *
- * - PUT    /api/studio/database/remote    the S3-compatible repository
- * - DELETE /api/studio/database/remote    switch it off, forget its credentials
- * - POST   /api/studio/database/restore   restore to a point in time
+ * - GET    /api/studio/database/remotes           the remote (S3) storages
+ * - POST   /api/studio/database/remotes           add one (eight at most)
+ * - PUT    /api/studio/database/remotes/{remote}  change one
+ * - DELETE /api/studio/database/remotes/{remote}  remove one, its credentials with it
+ * - POST   /api/studio/database/restore           restore to a point in time
  *
  * Nothing is done here but writing rows (see DatabaseBackups): the
  * companion picks them up, runs pgBackRest and writes the outcome back,
@@ -31,7 +35,34 @@ class DatabaseBackupController extends Controller
 {
     public function __construct(private readonly DatabaseBackups $backups) {}
 
-    public function updateRemote(UpdateBackupRemoteRequest $request): JsonResponse
+    public function remotes(): JsonResponse
+    {
+        return new JsonResponse(['data' => $this->backups->remotes()]);
+    }
+
+    public function storeRemote(StoreBackupRemoteRequest $request): JsonResponse
+    {
+        if (! $this->backups->keyConfigured()) {
+            return new JsonResponse(['message' => __('studio.backup_remote_key_missing')], 422);
+        }
+
+        $settings = $request->settings();
+        $created = $this->backups->createRemote($settings, (string) $request->secret(), $request->user()?->getAuthIdentifier());
+
+        if ($created === null) {
+            return new JsonResponse(['message' => __('studio.backup_remote_limit', ['max' => count(DatabaseBackups::REMOTE_KEYS)])], 422);
+        }
+
+        activity('studio')
+            ->causedBy($request->user())
+            ->event('database.remote.created')
+            ->withProperties(['remote' => $created['id'], 'repo_key' => $created['repo_key'], 'settings' => $settings, 'ip' => $request->ip()])
+            ->log('studio database');
+
+        return new JsonResponse(['data' => $created], 201);
+    }
+
+    public function updateRemote(UpdateBackupRemoteRequest $request, int $remote): JsonResponse
     {
         if (! $this->backups->keyConfigured()) {
             return new JsonResponse(['message' => __('studio.backup_remote_key_missing')], 422);
@@ -39,29 +70,32 @@ class DatabaseBackupController extends Controller
 
         $settings = $request->settings();
         $secret = $request->secret();
+        $updated = $this->backups->updateRemote($remote, $settings, $secret, $request->user()?->getAuthIdentifier());
 
-        $this->backups->saveRemote($settings, $secret, $request->user()?->getAuthIdentifier());
+        abort_if($updated === null, 404);
 
         activity('studio')
             ->causedBy($request->user())
             ->event('database.remote.updated')
-            ->withProperties(['settings' => $settings, 'secret_changed' => $secret !== null, 'ip' => $request->ip()])
+            ->withProperties(['remote' => $remote, 'settings' => $settings, 'secret_changed' => $secret !== null, 'ip' => $request->ip()])
             ->log('studio database');
 
-        return new JsonResponse(['data' => $this->backups->remote()]);
+        return new JsonResponse(['data' => $updated]);
     }
 
-    public function destroyRemote(Request $request): JsonResponse
+    public function destroyRemote(Request $request, int $remote): Response
     {
-        $this->backups->removeRemote($request->user()?->getAuthIdentifier());
+        $removed = $this->backups->deleteRemote($remote);
+
+        abort_if($removed === null, 404);
 
         activity('studio')
             ->causedBy($request->user())
             ->event('database.remote.removed')
-            ->withProperties(['ip' => $request->ip()])
+            ->withProperties(['remote' => $remote, 'name' => $removed['name'], 'repo_key' => $removed['repo_key'], 'ip' => $request->ip()])
             ->log('studio database');
 
-        return new JsonResponse(['data' => $this->backups->remote()]);
+        return response()->noContent();
     }
 
     public function restore(RestoreDatabaseRequest $request): JsonResponse

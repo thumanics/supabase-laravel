@@ -22,8 +22,8 @@ use Throwable;
  * PostgreSQL knows (its settings, pg_stat_archiver, pg_stat_replication
  * and, when DB_READ_HOST names a replica, what that server answers) and
  * what the backup companion of that stack wrote in its tables: the backups
- * it sees, the remote repository and the restores asked from here
- * (`backups`, `remote`, `restore_requests`; see DatabaseBackups and
+ * it sees, a summary of the remote storages and the restores asked from here
+ * (`backups`, `remotes`, `restore_requests`; see DatabaseBackups and
  * DatabaseBackupController for the writes).
  *
  * Every block is probed on its own, in a short transaction with a statement
@@ -56,7 +56,7 @@ class DatabaseStatusController extends Controller
                 'read_connection' => $this->readConnection(),
                 'restore' => $this->restore($archiving['restorable_until'] ?? null),
                 'backups' => $backups->backups(),
-                'remote' => $backups->remote(),
+                'remotes' => $backups->remotesSummary(),
                 'restore_requests' => $backups->restoreRequests(),
             ],
         ]);

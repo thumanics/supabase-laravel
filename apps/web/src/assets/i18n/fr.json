@@ -2535,6 +2535,10 @@
   },
   "studio_database": {
     "title": "Base de données : réplique et restauration à un instant donné",
+    "tabs": {
+      "overview": "Vue d'ensemble",
+      "remotes": "Stockages distants"
+    },
     "checked_at": "Vérifié à {{time}}",
     "empty": "Aucun état à afficher pour l'instant.",
     "unavailable": "Cette information ne peut pas être lue.",
@@ -2633,12 +2637,10 @@
       "repository_ok": "joignable",
       "repository_error": "en erreur",
       "repositories": {
-        "local": "Dépôt local",
-        "remote": "Dépôt distant"
+        "local": "Dépôt local"
       },
       "places": {
-        "local": "Local",
-        "remote": "Distant"
+        "local": "Local"
       },
       "types": {
         "full": "Complète",
@@ -2651,26 +2653,12 @@
         "size": "Taille de la base",
         "place": "Stockée",
         "label": "Libellé"
-      }
+      },
+      "removed_storage": "Stockage retiré (dépôt {{key}})"
     },
     "remote": {
-      "title": "Stockage distant (compatible S3)",
-      "dialog_title": "Stockage distant des sauvegardes",
       "pickup": "Le service de sauvegarde prend un changement en compte en une minute environ et fait là-bas une première sauvegarde complète. Les points d'accès en http simple ne sont pas pris en charge : TLS est obligatoire.",
-      "not_configured": "Aucun stockage distant n'est défini : les sauvegardes ne vivent que sur l'hôte de la base.",
       "checked_at": "Vérifié le {{date}}.",
-      "secret_stored": "Enregistrée (jamais affichée)",
-      "secret_missing": "Non définie",
-      "tls_verified": "Certificat vérifié",
-      "tls_unverified": "Certificat non vérifié",
-      "retention_value": "{{count}} sauvegarde(s) complète(s)",
-      "configure": "Configurer",
-      "enable": "Activer",
-      "disable": "Désactiver",
-      "remove": "Retirer",
-      "remove_confirm": "Désactiver le stockage distant et oublier sa clé d'accès et sa clé secrète ? Les sauvegardes déjà stockées là-bas ne sont pas supprimées.",
-      "saved": "Stockage distant enregistré. Le service de sauvegarde le prend en compte en une minute environ.",
-      "removed": "Stockage distant désactivé et identifiants oubliés.",
       "key_missing": "La clé secrète est enregistrée chiffrée, avec une clé que l'API et la pile de la base partagent. Cette clé n'est pas encore définie sur l'API.",
       "key_help": "Générez une valeur, définissez-la comme BACKUP_SETTINGS_KEY dans le .env de l'API et dans celui de la pile de la base (la même valeur), puis redémarrez les deux :",
       "states": {
@@ -2679,13 +2667,8 @@
         "ok": "OK",
         "error": "Erreur"
       },
-      "help": {
-        "disabled": "Désactivé : les sauvegardes ne vivent que sur l'hôte de la base.",
-        "pending": "Activé ; le service de sauvegarde n'en a pas encore rendu compte.",
-        "ok": "Le service de sauvegarde atteint le bucket et y envoie les sauvegardes et les segments WAL.",
-        "error": "Le service de sauvegarde ne peut pas utiliser ce stockage :"
-      },
       "fields": {
+        "name": "Nom",
         "endpoint": "Point d'accès",
         "region": "Région",
         "bucket": "Bucket",
@@ -2702,6 +2685,7 @@
         "path": "Bucket dans le chemin (MinIO…)"
       },
       "hints": {
+        "name": "Affiché dans la liste des stockages et à côté de chaque sauvegarde.",
         "endpoint": "Nom d'hôte, éventuellement :port. Sans https:// ni chemin.",
         "region": "us-east-1 quand le fournisseur n'en a pas.",
         "bucket": "3 à 63 lettres minuscules, chiffres, points ou tirets.",
@@ -2711,10 +2695,47 @@
         "secret_keep": "Laisser vide pour conserver l'actuelle.",
         "verify_tls": "À désactiver seulement pour un certificat auto-signé sur un réseau de confiance.",
         "retention": "De 1 à 30.",
-        "enabled": "Activé, tous les champs ci-dessus sont nécessaires."
+        "enabled": "Désactivé, le stockage reste enregistré mais plus rien n'y est envoyé."
       },
       "errors": {
         "secret": "La clé secrète est obligatoire."
+      }
+    },
+    "remotes": {
+      "title": "Stockages distants",
+      "add": "Ajouter un stockage",
+      "limit": "Le maximum de {{max}} stockages distants est atteint : retirez-en un pour en ajouter un autre.",
+      "empty": "Aucun stockage distant",
+      "empty_help": "Un stockage distant (compatible S3) reçoit une copie des sauvegardes et des segments WAL : elle survit à la perte de ce serveur. Le service de sauvegarde prend un nouveau stockage en compte en une minute environ et y fait une première sauvegarde complète. Seuls les points d'accès en HTTPS sont pris en charge.",
+      "repository": "Dépôt n° {{key}}",
+      "never_checked": "Pas encore vérifié par le service de sauvegarde.",
+      "toggle": "Envoyer les sauvegardes vers {{name}}",
+      "delete_confirm": "Supprimer le stockage « {{name}} » et oublier ses identifiants ? Les sauvegardes déjà stockées là-bas ne sont pas supprimées, mais elles ne seront plus listées ici.",
+      "created": "Stockage distant ajouté. Le service de sauvegarde le prend en compte en une minute environ.",
+      "saved": "Stockage distant enregistré. Le service de sauvegarde le prend en compte en une minute environ.",
+      "switched_on": "Stockage distant activé.",
+      "switched_off": "Stockage distant désactivé.",
+      "deleted": "Stockage distant supprimé.",
+      "columns": {
+        "name": "Nom",
+        "target": "Point d'accès et bucket",
+        "state": "État",
+        "enabled": "Actif"
+      },
+      "dialog": {
+        "add_title": "Ajouter un stockage distant",
+        "edit_title": "Modifier le stockage distant"
+      },
+      "summary": {
+        "count": "{{count}} stockage(s) distant(s) :",
+        "ok": "{{count}} OK",
+        "error": "{{count}} en erreur",
+        "pending": "{{count}} en attente",
+        "disabled": "{{count}} désactivé(s)",
+        "none": "Aucun stockage distant",
+        "none_help": "Les sauvegardes ne vivent que sur l'hôte de la base : ajoutez un stockage pour en garder une copie ailleurs.",
+        "manage": "Gérer les stockages",
+        "add": "Ajouter un stockage distant"
       }
     },
     "pitr": {

@@ -11,29 +11,37 @@ use Throwable;
 
 /**
  * The three tables the API shares with the backup companion of the database
- * stack (see the migration create_database_backup_tables): the remote
- * repository an administrator sets, what the companion last reported, and
- * the restores asked from the Studio.
+ * stack (see the migrations create_database_backup_tables and
+ * create_backup_remotes_table): the remote storages an administrator sets
+ * (each one more pgBackRest repository, numbered 2 to 9), what the
+ * companion last reported, and the restores asked from the Studio.
  *
- * The API only reads and writes rows: pgBackRest runs in the companion. The
- * secret of the remote repository is encrypted by PostgreSQL
- * (pgp_sym_encrypt) and is never selected here.
+ * The API only reads and writes rows: pgBackRest runs in the companion,
+ * which also writes the state of each storage back. The secret of a
+ * storage is encrypted by PostgreSQL (pgp_sym_encrypt) and is never
+ * selected here.
  */
 class DatabaseBackups
 {
     public const RESTORE_OPEN_STATUSES = ['pending', 'accepted'];
 
-    private const REMOTE_DEFAULTS = [
-        'enabled' => false,
-        's3_endpoint' => null,
-        's3_region' => null,
-        's3_bucket' => null,
-        's3_path' => '/pgbackrest',
-        's3_uri_style' => 'host',
-        's3_key_id' => null,
-        'verify_tls' => true,
-        'retention_full' => 2,
+    /** pgBackRest repository numbers of the remote storages (1 is the local one). */
+    public const REMOTE_KEYS = [2, 3, 4, 5, 6, 7, 8, 9];
+
+    public const REMOTE_STATES = ['pending', 'ok', 'error', 'disabled'];
+
+    /** Columns of backup_remotes an administrator sets, without the secret. */
+    private const REMOTE_COLUMNS = [
+        'name', 'enabled', 's3_endpoint', 's3_region', 's3_bucket', 's3_path',
+        's3_uri_style', 's3_key_id', 'verify_tls', 'retention_full',
     ];
+
+    /** Those the companion has to apply again when they change. */
+    private const REMOTE_APPLIED = [
+        'enabled', 's3_endpoint', 's3_region', 's3_bucket', 's3_path', 's3_uri_style', 's3_key_id', 'verify_tls',
+    ];
+
+    private const REMOTE_SELECT = 'id, name, repo_key, enabled, s3_endpoint, s3_region, s3_bucket, s3_path, s3_uri_style, s3_key_id, verify_tls, retention_full, state, error, checked_at, created_at, updated_at';
 
     /** The key the secret is encrypted with, shared with the database stack. */
     public function key(): string
@@ -63,9 +71,6 @@ class DatabaseBackups
             'items' => [],
             'repositories' => [],
             'restorable_from' => null,
-            'remote_state' => null,
-            'remote_error' => null,
-            'remote_checked_at' => null,
         ];
 
         try {
@@ -79,18 +84,16 @@ class DatabaseBackups
         }
 
         $stanza = $this->stanza($row->info);
-        $items = $this->items($stanza);
+        $names = $this->remoteNames();
+        $items = $this->items($stanza, $names);
 
         return [
             'available' => true,
             'reason' => null,
             'checked_at' => $this->iso($row->checked_at),
             'items' => $items,
-            'repositories' => $this->repositories($stanza),
+            'repositories' => $this->repositories($stanza, $names),
             'restorable_from' => $this->oldestFull($items)?->format('Y-m-d\TH:i:s\Z'),
-            'remote_state' => $row->remote_state,
-            'remote_error' => $row->remote_error,
-            'remote_checked_at' => $this->iso($row->remote_checked_at),
         ];
     }
 
@@ -102,92 +105,244 @@ class DatabaseBackups
     {
         $row = $this->statusRow();
 
-        return $row === null ? null : $this->oldestFull($this->items($this->stanza($row->info)));
+        return $row === null ? null : $this->oldestFull($this->items($this->stanza($row->info), []));
     }
 
     /**
-     * The remote repository, without its secret.
+     * The remote storages, without their secrets, in the order of their
+     * repository numbers.
+     *
+     * @return array{available: bool, reason: string|null, key_configured: bool, max: int, items: list<array<string, mixed>>}
+     */
+    public function remotes(): array
+    {
+        $state = ['key_configured' => $this->keyConfigured(), 'max' => count(self::REMOTE_KEYS)];
+
+        try {
+            $rows = $this->remoteRows();
+        } catch (Throwable $e) {
+            return ['available' => false, 'reason' => $this->reason($e)] + $state + ['items' => []];
+        }
+
+        return ['available' => true, 'reason' => null] + $state + [
+            'items' => array_map(fn (object $row): array => $this->remoteItem($row), $rows),
+        ];
+    }
+
+    /**
+     * How many storages there are, and in which state the companion left
+     * them: what the overview shows.
      *
      * @return array<string, mixed>
      */
-    public function remote(): array
+    public function remotesSummary(): array
     {
+        $counts = ['total' => 0, 'ok' => 0, 'error' => 0, 'pending' => 0, 'disabled' => 0];
         $state = ['key_configured' => $this->keyConfigured()];
 
         try {
-            $row = $this->transaction(static fn (): ?object => DB::table('backup_remote_settings')
-                ->where('id', 1)
-                ->selectRaw('enabled, s3_endpoint, s3_region, s3_bucket, s3_path, s3_uri_style, s3_key_id, verify_tls, retention_full, updated_at, (s3_secret is not null) as has_secret')
-                ->first());
+            $rows = $this->remoteRows();
         } catch (Throwable $e) {
-            return ['available' => false, 'reason' => $this->reason($e)] + self::REMOTE_DEFAULTS + ['has_secret' => false, 'updated_at' => null] + $state;
+            return ['available' => false, 'reason' => $this->reason($e)] + $counts + $state;
         }
 
-        if ($row === null) {
-            return ['available' => true, 'reason' => null] + self::REMOTE_DEFAULTS + ['has_secret' => false, 'updated_at' => null] + $state;
+        foreach ($rows as $row) {
+            $counts['total']++;
+            $counts[$this->remoteState($row->state)]++;
         }
 
-        return [
-            'available' => true,
-            'reason' => null,
-            'enabled' => (bool) $row->enabled,
-            's3_endpoint' => $row->s3_endpoint,
-            's3_region' => $row->s3_region,
-            's3_bucket' => $row->s3_bucket,
-            's3_path' => (string) $row->s3_path,
-            's3_uri_style' => (string) $row->s3_uri_style,
-            's3_key_id' => $row->s3_key_id,
-            'verify_tls' => (bool) $row->verify_tls,
-            'retention_full' => (int) $row->retention_full,
-            'has_secret' => (bool) $row->has_secret,
-            'updated_at' => $this->iso($row->updated_at),
-        ] + $state;
-    }
-
-    public function hasStoredSecret(): bool
-    {
-        return DB::table('backup_remote_settings')->where('id', 1)->whereNotNull('s3_secret')->exists();
+        return ['available' => true, 'reason' => null] + $counts + $state;
     }
 
     /**
-     * Writes the single row. Values left out keep what is stored (or the
-     * default of the column); a null secret keeps the stored one.
+     * One storage, without its secret; null when there is none.
      *
-     * @param  array<string, mixed>  $values  columns of backup_remote_settings, without the secret
+     * @return array<string, mixed>|null
      */
-    public function saveRemote(array $values, ?string $secret, int|string|null $userId): void
+    public function findRemote(int $id): ?array
     {
-        $key = $this->key();
+        $row = DB::table('backup_remotes')->where('id', $id)->selectRaw(self::REMOTE_SELECT)->first();
 
-        DB::transaction(function () use ($values, $secret, $userId, $key): void {
-            $values = array_intersect_key($values, self::REMOTE_DEFAULTS) + ['updated_by' => $userId, 'updated_at' => DB::raw('now()')];
+        return $row === null ? null : $this->remoteItem($row);
+    }
 
-            DB::table('backup_remote_settings')->updateOrInsert(['id' => 1], $values);
+    /** Whether another storage already points to this endpoint, bucket and path. */
+    public function remoteTargetTaken(string $endpoint, string $bucket, string $path, ?int $exceptId = null): bool
+    {
+        return DB::table('backup_remotes')
+            ->whereRaw('lower(s3_endpoint) = ?', [strtolower($endpoint)])
+            ->where('s3_bucket', $bucket)
+            ->where('s3_path', $path)
+            ->when($exceptId !== null, static fn ($query) => $query->where('id', '!=', $exceptId))
+            ->exists();
+    }
 
-            if ($secret === null) {
-                return;
+    /**
+     * Adds a storage on the lowest free repository number; null when the
+     * eight of them are taken. Values left out take the default of their
+     * column.
+     *
+     * @param  array<string, mixed>  $values  columns of backup_remotes, without the secret
+     * @return array<string, mixed>|null
+     */
+    public function createRemote(array $values, string $secret, int|string|null $userId): ?array
+    {
+        return DB::transaction(function () use ($values, $secret, $userId): ?array {
+            DB::select("select pg_advisory_xact_lock(hashtext('backup_remotes'))");
+
+            $used = DB::table('backup_remotes')->pluck('repo_key')->map(static fn ($key): int => (int) $key)->all();
+            $free = array_values(array_diff(self::REMOTE_KEYS, $used));
+
+            if ($free === []) {
+                return null;
             }
 
-            try {
-                DB::update('update backup_remote_settings set s3_secret = pgp_sym_encrypt(?, ?) where id = 1', [$secret, $key]);
-            } catch (Throwable) {
-                // The message of the driver quotes the bindings: the secret
-                // and the key must reach neither the log nor the answer.
-                throw new RuntimeException('The secret of the remote repository could not be encrypted (pgcrypto).');
-            }
+            $id = (int) DB::table('backup_remotes')->insertGetId(array_intersect_key($values, array_flip(self::REMOTE_COLUMNS)) + [
+                'repo_key' => $free[0],
+                // Replaced by the ciphertext before the transaction ends.
+                's3_secret' => DB::raw("''::bytea"),
+                'state' => 'pending',
+                'updated_by' => $userId,
+            ]);
+
+            $this->encryptRemoteSecret($id, $secret);
+
+            return $this->findRemote($id);
         });
     }
 
-    /** Switches the remote repository off and forgets its credentials. */
-    public function removeRemote(int|string|null $userId): void
+    /**
+     * Changes a storage; null when there is none. Values left out keep
+     * what is stored, a null secret keeps the stored one. The state goes
+     * back to `pending` when the companion has something to apply again.
+     *
+     * @param  array<string, mixed>  $values  columns of backup_remotes, without the secret
+     * @return array<string, mixed>|null
+     */
+    public function updateRemote(int $id, array $values, ?string $secret, int|string|null $userId): ?array
     {
-        DB::table('backup_remote_settings')->where('id', 1)->update([
-            'enabled' => false,
-            's3_key_id' => null,
-            's3_secret' => null,
-            'updated_by' => $userId,
-            'updated_at' => DB::raw('now()'),
-        ]);
+        return DB::transaction(function () use ($id, $values, $secret, $userId): ?array {
+            $row = DB::table('backup_remotes')->where('id', $id)->selectRaw(self::REMOTE_SELECT)->lockForUpdate()->first();
+
+            if ($row === null) {
+                return null;
+            }
+
+            $values = array_intersect_key($values, array_flip(self::REMOTE_COLUMNS));
+            $stored = $this->remoteItem($row);
+            $applied = $secret !== null;
+
+            foreach (self::REMOTE_APPLIED as $column) {
+                $applied = $applied || (array_key_exists($column, $values) && $values[$column] !== $stored[$column]);
+            }
+
+            DB::table('backup_remotes')->where('id', $id)->update($values
+                + ($applied ? ['state' => 'pending', 'error' => null] : [])
+                + ['updated_by' => $userId, 'updated_at' => DB::raw('now()')]);
+
+            if ($secret !== null) {
+                $this->encryptRemoteSecret($id, $secret);
+            }
+
+            return $this->findRemote($id);
+        });
+    }
+
+    /**
+     * Removes a storage, its credentials with it: its repository number is
+     * free again. The row as it was, or null when there was none.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function deleteRemote(int $id): ?array
+    {
+        return DB::transaction(function () use ($id): ?array {
+            $stored = $this->findRemote($id);
+
+            if ($stored !== null) {
+                DB::table('backup_remotes')->where('id', $id)->delete();
+            }
+
+            return $stored;
+        });
+    }
+
+    private function encryptRemoteSecret(int $id, string $secret): void
+    {
+        try {
+            DB::update('update backup_remotes set s3_secret = pgp_sym_encrypt(?, ?) where id = ?', [$secret, $this->key(), $id]);
+        } catch (Throwable) {
+            // The message of the driver quotes the bindings: the secret
+            // and the key must reach neither the log nor the answer.
+            throw new RuntimeException('The secret of the remote storage could not be encrypted (pgcrypto).');
+        }
+    }
+
+    /**
+     * @return list<object>
+     */
+    private function remoteRows(): array
+    {
+        return $this->transaction(static fn (): array => array_values(DB::table('backup_remotes')
+            ->selectRaw(self::REMOTE_SELECT)
+            ->orderBy('repo_key')
+            ->get()
+            ->all()));
+    }
+
+    /**
+     * Names of the storages by repository number; empty when they cannot
+     * be read.
+     *
+     * @return array<int, string>
+     */
+    private function remoteNames(): array
+    {
+        try {
+            $rows = $this->remoteRows();
+        } catch (Throwable) {
+            return [];
+        }
+
+        $names = [];
+
+        foreach ($rows as $row) {
+            $names[(int) $row->repo_key] = (string) $row->name;
+        }
+
+        return $names;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function remoteItem(object $row): array
+    {
+        return [
+            'id' => (int) $row->id,
+            'name' => (string) $row->name,
+            'repo_key' => (int) $row->repo_key,
+            'enabled' => (bool) $row->enabled,
+            's3_endpoint' => (string) $row->s3_endpoint,
+            's3_region' => (string) $row->s3_region,
+            's3_bucket' => (string) $row->s3_bucket,
+            's3_path' => (string) $row->s3_path,
+            's3_uri_style' => (string) $row->s3_uri_style,
+            's3_key_id' => (string) $row->s3_key_id,
+            'verify_tls' => (bool) $row->verify_tls,
+            'retention_full' => (int) $row->retention_full,
+            'state' => $this->remoteState($row->state),
+            'error' => $row->error,
+            'checked_at' => $this->iso($row->checked_at),
+            'created_at' => $this->iso($row->created_at),
+            'updated_at' => $this->iso($row->updated_at),
+        ];
+    }
+
+    /** What the companion wrote, held to the four states the Studio knows. */
+    private function remoteState(mixed $state): string
+    {
+        return in_array($state, self::REMOTE_STATES, true) ? $state : 'pending';
     }
 
     /**
@@ -298,9 +453,10 @@ class DatabaseBackups
 
     /**
      * @param  array<string, mixed>  $stanza
-     * @return list<array{label: string, type: string, started_at: string|null, stopped_at: string|null, size: int|null, repository: string}>
+     * @param  array<int, string>  $names  names of the remote storages by repository number
+     * @return list<array{label: string, type: string, started_at: string|null, stopped_at: string|null, size: int|null, repository: array{key: int, name: string|null, remote: bool}}>
      */
-    private function items(array $stanza): array
+    private function items(array $stanza, array $names): array
     {
         $items = [];
 
@@ -317,7 +473,7 @@ class DatabaseBackups
                 'started_at' => $this->epoch($backup['timestamp']['start'] ?? null),
                 'stopped_at' => $this->epoch($backup['timestamp']['stop'] ?? null),
                 'size' => is_numeric($size) ? (int) $size : null,
-                'repository' => (int) ($backup['database']['repo-key'] ?? 1) === 2 ? 'remote' : 'local',
+                'repository' => $this->repository((int) ($backup['database']['repo-key'] ?? 1), $names),
             ];
         }
 
@@ -328,9 +484,10 @@ class DatabaseBackups
 
     /**
      * @param  array<string, mixed>  $stanza
-     * @return list<array{key: int, name: string, ok: bool, message: string|null}>
+     * @param  array<int, string>  $names  names of the remote storages by repository number
+     * @return list<array{key: int, name: string|null, remote: bool, ok: bool, message: string|null}>
      */
-    private function repositories(array $stanza): array
+    private function repositories(array $stanza, array $names): array
     {
         $repositories = [];
 
@@ -342,15 +499,27 @@ class DatabaseBackups
             $key = (int) ($repo['key'] ?? 0);
             $message = $repo['status']['message'] ?? null;
 
-            $repositories[] = [
-                'key' => $key,
-                'name' => $key === 2 ? 'remote' : 'local',
+            $repositories[] = $this->repository($key, $names) + [
                 'ok' => (int) ($repo['status']['code'] ?? -1) === 0,
                 'message' => is_string($message) && $message !== '' ? $message : null,
             ];
         }
 
         return $repositories;
+    }
+
+    /**
+     * Repository 1 is the local one (`local`); any other is a remote
+     * storage, under its name (null once that storage was removed).
+     *
+     * @param  array<int, string>  $names
+     * @return array{key: int, name: string|null, remote: bool}
+     */
+    private function repository(int $key, array $names): array
+    {
+        return $key === 1
+            ? ['key' => 1, 'name' => 'local', 'remote' => false]
+            : ['key' => $key, 'name' => $names[$key] ?? null, 'remote' => true];
     }
 
     /**

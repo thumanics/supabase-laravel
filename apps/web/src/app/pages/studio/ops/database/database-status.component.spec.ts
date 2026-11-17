@@ -6,10 +6,12 @@ import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, flushMicrot
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { Router, provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { OPS_API_URL, OpsError } from '../ops-http';
 import { DatabaseRemoteDialogComponent } from './database-remote-dialog.component';
+import { DatabaseRemotesComponent, REMOTES_PENDING_POLL_MS, REMOTES_REFRESH_MS } from './database-remotes.component';
 import { DatabaseRestoreDialogComponent } from './database-restore-dialog.component';
 import { DATABASE_REFRESH_MS, DATABASE_RESTORE_POLL_MS, DatabaseStatusComponent } from './database-status.component';
 import {
@@ -17,7 +19,10 @@ import {
   BackupsStatus,
   DatabaseStatus,
   DatabaseStatusService,
-  RemoteSettings,
+  REMOTE_SUMMARY_STATES,
+  RemoteStorage,
+  RemoteStorages,
+  RemotesSummary,
   RestoreRequest,
   archivingState,
   archivingTone,
@@ -25,8 +30,6 @@ import {
   fromLocalInput,
   isOpenRestore,
   lateAfterSeconds,
-  remoteInput,
-  remoteState,
   remoteTone,
   replicaTone,
   restoreTone,
@@ -62,7 +65,7 @@ const backups = (overrides: Partial<BackupsStatus> = {}): BackupsStatus => ({
       started_at: '2026-11-17T02:00:00Z',
       stopped_at: '2026-11-17T02:01:00Z',
       size: 52428800,
-      repository: 'local'
+      repository: { key: 1, name: 'local', remote: false }
     },
     {
       label: '20261115-020000F',
@@ -70,23 +73,21 @@ const backups = (overrides: Partial<BackupsStatus> = {}): BackupsStatus => ({
       started_at: '2026-11-15T02:00:00Z',
       stopped_at: '2026-11-15T02:10:00Z',
       size: 52428800,
-      repository: 'remote'
+      repository: { key: 2, name: 'Offsite A', remote: true }
     }
   ],
   repositories: [
-    { key: 1, name: 'local', ok: true, message: 'ok' },
-    { key: 2, name: 'remote', ok: true, message: 'ok' }
+    { key: 1, name: 'local', remote: false, ok: true, message: 'ok' },
+    { key: 2, name: 'Offsite A', remote: true, ok: true, message: 'ok' }
   ],
   restorable_from: '2026-11-15T02:10:00Z',
-  remote_state: 'ok',
-  remote_error: null,
-  remote_checked_at: '2026-11-17T10:00:30Z',
   ...overrides
 });
 
-const remote = (overrides: Partial<RemoteSettings> = {}): RemoteSettings => ({
-  available: true,
-  reason: null,
+const storage = (overrides: Partial<RemoteStorage> = {}): RemoteStorage => ({
+  id: 7,
+  name: 'Offsite A',
+  repo_key: 2,
   enabled: true,
   s3_endpoint: 's3.example.com',
   s3_region: 'eu-west-1',
@@ -96,11 +97,49 @@ const remote = (overrides: Partial<RemoteSettings> = {}): RemoteSettings => ({
   s3_key_id: 'AKIAEXAMPLE',
   verify_tls: true,
   retention_full: 2,
-  has_secret: true,
+  state: 'ok',
+  error: null,
+  checked_at: '2026-11-17T10:00:30Z',
+  created_at: '2026-11-17T09:00:00Z',
   updated_at: '2026-11-17T09:00:00Z',
+  ...overrides
+});
+
+const storages = (items: RemoteStorage[] = [storage()], overrides: Partial<RemoteStorages> = {}): RemoteStorages => ({
+  available: true,
+  reason: null,
+  key_configured: true,
+  max: 8,
+  items,
+  ...overrides
+});
+
+const summary = (overrides: Partial<RemotesSummary> = {}): RemotesSummary => ({
+  available: true,
+  reason: null,
+  total: 2,
+  ok: 2,
+  error: 0,
+  pending: 0,
+  disabled: 0,
   key_configured: true,
   ...overrides
 });
+
+/** What the form sends for a new storage. */
+const typed = {
+  name: 'Offsite B',
+  enabled: true,
+  s3_endpoint: 'minio.internal:9000',
+  s3_region: 'us-east-1',
+  s3_bucket: 'backups',
+  s3_path: '/pgbackrest',
+  s3_uri_style: 'path' as const,
+  s3_key_id: 'key',
+  s3_secret: 'typed-secret',
+  verify_tls: false,
+  retention_full: 3
+};
 
 const status = (overrides: Partial<DatabaseStatus> = {}): DatabaseStatus => ({
   checked_at: '2026-11-17T10:00:42+00:00',
@@ -156,7 +195,7 @@ const status = (overrides: Partial<DatabaseStatus> = {}): DatabaseStatus => ({
     ]
   },
   backups: backups(),
-  remote: remote(),
+  remotes: summary(),
   restore_requests: { enabled: true, available: true, reason: null, items: [] },
   ...overrides
 });
@@ -206,30 +245,38 @@ describe('DatabaseStatusService', () => {
     expect(error?.code).toBe('forbidden');
   });
 
-  it('writes the remote repository, removes it and asks for a restore', async () => {
+  it('lists, adds, changes and removes a remote storage, and asks for a restore', async () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     const http = TestBed.inject(HttpTestingController);
     const service = TestBed.inject(DatabaseStatusService);
+    const url = 'http://api.test/api/studio/database/remotes';
 
-    const saving = service.saveRemote({ ...remoteInput(remote(), true), s3_secret: 'typed-secret' });
-    const put = http.expectOne({ method: 'PUT', url: 'http://api.test/api/studio/database/remote' });
-    expect(put.request.body.s3_secret).toBe('typed-secret');
-    expect(put.request.body.s3_bucket).toBe('my-backups');
-    put.flush({ data: remote() });
-    expect((await saving).data).toEqual(remote());
+    const listing = service.remotes();
+    http.expectOne({ method: 'GET', url }).flush({ data: storages() });
+    expect((await listing).data).toEqual(storages());
 
-    const removing = service.removeRemote();
-    http
-      .expectOne({ method: 'DELETE', url: 'http://api.test/api/studio/database/remote' })
-      .flush({ data: remote({ enabled: false, has_secret: false, s3_key_id: null }) });
-    expect((await removing).data?.has_secret).toBeFalse();
+    const adding = service.createRemote(typed);
+    const post = http.expectOne({ method: 'POST', url });
+    expect(post.request.body).toEqual(typed);
+    post.flush({ data: storage({ id: 8, name: 'Offsite B', repo_key: 3, state: 'pending' }) }, { status: 201, statusText: 'Created' });
+    expect((await adding).data?.repo_key).toBe(3);
+
+    const changing = service.updateRemote(7, { enabled: false });
+    const put = http.expectOne({ method: 'PUT', url: `${url}/7` });
+    expect(put.request.body).toEqual({ enabled: false });
+    put.flush({ data: storage({ enabled: false, state: 'pending' }) });
+    expect((await changing).data?.enabled).toBeFalse();
+
+    const removing = service.deleteRemote(7);
+    http.expectOne({ method: 'DELETE', url: `${url}/7` }).flush(null, { status: 204, statusText: 'No Content' });
+    expect(await removing).toEqual({ data: true, error: null });
 
     const asking = service.requestRestore('2026-11-16T12:00:00Z');
-    const post = http.expectOne({ method: 'POST', url: 'http://api.test/api/studio/database/restore' });
-    expect(post.request.body).toEqual({ target: '2026-11-16T12:00:00Z', confirm: 'RESTORE' });
-    post.flush({ data: restoreRequest() }, { status: 201, statusText: 'Created' });
+    const restore = http.expectOne({ method: 'POST', url: 'http://api.test/api/studio/database/restore' });
+    expect(restore.request.body).toEqual({ target: '2026-11-16T12:00:00Z', confirm: 'RESTORE' });
+    restore.flush({ data: restoreRequest() }, { status: 201, statusText: 'Created' });
     expect((await asking).data).toEqual(restoreRequest());
 
     http.verify();
@@ -265,26 +312,13 @@ describe('DatabaseStatusService', () => {
 });
 
 describe('database backup helpers', () => {
-  it('decides the state of the remote repository', () => {
-    expect(remoteState(remote({ enabled: false }), backups())).toBe('disabled');
-    expect(remoteState(remote(), backups())).toBe('ok');
-    expect(remoteState(remote(), backups({ remote_state: 'error', remote_error: 'denied' }))).toBe('error');
-    // Switched on here, not picked up by the companion yet.
-    expect(remoteState(remote(), backups({ remote_state: 'disabled' }))).toBe('pending');
-    expect(remoteState(remote(), backups({ available: false, reason: 'no_report', remote_state: null }))).toBe('pending');
-
+  it('gives a tone to the state of a remote storage', () => {
     expect(remoteTone('ok')).toBe('sp-pill--ok');
     expect(remoteTone('error')).toBe('sp-pill--danger');
     expect(remoteTone('pending')).toBe('sp-pill--warn');
     expect(remoteTone('disabled')).toBe('');
-  });
-
-  it('sends the stored settings back without a secret', () => {
-    const input = remoteInput(remote(), false);
-    expect(input.enabled).toBeFalse();
-    expect(input.s3_endpoint).toBe('s3.example.com');
-    expect('s3_secret' in input).toBeFalse();
-    expect('has_secret' in input).toBeFalse();
+    // What needs attention comes first in the summary.
+    expect(REMOTE_SUMMARY_STATES).toEqual(['error', 'pending', 'ok', 'disabled']);
   });
 
   it('bounds a restore by the oldest full backup and the last archived segment', () => {
@@ -402,16 +436,12 @@ describe('DatabaseStatusComponent', () => {
   let snackbar: jasmine.SpyObj<MatSnackBar>;
 
   beforeEach(async () => {
-    api = jasmine.createSpyObj<DatabaseStatusService>('DatabaseStatusService', [
-      'status',
-      'saveRemote',
-      'removeRemote',
-      'requestRestore'
-    ]);
+    api = jasmine.createSpyObj<DatabaseStatusService>('DatabaseStatusService', ['status', 'remotes', 'requestRestore']);
     clipboard = jasmine.createSpyObj<Clipboard>('Clipboard', ['copy']);
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     snackbar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     api.status.and.resolveTo({ data: status(), error: null });
+    api.remotes.and.resolveTo({ data: storages(), error: null });
     clipboard.copy.and.returnValue(true);
 
     await TestBed.configureTestingModule({
@@ -419,6 +449,7 @@ describe('DatabaseStatusComponent', () => {
       providers: [
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
+        provideRouter([]),
         { provide: DatabaseStatusService, useValue: api },
         { provide: Clipboard, useValue: clipboard },
         { provide: MatDialog, useValue: dialog },
@@ -434,11 +465,17 @@ describe('DatabaseStatusComponent', () => {
     expect(card?.querySelectorAll('tbody tr').length).toBe(2);
     expect(card?.textContent).toContain('studio_database.backups.types.incr');
     expect(card?.textContent).toContain('studio_database.backups.types.full');
-    expect(card?.textContent).toContain('studio_database.backups.places.remote');
+    // A backup is shown with the name of its storage, the local one with its word.
+    const places = Array.from(card?.querySelectorAll('[data-testid="database-backup-place"]') ?? []).map((place) =>
+      place.textContent?.trim()
+    );
+    expect(places).toEqual(['studio_database.backups.places.local', 'Offsite A']);
     expect(card?.textContent).toContain('50 MB');
     expect(card?.textContent).toContain('20261115-020000F');
     expect(element('database-backups-window')?.textContent).toContain('studio_database.backups.window');
     expect(element('database-backups-repositories')?.querySelectorAll('.sp-pill--ok').length).toBe(2);
+    expect(element('database-backups-repositories')?.textContent).toContain('studio_database.backups.repositories.local');
+    expect(element('database-backups-repositories')?.textContent).toContain('Offsite A');
 
     discardPeriodicTasks();
   }));
@@ -461,8 +498,10 @@ describe('DatabaseStatusComponent', () => {
           items: [],
           restorable_from: null,
           repositories: [
-            { key: 1, name: 'local', ok: true, message: 'ok' },
-            { key: 2, name: 'remote', ok: false, message: 'access denied' }
+            { key: 1, name: 'local', remote: false, ok: true, message: 'ok' },
+            { key: 2, name: 'Offsite A', remote: true, ok: false, message: 'access denied' },
+            // A storage removed since: its repository is still reported.
+            { key: 5, name: null, remote: true, ok: true, message: 'ok' }
           ]
         })
       }),
@@ -476,96 +515,105 @@ describe('DatabaseStatusComponent', () => {
     expect(element('database-backups-window')?.textContent).toContain('studio_database.backups.no_window');
     expect(element('database-backups-repositories')?.querySelectorAll('.sp-pill--danger').length).toBe(1);
     expect(element('database-backups-repositories')?.textContent).toContain('access denied');
+    expect(element('database-backups-repositories')?.textContent).toContain('studio_database.backups.removed_storage');
 
     discardPeriodicTasks();
   }));
 
-  it('shows the state of the remote storage, never a secret', fakeAsync(() => {
+  it('sums the remote storages up in one line, with a link to their tab', fakeAsync(() => {
     create();
 
-    expect(element('database-remote-state')?.className).toContain('sp-pill--ok');
-    expect(element('database-remote-facts')?.textContent).toContain('s3.example.com');
-    expect(element('database-remote-facts')?.textContent).toContain('my-backups/pgbackrest');
-    expect(element('database-remote-facts')?.textContent).toContain('studio_database.remote.secret_stored');
-    expect(element('database-remote')?.textContent).toContain('studio_database.remote.pickup');
-    expect(element('database-remote-error')).toBeNull();
+    expect(element('database-tab-overview')?.getAttribute('aria-selected')).toBe('true');
+    expect(element('database-remotes-tab')).toBeNull();
+    expect(api.remotes).not.toHaveBeenCalled();
+    expect(element('database-remotes-line')?.textContent).toContain('studio_database.remotes.summary.count');
+    expect(element('database-remotes-ok')?.className).toContain('sp-pill--ok');
+    expect(element('database-remotes-error')).toBeNull();
+    expect(element('database-remotes-pending')).toBeNull();
+    expect(element('database-remotes-link')?.textContent).toContain('studio_database.remotes.summary.manage');
+    expect(element('database-tab-remotes')?.textContent).toContain('2');
+    // The card of the single remote is gone.
+    expect(element('database-remote')).toBeNull();
 
     api.status.and.resolveTo({
-      data: status({ backups: backups({ remote_state: 'error', remote_error: 'unable to list the bucket' }) }),
+      data: status({ remotes: summary({ total: 3, ok: 1, error: 1, pending: 1 }) }),
       error: null
     });
     element('database-refresh')?.click();
     flushMicrotasks();
     fixture.detectChanges();
 
-    expect(element('database-remote-state')?.className).toContain('sp-pill--danger');
-    expect(element('database-remote-error')?.textContent).toContain('unable to list the bucket');
-    expect(element('database-remote-checked')?.textContent).toContain('studio_database.remote.checked_at');
+    expect(element('database-remotes-error')?.className).toContain('sp-pill--danger');
+    expect(element('database-remotes-pending')?.className).toContain('sp-pill--warn');
+    expect(element('database-remotes-ok')).not.toBeNull();
+    expect(element('database-remotes-disabled')).toBeNull();
 
     discardPeriodicTasks();
   }));
 
-  it('explains how to set the key instead of the form when it is missing', fakeAsync(() => {
-    api.status.and.resolveTo({
-      data: status({ remote: remote({ enabled: false, has_secret: false, key_configured: false }) }),
-      error: null
-    });
+  it('invites to add a storage when there is none, and says when they cannot be read', fakeAsync(() => {
+    api.status.and.resolveTo({ data: status({ remotes: summary({ total: 0, ok: 0 }) }), error: null });
     create();
 
-    expect(element('database-remote-key')?.textContent).toContain('studio_database.remote.key_missing');
-    expect(element('database-remote')?.textContent).toContain('BACKUP_SETTINGS_KEY');
-    expect(element('database-remote-edit')).toBeNull();
-    expect(element('database-remote-state')).toBeNull();
+    expect(element('database-remotes-line')?.textContent).toContain('studio_database.remotes.summary.none');
+    expect(element('database-remotes-link')?.textContent).toContain('studio_database.remotes.summary.add');
+    expect(element('database-tab-remotes')?.textContent).not.toContain('0');
 
-    discardPeriodicTasks();
-  }));
-
-  it('opens the form of the remote storage and shows what was saved', fakeAsync(() => {
     api.status.and.resolveTo({
-      data: status({
-        remote: remote({ enabled: false, s3_endpoint: null, s3_bucket: null, s3_region: null, s3_key_id: null, has_secret: false })
-      }),
+      data: status({ remotes: summary({ available: false, reason: 'unsupported', total: 0, ok: 0 }) }),
       error: null
     });
-    create();
-    expect(element('database-remote-empty')).not.toBeNull();
-    expect(element('database-remote-toggle')).toBeNull();
-    expect(element('database-remote-remove')).toBeNull();
-
-    dialog.open.and.returnValue(closing(remote()));
-    api.status.and.resolveTo({ data: status(), error: null });
-    element('database-remote-edit')?.click();
+    element('database-refresh')?.click();
     flushMicrotasks();
     fixture.detectChanges();
 
-    expect(dialog.open.calls.mostRecent().args[0]).toBe(DatabaseRemoteDialogComponent);
-    expect(component.status()?.remote.enabled).toBeTrue();
-    expect(snackbar.open.calls.mostRecent().args[0]).toBe('studio_database.remote.saved');
-    expect(element('database-remote-facts')).not.toBeNull();
+    expect(element('database-remotes-unavailable')?.textContent).toContain('studio_database.reasons.unsupported');
+    expect(element('database-remotes-link')).toBeNull();
 
     discardPeriodicTasks();
   }));
 
-  it('disables the remote storage, and removes it only once confirmed', fakeAsync(() => {
+  it('keeps the tab in the URL, so a reload stays on it', fakeAsync(() => {
+    const router = TestBed.inject(Router);
+    void router.navigateByUrl('/?tab=remotes');
+    tick();
     create();
 
-    api.saveRemote.and.resolveTo({ data: remote({ enabled: false }), error: null });
-    element('database-remote-toggle')?.click();
+    // Opened straight on the tab of the storages.
+    expect(component.tab()).toBe('remotes');
+    expect(element('database-tab-remotes')?.getAttribute('aria-selected')).toBe('true');
+    expect(element('database-remotes-tab')).not.toBeNull();
+    expect(element('database-overview-tab')).toBeNull();
+    expect(api.remotes).toHaveBeenCalledTimes(1);
     flushMicrotasks();
     fixture.detectChanges();
-    expect(api.saveRemote).toHaveBeenCalledOnceWith(remoteInput(remote(), false));
+    expect(element('remotes-table')?.textContent).toContain('Offsite A');
 
-    dialog.open.and.returnValue(closing(false));
-    element('database-remote-remove')?.click();
+    // The button of the header reloads what is shown as well.
+    element('database-refresh')?.click();
     flushMicrotasks();
-    expect(api.removeRemote).not.toHaveBeenCalled();
+    expect(api.remotes).toHaveBeenCalledTimes(2);
 
-    dialog.open.and.returnValue(closing(true));
-    api.removeRemote.and.resolveTo({ data: null, error: new OpsError('No.', 403, 'reauthentication_required') });
-    element('database-remote-remove')?.click();
-    flushMicrotasks();
-    expect(api.removeRemote).toHaveBeenCalledTimes(1);
-    expect(snackbar.open.calls.mostRecent().args[0]).toBe('studio_database.errors.reauthentication_required');
+    element('database-tab-overview')?.click();
+    tick();
+    fixture.detectChanges();
+    expect(router.url).toBe('/');
+    expect(component.tab()).toBe('overview');
+    expect(element('database-overview-tab')).not.toBeNull();
+    expect(element('database-remotes-tab')).toBeNull();
+
+    // The link of the summary and the tab lead to the same place.
+    element('database-remotes-link')?.click();
+    tick();
+    fixture.detectChanges();
+    expect(router.url).toBe('/?tab=remotes');
+    expect(element('database-remotes-tab')).not.toBeNull();
+
+    // Anything else than a known tab is the overview.
+    void router.navigateByUrl('/?tab=nonsense');
+    tick();
+    fixture.detectChanges();
+    expect(component.tab()).toBe('overview');
 
     discardPeriodicTasks();
   }));
@@ -844,18 +892,294 @@ describe('DatabaseStatusComponent', () => {
   }));
 });
 
+describe('DatabaseRemotesComponent', () => {
+  let fixture: ComponentFixture<DatabaseRemotesComponent>;
+  let component: DatabaseRemotesComponent;
+  let api: jasmine.SpyObj<DatabaseStatusService>;
+  let dialog: jasmine.SpyObj<MatDialog>;
+  let snackbar: jasmine.SpyObj<MatSnackBar>;
+  let changed: number;
+
+  const element = (testId: string): HTMLElement | null =>
+    fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
+  const row = (id: number): HTMLElement | null => element(`remote-row-${id}`);
+  const inRow = (id: number, testId: string): HTMLElement | null =>
+    row(id)?.querySelector(`[data-testid="${testId}"]`) ?? null;
+
+  /** Creates the tab inside a fakeAsync zone and lets the first load finish. */
+  const create = (): void => {
+    fixture = TestBed.createComponent(DatabaseRemotesComponent);
+    component = fixture.componentInstance;
+    changed = 0;
+    component.changed.subscribe(() => changed++);
+    fixture.detectChanges();
+    flushMicrotasks();
+    fixture.detectChanges();
+  };
+
+  const settle = (): void => {
+    flushMicrotasks();
+    fixture.detectChanges();
+  };
+
+  beforeEach(async () => {
+    api = jasmine.createSpyObj<DatabaseStatusService>('DatabaseStatusService', ['remotes', 'updateRemote', 'deleteRemote']);
+    dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
+    snackbar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
+    api.remotes.and.resolveTo({ data: storages(), error: null });
+
+    await TestBed.configureTestingModule({
+      imports: [DatabaseRemotesComponent],
+      providers: [
+        importProvidersFrom(TranslateModule.forRoot()),
+        provideNoopAnimations(),
+        { provide: DatabaseStatusService, useValue: api },
+        { provide: MatDialog, useValue: dialog },
+        { provide: MatSnackBar, useValue: snackbar }
+      ]
+    }).compileComponents();
+  });
+
+  it('lists the storages with their target, state, error and last check, never a secret', fakeAsync(() => {
+    api.remotes.and.resolveTo({
+      data: storages([
+        storage(),
+        storage({
+          id: 8,
+          name: 'Offsite B',
+          repo_key: 3,
+          s3_endpoint: 'minio.internal:9000',
+          s3_bucket: 'second',
+          s3_path: '/pg',
+          state: 'error',
+          error: 'unable to list the bucket'
+        }),
+        storage({ id: 9, name: 'Offsite C', repo_key: 4, enabled: false, state: 'disabled', checked_at: null })
+      ]),
+      error: null
+    });
+    create();
+
+    expect(element('remotes-table')?.querySelectorAll('tbody tr').length).toBe(3);
+    expect(row(7)?.textContent).toContain('Offsite A');
+    expect(row(7)?.textContent).toContain('s3.example.com');
+    expect(row(7)?.textContent).toContain('my-backups/pgbackrest');
+    expect(row(7)?.textContent).toContain('studio_database.remotes.repository');
+    expect(inRow(7, 'remote-state')?.className).toContain('sp-pill--ok');
+    expect(inRow(7, 'remote-error')).toBeNull();
+    expect(inRow(7, 'remote-checked')?.textContent).toContain('studio_database.remote.checked_at');
+
+    expect(inRow(8, 'remote-state')?.className).toContain('sp-pill--danger');
+    expect(inRow(8, 'remote-state')?.textContent).toContain('studio_database.remote.states.error');
+    expect(inRow(8, 'remote-error')?.textContent).toContain('unable to list the bucket');
+    expect(row(8)?.textContent).toContain('second/pg');
+
+    expect(inRow(9, 'remote-state')?.className).not.toContain('sp-pill--');
+    expect(inRow(9, 'remote-checked')?.textContent).toContain('studio_database.remotes.never_checked');
+    expect(inRow(9, 'remote-toggle')?.querySelector('button')?.getAttribute('aria-checked')).toBe('false');
+    expect(inRow(7, 'remote-toggle')?.querySelector('button')?.getAttribute('aria-checked')).toBe('true');
+
+    expect(fixture.nativeElement.textContent).not.toContain('AKIAEXAMPLE');
+    expect(element('remotes-add')).not.toBeNull();
+    expect(element('remotes-empty')).toBeNull();
+
+    discardPeriodicTasks();
+  }));
+
+  it('explains what a remote storage is for when there is none', fakeAsync(() => {
+    api.remotes.and.resolveTo({ data: storages([]), error: null });
+    create();
+
+    expect(element('remotes-empty')?.textContent).toContain('studio_database.remotes.empty_help');
+    expect(element('remotes-table')).toBeNull();
+    expect((element('remotes-add') as HTMLButtonElement).disabled).toBeFalse();
+    expect(element('remotes-lead')?.textContent).toContain('studio_database.remote.pickup');
+
+    discardPeriodicTasks();
+  }));
+
+  it('explains how to set the key instead of the button when it is missing', fakeAsync(() => {
+    api.remotes.and.resolveTo({ data: storages([storage()], { key_configured: false }), error: null });
+    create();
+
+    expect(element('remotes-key')?.textContent).toContain('studio_database.remote.key_missing');
+    expect(fixture.nativeElement.textContent).toContain('BACKUP_SETTINGS_KEY');
+    expect(element('remotes-add')).toBeNull();
+    // What is stored stays listed; it can only be removed.
+    expect((inRow(7, 'remote-edit') as HTMLButtonElement).disabled).toBeTrue();
+    expect((inRow(7, 'remote-delete') as HTMLButtonElement).disabled).toBeFalse();
+
+    discardPeriodicTasks();
+  }));
+
+  it('says when the storages cannot be read, and keeps the last list when a reload fails', fakeAsync(() => {
+    api.remotes.and.resolveTo({ data: storages([], { available: false, reason: 'unsupported' }), error: null });
+    create();
+    expect(element('remotes-unavailable')?.textContent).toContain('studio_database.reasons.unsupported');
+    expect(element('remotes-add')).toBeNull();
+
+    api.remotes.and.resolveTo({ data: storages(), error: null });
+    void component.load();
+    settle();
+    expect(row(7)).not.toBeNull();
+
+    api.remotes.and.resolveTo({ data: null, error: new OpsError('Boom.', 500, 'http_error') });
+    void component.load();
+    settle();
+    expect(element('remotes-error')?.textContent).toContain('Boom.');
+    expect(row(7)).not.toBeNull();
+
+    discardPeriodicTasks();
+  }));
+
+  it('adds a storage through the dialog and shows it at once', fakeAsync(() => {
+    create();
+    const added = storage({ id: 8, name: 'Offsite B', repo_key: 3, state: 'pending', checked_at: null });
+
+    dialog.open.and.returnValue(closing(undefined));
+    element('remotes-add')?.click();
+    settle();
+    expect(dialog.open.calls.mostRecent().args[0]).toBe(DatabaseRemoteDialogComponent);
+    expect(dialog.open.calls.mostRecent().args[1]?.data).toEqual({ remote: null });
+    expect(snackbar.open).not.toHaveBeenCalled();
+    expect(changed).toBe(0);
+
+    dialog.open.and.returnValue(closing(added));
+    api.remotes.and.returnValue(new Promise(() => undefined));
+    element('remotes-add')?.click();
+    settle();
+
+    expect(component.remotes()?.items.map((item) => item.id)).toEqual([7, 8]);
+    expect(inRow(8, 'remote-state')?.className).toContain('sp-pill--warn');
+    expect(snackbar.open.calls.mostRecent().args[0]).toBe('studio_database.remotes.created');
+    expect(changed).toBe(1);
+
+    discardPeriodicTasks();
+  }));
+
+  it('opens the form of a stored storage', fakeAsync(() => {
+    create();
+    dialog.open.and.returnValue(closing(storage({ name: 'Renamed' })));
+
+    inRow(7, 'remote-edit')?.click();
+    settle();
+
+    expect(dialog.open.calls.mostRecent().args[1]?.data).toEqual({ remote: storage() });
+    expect(snackbar.open.calls.mostRecent().args[0]).toBe('studio_database.remotes.saved');
+    expect(changed).toBe(1);
+
+    discardPeriodicTasks();
+  }));
+
+  it('refuses another storage once the maximum is reached', fakeAsync(() => {
+    api.remotes.and.resolveTo({
+      data: storages(
+        [storage(), storage({ id: 8, name: 'Offsite B', repo_key: 3 })],
+        { max: 2 }
+      ),
+      error: null
+    });
+    create();
+
+    expect(component.full()).toBeTrue();
+    expect((element('remotes-add') as HTMLButtonElement).disabled).toBeTrue();
+    expect(element('remotes-lead')?.textContent).toContain('studio_database.remotes.limit');
+
+    discardPeriodicTasks();
+  }));
+
+  it('switches a storage off, and puts the switch back when the API refuses', fakeAsync(() => {
+    create();
+    const toggle = (): HTMLButtonElement => inRow(7, 'remote-toggle')?.querySelector('button') as HTMLButtonElement;
+
+    api.updateRemote.and.resolveTo({ data: null, error: new OpsError('No.', 403, 'reauthentication_required') });
+    toggle().click();
+    settle();
+    expect(api.updateRemote).toHaveBeenCalledOnceWith(7, { enabled: false });
+    expect(snackbar.open.calls.mostRecent().args[0]).toBe('studio_database.errors.reauthentication_required');
+    expect(toggle().getAttribute('aria-checked')).toBe('true');
+    expect(changed).toBe(0);
+
+    api.updateRemote.and.resolveTo({ data: storage({ enabled: false, state: 'pending' }), error: null });
+    api.remotes.and.resolveTo({ data: storages([storage({ enabled: false, state: 'pending' })]), error: null });
+    toggle().click();
+    settle();
+    expect(toggle().getAttribute('aria-checked')).toBe('false');
+    expect(inRow(7, 'remote-state')?.className).toContain('sp-pill--warn');
+    expect(snackbar.open.calls.mostRecent().args[0]).toBe('studio_database.remotes.switched_off');
+    expect(changed).toBe(1);
+
+    discardPeriodicTasks();
+  }));
+
+  it('removes a storage only once confirmed', fakeAsync(() => {
+    create();
+
+    dialog.open.and.returnValue(closing(false));
+    inRow(7, 'remote-delete')?.click();
+    settle();
+    expect(api.deleteRemote).not.toHaveBeenCalled();
+
+    dialog.open.and.returnValue(closing(true));
+    api.deleteRemote.and.resolveTo({ data: null, error: new OpsError('Gone.', 404, 'http_error') });
+    inRow(7, 'remote-delete')?.click();
+    settle();
+    expect(api.deleteRemote).toHaveBeenCalledOnceWith(7);
+    expect(snackbar.open.calls.mostRecent().args[0]).toContain('Gone.');
+    expect(row(7)).not.toBeNull();
+
+    api.deleteRemote.and.resolveTo({ data: true, error: null });
+    api.remotes.and.resolveTo({ data: storages([]), error: null });
+    inRow(7, 'remote-delete')?.click();
+    settle();
+    expect(row(7)).toBeNull();
+    expect(element('remotes-empty')).not.toBeNull();
+    expect(snackbar.open.calls.mostRecent().args[0]).toBe('studio_database.remotes.deleted');
+    expect(changed).toBe(1);
+
+    discardPeriodicTasks();
+  }));
+
+  it('follows a pending storage until the backup service has answered', fakeAsync(() => {
+    api.remotes.and.resolveTo({ data: storages([storage({ state: 'pending', checked_at: null })]), error: null });
+    create();
+    expect(component.waiting()).toBeTrue();
+    expect(api.remotes).toHaveBeenCalledTimes(1);
+
+    tick(REMOTES_PENDING_POLL_MS);
+    expect(api.remotes).toHaveBeenCalledTimes(2);
+
+    api.remotes.and.resolveTo({ data: storages(), error: null });
+    tick(REMOTES_PENDING_POLL_MS);
+    fixture.detectChanges();
+    expect(api.remotes).toHaveBeenCalledTimes(3);
+    expect(inRow(7, 'remote-state')?.className).toContain('sp-pill--ok');
+    expect(component.waiting()).toBeFalse();
+
+    // Nothing pending: back to the slow reload only.
+    tick(REMOTES_PENDING_POLL_MS * 2);
+    expect(api.remotes).toHaveBeenCalledTimes(3);
+    tick(REMOTES_REFRESH_MS - REMOTES_PENDING_POLL_MS * 4);
+    expect(api.remotes).toHaveBeenCalledTimes(4);
+
+    fixture.destroy();
+    tick(REMOTES_REFRESH_MS * 3);
+    expect(api.remotes).toHaveBeenCalledTimes(4);
+  }));
+});
+
 describe('DatabaseRemoteDialogComponent', () => {
   let fixture: ComponentFixture<DatabaseRemoteDialogComponent>;
   let component: DatabaseRemoteDialogComponent;
   let api: jasmine.SpyObj<DatabaseStatusService>;
-  let dialogRef: jasmine.SpyObj<MatDialogRef<DatabaseRemoteDialogComponent, RemoteSettings>>;
+  let dialogRef: jasmine.SpyObj<MatDialogRef<DatabaseRemoteDialogComponent, RemoteStorage>>;
 
   const element = (testId: string): HTMLElement | null =>
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
 
-  const open = async (stored: RemoteSettings): Promise<void> => {
-    api = jasmine.createSpyObj<DatabaseStatusService>('DatabaseStatusService', ['saveRemote']);
-    dialogRef = jasmine.createSpyObj<MatDialogRef<DatabaseRemoteDialogComponent, RemoteSettings>>('MatDialogRef', ['close']);
+  const open = async (stored: RemoteStorage | null): Promise<void> => {
+    api = jasmine.createSpyObj<DatabaseStatusService>('DatabaseStatusService', ['createRemote', 'updateRemote']);
+    dialogRef = jasmine.createSpyObj<MatDialogRef<DatabaseRemoteDialogComponent, RemoteStorage>>('MatDialogRef', ['close']);
 
     await TestBed.configureTestingModule({
       imports: [DatabaseRemoteDialogComponent],
@@ -873,50 +1197,56 @@ describe('DatabaseRemoteDialogComponent', () => {
     fixture.detectChanges();
   };
 
-  const blank = (): RemoteSettings =>
-    remote({ enabled: false, s3_endpoint: null, s3_region: null, s3_bucket: null, s3_key_id: null, has_secret: false });
-
   it('keeps the stored secret when the field is left empty', async () => {
-    await open(remote());
-    api.saveRemote.and.resolveTo({ data: remote({ retention_full: 5 }), error: null });
+    await open(storage());
+    api.updateRemote.and.resolveTo({ data: storage({ retention_full: 5 }), error: null });
 
+    expect(element('remote-dialog-title')?.textContent).toContain('studio_database.remotes.dialog.edit_title');
+    expect((element('remote-name') as HTMLInputElement).value).toBe('Offsite A');
     expect(element('remote-secret-hint')?.textContent).toContain('studio_database.remote.hints.secret_keep');
     expect((element('remote-secret') as HTMLInputElement).type).toBe('password');
     expect((element('remote-secret') as HTMLInputElement).value).toBe('');
-    expect(component.secretRequired()).toBeFalse();
 
     component.form.controls.retention_full.setValue(5);
     await component.save();
 
-    const sent = api.saveRemote.calls.mostRecent().args[0];
+    expect(api.updateRemote.calls.mostRecent().args[0]).toBe(7);
+    const sent = api.updateRemote.calls.mostRecent().args[1];
     expect('s3_secret' in sent).toBeFalse();
     expect(sent.retention_full).toBe(5);
+    expect(sent.name).toBe('Offsite A');
     expect(sent.s3_bucket).toBe('my-backups');
-    expect(dialogRef.close).toHaveBeenCalledOnceWith(remote({ retention_full: 5 }));
+    expect(api.createRemote).not.toHaveBeenCalled();
+    expect(dialogRef.close).toHaveBeenCalledOnceWith(storage({ retention_full: 5 }));
+
+    // A secret typed replaces the stored one.
+    component.form.controls.s3_secret.setValue('another-secret');
+    await component.save();
+    expect(api.updateRemote.calls.mostRecent().args[1].s3_secret).toBe('another-secret');
   });
 
-  it('needs every field and a secret to switch the storage on', async () => {
-    await open(blank());
+  it('needs a name, every field and a secret for a new storage', async () => {
+    await open(null);
 
-    component.form.controls.enabled.setValue(true);
-    expect(component.secretRequired()).toBeTrue();
+    expect(element('remote-dialog-title')?.textContent).toContain('studio_database.remotes.dialog.add_title');
+    expect(element('remote-secret-hint')?.textContent).toContain('studio_database.remote.hints.secret');
+    expect(component.form.controls.enabled.value).toBeTrue();
     await component.save();
 
-    expect(api.saveRemote).not.toHaveBeenCalled();
-    for (const name of ['s3_endpoint', 's3_region', 's3_bucket', 's3_key_id', 's3_secret'] as const) {
+    expect(api.createRemote).not.toHaveBeenCalled();
+    for (const name of ['name', 's3_endpoint', 's3_region', 's3_bucket', 's3_key_id', 's3_secret'] as const) {
       expect(component.form.controls[name].hasError('required')).withContext(name).toBeTrue();
     }
 
-    // Switched off, a draft is saved without them.
-    api.saveRemote.and.resolveTo({ data: blank(), error: null });
-    component.form.controls.enabled.setValue(false);
+    // Spaces are not a name.
+    component.form.patchValue({ ...typed, name: '   ' });
+    expect(component.form.controls.name.invalid).toBeTrue();
     await component.save();
-    expect(api.saveRemote.calls.mostRecent().args[0].s3_endpoint).toBeNull();
-    expect(api.saveRemote.calls.mostRecent().args[0].enabled).toBeFalse();
+    expect(api.createRemote).not.toHaveBeenCalled();
   });
 
   it('refuses an endpoint with a scheme, a bad bucket, path or retention', async () => {
-    await open(remote());
+    await open(storage());
     const controls = component.form.controls;
 
     controls.s3_endpoint.setValue('http://minio.internal:9000');
@@ -934,51 +1264,40 @@ describe('DatabaseRemoteDialogComponent', () => {
     expect(controls.retention_full.hasError('max')).toBeTrue();
 
     await component.save();
-    expect(api.saveRemote).not.toHaveBeenCalled();
+    expect(api.updateRemote).not.toHaveBeenCalled();
   });
 
   it('sends the typed secret, trimmed fields, and shows what the API refuses', async () => {
-    await open(blank());
-    component.form.setValue({
-      enabled: true,
-      s3_endpoint: 'minio.internal:9000',
-      s3_region: ' us-east-1 ',
-      s3_bucket: 'backups',
-      s3_path: '/pgbackrest',
-      s3_uri_style: 'path',
-      s3_key_id: 'key',
-      s3_secret: ' secret with spaces ',
-      verify_tls: false,
-      retention_full: 3
-    });
-    api.saveRemote.and.resolveTo({
+    await open(null);
+    component.form.setValue({ ...typed, name: ' Offsite B ', s3_region: ' us-east-1 ', s3_secret: ' secret with spaces ' });
+    api.createRemote.and.resolveTo({
       data: null,
-      error: new OpsError('Invalid.', 422, 'validation_failed', { s3_bucket: ['The bucket name is refused.'] })
+      error: new OpsError('Invalid.', 422, 'validation_failed', { s3_bucket: ['Another remote storage already points there.'] })
     });
 
     await component.save();
     fixture.detectChanges();
 
-    expect(api.saveRemote).toHaveBeenCalledOnceWith({
-      enabled: true,
-      s3_endpoint: 'minio.internal:9000',
-      s3_region: 'us-east-1',
-      s3_bucket: 'backups',
-      s3_path: '/pgbackrest',
-      s3_uri_style: 'path',
-      s3_key_id: 'key',
-      s3_secret: ' secret with spaces ',
-      verify_tls: false,
-      retention_full: 3
-    });
+    expect(api.createRemote).toHaveBeenCalledOnceWith({ ...typed, s3_secret: ' secret with spaces ' });
     expect(dialogRef.close).not.toHaveBeenCalled();
     expect(element('remote-form-error')?.textContent).toContain('studio_database.errors.invalid');
-    expect(fixture.nativeElement.textContent).toContain('The bucket name is refused.');
+    expect(fixture.nativeElement.textContent).toContain('Another remote storage already points there.');
 
-    api.saveRemote.and.resolveTo({ data: null, error: new OpsError('No.', 403, 'reauthentication_required') });
+    // The ninth storage: the reason of the API is shown as it is.
+    api.createRemote.and.resolveTo({ data: null, error: new OpsError('There are already 8 remote storages.', 422, 'http_error') });
+    await component.save();
+    fixture.detectChanges();
+    expect(element('remote-form-error')?.textContent).toContain('There are already 8 remote storages.');
+
+    api.createRemote.and.resolveTo({ data: null, error: new OpsError('No.', 403, 'reauthentication_required') });
     await component.save();
     fixture.detectChanges();
     expect(element('remote-form-error')?.textContent).toContain('studio_database.errors.reauthentication_required');
+
+    api.createRemote.and.resolveTo({ data: storage({ id: 8, name: 'Offsite B', repo_key: 3, state: 'pending' }), error: null });
+    await component.save();
+    expect(dialogRef.close).toHaveBeenCalledTimes(1);
+    expect(component.form.controls.s3_secret.value).toBe('');
   });
 });
 

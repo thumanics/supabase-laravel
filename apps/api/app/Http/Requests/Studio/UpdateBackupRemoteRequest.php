@@ -8,20 +8,27 @@ use App\Services\Studio\DatabaseBackups;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
- * PUT /api/studio/database/remote
- * {enabled, s3_endpoint, s3_region, s3_bucket, s3_path?, s3_uri_style?,
- *  s3_key_id, s3_secret?, verify_tls?, retention_full?}
+ * PUT /api/studio/database/remotes/{remote}
+ * {name?, enabled?, s3_endpoint?, s3_region?, s3_bucket?, s3_path?,
+ *  s3_uri_style?, s3_key_id?, s3_secret?, verify_tls?, retention_full?}
  *
- * The S3-compatible repository of the backups. The values end up in the
- * pgBackRest configuration of the companion: each one is held to the shape
- * it has there (no scheme, no space, no line break). Switched on, every S3
- * field is needed, and a secret: the one sent or the one already stored.
+ * One remote (S3-compatible) storage of the backups. The values end up in
+ * the pgBackRest configuration of the companion: each one is held to the
+ * shape it has there (no scheme, no space, no line break). A field left out
+ * keeps what is stored, an empty secret keeps the stored one. A name is
+ * used once, and so is an endpoint + bucket + path.
+ *
+ * StoreBackupRemoteRequest (POST) holds the same rules for a new storage,
+ * where the name, the S3 fields and the secret are needed.
  */
 class UpdateBackupRemoteRequest extends FormRequest
 {
     public const URI_STYLES = ['host', 'path'];
+
+    private const NAME = '/\A[^\x00-\x1F\x7F]+\z/u';
 
     private const HOST = '/\A(?=.{1,253}(?::\d{1,5})?\z)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*(:\d{1,5})?\z/i';
 
@@ -40,11 +47,17 @@ class UpdateBackupRemoteRequest extends FormRequest
         return (bool) $this->user()?->hasRole('admin');
     }
 
+    /** A new storage: the name, the S3 fields and the secret are needed. */
+    protected function creating(): bool
+    {
+        return false;
+    }
+
     protected function prepareForValidation(): void
     {
         $trimmed = [];
 
-        foreach (['s3_endpoint', 's3_region', 's3_bucket', 's3_path', 's3_key_id'] as $key) {
+        foreach (['name', 's3_endpoint', 's3_region', 's3_bucket', 's3_path', 's3_key_id'] as $key) {
             if (is_string($this->input($key))) {
                 $trimmed[$key] = trim($this->input($key));
             }
@@ -58,22 +71,21 @@ class UpdateBackupRemoteRequest extends FormRequest
      */
     public function rules(): array
     {
-        $needed = Rule::requiredIf(fn (): bool => $this->boolean('enabled'));
+        $needed = $this->creating() ? ['required'] : ['sometimes', 'required'];
+        $optional = ['sometimes', 'required'];
 
         return [
-            'enabled' => ['required', 'boolean'],
-            's3_endpoint' => [$needed, 'nullable', 'string', 'max:260', 'regex:'.self::HOST, $this->validPort()],
-            's3_region' => [$needed, 'nullable', 'string', 'regex:'.self::REGION],
-            's3_bucket' => [$needed, 'nullable', 'string', 'regex:'.self::BUCKET],
-            's3_path' => ['sometimes', 'required', 'string', 'regex:'.self::PATH],
-            's3_uri_style' => ['sometimes', 'required', Rule::in(self::URI_STYLES)],
-            's3_key_id' => [$needed, 'nullable', 'string', 'max:255', 'regex:'.self::KEY_ID],
-            's3_secret' => [
-                Rule::requiredIf(fn (): bool => $this->boolean('enabled') && ! app(DatabaseBackups::class)->hasStoredSecret()),
-                'nullable', 'string', 'max:1024', 'regex:'.self::SECRET,
-            ],
-            'verify_tls' => ['sometimes', 'required', 'boolean'],
-            'retention_full' => ['sometimes', 'required', 'integer', 'between:1,30'],
+            'name' => [...$needed, 'string', 'max:80', 'regex:'.self::NAME, Rule::unique('backup_remotes', 'name')->ignore($this->remoteId())],
+            'enabled' => [...$optional, 'boolean'],
+            's3_endpoint' => [...$needed, 'string', 'max:260', 'regex:'.self::HOST, $this->validPort()],
+            's3_region' => [...$needed, 'string', 'regex:'.self::REGION],
+            's3_bucket' => [...$needed, 'string', 'regex:'.self::BUCKET],
+            's3_path' => [...$optional, 'string', 'regex:'.self::PATH],
+            's3_uri_style' => [...$optional, Rule::in(self::URI_STYLES)],
+            's3_key_id' => [...$needed, 'string', 'max:255', 'regex:'.self::KEY_ID],
+            's3_secret' => [$this->creating() ? 'required' : 'nullable', 'string', 'max:1024', 'regex:'.self::SECRET],
+            'verify_tls' => [...$optional, 'boolean'],
+            'retention_full' => [...$optional, 'integer', 'between:1,30'],
         ];
     }
 
@@ -83,6 +95,8 @@ class UpdateBackupRemoteRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'name.regex' => __('studio.backup_remote_name'),
+            'name.unique' => __('studio.backup_remote_name_taken'),
             's3_endpoint.regex' => __('studio.backup_remote_endpoint'),
             's3_region.regex' => __('studio.backup_remote_region'),
             's3_bucket.regex' => __('studio.backup_remote_bucket'),
@@ -94,30 +108,62 @@ class UpdateBackupRemoteRequest extends FormRequest
     }
 
     /**
+     * Two storages may not be the same place: the endpoint, the bucket and
+     * the path as they will be stored are compared with the other rows.
+     *
+     * @return list<Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->hasAny(['s3_endpoint', 's3_bucket', 's3_path'])) {
+                    return;
+                }
+
+                $backups = app(DatabaseBackups::class);
+                $id = $this->remoteId();
+                $stored = $id === null ? ['s3_path' => '/pgbackrest'] : $backups->findRemote($id);
+
+                if ($stored === null) {
+                    return;
+                }
+
+                $target = [];
+
+                foreach (['s3_endpoint', 's3_bucket', 's3_path'] as $key) {
+                    $target[$key] = (string) ($this->has($key) ? $this->input($key) : ($stored[$key] ?? ''));
+                }
+
+                if ($backups->remoteTargetTaken($target['s3_endpoint'], $target['s3_bucket'], $target['s3_path'], $id)) {
+                    $validator->errors()->add('s3_bucket', __('studio.backup_remote_duplicate'));
+                }
+            },
+        ];
+    }
+
+    /**
      * The columns to write, without the secret. A field left out keeps
-     * what is stored.
+     * what is stored (or, for a new storage, takes its default).
      *
      * @return array<string, mixed>
      */
     public function settings(): array
     {
-        $settings = ['enabled' => $this->boolean('enabled')];
+        $settings = [];
 
-        foreach (['s3_endpoint', 's3_region', 's3_bucket', 's3_key_id'] as $key) {
-            if ($this->has($key)) {
-                $settings[$key] = blank($this->validated($key)) ? null : (string) $this->validated($key);
-            }
-        }
-        if ($this->has('s3_endpoint') && $settings['s3_endpoint'] !== null) {
-            $settings['s3_endpoint'] = strtolower($settings['s3_endpoint']);
-        }
-        foreach (['s3_path', 's3_uri_style'] as $key) {
+        foreach (['name', 's3_endpoint', 's3_region', 's3_bucket', 's3_path', 's3_uri_style', 's3_key_id'] as $key) {
             if ($this->has($key)) {
                 $settings[$key] = (string) $this->validated($key);
             }
         }
-        if ($this->has('verify_tls')) {
-            $settings['verify_tls'] = $this->boolean('verify_tls');
+        if (isset($settings['s3_endpoint'])) {
+            $settings['s3_endpoint'] = strtolower($settings['s3_endpoint']);
+        }
+        foreach (['enabled', 'verify_tls'] as $key) {
+            if ($this->has($key)) {
+                $settings[$key] = $this->boolean($key);
+            }
         }
         if ($this->has('retention_full')) {
             $settings['retention_full'] = (int) $this->validated('retention_full');
@@ -132,6 +178,14 @@ class UpdateBackupRemoteRequest extends FormRequest
         $secret = $this->validated('s3_secret');
 
         return is_string($secret) && $secret !== '' ? $secret : null;
+    }
+
+    /** The storage being changed; null for a new one. */
+    protected function remoteId(): ?int
+    {
+        $id = $this->route('remote');
+
+        return $this->creating() || ! is_numeric($id) ? null : (int) $id;
     }
 
     private function validPort(): Closure

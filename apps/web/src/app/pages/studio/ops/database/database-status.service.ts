@@ -76,7 +76,16 @@ export interface RestoreHelp {
   steps: string[];
 }
 
-export type BackupRepositoryName = 'local' | 'remote';
+/**
+ * Where a backup lives: the local repository of the database host (key 1,
+ * `remote: false`) or a remote storage, under its name — null once that
+ * storage was removed.
+ */
+export interface BackupPlace {
+  key: number;
+  name: string | null;
+  remote: boolean;
+}
 
 /** One backup pgBackRest holds, as the backup companion reported it. */
 export interface BackupItem {
@@ -87,12 +96,10 @@ export interface BackupItem {
   stopped_at: string | null;
   /** Bytes of the database at the time of the backup. */
   size: number | null;
-  repository: BackupRepositoryName;
+  repository: BackupPlace;
 }
 
-export interface BackupRepository {
-  key: number;
-  name: BackupRepositoryName;
+export interface BackupRepository extends BackupPlace {
   ok: boolean;
   message: string | null;
 }
@@ -108,44 +115,76 @@ export interface BackupsStatus {
   repositories: BackupRepository[];
   /** End of the oldest full backup: nothing older can be restored. */
   restorable_from: string | null;
-  /** `disabled`, `ok` or `error`, as the companion saw the remote repository. */
-  remote_state: string | null;
-  remote_error: string | null;
-  remote_checked_at: string | null;
 }
 
 export type S3UriStyle = 'host' | 'path';
 
-/** The S3-compatible repository. Its secret is written, never read back. */
-export interface RemoteSettings extends Probe {
+/**
+ * State of a remote storage, written by the backup companion: `pending`
+ * until it has applied what was saved here, then `ok`, `error` (with the
+ * reason) or `disabled`.
+ */
+export type RemoteState = 'pending' | 'ok' | 'error' | 'disabled';
+
+/** One remote (S3-compatible) storage. Its secret is written, never read back. */
+export interface RemoteStorage {
+  id: number;
+  name: string;
+  /** Its pgBackRest repository (2 to 9), given once by the API. */
+  repo_key: number;
   enabled: boolean;
-  s3_endpoint: string | null;
-  s3_region: string | null;
-  s3_bucket: string | null;
+  s3_endpoint: string;
+  s3_region: string;
+  s3_bucket: string;
   s3_path: string;
   s3_uri_style: S3UriStyle;
-  s3_key_id: string | null;
+  s3_key_id: string;
   verify_tls: boolean;
   retention_full: number;
-  has_secret: boolean;
+  state: RemoteState;
+  error: string | null;
+  checked_at: string | null;
+  created_at: string | null;
   updated_at: string | null;
-  /** BACKUP_SETTINGS_KEY is set on the API: the secret can be encrypted. */
+}
+
+/** `GET …/remotes`. */
+export interface RemoteStorages extends Probe {
+  /** BACKUP_SETTINGS_KEY is set on the API: a secret can be encrypted. */
+  key_configured: boolean;
+  /** How many storages the backup service takes. */
+  max: number;
+  /** In the order of their repositories. */
+  items: RemoteStorage[];
+}
+
+/** The storages in short, for the overview. */
+export interface RemotesSummary extends Probe {
+  total: number;
+  ok: number;
+  error: number;
+  pending: number;
+  disabled: number;
   key_configured: boolean;
 }
 
-/** Body of `PUT …/remote`; without `s3_secret` the stored one is kept. */
+/** Body of `POST …/remotes`. */
 export interface RemoteInput {
+  name: string;
   enabled: boolean;
-  s3_endpoint: string | null;
-  s3_region: string | null;
-  s3_bucket: string | null;
+  s3_endpoint: string;
+  s3_region: string;
+  s3_bucket: string;
   s3_path: string;
   s3_uri_style: S3UriStyle;
-  s3_key_id: string | null;
-  s3_secret?: string;
+  s3_key_id: string;
+  s3_secret: string;
   verify_tls: boolean;
   retention_full: number;
 }
+
+/** Body of `PUT …/remotes/{id}`: a field left out keeps its value, and so does the secret. */
+export type RemoteChanges = Partial<RemoteInput>;
 
 export interface RestoreRequest {
   id: string;
@@ -173,29 +212,12 @@ export interface DatabaseStatus {
   read_connection: ReadConnectionStatus;
   restore: RestoreHelp;
   backups: BackupsStatus;
-  remote: RemoteSettings;
+  remotes: RemotesSummary;
   restore_requests: RestoreRequests;
 }
 
 /** The word to type before a restore is asked. */
 export const RESTORE_CONFIRMATION = 'RESTORE';
-
-/**
- * State of the remote repository, in the order it is decided: `disabled`
- * (switched off here), then what the companion reported — `ok`, `error` —
- * and `pending` while it has not picked the settings up yet.
- */
-export type RemoteState = 'disabled' | 'pending' | 'ok' | 'error';
-
-export function remoteState(remote: RemoteSettings, backups: BackupsStatus): RemoteState {
-  if (!remote.enabled) {
-    return 'disabled';
-  }
-  if (backups.remote_state === 'ok' || backups.remote_state === 'error') {
-    return backups.remote_state;
-  }
-  return 'pending';
-}
 
 const REMOTE_TONES: Readonly<Record<RemoteState, string>> = {
   disabled: '',
@@ -205,23 +227,11 @@ const REMOTE_TONES: Readonly<Record<RemoteState, string>> = {
 };
 
 export function remoteTone(state: RemoteState): string {
-  return REMOTE_TONES[state];
+  return REMOTE_TONES[state] ?? '';
 }
 
-/** The stored settings as a body of `PUT …/remote`, the switch set to `enabled`. */
-export function remoteInput(remote: RemoteSettings, enabled: boolean): RemoteInput {
-  return {
-    enabled,
-    s3_endpoint: remote.s3_endpoint,
-    s3_region: remote.s3_region,
-    s3_bucket: remote.s3_bucket,
-    s3_path: remote.s3_path,
-    s3_uri_style: remote.s3_uri_style,
-    s3_key_id: remote.s3_key_id,
-    verify_tls: remote.verify_tls,
-    retention_full: remote.retention_full
-  };
-}
+/** The states the overview counts, the ones to look at first. */
+export const REMOTE_SUMMARY_STATES: readonly RemoteState[] = ['error', 'pending', 'ok', 'disabled'];
 
 const RESTORE_TONES: Readonly<Record<string, string>> = {
   pending: 'sp-pill--warn',
@@ -374,8 +384,9 @@ export function formatSeconds(seconds: number | null | undefined, dayUnit = 'd')
 /**
  * `/api/studio/database` (administrators). `status`: what PostgreSQL tells
  * of its WAL archiving and of its replicas, and what the backup companion of
- * the database stack reported. The writes only file rows that companion
- * picks up (the remote repository, a restore to a point in time); each needs
+ * the database stack reported; `remotes`: the remote storages of the backups.
+ * The writes only file rows that companion picks up (a remote storage, a
+ * restore to a point in time); each needs
  * a recent authentication: when the API answers `reauthentication_required`
  * the password is asked once and the write is retried (ReauthService).
  */
@@ -389,17 +400,25 @@ export class DatabaseStatusService {
     return runOps(this.http.get<{ data: DatabaseStatus }>(`${this.base}/status`), (body) => body.data);
   }
 
-  saveRemote(input: RemoteInput): Promise<OpsResult<RemoteSettings>> {
+  remotes(): Promise<OpsResult<RemoteStorages>> {
+    return runOps(this.http.get<{ data: RemoteStorages }>(`${this.base}/remotes`), (body) => body.data);
+  }
+
+  createRemote(input: RemoteInput): Promise<OpsResult<RemoteStorage>> {
     return this.reauth.run(() =>
-      runOps(this.http.put<{ data: RemoteSettings }>(`${this.base}/remote`, input), (body) => body.data)
+      runOps(this.http.post<{ data: RemoteStorage }>(`${this.base}/remotes`, input), (body) => body.data)
     );
   }
 
-  /** Switches the remote repository off and forgets its credentials. */
-  removeRemote(): Promise<OpsResult<RemoteSettings>> {
+  updateRemote(id: number, changes: RemoteChanges): Promise<OpsResult<RemoteStorage>> {
     return this.reauth.run(() =>
-      runOps(this.http.delete<{ data: RemoteSettings }>(`${this.base}/remote`), (body) => body.data)
+      runOps(this.http.put<{ data: RemoteStorage }>(`${this.base}/remotes/${id}`, changes), (body) => body.data)
     );
+  }
+
+  /** Removes a storage and its credentials; resolves to `true`. */
+  deleteRemote(id: number): Promise<OpsResult<boolean>> {
+    return this.reauth.run(() => runOps(this.http.delete<null>(`${this.base}/remotes/${id}`), () => true));
   }
 
   /** Asks the companion to restore the database to `target` (ISO 8601). */

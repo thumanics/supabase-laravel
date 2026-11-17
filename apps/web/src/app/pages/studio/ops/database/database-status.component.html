@@ -7,10 +7,36 @@
       </span>
     }
     <span class="sp-grow"></span>
-    <button mat-stroked-button type="button" data-testid="database-refresh" [disabled]="loading()" (click)="load()">
+    <button mat-stroked-button type="button" data-testid="database-refresh" [disabled]="loading()" (click)="refresh()">
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
   </header>
+
+  <nav mat-tab-nav-bar class="db-tabs" [tabPanel]="tabPanel" [attr.aria-label]="'studio_database.title' | translate">
+    <a
+      mat-tab-link
+      data-testid="database-tab-overview"
+      [routerLink]="[]"
+      [queryParams]="{ tab: null }"
+      queryParamsHandling="merge"
+      [active]="tab() === 'overview'">
+      {{ 'studio_database.tabs.overview' | translate }}
+    </a>
+    <a
+      mat-tab-link
+      data-testid="database-tab-remotes"
+      [routerLink]="[]"
+      [queryParams]="{ tab: 'remotes' }"
+      queryParamsHandling="merge"
+      [active]="tab() === 'remotes'">
+      {{ 'studio_database.tabs.remotes' | translate }}
+      @if (status()?.remotes; as summary) {
+        @if (summary.available && summary.total > 0) {
+          <span class="sp-muted">&nbsp;· {{ summary.total }}</span>
+        }
+      }
+    </a>
+  </nav>
 
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" />
@@ -19,8 +45,13 @@
     <p role="alert" class="sp-alert">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
   }
 
-  @if (status(); as state) {
-    <div class="sp-stack">
+  <mat-tab-nav-panel #tabPanel>
+  @if (tab() === 'remotes') {
+    <div class="sp-stack" data-testid="database-remotes-tab">
+      <vex-studio-database-remotes (changed)="load()" />
+    </div>
+  } @else if (status(); as state) {
+    <div class="sp-stack" data-testid="database-overview-tab">
       <div class="db-grid">
         <!-- Archiving / point in time -->
         <section class="db-card" aria-labelledby="database-archiving-title" data-testid="database-archiving">
@@ -243,119 +274,43 @@
           }
         </section>
 
-        <!-- Remote storage of the backups -->
-        <section class="db-card" aria-labelledby="database-remote-title" data-testid="database-remote">
+        <!-- Remote storages of the backups: a summary, the rest is in its tab -->
+        <section class="db-card" aria-labelledby="database-remotes-title" data-testid="database-remotes-summary">
           <div class="db-card__head">
-            <h2 id="database-remote-title" class="sp-section__title">{{ 'studio_database.remote.title' | translate }}</h2>
-            <span class="sp-grow"></span>
-            @if (state.remote.available && state.remote.key_configured) {
-              <span class="sp-pill" [class]="remoteTone(remoteState())" data-testid="database-remote-state">
-                {{ 'studio_database.remote.states.' + remoteState() | translate }}
-              </span>
-            }
+            <h2 id="database-remotes-title" class="sp-section__title">{{ 'studio_database.remotes.title' | translate }}</h2>
           </div>
 
-          @if (!state.remote.available) {
-            <p class="sp-muted m-0" data-testid="database-remote-unavailable">
+          @if (!state.remotes.available) {
+            <p class="sp-muted m-0" data-testid="database-remotes-unavailable">
               {{ 'studio_database.unavailable' | translate }}
-              {{ 'studio_database.reasons.' + (state.remote.reason ?? 'error') | translate }}
+              {{ 'studio_database.reasons.' + (state.remotes.reason ?? 'error') | translate }}
             </p>
-          } @else if (!state.remote.key_configured) {
-            <div data-testid="database-remote-key">
-              <p class="m-0 font-medium">{{ 'studio_database.remote.key_missing' | translate }}</p>
-              <p class="sp-row__help m-0 mt-1">{{ 'studio_database.remote.key_help' | translate }}</p>
-            </div>
-            <pre class="db-code">openssl rand -hex 32
-BACKUP_SETTINGS_KEY=…</pre>
           } @else {
-            <div>
-              <p class="m-0 font-medium" data-testid="database-remote-help">
-                {{ 'studio_database.remote.help.' + remoteState() | translate }}
+            @if (state.remotes.total > 0) {
+              <p class="db-actions m-0" data-testid="database-remotes-line">
+                <span class="font-medium">{{ 'studio_database.remotes.summary.count' | translate: { count: state.remotes.total } }}</span>
+                @for (name of summaryStates; track name) {
+                  @if (state.remotes[name] > 0) {
+                    <span class="sp-pill" [class]="remoteTone(name)" [attr.data-testid]="'database-remotes-' + name">
+                      {{ 'studio_database.remotes.summary.' + name | translate: { count: state.remotes[name] } }}
+                    </span>
+                  }
+                }
               </p>
-              @if (remoteState() === 'error') {
-                <p role="alert" class="sp-alert p-0 m-0 mt-2 break-words" data-testid="database-remote-error">
-                  {{ state.backups.remote_error ?? ('studio_database.reasons.error' | translate) }}
-                </p>
-              }
-              @if (state.remote.enabled && state.backups.remote_checked_at; as checked) {
-                <p class="sp-row__help m-0 mt-1" data-testid="database-remote-checked">
-                  {{ 'studio_database.remote.checked_at' | translate: { date: (checked | date: 'medium') } }}
-                </p>
-              }
-            </div>
-
-            @if (state.remote.s3_endpoint || state.remote.s3_bucket || state.remote.has_secret) {
-              <dl class="sp-facts db-facts" data-testid="database-remote-facts">
-                <dt>{{ 'studio_database.remote.fields.endpoint' | translate }}</dt>
-                <dd class="db-mono break-all">{{ state.remote.s3_endpoint ?? '—' }}</dd>
-                <dt>{{ 'studio_database.remote.fields.bucket' | translate }}</dt>
-                <dd class="db-mono break-all">{{ state.remote.s3_bucket ?? '—' }}{{ state.remote.s3_path }}</dd>
-                <dt>{{ 'studio_database.remote.fields.region' | translate }}</dt>
-                <dd class="db-mono">{{ state.remote.s3_region ?? '—' }}</dd>
-                <dt>{{ 'studio_database.remote.fields.uri_style' | translate }}</dt>
-                <dd>{{ 'studio_database.remote.uri_styles.' + state.remote.s3_uri_style | translate }}</dd>
-                <dt>{{ 'studio_database.remote.fields.key_id' | translate }}</dt>
-                <dd class="db-mono break-all">{{ state.remote.s3_key_id ?? '—' }}</dd>
-                <dt>{{ 'studio_database.remote.fields.secret' | translate }}</dt>
-                <dd>
-                  {{ (state.remote.has_secret ? 'studio_database.remote.secret_stored' : 'studio_database.remote.secret_missing') | translate }}
-                </dd>
-                <dt>TLS</dt>
-                <dd>
-                  {{ (state.remote.verify_tls ? 'studio_database.remote.tls_verified' : 'studio_database.remote.tls_unverified') | translate }}
-                </dd>
-                <dt>{{ 'studio_database.remote.fields.retention' | translate }}</dt>
-                <dd>{{ 'studio_database.remote.retention_value' | translate: { count: state.remote.retention_full } }}</dd>
-              </dl>
             } @else {
-              <p class="sp-muted m-0" data-testid="database-remote-empty">{{ 'studio_database.remote.not_configured' | translate }}</p>
+              <p class="m-0 font-medium" data-testid="database-remotes-line">{{ 'studio_database.remotes.summary.none' | translate }}</p>
+              <p class="sp-row__help m-0">{{ 'studio_database.remotes.summary.none_help' | translate }}</p>
             }
-
-            <div class="sp-row__help">{{ 'studio_database.remote.pickup' | translate }}</div>
-
             <div class="db-actions">
-              <button
+              <a
                 mat-stroked-button
                 class="sp-compact"
-                type="button"
-                data-testid="database-remote-edit"
-                [disabled]="busy() === 'remote'"
-                (click)="editRemote(state.remote)">
-                {{ 'studio_database.remote.configure' | translate }}
-              </button>
-              @if (state.remote.enabled) {
-                <button
-                  mat-stroked-button
-                  class="sp-compact"
-                  type="button"
-                  data-testid="database-remote-toggle"
-                  [disabled]="busy() === 'remote'"
-                  (click)="setRemoteEnabled(state.remote, false)">
-                  {{ 'studio_database.remote.disable' | translate }}
-                </button>
-              } @else if (state.remote.s3_bucket && state.remote.has_secret) {
-                <button
-                  mat-stroked-button
-                  class="sp-compact"
-                  type="button"
-                  data-testid="database-remote-toggle"
-                  [disabled]="busy() === 'remote'"
-                  (click)="setRemoteEnabled(state.remote, true)">
-                  {{ 'studio_database.remote.enable' | translate }}
-                </button>
-              }
-              @if (state.remote.enabled || state.remote.has_secret || state.remote.s3_key_id) {
-                <button
-                  mat-button
-                  color="warn"
-                  class="sp-compact"
-                  type="button"
-                  data-testid="database-remote-remove"
-                  [disabled]="busy() === 'remote'"
-                  (click)="removeRemote()">
-                  {{ 'studio_database.remote.remove' | translate }}
-                </button>
-              }
+                data-testid="database-remotes-link"
+                [routerLink]="[]"
+                [queryParams]="{ tab: 'remotes' }"
+                queryParamsHandling="merge">
+                {{ (state.remotes.total > 0 ? 'studio_database.remotes.summary.manage' : 'studio_database.remotes.summary.add') | translate }}
+              </a>
             </div>
           }
         </section>
@@ -401,7 +356,12 @@ BACKUP_SETTINGS_KEY=…</pre>
                       [class.sp-pill--ok]="repository.ok"
                       [class.sp-pill--danger]="!repository.ok"
                       [matTooltip]="repository.ok ? '' : (repository.message ?? '')">
-                      {{ 'studio_database.backups.repositories.' + repository.name | translate }} ·
+                      @if (repository.remote) {
+                        {{ repository.name ?? ('studio_database.backups.removed_storage' | translate: { key: repository.key }) }}
+                      } @else {
+                        {{ 'studio_database.backups.repositories.local' | translate }}
+                      }
+                      ·
                       {{ (repository.ok ? 'studio_database.backups.repository_ok' : 'studio_database.backups.repository_error') | translate }}
                     </span>
                     @if (!repository.ok && repository.message) {
@@ -427,7 +387,7 @@ BACKUP_SETTINGS_KEY=…</pre>
                     </tr>
                   </thead>
                   <tbody>
-                    @for (backup of state.backups.items; track backup.repository + backup.label) {
+                    @for (backup of state.backups.items; track backup.repository.key + ':' + backup.label) {
                       <tr>
                         <td class="whitespace-nowrap font-medium">{{ (backup.stopped_at | date: 'medium') ?? '—' }}</td>
                         <td>
@@ -448,8 +408,15 @@ BACKUP_SETTINGS_KEY=…</pre>
                         </td>
                         <td class="whitespace-nowrap">{{ formatBytes(backup.size) }}</td>
                         <td>
-                          <span class="sp-pill" [class.sp-pill--info]="backup.repository === 'remote'">
-                            {{ 'studio_database.backups.places.' + backup.repository | translate }}
+                          <span class="sp-pill" [class.sp-pill--info]="backup.repository.remote" data-testid="database-backup-place">
+                            @if (backup.repository.remote) {
+                              {{
+                                backup.repository.name ??
+                                  ('studio_database.backups.removed_storage' | translate: { key: backup.repository.key })
+                              }}
+                            } @else {
+                              {{ 'studio_database.backups.places.local' | translate }}
+                            }
                           </span>
                         </td>
                         <td class="db-mono whitespace-nowrap">{{ backup.label }}</td>
@@ -607,4 +574,5 @@ BACKUP_SETTINGS_KEY=…</pre>
   } @else if (!loading() && !error()) {
     <p class="sp-note" data-testid="database-empty">{{ 'studio_database.empty' | translate }}</p>
   }
+  </mat-tab-nav-panel>
 </div>

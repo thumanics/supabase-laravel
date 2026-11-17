@@ -153,11 +153,13 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
 
         // Studio > Database: WAL archiving (point in time), replica and backups.
         Route::get('/studio/database/status', DatabaseStatusController::class)->name('studio.database.status');
+        Route::get('/studio/database/remotes', [DatabaseBackupController::class, 'remotes'])->name('studio.database.remotes.index');
         // Writes: rows the backup companion of the database stack picks up.
         // Each needs a recent authentication (auth.reauth, packages/auth).
         Route::middleware(['auth.reauth', 'throttle:60,1'])->group(function () {
-            Route::put('/studio/database/remote', [DatabaseBackupController::class, 'updateRemote'])->name('studio.database.remote.update');
-            Route::delete('/studio/database/remote', [DatabaseBackupController::class, 'destroyRemote'])->name('studio.database.remote.destroy');
+            Route::post('/studio/database/remotes', [DatabaseBackupController::class, 'storeRemote'])->name('studio.database.remotes.store');
+            Route::put('/studio/database/remotes/{remote}', [DatabaseBackupController::class, 'updateRemote'])->whereNumber('remote')->name('studio.database.remotes.update');
+            Route::delete('/studio/database/remotes/{remote}', [DatabaseBackupController::class, 'destroyRemote'])->whereNumber('remote')->name('studio.database.remotes.destroy');
             Route::post('/studio/database/restore', [DatabaseBackupController::class, 'restore'])->name('studio.database.restore');
         });
 

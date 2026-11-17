@@ -2536,6 +2536,10 @@
   },
   "studio_database": {
     "title": "Database: replica and point-in-time restore",
+    "tabs": {
+      "overview": "Overview",
+      "remotes": "Remote storage"
+    },
     "checked_at": "Checked at {{time}}",
     "empty": "No state to show yet.",
     "unavailable": "This information cannot be read.",
@@ -2634,12 +2638,10 @@
       "repository_ok": "reachable",
       "repository_error": "in error",
       "repositories": {
-        "local": "Local repository",
-        "remote": "Remote repository"
+        "local": "Local repository"
       },
       "places": {
-        "local": "Local",
-        "remote": "Remote"
+        "local": "Local"
       },
       "types": {
         "full": "Full",
@@ -2652,26 +2654,12 @@
         "size": "Database size",
         "place": "Stored",
         "label": "Label"
-      }
+      },
+      "removed_storage": "Removed storage (repository {{key}})"
     },
     "remote": {
-      "title": "Remote storage (S3-compatible)",
-      "dialog_title": "Remote storage of the backups",
       "pickup": "The backup service picks a change up within about a minute and takes a first full backup there. Plain-http endpoints are not supported: TLS is required.",
-      "not_configured": "No remote storage is set: the backups only live on the database host.",
       "checked_at": "Checked at {{date}}.",
-      "secret_stored": "Stored (never shown)",
-      "secret_missing": "Not set",
-      "tls_verified": "Certificate verified",
-      "tls_unverified": "Certificate not verified",
-      "retention_value": "{{count}} full backup(s)",
-      "configure": "Configure",
-      "enable": "Enable",
-      "disable": "Disable",
-      "remove": "Remove",
-      "remove_confirm": "Switch the remote storage off and forget its access key and secret? The backups already stored there are not deleted.",
-      "saved": "Remote storage saved. The backup service picks it up within about a minute.",
-      "removed": "Remote storage switched off and credentials forgotten.",
       "key_missing": "The secret key is stored encrypted, with a key the API and the database stack share. That key is not set on the API yet.",
       "key_help": "Generate a value, set it as BACKUP_SETTINGS_KEY in the .env of the API and in the one of the database stack (the same value), then restart both:",
       "states": {
@@ -2680,13 +2668,8 @@
         "ok": "OK",
         "error": "Error"
       },
-      "help": {
-        "disabled": "Switched off: the backups only live on the database host.",
-        "pending": "Switched on; the backup service has not reported on it yet.",
-        "ok": "The backup service reaches the bucket and ships the backups and the WAL segments there.",
-        "error": "The backup service cannot use this storage:"
-      },
       "fields": {
+        "name": "Name",
         "endpoint": "Endpoint",
         "region": "Region",
         "bucket": "Bucket",
@@ -2703,6 +2686,7 @@
         "path": "Bucket in the path (MinIO…)"
       },
       "hints": {
+        "name": "Shown in the list of storages and next to each backup.",
         "endpoint": "Host name, optionally :port. No https:// and no path.",
         "region": "us-east-1 when the provider has none.",
         "bucket": "3 to 63 lower case letters, digits, dots or hyphens.",
@@ -2712,10 +2696,47 @@
         "secret_keep": "Leave empty to keep the current one.",
         "verify_tls": "Switch off only for a self-signed certificate on a network you trust.",
         "retention": "From 1 to 30.",
-        "enabled": "Switched on, every field above is needed."
+        "enabled": "Switched off, the storage stays saved but nothing is sent there any more."
       },
       "errors": {
         "secret": "The secret key is required."
+      }
+    },
+    "remotes": {
+      "title": "Remote storage",
+      "add": "Add a storage",
+      "limit": "The maximum of {{max}} remote storages is reached: remove one to add another.",
+      "empty": "No remote storage",
+      "empty_help": "A remote (S3-compatible) storage receives a copy of the backups and of the WAL segments: it survives the loss of this server. The backup service takes a new storage into account within about a minute and takes a first full backup there. HTTPS endpoints only.",
+      "repository": "Repository no. {{key}}",
+      "never_checked": "Not checked by the backup service yet.",
+      "toggle": "Send the backups to {{name}}",
+      "delete_confirm": "Delete the storage \"{{name}}\" and forget its credentials? The backups already stored there are not deleted, but they will no longer be listed here.",
+      "created": "Remote storage added. The backup service picks it up within about a minute.",
+      "saved": "Remote storage saved. The backup service picks it up within about a minute.",
+      "switched_on": "Remote storage switched on.",
+      "switched_off": "Remote storage switched off.",
+      "deleted": "Remote storage deleted.",
+      "columns": {
+        "name": "Name",
+        "target": "Endpoint and bucket",
+        "state": "State",
+        "enabled": "Active"
+      },
+      "dialog": {
+        "add_title": "Add a remote storage",
+        "edit_title": "Edit the remote storage"
+      },
+      "summary": {
+        "count": "{{count}} remote storage(s):",
+        "ok": "{{count}} OK",
+        "error": "{{count}} in error",
+        "pending": "{{count}} pending",
+        "disabled": "{{count}} disabled",
+        "none": "No remote storage",
+        "none_help": "The backups only live on the database host: add a storage to keep a copy elsewhere.",
+        "manage": "Manage the storages",
+        "add": "Add a remote storage"
       }
     },
     "pitr": {
