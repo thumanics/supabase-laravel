@@ -3,6 +3,7 @@
 namespace SupabaseLaravel\Rest\Orion;
 
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -27,6 +28,9 @@ use SupabaseLaravel\Rest\Registry\ResourceDefinition;
 class OrionGateway
 {
     private Model $model;
+
+    /** Read replica the index query runs on, null for the model's own connection. */
+    private ?Connection $readConnection = null;
 
     public function __construct(
         private readonly BaseController $controller,
@@ -185,7 +189,67 @@ class OrionGateway
      */
     public function indexQuery(OrionRequest $request, array $relations): Builder
     {
-        return $this->call('buildIndexFetchQuery', $request, $relations);
+        $builder = $this->call('buildIndexFetchQuery', $request, $relations);
+
+        if ($this->readConnection !== null) {
+            // The controller built the query from its model (scopes, filters,
+            // includes): the statement and the eager loads of the builder's
+            // model move to the replica, nothing else of the request does.
+            $builder->getModel()->setConnection($this->readConnection->getName());
+            $query = $builder->getQuery();
+            $query->connection = $this->readConnection;
+            $query->grammar = $this->readConnection->getQueryGrammar();
+            $query->processor = $this->readConnection->getPostProcessor();
+        }
+
+        return $builder;
+    }
+
+    /**
+     * Sends the index query to a read replica (TablePipeline, safe reads
+     * only), inside a transaction that carries the request's security
+     * context there.
+     */
+    public function readFrom(?Connection $connection): void
+    {
+        $this->readConnection = $connection;
+    }
+
+    /**
+     * Rows read from the replica go back to the model's own connection
+     * once fetched, with the relations loaded along: whatever is lazily
+     * loaded from them later (a resource, a policy, a resolver) runs on the
+     * primary, under the security context of the request, never on the
+     * replica outside of the transaction that mirrored it.
+     *
+     * @param  iterable<mixed>  $entities
+     */
+    public function backToPrimary(iterable $entities): void
+    {
+        if ($this->readConnection === null) {
+            return;
+        }
+
+        $replica = $this->readConnection->getName();
+        $primary = $this->model->getConnectionName();
+        $seen = [];
+        $pending = [$entities];
+
+        while (($batch = array_pop($pending)) !== null) {
+            foreach ($batch as $entity) {
+                if (! $entity instanceof Model || isset($seen[spl_object_id($entity)])) {
+                    continue;
+                }
+                $seen[spl_object_id($entity)] = true;
+
+                if ($entity->getConnectionName() === $replica) {
+                    $entity->setConnection($primary);
+                }
+                foreach ($entity->getRelations() as $related) {
+                    $pending[] = is_iterable($related) ? $related : [$related];
+                }
+            }
+        }
     }
 
     public function beforeIndex(OrionRequest $request): mixed

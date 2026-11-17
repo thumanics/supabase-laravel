@@ -14,6 +14,7 @@ use SupabaseLaravel\Rest\Http\Middleware\FormatRestErrors;
 use SupabaseLaravel\Rest\Http\Middleware\OptionalAuthentication;
 use SupabaseLaravel\Rest\Orion\GatewayFactory;
 use SupabaseLaravel\Rest\Registry\ResourceRegistry;
+use SupabaseLaravel\Rest\Replica\ReadReplica;
 use SupabaseLaravel\Rest\Schema\DatabaseSchema;
 use SupabaseLaravel\Rest\Support\SchemaInspector;
 
@@ -29,6 +30,7 @@ class RestServiceProvider extends ServiceProvider
         $this->app->singleton(SchemaInspector::class);
         $this->app->singleton(DatabaseSchema::class);
         $this->app->singleton(ErrorTranslator::class);
+        $this->app->singleton(ReadReplica::class);
         $this->app->scoped(GatewayFactory::class);
     }
 

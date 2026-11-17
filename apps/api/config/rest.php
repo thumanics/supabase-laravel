@@ -40,6 +40,15 @@ return [
     // Row Level Security, phase 4: add the `rls` middleware of packages/rls here.
     'rls_middleware' => ['rls'],
 
+    // Read replica (REST_READ_CONNECTION=pgsql_read, with DB_READ_HOST): the
+    // GETs of /rest/v1 and the GraphQL queries are read there, under the
+    // caller's role and claims; writes, RPC, `Prefer: read=primary` and the
+    // reads of a caller who wrote in the last seconds stay on the primary.
+    // null: everything on the primary. Details: packages/rest/config/rest.php.
+    'read_connection' => env('REST_READ_CONNECTION'),
+
+    'read_primary_after_write_seconds' => (int) env('REST_READ_PRIMARY_AFTER_WRITE_SECONDS', 5),
+
     'max_rows' => 1000,
 
     // GET /rest/v1/: OpenAPI document limited to the tables the caller may

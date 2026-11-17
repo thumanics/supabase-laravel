@@ -32,7 +32,7 @@ class DatabaseStatusTest extends TestCase
             'primary' => ['available', 'reason', 'version', 'in_recovery', 'wal_level', 'archive_mode', 'archive_command_set', 'archive_timeout', 'current_lsn', 'database_size'],
             'archiving' => ['available', 'reason', 'enabled', 'archived_count', 'last_archived_wal', 'last_archived_time', 'failed_count', 'last_failed_wal', 'last_failed_time', 'healthy', 'restorable_until', 'restorable_age_seconds'],
             'replicas' => ['available', 'reason', 'items'],
-            'read_connection' => ['configured', 'host', 'port', 'reachable', 'reason', 'in_recovery', 'replay_lag_seconds'],
+            'read_connection' => ['configured', 'host', 'port', 'reachable', 'reason', 'in_recovery', 'replay_lag_seconds', 'data_api'],
             'restore' => ['script', 'directory', 'target', 'command', 'steps'],
         ]]);
 
@@ -73,7 +73,22 @@ class DatabaseStatusTest extends TestCase
             'reason' => null,
             'in_recovery' => null,
             'replay_lag_seconds' => null,
+            'data_api' => false,
         ]);
+    }
+
+    public function test_it_says_whether_the_data_api_reads_from_the_read_connection(): void
+    {
+        $this->signIn('admin');
+
+        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.read_connection.data_api', false);
+
+        config(['rest.read_connection' => 'pgsql_read']);
+        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.read_connection.data_api', true);
+
+        // Another connection than the one this block describes.
+        config(['rest.read_connection' => 'pgsql']);
+        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.read_connection.data_api', false);
     }
 
     public function test_a_replica_that_does_not_answer_is_reported_not_fatal(): void

@@ -16,13 +16,16 @@ use SupabaseLaravel\Rest\Orion\OrionGateway;
 use SupabaseLaravel\Rest\Query\QueryStringParser;
 use SupabaseLaravel\Rest\Query\RestQuery;
 use SupabaseLaravel\Rest\Registry\ResourceDefinition;
+use SupabaseLaravel\Rest\Replica\ReadReplica;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 /**
  * What every operation on an exposed table shares: the table's own
  * middleware, the parsed query string and the preferences, one database
  * transaction on the model's connection (nested in the one of the `rls`
- * middleware), hook responses and the `Preference-Applied` header.
+ * middleware) or on the read replica, hook responses and the
+ * `Preference-Applied` header.
  */
 class TablePipeline
 {
@@ -30,39 +33,75 @@ class TablePipeline
         private readonly Container $container,
         private readonly GatewayFactory $gateways,
         private readonly QueryStringParser $parser,
+        private readonly ReadReplica $replica,
     ) {}
 
     /**
      * @param  Closure(OrionGateway, RestQuery, Preferences): Response  $operation
+     * @param  bool  $writes  false for an operation that is not a GET but changes nothing (an RPC that only reads): it runs on the primary without counting as a write of the caller
      */
-    public function run(Request $request, ResourceDefinition $definition, Closure $operation): Response
+    public function run(Request $request, ResourceDefinition $definition, Closure $operation, bool $writes = true): Response
     {
         return (new Pipeline($this->container))
             ->send($request)
             ->through($this->resolveMiddleware($definition->middleware))
-            ->then(function (Request $request) use ($definition, $operation): Response {
-                $gateway = $this->gateways->make($definition);
+            ->then(function (Request $request) use ($definition, $operation, $writes): Response {
                 $query = $this->parser->parse((string) $request->server->get('QUERY_STRING', ''));
                 $preferences = Preferences::fromRequest($request);
 
                 try {
-                    $response = $gateway->model()->getConnection()->transaction(
-                        fn (): Response => $operation($gateway, $query, $preferences),
-                    );
+                    $response = $this->execute($request, $definition, fn (OrionGateway $gateway): Response => $operation($gateway, $query, $preferences), $writes);
                 } catch (HookResponded $hook) {
                     if ($hook->response->getStatusCode() >= 400) {
                         throw $hook;
                     }
 
-                    return $hook->response;
+                    return $this->replica->describe($request, $hook->response);
                 }
 
                 if ($applied = $preferences->applied()) {
                     $response->headers->set('Preference-Applied', $applied);
                 }
 
-                return $response;
+                return $this->replica->describe($request, $response);
             });
+    }
+
+    /**
+     * One transaction on the model's connection or, for a safe read when
+     * `rest.read_connection` allows it (see ReadReplica), on the replica
+     * under the same security context. A replica that fails gives the read
+     * back to the primary, once, with a fresh controller.
+     *
+     * @param  Closure(OrionGateway): Response  $operation
+     */
+    private function execute(Request $request, ResourceDefinition $definition, Closure $operation, bool $writes): Response
+    {
+        $gateway = $this->gateways->make($definition);
+        $replica = $this->replica->connectionFor($request, $gateway->model(), $writes);
+
+        if ($replica !== null) {
+            $gateway->readFrom($replica);
+
+            try {
+                $response = $this->replica->run($replica, fn (): Response => $operation($gateway));
+                $this->replica->ranOn($request, 'replica');
+
+                return $response;
+            } catch (HookResponded $hook) {
+                throw $hook;
+            } catch (Throwable $exception) {
+                if (! $this->replica->failsOver($replica, $exception)) {
+                    throw $exception;
+                }
+            }
+
+            $gateway = $this->gateways->make($definition);
+        }
+
+        $this->replica->ranOn($request, 'primary');
+
+        return $gateway->model()->getConnection()->transaction(fn (): Response => $operation($gateway));
     }
 
     /**

@@ -47,6 +47,9 @@ class RpcController
             $request,
             $definition,
             fn (OrionGateway $gateway, RestQuery $query, Preferences $preferences): Response => ($this->match)($request, $gateway, $query, $preferences, $arguments),
+            // A POST, so it stays on the primary; it changes nothing, so the
+            // caller's next reads may still come from the replica.
+            writes: false,
         );
     }
 

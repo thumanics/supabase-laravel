@@ -286,6 +286,8 @@ class DatabaseStatusController extends Controller
             'reason' => null,
             'in_recovery' => null,
             'replay_lag_seconds' => null,
+            // Whether the Data API (/rest/v1 GETs, GraphQL queries) reads there.
+            'data_api' => config('rest.read_connection') === self::READ_CONNECTION,
         ];
 
         if (! $configured) {

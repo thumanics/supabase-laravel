@@ -53,6 +53,41 @@ return [
     'rls_middleware' => [],
 
     /*
+    | Read replica, like Supabase's API load balancer. Name of a database
+    | connection (e.g. 'pgsql_read') that receives the safe reads: GET and
+    | HEAD on a table or a view of the default connection, and the queries
+    | of the GraphQL endpoint. null (default): everything runs on the
+    | primary, with no extra work.
+    |
+    | Always on the primary: every write, the RPC functions, a read made in a
+    | request that also writes (`Prefer: return=representation`, the rows a
+    | GraphQL mutation returns), and any request that carries the header
+    |
+    |   Prefer: read=primary
+    |
+    | The read runs on the replica in a transaction that carries the role
+    | and the claims set by `rls_middleware`, so Row Level Security answers
+    | there what it answers on the primary; with an `rls_middleware` that
+    | is not the one of supabase-laravel/rls the replica is not used.
+    |
+    | A replica that fails (unreachable, lost, read-only or recovery
+    | conflict) gives the read back to the primary and is left alone for 30
+    | seconds (cache), with one warning in the log per period. With
+    | `app.debug` the response says where it was read: `X-Read-From:
+    | replica|primary`.
+    */
+    'read_connection' => env('REST_READ_CONNECTION'),
+
+    /*
+    | Read-your-writes: a replica is a few milliseconds late. After a write
+    | through the Data API, the caller (the account, else the token or API
+    | key, else the address) reads from the primary for this many seconds
+    | (cache: one write per writing request, one read per reading request,
+    | only when `read_connection` is set). 0: never.
+    */
+    'read_primary_after_write_seconds' => (int) env('REST_READ_PRIMARY_AFTER_WRITE_SECONDS', 5),
+
+    /*
     | Upper bound of rows per response (PostgREST's db-max-rows), applied
     | together with the controller's Orion maxLimit(). null: no global bound.
     */

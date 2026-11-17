@@ -23,6 +23,7 @@ use SupabaseLaravel\Rest\Orion\OrionRequestFactory;
 use SupabaseLaravel\Rest\Query\RestQuery;
 use SupabaseLaravel\Rest\Query\SelectField;
 use SupabaseLaravel\Rest\Registry\ResourceRegistry;
+use SupabaseLaravel\Rest\Replica\ReadRouting;
 use SupabaseLaravel\Rest\Support\Representation;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -176,6 +177,11 @@ class TableExecutor
      */
     private function restRequest(Request $base, string $method, array $prefer): Request
     {
+        // Shared with the copy: a mutation's writes keep the reads of the
+        // same request on the primary, and the opt-out of the caller
+        // (`Prefer: read=primary`) is read before the header is replaced.
+        ReadRouting::of($base);
+
         $request = $base->duplicate([], []);
         $request->setMethod($method);
         $request->server->set('REQUEST_METHOD', $method);

@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Laragraph\Utils\RequestParser;
 use Nuwave\Lighthouse\Schema\SchemaBuilder;
 use SupabaseLaravel\GraphQL\Http\TableAccess;
+use SupabaseLaravel\Rest\Replica\ReadReplica;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -29,6 +30,7 @@ class PrepareGraphQL
     public function __construct(
         private readonly TableAccess $access,
         private readonly SchemaBuilder $schema,
+        private readonly ReadReplica $replica,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -48,6 +50,7 @@ class PrepareGraphQL
         $this->access->evaluate($request);
         $this->schema->schema();
 
-        return $next($request);
+        // In debug only: `X-Read-From`, where the reads of the request ran.
+        return $this->replica->describe($request, $next($request));
     }
 }

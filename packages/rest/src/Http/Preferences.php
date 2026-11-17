@@ -43,6 +43,15 @@ final class Preferences
     }
 
     /**
+     * `read=primary` (not PostgREST's): the caller refuses the read replica
+     * for this request, see `rest.read_connection`.
+     */
+    public function readsFromPrimary(): bool
+    {
+        return strtolower($this->values['read'] ?? '') === 'primary';
+    }
+
+    /**
      * @return 'merge-duplicates'|'ignore-duplicates'|null
      */
     public function resolution(): ?string

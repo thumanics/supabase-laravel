@@ -66,6 +66,7 @@ class Reader
 
         $this->guardHook($gateway->afterIndex($request, $entities));
         $gateway->guardRelations($entities, $relations);
+        $gateway->backToPrimary($entities);
 
         return new ReadResult($entities, $window->offset, $total);
     }

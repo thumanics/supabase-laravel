@@ -212,6 +212,32 @@ class RlsManager
     }
 
     /**
+     * Run the callback in a transaction of ANOTHER connection (a read
+     * replica of the one this manager handles) under the context applied
+     * right now: same role, same claims. Without a current context the
+     * callback runs as that connection's own role, like on the primary.
+     * Nothing is pushed on the stack: the context belongs to the request,
+     * the other connection only mirrors it for the time of the callback.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function mirror(ConnectionInterface $connection, Closure $callback): mixed
+    {
+        $context = $this->isActive() ? $this->current() : null;
+
+        return $connection->transaction(function () use ($connection, $context, $callback): mixed {
+            if ($context !== null) {
+                $this->apply($connection, $context);
+            }
+
+            return $callback();
+        });
+    }
+
+    /**
      * Context currently applied to the connection, if any.
      */
     public function current(): ?RlsContext
