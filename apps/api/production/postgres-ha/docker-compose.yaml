@@ -147,7 +147,7 @@ services:
     environment:
       PRIMARY_HOST: postgres
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      REPLICA_RECLONE_AFTER_SECONDS: '${REPLICA_RECLONE_AFTER_SECONDS:-300}'
+      REPLICA_RECLONE_AFTER_SECONDS: '${REPLICA_RECLONE_AFTER_SECONDS:-120}'
       REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?REPLICATION_PASSWORD est obligatoire}
     entrypoint: ['replica-entrypoint.sh']
     ports:

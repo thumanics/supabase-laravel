@@ -18,7 +18,7 @@ set -eu
 PRIMARY_HOST="${PRIMARY_HOST:-postgres}"
 PRIMARY_PORT="${PRIMARY_PORT:-5432}"
 SLOT="${REPLICA_SLOT:-replica1}"
-RECLONE_AFTER="${REPLICA_RECLONE_AFTER_SECONDS:-300}"
+RECLONE_AFTER="${REPLICA_RECLONE_AFTER_SECONDS:-120}"
 RECLONE_MARK="$(dirname "$PGDATA")/reclone"
 
 if [ -e "$RECLONE_MARK" ]; then
@@ -46,6 +46,17 @@ if [ ! -s "$PGDATA/PG_VERSION" ]; then
     gosu postgres env PGPASSWORD="$REPLICATION_PASSWORD" pg_basebackup \
         -h "$PRIMARY_HOST" -p "$PRIMARY_PORT" -U replicator -D "$PGDATA" -R -X stream --slot="$SLOT"
   fi
+fi
+
+# The copy of a primary that was restored to a point in time carries the
+# settings of that restore (postgresql.auto.conf: where to stop, the command
+# that fetches the archive). On a standby they stop the replay before it is
+# consistent, and PostgreSQL refuses to start: they are removed, at every
+# start, the streaming settings written by pg_basebackup are kept.
+AUTO_CONF="$PGDATA/postgresql.auto.conf"
+if [ -f "$AUTO_CONF" ] && grep -qE '^[[:space:]]*(restore_command|recovery_target[a-z_]*)[[:space:]]*=' "$AUTO_CONF"; then
+  echo "replica: dropping the restore settings inherited from the primary"
+  sed -i -E '/^[[:space:]]*(restore_command|recovery_target[a-z_]*)[[:space:]]*=/d' "$AUTO_CONF"
 fi
 
 if [ "$RECLONE_AFTER" -gt 0 ]; then

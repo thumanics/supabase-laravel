@@ -198,6 +198,14 @@ SQL
   rm -f "$RESULT"
 
   if [ "$state" = "completed" ]; then
+    # The settings of the restore stay in postgresql.auto.conf once it is
+    # over: a later restart, or a copy of this server, must not find them.
+    sql <<'SQL' >/dev/null 2>&1 || true
+alter system reset recovery_target_time;
+alter system reset recovery_target_action;
+alter system reset recovery_target_timeline;
+alter system reset restore_command;
+SQL
     pgbackrest --stanza="$STANZA" stanza-create >/dev/null 2>&1 || true
     backup 1 full && last_full=$(date +%s)
     if remote_live; then backup 2 full; fi
