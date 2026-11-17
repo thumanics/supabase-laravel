@@ -16,7 +16,7 @@
     - En production, toute la CSP devrait etre servie via headers HTTP
       (plus strict, permet notamment l'usage de nonces).
   -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.pusher.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: http: blob:; connect-src 'self' http://localhost:8000 https: wss: ws:; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.pusher.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: http: blob:; connect-src 'self' http://localhost:8000 http://localhost:8001 https: wss: ws:; base-uri 'self';">
   <link rel="icon" type="image/png" href="assets/img/logo/logo.png">
   <link href="assets/img/logo/logo.png" rel="icon" type="image/png" />
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">

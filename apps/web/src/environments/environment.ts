@@ -1,6 +1,17 @@
+/** A development override kept in the browser; null when storage is unavailable. */
+function readLocal(key: string): string | null {
+  try {
+    return globalThis.localStorage?.getItem(key) || null;
+  } catch {
+    return null;
+  }
+}
+
 export const environment = {
   production: false,
-  apiUrl: "http://localhost:8000/api",
+  // Another local API can be targeted from one browser only (a test instance on
+  // another port): localStorage.setItem('api_url', 'http://localhost:8001/api').
+  apiUrl: readLocal('api_url') ?? "http://localhost:8000/api",
   max_file_size: 1 * 1024 * 1024, // 1 Mo in bytes
 
   // Configuration Pusher
