@@ -301,7 +301,8 @@ class DatabaseStatusController extends Controller
         try {
             $row = $this->rows(self::PROBE_CONNECTION, <<<'SQL'
                 select pg_is_in_recovery() as in_recovery,
-                       extract(epoch from now() - pg_last_xact_replay_timestamp()) as replay_lag
+                       case when pg_last_wal_receive_lsn() = pg_last_wal_replay_lsn() then 0
+                            else extract(epoch from now() - pg_last_xact_replay_timestamp()) end as replay_lag
                 SQL)[0] ?? null;
 
             return array_replace($state, [

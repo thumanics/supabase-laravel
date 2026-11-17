@@ -2614,7 +2614,7 @@
       "unreachable": "Injoignable",
       "server": "Serveur",
       "lag": "Retard sur le primaire",
-      "replica_help": "Les lectures de l'éditeur SQL s'exécutent sur cette réplique ; les sessions, blocages et codes sont toujours lus sur le primaire.",
+      "replica_help": "Les lectures de l'éditeur SQL s'exécutent sur cette réplique, ainsi que celles de l'API de données (REST, GraphQL) quand REST_READ_CONNECTION est renseigné ; les sessions, blocages et codes sont toujours lus sur le primaire.",
       "not_replica_help": "Ce serveur répond mais n'est pas en récupération : c'est un primaire, pas une réplique. Vérifiez DB_READ_HOST.",
       "unreachable_help": "Les lectures envoyées à cette connexion échouent tant que le serveur ne répond pas."
     },
@@ -2752,7 +2752,7 @@
         "target": "La base revient au {{date}}.",
         "lost": "Tout ce qui a été écrit après cet instant est perdu, définitivement.",
         "restart": "La base redémarre : tous les utilisateurs sont déconnectés et l'application est indisponible pendant ce temps.",
-        "replica": "La réplique, s'il y en a une, doit être reconstruite ensuite.",
+        "replica": "La réplique, s'il y en a une, se reconstruit d'elle-même en quelques minutes ; les lectures passent par le primaire entre-temps.",
         "type": "Saisissez {{word}} pour confirmer",
         "submit": "Restaurer"
       }
@@ -2760,7 +2760,7 @@
     "restore": {
       "title": "Restaurer à la main",
       "help": "Le recours quand une restauration ne peut pas être demandée d'ici, ou quand la base ne démarre plus. Sur l'hôte de la base, dans le dossier de la pile PostgreSQL, avec l'instant auquel revenir :",
-      "after": "Tout ce qui a été écrit après cet instant est perdu, et la réplique doit être reconstruite (supprimez son volume puis démarrez-la). Sans instant, la restauration va jusqu'à la fin de l'archive. Script :",
+      "after": "Tout ce qui a été écrit après cet instant est perdu, et la réplique se reconstruit d'elle-même quelques minutes après son démarrage. Sans instant, la restauration va jusqu'à la fin de l'archive. Script :",
       "copy": "Copier la commande",
       "copied": "Copié"
     }

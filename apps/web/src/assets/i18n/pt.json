@@ -2614,7 +2614,7 @@
       "unreachable": "Inacessível",
       "server": "Servidor",
       "lag": "Atraso face ao primário",
-      "replica_help": "As leituras do editor SQL correm nesta réplica; sessões, bloqueios e códigos são sempre lidos no primário.",
+      "replica_help": "As leituras do editor SQL correm nesta réplica, tal como as da API de dados (REST, GraphQL) quando REST_READ_CONNECTION está definido; sessões, bloqueios e códigos são sempre lidos no primário.",
       "not_replica_help": "Este servidor responde mas não está em recuperação: é um primário, não uma réplica. Verifique DB_READ_HOST.",
       "unreachable_help": "As leituras enviadas para esta ligação falham enquanto o servidor não responder."
     },
@@ -2752,7 +2752,7 @@
         "target": "A base de dados volta a {{date}}.",
         "lost": "Tudo o que foi escrito depois desse instante perde-se, definitivamente.",
         "restart": "A base de dados reinicia: todos os utilizadores são desligados e a aplicação fica indisponível entretanto.",
-        "replica": "A réplica, se existir, tem de ser reconstruída depois.",
+        "replica": "A réplica, se existir, reconstrói-se sozinha em poucos minutos; entretanto as leituras passam pelo primário.",
         "type": "Escreva {{word}} para confirmar",
         "submit": "Restaurar"
       }
@@ -2760,7 +2760,7 @@
     "restore": {
       "title": "Restaurar à mão",
       "help": "O recurso quando um restauro não pode ser pedido daqui, ou quando a base de dados já não arranca. No anfitrião da base de dados, na pasta da pilha PostgreSQL, com o instante a que voltar:",
-      "after": "Tudo o que foi escrito depois desse instante perde-se, e a réplica tem de ser reconstruída (remova o volume e inicie-a). Sem instante, o restauro vai até ao fim do arquivo. Script:",
+      "after": "Tudo o que foi escrito depois desse instante perde-se, e a réplica reconstrói-se sozinha alguns minutos depois de arrancar. Sem instante, o restauro vai até ao fim do arquivo. Script:",
       "copy": "Copiar o comando",
       "copied": "Copiado"
     }

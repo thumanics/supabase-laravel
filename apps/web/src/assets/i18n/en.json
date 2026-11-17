@@ -2615,7 +2615,7 @@
       "unreachable": "Unreachable",
       "server": "Server",
       "lag": "Behind the primary by",
-      "replica_help": "The reads of the SQL editor run on this replica; sessions, bans and codes are always read from the primary.",
+      "replica_help": "The reads of the SQL editor run on this replica, and so do those of the Data API (REST, GraphQL) when REST_READ_CONNECTION is set; sessions, bans and codes are always read from the primary.",
       "not_replica_help": "This server answers but is not in recovery: it is a primary, not a replica. Check DB_READ_HOST.",
       "unreachable_help": "The reads sent to this connection fail until the server answers again."
     },
@@ -2753,7 +2753,7 @@
         "target": "The database goes back to {{date}}.",
         "lost": "Everything written after that instant is lost, for good.",
         "restart": "The database restarts: every user is disconnected and the application is unavailable meanwhile.",
-        "replica": "The replica, if there is one, must be rebuilt afterwards.",
+        "replica": "The replica, if there is one, rebuilds itself within a few minutes; reads go through the primary meanwhile.",
         "type": "Type {{word}} to confirm",
         "submit": "Restore"
       }
@@ -2761,7 +2761,7 @@
     "restore": {
       "title": "Restore by hand",
       "help": "The fallback when a restore cannot be asked from here, or when the database no longer starts. On the database host, in the folder of the PostgreSQL stack, with the instant to go back to:",
-      "after": "Everything written after that instant is gone, and the replica must be rebuilt (remove its volume, then start it). Without an instant, the restore goes to the end of the archive. Script:",
+      "after": "Everything written after that instant is gone, and the replica rebuilds itself a few minutes after it starts. Without an instant, the restore goes to the end of the archive. Script:",
       "copy": "Copy the command",
       "copied": "Copied"
     }

@@ -59,6 +59,20 @@ class ReadReplica
     ) {}
 
     /**
+     * Sends every read to the primary for a while. A restore to a point in
+     * time rewinds the primary: until the replica has been rebuilt from it,
+     * it would answer with rows that no longer exist.
+     */
+    public function pause(int $seconds): void
+    {
+        try {
+            $this->cache->put(self::DOWN_KEY, true, max(1, $seconds));
+        } catch (Throwable) {
+            // Without a cache the reads cannot be steered: nothing to do.
+        }
+    }
+
+    /**
      * Name of the read connection, null when reads stay on the primary.
      */
     public function name(): ?string

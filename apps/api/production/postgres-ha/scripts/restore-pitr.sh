@@ -4,7 +4,7 @@
 #   docker compose stop postgres postgres-backup postgres-replica
 #   docker compose run --rm --entrypoint restore-pitr.sh postgres "2026-11-16 12:00:00+00"
 #   docker compose up -d postgres postgres-backup
-#   (then remove the volume of the replica and start it: it must be rebuilt)
+#   docker compose up -d postgres-replica   (it copies the primary again by itself, after a couple of minutes)
 #
 # Without an argument, restores to the end of the archived WAL (the latest
 # state the repository knows). The data directory is rewritten in place

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Studio;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Spatie\Activitylog\Models\Activity;
+use SupabaseLaravel\Rest\Replica\ReadReplica;
 use Tests\Feature\Auth\AuthTestCase;
 
 /**
@@ -160,7 +162,9 @@ class DatabaseBackupTest extends AuthTestCase
 
         $this->send($this->device, 'POST', '/auth/v1/reauthenticate', ['password' => self::PASSWORD])->assertOk();
         $this->putRemote($this->remote())->assertOk();
+        Cache::forget(ReadReplica::DOWN_KEY);
         $this->askRestore($target)->assertCreated();
+        $this->assertTrue(Cache::has(ReadReplica::DOWN_KEY), 'reads leave the replica while it is rebuilt');
     }
 
     public function test_the_secret_is_stored_encrypted_and_never_returned(): void

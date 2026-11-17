@@ -11,6 +11,7 @@ use App\Services\Studio\DatabaseBackups;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use SupabaseLaravel\Rest\Replica\ReadReplica;
 
 /**
  * Studio > Database: what an administrator asks of the backup companion of
@@ -70,6 +71,10 @@ class DatabaseBackupController extends Controller
         if ($created === null) {
             return new JsonResponse(['message' => __('studio.database_restore_running')], 409);
         }
+
+        // The replica keeps the rows the restore removes until it has been
+        // rebuilt (a few minutes): the Data API reads from the primary meanwhile.
+        app(ReadReplica::class)->pause(900);
 
         activity('studio')
             ->causedBy($request->user())
