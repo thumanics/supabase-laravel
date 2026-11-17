@@ -1,0 +1,643 @@
+# Conception : fonctionnement hors ligne et synchronisation automatique
+
+Document de conception, sans code. Il décrit ce qu'il faut construire pour que l'application continue de fonctionner quand Internet est coupé, puis se remette à jour toute seule au retour de la connexion. Première étape décidée : le hors ligne **par appareil** (un navigateur ou un téléphone qui travaille seul), pas encore par site.
+
+Convention : tout ce qui est marqué **(à créer)** n'existe pas aujourd'hui. Tout ce qui n'a pas cette marque a été lu dans le code et est cité avec son chemin. Ce que je n'ai pas pu confirmer est marqué **non vérifié**.
+
+---
+
+## 1. Objectif et périmètre
+
+### 1.1 Ce que l'on veut
+
+Un utilisateur déjà connecté ouvre l'application sans réseau, consulte ses données, en crée ou en modifie. Ses changements sont gardés sur l'appareil. Quand le réseau revient, ils partent vers le serveur, les changements des autres arrivent, et l'écran se met à jour sans action de sa part. Comme dans DHIS2 : on peut travailler des jours sans réseau.
+
+### 1.2 Version 1 : ce qui marche hors ligne
+
+| Fonction | Hors ligne en v1 | Remarque |
+| --- | --- | --- |
+| Ouvrir l'application (coquille Angular) | Oui | Service worker (à créer). Aujourd'hui rien ne le permet : aucun service worker ni IndexedDB dans `apps/web`. |
+| Rouvrir une session déjà ouverte | Oui, avec limite de durée | Voir 6.1. Le serveur reste juge au retour du réseau. |
+| Lire les tables choisies | Oui | Copie locale remplie par la synchronisation. |
+| Modifier une ligne existante | Oui | File d'attente locale, envoyée au retour du réseau. |
+| Créer une ligne | Oui | Demande une solution d'identifiants (section 4). |
+| Supprimer une ligne | Oui | Devient une « pierre tombale » côté serveur (3.6). |
+| Voir ce qui est en attente, en échec, en conflit | Oui | Écran « centre de synchronisation » (section 7). |
+| Recevoir les changements des autres | Non (évident) | Rattrapage automatique au retour du réseau. |
+
+### 1.3 Version 1 : ce qui exige le réseau
+
+| Fonction | Pourquoi | Comportement hors ligne |
+| --- | --- | --- |
+| Connexion (mot de passe, OTP, MFA, passkey, SSO) | Le serveur seul peut authentifier. | Bouton désactivé, message clair. |
+| Inscription, invitation, réinitialisation de mot de passe | Même raison, plus envoi d'e-mails. | Idem. |
+| Envoi de fichiers (Storage) | Taille, quota local, reprise. | Refusé en v1 (section 8). Mise en file possible plus tard. |
+| Éditeur SQL, politiques RLS, base de données, sauvegardes, restauration (Studio) | Outils d'administration qui parlent à la base en direct. | Masqués ou désactivés. |
+| GraphQL (`packages/graphql`) | Requêtes libres, pas de modèle de synchronisation. | Non couvert. |
+| RPC (`/rest/v1/rpc/...`, recherche vectorielle) | Calcul côté serveur. | Non couvert. |
+| Actions d'administration d'utilisateurs (bannir, changer un rôle) | Doivent prendre effet tout de suite. | Réseau obligatoire. |
+| Présence, diffusion entre clients (salles temps réel) | Par nature en direct. | Indicateur « hors ligne ». |
+
+### 1.4 Quelles tables synchroniser
+
+On ne synchronise pas « toute la base ». On déclare une liste (fichier de configuration à créer, voir 1.4) de tables, chacune avec son mode (lecture seule ou lecture-écriture) et sa règle de conflit. Ressources actuellement exposées par la Data API, d'après `apps/api/config/rest.php` : `users`, `roles`, `permissions`, `categories`, `countries`, `menus`, `modules`. Les enregistrements de modules dynamiques passent par des routes dédiées (`apps/api/routes/api.php`, lignes `modules/{module:slug}/records`), pas par la Data API. Le chat passe par `/api/chat` et ses tables ne sont pas dans `config/rest.php`. **Conséquence : ni les enregistrements de modules ni le chat ne sont synchronisables sans travail supplémentaire** (voir section 9 et point à décider 3).
+
+Proposition de départ :
+
+| Table | Mode v1 | Raison |
+| --- | --- | --- |
+| `countries`, `categories` | Lecture, puis écriture | Petites, peu de conflits, bon terrain d'essai. |
+| `menus`, `roles`, `permissions` | Lecture seule | Référentiels d'administration. |
+| `users` | Lecture seule, sa propre ligne | Données sensibles ; la politique RLS ne montre déjà que la ligne de l'utilisateur d'après la migration du chat (`chat.profiles()` existe justement pour cela). |
+| `module_records` | Lecture, puis écriture (étape ultérieure) | Cas d'usage « formulaires de terrain », le plus proche de DHIS2. À exposer d'abord. |
+| `chat_*` | Hors v1 | Hors Data API, forte dimension temps réel. |
+
+---
+
+## 2. Ce qui existe déjà et peut servir
+
+### 2.1 Serveur
+
+| Élément | Chemin | Ce qu'il apporte |
+| --- | --- | --- |
+| Pipeline commun des opérations sur table | `packages/rest/src/Http/TablePipeline.php` | Middleware de la table, transaction unique, lecture sur réplique ou primaire. C'est le point d'entrée à réutiliser pour pull et push. |
+| Lecture | `packages/rest/src/Operations/Reader.php` | `select()` applique la politique `viewAny`, les filtres, le tri, la clé primaire en départage stable. `targets()` ne garde que les lignes que l'appelant peut voir. |
+| Écriture | `packages/rest/src/Operations/Writer.php` | `insert()` (avec `resolution=merge-duplicates` / `ignore-duplicates` et `on_conflict`), `update()`, `delete()` passent par les actions Orion : validation, policies, hooks identiques à `/api`. Une ligne en échec annule tout le lot (une seule transaction par requête). |
+| Préférences `Prefer` | `packages/rest/src/Http/Preferences.php` | `return`, `count`, `resolution`, `max-affected`, `read=primary`. |
+| RLS par requête | `packages/rls/src/RlsManager.php` | `BEGIN; SET LOCAL ROLE ...; set_config('request.jwt.claims', ...)` local à la transaction. `asUser()`, `as()`, `mirror()`. Rien ne fuit vers la requête suivante. |
+| Journal de changements | `packages/realtime/database/migrations/2026_10_17_000000_create_realtime_outbox.php` | Table `realtime_outbox` : `id` (bigint auto), `table_schema`, `table_name`, `operation`, `row_key` (jsonb), `record`, `old_record`, `created_at`, `published_at`, `attempts`, `last_error`. |
+| Déclencheur de capture | `packages/realtime/src/Schema/PublicationSchema.php` (`realtime.capture_changes()`) | SECURITY DEFINER, écrit dans l'outbox dans la transaction de l'écrivain (annulé avec elle). Retire les colonnes `hidden`. L'ancienne ligne se limite à la clé primaire sauf `REPLICA IDENTITY FULL`. |
+| Visibilité par abonné | `packages/realtime/database/migrations/2026_11_13_170000_create_realtime_visible_keys.php` | Fonction SQL `realtime_visible_keys(table, colonne_clé, clés[], abonnés jsonb, rôle, réglage_claims)` : pour chaque abonné, prend son rôle et ses claims, relit la table sous RLS et renvoie les clés visibles. Idée directement réutilisable pour le balayage de visibilité (3.7). |
+| Vérification de visibilité | `packages/realtime/src/Authorization/RlsVisibility.php` | Échec = « non visible » (fermé par défaut). |
+| Écoute et diffusion | `packages/realtime/src/Listener/NotificationListener.php`, `Console/ListenCommand.php`, `Outbox/OutboxRepository.php` | `FOR UPDATE SKIP LOCKED`, livraison au moins une fois. |
+| Contrôle d'accès commun | `config/rest.php` : `auth_middleware`, `rls_middleware` | À réutiliser tel quel pour les routes de synchronisation : mêmes barrières (`user.is.blocked`, `verified`, `otp.verified`). |
+| Réplique de lecture | `packages/rest/src/Replica/ReadReplica.php` | Les lectures peuvent aller sur une réplique ; `Prefer: read=primary` force le primaire. |
+| Sessions par appareil | `packages/auth/config/supabase-auth.php`, section `sessions` (`auth_sessions`) | Une ligne par connexion. À rapprocher d'un identifiant d'appareil de synchronisation. |
+| Dépôt résumable TUS | `packages/storage` (`upload/resumable`, `ResumableUploadController`) | Base pour l'envoi différé de fichiers (section 8). |
+
+### 2.2 Client Angular (`apps/web/src/app/core/`)
+
+| Élément | Chemin | Ce qu'il apporte |
+| --- | --- | --- |
+| Client de la Data API | `data-client/data-client.service.ts`, `rest-query-builder.ts` | `from('table').select()...`, passe par `HttpClient` (cookie, XSRF, langue). C'est là qu'on branche lecture locale et file d'attente, sans changer le code des écrans. |
+| Types générés | `data-client/database.types.ts` (via `php artisan rest:openapi --types=...`) | Base d'un numéro de version de schéma local (7.5). |
+| Client d'authentification | `auth-client/auth-client.service.ts` | État de session (signaux), `onAuthStateChange`, `BroadcastChannel` entre onglets. La session est un **cookie HttpOnly Sanctum** : le client ne détient pas de jeton lisible. |
+| Intercepteur d'erreurs | `interceptors/error.interceptor.ts` | Un 401 avec session connue appelle `notifySignedOut()`. Hors ligne l'erreur est de statut 0, à ne jamais confondre avec une déconnexion (à vérifier à l'implémentation). |
+| Client temps réel | `realtime-client/realtime-client.service.ts`, `phoenix-echo.ts`, `realtime-channel.ts` | `connectionState$` (connecté / indisponible...), reprise automatique du socket. Le transport est en transition (Phoenix à la place de Soketi, d'après la mémoire du projet) : **état exact non vérifié**. |
+| Client Storage | `storage-client/` | Appels de fichiers, à encadrer hors ligne. |
+
+### 2.3 Ce qui manque
+
+- Aucun service worker, aucune base locale (IndexedDB), aucune bibliothèque de synchronisation dans `apps/web` (recherche faite dans `package.json` et `src/` : rien). Angular est en 22.2.5.
+- Aucune notion d'idempotence côté serveur (recherche du mot dans `packages/` et `apps/api/app` : seule occurrence dans `PublicationSchema.php`, sans rapport).
+- Aucune colonne de version de ligne. Les tables de la Data API ont presque toutes `created_at` / `updated_at` (`timestamps()` dans les migrations ; le détail table par table est **non vérifié**).
+- Pas de suppression logique générale : seules `employees`, `modules`, `module_records` ont `softDeletes()` ; `chat_messages` a `deleted_at` posé à la main. Les autres tables suppriment pour de vrai.
+
+---
+
+## 3. Architecture retenue
+
+### 3.1 Vue d'ensemble
+
+```
+ Écrans Angular
+    |  (même API qu'aujourd'hui : db.from('table')....)
+ DataClient  ->  couche hors ligne (à créer)
+    |                |-- lecture : base locale (IndexedDB)
+    |                '-- écriture : base locale + file d'attente (outbox client)
+    |
+ Moteur de synchronisation (à créer, dans le client)
+    |-- PULL : « tout ce qui a changé et que je peux voir depuis le curseur X »
+    '-- PUSH : « voici mes changements, rejouables sans risque »
+    |
+ Serveur : packages/sync (à créer)
+    |-- journal de synchronisation sync_changes (à créer)
+    |-- table des mutations déjà traitées sync_mutations (à créer)
+    '-- réutilise TablePipeline, Reader, Writer, RLS
+```
+
+Principe directeur : **le serveur reste la source de vérité et le seul juge**. Le client ne « devine » rien : il garde une copie, une liste d'actions en attente, et il demande au serveur d'appliquer ou de refuser. Les règles de sécurité (RLS, validation, policies) sont celles d'aujourd'hui, pas des copies côté client.
+
+### 3.2 Base locale : quelle technique
+
+| Option | Avantages | Inconvénients |
+| --- | --- | --- |
+| **A. IndexedDB directe + une petite couche maison** (une classe d'une centaine de lignes autour de l'API native, transactions, index) | Aucune dépendance. Les besoins sont simples : tables clé-valeur indexées par clé primaire, une file d'attente, des métadonnées. | Il faut écrire et tester les migrations de version et la gestion des erreurs de quota. |
+| B. `idb` (enveloppe d'environ 1 Ko autour d'IndexedDB, promesses) | Presque rien à ajouter, API plus agréable, très répandue. | Une dépendance de plus, mais minuscule. |
+| C. Dexie | Requêtes, index composés, observabilité, migrations déclaratives. | Environ 30 Ko, plus de surface d'API à apprendre. |
+| D. RxDB / PouchDB (avec protocole de réplication) | Réplication et conflits déjà là. | Lourd, impose son modèle de documents et son protocole ; ne parle pas à notre API Data ni à notre RLS sans adaptateur. Disproportionné ici. |
+| E. SQLite WebAssembly (OPFS) | Vraies requêtes SQL locales. | Lourd, support navigateur plus inégal, complexité de build. À écarter en v1. |
+
+**Recommandation : B (`idb`)**, avec un stockage organisé ainsi (tout **à créer**) :
+
+- un magasin par table synchronisée, clé = clé primaire (nombre ou uuid) ;
+- un magasin `outbox` (file d'attente, ordonnée par un numéro local croissant) ;
+- un magasin `meta` (curseur par ensemble de tables, `epoch`, `schema_version`, dernier succès, identifiant de l'appareil, identifiant de l'utilisateur propriétaire des données) ;
+- un magasin `conflicts`.
+
+**Alternative** : A si l'on refuse toute dépendance ; C si, plus tard, on veut des requêtes locales riches (recherche, jointures simulées). Le choix est réversible : la couche est isolée derrière une interface.
+
+Le filtrage et le tri des lectures locales ne reproduiront pas tout PostgREST (`ilike`, `or`, embeds...). En v1 la couche locale comprend un sous-ensemble : égalité, `in`, comparaison, tri, `limit`/`range`. Une requête hors sous-ensemble hors ligne répond une erreur explicite « non disponible hors ligne ». **Limite assumée.**
+
+### 3.3 Brancher sans réécrire les écrans
+
+`DataClient.from()` renvoie un `RestQueryBuilder` qui appelle `send()` (`data-client.service.ts`). On ajoute (à créer) un « transport » en amont de `send()` :
+
+- lecture d'une table synchronisée : réponse servie **depuis la base locale** dans tous les cas (en ligne comme hors ligne), la synchronisation maintenant la copie à jour (modèle « local d'abord »). Pour une table non synchronisée : comportement actuel, erreur hors ligne ;
+- écriture d'une table synchronisée : écrite dans la base locale **et** ajoutée à l'outbox, puis réponse immédiate `{data, error: null}` avec la ligne locale (optimiste) ;
+- le même type de réponse (`RestResponse`) est conservé pour que les écrans ne changent pas.
+
+Variante moins risquée pour l'étape 1 : lecture réseau d'abord, repli sur le local si échec. On passe au « local d'abord » à l'étape 2 quand la synchronisation incrémentale existe.
+
+### 3.4 L'outbox côté client (file des actions en attente)
+
+Une entrée = une mutation d'une ligne :
+
+| Champ | Rôle |
+| --- | --- |
+| `mutation_id` | UUID créé sur l'appareil. Clé d'idempotence (6.4). |
+| `seq_local` | Ordre d'enregistrement ; l'envoi respecte cet ordre. |
+| `table`, `op` (`insert` / `update` / `delete`), `key` | Cible. |
+| `values` | Champs envoyés (pour `update`, seulement ceux qui ont changé). |
+| `base_values` | Valeurs d'origine de ces champs, telles que l'appareil les avait (sert à la fusion, section 5). |
+| `base_version` | Version de la ligne vue par l'appareil (5.3). |
+| `status` | `pending`, `sending`, `applied`, `failed`, `conflict`, `blocked`. |
+| `queued_at` | Date locale, **informative seulement** (jamais utilisée pour décider côté serveur). |
+| `depends_on` | Autres mutations dont celle-ci dépend (ex. créer une ligne enfant d'une ligne créée hors ligne). |
+
+Règles :
+
+1. Plusieurs modifications de la même ligne **sans** envoi entre elles sont fusionnées en une seule entrée (une création suivie de modifications reste une création ; une création suivie d'une suppression disparaît entièrement).
+2. L'envoi se fait par lots dans l'ordre, jamais en parallèle pour une même ligne.
+3. Une entrée en échec définitif n'est jamais supprimée en silence : elle passe en `failed` et apparaît dans le centre de synchronisation. Ses dépendantes passent en `blocked`.
+4. L'outbox survit au rechargement de la page, à la fermeture du navigateur, au redémarrage.
+5. Plusieurs onglets : un seul exécute la synchronisation à la fois (verrou `navigator.locks`, ou à défaut élection via `BroadcastChannel`, déjà utilisé par `auth-broadcast.ts`). Les autres écoutent.
+
+### 3.5 Le curseur : pourquoi pas une date, pourquoi pas l'identifiant de l'outbox actuelle
+
+**Les dates ne conviennent pas.** `updated_at` est posé par l'application au moment de l'écriture, pas au moment de la validation (commit). Deux appareils ont des horloges différentes, une transaction longue valide plus tard une ligne datée d'avant le dernier rattrapage de l'appareil : elle serait ratée pour toujours. De plus, certaines tables n'ont pas de date fiable (non vérifié), et une suppression ne laisse aucune date à lire.
+
+**L'identifiant actuel de `realtime_outbox` ne convient pas non plus, pour trois raisons lues dans le code :**
+
+1. `id` est un `bigIncrements` (migration `create_realtime_outbox`) attribué **à l'insertion par le déclencheur**, pas à la validation. Deux transactions concurrentes peuvent valider dans l'ordre inverse de leurs numéros : un lecteur qui a déjà vu le numéro 6 ne verra jamais le 5 validé après. Pour un fil d'événements « au mieux » c'est acceptable ; pour une copie locale qui doit être exacte, non.
+2. Les lignes publiées sont **supprimées après 24 h** (`realtime.outbox.retention_minutes` = `60 * 24` dans `apps/api/config/realtime.php`). Un appareil hors ligne trois jours n'aurait plus rien à rattraper.
+3. Les colonnes `hidden` sont retirées, l'ancienne ligne ne contient que la clé primaire en visibilité `row`, seules les tables « publiées » sont capturées, et la ligne porte un marquage `published_at` propre au diffuseur. Ce n'est pas un journal de réplication, c'est une file de diffusion.
+
+**Recommandation : un journal dédié, `sync_changes` (à créer)**, alimenté par un déclencheur du même style que `realtime.capture_changes()` (SECURITY DEFINER, `search_path` vide, même transaction que l'écrivain) mais pensé pour la synchronisation :
+
+| Colonne | Contenu |
+| --- | --- |
+| `seq` | numéro auto (bigint) |
+| `xid` | identifiant de transaction (`xid8`, `pg_current_xact_id()`), version de PostgreSQL à confirmer (`xid8` demande PostgreSQL 13 ou plus : **non vérifié**) |
+| `table_name`, `row_key` | quelle ligne |
+| `op` | `I`, `U`, `D` |
+| `row_version` | version de la ligne après le changement (5.3) |
+| `changed_by` | utilisateur (pour ne pas se renvoyer à soi-même ce qu'on vient de pousser, optionnel) |
+| `created_at` | date serveur |
+
+Il ne stocke **pas** la ligne : au moment du pull, on relit la ligne courante sous RLS (3.6). C'est plus sûr (aucun contenu sensible dans le journal, pas de colonne `hidden` à gérer) et plus petit.
+
+**Comment éviter de rater un changement validé en retard.** Le pull ne lit que les entrées dont la transaction est terminée : `xid < pg_snapshot_xmin(pg_current_snapshot())`, et il les trie par `(xid, seq)`. Le curseur est donc le couple `(xid, seq)` du dernier élément remis, encodé dans une chaîne opaque pour le client. Ainsi une transaction encore ouverte retarde l'avancement du curseur pour tout le monde au lieu d'être sautée. Explication pour le propriétaire : on ne remet au client que ce qui est définitivement écrit, dans un ordre qui ne peut plus être contredit.
+
+**Durée de conservation du journal : 35 jours** (supérieure à la durée maximale d'une session, 30 jours : `sessions.max_lifetime_minutes` = 43200 et `refresh.ttl_minutes` = 43200 dans `packages/auth/config/supabase-auth.php`). Une commande de purge planifiée est à créer. Un curseur plus ancien que la plus vieille entrée conservée reçoit `410 cursor_expired` : le client refait une copie complète, **en gardant son outbox** (3.10).
+
+**Époque (`epoch`).** `docs/RESTAURATION.md` décrit `backup:restore`, qui peut remettre la base dans un état passé : les séquences reculent, des curseurs deviennent faux. Une valeur `epoch` (table `sync_meta`, à créer) est renvoyée à chaque pull. Si elle change, le client abandonne sa copie et son curseur et refait une copie complète. `backup:restore` doit changer l'`epoch` à la fin (modification de `apps/api/app/Console/Commands/BackupRestoreCommand.php`, à créer ; **non vérifié** : si la restauration remplace aussi la table `sync_meta`, la valeur doit être générée hors base ou après restauration).
+
+### 3.6 Le pull : « tout ce que je peux voir et qui a changé depuis X »
+
+Route (à créer) `POST /sync/v1/pull`, sous les mêmes barrières que la Data API (`auth_middleware` + `rls_middleware` de `config/rest.php`).
+
+Requête : `{ device_id, schema_version, cursor | null, tables: [...], limit }`.
+
+Réponse :
+
+```
+{ epoch, schema_version_ok, next_cursor, has_more,
+  changes: [ { table, key, op: "upsert" | "remove", row?, version } ] }
+```
+
+Déroulement côté serveur, sur le **primaire** (pas la réplique : un retard de réplication ferait manquer des changements derrière un curseur qui, lui, avance ; `Prefer: read=primary` et `ReadReplica` existent pour cela) :
+
+1. lire dans `sync_changes` les entrées terminées après le curseur, pour les tables demandées, par paquets de `limit` (bornée, par exemple 500, comme `max_rows` = 1000 dans `config/rest.php`) ;
+2. regrouper par `(table, clé)` : seule la dernière entrée compte ;
+3. relire ces lignes **avec le même chemin que `GET /rest/v1/{table}`** (`Reader::select` avec un filtre `id in (...)`) sous le rôle et les claims de l'appelant : on obtient exactement ce que la Data API aurait montré, avec la même mise en forme (les `Resource` Orion peuvent renommer ou calculer des champs, voir le commentaire de `data-client.service.ts`) ;
+4. une clé retrouvée devient `upsert` avec la ligne ; une clé **non retrouvée** devient `remove`.
+
+L'étape 4 règle d'un coup deux cas : la suppression réelle (pierre tombale) et la ligne qui sort de la visibilité de l'appelant (RLS). Dans les deux cas la copie locale doit disparaître.
+
+**Pierres tombales.** Une suppression réelle laisse son entrée `D` dans `sync_changes` (35 jours) : c'est elle qui dit « cette clé a disparu ». Pour les tables à suppression logique (`deleted_at`), la ligne est un `upsert` avec `deleted_at` renseigné ; le client la masque.
+
+**Fuite d'information à connaître.** Un `remove` révèle qu'une clé a changé, même si l'appelant n'a jamais eu le droit de voir la ligne (clé et nom de table seulement). Supabase Realtime a le même comportement documenté pour les `DELETE` (`config/realtime.php` : « delete events are not filtered by RLS »). Acceptable pour des clés non devinables ; à surveiller pour des clés séquentielles qui trahissent un volume. À valider par le propriétaire.
+
+**Colonnes.** Les colonnes que le rôle `authenticated` ne peut pas lire ne sortent pas (la lecture se fait sous ce rôle, c'est déjà le comportement de `Reader`).
+
+**Copie initiale.** Un pull sans curseur : (a) le serveur note d'abord le curseur courant (`start_cursor`), (b) renvoie les lignes visibles table par table, paginées par clé (`Reader` trie déjà par clé primaire), (c) le client enchaîne ensuite un pull incrémental depuis `start_cursor`. Tout changement survenu pendant la copie est rejoué ensuite : le résultat est cohérent même si la copie dure plusieurs minutes.
+
+### 3.7 La ligne qui sort de la visibilité sans que sa table change
+
+Le cas difficile. Exemple : un utilisateur quitte un canal ; la table `chat_members` change, mais les milliers de lignes `chat_messages` de ce canal deviennent invisibles **sans qu'aucune de ces lignes ne soit modifiée**. Le journal n'a aucune entrée pour elles. Le pull de 3.6 ne peut pas le deviner.
+
+Réponse en deux niveaux :
+
+1. **Dépendances déclarées.** La configuration d'une table synchronisée liste les tables dont sa visibilité dépend (`depends_on_visibility`). Quand une entrée du journal touche une de ces tables, le serveur ajoute à la réponse l'indication `sweep: ["chat_messages"]`.
+2. **Balayage de visibilité** (route à créer `POST /sync/v1/visible`) : le client envoie la liste des clés locales d'une table (par paquets de quelques milliers) et le serveur répond celles qui ne sont plus visibles, en relisant sous RLS (même principe que `realtime_visible_keys`, mais pour un seul abonné et à partir de clés fournies). Le client supprime ces lignes. Déclenché sur `sweep`, et en rattrapage complet au plus une fois par jour et après tout `410`.
+
+Limites : le balayage coûte proportionnellement au nombre de lignes locales ; entre le changement et le balayage (au plus le temps du prochain pull) la ligne reste lisible localement, ce qui est sans conséquence nouvelle puisque l'utilisateur la possédait déjà sur l'appareil. Les tables dont la visibilité dépend d'autres tables sont **à recenser table par table avant de les rendre synchronisables** (c'est une raison de plus de laisser le chat hors v1).
+
+### 3.8 Le push : envoyer un lot, sans risque de doublon
+
+Route (à créer) `POST /sync/v1/push`.
+
+Requête : `{ device_id, batch_id, mutations: [ { mutation_id, table, op, key, values, base_values, base_version } ] }`. Taille bornée (par exemple 100 mutations, 1 Mo), limitée en débit comme `throttle:chat-messages` l'est pour le chat.
+
+Pour **chaque** mutation, dans l'ordre :
+
+1. **Idempotence** : si `(utilisateur, device_id, mutation_id)` existe déjà dans `sync_mutations` (à créer), renvoyer le résultat enregistré **sans rien rejouer** (statut `duplicate` avec le résultat d'origine).
+2. **Barrières** : table synchronisable en écriture ? colonnes autorisées ? (les `GRANT` par colonne de la migration du chat, ligne `update => ['name', 'topic', ...]`, sont déjà la liste de référence côté base.)
+3. **Conflit** (section 5), sinon application.
+4. **Application par le chemin existant** : `Writer::insert/update/delete` via `TablePipeline` sous `rls`, donc validation Form Request, policies et hooks identiques à la Data API ; la RLS de la base reste le dernier mot. Chaque mutation tourne dans sa propre sous-transaction (savepoint) pour qu'une erreur n'annule pas les autres, alors qu'aujourd'hui `Writer` annule tout le lot de la requête (`Writer.php`, commentaire de classe). Les erreurs sont traduites par `packages/rest/src/Exceptions/ErrorTranslator.php`. **Non vérifié** : que `Writer` et les hooks puissent être pilotés une ligne à la fois dans une boucle, avec capture de `HookResponded` par ligne (à prototyper en étape 3).
+5. Écrire le résultat dans `sync_mutations` dans la même transaction que la mutation.
+
+**Complication connue.** `Writer::storeEntity` passe par l'action `store` d'Orion : si le modèle ne déclare pas la clé primaire dans ses attributs remplissables, un `id` fourni par le client est ignoré (**non vérifié modèle par modèle**). La création hors ligne avec identifiant fourni (section 4) demande donc un chemin de création qui pose la clé après validation.
+
+Réponse :
+
+```
+{ results: [ { mutation_id, status, ... } ] }
+status ∈ applied | duplicate | conflict | rejected | gone | blocked
+```
+
+Détail des statuts en 5.4. Le code HTTP du lot est 200 dès que le lot a été lu : l'échec est **par mutation**. Un 4xx/5xx de lot signifie « rien n'a été traité, réessayer » (401, 403, 429, 503...).
+
+### 3.9 RLS : sur le pull et sur le push
+
+| Moment | Mécanisme | Garantie |
+| --- | --- | --- |
+| Pull | Relecture des lignes sous `SET LOCAL ROLE authenticated` + claims de l'appelant (`RlsManager::asUser`, via le middleware `rls`). | L'appareil ne reçoit jamais plus que `GET /rest/v1` ne lui aurait montré. |
+| Push | Écriture sous le même rôle et les mêmes claims, par les actions Orion. | Impossible d'écrire plus que `POST/PATCH/DELETE /rest/v1` ne l'aurait permis. Les `WITH CHECK` et triggers de la base (ex. colonnes figées du chat) s'appliquent. |
+| Balayage | Relecture sous RLS. | Idem. |
+
+Point d'attention : la politique est évaluée **au moment du retour du réseau**, pas au moment où l'utilisateur a fait l'action. Une écriture faite hors ligne sur une ligne dont il a perdu l'accès entre-temps est refusée (`rejected`, code RLS). C'est voulu.
+
+Le client ne reproduit aucune règle de sécurité : il peut afficher des boutons selon les droits connus, mais le serveur reste seul arbitre.
+
+### 3.10 Conservation de l'outbox pendant une resynchronisation complète
+
+Après `410 cursor_expired`, changement d'`epoch` ou changement de `schema_version` : la **copie** (lignes lues) est jetée et refaite ; l'**outbox** est conservée. Une fois la copie refaite, on rejoue l'outbox ; les mutations dont la base de départ a changé suivent les règles de conflit de la section 5. Les lignes créées localement sans accusé de réception sont réaffichées depuis l'outbox (surcouche) pour ne pas « disparaître » pendant la copie.
+
+---
+
+## 4. Identifiants : créer des lignes hors ligne
+
+### 4.1 Le problème
+
+Les clés primaires des tables exposées sont en majorité des **entiers auto-incrémentés** issus de `$table->id()` (`users`, `roles`, `categories`, `countries`, `menus`, `module_records`, `chat_members`... d'après `database.types.ts` et les migrations). Seuls `chat_channels`, `chat_messages` et `storage_objects` ont une clé `uuid` ; `chat_reads` a une clé composite `(channel_id, user_id)`. Un appareil hors ligne ne peut pas demander « le prochain numéro » au serveur, et il doit pourtant pouvoir créer une ligne, l'afficher, et créer d'autres lignes qui la référencent (clé étrangère).
+
+### 4.2 Les options
+
+| Option | Principe | Avantages | Inconvénients |
+| --- | --- | --- | --- |
+| **A. Clé UUID/ULID générée par le client** | La clé primaire est un identifiant aléatoire créé sur l'appareil. | Aucune collision, aucun remappage, déjà le modèle des tables du chat. Simple. | Les tables actuelles sont en entier : changer le type d'une clé primaire référencée partout est une migration lourde et risquée (clés étrangères en cascade, liens `*_id` dans le code, URLs, `database.types.ts`, jeux de données existants). Index plus gros et moins ordonné (limité par l'UUID v7, triable par date). |
+| **B. Colonne `client_id` + correspondance serveur** | La ligne garde sa clé entière ; le client crée un identifiant temporaire (UUID) conservé dans une colonne `client_id` (unique par appareil). Le serveur attribue le vrai numéro et renvoie « temporaire -> définitif ». | Aucun changement de type de clé. | Il faut **remapper** : les lignes enfants créées hors ligne, les mutations en attente, la copie locale, les routes ouvertes à l'écran, tout ce qui contient le numéro temporaire. Source classique de bogues. Colonne en plus sur chaque table. |
+| **C. Plages réservées par appareil** | Le serveur « prête » à l'appareil, en ligne, un bloc de numéros (ex. 100 par table) tirés de la séquence existante. Hors ligne l'appareil consomme son bloc. | Les clés restent des **entiers**, définitifs dès la création : pas de remappage, les clés étrangères hors ligne fonctionnent. Aucun changement de type. | Il faut un contrôle serveur (« ce numéro a bien été prêté à cet appareil »), gérer l'épuisement du bloc, accepter des trous dans la numérotation. Un bloc inutilisé est perdu (sans importance pour un `bigint`). |
+
+### 4.3 Recommandation
+
+**Hybride : C pour les tables existantes en entier, A pour toute nouvelle table.**
+
+- **Tables existantes** : plages réservées. Table `sync_id_blocks` (à créer) : `(table_name, device_id, user_id, first_id, last_id, leased_at)`. Route à créer `POST /sync/v1/id-blocks` : le serveur avance la séquence de la taille du bloc (appel à `nextval` en série ou `setval` sur la séquence de la table ; mécanisme exact à choisir, **non vérifié**) et renvoie `[first_id, last_id]`. À l'accueil de la mutation `insert`, le serveur vérifie que la clé fournie appartient à un bloc prêté à **cet appareil et cet utilisateur** et qu'elle n'a jamais servi.
+- **Nouvelles tables** : clé `uuid` (de préférence ordonnée dans le temps, comme `HasUuids` sur `Channel` et `Message`, dont la version d'UUID exacte est **non vérifiée**).
+- **Épuisement** : le client redemande un bloc quand il lui reste moins de 20 % ; hors ligne et bloc vide, la création de cette table est désactivée avec un message « réservé pour votre appareil, reconnectez-vous ». Taille de départ proposée : 100 par table synchronisée en écriture.
+- **Compatibilité** : aucune migration des colonnes existantes. Impact sur le schéma : tables `sync_id_blocks`, `sync_mutations`, `sync_changes`, `sync_meta`, `sync_devices` et, pour chaque table synchronisée en écriture, une colonne `row_version` (5.3) et un déclencheur. Sur une grosse table l'ajout de colonne avec valeur par défaut est rapide dans les PostgreSQL récents (version utilisée : **non vérifiée**).
+
+**Pourquoi pas B ?** Le remappage touche l'interface et les files d'attente en cours de route ; on paie une complexité permanente pour éviter un coût (réserver des numéros) très faible. **Pourquoi pas A partout ?** La conversion des clés actuelles est la plus risquée de toutes les options et n'apporte rien de plus pour l'utilisateur.
+
+### 4.4 Autres unicités
+
+Une contrainte d'unicité fonctionnelle (ex. `employees.employee_code`, `chat_channels.direct_key`) peut être violée par deux appareils hors ligne. Le serveur répond `rejected` avec le code d'erreur de la base (23505, traduit par `ErrorTranslator`). L'écran demande à l'utilisateur de corriger la valeur : pas de résolution automatique.
+
+---
+
+## 5. Conflits
+
+### 5.1 Ce qu'est un conflit
+
+Un appareil modifie une ligne **depuis une version qui n'est plus la version courante du serveur**. Autres cas : la ligne a été supprimée ; la ligne n'est plus visible ; une contrainte d'unicité est violée ; la validation échoue (une règle a changé entre-temps).
+
+### 5.2 Stratégies
+
+| Stratégie | Principe | Quand l'utiliser | Risque |
+| --- | --- | --- | --- |
+| **Dernier qui écrit gagne (ordre du serveur)** | La mutation est appliquée telle quelle ; celle qui arrive en dernier l'emporte. L'ordre est celui de **réception par le serveur**, jamais l'heure de l'appareil. | Données sans enjeu : préférences, réglages personnels, marqueurs de lecture, texte libre non partagé. | Perte silencieuse de la modification de l'autre. |
+| **Fusion champ par champ avec base** | Le client envoie, pour chaque champ modifié, la valeur de départ (`base_values`) et la nouvelle. Le serveur compare la valeur courante à la valeur de départ : identique -> appliqué ; différente -> conflit **sur ce champ seulement**. Les champs non touchés par les deux côtés se combinent. | Lignes d'enregistrement à plusieurs champs (fiches, formulaires, `module_records`). | Un peu plus de données à envoyer ; ne règle pas les règles métier entre champs (ex. total = somme). |
+| **File de résolution manuelle** | Le serveur n'applique pas ; il renvoie les deux versions ; l'utilisateur choisit (garder la sienne, prendre l'autre, éditer). | Données importantes ou comptables, suppressions contestées. | Travail pour l'utilisateur ; l'application doit rester utilisable avec des conflits en attente. |
+| Rejet si changé (verrou optimiste strict) | Toute différence de `base_version` = conflit. | Opérations qui ne se fusionnent pas. | Beaucoup de conflits pour rien sur des champs distincts. |
+
+### 5.3 Comment le serveur sait qu'une ligne a changé
+
+Colonne `row_version` (à créer, entier) sur chaque table synchronisée en écriture, incrémentée par le déclencheur à chaque `UPDATE`. Elle remplace la comparaison de dates (`updated_at` a une précision variable : 3 décimales dans les tables du chat, plus grossière ailleurs, et dépend de l'horloge de l'application). La version est renvoyée avec chaque ligne du pull ; l'outbox la mémorise (`base_version`). **La fusion par champ n'a pas besoin d'historique** : elle compare la valeur courante à `base_values`, ce qui évite de conserver les anciennes versions.
+
+### 5.4 Réponse exacte du serveur à une mutation en conflit
+
+Pas d'erreur HTTP : le lot répond 200 et chaque mutation porte son statut.
+
+| `status` | Sens | Contenu |
+| --- | --- | --- |
+| `applied` | Appliquée (éventuellement après fusion). | `row` (ligne finale sous RLS), `version`, `merged_fields` (liste des champs fusionnés automatiquement, le cas échéant). |
+| `duplicate` | Mutation déjà traitée (rejeu). | Le résultat d'origine, inchangé. |
+| `conflict` | Au moins un champ a changé des deux côtés, ou la règle de la table exige une résolution manuelle. | `server_row` (version courante visible sous RLS), `server_version`, `base_version`, `conflicting_fields` (liste), `applied_fields` (ce qui a pu passer, vide en mode manuel). **Rien n'est écrit pour les champs en conflit.** |
+| `gone` | La ligne n'existe plus (supprimée) ou n'est plus visible. | `reason` : `deleted` ou `not_visible`. Le client propose : abandonner, ou recréer (nouvelle clé du bloc). |
+| `rejected` | Validation, politique, contrainte, droit insuffisant. | `code` (code d'erreur de `ErrorTranslator`), `message`, `errors` par champ (forme déjà utilisée par la Data API). Pas de nouvel essai automatique : l'utilisateur corrige ou abandonne. |
+| `blocked` | Dépend d'une mutation précédente échouée. | `blocked_by` (`mutation_id`). |
+
+Pour une suppression : si `row_version` a changé depuis `base_version`, c'est un `conflict` (l'utilisateur supprime une ligne que quelqu'un a modifiée depuis ; il confirme ou renonce). Modifier une ligne supprimée donne `gone`. Créer une ligne dont la clé existe déjà avec les mêmes valeurs est un `duplicate` fonctionnel (rejeu), avec des valeurs différentes c'est `conflict` (clé réutilisée, cas anormal à journaliser).
+
+Que fait le client d'un `conflict` : il met la mutation en `conflict`, **n'efface pas** la modification locale, affiche la ligne avec un marqueur, et ajoute une entrée dans le centre de synchronisation avec les deux versions.
+
+### 5.5 Recommandation par type de table
+
+| Type de table | Exemples | Stratégie | Motif |
+| --- | --- | --- | --- |
+| Référentiels d'administration | `countries`, `categories`, `menus`, `roles`, `permissions` | Lecture seule hors ligne (v1) ; ensuite dernier qui écrit gagne pour `categories` | Peu de modifications simultanées, rôle admin ; les rôles et permissions ne doivent jamais être modifiés sur des données périmées. |
+| Enregistrements métier à champs multiples | `module_records` (document `data` jsonb) | **Fusion par champ**, au niveau des clés de premier niveau de `data`, conflit manuel sinon | C'est le cœur de l'usage « terrain ». Le document jsonb est comparé clé par clé. |
+| Création pure (journal, messages) | `chat_messages` insert | Insertion sans conflit (clé unique, idempotence) | Pas de version antérieure. |
+| Édition de texte partagé | `chat_messages` update | Rejet si changé + proposition de recréer | Les triggers du chat figent certaines colonnes ; ne pas fusionner. |
+| Compteurs et valeurs calculées | `reply_count`, `reactions` | **Jamais écrits par le client** : opérations dédiées (ajouter une réaction) | Un écrasement perdrait les actions des autres. Le chat les confie déjà à la base (« counters written by the database alone »). |
+| Données de compte | `users` | Lecture seule | Sécurité (section 6). |
+| Suppression | toutes | Conflit si la ligne a changé depuis | Éviter de supprimer ce qu'on n'a pas vu. |
+
+Chaque table synchronisée déclare sa stratégie dans la configuration (sections 1.4 et 3.8) ; la stratégie par défaut est la plus prudente (rejet si changé).
+
+---
+
+## 6. Sécurité
+
+### 6.1 Jetons et sessions expirés après des jours hors ligne
+
+Ce qui existe (`packages/auth/config/supabase-auth.php`) :
+
+| Paramètre | Valeur par défaut | Effet |
+| --- | --- | --- |
+| `jwt.ttl_seconds` | 3600 (1 h) | Jeton d'accès des clients non navigateur. |
+| `refresh.ttl_minutes` | 43200 (30 jours) | Jeton de rafraîchissement. |
+| `sessions.idle_timeout_minutes` | 10080 (7 jours) | Session refusée si inactive aussi longtemps. |
+| `sessions.max_lifetime_minutes` | 43200 (30 jours) | Durée maximale absolue. |
+| `idle_from_user_lifetime` | vrai | Pour les navigateurs, la durée d'inactivité vient de `users.session_normal` / `session_expiration`. |
+
+Le navigateur de l'application n'utilise **pas** de JWT lisible : il utilise un cookie de session Sanctum HttpOnly (commentaire de `auth-client.service.ts`). Le client Angular ne peut donc ni lire ni prolonger un jeton ; il sait seulement ce que `GET /api/authenticate` lui a dit la dernière fois.
+
+Conséquences et règles :
+
+1. **Rouvrir hors ligne** : au démarrage sans réseau, `AuthClient` ne peut pas interroger le serveur. Il lit un instantané local de session (à créer : identifiant de l'utilisateur, rôles, date de dernière confirmation par le serveur). L'état est « session non confirmée ». Les gardes de routes acceptent cet état pour les routes hors ligne (à créer) ; pas pour les autres.
+2. **Plafond hors ligne côté client** : `offline_max_days` (défaut 7, aligné sur `idle_timeout_minutes`). Passé ce délai sans confirmation, l'application verrouille l'accès aux données locales (écran « reconnectez-vous pour continuer »). Ce verrouillage est une barrière d'interface, **pas une protection** (voir 6.3).
+3. **Retour du réseau avec session expirée** : le premier pull ou push reçoit 401. Le client **ne supprime rien** : il met la synchronisation en pause, affiche « session expirée, reconnectez-vous », conserve l'outbox. L'`error.interceptor.ts` qui appelle `notifySignedOut()` sur 401 doit être adapté pour ne pas effacer les données locales ni l'outbox dans ce cas (à créer).
+4. **Reconnexion** : si l'utilisateur qui se reconnecte est le **même** (`user_id` enregistré dans `meta`), l'outbox repart. Si c'est **un autre**, les données locales et l'outbox du premier sont mises de côté, jamais envoyées sous la nouvelle identité ; l'écran propose de les exporter ou de les supprimer.
+5. **Pas de connexion hors ligne** : aucun mot de passe vérifié localement (il faudrait stocker un secret ou une empreinte, avec ses risques) en v1.
+
+### 6.2 Compte révoqué ou banni qui revient avec des écritures en attente
+
+Les routes de synchronisation passent par les mêmes barrières que la Data API (`user.is.blocked`, `verified`, `otp.verified`, comptes bannis : refusés « at login and on refresh with the code `user_banned` » d'après `supabase-auth.php`). Donc :
+
+- un compte bloqué ou banni reçoit 403 au premier pull/push : **aucune mutation n'est appliquée** ;
+- le client passe en état « compte suspendu », conserve l'outbox sans l'envoyer, et affiche un message neutre (« contactez un administrateur ») ;
+- un compte dont les **rôles ont changé** pendant l'absence : la RLS est évaluée au retour, les mutations non autorisées deviennent `rejected` ; les autres passent. C'est l'effet recherché.
+- les données déjà présentes sur l'appareil d'un compte révoqué ne peuvent pas être retirées à distance si l'appareil ne revient jamais (limite honnête). À son retour, un pull renvoie des `remove` pour tout ce qui est devenu invisible, et une réponse « compte suspendu » déclenche l'effacement local (option réglable : effacer ou geler).
+
+### 6.3 Données au repos sur un téléphone perdu
+
+Ce qu'un navigateur permet et ne permet pas :
+
+| Mesure | Protège contre | Ne protège pas contre |
+| --- | --- | --- |
+| Chiffrement du disque et verrouillage de l'appareil (système) | Vol d'un appareil verrouillé. | Appareil déverrouillé. **C'est la vraie protection** ; à exiger dans la politique d'usage. |
+| Effacement des données locales à la déconnexion explicite | Prêt de l'appareil. | Perte de l'appareil en session ouverte. |
+| Limiter ce qui est synchronisé (tables et colonnes déclarées, pas `users` au complet) | Réduit l'étendue d'une fuite. | Rien d'autre. |
+| Chiffrer la base locale avec une clé WebCrypto **non extractable** stockée dans IndexedDB | Copie brute du dossier du navigateur sans le contexte. | Quelqu'un qui peut ouvrir l'application : la clé est utilisable depuis la page. Faux sentiment de sécurité. |
+| Chiffrer avec une clé dérivée d'un **code (passphrase) saisi** à l'ouverture | Appareil déverrouillé mais application fermée ; vraie protection. | Perte du code = perte des données non synchronisées ; ajoute une saisie à chaque ouverture. |
+| Purge à distance | Seulement si l'appareil revient en ligne. | Appareil jamais reconnecté. |
+
+**Recommandation v1** : pas de chiffrement applicatif (il donnerait une fausse impression de sécurité sauf avec passphrase), mais : (1) liste blanche stricte des tables et colonnes synchronisées, (2) effacement à la déconnexion explicite et à un `401` « compte suspendu », (3) plafond hors ligne de 7 jours (6.1), (4) consigne écrite : chiffrement du disque et verrouillage obligatoires, (5) chiffrement par passphrase en option, étape ultérieure, si des données réellement sensibles sont synchronisées (propriétaire à trancher, point 7 de la section 10).
+
+### 6.4 Rejeu et idempotence
+
+- Chaque mutation porte un `mutation_id` (UUID) créé sur l'appareil. `sync_mutations` (à créer) garde `(user_id, device_id, mutation_id)` unique, le résultat, la date. Conservation 35 jours (même durée que le journal).
+- Si la réponse se perd (coupure en plein envoi), le client renvoie le même lot : le serveur répond `duplicate` sans rien rejouer. C'est ce qui rend l'envoi sûr même sur réseau instable.
+- `device_id` est créé à la première ouverture et déclaré (`sync_devices`, à créer : appareil, utilisateur, date, agent). Pas de lien avec `auth_sessions` en v1 (rapprochement **à étudier**) ; un appareil peut être « retiré » par un administrateur (ses envois sont alors refusés).
+- `queued_at` n'est jamais utilisé pour décider d'un conflit ni d'une autorisation.
+- Limites par lot et par minute ; si un appareil dépasse, 429 et `Retry-After`.
+- Un lot mélangeant plusieurs utilisateurs est impossible : l'utilisateur est celui de la session, pas celui écrit dans le lot.
+
+### 6.5 Quota du stockage local
+
+- Le navigateur plafonne et peut **purger** les données d'un site (surtout sur mobile ; Safari efface les données de scripts de certains sites inutilisés pendant environ 7 jours : **non vérifié ici, à tester sur les appareils visés**). Demander `navigator.storage.persist()` dès que possible.
+- `navigator.storage.estimate()` est lu à chaque démarrage : au-delà de 80 % du quota, le centre de synchronisation affiche un avertissement ; à 95 %, les nouvelles créations sont refusées (mieux vaut refuser que perdre).
+- Plafonds par table dans la configuration (nombre de lignes, ancienneté), par exemple « les 30 derniers jours » pour un journal. Les lignes propres (déjà synchronisées, sans modification locale) sont évincées en premier ; **jamais** une ligne qui a une mutation en attente.
+- L'outbox n'est jamais purgée automatiquement.
+
+---
+
+## 7. Expérience utilisateur
+
+### 7.1 Ce que voit l'utilisateur hors ligne
+
+- **Indicateur global** dans la barre supérieure : `En ligne`, `Hors ligne`, `Synchronisation...`, `À vérifier` (échecs ou conflits). La détection ne se fie pas seulement à `navigator.onLine` (peu fiable) : un échec réseau réel ou un sondage léger toutes les 30 s (`GET /sync/v1/ping`, à créer) décide.
+- **Bandeau** discret : « Vous travaillez hors ligne. Dernière mise à jour : il y a 2 h. Vos changements seront envoyés au retour du réseau. »
+- Les écrans qui dépendent de fonctions réseau (section 1.3) affichent le bouton désactivé avec le motif, pas une erreur technique.
+- Les messages d'erreur réseau bruts (« Http failure response... ») ne s'affichent plus pour les tables synchronisées.
+
+### 7.2 Marqueurs par ligne
+
+| Marqueur | Sens |
+| --- | --- |
+| Rien | Synchronisée. |
+| Horloge | Modification en attente d'envoi. |
+| Triangle | Envoi refusé (`rejected`), à corriger. |
+| Double flèche | Conflit à résoudre. |
+| Cadenas | Bloquée par une autre mutation en échec. |
+
+Les marqueurs viennent de l'outbox (une ligne a-t-elle une mutation `pending`/`failed`/`conflict`). Le même vocabulaire de couleur et d'icône que le reste de l'application ; accessibilité : le marqueur a toujours un libellé texte.
+
+### 7.3 Le centre de synchronisation (écran `/sync`, à créer)
+
+| Zone | Contenu |
+| --- | --- |
+| État | En ligne ou non, dernière synchronisation réussie, `epoch`, version de schéma, utilisateur. |
+| En attente | Liste des mutations (table, action, résumé, date) avec « Envoyer maintenant ». |
+| Échecs | Chaque mutation en échec : cause lisible, boutons Corriger / Réessayer / Abandonner. |
+| Conflits | Les deux versions côte à côte, champ par champ, boutons Garder la mienne / Prendre celle du serveur / Éditer. |
+| Stockage | Utilisation, quota, tables et nombre de lignes, bouton « Libérer de la place » (lignes propres seulement). |
+| Maintenance | « Forcer une resynchronisation complète » (conserve l'outbox), « Vider les données locales » (avec avertissement : perte des changements non envoyés, avec export proposé). |
+
+Un nombre de changements en attente s'affiche en pastille sur l'indicateur global, y compris sur l'écran de déconnexion : se déconnecter avec des changements en attente demande une confirmation.
+
+### 7.4 Première ouverture
+
+1. Obligatoirement **en ligne** (connexion, installation du service worker, copie initiale).
+2. Écran de progression : « Préparation de votre espace de travail hors ligne » par table, avec le total approximatif (le serveur renvoie le nombre de lignes par table via la même logique que `Prefer: count`, déjà gérée par `Preferences`).
+3. Tant que la copie initiale d'une table n'est pas finie, cette table est « non disponible hors ligne ». Aucune demi-copie n'est considérée comme complète (drapeau `ready` par table).
+4. Aux ouvertures suivantes, l'application démarre depuis le local immédiatement (même en ligne), puis synchronise en arrière-plan.
+
+### 7.5 Changement de schéma et mise à jour de l'application
+
+Deux sortes de changements :
+
+1. **Schéma du serveur** (nouvelle colonne, table retirée). Le serveur calcule un `schema_version` (empreinte des tables synchronisées et de leurs colonnes, issue du même générateur que `rest:openapi`, utilisé pour `database.types.ts`). Chaque pull l'envoie et renvoie `schema_version_ok`. En cas de différence : la **copie** est jetée et refaite (peu coûteux) ; l'**outbox** reste. Les mutations visant une colonne disparue passent en `failed` avec le motif « incompatible après mise à jour », à décider par l'utilisateur.
+2. **Structure de la base locale** (version de l'application). `onupgradeneeded` d'IndexedDB avec des migrations numérotées : le magasin de copie peut être recréé ; **les magasins `outbox`, `conflicts` et `meta` ne sont jamais supprimés par une migration** et chaque évolution de leur format est une transformation testée (tests sur de vraies données d'anciennes versions).
+
+Mise à jour de l'application (service worker) : la nouvelle version est préparée en arrière-plan ; le basculement est proposé à l'utilisateur (« Mise à jour disponible, recharger ») et **retardé tant qu'une synchronisation est en cours**. Un schéma local plus récent que l'application (retour à une ancienne version) force la copie à être refaite et refuse d'ouvrir l'outbox d'un format inconnu (message, aucune perte).
+
+---
+
+## 8. Fichiers et temps réel
+
+### 8.1 Fichiers
+
+Constat : `packages/storage` envoie les fichiers par `POST/PUT object/{bucket}/{path}` ou par le protocole TUS reprenable (`upload/resumable`), plafond de 50 Mo par défaut (`SUPABASE_STORAGE_MAX_FILE_SIZE`). L'objet est lié à des lignes par des métadonnées (`storage_objects`, et, dans le chat, la colonne `attachments`).
+
+| Option | Description | Coût | Reco |
+| --- | --- | --- | --- |
+| **A. Refuser hors ligne** | Bouton « Joindre » désactivé avec le motif. | Aucun. | **v1.** |
+| B. Mise en file d'un fichier | Le fichier (Blob) est stocké dans IndexedDB, envoyé au retour par TUS, puis la mutation qui le référence est libérée (`depends_on`). | Quota local (un fichier peut dépasser le quota), dépendances dans l'outbox, reprise après coupure (TUS le fait déjà). | Étape 7, avec plafond (ex. 10 Mo par fichier, 50 Mo au total) et refus au-delà. |
+| C. Mettre le fichier en cache pour lecture hors ligne | Cache API par le service worker, par objet et par version. | URL signées qui expirent (`object/sign`) : cacher la ressource par son identifiant et sa version, pas par l'URL signée ; quota. | Optionnel : « Disponible hors ligne » choisi par l'utilisateur. |
+
+Règle pour B : la mutation qui référence le fichier ne part qu'après l'envoi réussi ; si le fichier est refusé (taille, type : règles du bucket), la mutation passe en `failed` avec la cause. Sans identifiant définitif du fichier, aucun brouillon ne peut le référencer : on réserve un `uuid` côté client pour l'objet (la clé de `storage_objects` est déjà un `uuid`), **à valider** car le serveur génère aujourd'hui la version du fichier (`version uuid`).
+
+### 8.2 Temps réel : reprendre sans rien manquer
+
+Aujourd'hui (`realtime-client`, `README.md`) : un événement de changement arrive sur `private-realtime.user.{id}` ou `private-realtime.{table}`, filtré par RLS. Pusher-js (ou le transport Phoenix qui le remplace, **état non vérifié**) se reconnecte seul et réautorise les canaux (`connectionState$`). Rien ne dit quels événements ont été perdus pendant la coupure, et l'outbox est purgée après 24 h.
+
+**Principe retenu : le temps réel ne transporte plus la donnée, il réveille la synchronisation.**
+
+1. Un événement `postgres_changes` reçu pour une table synchronisée déclenche un pull incrémental (regroupé : un seul pull pour une rafale, après 300 ms de calme).
+2. À **chaque** reprise de connexion (`connectionState$` passe à `connected`, évènement `online`, onglet redevenu visible, démarrage) : pull immédiat depuis le curseur, sans se poser la question de ce qui a été manqué.
+3. Le curseur du journal (3.5) est la seule vérité : il n'y a **aucun trou possible**, puisque le pull relit tout ce qui est postérieur au curseur, qu'un événement temps réel ait été perdu ou non. La détection de trou devient inutile par construction.
+4. En plus : pull de sécurité toutes les 5 minutes en ligne (l'intervalle est configurable ; les événements peuvent être perdus par le serveur aussi : `max_attempts` = 5 dans `config/realtime.php` met des changements « de côté » après 5 échecs).
+
+Variante envisageable plus tard : ajouter `sync_cursor` dans la charge de l'événement (`PayloadBuilder.php`, contenu exact **non vérifié**) pour appliquer l'événement directement quand `cursor_précédent` est contigu et déclencher un pull sinon (détection de trou par comparaison). À éviter en v1 : plus rapide, mais deux chemins d'écriture dans la copie locale à garder cohérents.
+
+Conséquence sur les tables en visibilité `row` : la charge de l'événement peut manquer de colonnes (retirées par `hidden`) ; avec le principe « l'événement réveille, le pull lit », ce problème disparaît.
+
+---
+
+## 9. Plan de livraison par étapes
+
+Chaque étape est livrable et testable seule. La taille est une estimation grossière (S = quelques jours, M = 1 à 2 semaines, L = 3 semaines ou plus).
+
+### Étape 1 : lecture seule hors ligne sur des tables de référence (M)
+
+Résultat visible : on coupe le réseau, on rouvre l'application, on voit les listes `countries`, `categories` et le menu.
+
+| Volet | Contenu |
+| --- | --- |
+| Front | Service worker Angular (`@angular/service-worker`, à ajouter) pour la coquille ; base locale `idb` ; couche de lecture dans `DataClient` en « réseau d'abord, repli sur le local » pour une liste blanche de tables ; instantané de session local dans `AuthClient` ; indicateur En ligne / Hors ligne ; `error.interceptor.ts` adapté (statut 0 n'est pas une déconnexion). |
+| API | Aucun changement (on réutilise `GET /rest/v1/{table}` avec pagination ; copie complète à chaque retour). |
+| Package | Aucun. |
+| Test d'acceptation | (1) connexion, ouverture de `countries` ; (2) réseau coupé (mode avion simulé, test Playwright ou équivalent) ; (3) rechargement : l'application s'ouvre, la liste apparaît avec le bandeau « hors ligne » ; (4) réseau rétabli : la liste se met à jour d'un ajout fait entre-temps par un autre utilisateur. |
+| Risque | **Moyen** : cache du service worker et ouverture hors ligne avec cookie HttpOnly (gardes de routes), mise à jour de l'application. |
+
+### Étape 2 : journal de synchronisation et pull incrémental (L)
+
+Résultat visible : les mêmes écrans, mais le rafraîchissement ne retélécharge plus tout ; une ligne supprimée ou devenue invisible disparaît de l'écran hors ligne au retour.
+
+| Volet | Contenu |
+| --- | --- |
+| API / package | Nouveau `packages/sync` (à créer) : tables `sync_changes`, `sync_meta` (époque), déclencheur de capture avec `(xid, seq)`, route `POST /sync/v1/pull` (copie initiale, incrémental, `410 cursor_expired`), tâche de purge (35 jours), configuration des tables synchronisées ; `backup:restore` change l'époque. |
+| Front | Moteur de pull, curseur dans `meta`, passage au « local d'abord » pour les tables synchronisées, pull déclenché par le temps réel (8.2) et par la reprise du réseau. |
+| Test d'acceptation | Tests PHP : transaction longue validée en retard (aucun changement raté), suppression -> `remove`, ligne devenue invisible sous RLS -> `remove`, curseur trop vieux -> 410, changement d'époque. Test navigateur : A hors ligne 1 h, B crée/modifie/supprime, A revient : copie identique à `GET /rest/v1`. |
+| Risque | **Élevé** : c'est la partie délicate (ordre de validation, RLS, durée de conservation). À prototyper d'abord sur une table. |
+
+### Étape 3 : file d'attente et envoi idempotent pour modifier des lignes existantes (L)
+
+Résultat visible : on modifie une catégorie hors ligne, le marqueur « en attente » apparaît, au retour du réseau il disparaît.
+
+| Volet | Contenu |
+| --- | --- |
+| API / package | `POST /sync/v1/push`, table `sync_mutations`, `sync_devices`, passage par `TablePipeline` + `Writer` en sous-transaction par mutation, statuts `applied/duplicate/rejected/gone`, colonne `row_version` + déclencheur sur la table pilote, stratégie « dernier qui écrit gagne ». |
+| Front | Outbox, fusion des modifications de la même ligne, verrou entre onglets, marqueurs par ligne, envoi automatique. |
+| Test d'acceptation | Rejeu du même lot deux fois (aucun doublon) ; coupure au milieu d'un lot ; refus de validation conservé en `failed` ; compte sans droit -> `rejected` ; ordre de l'outbox respecté. |
+| Risque | **Moyen** : piloter `Writer` ligne par ligne et capter les `HookResponded` (non vérifié). |
+
+### Étape 4 : création hors ligne et suppressions (M)
+
+Résultat visible : créer une catégorie hors ligne, l'utiliser dans une liste, la voir persister au retour.
+
+| Volet | Contenu |
+| --- | --- |
+| API | `POST /sync/v1/id-blocks`, table `sync_id_blocks`, contrôle de la clé reçue, chemin de création qui pose la clé après validation, suppression logique ou `D` du journal. |
+| Front | Réserve de clés par table, épuisement géré, dépendances (`depends_on`) dans l'outbox, suppression d'une création jamais envoyée. |
+| Test d'acceptation | Deux appareils créent hors ligne dans leurs blocs, aucune collision ; création + modification + suppression avant envoi : aucune trace côté serveur ; création d'une ligne enfant d'une ligne elle-même créée hors ligne. |
+| Risque | **Moyen** : séquence PostgreSQL et clé fournie par un appelant (modèles sans clé remplissable). |
+
+### Étape 5 : conflits, fusion par champ et centre de synchronisation (L)
+
+Résultat visible : écran `/sync` complet ; deux appareils modifient la même ligne, le conflit s'affiche et se résout.
+
+| Volet | Contenu |
+| --- | --- |
+| API | Fusion par champ (`base_values`), statut `conflict` avec `server_row` et `conflicting_fields`, stratégie déclarée par table. |
+| Front | Écran « centre de synchronisation » (7.3), comparaison champ par champ, résolutions, export de l'outbox. |
+| Test d'acceptation | Champs différents modifiés des deux côtés -> fusion automatique ; même champ -> conflit, aucune écriture ; suppression contre modification -> conflit ; résolution « garder la mienne » applique la valeur ; rien de perdu en cas d'abandon. |
+| Risque | **Moyen** : surtout l'UX ; la logique serveur est simple une fois `base_values` en place. |
+
+### Étape 6 : sécurité de bout en bout et visibilité transitive (M)
+
+Résultat visible : expiration propre, compte suspendu, effacement local, quota.
+
+| Volet | Contenu |
+| --- | --- |
+| API | Balayage `POST /sync/v1/visible` et `depends_on_visibility`, retrait d'un appareil, limites de débit, réponse « compte suspendu ». |
+| Front | Plafond hors ligne, verrouillage, gestion du 401 sans perte, reconnexion d'un autre utilisateur, effacement sur compte suspendu, surveillance du quota, `storage.persist()`. |
+| Test d'acceptation | Session expirée avec 20 mutations en attente puis reconnexion : toutes envoyées ; autre utilisateur : rien envoyé ; compte banni : rien appliqué, données effacées selon réglage ; sortie de visibilité par changement d'une table liée : lignes retirées au balayage. |
+| Risque | **Moyen** : nombreux cas limites ; test sur appareils réels (quota, purges mobiles). |
+
+### Étape 7 : fichiers, enregistrements de modules et chat (M à L)
+
+Résultat visible : joindre un fichier hors ligne (jusqu'à un plafond), remplir un formulaire de module hors ligne.
+
+| Volet | Contenu |
+| --- | --- |
+| API / package | Exposer les enregistrements de modules au mécanisme de synchronisation (aujourd'hui routes dédiées : `routes/api.php`) ; décision sur le chat (3 options en section 10) ; TUS pour la file de fichiers. |
+| Front | Files de fichiers en IndexedDB avec plafonds, dépendances avec les mutations, option « disponible hors ligne ». |
+| Test d'acceptation | Fichier de 5 Mo mis en file puis envoyé après reprise ; reprise après coupure en cours d'envoi ; fichier trop gros refusé avec message. |
+| Risque | **Élevé** : adapter des modules qui n'utilisent pas la Data API, quotas locaux. |
+
+---
+
+## 10. Points à décider par le propriétaire
+
+1. **Quelles données doivent marcher hors ligne en premier ?** Recommandation : référentiels (`countries`, `categories`) pour les étapes 1 à 4 ; les enregistrements de modules en étape 7 car c'est le cas d'usage « terrain », mais il faut d'abord les exposer au mécanisme.
+2. **Durée maximale hors ligne.** Recommandation : 7 jours, alignée sur `sessions.idle_timeout_minutes`. Plus long (jusqu'à 30 jours) suppose de relever cette limite côté serveur et d'accepter un risque plus grand sur un appareil perdu.
+3. **Le chat est-il dans le périmètre ?** Il utilise `/api/chat` (hors Data API) et une visibilité transitive complexe. Recommandation : **non** en v1 ; le chat garde son comportement en ligne avec message « hors ligne ». À revoir quand l'étape 6 existe.
+4. **Identifiants.** Recommandation : plages réservées pour les tables existantes, UUID pour les nouvelles (section 4.3). Alternative : tout nouveau en UUID et pas de création hors ligne sur les tables à entier.
+5. **Règle de conflit par défaut.** Recommandation : rejet si changé (prudent), fusion par champ pour les enregistrements de modules, dernier qui écrit gagne seulement pour des préférences personnelles. Le propriétaire doit valider la liste table par table.
+6. **Bibliothèque de base locale.** Recommandation : `idb` (minuscule). Alternative : IndexedDB brute (zéro dépendance) ou Dexie (plus confortable, plus lourd).
+7. **Chiffrement des données sur l'appareil.** Recommandation v1 : aucun chiffrement applicatif, liste blanche de colonnes, effacement à la déconnexion, chiffrement du disque exigé. Chiffrement par code saisi : à ajouter si des données de santé, financières ou personnelles sensibles sont synchronisées. À trancher avant d'ajouter des tables sensibles.
+8. **Que faire des données d'un compte suspendu sur l'appareil ?** Recommandation : effacement automatique au retour du réseau, avec export des changements non envoyés proposé avant (si l'administrateur l'autorise). Alternative : gel sans effacement.
+9. **Durée de conservation du journal.** Recommandation : 35 jours (supérieure à la session maximale de 30 jours). Plus court force des recopies complètes plus souvent ; plus long coûte du stockage.
+10. **Envoi de fichiers hors ligne.** Recommandation : refusé en v1, mis en file avec plafond en étape 7. À confirmer si les photos prises sur le terrain sont indispensables dès le début.
+
+---
+
+## 11. Ce que cette conception ne couvre pas
+
+- **Hors ligne par site** (un serveur local qui continue de servir plusieurs postes d'un même lieu quand la liaison avec le serveur central est coupée, avec réplication vers lui). Décision explicite : étape ultérieure. Ce document pose pourtant les bases (journal avec curseur, idempotence, époque) dont ce mode aura besoin ; il demandera en plus la réplication logique PostgreSQL ou un second système de synchronisation, et la gestion de conflits entre sites.
+- **Application mobile native** (Android, iOS) : ici l'application Angular dans le navigateur ou en application web installée (PWA). Un client natif aurait besoin d'un stockage local propre (SQLite) et réutiliserait seulement le protocole `/sync/v1`.
+- **Multi-locataire** (plusieurs organisations dans une base) : non traité ; la RLS actuelle est supposée suffire à isoler les utilisateurs. Une isolation par organisation demanderait de l'inclure dans les claims et dans la configuration des tables.
+- **Édition collaborative simultanée du même texte** (type éditeur partagé) : hors sujet, nécessiterait des structures de fusion dédiées (CRDT).
+- **GraphQL, RPC, recherche vectorielle, SQL, Studio** hors ligne.
+- **Connexion hors ligne** (vérification locale d'un mot de passe).
+- **Pare-feu contre les mauvais appareils** (attestation de l'appareil, détection de modification de l'application) : au-delà de la politique d'accès par session et par appareil.
+- **Garantie contre la perte de données par le navigateur** : le navigateur peut purger le stockage local ; la conception limite le risque (`persist()`, alerte), elle ne l'élimine pas. Les modifications non envoyées d'un appareil effacé sont perdues.
+
+### Points non vérifiés à confirmer au démarrage de l'étape concernée
+
+| Point | Étape |
+| --- | --- |
+| Version de PostgreSQL en production (`xid8`, `pg_current_snapshot()` demandent 13 ou plus). | 2 |
+| Modèles sans clé primaire remplissable (insertion avec clé fournie). | 4 |
+| `Writer` et hooks utilisables ligne par ligne avec sous-transaction. | 3 |
+| Cheminement exact de `backup:restore` (même base ou base renommée) pour l'`epoch`. | 2 |
+| Présence de `updated_at` sur chaque table envisagée (utile seulement pour l'affichage, plus pour la synchronisation). | 1 |
+| Transport temps réel effectivement utilisé (Soketi ou Phoenix) et contenu de la charge d'événement. | 2 |
+| Comportement des gardes de routes Angular sans réseau au démarrage. | 1 |
+| Politique d'éviction des données sur les navigateurs mobiles visés. | 6 |
