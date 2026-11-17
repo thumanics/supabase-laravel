@@ -2823,6 +2823,7 @@
       "clear": "Limpar a cópia local",
       "confirm_clear": "Eliminar deste dispositivo todos os dados guardados para leitura offline? Serão lidos de novo do servidor na próxima ligação.",
       "cleared": "Cópia local eliminada."
-    }
+    },
+    "pending_signout": "Sessão terminada neste dispositivo. Será fechada no servidor quando a ligação voltar."
   }
 }

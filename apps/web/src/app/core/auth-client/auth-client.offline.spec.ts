@@ -67,11 +67,14 @@ describe('AuthClient offline session (cold start)', () => {
   };
 
   beforeEach(() => {
+    localStorage.removeItem('pending_signout_at');
     now = 1_760_000_000_000;
     auth = start();
   });
 
   afterEach(async () => {
+    // A sign-out that failed on the network leaves the "owed to the server" flag.
+    localStorage.removeItem('pending_signout_at');
     await snapshots.idle();
     await store.destroy();
   });

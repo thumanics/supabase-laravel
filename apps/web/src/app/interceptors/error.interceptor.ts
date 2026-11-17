@@ -12,6 +12,7 @@ import { saveReturnUrl } from '../guards/auth.guard';
 import { Authority } from 'src/static-data/authority.constants';
 import { AuthClient } from '../core/auth-client';
 import { isNetworkFailure } from '../core/offline/connectivity.service';
+import { PendingSignOutService } from '../core/offline/pending-signout.service';
 
 /**
  * API endpoints that legitimately answer 401 to a visitor (or whose 401 is
@@ -46,6 +47,7 @@ export class SessionErrorHandler {
   private readonly snackBar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
   private readonly authClient = inject(AuthClient);
+  private readonly pendingSignOut = inject(PendingSignOutService);
 
   /** Legacy English text of the "account suspended" answer (kept for old APIs). */
   private readonly ACCOUNT_SUSPENDED_MESSAGE =
@@ -174,6 +176,9 @@ export class SessionErrorHandler {
    * the user locally and send them to their own login page.
    */
   endSessionLocally(): void {
+    // The server did not confirm: its session (the cookie) is still open and
+    // would sign this browser back in when the network returns. Owed.
+    this.pendingSignOut.mark();
     this.handleExpiredSession();
   }
 

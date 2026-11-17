@@ -1,7 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { BehaviorSubject, catchError, from, map, Observable, of, Subscription, tap, throwError } from 'rxjs';
+import { BehaviorSubject, catchError, from, map, Observable, of, Subscription, switchMap, tap, throwError } from 'rxjs';
 import { isNetworkFailure } from '../core/offline/connectivity.service';
+import { PendingSignOutService } from '../core/offline/pending-signout.service';
+import { TranslateService } from '@ngx-translate/core';
 import { Router } from '@angular/router';
 import { environment } from 'src/environments/environment';
 import { User } from '../interfaces/User';
@@ -39,6 +41,8 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly websocketService = inject(WebsocketService);
   private readonly authClient = inject(AuthClient);
+  private readonly pendingSignOut = inject(PendingSignOutService);
+  private readonly translate = inject(TranslateService);
 
   private apiUrl = environment.apiUrl;
   private _user: User | null = null;
@@ -136,9 +140,35 @@ export class AuthService {
     );
   }
 
+  /**
+   * Before a sign-in: a sign-out the server has not heard of is replayed
+   * first, otherwise the old session would outlive it. When the server cannot
+   * be reached the sign-in cannot either: the usual "online only" error.
+   */
+  beforeSignIn(): Observable<void> {
+    if (!this.pendingSignOut.isPending()) {
+      return of(undefined);
+    }
+    return from(this.pendingSignOut.replay()).pipe(
+      switchMap((outcome) =>
+        outcome === 'done'
+          ? of(undefined)
+          : throwError(
+              () =>
+                new HttpErrorResponse({
+                  status: 0,
+                  statusText: 'Offline',
+                  url: `${this.apiUrl}/login`,
+                  error: { message: this.translate.instant('offline.online_only'), code: 'OFFLINE_WRITE' }
+                })
+            )
+      )
+    );
+  }
+
   login(credentials: credentialsFormLogin): Observable<ResponseGlobalServer> {
-    return this.http
-      .post<ResponseGlobalServer>(`${this.apiUrl}/login`, credentials)
+    return this.beforeSignIn()
+      .pipe(switchMap(() => this.http.post<ResponseGlobalServer>(`${this.apiUrl}/login`, credentials)))
       .pipe(
         tap((response) => {
           // The "not logged in" state read by the login page's guard is stale:
@@ -159,6 +189,8 @@ export class AuthService {
     // POST: a state-changing request must never be a GET (CSRF via top-level navigation).
     return this.http.post(`${this.apiUrl}/logout`, {}).pipe(
       tap(() => {
+        // The server confirmed: nothing is owed to it.
+        this.pendingSignOut.clear();
         this.forgetSession();
         if (!isBlocked) {
           this.router.navigate(['/login']);
@@ -172,12 +204,24 @@ export class AuthService {
         // a shared device nothing may stay behind. Only an answer of the
         // server (a 5xx) is still reported to the caller.
         this.forgetSession();
+        if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 419)) {
+          // The session is over on the server too.
+          this.pendingSignOut.clear();
+        } else if (error instanceof HttpErrorResponse && (isNetworkFailure(error.status) || error.status >= 500)) {
+          // Signed out HERE only: the server session (the cookie) is still
+          // open and would sign this browser back in when the network returns.
+          this.pendingSignOut.mark();
+        }
         if (error instanceof HttpErrorResponse && isNetworkFailure(error.status)) {
           if (!isBlocked) {
             void this.router.navigate(['/login']);
           }
-          // No error toast: the user is signed out here, as asked.
-          return of({ status: true, message: '' } as ResponseGlobalServer);
+          // No error toast, but not a plain success either: the message tells
+          // what is true (callers show `message` when it is not empty).
+          return of({
+            status: true,
+            message: this.translate.instant('offline.pending_signout')
+          } as ResponseGlobalServer);
         }
         return throwError(() => error);
       })

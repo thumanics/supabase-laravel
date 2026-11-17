@@ -73,6 +73,11 @@
                 @default {
                   <!-- Formulaire -->
                   <div class="flex flex-col gap-4">
+                    @if (pendingSignOut.pending()) {
+                      <p class="m-0 text-sm text-secondary" role="status" data-testid="pending-signout-notice">
+                        {{ 'offline.pending_signout' | translate }}
+                      </p>
+                    }
                     <div class="flex flex-col">
                       <formly-form
                         [form]="loginFormGroup"

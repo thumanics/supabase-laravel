@@ -10,7 +10,8 @@ import { ConnectivityService } from './connectivity.service';
 export const OFFLINE_SESSION_RETRY_MS = 15_000;
 
 /**
- * Watches a session that was restored from the local snapshot (cold start
+ * Replays an owed sign-out (see `PendingSignOutService`) as soon as the
+ * server answers, and watches a session that was restored from the local snapshot (cold start
  * without network) and confirms it for real as soon as the server answers:
  * when the browser reports the network is back, and every 15 s meanwhile (the
  * `online` event does not fire when only the API was down). A confirmed
@@ -32,9 +33,11 @@ export class OfflineSessionService {
   constructor() {
     effect(() => {
       const offlineSession = this.auth.offlineSession();
+      // A sign-out the server has not heard of is replayed too (below).
+      const owed = this.auth.signOutPending();
       const online = this.connectivity.online();
       untracked(() => {
-        if (!offlineSession) {
+        if (!offlineSession && !owed) {
           this.stopTimer();
           return;
         }
@@ -54,6 +57,10 @@ export class OfflineSessionService {
     }
     this.checking = true;
     try {
+      // First of all: a sign-out the server has not heard of (the person signed
+      // out, or the device locked, without a network). Nothing else may
+      // establish a session before the server closed the old one.
+      await this.auth.retryPendingSignOut();
       const outcome = await this.auth.confirmOfflineSession();
       if (outcome === 'ended') {
         this.leave();

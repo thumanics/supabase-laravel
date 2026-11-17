@@ -24,6 +24,7 @@ import { FormlyMatInputModule } from '@ngx-formly/material/input';
 import { FormlyMatCheckboxModule } from '@ngx-formly/material/checkbox';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
+import { PendingSignOutService } from 'src/app/core/offline/pending-signout.service';
 import { AdminAuthService } from 'src/app/services/admin-auth.service';
 import { SettingsService } from 'src/app/services/settings.service';
 import { PasskeyService } from '../sign-in/passkey.service';
@@ -77,6 +78,8 @@ export class LoginComponent implements OnInit {
   private readonly snackbar = inject(MatSnackBar);
   private readonly settingsService = inject(SettingsService);
   public readonly authService = inject(AuthService);
+  /** The notice "signed out on this device, the server will be told" while one is owed. */
+  protected readonly pendingSignOut = inject(PendingSignOutService);
   private readonly adminAuthService = inject(AdminAuthService);
   private readonly postLogin = inject(PostLoginRedirect);
   private readonly passkeys = inject(PasskeyService);
@@ -265,7 +268,11 @@ export class LoginComponent implements OnInit {
     // Récupérer le token CSRF puis effectuer la connexion admin
     this.adminAuthService
       .getCsrfToken()
-      .pipe(switchMap(() => this.adminAuthService.login(this.loginModel)))
+      .pipe(
+        // An owed sign-out is replayed first (see AuthService.beforeSignIn).
+        switchMap(() => this.authService.beforeSignIn()),
+        switchMap(() => this.adminAuthService.login(this.loginModel))
+      )
       .subscribe({
         next: (response) => {
           this.snackbar.open(response.message!, 'Fermer', { duration: 3000 });

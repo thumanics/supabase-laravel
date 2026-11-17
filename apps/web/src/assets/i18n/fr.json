@@ -2823,6 +2823,7 @@
       "clear": "Vider la copie locale",
       "confirm_clear": "Supprimer de cet appareil toutes les données gardées pour la lecture hors ligne ? Elles seront relues depuis le serveur à la prochaine connexion.",
       "cleared": "Copie locale supprimée."
-    }
+    },
+    "pending_signout": "Déconnecté sur cet appareil. La session sera fermée sur le serveur au retour de la connexion."
   }
 }

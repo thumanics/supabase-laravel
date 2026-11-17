@@ -2824,6 +2824,7 @@
       "clear": "Clear the local copy",
       "confirm_clear": "Delete from this device all the data kept for offline reading? It will be read again from the server on the next connection.",
       "cleared": "Local copy deleted."
-    }
+    },
+    "pending_signout": "Signed out on this device. The session will be closed on the server when the connection returns."
   }
 }

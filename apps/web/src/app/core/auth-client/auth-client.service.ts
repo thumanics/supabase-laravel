@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, NgZone, OnDestroy, computed, inject, signal } from '@angular/core';
 import { Observable, Subject, firstValueFrom } from 'rxjs';
 import { isNetworkFailure } from '../offline/connectivity.service';
+import { PendingSignOutService } from '../offline/pending-signout.service';
 import { SessionSnapshotService } from '../offline/session-snapshot.service';
 import { AuthBroadcast } from './auth-broadcast';
 import { AUTH_BROADCAST_CHANNEL, AUTH_STATUS_URL, AUTH_URL } from './auth-client.config';
@@ -28,6 +29,9 @@ import {
   Factor,
   SignOutScope
 } from './auth-client.types';
+
+/** Rejection of a session check that was held back by an owed sign-out. */
+const SIGN_OUT_PENDING = Symbol('sign-out-pending');
 
 /** Events another tab must hear about. */
 const SHARED_EVENTS: ReadonlySet<AuthChangeEvent> = new Set<AuthChangeEvent>([
@@ -73,6 +77,7 @@ export class AuthClient implements OnDestroy {
   private readonly url = inject(AUTH_URL).replace(/\/+$/, '');
   private readonly statusUrl = inject(AUTH_STATUS_URL);
   private readonly snapshots = inject(SessionSnapshotService);
+  private readonly pendingSignOut = inject(PendingSignOutService);
 
   private readonly state = signal<AuthState>({ status: 'loading', session: null });
   private readonly rawStatus = signal<AuthStatusPayload | null>(null);
@@ -104,6 +109,11 @@ export class AuthClient implements OnDestroy {
    * server answers (`confirmOfflineSession`), at sign-out and on a 401.
    */
   readonly offlineSession = this.offlineFlag.asReadonly();
+  /**
+   * This browser signed out (or locked) while the server could not be reached:
+   * the server still has to be told. While true no session is established.
+   */
+  readonly signOutPending = this.pendingSignOut.pending;
   /** Factors of the account, once `mfa.listFactors()` ran (null before). */
   readonly factors = this.factorList.asReadonly();
   /** Last GET /api/authenticate payload, for the legacy AuthService only. */
@@ -148,7 +158,9 @@ export class AuthClient implements OnDestroy {
    * callers share one request.
    */
   getSession(): Promise<AuthResult<{ session: AuthSession | null }>> {
-    if (this.loadedGeneration === this.generation && this.ready()) {
+    // A sign-out the server has not heard of yet: every check goes through the
+    // replay first (the login page loading, a guard), never the cached state.
+    if (this.loadedGeneration === this.generation && this.ready() && !this.pendingSignOut.isPending()) {
       return Promise.resolve({ data: { session: this.session() }, error: null });
     }
     return this.fetchSession();
@@ -378,6 +390,10 @@ export class AuthClient implements OnDestroy {
     // as an error of the local sign-out; the other devices are untouched.
     if (scope !== 'others') {
       this.notifySignedOut();
+      if (error !== null && isNetworkFailure(error.status)) {
+        // Signed out here only: the server session is still open.
+        this.pendingSignOut.mark();
+      }
       return { error: error !== null && isNetworkFailure(error.status) && scope === 'local' ? null : error };
     }
     return { error };
@@ -386,6 +402,14 @@ export class AuthClient implements OnDestroy {
   // ---------------------------------------------------------------------
   // Offline session (cold start without network)
   // ---------------------------------------------------------------------
+
+  /** Replays an owed sign-out (the network may be back): 'none' when nothing is owed. */
+  async retryPendingSignOut(): Promise<'none' | 'done' | 'offline'> {
+    if (!this.pendingSignOut.isPending()) {
+      return 'none';
+    }
+    return this.pendingSignOut.replay();
+  }
 
   /**
    * Re-runs the real session check of a session restored from the local
@@ -458,7 +482,7 @@ export class AuthClient implements OnDestroy {
     if (known !== null) {
       return { data: { session: known }, error: null };
     }
-    if (this.ready()) {
+    if (this.ready() || this.pendingSignOut.isPending()) {
       return { data: null, error };
     }
     const restored = await this.snapshots.load();
@@ -488,6 +512,9 @@ export class AuthClient implements OnDestroy {
   }
 
   private async reload(forced?: AuthChangeEvent): Promise<void> {
+    // Reached after a sign-in (or a factor) the server accepted: the cookie
+    // now names the NEW session, the old sign-out owed is moot.
+    this.pendingSignOut.clear();
     this.invalidate();
     await this.fetchSession('local', forced);
   }
@@ -501,7 +528,16 @@ export class AuthClient implements OnDestroy {
       return this.load.promise;
     }
 
-    const promise = firstValueFrom(this.http.get<AuthStatusPayload>(this.statusUrl)).then(
+    // While a sign-out is owed to the server, `/authenticate` is not asked and
+    // no session is established: the sign-out is replayed first. Cleared by the
+    // server's answer, the NEXT check asks `/authenticate` as usual.
+    const request: Promise<AuthStatusPayload> = this.pendingSignOut.isPending()
+      ? // Whatever the replay says, this check ends signed out: replayed, the
+        // cookie is gone; not replayed, nothing may open a session yet.
+        this.pendingSignOut.replay().then(() => Promise.reject(SIGN_OUT_PENDING))
+      : firstValueFrom(this.http.get<AuthStatusPayload>(this.statusUrl));
+
+    const promise = request.then(
       (payload) => {
         // A newer invalidate() happened meanwhile (a login, a code, another
         // tab): this answer may be stale, ask again rather than hand it to a
@@ -518,6 +554,13 @@ export class AuthClient implements OnDestroy {
       (error: unknown) => {
         if (generation !== this.generation) {
           return this.fetchSession(origin);
+        }
+        if (error === SIGN_OUT_PENDING) {
+          // Signed out here, the server not reachable yet: stay signed out.
+          this.rawStatus.set({ status: false, user: null });
+          this.loadedGeneration = generation;
+          this.applyState(null, origin);
+          return { data: { session: null }, error: null };
         }
         const authError = toAuthError(error);
         // 401 session_expired: packages/auth refused a revoked / idle / too

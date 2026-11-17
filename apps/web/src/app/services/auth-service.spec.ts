@@ -25,6 +25,8 @@ import {
 } from '../core/auth-client';
 import { NavigationLoaderService } from '../core/navigation/navigation-loader.service';
 import { httpInterceptors } from '../interceptors';
+import { PENDING_SIGNOUT_KEY, PendingSignOutService } from '../core/offline/pending-signout.service';
+import { SessionErrorHandler } from '../interceptors/error.interceptor';
 import { AuthService } from './auth-service';
 import { LanguageService } from './language.service';
 import { WebsocketService } from './websocket.service';
@@ -55,6 +57,7 @@ describe('AuthService on top of AuthClient', () => {
   let websocket: jasmine.SpyObj<WebsocketService>;
 
   beforeEach(() => {
+    localStorage.removeItem(PENDING_SIGNOUT_KEY);
     websocket = jasmine.createSpyObj<WebsocketService>(
       'WebsocketService',
       ['initListeners', 'disconnectListeners'],
@@ -98,7 +101,10 @@ describe('AuthService on top of AuthClient', () => {
     spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    localStorage.removeItem(PENDING_SIGNOUT_KEY);
+    http.verify();
+  });
 
   async function signIn(): Promise<AuthClient> {
     TestBed.inject(AuthService);
@@ -209,6 +215,79 @@ describe('AuthService on top of AuthClient', () => {
     expect(auth.offlineSession()).toBeFalse();
     expect(TestBed.inject(AuthService).user).toBeNull();
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  describe('sign-out owed to the server', () => {
+    const pendingFlag = () => TestBed.inject(PendingSignOutService).isPending();
+
+    it('an offline sign-out sets the flag, and its answer says what is true (not a plain success)', async () => {
+      await signIn();
+      const logout = firstValueFrom(TestBed.inject(AuthService).logout());
+      http
+        .expectOne(`${api}/logout`)
+        .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+
+      const response = (await logout) as { message: string };
+      expect(pendingFlag()).toBeTrue();
+      // The (untranslated, in this spec) pending notice, never an empty or "success" message.
+      expect(response.message).toBe('offline.pending_signout');
+    });
+
+    it('a confirmed sign-out (200) does not set it', async () => {
+      await signIn();
+      const logout = firstValueFrom(TestBed.inject(AuthService).logout());
+      http.expectOne(`${api}/logout`).flush({ message: 'bye' });
+      await logout;
+      expect(pendingFlag()).toBeFalse();
+    });
+
+    it('a sign-out answered 401 (session already gone) does not set it', async () => {
+      await signIn();
+      const logout = firstValueFrom(TestBed.inject(AuthService).logout(), { defaultValue: null }).catch(() => null);
+      http.expectOne(`${api}/logout`).flush({ message: 'x' }, { status: 401, statusText: 'Unauthorized' });
+      await logout;
+      expect(pendingFlag()).toBeFalse();
+    });
+
+    it('the idle lock (session ended locally, server not heard) sets it; an expired session (401) does not', async () => {
+      await signIn();
+      TestBed.inject(SessionErrorHandler).endSessionLocally();
+      expect(pendingFlag()).toBeTrue();
+      expect(TestBed.inject(AuthClient).status()).toBe('signed_out');
+    });
+
+    it('signing in with the flag set replays the sign-out first, then signs in', async () => {
+      TestBed.inject(PendingSignOutService).mark();
+      const login = firstValueFrom(
+        TestBed.inject(AuthService).login({ email: 'a@b.cd', password: 'x' } as never)
+      );
+      await new Promise((resolve) => setTimeout(resolve));
+      http.expectOne(`${api}/csrf-cookie`).flush({});
+      await new Promise((resolve) => setTimeout(resolve));
+      http.expectOne(`${api}/logout`).flush({});
+      await new Promise((resolve) => setTimeout(resolve));
+      http.expectOne(`${api}/login`).flush({ status: true });
+      await login;
+      expect(pendingFlag()).toBeFalse();
+    });
+
+    it('signing in with the flag set and the server unreachable fails with the offline message, without a login request', async () => {
+      TestBed.inject(PendingSignOutService).mark();
+      const login = firstValueFrom(
+        TestBed.inject(AuthService).login({ email: 'a@b.cd', password: 'x' } as never)
+      ).catch((error) => error);
+      await new Promise((resolve) => setTimeout(resolve));
+      http.expectOne(`${api}/csrf-cookie`).flush({});
+      await new Promise((resolve) => setTimeout(resolve));
+      http
+        .expectOne(`${api}/logout`)
+        .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+
+      const error = await login;
+      expect(error.error.code).toBe('OFFLINE_WRITE');
+      http.expectNone(`${api}/login`);
+      expect(pendingFlag()).toBeTrue();
+    });
   });
 
   it('does not bounce the /mfa page through /otp on a 403 otp_required', async () => {
