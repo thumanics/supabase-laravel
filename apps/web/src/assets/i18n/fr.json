@@ -2822,7 +2822,29 @@
       },
       "clear": "Vider la copie locale",
       "confirm_clear": "Supprimer de cet appareil toutes les données gardées pour la lecture hors ligne ? Elles seront relues depuis le serveur à la prochaine connexion.",
-      "cleared": "Copie locale supprimée."
+      "cleared": "Copie locale supprimée.",
+      "pull": {
+        "title": "Tables tenues à jour",
+        "intro": "Ces tables sont copiées sur cet appareil et rafraîchies depuis le serveur au fil des changements (une suppression, ou une ligne que vous ne voyez plus, disparaît aussi ici).",
+        "now": "Synchroniser maintenant",
+        "now_table": "Synchroniser",
+        "syncing": "Synchronisation...",
+        "never": "Jamais",
+        "ready": "Copie complète",
+        "incomplete": "Copie en cours",
+        "columns": {
+          "table": "Table",
+          "rows": "Lignes",
+          "last_pull": "Dernière synchronisation",
+          "cursor": "Curseur"
+        },
+        "cursor": {
+          "none": "Pas encore de copie",
+          "snapshot": "Première copie, non terminée",
+          "current": "À jour avec le journal"
+        },
+        "error": "Dernière tentative en échec : {{reason}}"
+      }
     },
     "pending_signout": "Déconnecté sur cet appareil. La session sera fermée sur le serveur au retour de la connexion."
   }

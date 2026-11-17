@@ -6,6 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { ConnectivityService } from 'src/app/core/offline/connectivity.service';
+import { SyncService } from 'src/app/core/offline/sync.service';
 import {
   CachedTableSummary,
   OFFLINE_MAX_AGE_DAYS,
@@ -64,6 +65,67 @@ export interface StorageUsage {
           }
         </div>
 
+        <section class="flex flex-col gap-3" data-testid="pull-section">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 class="m-0 text-base">{{ 'offline.sync.pull.title' | translate }}</h2>
+            <span class="sp-grow"></span>
+            <button
+              mat-flat-button
+              color="primary"
+              type="button"
+              data-testid="pull-now"
+              [disabled]="sync.running() || !connectivity.online()"
+              (click)="sync.syncAll()"
+            >
+              {{ (sync.running() ? 'offline.sync.pull.syncing' : 'offline.sync.pull.now') | translate }}
+            </button>
+          </div>
+          <p class="m-0 text-secondary text-sm">{{ 'offline.sync.pull.intro' | translate }}</p>
+          <table class="sp-table" data-testid="pull-table">
+            <thead>
+              <tr>
+                <th>{{ 'offline.sync.pull.columns.table' | translate }}</th>
+                <th>{{ 'offline.sync.pull.columns.rows' | translate }}</th>
+                <th>{{ 'offline.sync.pull.columns.last_pull' | translate }}</th>
+                <th>{{ 'offline.sync.pull.columns.cursor' | translate }}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of sync.status(); track line.table) {
+                <tr [attr.data-testid]="'pull-' + line.table">
+                  <td>{{ line.table }}</td>
+                  <td>{{ line.rows | number }}</td>
+                  <td>
+                    @if (line.lastPullAt; as at) {
+                      {{ at | date: 'medium' }}
+                    } @else {
+                      {{ 'offline.sync.pull.never' | translate }}
+                    }
+                  </td>
+                  <td>
+                    {{ 'offline.sync.pull.cursor.' + line.cursor | translate }}
+                    @if (line.error; as reason) {
+                      <span class="sp-pill sp-pill--danger ml-2">{{ 'offline.sync.pull.error' | translate: { reason: reason } }}</span>
+                    }
+                  </td>
+                  <td>
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [attr.data-testid]="'pull-now-' + line.table"
+                      [disabled]="sync.running() || !connectivity.online()"
+                      (click)="sync.syncAll(line.table)"
+                    >
+                      {{ 'offline.sync.pull.now_table' | translate }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+
         @if (tables().length === 0) {
           <p class="m-0" data-testid="sync-empty">{{ 'offline.sync.empty' | translate }}</p>
         } @else {
@@ -101,6 +163,7 @@ export interface StorageUsage {
 })
 export class SyncSettingsComponent {
   protected readonly cache = inject(OfflineCache);
+  protected readonly sync = inject(SyncService);
   protected readonly connectivity = inject(ConnectivityService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);

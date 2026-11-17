@@ -6,7 +6,9 @@ import { RestError, RestRequest, RestResponse } from '../data-client/rest-types'
 import { ConnectivityService, isNetworkFailure } from './connectivity.service';
 import { OFFLINE_MAX_AGE_DAYS, OFFLINE_MAX_AGE_MS } from './offline-cache.constants';
 import { SessionSnapshotService } from './session-snapshot.service';
-import { CachedQuery, CachedResponse, OfflineStore, queryKey } from './offline-store';
+import { evaluateLocalQuery, parseLocalQuery } from './local-query';
+import { CachedQuery, CachedResponse, OfflineStore, SYNC_META_PREFIX, queryKey } from './offline-store';
+import { parseSyncState } from './sync-state';
 
 /**
  * Tables whose reads are kept in the local copy (step 1: read only). The
@@ -132,7 +134,7 @@ export class OfflineCache {
     const key = queryKey(request.table, request.query, request.headers);
 
     if (this.connectivity.browserOffline()) {
-      return this.fromCopy(key, userId);
+      return this.fromCopy(request, key, userId);
     }
     // Read now, not when the answer arrives (see `remember`).
     const epoch = this.epoch;
@@ -143,7 +145,7 @@ export class OfflineCache {
           return of(response);
         }
         if (isNetworkFailure(response.status)) {
-          return this.fromCopy(key, userId);
+          return this.fromCopy(request, key, userId);
         }
         return of(response);
       })
@@ -318,6 +320,35 @@ export class OfflineCache {
     }
   }
 
+  /**
+   * Runs `job` (a write to the store) only if the copy still belongs to the
+   * user and the clear-count `owner` was captured with BEFORE the request left:
+   * an answer that arrives after a sign-out or a user switch is dropped. The
+   * store's owner is claimed first, like `rememberHttp` does. Resolves false
+   * when the job was dropped.
+   */
+  commit(owner: CopyOwner | null, job: () => Promise<void>): Promise<boolean> {
+    if (owner === null) {
+      return Promise.resolve(false);
+    }
+    let ran = false;
+    return this.enqueue(async () => {
+      if (owner.epoch !== this.epoch || this.userId() !== owner.userId) {
+        return;
+      }
+      const stored = await this.store.getMeta('owner');
+      if (stored !== undefined && stored !== owner.userId) {
+        await this.store.clearForNewOwner();
+      }
+      if (stored !== owner.userId) {
+        await this.store.setMeta('owner', owner.userId);
+      }
+      await job();
+      ran = true;
+      this.revision.update((value) => value + 1);
+    }).then(() => ran);
+  }
+
   /** The translated "available online only" / "not available offline" message. */
   offlineMessage(kind: 'write' | 'read'): string {
     return this.message(kind === 'write' ? 'offline.online_only' : 'offline.not_available');
@@ -410,8 +441,8 @@ export class OfflineCache {
     });
   }
 
-  private fromCopy(key: string, userId: string): Observable<RestResponse<unknown>> {
-    return from(this.readCopy(key, userId)).pipe(
+  private fromCopy(request: RestRequest, key: string, userId: string): Observable<RestResponse<unknown>> {
+    return from(this.readTableCopy(request, userId).then((answer) => answer ?? this.readCopy(key, userId))).pipe(
       map((entry) => {
         if (entry === null) {
           return this.failure(OFFLINE_ERROR_UNAVAILABLE, 'offline.not_available');
@@ -429,6 +460,46 @@ export class OfflineCache {
         } satisfies RestResponse<unknown>;
       })
     );
+  }
+
+  /**
+   * The answer of a read from the per-table copy kept by the pull (step 2), or
+   * null when it cannot give one faithfully: the table is not synchronised yet
+   * or not complete, the copy belongs to someone else, or the query is out of
+   * what the local evaluator supports (see `local-query.ts`).
+   */
+  private async readTableCopy(request: RestRequest, userId: string): Promise<CachedQuery | null> {
+    const query = parseLocalQuery(request);
+    if (query === null) {
+      return null;
+    }
+    await this.queue;
+    try {
+      if ((await this.store.getMeta('owner')) !== userId) {
+        return null;
+      }
+      const state = parseSyncState(await this.store.getMeta(`${SYNC_META_PREFIX}${request.table}`));
+      if (!state.ready || state.primaryKey === null || state.lastPullAt === null) {
+        return null;
+      }
+      const rows = (await this.store.listRows(request.table)).map((entry) => entry.row);
+      const answer = evaluateLocalQuery(rows, query, state.primaryKey);
+      if (answer === null) {
+        return null;
+      }
+      return {
+        key: '',
+        table: request.table,
+        query: request.query,
+        fetchedAt: state.lastPullAt,
+        rows: answer.data.length,
+        bytes: 0,
+        count: answer.count,
+        data: answer.data
+      };
+    } catch {
+      return null;
+    }
   }
 
   private async readCopy(key: string, userId: string): Promise<CachedQuery | null> {

@@ -139,7 +139,7 @@ class PublicationAdminTest extends RealtimeTestCase
     {
         Sanctum::actingAs($this->makeUser('admin'));
 
-        foreach (['personal_access_tokens', 'password_reset_tokens', 'sessions', 'migrations', 'jobs', 'failed_jobs', 'cache', 'auth_refresh_tokens', 'otps'] as $table) {
+        foreach (['personal_access_tokens', 'password_reset_tokens', 'sessions', 'migrations', 'jobs', 'failed_jobs', 'cache', 'auth_refresh_tokens', 'otps', 'sync_changes', 'sync_meta'] as $table) {
             $this->postJson(self::BASE.'/publications', ['table' => $table])
                 ->assertUnprocessable()
                 ->assertJsonValidationErrors('table');
@@ -150,7 +150,7 @@ class PublicationAdminTest extends RealtimeTestCase
 
         $publishable = $this->getJson(self::BASE.'/publications')->assertOk()->json('meta.publishable');
         $this->assertContains('users', $publishable);
-        $this->assertSame([], array_values(array_intersect($publishable, ['personal_access_tokens', 'password_reset_tokens', 'sessions', 'migrations', 'jobs', 'cache', 'auth_refresh_tokens'])));
+        $this->assertSame([], array_values(array_intersect($publishable, ['personal_access_tokens', 'password_reset_tokens', 'sessions', 'migrations', 'jobs', 'cache', 'auth_refresh_tokens', 'sync_changes', 'sync_meta'])));
 
         // A row written by hand is ignored: never captured nor broadcast.
         app(StoredPublications::class)->store('personal_access_tokens', ['insert'], 'table', [], null);

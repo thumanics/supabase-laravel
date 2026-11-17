@@ -51,3 +51,7 @@ if ((bool) config('backup.schedule.enabled')) {
 }
 
 Schedule::command('webhooks:prune')->dailyAt('03:00');
+
+// packages/sync: journal entries older than sync.retention_days (35) go; a
+// client whose cursor is older is told to start again.
+Schedule::command('sync:prune')->dailyAt('03:15');

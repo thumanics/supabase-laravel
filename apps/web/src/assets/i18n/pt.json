@@ -2822,7 +2822,29 @@
       },
       "clear": "Limpar a cópia local",
       "confirm_clear": "Eliminar deste dispositivo todos os dados guardados para leitura offline? Serão lidos de novo do servidor na próxima ligação.",
-      "cleared": "Cópia local eliminada."
+      "cleared": "Cópia local eliminada.",
+      "pull": {
+        "title": "Tabelas mantidas atualizadas",
+        "intro": "Estas tabelas são copiadas neste dispositivo e atualizadas a partir do servidor à medida que mudam (uma exclusão, ou uma linha que você já não vê, também desaparece aqui).",
+        "now": "Sincronizar agora",
+        "now_table": "Sincronizar",
+        "syncing": "Sincronizando...",
+        "never": "Nunca",
+        "ready": "Cópia completa",
+        "incomplete": "Cópia em andamento",
+        "columns": {
+          "table": "Tabela",
+          "rows": "Linhas",
+          "last_pull": "Última sincronização",
+          "cursor": "Cursor"
+        },
+        "cursor": {
+          "none": "Ainda sem cópia",
+          "snapshot": "Primeira cópia, não concluída",
+          "current": "Em dia com o diário"
+        },
+        "error": "Última tentativa falhou: {{reason}}"
+      }
     },
     "pending_signout": "Sessão terminada neste dispositivo. Será fechada no servidor quando a ligação voltar."
   }

@@ -1,0 +1,33 @@
+{
+    "name": "supabase-laravel/sync",
+    "description": "Offline synchronisation for the Data API (packages/rest): a change journal written by triggers (cursor safe against late commits), and an incremental pull that returns what the caller may see now, through the Data API's own reader and Row Level Security.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "postgresql", "sync", "offline", "change journal", "supabase"],
+    "require": {
+        "php": "^8.3",
+        "ext-pdo_pgsql": "*",
+        "illuminate/console": "^12.0|^13.0",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/routing": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "supabase-laravel/rest": "*",
+        "supabase-laravel/rls": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "SupabaseLaravel\\Sync\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "SupabaseLaravel\\Sync\\SyncServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

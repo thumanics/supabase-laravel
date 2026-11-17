@@ -268,7 +268,7 @@ return [
         'personal_access_tokens', 'password_reset_tokens', 'password_resets', 'sessions',
         'migrations', 'jobs', 'job_batches', 'failed_jobs', 'job_statuses', 'cache', 'cache_locks',
         'otps', 'auth_*', 'oauth_*', 'telescope_*', 'storage_object_links', 'storage_resumable_uploads',
-        'webhooks', 'webhook_deliveries', 'settings',
+        'webhooks', 'webhook_deliveries', 'settings', 'sync_*',
     ],
 
     'always_hidden' => ['password', 'remember_token', '*password*', '*secret*', '*token*'],

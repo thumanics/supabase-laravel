@@ -2,6 +2,7 @@ import { EnvironmentProviders, inject, isDevMode, makeEnvironmentProviders, prov
 import { AuthClient } from '../auth-client';
 import { OfflineCache } from './offline-cache.service';
 import { OfflineSessionService } from './offline-session.service';
+import { SyncService } from './sync.service';
 
 /**
  * Wires the offline layer to the application:
@@ -23,6 +24,8 @@ export function provideOfflineSupport(): EnvironmentProviders {
       const auth = inject(AuthClient);
       // Confirms a session restored from the snapshot as soon as the server answers.
       inject(OfflineSessionService);
+      // Keeps the per-table copy current: at sign-in, when the server returns, on an interval.
+      inject(SyncService);
 
       auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_OUT') {

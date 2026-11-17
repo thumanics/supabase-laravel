@@ -13,6 +13,7 @@ use SupabaseLaravel\GraphQL\GraphQLServiceProvider;
 use SupabaseLaravel\Realtime\RealtimeServiceProvider;
 use SupabaseLaravel\Rls\RlsServiceProvider;
 use SupabaseLaravel\Storage\StorageServiceProvider;
+use SupabaseLaravel\Sync\SyncServiceProvider;
 use SupabaseLaravel\Vector\VectorServiceProvider;
 use SupabaseLaravel\Webhooks\WebhooksServiceProvider;
 
@@ -32,4 +33,5 @@ return [
     CronServiceProvider::class,
     WebhooksServiceProvider::class,
     GraphQLServiceProvider::class,
+    SyncServiceProvider::class,
 ];

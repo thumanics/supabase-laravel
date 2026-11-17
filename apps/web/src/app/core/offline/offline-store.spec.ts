@@ -117,6 +117,72 @@ describe('OfflineStore', () => {
     expect(await store.listResponses()).toEqual([]);
   });
 
+  describe('per-table copy', () => {
+    const row = (table: string, id: number, title = 'a') => ({ table, key: String(id), row: { id, title } });
+
+    it('applies a page atomically: upserts, removals and the state together', async () => {
+      await store.applyPage('categories', { upserts: [row('categories', 1), row('categories', 2)], remove: [], state: '{"n":1}' });
+      await store.applyPage('categories', { upserts: [row('categories', 2, 'b')], remove: ['1', '9'], state: '{"n":2}' });
+
+      expect((await store.listRows('categories')).map((r) => r.row)).toEqual([{ id: 2, title: 'b' }]);
+      expect(await store.getMeta('sync:categories')).toBe('{"n":2}');
+      expect(await store.countRows('categories')).toBe(1);
+    });
+
+    it('keeps the rows of one table apart from another', async () => {
+      await store.applyPage('categories', { upserts: [row('categories', 1)], remove: [], state: '{}' });
+      await store.applyPage('menus', { upserts: [row('menus', 1)], remove: [], state: '{}' });
+
+      expect(await store.countRows('categories')).toBe(1);
+      await store.resetTable('categories', null);
+      expect(await store.countRows('categories')).toBe(0);
+      expect(await store.countRows('menus')).toBe(1);
+      expect(await store.getMeta('sync:categories')).toBeUndefined();
+      expect(await store.getMeta('sync:menus')).toBe('{}');
+    });
+
+    it('rolls a page back entirely when it fails', async () => {
+      const bad = { table: 'categories', key: undefined as unknown as string, row: {} };
+      await expectAsync(store.applyPage('categories', { upserts: [row('categories', 1), bad], remove: [], state: '{"x":1}' })).toBeRejected();
+
+      expect(await store.countRows('categories')).toBe(0);
+      expect(await store.getMeta('sync:categories')).toBeUndefined();
+    });
+
+    it('lists the pull state of every table', async () => {
+      await store.applyPage('categories', { upserts: [], remove: [], state: '{"a":1}' });
+      await store.setMeta('owner', 'user-a');
+
+      expect(await store.listSyncState()).toEqual({ categories: '{"a":1}' });
+    });
+
+    it('is dropped by clearCopy, clearForNewOwner and clearAll, state included', async () => {
+      for (const clear of ['clearCopy', 'clearForNewOwner', 'clearAll'] as const) {
+        await store.applyPage('categories', { upserts: [row('categories', 1)], remove: [], state: '{}' });
+        await store.setMeta('session', '{}');
+        await store[clear]();
+        expect(await store.countRows('categories')).toBe(0);
+        expect(await store.getMeta('sync:categories')).toBeUndefined();
+      }
+    });
+
+    it('migrates a version 2 database keeping its meta and adding the rows store', async () => {
+      const old = await openDB(name, 2, {
+        upgrade: (db) => {
+          db.createObjectStore('meta');
+          db.createObjectStore('queries', { keyPath: 'key' }).createIndex('by-table', 'table');
+          db.createObjectStore('responses', { keyPath: 'key' }).createIndex('by-group', 'group');
+        }
+      });
+      await old.put('meta', 'user-a', 'owner');
+      old.close();
+
+      expect(await store.version()).toBe(OFFLINE_DB_VERSION);
+      expect(await store.getMeta('owner')).toBe('user-a');
+      expect(await store.listRows('categories')).toEqual([]);
+    });
+  });
+
   it('keeps its data when reopened', async () => {
     await store.putQuery(entry('countries', 'a=1'));
     await store.setMeta('owner', 'user-a');
@@ -126,10 +192,10 @@ describe('OfflineStore', () => {
     expect(await store.getMeta('owner')).toBe('user-a');
   });
 
-  it('creates the meta, queries and responses stores through the numbered migrations', async () => {
+  it('creates the meta, queries, responses and rows stores through the numbered migrations', async () => {
     await store.version();
     const raw = await openDB(name);
-    expect(Array.from(raw.objectStoreNames).sort()).toEqual(['meta', 'queries', 'responses']);
+    expect(Array.from(raw.objectStoreNames).sort()).toEqual(['meta', 'queries', 'responses', 'rows']);
     raw.close();
   });
 

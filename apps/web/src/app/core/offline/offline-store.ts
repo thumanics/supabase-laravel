@@ -11,7 +11,7 @@ export const OFFLINE_DB_NAME = new InjectionToken<string>('OFFLINE_DB_NAME', {
  * Structure version of the local database. Raise it with a new entry of
  * `MIGRATIONS`, never by editing an existing one.
  */
-export const OFFLINE_DB_VERSION = 2;
+export const OFFLINE_DB_VERSION = 3;
 
 /** One cached answer of the Data API: a query of a table and the rows it returned. */
 export interface CachedQuery {
@@ -51,8 +51,21 @@ export interface CachedResponse {
   body: unknown;
 }
 
-/** Keys of the `meta` store: who owns the copy, the local session snapshot (JSON text). */
-export type MetaKey = 'owner' | 'session';
+/**
+ * One row of a synchronised table (step 2): the row as the Data API returns
+ * it, kept current by the pull. `key` is the primary key as text.
+ */
+export interface TableRow {
+  table: string;
+  key: string;
+  row: Record<string, unknown>;
+}
+
+/** Prefix of the `meta` keys that hold the pull state of one table (JSON text, `SyncTableState`). */
+export const SYNC_META_PREFIX = 'sync:';
+
+/** Keys of the `meta` store: who owns the copy, the local session snapshot, the pull state of a table. */
+export type MetaKey = 'owner' | 'session' | `sync:${string}`;
 
 interface OfflineSchema extends DBSchema {
   /** Small values: who owns the copy. Never dropped by a migration. */
@@ -68,6 +81,12 @@ interface OfflineSchema extends DBSchema {
     key: string;
     value: CachedResponse;
     indexes: { 'by-group': string };
+  };
+  /** The per-table copy kept by the incremental pull (step 2). Rebuilt by a resync. */
+  rows: {
+    key: [string, string];
+    value: TableRow;
+    indexes: { 'by-table': string };
   };
 }
 
@@ -92,8 +111,26 @@ const MIGRATIONS: Record<number, Upgrade> = {
   2: (db) => {
     const responses = db.createObjectStore('responses', { keyPath: 'key' });
     responses.createIndex('by-group', 'group');
+  },
+  // The per-table copy of the synchronised tables (step 2). The cursor and the
+  // epoch of each table live in `meta` under `sync:<table>`.
+  3: (db) => {
+    const rows = db.createObjectStore('rows', { keyPath: ['table', 'key'] });
+    rows.createIndex('by-table', 'table');
   }
 };
+
+/** Deletes the `sync:<table>` keys of a `meta` store opened in a read-write transaction. */
+async function deleteSyncMeta(meta: {
+  getAllKeys(): Promise<string[]>;
+  delete(key: MetaKey): Promise<void>;
+}): Promise<void> {
+  for (const key of await meta.getAllKeys()) {
+    if (key.startsWith(SYNC_META_PREFIX)) {
+      await meta.delete(key as MetaKey);
+    }
+  }
+}
 
 /** Key of a cached query: the table, its query string and the headers that change the answer. */
 export function queryKey(table: string, query: string, headers: Record<string, string>): string {
@@ -207,8 +244,14 @@ export class OfflineStore {
   /** Drops the cached answers; keeps the metadata. */
   async clearCopy(): Promise<void> {
     const db = await this.db();
-    const tx = db.transaction(['queries', 'responses'], 'readwrite');
-    await Promise.all([tx.objectStore('queries').clear(), tx.objectStore('responses').clear(), tx.done]);
+    const tx = db.transaction(['queries', 'responses', 'rows', 'meta'], 'readwrite');
+    await Promise.all([
+      tx.objectStore('queries').clear(),
+      tx.objectStore('responses').clear(),
+      tx.objectStore('rows').clear(),
+      deleteSyncMeta(tx.objectStore('meta')),
+      tx.done
+    ]);
   }
 
   /**
@@ -218,10 +261,12 @@ export class OfflineStore {
    */
   async clearForNewOwner(): Promise<void> {
     const db = await this.db();
-    const tx = db.transaction(['queries', 'responses', 'meta'], 'readwrite');
+    const tx = db.transaction(['queries', 'responses', 'rows', 'meta'], 'readwrite');
     await Promise.all([
       tx.objectStore('queries').clear(),
       tx.objectStore('responses').clear(),
+      tx.objectStore('rows').clear(),
+      deleteSyncMeta(tx.objectStore('meta')),
       tx.objectStore('meta').delete('owner'),
       tx.done
     ]);
@@ -230,13 +275,87 @@ export class OfflineStore {
   /** Drops everything: the copy, who owned it and the session snapshot. */
   async clearAll(): Promise<void> {
     const db = await this.db();
-    const tx = db.transaction(['queries', 'responses', 'meta'], 'readwrite');
+    const tx = db.transaction(['queries', 'responses', 'rows', 'meta'], 'readwrite');
     await Promise.all([
       tx.objectStore('queries').clear(),
       tx.objectStore('responses').clear(),
+      tx.objectStore('rows').clear(),
       tx.objectStore('meta').clear(),
       tx.done
     ]);
+  }
+
+  // -------------------------------------------------------------------
+  // Per-table copy (step 2)
+  // -------------------------------------------------------------------
+
+  /** Every row of a synchronised table, in key order of the store. */
+  async listRows(table: string): Promise<TableRow[]> {
+    return (await this.db()).getAllFromIndex('rows', 'by-table', table);
+  }
+
+  async countRows(table: string): Promise<number> {
+    return (await this.db()).countFromIndex('rows', 'by-table', table);
+  }
+
+  /** The pull state of every table (text of the JSON each `sync:<table>` key holds). */
+  async listSyncState(): Promise<Record<string, string>> {
+    const db = await this.db();
+    const state: Record<string, string> = {};
+    for (const key of await db.getAllKeys('meta')) {
+      if (key.startsWith(SYNC_META_PREFIX)) {
+        const value = await db.get('meta', key);
+        if (value !== undefined) {
+          state[key.slice(SYNC_META_PREFIX.length)] = value;
+        }
+      }
+    }
+    return state;
+  }
+
+  /**
+   * One page of a pull, applied atomically: the upserts, the deletions, the
+   * rows that left the caller's visibility and the new state of the table are
+   * written in ONE transaction, so the copy never shows half a page.
+   */
+  async applyPage(
+    table: string,
+    page: { upserts: TableRow[]; remove: string[]; state: string }
+  ): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction(['rows', 'meta'], 'readwrite');
+    const rows = tx.objectStore('rows');
+    const jobs: Promise<unknown>[] = [];
+    try {
+      for (const row of page.upserts) {
+        jobs.push(rows.put(row));
+      }
+      for (const key of page.remove) {
+        jobs.push(rows.delete([table, key]));
+      }
+      jobs.push(tx.objectStore('meta').put(page.state, `${SYNC_META_PREFIX}${table}`));
+    } catch (error) {
+      // A row the store refuses: nothing of the page is kept.
+      tx.abort();
+      await Promise.allSettled([...jobs, tx.done]);
+      throw error;
+    }
+    jobs.push(tx.done);
+    await Promise.all(jobs);
+  }
+
+  /** Drops the rows of one table and writes its (reset) state, atomically. */
+  async resetTable(table: string, state: string | null): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction(['rows', 'meta'], 'readwrite');
+    const jobs: Promise<unknown>[] = [
+      tx.objectStore('rows').index('by-table').getAllKeys(table).then((keys) => Promise.all(keys.map((key) => tx.objectStore('rows').delete(key)))),
+      state === null
+        ? tx.objectStore('meta').delete(`${SYNC_META_PREFIX}${table}`)
+        : tx.objectStore('meta').put(state, `${SYNC_META_PREFIX}${table}`),
+      tx.done
+    ];
+    await Promise.all(jobs);
   }
 
   /** Closes the connection (tests). */

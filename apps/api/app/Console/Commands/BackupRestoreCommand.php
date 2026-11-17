@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Spatie\TemporaryDirectory\TemporaryDirectory;
+use SupabaseLaravel\Sync\Journal\Epoch;
 use Symfony\Component\Process\Process;
 use ZipArchive;
 
@@ -141,6 +142,10 @@ class BackupRestoreCommand extends Command
             $tables = $this->countTables($settings, $target);
             $this->components->info("Database [{$target}] restored from {$archive}: {$tables} table(s) in schema public.");
 
+            if ($intoCurrent) {
+                $this->rotateSyncEpoch();
+            }
+
             return self::SUCCESS;
         } catch (RuntimeException $exception) {
             $this->components->error($exception->getMessage());
@@ -148,6 +153,21 @@ class BackupRestoreCommand extends Command
             return self::FAILURE;
         } finally {
             $temporary->delete();
+        }
+    }
+
+    /**
+     * The database went back in time: the clients of the offline
+     * synchronisation must drop their copy (packages/sync, sync:epoch). A
+     * dump older than the journal has no sync tables: nothing to rotate.
+     */
+    protected function rotateSyncEpoch(): void
+    {
+        try {
+            app(Epoch::class)->rotate();
+            $this->components->info('Synchronisation epoch rotated: offline clients will resynchronise.');
+        } catch (\Throwable) {
+            $this->components->warn('The synchronisation epoch could not be rotated; run php artisan sync:epoch --rotate.');
         }
     }
 

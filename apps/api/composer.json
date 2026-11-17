@@ -66,7 +66,8 @@
             "SupabaseLaravel\\Auth\\": "../../packages/auth/src/",
             "SupabaseLaravel\\Auth\\Database\\Factories\\": "../../packages/auth/database/factories/",
             "SupabaseLaravel\\Cron\\": "../../packages/cron/src/",
-            "SupabaseLaravel\\GraphQL\\": "../../packages/graphql/src/"
+            "SupabaseLaravel\\GraphQL\\": "../../packages/graphql/src/",
+            "SupabaseLaravel\\Sync\\": "../../packages/sync/src/"
         }
     },
     "autoload-dev": {

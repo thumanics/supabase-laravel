@@ -546,6 +546,20 @@ Résultat visible : les mêmes écrans, mais le rafraîchissement ne retélécha
 | Test d'acceptation | Tests PHP : transaction longue validée en retard (aucun changement raté), suppression -> `remove`, ligne devenue invisible sous RLS -> `remove`, curseur trop vieux -> 410, changement d'époque. Test navigateur : A hors ligne 1 h, B crée/modifie/supprime, A revient : copie identique à `GET /rest/v1`. |
 | Risque | **Élevé** : c'est la partie délicate (ordre de validation, RLS, durée de conservation). À prototyper d'abord sur une table. |
 
+**Réalisé (étape 2) et écarts avec la conception ci-dessus (marqués ÉCART).**
+
+- `packages/sync` (comme `packages/graphql`) : tables `sync_changes` et `sync_meta`, fonction `sync.capture_changes()` (SECURITY DEFINER), commandes `sync:install`, `sync:prune` (planifiée à 03:15), `sync:epoch`.
+- Curseur : `(xid, seq)`, `xid` = `pg_current_xact_id()` (xid8) de l'écrivain ; une lecture ne remet que les entrées dont `xid < pg_snapshot_xmin(pg_current_snapshot())`, triées par `(xid, seq)`. Jeton opaque (base64url JSON) portant l'époque et une empreinte de la liste de tables.
+- ÉCART : route `GET /sync/v1/pull?tables=&cursor=&limit=` (et non `POST`), lecture seule, la liste de tables est liée au curseur.
+- ÉCART : curseur trop vieux ou autre époque : réponse **200** avec `resync: true` (et non `410`). « Trop vieux » = avant la marque `pruned_through` (dernière entrée supprimée par la purge), pas une date.
+- Copie initiale : une page = une table, par clé primaire ; le curseur de reprise porte la position `(B, 0)` prise AVANT la première page (`B` = borne ci-dessus) ; la dernière page renvoie `has_more: true` pour imposer le rejeu depuis `B`. Un curseur au repos avance jusqu'à `(B, 0)` pour ne pas vieillir.
+- ÉCART : l'époque est DÉRIVÉE (valeur de `sync_meta` + oid de la base + identifiants des restaurations `completed` de `database_restore_requests`, écrites par le compagnon APRÈS la restauration), car une restauration remet aussi `sync_meta` en arrière. `backup:restore --force` fait `sync:epoch --rotate`. `production/` n'est pas modifié.
+- TRUNCATE d'une table : entrée `T`, `resync: true` (`reason: truncated`).
+- ÉCART (revue de sécurité) : le mécanisme `removed` de 3.6 ne vaut que pour les tables déclarées `shared` dans `sync.tables` (tout appelant connecté voit toutes les lignes : référentiels). Pour une table `row_scoped` (défaut), la réponse ne nomme AUCUNE clé de ligne non renvoyée : seulement `upserts` (lignes visibles) et `sweep: true` quand la page contenait des clés supprimées ou non renvoyées ; le client demande alors lui-même à la Data API (`GET /rest/v1/{table}?select=<pk>&<pk>=in.(…)`, par 200, sur le primaire) lesquelles de SES clés existent encore et retire les autres (balayage, une fois par table et par cycle, dû tant qu'il n'a pas réussi). Cela anticipe le balayage de l'étape 6 côté client. L'autorisation d'index de la Data API est exécutée pour chaque table à chaque pull, même pour une page de seules suppressions.
+- ÉCART : le curseur est signé (HMAC-SHA256 avec la clé de l'application, lié à l'appelant) ; un curseur absent de signature, altéré, d'un autre appelant, ou de position impossible, reçoit `resync: true` (`reason: invalid_cursor`). Index `(table_name, xid, seq)` sur le journal.
+- Pas encore : `row_version`, `changed_by`, `depends_on_visibility`, balayage `/sync/v1/visible` (étape 6), push (étape 3). Un `removed` révèle la clé d'une ligne modifiée que l'appelant ne voit pas (limite déjà décrite en 3.6).
+- Front : copie par table (magasin `rows`, état dans `meta` sous `sync:<table>`), lecture hors ligne depuis cette copie pour les requêtes simples (égalité, comparaisons, `in`, `is`, tri sur colonnes simples, `limit`/`offset`, `count`), sinon repli sur la copie par requête de l'étape 1. Le mode « local d'abord » en ligne n'est PAS fait : en ligne, le réseau répond toujours.
+
 ### Étape 3 : file d'attente et envoi idempotent pour modifier des lignes existantes (L)
 
 Résultat visible : on modifie une catégorie hors ligne, le marqueur « en attente » apparaît, au retour du réseau il disparaît.

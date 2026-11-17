@@ -2823,7 +2823,29 @@
       },
       "clear": "Clear the local copy",
       "confirm_clear": "Delete from this device all the data kept for offline reading? It will be read again from the server on the next connection.",
-      "cleared": "Local copy deleted."
+      "cleared": "Local copy deleted.",
+      "pull": {
+        "title": "Tables kept up to date",
+        "intro": "These tables are copied on this device and refreshed from the server as they change (a deletion, or a row you can no longer see, disappears here too).",
+        "now": "Synchronise now",
+        "now_table": "Synchronise",
+        "syncing": "Synchronising...",
+        "never": "Never",
+        "ready": "Complete copy",
+        "incomplete": "Copy in progress",
+        "columns": {
+          "table": "Table",
+          "rows": "Rows",
+          "last_pull": "Last pull",
+          "cursor": "Cursor"
+        },
+        "cursor": {
+          "none": "No copy yet",
+          "snapshot": "First copy, not finished",
+          "current": "Up to date with the journal"
+        },
+        "error": "Last attempt failed: {{reason}}"
+      }
     },
     "pending_signout": "Signed out on this device. The session will be closed on the server when the connection returns."
   }
