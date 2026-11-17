@@ -191,7 +191,8 @@
     "studio-sql": "Editor SQL",
     "studio-backups": "Cópias de segurança",
     "chat": "Mensagens",
-    "studio-sso": "Fornecedores SSO"
+    "studio-sso": "Fornecedores SSO",
+    "studio-database": "Base de dados"
   },
   "settings_page": {
     "sections": {
@@ -2530,6 +2531,98 @@
     "dialog": {
       "create_title": "Novo fornecedor de identidade",
       "edit_title": "Editar o fornecedor de identidade"
+    }
+  },
+  "studio_database": {
+    "title": "Base de dados: réplica e restauro para um instante",
+    "checked_at": "Verificado às {{time}}",
+    "empty": "Ainda não há estado para mostrar.",
+    "unavailable": "Esta informação não pode ser lida.",
+    "ago": "há {{duration}}",
+    "units": {
+      "day": "d"
+    },
+    "reasons": {
+      "insufficient_privilege": "O papel de base de dados da aplicação não tem permissão para a ler.",
+      "timeout": "O servidor demorou demasiado a responder.",
+      "unsupported": "Este servidor não a fornece.",
+      "unreachable": "O servidor não responde.",
+      "error": "A consulta falhou."
+    },
+    "archiving": {
+      "title": "Arquivo e instante de restauro",
+      "restorable_until": "Restaurável até {{date}}",
+      "nothing_yet": "Ainda nenhum segmento WAL arquivado",
+      "off": "Arquivo desativado: sem restauro para um instante",
+      "archived_count": "Segmentos arquivados",
+      "last_archived": "Último arquivado",
+      "failed_count": "Falhas",
+      "last_failed": "Última falha",
+      "states": {
+        "unavailable": "Desconhecido",
+        "off": "Desativado",
+        "failing": "Em falha",
+        "waiting": "A aguardar",
+        "late": "Atrasado",
+        "ok": "Saudável"
+      },
+      "help": {
+        "unavailable": "O estado do arquivo não pode ser lido.",
+        "off": "O servidor não arquiva os seus WAL (archive_mode). Só as cópias de segurança agendadas podem ser restauradas.",
+        "failing": "A última tentativa de arquivar um segmento falhou: enquanto não tiver êxito, nada mais recente do que este instante pode ser restaurado. Consulte os registos da base de dados e o repositório de cópias.",
+        "waiting": "O arquivo está ativo; o primeiro segmento é enviado quando estiver cheio ou ao fim do prazo de arquivo.",
+        "late": "Nenhum segmento é arquivado há muito tempo face ao prazo de arquivo. É normal num servidor onde nada escreve.",
+        "ok": "O último instante que um restauro alcança com certeza. O que foi escrito desde então segue com o próximo segmento."
+      }
+    },
+    "primary": {
+      "title": "Primário",
+      "read_write": "Leitura e escrita",
+      "in_recovery": "Em recuperação",
+      "version": "Versão",
+      "size": "Tamanho da base de dados",
+      "lsn": "Posição WAL atual",
+      "command_set": "Definido",
+      "command_unset": "Não definido",
+      "command_unknown": "Desconhecido",
+      "timeout_off": "Desativado (um segmento só é enviado quando cheio)"
+    },
+    "replicas": {
+      "title": "Réplicas",
+      "count": "{{count}} ligada(s)",
+      "empty": "Nenhuma réplica está ligada a este servidor.",
+      "empty_help": "Uma réplica liga-se sozinha assim que estiver a correr: inicie o serviço postgres-replica de production/postgres-ha (copia o primário e depois segue-o com o papel replicator) e defina DB_READ_HOST e DB_READ_PORT para a API ler a partir dela.",
+      "privilege_help": "Atribua-lhe o papel pg_monitor para ver as réplicas.",
+      "lag_detail": "Escrita {{write}} · descarga {{flush}} · repetição {{replay}}",
+      "columns": {
+        "name": "Nome",
+        "address": "Endereço",
+        "state": "Estado",
+        "sync": "Sincronização",
+        "lag_bytes": "Atraso (tamanho)",
+        "lag_time": "Atraso (tempo)",
+        "lsn": "Enviado → repetido"
+      }
+    },
+    "read": {
+      "title": "Ligação de leitura",
+      "not_configured": "Não configurada",
+      "not_configured_help": "A API lê no primário. Defina DB_READ_HOST (e DB_READ_PORT) com o endereço de uma réplica para que as leituras do editor SQL corram nela.",
+      "replica": "Réplica",
+      "not_replica": "Não é uma réplica",
+      "unreachable": "Inacessível",
+      "server": "Servidor",
+      "lag": "Atraso face ao primário",
+      "replica_help": "As leituras do editor SQL correm nesta réplica; sessões, bloqueios e códigos são sempre lidos no primário.",
+      "not_replica_help": "Este servidor responde mas não está em recuperação: é um primário, não uma réplica. Verifique DB_READ_HOST.",
+      "unreachable_help": "As leituras enviadas para esta ligação falham enquanto o servidor não responder."
+    },
+    "restore": {
+      "title": "Como restaurar",
+      "help": "Um restauro não pode ser iniciado daqui: a base de dados tem de estar parada. No anfitrião da base de dados, na pasta da pilha PostgreSQL, com o instante a que voltar:",
+      "after": "Tudo o que foi escrito depois desse instante perde-se, e a réplica tem de ser reconstruída (remova o volume e inicie-a). Sem instante, o restauro vai até ao fim do arquivo. Script:",
+      "copy": "Copiar o comando",
+      "copied": "Copiado"
     }
   }
 }

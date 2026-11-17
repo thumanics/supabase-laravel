@@ -203,7 +203,8 @@
     "studio-sql": "Éditeur SQL",
     "studio-backups": "Sauvegardes",
     "chat": "Messagerie",
-    "studio-sso": "Fournisseurs SSO"
+    "studio-sso": "Fournisseurs SSO",
+    "studio-database": "Base de données"
   },
   "settings_page": {
     "sections": {
@@ -2530,6 +2531,98 @@
     "dialog": {
       "create_title": "Nouveau fournisseur d'identité",
       "edit_title": "Modifier le fournisseur d'identité"
+    }
+  },
+  "studio_database": {
+    "title": "Base de données : réplique et restauration à un instant donné",
+    "checked_at": "Vérifié à {{time}}",
+    "empty": "Aucun état à afficher pour l'instant.",
+    "unavailable": "Cette information ne peut pas être lue.",
+    "ago": "il y a {{duration}}",
+    "units": {
+      "day": "j"
+    },
+    "reasons": {
+      "insufficient_privilege": "Le rôle de base de données de l'application n'a pas le droit de la lire.",
+      "timeout": "Le serveur a mis trop de temps à répondre.",
+      "unsupported": "Ce serveur ne la fournit pas.",
+      "unreachable": "Le serveur ne répond pas.",
+      "error": "La requête a échoué."
+    },
+    "archiving": {
+      "title": "Archivage et instant de restauration",
+      "restorable_until": "Restaurable jusqu'au {{date}}",
+      "nothing_yet": "Aucun segment WAL archivé pour l'instant",
+      "off": "Archivage désactivé : pas de restauration à un instant donné",
+      "archived_count": "Segments archivés",
+      "last_archived": "Dernier archivé",
+      "failed_count": "Échecs",
+      "last_failed": "Dernier échec",
+      "states": {
+        "unavailable": "Inconnu",
+        "off": "Désactivé",
+        "failing": "En échec",
+        "waiting": "En attente",
+        "late": "En retard",
+        "ok": "Sain"
+      },
+      "help": {
+        "unavailable": "L'état de l'archivage ne peut pas être lu.",
+        "off": "Le serveur n'archive pas ses WAL (archive_mode). Seules les sauvegardes planifiées peuvent être restaurées.",
+        "failing": "La dernière tentative d'archivage d'un segment a échoué : tant qu'elle ne réussit pas, rien de plus récent que cet instant ne peut être restauré. Consultez les journaux de la base et le dépôt de sauvegarde.",
+        "waiting": "L'archivage est actif ; le premier segment part lorsqu'il est plein ou à l'échéance du délai d'archivage.",
+        "late": "Aucun segment n'a été archivé depuis longtemps au regard du délai d'archivage. C'est normal sur un serveur où rien n'écrit.",
+        "ok": "Le dernier instant qu'une restauration peut atteindre avec certitude. Ce qui a été écrit depuis part avec le prochain segment."
+      }
+    },
+    "primary": {
+      "title": "Primaire",
+      "read_write": "Lecture et écriture",
+      "in_recovery": "En récupération",
+      "version": "Version",
+      "size": "Taille de la base",
+      "lsn": "Position WAL courante",
+      "command_set": "Définie",
+      "command_unset": "Non définie",
+      "command_unknown": "Inconnue",
+      "timeout_off": "Désactivé (un segment ne part que plein)"
+    },
+    "replicas": {
+      "title": "Répliques",
+      "count": "{{count}} connectée(s)",
+      "empty": "Aucune réplique n'est connectée à ce serveur.",
+      "empty_help": "Une réplique se connecte d'elle-même dès qu'elle tourne : démarrez le service postgres-replica de production/postgres-ha (il copie le primaire puis le suit avec le rôle replicator), puis renseignez DB_READ_HOST et DB_READ_PORT pour que l'API y lise.",
+      "privilege_help": "Accordez-lui le rôle pg_monitor pour voir les répliques.",
+      "lag_detail": "Écriture {{write}} · vidage {{flush}} · rejeu {{replay}}",
+      "columns": {
+        "name": "Nom",
+        "address": "Adresse",
+        "state": "État",
+        "sync": "Synchro",
+        "lag_bytes": "Retard (taille)",
+        "lag_time": "Retard (temps)",
+        "lsn": "Envoyé → rejoué"
+      }
+    },
+    "read": {
+      "title": "Connexion de lecture",
+      "not_configured": "Non configurée",
+      "not_configured_help": "L'API lit sur le primaire. Renseignez DB_READ_HOST (et DB_READ_PORT) avec l'adresse d'une réplique pour que les lectures de l'éditeur SQL s'y exécutent.",
+      "replica": "Réplique",
+      "not_replica": "Pas une réplique",
+      "unreachable": "Injoignable",
+      "server": "Serveur",
+      "lag": "Retard sur le primaire",
+      "replica_help": "Les lectures de l'éditeur SQL s'exécutent sur cette réplique ; les sessions, blocages et codes sont toujours lus sur le primaire.",
+      "not_replica_help": "Ce serveur répond mais n'est pas en récupération : c'est un primaire, pas une réplique. Vérifiez DB_READ_HOST.",
+      "unreachable_help": "Les lectures envoyées à cette connexion échouent tant que le serveur ne répond pas."
+    },
+    "restore": {
+      "title": "Comment restaurer",
+      "help": "Une restauration ne peut pas être lancée d'ici : la base doit être arrêtée. Sur l'hôte de la base, dans le dossier de la pile PostgreSQL, avec l'instant auquel revenir :",
+      "after": "Tout ce qui a été écrit après cet instant est perdu, et la réplique doit être reconstruite (supprimez son volume puis démarrez-la). Sans instant, la restauration va jusqu'à la fin de l'archive. Script :",
+      "copy": "Copier la commande",
+      "copied": "Copié"
     }
   }
 }

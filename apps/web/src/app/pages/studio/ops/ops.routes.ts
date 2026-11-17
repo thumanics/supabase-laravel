@@ -23,6 +23,12 @@ export const opsRoutes: Routes = [
           import('./sso-providers/sso-providers.component').then((m) => m.SsoProvidersComponent)
       },
       {
+        // Read-only state of the WAL archiving (point in time) and of the replica.
+        path: 'database',
+        loadComponent: () =>
+          import('./database/database-status.component').then((m) => m.DatabaseStatusComponent)
+      },
+      {
         path: 'logs',
         loadComponent: () => import('./logs/logs.component').then((m) => m.LogsComponent)
       },

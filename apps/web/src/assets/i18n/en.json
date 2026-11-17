@@ -203,7 +203,8 @@
     "studio-sql": "SQL editor",
     "studio-backups": "Backups",
     "chat": "Chat",
-    "studio-sso": "SSO providers"
+    "studio-sso": "SSO providers",
+    "studio-database": "Database"
   },
   "settings_page": {
     "sections": {
@@ -2531,6 +2532,98 @@
     "dialog": {
       "create_title": "New identity provider",
       "edit_title": "Edit the identity provider"
+    }
+  },
+  "studio_database": {
+    "title": "Database: replica and point-in-time restore",
+    "checked_at": "Checked at {{time}}",
+    "empty": "No state to show yet.",
+    "unavailable": "This information cannot be read.",
+    "ago": "{{duration}} ago",
+    "units": {
+      "day": "d"
+    },
+    "reasons": {
+      "insufficient_privilege": "The database role of the application may not read it.",
+      "timeout": "The server took too long to answer.",
+      "unsupported": "This server does not provide it.",
+      "unreachable": "The server does not answer.",
+      "error": "The query failed."
+    },
+    "archiving": {
+      "title": "Archiving and point in time",
+      "restorable_until": "Restorable until {{date}}",
+      "nothing_yet": "No WAL segment archived yet",
+      "off": "Archiving is off: no point-in-time restore",
+      "archived_count": "Segments archived",
+      "last_archived": "Last archived",
+      "failed_count": "Failures",
+      "last_failed": "Last failure",
+      "states": {
+        "unavailable": "Unknown",
+        "off": "Off",
+        "failing": "Failing",
+        "waiting": "Waiting",
+        "late": "Late",
+        "ok": "Healthy"
+      },
+      "help": {
+        "unavailable": "The state of the archiving cannot be read.",
+        "off": "The server does not archive its WAL (archive_mode). Only the scheduled backups can be restored.",
+        "failing": "The last attempt to archive a segment failed: until it succeeds, nothing more recent than this instant can be restored. Check the logs of the database and the backup repository.",
+        "waiting": "Archiving is on; the first segment is shipped when it is full or when the archive timeout is reached.",
+        "late": "No segment has been archived for a long time compared with the archive timeout. This is normal on a server nothing writes to.",
+        "ok": "The latest instant a restore can certainly reach. What was written since is shipped with the next segment."
+      }
+    },
+    "primary": {
+      "title": "Primary",
+      "read_write": "Read and write",
+      "in_recovery": "In recovery",
+      "version": "Version",
+      "size": "Database size",
+      "lsn": "Current WAL position",
+      "command_set": "Set",
+      "command_unset": "Not set",
+      "command_unknown": "Unknown",
+      "timeout_off": "Off (a segment is shipped only when full)"
+    },
+    "replicas": {
+      "title": "Replicas",
+      "count": "{{count}} connected",
+      "empty": "No replica is connected to this server.",
+      "empty_help": "A replica connects by itself once it runs: start the postgres-replica service of production/postgres-ha (it copies the primary, then follows it with the replicator role), then set DB_READ_HOST and DB_READ_PORT so the API reads from it.",
+      "privilege_help": "Grant it the pg_monitor role to see the replicas.",
+      "lag_detail": "Write {{write}} · flush {{flush}} · replay {{replay}}",
+      "columns": {
+        "name": "Name",
+        "address": "Address",
+        "state": "State",
+        "sync": "Sync",
+        "lag_bytes": "Lag (size)",
+        "lag_time": "Lag (time)",
+        "lsn": "Sent → replayed"
+      }
+    },
+    "read": {
+      "title": "Read connection",
+      "not_configured": "Not configured",
+      "not_configured_help": "The API reads from the primary. Set DB_READ_HOST (and DB_READ_PORT) to the address of a replica so the reads of the SQL editor run there.",
+      "replica": "Replica",
+      "not_replica": "Not a replica",
+      "unreachable": "Unreachable",
+      "server": "Server",
+      "lag": "Behind the primary by",
+      "replica_help": "The reads of the SQL editor run on this replica; sessions, bans and codes are always read from the primary.",
+      "not_replica_help": "This server answers but is not in recovery: it is a primary, not a replica. Check DB_READ_HOST.",
+      "unreachable_help": "The reads sent to this connection fail until the server answers again."
+    },
+    "restore": {
+      "title": "How to restore",
+      "help": "A restore cannot be started from here: the database has to be stopped. On the database host, in the folder of the PostgreSQL stack, with the instant to go back to:",
+      "after": "Everything written after that instant is gone, and the replica must be rebuilt (remove its volume, then start it). Without an instant, the restore goes to the end of the archive. Script:",
+      "copy": "Copy the command",
+      "copied": "Copied"
     }
   }
 }

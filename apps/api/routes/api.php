@@ -27,6 +27,7 @@ use App\Http\Controllers\ModuleRecordController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PhoenixAuthController;
 use App\Http\Controllers\RolesController;
+use App\Http\Controllers\Studio\DatabaseStatusController;
 use App\Http\Controllers\Studio\PolicyController;
 use App\Http\Controllers\Studio\SqlController;
 use App\Http\Controllers\UserCountryController;
@@ -148,6 +149,9 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
         Route::post('/studio/policies', [PolicyController::class, 'store'])->middleware('throttle:60,1')->name('studio.policies.store');
         Route::put('/studio/policies/{table}/rls', [PolicyController::class, 'rls'])->middleware('throttle:60,1')->name('studio.policies.rls');
         Route::delete('/studio/policies/{table}/{policy}', [PolicyController::class, 'destroy'])->middleware('throttle:60,1')->name('studio.policies.destroy');
+
+        // Studio > Database: WAL archiving (point in time) and replica, read only.
+        Route::get('/studio/database/status', DatabaseStatusController::class)->name('studio.database.status');
 
         // Dashboard: key figures, sign-ins per day, state of the services.
         Route::get('/admin/dashboard', DashboardController::class)->name('admin.dashboard');

@@ -1,0 +1,274 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_database.title' | translate }}</h1>
+    @if (status(); as state) {
+      <span class="sp-muted sp-small" data-testid="database-checked-at">
+        {{ 'studio_database.checked_at' | translate: { time: (state.checked_at | date: 'mediumTime') } }}
+      </span>
+    }
+    <span class="sp-grow"></span>
+    <button mat-stroked-button type="button" data-testid="database-refresh" [disabled]="loading()" (click)="load()">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
+  }
+
+  @if (status(); as state) {
+    <div class="sp-stack">
+      <div class="db-grid">
+        <!-- Archiving / point in time -->
+        <section class="db-card" aria-labelledby="database-archiving-title" data-testid="database-archiving">
+          <div class="db-card__head">
+            <h2 id="database-archiving-title" class="sp-section__title">{{ 'studio_database.archiving.title' | translate }}</h2>
+            <span class="sp-grow"></span>
+            @if (archivingState(); as archiving) {
+              <span class="sp-pill" [class]="archivingTone()" data-testid="database-archiving-state">
+                {{ 'studio_database.archiving.states.' + archiving | translate }}
+              </span>
+            }
+          </div>
+
+          @if (!state.archiving.available) {
+            <p class="sp-muted m-0" data-testid="database-archiving-unavailable">
+              {{ 'studio_database.unavailable' | translate }}
+              {{ 'studio_database.reasons.' + (state.archiving.reason ?? 'error') | translate }}
+            </p>
+          } @else {
+            @if (state.archiving.restorable_until; as until) {
+              <p class="db-lead" data-testid="database-restorable">
+                {{ 'studio_database.archiving.restorable_until' | translate: { date: (until | date: 'medium') } }}
+                <span class="sp-muted font-normal">
+                  {{ 'studio_database.ago' | translate: { duration: seconds(state.archiving.restorable_age_seconds) } }}
+                </span>
+              </p>
+            } @else {
+              <p class="db-lead" data-testid="database-restorable">
+                {{ (state.archiving.enabled ? 'studio_database.archiving.nothing_yet' : 'studio_database.archiving.off') | translate }}
+              </p>
+            }
+            <div class="sp-row__help">
+              {{ 'studio_database.archiving.help.' + (archivingState() ?? 'ok') | translate }}
+            </div>
+
+            <dl class="sp-facts db-facts">
+              <dt>{{ 'studio_database.archiving.archived_count' | translate }}</dt>
+              <dd>{{ state.archiving.archived_count ?? '—' }}</dd>
+              <dt>{{ 'studio_database.archiving.last_archived' | translate }}</dt>
+              <dd>
+                @if (state.archiving.last_archived_wal; as wal) {
+                  <span class="db-mono">{{ wal }}</span>
+                  <span class="sp-muted"> · {{ state.archiving.last_archived_time | date: 'medium' }}</span>
+                } @else {
+                  —
+                }
+              </dd>
+              <dt>{{ 'studio_database.archiving.failed_count' | translate }}</dt>
+              <dd>{{ state.archiving.failed_count ?? '—' }}</dd>
+              <dt>{{ 'studio_database.archiving.last_failed' | translate }}</dt>
+              <dd>
+                @if (state.archiving.last_failed_wal; as wal) {
+                  <span class="db-mono">{{ wal }}</span>
+                  <span class="sp-muted"> · {{ state.archiving.last_failed_time | date: 'medium' }}</span>
+                } @else {
+                  —
+                }
+              </dd>
+            </dl>
+          }
+        </section>
+
+        <!-- Primary -->
+        <section class="db-card" aria-labelledby="database-primary-title" data-testid="database-primary">
+          <div class="db-card__head">
+            <h2 id="database-primary-title" class="sp-section__title">{{ 'studio_database.primary.title' | translate }}</h2>
+            <span class="sp-grow"></span>
+            @if (state.primary.available) {
+              <span class="sp-pill" [class.sp-pill--ok]="!state.primary.in_recovery" [class.sp-pill--warn]="state.primary.in_recovery">
+                {{ (state.primary.in_recovery ? 'studio_database.primary.in_recovery' : 'studio_database.primary.read_write') | translate }}
+              </span>
+            }
+          </div>
+
+          @if (!state.primary.available) {
+            <p class="sp-muted m-0" data-testid="database-primary-unavailable">
+              {{ 'studio_database.unavailable' | translate }}
+              {{ 'studio_database.reasons.' + (state.primary.reason ?? 'error') | translate }}
+            </p>
+          } @else {
+            <dl class="sp-facts db-facts">
+              <dt>{{ 'studio_database.primary.version' | translate }}</dt>
+              <dd>PostgreSQL {{ state.primary.version }}</dd>
+              <dt>{{ 'studio_database.primary.size' | translate }}</dt>
+              <dd>{{ formatBytes(state.primary.database_size) }}</dd>
+              <dt>wal_level</dt>
+              <dd class="db-mono">{{ state.primary.wal_level ?? '—' }}</dd>
+              <dt>archive_mode</dt>
+              <dd class="db-mono">{{ state.primary.archive_mode ?? '—' }}</dd>
+              <dt>archive_command</dt>
+              <dd>
+                @if (state.primary.archive_command_set === null) {
+                  {{ 'studio_database.primary.command_unknown' | translate }}
+                } @else {
+                  {{ (state.primary.archive_command_set ? 'studio_database.primary.command_set' : 'studio_database.primary.command_unset') | translate }}
+                }
+              </dd>
+              <dt>archive_timeout</dt>
+              <dd>
+                @if (state.primary.archive_timeout) {
+                  {{ seconds(state.primary.archive_timeout) }}
+                } @else {
+                  {{ 'studio_database.primary.timeout_off' | translate }}
+                }
+              </dd>
+              <dt>{{ 'studio_database.primary.lsn' | translate }}</dt>
+              <dd class="db-mono">{{ state.primary.current_lsn ?? '—' }}</dd>
+            </dl>
+          }
+        </section>
+
+        <!-- Replicas -->
+        <section class="db-card db-card--wide" aria-labelledby="database-replicas-title" data-testid="database-replicas">
+          <div class="db-card__head">
+            <h2 id="database-replicas-title" class="sp-section__title">{{ 'studio_database.replicas.title' | translate }}</h2>
+            <span class="sp-grow"></span>
+            @if (state.replicas.available) {
+              <span class="sp-pill" [class.sp-pill--ok]="state.replicas.items.length > 0">
+                {{ 'studio_database.replicas.count' | translate: { count: state.replicas.items.length } }}
+              </span>
+            }
+          </div>
+
+          @if (!state.replicas.available) {
+            <p class="sp-muted m-0" data-testid="database-replicas-unavailable">
+              {{ 'studio_database.unavailable' | translate }}
+              {{ 'studio_database.reasons.' + (state.replicas.reason ?? 'error') | translate }}
+              @if (state.replicas.reason === 'insufficient_privilege') {
+                {{ 'studio_database.replicas.privilege_help' | translate }}
+              }
+            </p>
+          } @else if (state.replicas.items.length === 0) {
+            <div data-testid="database-replicas-empty">
+              <p class="m-0 font-medium">{{ 'studio_database.replicas.empty' | translate }}</p>
+              <p class="sp-row__help m-0 mt-1">{{ 'studio_database.replicas.empty_help' | translate }}</p>
+            </div>
+          } @else {
+            <div class="sp-scroll">
+              <table class="sp-table sp-table--flush">
+                <thead>
+                  <tr>
+                    <th>{{ 'studio_database.replicas.columns.name' | translate }}</th>
+                    <th>{{ 'studio_database.replicas.columns.address' | translate }}</th>
+                    <th>{{ 'studio_database.replicas.columns.state' | translate }}</th>
+                    <th>{{ 'studio_database.replicas.columns.sync' | translate }}</th>
+                    <th>{{ 'studio_database.replicas.columns.lag_bytes' | translate }}</th>
+                    <th>{{ 'studio_database.replicas.columns.lag_time' | translate }}</th>
+                    <th>{{ 'studio_database.replicas.columns.lsn' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (replica of state.replicas.items; track $index) {
+                    <tr>
+                      <td class="font-medium">{{ replica.application_name || '—' }}</td>
+                      <td class="whitespace-nowrap">{{ replica.client_addr ?? '—' }}</td>
+                      <td><span class="sp-pill" [class]="replicaTone(replica.state)">{{ replica.state ?? '—' }}</span></td>
+                      <td>{{ replica.sync_state ?? '—' }}</td>
+                      <td class="whitespace-nowrap">{{ formatBytes(replica.lag_bytes) }}</td>
+                      <td
+                        class="whitespace-nowrap"
+                        [matTooltip]="
+                          'studio_database.replicas.lag_detail'
+                            | translate
+                              : {
+                                  write: seconds(replica.write_lag_seconds),
+                                  flush: seconds(replica.flush_lag_seconds),
+                                  replay: seconds(replica.replay_lag_seconds)
+                                }
+                        ">
+                        {{ seconds(replica.replay_lag_seconds) }}
+                      </td>
+                      <td class="db-mono whitespace-nowrap">{{ replica.sent_lsn ?? '—' }} → {{ replica.replay_lsn ?? '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <!-- Read connection -->
+        <section class="db-card" aria-labelledby="database-read-title" data-testid="database-read">
+          <div class="db-card__head">
+            <h2 id="database-read-title" class="sp-section__title">{{ 'studio_database.read.title' | translate }}</h2>
+            <span class="sp-grow"></span>
+            @if (!state.read_connection.configured) {
+              <span class="sp-pill">{{ 'studio_database.read.not_configured' | translate }}</span>
+            } @else if (state.read_connection.reachable) {
+              <span class="sp-pill" [class.sp-pill--ok]="state.read_connection.in_recovery" [class.sp-pill--warn]="!state.read_connection.in_recovery">
+                {{ (state.read_connection.in_recovery ? 'studio_database.read.replica' : 'studio_database.read.not_replica') | translate }}
+              </span>
+            } @else {
+              <span class="sp-pill sp-pill--danger">{{ 'studio_database.read.unreachable' | translate }}</span>
+            }
+          </div>
+
+          @if (!state.read_connection.configured) {
+            <p class="sp-row__help m-0" data-testid="database-read-off">{{ 'studio_database.read.not_configured_help' | translate }}</p>
+          } @else {
+            <dl class="sp-facts db-facts">
+              <dt>{{ 'studio_database.read.server' | translate }}</dt>
+              <dd class="db-mono">{{ state.read_connection.host }}{{ state.read_connection.port ? ':' + state.read_connection.port : '' }}</dd>
+              @if (state.read_connection.reachable) {
+                <dt>{{ 'studio_database.read.lag' | translate }}</dt>
+                <dd>{{ seconds(state.read_connection.replay_lag_seconds) }}</dd>
+              } @else {
+                <dt>{{ 'studio_ops.common.error_label' | translate }}</dt>
+                <dd>{{ 'studio_database.reasons.' + (state.read_connection.reason ?? 'error') | translate }}</dd>
+              }
+            </dl>
+            <div class="sp-row__help">
+              @if (!state.read_connection.reachable) {
+                {{ 'studio_database.read.unreachable_help' | translate }}
+              } @else if (state.read_connection.in_recovery) {
+                {{ 'studio_database.read.replica_help' | translate }}
+              } @else {
+                {{ 'studio_database.read.not_replica_help' | translate }}
+              }
+            </div>
+          }
+        </section>
+
+        <!-- How to restore -->
+        <section class="db-card" aria-labelledby="database-restore-title" data-testid="database-restore">
+          <div class="db-card__head">
+            <h2 id="database-restore-title" class="sp-section__title">{{ 'studio_database.restore.title' | translate }}</h2>
+            <span class="sp-grow"></span>
+            <button
+              mat-stroked-button
+              class="sp-compact"
+              type="button"
+              data-testid="database-copy"
+              [attr.aria-label]="'studio_database.restore.copy' | translate"
+              (click)="copy(state.restore.command)">
+              <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+              {{ (copied() ? 'studio_database.restore.copied' : 'studio_database.restore.copy') | translate }}
+            </button>
+          </div>
+          <div class="sp-row__help">{{ 'studio_database.restore.help' | translate }}</div>
+          <pre class="db-code" data-testid="database-restore-steps">{{ state.restore.steps.join('\n') }}</pre>
+          <div class="sp-row__help">
+            {{ 'studio_database.restore.after' | translate }}
+            <span class="db-mono break-all">{{ state.restore.script }}</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  } @else if (!loading() && !error()) {
+    <p class="sp-note" data-testid="database-empty">{{ 'studio_database.empty' | translate }}</p>
+  }
+</div>
