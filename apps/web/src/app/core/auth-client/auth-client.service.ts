@@ -372,6 +372,14 @@ export class AuthClient implements OnDestroy {
       this.notifySignedOut();
       return { error: null };
     }
+    // Whatever the server said, signing out of THIS browser always clears the
+    // local state (session, snapshot, offline copy): a shared device must not
+    // keep it because the network was down. A network failure is not reported
+    // as an error of the local sign-out; the other devices are untouched.
+    if (scope !== 'others') {
+      this.notifySignedOut();
+      return { error: error !== null && isNetworkFailure(error.status) && scope === 'local' ? null : error };
+    }
     return { error };
   }
 
@@ -392,14 +400,30 @@ export class AuthClient implements OnDestroy {
     if (!this.offlineFlag()) {
       return 'confirmed';
     }
+    const outcome = await this.verifyWithServer();
+    return outcome === 'unreachable' || outcome === 'error' ? 'offline' : outcome;
+  }
+
+  /**
+   * Asks the server for the session NOW, whatever the cached state, and says
+   * what came of it: 'confirmed' (state and snapshot refreshed), 'ended' (the
+   * server refused it: signed out, everything local cleared), 'unreachable'
+   * (no answer: network failure) or 'error' (the server answered with a 5xx).
+   * Unlike `refreshSession`, an unreachable server is reported, not hidden
+   * behind the last known state: the idle timeout needs to tell them apart.
+   */
+  async verifyWithServer(): Promise<'confirmed' | 'ended' | 'unreachable' | 'error'> {
     const generation = ++this.generation;
     let payload: AuthStatusPayload;
     try {
       payload = await firstValueFrom(this.http.get<AuthStatusPayload>(this.statusUrl));
     } catch (error) {
       const failure = toAuthError(error);
-      if (isNetworkFailure(failure.status) || failure.status >= 500) {
-        return 'offline';
+      if (isNetworkFailure(failure.status)) {
+        return 'unreachable';
+      }
+      if (failure.status >= 500) {
+        return 'error';
       }
       // 401, 403 (blocked, banned), 419...: the server's verdict.
       this.rawStatus.set({ status: false, user: null });
@@ -409,7 +433,7 @@ export class AuthClient implements OnDestroy {
       return 'ended';
     }
     if (generation !== this.generation) {
-      return 'offline';
+      return 'error';
     }
     const session = toSession(payload);
     this.rawStatus.set(payload);

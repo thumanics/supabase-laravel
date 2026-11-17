@@ -4,6 +4,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { ResponseGenericApi } from '../interfaces/responseGenericApi';
+import { isOfflineFailure } from '../core/offline/offline-errors';
 
 // Constants for filter keys
 const FILTER_KEY_PREFIX = 'filter[';
@@ -160,7 +161,12 @@ export class GenericApiService {
       .post<ResponseGenericApi<T[]>>(url, payload, { params })
       .pipe(
         map((response) => this.withPagination(response)),
-        catchError((_err) => {
+        catchError((err) => {
+          // Server unreachable: the list says "not available offline"
+          // (an empty answer would read as "there is nothing").
+          if (isOfflineFailure(err)) {
+            return throwError(() => err);
+          }
           return of(null);
         })
       );
@@ -193,7 +199,12 @@ export class GenericApiService {
 
     return this.http.get<ResponseGenericApi<T[]>>(url, { params }).pipe(
       map((response) => this.withPagination(response)),
-      catchError((_err) => {
+      catchError((err) => {
+        // Server unreachable: the list says "not available offline"
+        // (an empty answer would read as "there is nothing").
+        if (isOfflineFailure(err)) {
+          return throwError(() => err);
+        }
         return of(null);
       })
     );

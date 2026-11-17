@@ -1,5 +1,6 @@
 import {
   HttpErrorResponse,
+  HttpEvent,
   HttpHeaders,
   HttpInterceptorFn,
   HttpRequest,
@@ -170,13 +171,17 @@ export const offlineHttpCacheInterceptor: HttpInterceptorFn = (request, next) =>
   const connectivity = inject(ConnectivityService);
   const auth = inject(AuthClient);
 
+  // The sign-out must always be tried (and then clear the local state
+  // whatever happens), and the session check must always reach the network.
+  const alwaysTry = target.path === 'logout';
+  const probeOnly = target.path === 'authenticate';
   const method = request.method.toUpperCase();
   const isRead = method === 'GET' || method === 'HEAD';
   const rule = request.responseType === 'json' ? findOfflineRule(method, target.path) : null;
 
   if (rule === null) {
     if (!isRead) {
-      if (connectivity.browserOffline() || auth.offlineSession()) {
+      if (!alwaysTry && (connectivity.browserOffline() || auth.offlineSession())) {
         return throwError(() => offlineError(request, 'write', cache));
       }
       return next(request).pipe(
@@ -189,7 +194,7 @@ export const offlineHttpCacheInterceptor: HttpInterceptorFn = (request, next) =>
         )
       );
     }
-    if (connectivity.browserOffline()) {
+    if (connectivity.browserOffline() || (!probeOnly && cache.skipNetwork())) {
       return throwError(() => offlineError(request, 'read', cache));
     }
     return next(request).pipe(
@@ -204,57 +209,72 @@ export const offlineHttpCacheInterceptor: HttpInterceptorFn = (request, next) =>
   }
 
   const key = httpKey(method, target.path, target.query, request.body);
+  // Who this answer will belong to is decided NOW, before the request leaves:
+  // a user switch while it is on its way must not store it under the new user.
+  const owner = cache.captureOwner();
+
+  const copyResponse = (found: { entry: CachedResponse }): HttpResponse<unknown> =>
+    new HttpResponse<unknown>({
+      body: found.entry.body,
+      status: 200,
+      statusText: 'OK',
+      url: request.url,
+      headers: new HttpHeaders({ [OFFLINE_COPY_HEADER]: String(found.entry.fetchedAt) })
+    });
 
   const fromCopy = (original: unknown): Observable<HttpResponse<unknown>> =>
     from(cache.readHttp(key)).pipe(
-      switchMap((found) => {
-        if (found === null) {
-          return throwError(() => original ?? offlineError(request, 'read', cache));
-        }
-        return of(
-          new HttpResponse<unknown>({
-            body: found.entry.body,
-            status: 200,
-            statusText: 'OK',
-            url: request.url,
-            headers: new HttpHeaders({ [OFFLINE_COPY_HEADER]: String(found.entry.fetchedAt) })
-          })
-        );
-      })
+      switchMap((found) =>
+        found === null
+          ? throwError(() => original ?? offlineError(request, 'read', cache))
+          : of(copyResponse(found))
+      )
     );
 
   if (connectivity.browserOffline()) {
     return fromCopy(null);
   }
 
-  return next(request).pipe(
-    tap((event) => {
-      if (event instanceof HttpResponse && event.status >= 200 && event.status < 300 && event.body !== null) {
-        if (event.headers.has(OFFLINE_COPY_HEADER)) {
-          return;
+  // The network first; a network failure falls back to the copy.
+  const fromNetwork = (): Observable<HttpEvent<unknown>> =>
+    next(request).pipe(
+      tap((event) => {
+        if (event instanceof HttpResponse && event.status >= 200 && event.status < 300 && event.body !== null) {
+          if (event.headers.has(OFFLINE_COPY_HEADER)) {
+            return;
+          }
+          const bytes = estimateBytes(event.body);
+          if (bytes > OFFLINE_MAX_ENTRY_BYTES) {
+            return;
+          }
+          const body = event.body;
+          const entry: CachedResponse = {
+            key,
+            group: target.path.replace(/\/search$/, ''),
+            fetchedAt: cache.timestamp(),
+            rows: Array.isArray(body)
+              ? body.length
+              : Array.isArray((body as { data?: unknown } | null)?.data)
+                ? (body as { data: unknown[] }).data.length
+                : 1,
+            bytes,
+            body
+          };
+          cache.rememberHttp(entry, owner);
         }
-        const bytes = estimateBytes(event.body);
-        if (bytes > OFFLINE_MAX_ENTRY_BYTES) {
-          return;
-        }
-        const body = event.body;
-        const entry: CachedResponse = {
-          key,
-          group: target.path.replace(/\/search$/, ''),
-          fetchedAt: cache.timestamp(),
-          rows: Array.isArray(body)
-            ? body.length
-            : Array.isArray((body as { data?: unknown } | null)?.data)
-              ? ((body as { data: unknown[] }).data.length)
-              : 1,
-          bytes,
-          body
-        };
-        cache.rememberHttp(entry);
-      }
-    }),
-    catchError((error: unknown) =>
-      error instanceof HttpErrorResponse && isNetworkFailure(error.status) ? fromCopy(error) : throwError(() => error)
-    )
-  );
+      }),
+      catchError((error: unknown) =>
+        error instanceof HttpErrorResponse && isNetworkFailure(error.status) ? fromCopy(error) : throwError(() => error)
+      )
+    );
+
+  // The server is known to be unreachable: answer from the copy at once
+  // instead of making every read wait for its own failed attempt. Nothing
+  // stored (or one call in 15 s, the probe): try the network after all.
+  if (!probeOnly && cache.skipNetwork()) {
+    return from(cache.readHttp(key)).pipe(
+      switchMap((found) => (found === null ? fromNetwork() : of(copyResponse(found))))
+    );
+  }
+  return fromNetwork();
 };

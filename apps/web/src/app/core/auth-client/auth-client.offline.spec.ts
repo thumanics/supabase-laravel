@@ -235,6 +235,35 @@ describe('AuthClient offline session (cold start)', () => {
     expect(await store.getMeta('session')).toBeUndefined();
   });
 
+  it('verifyWithServer tells an unreachable server from a refusal (the idle timeout needs it)', async () => {
+    const first = auth.getSession();
+    http.expectOne(statusUrl).flush(OPEN);
+    await first;
+
+    const down = auth.verifyWithServer();
+    networkDown();
+    expect(await down).toBe('unreachable');
+    expect(auth.isAuthenticated()).toBeTrue();
+
+    const refused = auth.verifyWithServer();
+    http.expectOne(statusUrl).flush({ message: 'x' }, { status: 401, statusText: 'Unauthorized' });
+    expect(await refused).toBe('ended');
+    expect(auth.user()).toBeNull();
+  });
+
+  it('signing out of this browser clears the snapshot even when the server cannot be reached', async () => {
+    await seedSnapshot();
+    const current = TestBed.inject(AuthClient);
+
+    const out = current.signOut();
+    http.expectOne('http://api.test/auth/v1/logout?scope=local').error(new ProgressEvent('error'), { status: 0, statusText: 'x' });
+    expect((await out).error).toBeNull();
+    await snapshots.idle();
+
+    expect(current.user()).toBeNull();
+    expect(await store.getMeta('session')).toBeUndefined();
+  });
+
   it('keeps the known session when a later refresh fails on the network', async () => {
     const first = auth.getSession();
     http.expectOne(statusUrl).flush(OPEN);

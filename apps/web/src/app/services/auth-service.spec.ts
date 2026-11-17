@@ -194,6 +194,23 @@ describe('AuthService on top of AuthClient', () => {
     expect((await auth.getSession()).data?.session).toBeNull();
   });
 
+  it('signing out with the server unreachable still clears the local session, without an error', async () => {
+    const auth = await signIn();
+    expect(auth.status()).toBe('signed_in');
+
+    const logout = firstValueFrom(TestBed.inject(AuthService).logout());
+    http
+      .expectOne(`${api}/logout`)
+      .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+
+    // No error reaches the caller (no toast): the user is signed out.
+    await expectAsync(logout).toBeResolved();
+    expect(auth.status()).toBe('signed_out');
+    expect(auth.offlineSession()).toBeFalse();
+    expect(TestBed.inject(AuthService).user).toBeNull();
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/login']);
+  });
+
   it('does not bounce the /mfa page through /otp on a 403 otp_required', async () => {
     const auth = await signIn();
     const router = TestBed.inject(Router);

@@ -70,6 +70,9 @@ describe('offlineHttpCacheInterceptor', () => {
   let user: ReturnType<typeof signal<{ id: number | string } | null>>;
   let offlineSession: ReturnType<typeof signal<boolean>>;
   let browserOffline: ReturnType<typeof signal<boolean>>;
+  /** The server was found unreachable by a request (the browser itself still says online). */
+  let unreachable: ReturnType<typeof signal<boolean>>;
+  let clock: number;
 
   const down = (url: string, method = 'GET') =>
     mock
@@ -99,13 +102,18 @@ describe('offlineHttpCacheInterceptor', () => {
     user = signal<{ id: number | string } | null>({ id: 7 });
     offlineSession = signal(false);
     browserOffline = signal(false);
+    unreachable = signal(false);
+    clock = 1_000_000;
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([offlineHttpCacheInterceptor])),
         provideHttpClientTesting(),
         { provide: OFFLINE_DB_NAME, useValue: `http-cache-spec-${Math.random().toString(36).slice(2)}` },
         { provide: AuthClient, useValue: { user, offlineSession } },
-        { provide: ConnectivityService, useValue: { browserOffline } },
+        {
+          provide: ConnectivityService,
+          useValue: { browserOffline, offline: () => browserOffline() || unreachable() }
+        },
         { provide: TranslateService, useValue: { instant: (key: string) => key } }
       ]
     });
@@ -113,6 +121,7 @@ describe('offlineHttpCacheInterceptor', () => {
     mock = TestBed.inject(HttpTestingController);
     store = TestBed.inject(OfflineStore);
     cache = TestBed.inject(OfflineCache);
+    spyOn(cache as unknown as { now(): number }, 'now').and.callFake(() => clock);
   });
 
   afterEach(async () => {
@@ -289,6 +298,99 @@ describe('offlineHttpCacheInterceptor', () => {
     mock.expectOne('https://cdn.example.com/font.json').error(new ProgressEvent('error'), { status: 0, statusText: 'x' });
     const error = await pending;
     expect(error.error instanceof ProgressEvent).toBeTrue();
+  });
+
+  it('never stores an answer that arrives after another user signed in (A started it, B is signed in)', async () => {
+    const pending = get(`${API}/roles`);
+    user.set({ id: 8 });
+    mock.expectOne(`${API}/roles`).flush({ data: [{ id: 1, owner: 'A' }] });
+    await pending;
+    await cache.idle();
+
+    expect(await store.listResponses()).toEqual([]);
+    expect(await store.getMeta('owner')).toBeUndefined();
+  });
+
+  it('never stores an answer that arrives after the copy was cleared (sign-out)', async () => {
+    const pending = get(`${API}/roles`);
+    await cache.clear();
+    mock.expectOne(`${API}/roles`).flush({ data: [1] });
+    await pending;
+    await cache.idle();
+
+    expect(await store.listResponses()).toEqual([]);
+  });
+
+  describe('server known to be unreachable', () => {
+    it('answers the allow-listed reads from the copy at once, without trying the network', async () => {
+      await online(`${API}/user-menus`, { data: [{ id: 1 }] });
+      unreachable.set(true);
+      clock += 60_000;
+      // The first call after the failure is the probe (it goes to the network)...
+      const probe = get(`${API}/user-menus`);
+      down(`${API}/user-menus`);
+      expect((await probe).status).toBe(200);
+
+      // ...the following ones do not.
+      for (let i = 0; i < 4; i++) {
+        expect((await get(`${API}/user-menus`)).status).toBe(200);
+      }
+      mock.expectNone(`${API}/user-menus`);
+    });
+
+    it('lets one request through every 15 s so the return of the server is noticed', async () => {
+      await online(`${API}/roles`, { data: [1] });
+      unreachable.set(true);
+      clock += 60_000;
+      const first = get(`${API}/roles`);
+      down(`${API}/roles`);
+      await first;
+      await get(`${API}/roles`);
+      mock.expectNone(`${API}/roles`);
+
+      clock += 15_000;
+      const probe = get(`${API}/roles`);
+      mock.expectOne(`${API}/roles`).flush({ data: [2] });
+      expect(((await probe) as HttpResponse<{ data: number[] }>).body?.data).toEqual([2]);
+    });
+
+    it('tries the network when nothing is stored, and fails reads that are not allow-listed at once', async () => {
+      unreachable.set(true);
+      clock += 60_000;
+      const first = fail(get(`${API}/users`));
+      down(`${API}/users`);
+      await first;
+
+      const stored = fail(get(`${API}/countries`));
+      // The copy is looked up first (IndexedDB), then the network is tried.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      mock.expectOne(`${API}/countries`).error(new ProgressEvent('error'), { status: 0, statusText: 'x' });
+      await stored;
+
+      const immediate = await fail(get(`${API}/users`));
+      expect(immediate.error.code).toBe('OFFLINE_UNAVAILABLE');
+      mock.expectNone(`${API}/users`);
+    });
+
+    it('the session check always reaches the network', async () => {
+      unreachable.set(true);
+      clock += 60_000;
+      // The probe slot is taken by another read...
+      const other = fail(get(`${API}/users`));
+      down(`${API}/users`);
+      await other;
+      // ...and the session check still goes out.
+      const check = fail(get(`${API}/authenticate`));
+      down(`${API}/authenticate`);
+      expect((await check).status).toBe(0);
+    });
+  });
+
+  it('lets the sign-out request through while offline (it fails on the network, the caller clears the local state)', async () => {
+    offlineSession.set(true);
+    const pending = fail(firstValueFrom(http.post(`${API}/logout`, {})));
+    down(`${API}/logout`, 'POST');
+    expect((await pending).error.code).toBe('OFFLINE_WRITE');
   });
 
   it('is cleared by the "clear the local copy" button (and with it, the synchronisation lines)', async () => {

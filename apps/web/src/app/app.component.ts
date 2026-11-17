@@ -19,7 +19,7 @@ import {
   Subscription,
   take
 } from 'rxjs';
-import { isNetworkFailure } from './core/offline/connectivity.service';
+import { IdleTimeoutService } from './core/offline/idle-timeout.service';
 import {
   VexColorScheme,
   VexConfigName
@@ -42,6 +42,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly snackbar = inject(MatSnackBar);
+  private readonly idleTimeout = inject(IdleTimeoutService);
 
   private subscriptions: Subscription[] = [];
   private idleSub?: Subscription;
@@ -140,21 +141,14 @@ export class AppComponent implements OnInit, OnDestroy {
   // considers the session valid, re-arm and the user continues. Otherwise
   // perform the actual logout.
   private handleIdleTimeout(): void {
-    this.authService.authenticate().subscribe({
-      next: (response) => {
-        if (response?.status) {
-          this.armIdleTimer(this.lastIdleSeconds);
-        } else {
-          this.logout();
-        }
-      },
-      error: (error: unknown) => {
-        // The network is down (not a verdict of the server): the user is not
-        // idle-expired for that. Wait for the next period and ask again.
-        if (isNetworkFailure((error as { status?: number } | null)?.status ?? -1)) {
-          this.armIdleTimer(this.lastIdleSeconds);
-          return;
-        }
+    // Fail closed: with the server unreachable the session is ended locally
+    // (see IdleTimeoutService), never re-armed for ever.
+    void this.idleTimeout.onIdleElapsed().then((outcome) => {
+      if (outcome === 'continue') {
+        this.armIdleTimer(this.lastIdleSeconds);
+      } else if (outcome === 'locked') {
+        this.lastIdleSeconds = 0;
+      } else {
         this.logout();
       }
     });

@@ -4,8 +4,12 @@ import {
   signal,
   inject,
   ChangeDetectionStrategy,
-  viewChild
+  viewChild,
+  effect,
+  untracked
 } from '@angular/core';
+import { ConnectivityService } from 'src/app/core/offline/connectivity.service';
+import { isOfflineFailure } from 'src/app/core/offline/offline-errors';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
@@ -138,6 +142,8 @@ export class UsersComponent implements OnInit {
     bloques: 0
   };
   isLoadingStats = signal<boolean>(false);
+  /** The counts could not be read (server unreachable): shown as "—", never as 0. */
+  statsUnavailable = signal<boolean>(false);
   showTable = signal<boolean>(true);
 
   // Tab configuration
@@ -168,11 +174,26 @@ export class UsersComponent implements OnInit {
   // On récupère une référence au composant générique pour pouvoir le rafraîchir
   readonly resourceList = viewChild.required(GenericResourceListComponent);
 
+  private readonly connectivity = inject(ConnectivityService);
+  private wasUnreachable = false;
+
   constructor() {
     this.dataService = Utils.createDataService<User>(
       this.type,
       this.genericApi
     );
+    // The server answers again: read the counts again (the list does its own).
+    effect(() => {
+      const online = this.connectivity.online();
+      untracked(() => {
+        if (!online) {
+          this.wasUnreachable = true;
+        } else if (this.wasUnreachable) {
+          this.wasUnreachable = false;
+          this.loadUserStatistics();
+        }
+      });
+    });
   }
 
   ngOnInit(): void {
@@ -190,10 +211,15 @@ export class UsersComponent implements OnInit {
           if (response?.data) {
             this.userStats = response.data;
           }
+          this.statsUnavailable.set(false);
           this.isLoadingStats.set(false);
         },
         error: (error) => {
-          console.error('Error loading user statistics:', error);
+          if (isOfflineFailure(error)) {
+            this.statsUnavailable.set(true);
+          } else {
+            console.error('Error loading user statistics:', error);
+          }
           this.isLoadingStats.set(false);
         }
       });

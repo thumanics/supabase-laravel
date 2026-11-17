@@ -4,7 +4,7 @@
       <mat-icon svgIcon="mat:group"></mat-icon>
     </span>
     <h1 class="sp-title">{{ 'menu.users' | translate }}</h1>
-    @if (!isLoadingStats()) {
+    @if (!isLoadingStats() && !statsUnavailable()) {
       <span class="sp-muted" data-testid="user-count">
         {{ 'studio_users.list.count' | translate: { count: getTabCount(activeTab) } }}
       </span>
@@ -30,7 +30,7 @@
           (click)="selectTab(tab.id)">
           <span>{{ tab.labelKey | translate }}</span>
           @if (!isLoadingStats()) {
-            <span>{{ getTabCount(tab.id) }}</span>
+            <span data-testid="user-tab-count">{{ statsUnavailable() ? '—' : getTabCount(tab.id) }}</span>
           }
         </button>
       }

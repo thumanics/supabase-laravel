@@ -5,6 +5,8 @@ import {
   inject,
   DestroyRef,
   signal,
+  effect,
+  untracked,
   TemplateRef,
   OnChanges,
   ChangeDetectorRef,
@@ -52,6 +54,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatButtonModule } from '@angular/material/button';
 import { FormsModule } from '@angular/forms';
+import { ConnectivityService } from 'src/app/core/offline/connectivity.service';
+import { isOfflineFailure } from 'src/app/core/offline/offline-errors';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { SearchBarComponent } from 'src/app/pages/components/shared/search-bar/search-bar.component';
 import { BreadcrumbItem } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
@@ -129,6 +133,26 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
 
   data: T[] = [];
   isLoading = signal(false);
+  /** The last read failed because the server is unreachable (shown instead of the table). */
+  readonly unavailable = signal(false);
+  private readonly connectivity = inject(ConnectivityService);
+  private wasUnreachable = false;
+  /**
+   * The server answers again after having been unreachable: the list reads
+   * its data again (what it showed was the local copy, or "not available"),
+   * with no manual refresh.
+   */
+  private readonly recovery = effect(() => {
+    const online = this.connectivity.online();
+    untracked(() => {
+      if (!online) {
+        this.wasUnreachable = true;
+      } else if (this.wasUnreachable) {
+        this.wasUnreachable = false;
+        this.refresh();
+      }
+    });
+  });
   isInitialLoad = true; // Pour suivre le premier chargement
   title: string = '';
 
@@ -288,12 +312,7 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
                 this.pagination.per_page
               )
               .pipe(
-                catchError(() => {
-                  this.snackbar.open('Erreur lors de la recherche.', 'Fermer', {
-                    duration: 3000
-                  });
-                  return of(null);
-                })
+                catchError((error: unknown) => this.failed(error, 'Erreur lors de la recherche.'))
               );
           } else {
             return this.refreshData$.pipe(
@@ -307,14 +326,9 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
                     this.externalFilters
                   )
                   .pipe(
-                    catchError(() => {
-                      this.snackbar.open(
-                        'Erreur lors du chargement des données.',
-                        'Fermer',
-                        { duration: 3000 }
-                      );
-                      return of(null);
-                    })
+                    catchError((error: unknown) =>
+                      this.failed(error, 'Erreur lors du chargement des données.')
+                    )
                   )
               )
             );
@@ -324,6 +338,7 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
       )
       .subscribe((response) => {
         if (response) {
+          this.unavailable.set(false);
           this.data = (response.data as T[]) || [];
           this.title =
             response.message ||
@@ -343,6 +358,22 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
         this.cdr.detectChanges();
       });
   }
+  /**
+   * A read failed. Server unreachable: the list shows "not available offline"
+   * (no toast storm, never the empty state). Anything else: the usual toast.
+   */
+  private failed(error: unknown, message: string) {
+    if (isOfflineFailure(error)) {
+      this.unavailable.set(true);
+      this.data = [];
+      this.pagination = { ...this.pagination, total: 0 };
+    } else {
+      this.unavailable.set(false);
+      this.snackbar.open(message, 'Fermer', { duration: 3000 });
+    }
+    return of(null);
+  }
+
   onSearchChange(term: string): void {
     this.searchTerm$.next(term);
   }

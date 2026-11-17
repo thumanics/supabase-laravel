@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { BehaviorSubject, catchError, from, map, Observable, Subscription, tap, throwError } from 'rxjs';
+import { BehaviorSubject, catchError, from, map, Observable, of, Subscription, tap, throwError } from 'rxjs';
+import { isNetworkFailure } from '../core/offline/connectivity.service';
 import { Router } from '@angular/router';
 import { environment } from 'src/environments/environment';
 import { User } from '../interfaces/User';
@@ -164,11 +165,19 @@ export class AuthService {
         }
       }),
       catchError((error: unknown) => {
-        // 401: the session was already gone on the server (expired, revoked
-        // elsewhere). The outcome is the same, and a store still saying
-        // "second factor pending" would send the login page back to /otp.
-        if (error instanceof HttpErrorResponse && error.status === 401) {
-          this.forgetSession();
+        // Whatever the server answered, signing out clears the local state
+        // (session, snapshot, offline copy): 401 = already gone on the server
+        // (and a store still saying "second factor pending" would send the
+        // login page back to /otp); network failure = signed out offline, on
+        // a shared device nothing may stay behind. Only an answer of the
+        // server (a 5xx) is still reported to the caller.
+        this.forgetSession();
+        if (error instanceof HttpErrorResponse && isNetworkFailure(error.status)) {
+          if (!isBlocked) {
+            void this.router.navigate(['/login']);
+          }
+          // No error toast: the user is signed out here, as asked.
+          return of({ status: true, message: '' } as ResponseGlobalServer);
         }
         return throwError(() => error);
       })

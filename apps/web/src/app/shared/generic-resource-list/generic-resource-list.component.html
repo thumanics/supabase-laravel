@@ -81,6 +81,11 @@
     </div>
 
     <!-- NOTRE COMPOSANT DE TABLE DYNAMIQUE -->
+    @if (unavailable() && !isLoading()) {
+      <div class="sp-empty flex flex-col items-center gap-2 p-8 text-secondary" role="status" data-testid="list-unavailable">
+        <span>{{ "offline.not_available" | translate }}</span>
+      </div>
+    } @else {
     <vex-dynamic-data-table
       [type]="type()"
       [data]="data"
@@ -98,9 +103,10 @@
       (pageChange)="onPageChange($event)"
       (action)="handleAction($event)">
     </vex-dynamic-data-table>
+    }
 
     <!-- Bouton de réinitialisation des filtres quand pas de résultats -->
-    @if (!isLoading() && data.length === 0 && hasActiveFilters()) {
+    @if (!isLoading() && !unavailable() && data.length === 0 && hasActiveFilters()) {
       <div class="flex justify-center pb-6 -mt-4">
         <button mat-stroked-button type="button" (click)="resetFilters()">
           {{ "common.reset_filters" | translate }}

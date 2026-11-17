@@ -21,6 +21,9 @@ export const OFFLINE_PILOT_TABLE = 'categories';
 
 export { OFFLINE_MAX_AGE_DAYS, OFFLINE_MAX_AGE_MS };
 
+/** While the server is unreachable, one request in this period tries the network again. */
+export const OFFLINE_PROBE_MS = 15_000;
+
 export const OFFLINE_ERROR_WRITE = 'OFFLINE_WRITE';
 export const OFFLINE_ERROR_UNAVAILABLE = 'OFFLINE_UNAVAILABLE';
 
@@ -28,6 +31,12 @@ const FALLBACK_MESSAGES: Record<string, string> = {
   'offline.online_only': 'Available online only.',
   'offline.not_available': 'Not available offline.'
 };
+
+/** The user and the clear-count the copy had when a request was sent. */
+export interface CopyOwner {
+  userId: string;
+  epoch: number;
+}
 
 /** One line of the synchronisation screen. */
 export interface CachedTableSummary {
@@ -70,6 +79,8 @@ export class OfflineCache {
   private queue: Promise<void> = Promise.resolve();
   /** Raised by every clear: an in-flight write started before it is dropped. */
   private epoch = 0;
+  /** When the network was last tried while the server was known unreachable. */
+  private lastProbeAt = -Infinity;
 
   /** When the newest cached answer was fetched; null with an empty copy. */
   readonly lastFetchAt = signal<number | null>(null);
@@ -123,10 +134,12 @@ export class OfflineCache {
     if (this.connectivity.browserOffline()) {
       return this.fromCopy(key, userId);
     }
+    // Read now, not when the answer arrives (see `remember`).
+    const epoch = this.epoch;
     return network().pipe(
       switchMap((response) => {
         if (response.error === null) {
-          this.remember(request, key, userId, response);
+          this.remember(request, key, userId, epoch, response);
           return of(response);
         }
         if (isNetworkFailure(response.status)) {
@@ -222,6 +235,30 @@ export class OfflineCache {
   // Internals
   // ---------------------------------------------------------------------
 
+  /**
+   * True when the server is known to be unreachable and a probe is not due:
+   * the caller answers from the copy at once instead of trying the network.
+   * One call in `OFFLINE_PROBE_MS` returns false (and is the probe), so the
+   * return of the server is noticed without every request paying for a try.
+   */
+  skipNetwork(): boolean {
+    if (!this.connectivity.offline()) {
+      return false;
+    }
+    const now = this.now();
+    if (now - this.lastProbeAt >= OFFLINE_PROBE_MS) {
+      this.lastProbeAt = now;
+      return false;
+    }
+    return true;
+  }
+
+  /** Who the copy belongs to right now, to be read BEFORE a request is sent. */
+  captureOwner(): CopyOwner | null {
+    const userId = this.userId();
+    return userId === null ? null : { userId, epoch: this.epoch };
+  }
+
   /** Id of the signed-in user as text (the API sends a number), null with no session. */
   currentUserId(): string | null {
     return this.userId();
@@ -231,21 +268,22 @@ export class OfflineCache {
    * Keeps an allow-listed HTTP answer for the signed-in user. Dropped when the
    * user changed, or the copy was cleared, between the request and now.
    */
-  rememberHttp(entry: CachedResponse): void {
-    const userId = this.userId();
-    if (userId === null) {
+  rememberHttp(entry: CachedResponse, owner: CopyOwner | null): void {
+    // `owner` was captured BEFORE the request left: an answer that arrives
+    // after a sign-out or a user switch is never stored under the new user.
+    if (owner === null) {
       return;
     }
-    const epoch = this.epoch;
+    const { userId, epoch } = owner;
     void this.enqueue(async () => {
       if (epoch !== this.epoch || this.userId() !== userId) {
         return;
       }
-      const owner = await this.store.getMeta('owner');
-      if (owner !== undefined && owner !== userId) {
+      const stored = await this.store.getMeta('owner');
+      if (stored !== undefined && stored !== userId) {
         await this.store.clearForNewOwner();
       }
-      if (owner !== userId) {
+      if (stored !== userId) {
         await this.store.setMeta('owner', userId);
       }
       await this.store.putResponse(entry);
@@ -334,8 +372,13 @@ export class OfflineCache {
     );
   }
 
-  private remember(request: RestRequest, key: string, userId: string, response: RestResponse<unknown>): void {
-    const epoch = this.epoch;
+  private remember(
+    request: RestRequest,
+    key: string,
+    userId: string,
+    epoch: number,
+    response: RestResponse<unknown>
+  ): void {
     const fetchedAt = this.now();
     const data = response.data;
     const entry: CachedQuery = {

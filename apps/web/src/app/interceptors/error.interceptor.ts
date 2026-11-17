@@ -173,6 +173,10 @@ export class SessionErrorHandler {
    * The session ended on the server (password reset elsewhere, expiry…): forget
    * the user locally and send them to their own login page.
    */
+  endSessionLocally(): void {
+    this.handleExpiredSession();
+  }
+
   private handleExpiredSession(): void {
     if (this.handlingExpiredSession) {
       return;

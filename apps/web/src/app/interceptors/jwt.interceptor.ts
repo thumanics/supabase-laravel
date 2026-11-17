@@ -4,6 +4,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, of, switchMap, shareReplay, catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth-service';
 import { LanguageService } from '../services/language.service';
+import { ConnectivityService } from '../core/offline/connectivity.service';
 
 /**
  * Primes the Sanctum CSRF cookie once per application: the first request
@@ -41,6 +42,7 @@ export class CsrfCookiePrimer {
 export const jwtInterceptor: HttpInterceptorFn = (request, next) => {
   const primer = inject(CsrfCookiePrimer);
   const languageService = inject(LanguageService);
+  const connectivity = inject(ConnectivityService);
 
   const withCsrf = (req: HttpRequest<unknown>): HttpRequest<unknown> => {
     const xsrfToken = getXSRFToken();
@@ -60,7 +62,10 @@ export const jwtInterceptor: HttpInterceptorFn = (request, next) => {
     return next(request);
   }
 
-  const priming = primer.prime();
+  // The server is known to be unreachable: priming would only add one more
+  // failed call (and its wait) in front of every request. The next request
+  // after the server answered again primes as usual.
+  const priming = connectivity.offline() ? null : primer.prime();
   // A priming call that fails (server unreachable) must not take the request
   // down with it: the files the application serves itself (translations,
   // icons) do not need the cookie, and a call to the API then fails on its
