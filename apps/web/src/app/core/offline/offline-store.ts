@@ -11,7 +11,7 @@ export const OFFLINE_DB_NAME = new InjectionToken<string>('OFFLINE_DB_NAME', {
  * Structure version of the local database. Raise it with a new entry of
  * `MIGRATIONS`, never by editing an existing one.
  */
-export const OFFLINE_DB_VERSION = 1;
+export const OFFLINE_DB_VERSION = 2;
 
 /** One cached answer of the Data API: a query of a table and the rows it returned. */
 export interface CachedQuery {
@@ -32,8 +32,27 @@ export interface CachedQuery {
   data: unknown;
 }
 
-/** Keys of the `meta` store. */
-export type MetaKey = 'owner';
+/**
+ * One cached answer of an allow-listed HTTP read (legacy `HttpClient` calls:
+ * settings, menus, manifest, reference lists, Orion `POST .../search`).
+ */
+export interface CachedResponse {
+  /** `METHOD path?sorted-query#body-hash`, see `httpKey()`. */
+  key: string;
+  /** Endpoint the answer belongs to (`roles`, `user-menus`...): the line of the synchronisation screen. */
+  group: string;
+  /** When the network answered (epoch ms). */
+  fetchedAt: number;
+  /** Number of rows of the answer (`data` array, else 1). */
+  rows: number;
+  /** Size estimate of the stored body, in bytes. */
+  bytes: number;
+  /** The JSON body, as is. */
+  body: unknown;
+}
+
+/** Keys of the `meta` store: who owns the copy, the local session snapshot (JSON text). */
+export type MetaKey = 'owner' | 'session';
 
 interface OfflineSchema extends DBSchema {
   /** Small values: who owns the copy. Never dropped by a migration. */
@@ -43,6 +62,12 @@ interface OfflineSchema extends DBSchema {
     key: string;
     value: CachedQuery;
     indexes: { 'by-table': string };
+  };
+  /** The copy of the allow-listed HTTP reads. May be recreated by a migration. */
+  responses: {
+    key: string;
+    value: CachedResponse;
+    indexes: { 'by-group': string };
   };
 }
 
@@ -62,6 +87,11 @@ const MIGRATIONS: Record<number, Upgrade> = {
     db.createObjectStore('meta');
     const queries = db.createObjectStore('queries', { keyPath: 'key' });
     queries.createIndex('by-table', 'table');
+  },
+  // The copy of the HTTP reads of the legacy screens (step 1b).
+  2: (db) => {
+    const responses = db.createObjectStore('responses', { keyPath: 'key' });
+    responses.createIndex('by-group', 'group');
   }
 };
 
@@ -157,16 +187,56 @@ export class OfflineStore {
     await (await this.db()).put('meta', value, key);
   }
 
-  /** Drops the cached answers; keeps the metadata. */
-  async clearCopy(): Promise<void> {
-    await (await this.db()).clear('queries');
+  async getResponse(key: string): Promise<CachedResponse | undefined> {
+    return (await this.db()).get('responses', key);
   }
 
-  /** Drops everything: the copy and who owned it. */
+  async putResponse(entry: CachedResponse): Promise<void> {
+    await (await this.db()).put('responses', entry);
+  }
+
+  /** Every cached HTTP answer. */
+  async listResponses(): Promise<CachedResponse[]> {
+    return (await this.db()).getAll('responses');
+  }
+
+  async removeMeta(key: MetaKey): Promise<void> {
+    await (await this.db()).delete('meta', key);
+  }
+
+  /** Drops the cached answers; keeps the metadata. */
+  async clearCopy(): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction(['queries', 'responses'], 'readwrite');
+    await Promise.all([tx.objectStore('queries').clear(), tx.objectStore('responses').clear(), tx.done]);
+  }
+
+  /**
+   * Another account takes the copy over: drops the cached answers and the
+   * owner, keeps the rest of the metadata (the session snapshot has its own
+   * life, written by the sign-in that caused this switch).
+   */
+  async clearForNewOwner(): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction(['queries', 'responses', 'meta'], 'readwrite');
+    await Promise.all([
+      tx.objectStore('queries').clear(),
+      tx.objectStore('responses').clear(),
+      tx.objectStore('meta').delete('owner'),
+      tx.done
+    ]);
+  }
+
+  /** Drops everything: the copy, who owned it and the session snapshot. */
   async clearAll(): Promise<void> {
     const db = await this.db();
-    const tx = db.transaction(['queries', 'meta'], 'readwrite');
-    await Promise.all([tx.objectStore('queries').clear(), tx.objectStore('meta').clear(), tx.done]);
+    const tx = db.transaction(['queries', 'responses', 'meta'], 'readwrite');
+    await Promise.all([
+      tx.objectStore('queries').clear(),
+      tx.objectStore('responses').clear(),
+      tx.objectStore('meta').clear(),
+      tx.done
+    ]);
   }
 
   /** Closes the connection (tests). */

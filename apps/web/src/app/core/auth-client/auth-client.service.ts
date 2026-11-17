@@ -1,6 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, NgZone, OnDestroy, computed, inject, signal } from '@angular/core';
 import { Observable, Subject, firstValueFrom } from 'rxjs';
+import { isNetworkFailure } from '../offline/connectivity.service';
+import { SessionSnapshotService } from '../offline/session-snapshot.service';
 import { AuthBroadcast } from './auth-broadcast';
 import { AUTH_BROADCAST_CHANNEL, AUTH_STATUS_URL, AUTH_URL } from './auth-client.config';
 import { runAuthRequest, toAuthError } from './auth-http';
@@ -70,10 +72,12 @@ export class AuthClient implements OnDestroy {
   private readonly zone = inject(NgZone);
   private readonly url = inject(AUTH_URL).replace(/\/+$/, '');
   private readonly statusUrl = inject(AUTH_STATUS_URL);
+  private readonly snapshots = inject(SessionSnapshotService);
 
   private readonly state = signal<AuthState>({ status: 'loading', session: null });
   private readonly rawStatus = signal<AuthStatusPayload | null>(null);
   private readonly factorList = signal<Factor[] | null>(null);
+  private readonly offlineFlag = signal(false);
   private readonly changes = new Subject<AuthStateChange>();
 
   /** Bumped by invalidate(): an answer started before it is not trusted. */
@@ -94,6 +98,12 @@ export class AuthClient implements OnDestroy {
   readonly isAuthenticated = computed(() => this.state().status === 'signed_in');
   readonly mfaPending = computed(() => this.state().status === 'mfa_pending');
   readonly aal = computed(() => this.state().session?.aal ?? null);
+  /**
+   * The session was restored from the local snapshot because the server was
+   * unreachable at start: nothing has confirmed it yet. Cleared once the
+   * server answers (`confirmOfflineSession`), at sign-out and on a 401.
+   */
+  readonly offlineSession = this.offlineFlag.asReadonly();
   /** Factors of the account, once `mfa.listFactors()` ran (null before). */
   readonly factors = this.factorList.asReadonly();
   /** Last GET /api/authenticate payload, for the legacy AuthService only. */
@@ -168,6 +178,8 @@ export class AuthClient implements OnDestroy {
    */
   notifySignedOut(): void {
     this.factorList.set(null);
+    this.offlineFlag.set(false);
+    void this.snapshots.clear();
     this.rawStatus.set({ status: false, user: null });
     this.loadedGeneration = ++this.generation;
     this.applyState(null, 'local', 'SIGNED_OUT');
@@ -364,6 +376,85 @@ export class AuthClient implements OnDestroy {
   }
 
   // ---------------------------------------------------------------------
+  // Offline session (cold start without network)
+  // ---------------------------------------------------------------------
+
+  /**
+   * Re-runs the real session check of a session restored from the local
+   * snapshot. 'offline': the server is still unreachable (or failed with a
+   * 5xx), nothing changes. 'confirmed': the server answered, the snapshot is
+   * replaced and the offline mark dropped. 'ended': the server refused the
+   * session (401, blocked, banned...), it is signed out and everything local
+   * is cleared; the blocked / banned redirect itself belongs to the error
+   * interceptor, as for any request.
+   */
+  async confirmOfflineSession(): Promise<'offline' | 'confirmed' | 'ended'> {
+    if (!this.offlineFlag()) {
+      return 'confirmed';
+    }
+    const generation = ++this.generation;
+    let payload: AuthStatusPayload;
+    try {
+      payload = await firstValueFrom(this.http.get<AuthStatusPayload>(this.statusUrl));
+    } catch (error) {
+      const failure = toAuthError(error);
+      if (isNetworkFailure(failure.status) || failure.status >= 500) {
+        return 'offline';
+      }
+      // 401, 403 (blocked, banned), 419...: the server's verdict.
+      this.rawStatus.set({ status: false, user: null });
+      this.loadedGeneration = ++this.generation;
+      this.offlineFlag.set(false);
+      this.applyState(null, 'local', 'SIGNED_OUT');
+      return 'ended';
+    }
+    if (generation !== this.generation) {
+      return 'offline';
+    }
+    const session = toSession(payload);
+    this.rawStatus.set(payload);
+    this.loadedGeneration = generation;
+    this.offlineFlag.set(false);
+    this.applyState(session, 'local');
+    return session === null ? 'ended' : 'confirmed';
+  }
+
+  /**
+   * The boot call failed on the network. With a session already known (this
+   * page load confirmed it, or restored it) the last known state stands. At
+   * the very start, the snapshot of the last confirmed session is restored
+   * when it is younger than 7 days; otherwise the failure is reported.
+   */
+  private async onNetworkFailure(
+    error: AuthError,
+    origin: 'local' | 'remote',
+    generation: number
+  ): Promise<AuthResult<{ session: AuthSession | null }>> {
+    const known = this.state().session;
+    if (known !== null) {
+      return { data: { session: known }, error: null };
+    }
+    if (this.ready()) {
+      return { data: null, error };
+    }
+    const restored = await this.snapshots.load();
+    if (restored === null || generation !== this.generation) {
+      return { data: null, error };
+    }
+    this.rawStatus.set({
+      status: true,
+      user: restored.user,
+      otp_required: restored.nextLevel === 'aal2',
+      otp_pending: false,
+      aal: restored.aal
+    });
+    this.loadedGeneration = generation;
+    this.offlineFlag.set(true);
+    this.applyState(restored, origin);
+    return { data: { session: restored }, error: null };
+  }
+
+  // ---------------------------------------------------------------------
   // Internals
   // ---------------------------------------------------------------------
 
@@ -413,6 +504,9 @@ export class AuthClient implements OnDestroy {
           this.applyState(null, origin);
           return { data: { session: null }, error: null };
         }
+        if (isNetworkFailure(authError.status)) {
+          return this.onNetworkFailure(authError, origin, generation);
+        }
         return { data: null, error: authError };
       }
     );
@@ -435,6 +529,13 @@ export class AuthClient implements OnDestroy {
     this.state.set({ status: statusOf(next), session: next });
     if (next === null) {
       this.factorList.set(null);
+      // The server (or the user) ended the session: no snapshot survives it.
+      this.offlineFlag.set(false);
+      void this.snapshots.clear();
+    } else if (!this.offlineFlag()) {
+      // Confirmed by the server just now: the snapshot follows (a restored
+      // session must not renew its own snapshot).
+      void this.snapshots.save(next);
     }
 
     // A forced event (e.g. MFA_CHALLENGE_VERIFIED after a verify) only holds

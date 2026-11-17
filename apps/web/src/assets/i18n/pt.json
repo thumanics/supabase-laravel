@@ -2795,7 +2795,8 @@
       "data_as_of": "Dados de {{date}}.",
       "no_data": "Nenhum dado na cópia local.",
       "stale": "Dados com mais de {{days}} dias: volte a ligar-se para os atualizar.",
-      "details": "Sincronização"
+      "details": "Sincronização",
+      "session": "Sessão restaurada deste dispositivo, ainda não confirmada."
     },
     "entry": {
       "title": "Sincronização",

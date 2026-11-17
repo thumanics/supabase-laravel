@@ -2796,7 +2796,8 @@
       "data_as_of": "Data as of {{date}}.",
       "no_data": "No data in the local copy.",
       "stale": "Data older than {{days}} days: reconnect to refresh it.",
-      "details": "Synchronisation"
+      "details": "Synchronisation",
+      "session": "Session restored from this device, not confirmed yet."
     },
     "entry": {
       "title": "Synchronisation",

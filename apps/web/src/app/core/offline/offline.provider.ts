@@ -1,6 +1,7 @@
 import { EnvironmentProviders, inject, isDevMode, makeEnvironmentProviders, provideAppInitializer } from '@angular/core';
 import { AuthClient } from '../auth-client';
 import { OfflineCache } from './offline-cache.service';
+import { OfflineSessionService } from './offline-session.service';
 
 /**
  * Wires the offline layer to the application:
@@ -9,6 +10,8 @@ import { OfflineCache } from './offline-cache.service';
  *   signing in on the same browser clears it, the same user keeps it. A network
  *   failure is not an auth event (the AuthClient only signs out on a 401), so it
  *   never reaches this code;
+ * - a session restored from the local snapshot (cold start without network) is
+ *   confirmed for real when the network returns (`OfflineSessionService`);
  * - the application shell service worker is registered, in production builds
  *   only. In `ng serve` (dev mode) the shell is not cached and nothing is
  *   registered.
@@ -18,6 +21,8 @@ export function provideOfflineSupport(): EnvironmentProviders {
     provideAppInitializer(() => {
       const cache = inject(OfflineCache);
       const auth = inject(AuthClient);
+      // Confirms a session restored from the snapshot as soon as the server answers.
+      inject(OfflineSessionService);
 
       auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_OUT') {

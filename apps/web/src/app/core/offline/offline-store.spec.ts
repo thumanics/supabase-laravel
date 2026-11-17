@@ -73,6 +73,50 @@ describe('OfflineStore', () => {
     expect(await store.getMeta('owner')).toBeUndefined();
   });
 
+  it('stores HTTP answers, and clears them with the copy but keeps the metadata', async () => {
+    await store.putResponse({ key: 'GET a', group: 'a', fetchedAt: 1, rows: 1, bytes: 2, body: { x: 1 } });
+    await store.setMeta('owner', 'user-a');
+    expect((await store.getResponse('GET a'))?.body).toEqual({ x: 1 });
+    expect((await store.listResponses()).length).toBe(1);
+
+    await store.clearCopy();
+    expect(await store.listResponses()).toEqual([]);
+    expect(await store.getMeta('owner')).toBe('user-a');
+  });
+
+  it('clearForNewOwner drops the copy and the owner but keeps the session snapshot', async () => {
+    await store.putResponse({ key: 'GET a', group: 'a', fetchedAt: 1, rows: 1, bytes: 2, body: 1 });
+    await store.putQuery(entry('countries', 'a=1'));
+    await store.setMeta('owner', 'user-a');
+    await store.setMeta('session', '{}');
+
+    await store.clearForNewOwner();
+    expect(await store.listResponses()).toEqual([]);
+    expect(await store.listQueries()).toEqual([]);
+    expect(await store.getMeta('owner')).toBeUndefined();
+    expect(await store.getMeta('session')).toBe('{}');
+
+    await store.clearAll();
+    expect(await store.getMeta('session')).toBeUndefined();
+  });
+
+  it('migrates a version 1 database without losing its queries', async () => {
+    const old = await openDB(name, 1, {
+      upgrade: (db) => {
+        db.createObjectStore('meta');
+        db.createObjectStore('queries', { keyPath: 'key' }).createIndex('by-table', 'table');
+      }
+    });
+    await old.put('queries', entry('countries', 'a=1'));
+    await old.put('meta', 'user-a', 'owner');
+    old.close();
+
+    expect(await store.version()).toBe(OFFLINE_DB_VERSION);
+    expect((await store.listQueries()).length).toBe(1);
+    expect(await store.getMeta('owner')).toBe('user-a');
+    expect(await store.listResponses()).toEqual([]);
+  });
+
   it('keeps its data when reopened', async () => {
     await store.putQuery(entry('countries', 'a=1'));
     await store.setMeta('owner', 'user-a');
@@ -82,10 +126,10 @@ describe('OfflineStore', () => {
     expect(await store.getMeta('owner')).toBe('user-a');
   });
 
-  it('creates the meta and queries stores through the numbered migrations', async () => {
+  it('creates the meta, queries and responses stores through the numbered migrations', async () => {
     await store.version();
     const raw = await openDB(name);
-    expect(Array.from(raw.objectStoreNames).sort()).toEqual(['meta', 'queries']);
+    expect(Array.from(raw.objectStoreNames).sort()).toEqual(['meta', 'queries', 'responses']);
     raw.close();
   });
 

@@ -1,7 +1,7 @@
 import { environment } from 'src/environments/environment';
 import { HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, switchMap, shareReplay, catchError, throwError } from 'rxjs';
+import { Observable, of, switchMap, shareReplay, catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth-service';
 import { LanguageService } from '../services/language.service';
 
@@ -61,8 +61,15 @@ export const jwtInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   const priming = primer.prime();
+  // A priming call that fails (server unreachable) must not take the request
+  // down with it: the files the application serves itself (translations,
+  // icons) do not need the cookie, and a call to the API then fails on its
+  // own, where the offline copy can answer. The primer retries next time.
   return priming
-    ? priming.pipe(switchMap(() => next(withCsrf(request))))
+    ? priming.pipe(
+        catchError(() => of(null)),
+        switchMap(() => next(withCsrf(request)))
+      )
     : next(withCsrf(request));
 };
 

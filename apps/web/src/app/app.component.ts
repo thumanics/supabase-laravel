@@ -12,11 +12,14 @@ import { BnNgIdleService } from 'bn-ng-idle';
 import {
   catchError,
   distinctUntilChanged,
+  filter,
   map,
   Observable,
   of,
-  Subscription
+  Subscription,
+  take
 } from 'rxjs';
+import { isNetworkFailure } from './core/offline/connectivity.service';
 import {
   VexColorScheme,
   VexConfigName
@@ -145,7 +148,13 @@ export class AppComponent implements OnInit, OnDestroy {
           this.logout();
         }
       },
-      error: () => {
+      error: (error: unknown) => {
+        // The network is down (not a verdict of the server): the user is not
+        // idle-expired for that. Wait for the next period and ask again.
+        if (isNetworkFailure((error as { status?: number } | null)?.status ?? -1)) {
+          this.armIdleTimer(this.lastIdleSeconds);
+          return;
+        }
         this.logout();
       }
     });
@@ -247,7 +256,7 @@ export class AppComponent implements OnInit, OnDestroy {
     });
   }
 
-  private getSettings(): void {
+  private getSettings(retryWhenUserKnown = true): void {
     this.settingsService
       .getSettings()
       .pipe(
@@ -258,7 +267,17 @@ export class AppComponent implements OnInit, OnDestroy {
           }
           return response;
         }),
-        catchError(() => of(null))
+        catchError(() => {
+          // At a cold start offline the session is restored a moment after
+          // this call: the local copy of the settings is bound to the user,
+          // so ask once more when the user is known (no toast, no loop).
+          if (retryWhenUserKnown) {
+            this.authService.user$
+              .pipe(filter((user) => user !== null), take(1))
+              .subscribe(() => this.getSettings(false));
+          }
+          return of(null);
+        })
       )
       .subscribe();
   }

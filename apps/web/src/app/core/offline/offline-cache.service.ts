@@ -4,7 +4,9 @@ import { Observable, from, map, of, switchMap } from 'rxjs';
 import { AuthClient } from '../auth-client';
 import { RestError, RestRequest, RestResponse } from '../data-client/rest-types';
 import { ConnectivityService, isNetworkFailure } from './connectivity.service';
-import { CachedQuery, OfflineStore, queryKey } from './offline-store';
+import { OFFLINE_MAX_AGE_DAYS, OFFLINE_MAX_AGE_MS } from './offline-cache.constants';
+import { SessionSnapshotService } from './session-snapshot.service';
+import { CachedQuery, CachedResponse, OfflineStore, queryKey } from './offline-store';
 
 /**
  * Tables whose reads are kept in the local copy (step 1: read only). The
@@ -17,9 +19,7 @@ export const OFFLINE_TABLES: readonly string[] = ['countries', 'categories', 'me
 /** The pilot business table of step 1. */
 export const OFFLINE_PILOT_TABLE = 'categories';
 
-/** After this long without a successful fetch, cached data is shown as stale. */
-export const OFFLINE_MAX_AGE_DAYS = 7;
-export const OFFLINE_MAX_AGE_MS = OFFLINE_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+export { OFFLINE_MAX_AGE_DAYS, OFFLINE_MAX_AGE_MS };
 
 export const OFFLINE_ERROR_WRITE = 'OFFLINE_WRITE';
 export const OFFLINE_ERROR_UNAVAILABLE = 'OFFLINE_UNAVAILABLE';
@@ -61,6 +61,7 @@ export class OfflineCache {
   private readonly store = inject(OfflineStore);
   private readonly connectivity = inject(ConnectivityService);
   private readonly auth = inject(AuthClient);
+  private readonly snapshot = inject(SessionSnapshotService);
   // Resolved when a message is needed, not at construction: the service is
   // reached by every DataClient, including those of specs with no i18n.
   private readonly injector = inject(Injector);
@@ -146,12 +147,12 @@ export class OfflineCache {
       const owner = await this.store.getMeta('owner');
       if (owner !== undefined && owner !== userId) {
         this.epoch++;
-        await this.store.clearAll();
+        await this.store.clearForNewOwner();
         this.lastFetchAt.set(null);
         this.servedStale.set(false);
       }
       await this.store.setMeta('owner', userId);
-      const newest = (await this.store.listQueries()).reduce<number | null>(
+      const newest = [...(await this.store.listQueries()), ...(await this.store.listResponses())].reduce<number | null>(
         (max, entry) => (max === null || entry.fetchedAt > max ? entry.fetchedAt : max),
         null
       );
@@ -168,6 +169,8 @@ export class OfflineCache {
   /** Drops the whole local copy (sign-out, user switch, the "clear" button). */
   clear(): Promise<void> {
     this.epoch++;
+    // The whole store is wiped below, the session snapshot with it.
+    this.snapshot.discardPending();
     this.lastFetchAt.set(null);
     this.servedStale.set(false);
     return this.enqueue(async () => {
@@ -199,6 +202,16 @@ export class OfflineCache {
         line.bytes += entry.bytes;
         byTable.set(entry.table, line);
       }
+      // The legacy HTTP reads: one line per endpoint, named `api/<endpoint>`.
+      for (const entry of await this.store.listResponses()) {
+        const table = `api/${entry.group}`;
+        const line = byTable.get(table) ?? { table, queries: 0, rows: 0, fetchedAt: 0, bytes: 0 };
+        line.queries++;
+        line.rows = Math.max(line.rows, entry.rows);
+        line.fetchedAt = Math.max(line.fetchedAt, entry.fetchedAt);
+        line.bytes += entry.bytes;
+        byTable.set(table, line);
+      }
       return [...byTable.values()].sort((a, b) => a.table.localeCompare(b.table));
     } catch {
       return [];
@@ -208,6 +221,74 @@ export class OfflineCache {
   // ---------------------------------------------------------------------
   // Internals
   // ---------------------------------------------------------------------
+
+  /** Id of the signed-in user as text (the API sends a number), null with no session. */
+  currentUserId(): string | null {
+    return this.userId();
+  }
+
+  /**
+   * Keeps an allow-listed HTTP answer for the signed-in user. Dropped when the
+   * user changed, or the copy was cleared, between the request and now.
+   */
+  rememberHttp(entry: CachedResponse): void {
+    const userId = this.userId();
+    if (userId === null) {
+      return;
+    }
+    const epoch = this.epoch;
+    void this.enqueue(async () => {
+      if (epoch !== this.epoch || this.userId() !== userId) {
+        return;
+      }
+      const owner = await this.store.getMeta('owner');
+      if (owner !== undefined && owner !== userId) {
+        await this.store.clearForNewOwner();
+      }
+      if (owner !== userId) {
+        await this.store.setMeta('owner', userId);
+      }
+      await this.store.putResponse(entry);
+      this.lastFetchAt.update((value) => (value === null || entry.fetchedAt > value ? entry.fetchedAt : value));
+      this.servedStale.set(false);
+      this.revision.update((value) => value + 1);
+    });
+  }
+
+  /** The stored HTTP answer of `key` for the signed-in user; null when none (or another owner). */
+  async readHttp(key: string): Promise<{ entry: CachedResponse; stale: boolean } | null> {
+    const userId = this.userId();
+    if (userId === null) {
+      return null;
+    }
+    await this.queue;
+    try {
+      if ((await this.store.getMeta('owner')) !== userId) {
+        return null;
+      }
+      const entry = await this.store.getResponse(key);
+      if (!entry) {
+        return null;
+      }
+      const stale = this.now() - entry.fetchedAt > OFFLINE_MAX_AGE_MS;
+      if (stale) {
+        this.servedStale.set(true);
+      }
+      return { entry, stale };
+    } catch {
+      return null;
+    }
+  }
+
+  /** The translated "available online only" / "not available offline" message. */
+  offlineMessage(kind: 'write' | 'read'): string {
+    return this.message(kind === 'write' ? 'offline.online_only' : 'offline.not_available');
+  }
+
+  /** Wall clock used for `fetchedAt` (overridable in tests through `now`). */
+  timestamp(): number {
+    return this.now();
+  }
 
   private userId(): string | null {
     // The API sends the id as a number, the types say string: both are
@@ -274,7 +355,7 @@ export class OfflineCache {
       }
       const owner = await this.store.getMeta('owner');
       if (owner !== undefined && owner !== userId) {
-        await this.store.clearAll();
+        await this.store.clearForNewOwner();
       }
       if (owner !== userId) {
         await this.store.setMeta('owner', userId);

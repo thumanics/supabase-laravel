@@ -272,6 +272,15 @@ export class PhoenixEcho {
     private readonly tokenUrl: string
   ) {
     const currentState = (): string => this.state;
+    // The network is back: ask for the token at once instead of waiting for
+    // the next 10 s retry (the channels and their listeners are still there).
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', () => {
+        if (this.active && this.state === 'unavailable') {
+          this.schedule();
+        }
+      });
+    }
     this.connector = {
       pusher: {
         connect: () => this.connect(),
