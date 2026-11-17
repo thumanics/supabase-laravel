@@ -27,6 +27,7 @@
             "assets": [
               "src/favicon.ico",
               "src/env.js",
+              "src/service-worker.js",
               "src/assets",
               {
                 "glob": "**/*.svg",

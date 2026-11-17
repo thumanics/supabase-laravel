@@ -11,6 +11,7 @@ import { WebsocketService } from '../services/websocket.service';
 import { saveReturnUrl } from '../guards/auth.guard';
 import { Authority } from 'src/static-data/authority.constants';
 import { AuthClient } from '../core/auth-client';
+import { isNetworkFailure } from '../core/offline/connectivity.service';
 
 /**
  * API endpoints that legitimately answer 401 to a visitor (or whose 401 is
@@ -61,6 +62,14 @@ export class SessionErrorHandler {
    * (re-thrown), or EMPTY when the page is left for another one.
    */
   handle(url: string, error: HttpErrorResponse): Observable<never> {
+    // Status 0 (and a gateway's 502/503/504) is a network failure, typically
+    // the browser being offline: the server said nothing, so the session is
+    // not judged. Never a sign-out, never a wipe of the session or of the
+    // offline copy; the caller (DataClient, offline layer) decides what to show.
+    if (isNetworkFailure(error.status)) {
+      return throwError(() => error);
+    }
+
     if (this.isAccountSuspended(error)) {
       if (!this.router.url.startsWith('/user-blocked')) {
         this.router.navigate(['/user-blocked']);

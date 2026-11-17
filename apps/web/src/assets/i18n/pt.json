@@ -2785,5 +2785,43 @@
       "copy": "Copiar o comando",
       "copied": "Copiado"
     }
+  },
+  "offline": {
+    "online_only": "Disponível apenas online.",
+    "not_available": "Não disponível offline.",
+    "banner": {
+      "label": "Offline",
+      "since": "Offline desde {{date}}.",
+      "data_as_of": "Dados de {{date}}.",
+      "no_data": "Nenhum dado na cópia local.",
+      "stale": "Dados com mais de {{days}} dias: volte a ligar-se para os atualizar.",
+      "details": "Sincronização"
+    },
+    "entry": {
+      "title": "Sincronização",
+      "subtitle": "Cópia local dos dados para leitura offline",
+      "description": "Veja o que este dispositivo guarda para leitura offline e limpe essa cópia se necessário.",
+      "open": "Abrir"
+    },
+    "sync": {
+      "title": "Sincronização",
+      "intro": "As tabelas de referência lidas recentemente ficam neste dispositivo para consulta sem rede, durante {{days}} dias no máximo. As alterações exigem rede.",
+      "online": "Online",
+      "offline": "Offline",
+      "last_fetch": "Última atualização: {{date}}",
+      "storage": "Armazenamento do navegador: {{usage}} usados de {{quota}}",
+      "empty": "Ainda não há nada guardado neste dispositivo.",
+      "stale": "Desatualizado",
+      "columns": {
+        "table": "Tabela",
+        "rows": "Linhas",
+        "queries": "Consultas",
+        "fetched_at": "Última leitura",
+        "size": "Tamanho estimado"
+      },
+      "clear": "Limpar a cópia local",
+      "confirm_clear": "Eliminar deste dispositivo todos os dados guardados para leitura offline? Serão lidos de novo do servidor na próxima ligação.",
+      "cleared": "Cópia local eliminada."
+    }
   }
 }

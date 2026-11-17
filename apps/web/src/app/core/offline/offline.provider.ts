@@ -1,0 +1,48 @@
+import { EnvironmentProviders, inject, isDevMode, makeEnvironmentProviders, provideAppInitializer } from '@angular/core';
+import { AuthClient } from '../auth-client';
+import { OfflineCache } from './offline-cache.service';
+
+/**
+ * Wires the offline layer to the application:
+ *
+ * - the local copy follows the session: a sign-out clears it, a different user
+ *   signing in on the same browser clears it, the same user keeps it. A network
+ *   failure is not an auth event (the AuthClient only signs out on a 401), so it
+ *   never reaches this code;
+ * - the application shell service worker is registered, in production builds
+ *   only. In `ng serve` (dev mode) the shell is not cached and nothing is
+ *   registered.
+ */
+export function provideOfflineSupport(): EnvironmentProviders {
+  return makeEnvironmentProviders([
+    provideAppInitializer(() => {
+      const cache = inject(OfflineCache);
+      const auth = inject(AuthClient);
+
+      auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT') {
+          void cache.onSignedOut();
+        } else if (session?.user?.id) {
+          void cache.bindUser(String(session.user.id));
+        }
+      });
+
+      registerShellWorker();
+    })
+  ]);
+}
+
+function registerShellWorker(): void {
+  if (isDevMode() || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return;
+  }
+  // After the page has loaded, so that it never competes with the first paint.
+  const register = () => {
+    navigator.serviceWorker.register('service-worker.js').catch(() => undefined);
+  };
+  if (document.readyState === 'complete') {
+    register();
+  } else {
+    window.addEventListener('load', register, { once: true });
+  }
+}

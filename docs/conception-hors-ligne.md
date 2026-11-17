@@ -83,7 +83,7 @@ Proposition de départ :
 | Types générés | `data-client/database.types.ts` (via `php artisan rest:openapi --types=...`) | Base d'un numéro de version de schéma local (7.5). |
 | Client d'authentification | `auth-client/auth-client.service.ts` | État de session (signaux), `onAuthStateChange`, `BroadcastChannel` entre onglets. La session est un **cookie HttpOnly Sanctum** : le client ne détient pas de jeton lisible. |
 | Intercepteur d'erreurs | `interceptors/error.interceptor.ts` | Un 401 avec session connue appelle `notifySignedOut()`. Hors ligne l'erreur est de statut 0, à ne jamais confondre avec une déconnexion (à vérifier à l'implémentation). |
-| Client temps réel | `realtime-client/realtime-client.service.ts`, `phoenix-echo.ts`, `realtime-channel.ts` | `connectionState$` (connecté / indisponible...), reprise automatique du socket. Le transport est en transition (Phoenix à la place de Soketi, d'après la mémoire du projet) : **état exact non vérifié**. |
+| Client temps réel | `realtime-client/realtime-client.service.ts`, `phoenix-echo.ts`, `realtime-channel.ts` | `connectionState$` (connecté / indisponible...), reprise automatique du socket. Le transport est Phoenix (Supabase Realtime), qui remplace Soketi. |
 | Client Storage | `storage-client/` | Appels de fichiers, à encadrer hors ligne. |
 
 ### 2.3 Ce qui manque

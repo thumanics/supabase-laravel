@@ -2786,5 +2786,43 @@
       "copy": "Copy the command",
       "copied": "Copied"
     }
+  },
+  "offline": {
+    "online_only": "Available online only.",
+    "not_available": "Not available offline.",
+    "banner": {
+      "label": "Offline",
+      "since": "Offline since {{date}}.",
+      "data_as_of": "Data as of {{date}}.",
+      "no_data": "No data in the local copy.",
+      "stale": "Data older than {{days}} days: reconnect to refresh it.",
+      "details": "Synchronisation"
+    },
+    "entry": {
+      "title": "Synchronisation",
+      "subtitle": "Local copy of the data for offline reading",
+      "description": "See what this device keeps for offline reading, and clear that copy if needed.",
+      "open": "Open"
+    },
+    "sync": {
+      "title": "Synchronisation",
+      "intro": "The reference tables you read recently are kept on this device so they can be read without a network, for {{days}} days at most. Changes need the network.",
+      "online": "Online",
+      "offline": "Offline",
+      "last_fetch": "Last update: {{date}}",
+      "storage": "Browser storage: {{usage}} used of {{quota}}",
+      "empty": "Nothing is kept on this device yet.",
+      "stale": "Stale",
+      "columns": {
+        "table": "Table",
+        "rows": "Rows",
+        "queries": "Queries",
+        "fetched_at": "Last read",
+        "size": "Estimated size"
+      },
+      "clear": "Clear the local copy",
+      "confirm_clear": "Delete from this device all the data kept for offline reading? It will be read again from the server on the next connection.",
+      "cleared": "Local copy deleted."
+    }
   }
 }

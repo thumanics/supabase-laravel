@@ -4,6 +4,7 @@ import { Observable, catchError, map, of } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { Database, TableName } from './database.types';
 import { parseContentRange } from './query-string';
+import { OfflineCache } from '../offline/offline-cache.service';
 import { RestQueryBuilder } from './rest-query-builder';
 import { RestError, RestRequest, RestResponse } from './rest-types';
 
@@ -44,6 +45,7 @@ type PublicTables = Database['public']['Tables'];
 export class DataClient {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(DATA_API_URL);
+  private readonly offline = inject(OfflineCache);
 
   /** A table of `Database`: Row, Insert and Update come from the generated types. */
   from<K extends TableName>(
@@ -61,7 +63,16 @@ export class DataClient {
     );
   }
 
+  /**
+   * Goes through the offline policy (core/offline): the reads of the cached
+   * tables fall back to the local copy when the network fails, a write fails
+   * at once with a clear message when there is no network.
+   */
   private send(request: RestRequest): Observable<RestResponse<unknown>> {
+    return this.offline.execute(request, () => this.sendToNetwork(request));
+  }
+
+  private sendToNetwork(request: RestRequest): Observable<RestResponse<unknown>> {
     const url = `${this.baseUrl}/${encodeURIComponent(request.table)}${
       request.query ? `?${request.query}` : ''
     }`;

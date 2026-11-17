@@ -12,6 +12,12 @@ export interface RestResponse<T> {
   error: RestError | null;
   count: number | null;
   status: number;
+  /**
+   * Present when the answer is the local copy of an earlier one (the network
+   * was unreachable): when the server gave it, and whether that is older than
+   * the maximum offline duration.
+   */
+  fromCache?: { fetchedAt: number; stale: boolean };
 }
 
 export type RestListResponse<T> = RestResponse<T[]>;

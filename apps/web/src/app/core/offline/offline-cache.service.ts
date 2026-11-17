@@ -1,0 +1,343 @@
+import { Injectable, Injector, computed, inject, signal } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
+import { Observable, from, map, of, switchMap } from 'rxjs';
+import { AuthClient } from '../auth-client';
+import { RestError, RestRequest, RestResponse } from '../data-client/rest-types';
+import { ConnectivityService, isNetworkFailure } from './connectivity.service';
+import { CachedQuery, OfflineStore, queryKey } from './offline-store';
+
+/**
+ * Tables whose reads are kept in the local copy (step 1: read only). The
+ * reference tables of the Data API; `categories` is the pilot business table.
+ * `users` is deliberately absent: an administrator reads every account through
+ * the Data API and none of that belongs in a browser store.
+ */
+export const OFFLINE_TABLES: readonly string[] = ['countries', 'categories', 'menus', 'roles', 'permissions'];
+
+/** The pilot business table of step 1. */
+export const OFFLINE_PILOT_TABLE = 'categories';
+
+/** After this long without a successful fetch, cached data is shown as stale. */
+export const OFFLINE_MAX_AGE_DAYS = 7;
+export const OFFLINE_MAX_AGE_MS = OFFLINE_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+
+export const OFFLINE_ERROR_WRITE = 'OFFLINE_WRITE';
+export const OFFLINE_ERROR_UNAVAILABLE = 'OFFLINE_UNAVAILABLE';
+
+const FALLBACK_MESSAGES: Record<string, string> = {
+  'offline.online_only': 'Available online only.',
+  'offline.not_available': 'Not available offline.'
+};
+
+/** One line of the synchronisation screen. */
+export interface CachedTableSummary {
+  table: string;
+  queries: number;
+  /** Rows of the largest cached answer of the table (answers overlap, rows are not summed). */
+  rows: number;
+  /** Most recent fetch (epoch ms). */
+  fetchedAt: number;
+  bytes: number;
+}
+
+/**
+ * The cache policy of the Data API reads: network first, local copy when the
+ * network fails or the browser is offline.
+ *
+ * - online: the request goes to the server; a successful answer replaces the
+ *   local copy of that query (with its `fetched_at`);
+ * - network failure (status 0 / 502 / 503 / 504) or browser offline: the copy
+ *   of the same query, marked `fromCache`; nothing cached = a clear error;
+ * - any other error (401, 403, 422, 500...) is the server's verdict and passes
+ *   through, the copy is neither read nor touched;
+ * - writes are never queued in step 1: offline they fail at once with a
+ *   translated message.
+ *
+ * The copy only holds what the API returned to the signed-in user, and is
+ * dropped when that user signs out or another one signs in.
+ */
+@Injectable({ providedIn: 'root' })
+export class OfflineCache {
+  private readonly store = inject(OfflineStore);
+  private readonly connectivity = inject(ConnectivityService);
+  private readonly auth = inject(AuthClient);
+  // Resolved when a message is needed, not at construction: the service is
+  // reached by every DataClient, including those of specs with no i18n.
+  private readonly injector = inject(Injector);
+
+  /** Serialises the writes to the store, in the order they were asked. */
+  private queue: Promise<void> = Promise.resolve();
+  /** Raised by every clear: an in-flight write started before it is dropped. */
+  private epoch = 0;
+
+  /** When the newest cached answer was fetched; null with an empty copy. */
+  readonly lastFetchAt = signal<number | null>(null);
+  /** An answer older than the maximum age was served from the copy. */
+  readonly servedStale = signal(false);
+  /** Bumped when the copy changes, so the synchronisation screen reloads. */
+  readonly revision = signal(0);
+
+  /** Offline with data the user must not trust without reconnecting. */
+  readonly stale = computed(() => {
+    if (this.connectivity.online()) {
+      return false;
+    }
+    const at = this.lastFetchAt();
+    return this.servedStale() || (at !== null && this.now() - at > OFFLINE_MAX_AGE_MS);
+  });
+
+  /** Clock, overridable in tests. */
+  protected now(): number {
+    return Date.now();
+  }
+
+  /** Waits for the pending writes to the store (tests, sign-out). */
+  idle(): Promise<void> {
+    return this.queue;
+  }
+
+  isCacheable(request: RestRequest): boolean {
+    return request.method === 'GET' && OFFLINE_TABLES.includes(request.table);
+  }
+
+  /** Applies the policy to `request`; `network` sends it for real. */
+  execute(
+    request: RestRequest,
+    network: () => Observable<RestResponse<unknown>>
+  ): Observable<RestResponse<unknown>> {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return this.writeThrough(network);
+    }
+    if (!this.isCacheable(request)) {
+      return this.readWithoutCopy(network);
+    }
+
+    const userId = this.userId();
+    if (userId === null) {
+      // No known session: nothing to attribute a copy to, nothing to serve.
+      return this.readWithoutCopy(network);
+    }
+    const key = queryKey(request.table, request.query, request.headers);
+
+    if (this.connectivity.browserOffline()) {
+      return this.fromCopy(key, userId);
+    }
+    return network().pipe(
+      switchMap((response) => {
+        if (response.error === null) {
+          this.remember(request, key, userId, response);
+          return of(response);
+        }
+        if (isNetworkFailure(response.status)) {
+          return this.fromCopy(key, userId);
+        }
+        return of(response);
+      })
+    );
+  }
+
+  // ---------------------------------------------------------------------
+  // Owner of the copy
+  // ---------------------------------------------------------------------
+
+  /** A user is signed in: drop the copy of anyone else, remember who owns it. */
+  bindUser(userId: string): Promise<void> {
+    return this.enqueue(async () => {
+      const owner = await this.store.getMeta('owner');
+      if (owner !== undefined && owner !== userId) {
+        this.epoch++;
+        await this.store.clearAll();
+        this.lastFetchAt.set(null);
+        this.servedStale.set(false);
+      }
+      await this.store.setMeta('owner', userId);
+      const newest = (await this.store.listQueries()).reduce<number | null>(
+        (max, entry) => (max === null || entry.fetchedAt > max ? entry.fetchedAt : max),
+        null
+      );
+      this.lastFetchAt.set(newest);
+      this.revision.update((value) => value + 1);
+    });
+  }
+
+  /** Signed out: the copy goes with the session. */
+  onSignedOut(): Promise<void> {
+    return this.clear();
+  }
+
+  /** Drops the whole local copy (sign-out, user switch, the "clear" button). */
+  clear(): Promise<void> {
+    this.epoch++;
+    this.lastFetchAt.set(null);
+    this.servedStale.set(false);
+    return this.enqueue(async () => {
+      await this.store.clearAll();
+      this.revision.update((value) => value + 1);
+    });
+  }
+
+  /** Cached tables for the synchronisation screen. */
+  async summary(): Promise<CachedTableSummary[]> {
+    await this.queue;
+    const userId = this.userId();
+    try {
+      if (userId === null || (await this.store.getMeta('owner')) !== userId) {
+        return [];
+      }
+      const byTable = new Map<string, CachedTableSummary>();
+      for (const entry of await this.store.listQueries()) {
+        const line = byTable.get(entry.table) ?? {
+          table: entry.table,
+          queries: 0,
+          rows: 0,
+          fetchedAt: 0,
+          bytes: 0
+        };
+        line.queries++;
+        line.rows = Math.max(line.rows, entry.rows);
+        line.fetchedAt = Math.max(line.fetchedAt, entry.fetchedAt);
+        line.bytes += entry.bytes;
+        byTable.set(entry.table, line);
+      }
+      return [...byTable.values()].sort((a, b) => a.table.localeCompare(b.table));
+    } catch {
+      return [];
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Internals
+  // ---------------------------------------------------------------------
+
+  private userId(): string | null {
+    // The API sends the id as a number, the types say string: both are
+    // accepted, and compared as text with the owner of the copy.
+    const id: unknown = this.auth.user()?.id;
+    if (typeof id === 'number' && Number.isFinite(id)) {
+      return String(id);
+    }
+    return typeof id === 'string' && id !== '' ? id : null;
+  }
+
+  private enqueue(job: () => Promise<void>): Promise<void> {
+    const next = this.queue.then(job).catch(() => undefined);
+    this.queue = next;
+    return next;
+  }
+
+  /** A write: never queued in step 1, fails at once when the network is not there. */
+  private writeThrough(network: () => Observable<RestResponse<unknown>>): Observable<RestResponse<unknown>> {
+    if (this.connectivity.browserOffline()) {
+      return of(this.failure(OFFLINE_ERROR_WRITE, 'offline.online_only'));
+    }
+    return network().pipe(
+      map((response) =>
+        response.error !== null && isNetworkFailure(response.status)
+          ? this.failure(OFFLINE_ERROR_WRITE, 'offline.online_only')
+          : response
+      )
+    );
+  }
+
+  /** A read with no local copy (other table, HEAD, no session): friendly error offline. */
+  private readWithoutCopy(network: () => Observable<RestResponse<unknown>>): Observable<RestResponse<unknown>> {
+    if (this.connectivity.browserOffline()) {
+      return of(this.failure(OFFLINE_ERROR_UNAVAILABLE, 'offline.not_available'));
+    }
+    return network().pipe(
+      map((response) =>
+        response.error !== null && response.status === 0
+          ? this.failure(OFFLINE_ERROR_UNAVAILABLE, 'offline.not_available')
+          : response
+      )
+    );
+  }
+
+  private remember(request: RestRequest, key: string, userId: string, response: RestResponse<unknown>): void {
+    const epoch = this.epoch;
+    const fetchedAt = this.now();
+    const data = response.data;
+    const entry: CachedQuery = {
+      key,
+      table: request.table,
+      query: request.query,
+      fetchedAt,
+      rows: Array.isArray(data) ? data.length : data === null || data === undefined ? 0 : 1,
+      bytes: estimateBytes(data),
+      count: response.count,
+      data
+    };
+    void this.enqueue(async () => {
+      // Signed out, or someone else signed in, since the answer arrived.
+      if (epoch !== this.epoch || this.userId() !== userId) {
+        return;
+      }
+      const owner = await this.store.getMeta('owner');
+      if (owner !== undefined && owner !== userId) {
+        await this.store.clearAll();
+      }
+      if (owner !== userId) {
+        await this.store.setMeta('owner', userId);
+      }
+      await this.store.putQuery(entry);
+      this.lastFetchAt.update((value) => (value === null || fetchedAt > value ? fetchedAt : value));
+      this.servedStale.set(false);
+      this.revision.update((value) => value + 1);
+    });
+  }
+
+  private fromCopy(key: string, userId: string): Observable<RestResponse<unknown>> {
+    return from(this.readCopy(key, userId)).pipe(
+      map((entry) => {
+        if (entry === null) {
+          return this.failure(OFFLINE_ERROR_UNAVAILABLE, 'offline.not_available');
+        }
+        const stale = this.now() - entry.fetchedAt > OFFLINE_MAX_AGE_MS;
+        if (stale) {
+          this.servedStale.set(true);
+        }
+        return {
+          data: entry.data,
+          error: null,
+          count: entry.count,
+          status: 200,
+          fromCache: { fetchedAt: entry.fetchedAt, stale }
+        } satisfies RestResponse<unknown>;
+      })
+    );
+  }
+
+  private async readCopy(key: string, userId: string): Promise<CachedQuery | null> {
+    await this.queue;
+    try {
+      if ((await this.store.getMeta('owner')) !== userId) {
+        return null;
+      }
+      return (await this.store.getQuery(key)) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private message(key: string): string {
+    try {
+      return this.injector.get(TranslateService).instant(key);
+    } catch {
+      return FALLBACK_MESSAGES[key] ?? key;
+    }
+  }
+
+  private failure(code: string, messageKey: string): RestResponse<unknown> {
+    const error: RestError = { code, message: this.message(messageKey), details: null, hint: null };
+    return { data: null, error, count: null, status: 0 };
+  }
+}
+
+function estimateBytes(data: unknown): number {
+  try {
+    // Two bytes per character: what a JS string costs, close to what IndexedDB stores.
+    return (JSON.stringify(data) ?? '').length * 2;
+  } catch {
+    return 0;
+  }
+}

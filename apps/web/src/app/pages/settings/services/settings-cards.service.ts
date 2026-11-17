@@ -10,6 +10,7 @@ import { ModulesAdminEntryComponent } from '../../modules-admin/modules-admin-en
 import { MfaTotpSettingsComponent } from '../mfa-totp/mfa-totp-settings.component';
 import { PasskeysSettingsComponent } from '../passkeys/passkeys-settings.component';
 import { PhoneSettingsComponent } from '../phone/phone-settings.component';
+import { SyncSettingsEntryComponent } from '../sync/sync-settings-entry.component';
 
 /** Section of the settings page a card is listed under. */
 export type SettingsSection = 'preferences' | 'security' | 'administration';
@@ -46,6 +47,14 @@ export class SettingsCardsService {
         title: this.translate.instant('card.language.title'),
         description: this.translate.instant('card.language.description'),
         component: ChangeLanguagueComponent,
+        section: 'preferences',
+        layout: 'row'
+      },
+      {
+        icon: 'sync',
+        title: this.translate.instant('offline.entry.title'),
+        description: this.translate.instant('offline.entry.subtitle'),
+        component: SyncSettingsEntryComponent,
         section: 'preferences',
         layout: 'row'
       },

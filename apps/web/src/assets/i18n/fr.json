@@ -2785,5 +2785,43 @@
       "copy": "Copier la commande",
       "copied": "Copié"
     }
+  },
+  "offline": {
+    "online_only": "Disponible uniquement en ligne.",
+    "not_available": "Non disponible hors ligne.",
+    "banner": {
+      "label": "Hors ligne",
+      "since": "Hors ligne depuis le {{date}}.",
+      "data_as_of": "Données du {{date}}.",
+      "no_data": "Aucune donnée en copie locale.",
+      "stale": "Données de plus de {{days}} jours : reconnectez-vous pour les actualiser.",
+      "details": "Synchronisation"
+    },
+    "entry": {
+      "title": "Synchronisation",
+      "subtitle": "Copie locale des données pour la lecture hors ligne",
+      "description": "Consultez ce que votre appareil garde pour la lecture hors ligne, et videz cette copie si besoin.",
+      "open": "Ouvrir"
+    },
+    "sync": {
+      "title": "Synchronisation",
+      "intro": "Les tables de référence lues récemment sont gardées sur cet appareil pour être consultées sans réseau, pendant {{days}} jours au plus. Les modifications exigent le réseau.",
+      "online": "En ligne",
+      "offline": "Hors ligne",
+      "last_fetch": "Dernière mise à jour : {{date}}",
+      "storage": "Stockage du navigateur : {{usage}} utilisés sur {{quota}}",
+      "empty": "Aucune donnée n’est gardée sur cet appareil pour le moment.",
+      "stale": "Périmé",
+      "columns": {
+        "table": "Table",
+        "rows": "Lignes",
+        "queries": "Requêtes",
+        "fetched_at": "Dernière lecture",
+        "size": "Taille estimée"
+      },
+      "clear": "Vider la copie locale",
+      "confirm_clear": "Supprimer de cet appareil toutes les données gardées pour la lecture hors ligne ? Elles seront relues depuis le serveur à la prochaine connexion.",
+      "cleared": "Copie locale supprimée."
+    }
   }
 }

@@ -20,6 +20,7 @@ import { MatDrawerMode, MatSidenavModule } from '@angular/material/sidenav';
 import { SearchComponent } from '../components/toolbar/search/search.component';
 import { VexProgressBarComponent } from '@vex/components/vex-progress-bar/vex-progress-bar.component';
 import { VexConfig } from '@vex/config/vex-config.interface';
+import { OfflineBannerComponent } from 'src/app/core/offline/offline-banner.component';
 
 @Component({
   selector: 'vex-layout',
@@ -41,7 +42,8 @@ import { VexConfig } from '@vex/config/vex-config.interface';
     MatSidenavModule,
     RouterOutlet,
     SearchComponent,
-    VexProgressBarComponent
+    VexProgressBarComponent,
+    OfflineBannerComponent
   ]
 })
 export class LayoutComponent {

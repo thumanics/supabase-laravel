@@ -4,7 +4,11 @@ import {
   HttpTestingController,
   provideHttpClientTesting
 } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
+import { AuthClient } from '../auth-client';
+import { OFFLINE_DB_NAME } from '../offline/offline-store';
 import { DATA_API_URL, DataClient } from './data-client.service';
 import { Tables, TablesInsert } from './database.types';
 
@@ -32,7 +36,11 @@ describe('DataClient', () => {
       providers: [
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        { provide: DATA_API_URL, useValue: base }
+        { provide: DATA_API_URL, useValue: base },
+        // No session: the offline layer stays out of the way of these tests.
+        { provide: AuthClient, useValue: { user: signal(null) } },
+        { provide: TranslateService, useValue: { instant: (key: string) => key } },
+        { provide: OFFLINE_DB_NAME, useValue: 'data-client-spec' }
       ]
     });
     db = TestBed.inject(DataClient);

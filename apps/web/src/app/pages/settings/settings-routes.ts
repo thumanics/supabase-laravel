@@ -20,6 +20,13 @@ const settingsRoute: VexRoutes = [
     }
   },
   {
+    // What the local copy (offline reading) holds. Open to every signed-in user:
+    // the copy is that user's own.
+    path: 'sync',
+    loadComponent: () =>
+      import('./sync/sync-settings.component').then((m) => m.SyncSettingsComponent)
+  },
+  {
     // Administration of the runtime modules. The parent `settings` route is
     // open to every authenticated user (regular users manage their language,
     // password and 2FA there), so this child guards itself for ADMIN only.
