@@ -50,6 +50,7 @@ STAGING="$STAGING_DIR/repo2.conf"
 CONTROL=/var/lib/pgbackrest/control
 REQUEST="$CONTROL/restore.request"
 RESULT="$CONTROL/restore.result"
+SEEN="$CONTROL/restore.seen"
 
 log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) backup: $*"; }
 
@@ -106,13 +107,15 @@ sync_remote() {
   fi
 
   mkdir -p "$STAGING_DIR"
-  if ! wanted=$(sql -v key="$BACKUP_SETTINGS_KEY" <<'SQL' 2>/dev/null
+  # The key is a setting of the session (PGOPTIONS), never part of the text
+  # of the statement: a statement that fails is written to the server log.
+  if ! wanted=$(PGOPTIONS="-c backup.key=$BACKUP_SETTINGS_KEY" sql <<'SQL' 2>/dev/null
 select format(
   E'[global]\nrepo2-type=s3\nrepo2-s3-endpoint=%s\nrepo2-s3-region=%s\nrepo2-s3-bucket=%s\nrepo2-path=%s\nrepo2-s3-uri-style=%s\nrepo2-s3-key=%s\nrepo2-s3-key-secret=%s\nrepo2-storage-verify-tls=%s\nrepo2-retention-full=%s',
   regexp_replace(s3_endpoint, '[\r\n]', '', 'g'), regexp_replace(s3_region, '[\r\n]', '', 'g'),
   regexp_replace(s3_bucket, '[\r\n]', '', 'g'), regexp_replace(s3_path, '[\r\n]', '', 'g'),
   regexp_replace(s3_uri_style, '[\r\n]', '', 'g'), regexp_replace(s3_key_id, '[\r\n]', '', 'g'),
-  regexp_replace(pgp_sym_decrypt(s3_secret, :'key'), '[\r\n]', '', 'g'),
+  regexp_replace(pgp_sym_decrypt(s3_secret, current_setting('backup.key')), '[\r\n]', '', 'g'),
   case when verify_tls then 'y' else 'n' end, retention_full)
 from backup_remote_settings
 where enabled and s3_secret is not null;
@@ -214,6 +217,14 @@ restore_request() {
   [ -n "$row" ] || return 0
 
   id=${row%%|*}; rest=${row#*|}; target=${rest%%|*}; rest=${rest#*|}; past=${rest%%|*}; epoch=${rest#*|}
+
+  # A restore brings the table back as it was: a request already handled
+  # (carried out, or refused) may read `pending` again. Each one is acted on
+  # once, and that memory lives outside the database.
+  if grep -qxF "$id" "$SEEN" 2>/dev/null; then
+    refuse "$id" "This request was already handled before a restore; ask again if it is still wanted."; return 0
+  fi
+  echo "$id" >> "$SEEN"
 
   if [ "${RESTORE_FROM_STUDIO:-false}" != "true" ]; then
     refuse "$id" "Restoring from the studio is switched off on the database stack (RESTORE_FROM_STUDIO)."; return 0
