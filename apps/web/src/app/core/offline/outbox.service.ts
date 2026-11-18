@@ -242,10 +242,40 @@ export class OutboxService {
     }
   }
 
+  /**
+   * Step 7: queues a change of a table the application serves itself (the records of a runtime module), which
+   * does not come as a Data API request. The same cap, the same coalescing, the same reserved ids and the same
+   * answers as `execute` when it queues: the row is applied to the local copy and the change waits for the push.
+   * `extra.local` holds the columns of the new local row that are not values to send, `extra.scope` the module.
+   *
+   * Offline (or when the server cannot be reached) only: the caller sends the change itself while online and
+   * falls back on this when the network fails.
+   */
+  async submit(target: QueueTarget, extra?: { local?: Record<string, unknown>; scope?: string }): Promise<RestResponse<unknown>> {
+    const owner = this.cache.captureOwner();
+    if (owner === null) {
+      return this.failure();
+    }
+    // Behind a change of the same row that is still waiting: order matters.
+    const request: RestRequest = { method: 'PATCH', table: target.table, query: '', headers: { Prefer: 'return=representation' } };
+    return this.queue(owner, request, target, extra);
+  }
+
+  /** Whether the copy of a table is complete enough to queue changes against it (it has a base to compare with). */
+  async canQueue(table: string): Promise<boolean> {
+    try {
+      const state = parseSyncState(await this.store.getMeta(`${SYNC_META_PREFIX}${table}`));
+      return state.ready && state.primaryKey !== null;
+    } catch {
+      return false;
+    }
+  }
+
   private async queue(
     owner: { userId: string; epoch: number },
     request: RestRequest,
-    target: QueueTarget
+    target: QueueTarget,
+    extra?: { local?: Record<string, unknown>; scope?: string }
   ): Promise<RestResponse<unknown>> {
     // The queue has a cap, and the browser may have no room left: refused clearly, never an unbounded queue.
     const refusal = await this.refusalToQueue(owner.userId, target);
@@ -268,7 +298,9 @@ export class OutboxService {
             primaryKey,
             keyKind: OUTBOX_INSERT_TABLES[target.table],
             uuid: crypto.randomUUID(),
-            values: target.changes
+            values: target.changes,
+            local: extra?.local,
+            scope: extra?.scope
           });
         } else if (target.kind === 'delete') {
           holder.remove = await this.store.stageDelete({ ...common, key: target.key });

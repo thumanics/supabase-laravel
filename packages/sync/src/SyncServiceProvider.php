@@ -16,6 +16,7 @@ use SupabaseLaravel\Sync\Console\StatusCommand;
 use SupabaseLaravel\Sync\Http\Controllers\PullController;
 use SupabaseLaravel\Sync\Http\Controllers\PushController;
 use SupabaseLaravel\Sync\Http\Controllers\ReserveController;
+use SupabaseLaravel\Sync\Http\Controllers\VisibleController;
 use SupabaseLaravel\Sync\Http\Middleware\RefusalReason;
 use SupabaseLaravel\Sync\Push\PushTables;
 
@@ -81,6 +82,17 @@ class SyncServiceProvider extends ServiceProvider
         // Outermost: it tells the device why a refusal happened (`reason`).
         $router->get($prefix.'/pull', PullController::class)
             ->name('sync.pull')
+            ->middleware([
+                RefusalReason::class,
+                ...(array) config('sync.middleware', []),
+                ...(array) config('rest.auth_middleware', []),
+                'throttle:sync',
+                ...(array) config('rest.rls_middleware', []),
+            ]);
+
+        // Which of the keys a device holds it still sees, for a table the application serves itself.
+        $router->get($prefix.'/visible', VisibleController::class)
+            ->name('sync.visible')
             ->middleware([
                 RefusalReason::class,
                 ...(array) config('sync.middleware', []),

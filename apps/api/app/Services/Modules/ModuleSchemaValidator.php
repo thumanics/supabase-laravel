@@ -24,6 +24,12 @@ class ModuleSchemaValidator
     public const KEY_PATTERN = '/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/';
 
     /**
+     * The longest field key: a record travels offline as one `data__<key>` column and a column name is at most 63
+     * characters (the sync push). A longer key is refused HERE, at definition time, rather than never synchronised.
+     */
+    public const KEY_MAX_LENGTH = 57;
+
+    /**
      * Validate a whole `fields` payload.
      *
      * @param  mixed  $fields
@@ -158,6 +164,12 @@ class ModuleSchemaValidator
 
         if (! preg_match(self::KEY_PATTERN, $key)) {
             $errors["{$path}.key"][] = "The field key \"{$key}\" must be lower snake_case (letters, digits and single underscores, starting with a letter).";
+
+            return $key;
+        }
+
+        if (strlen($key) > self::KEY_MAX_LENGTH) {
+            $errors["{$path}.key"][] = "The field key \"{$key}\" is too long: at most ".self::KEY_MAX_LENGTH.' characters (records are synchronised offline under that name).';
 
             return $key;
         }

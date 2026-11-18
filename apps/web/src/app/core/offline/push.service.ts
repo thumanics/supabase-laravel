@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { DestroyRef, Injectable, NgZone, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, Injector, NgZone, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthClient } from '../auth-client';
 import { AccountStateService } from './account-state.service';
@@ -7,7 +7,8 @@ import { ServerClock } from './server-clock.service';
 import { ConnectivityService, isNetworkFailure } from './connectivity.service';
 import { OfflineCache } from './offline-cache.service';
 import { OfflineStore } from './offline-store';
-import { ConflictDetail, OutboxEntry, OutboxError, kindOf } from './outbox-model';
+import { ModuleRegistryService } from '../modules/module-registry.service';
+import { ConflictDetail, MODULE_RECORDS_TABLE, OutboxEntry, OutboxError, kindOf } from './outbox-model';
 import { OutboxService } from './outbox.service';
 import { PendingSignOutService } from './pending-signout.service';
 import { SYNC_API_URL, SyncService } from './sync.service';
@@ -84,11 +85,14 @@ export class PushService {
   private readonly zone = inject(NgZone);
   private readonly clock = inject(ServerClock);
   private readonly account = inject(AccountStateService);
+  private readonly injector = inject(Injector);
 
   readonly running = signal(false);
   /** The server said the session or the account cannot send: nothing goes until it changes. */
   readonly paused = signal<PushPause>(null);
 
+  /** A batch was refused whole: the entries are sent one at a time until the offender is found. */
+  private isolating = false;
   private failures = 0;
   private lastUser = '';
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -211,17 +215,23 @@ export class PushService {
     // We hold the lock: whatever is `sending` belongs to a request nobody waits for.
     await this.store.resetSending(userId).catch(() => undefined);
     let sent = 0;
+    this.isolating = false;
 
     for (let batches = 0; batches < 1000; batches++) {
       if (!this.canPush() || this.cache.captureOwner()?.userId !== userId) {
         break;
       }
       // A change older than the ledger retention is not taken: it waits for the person (see OutboxService.stale).
-      const batch = await this.store.takeBatch(userId, PUSH_BATCH_SIZE, this.cache.timestamp());
-      if (batch.length === 0) {
+      const taken = await this.store.takeBatch(userId, this.isolating ? 1 : PUSH_BATCH_SIZE, this.cache.timestamp());
+      if (taken.length === 0) {
         break;
       }
+      // Records of modules: the definitions are fetched again first (a module changed while the device was away).
+      const batch = await this.checkModules(owner, taken);
       await this.outbox.refresh();
+      if (batch.length === 0) {
+        continue;
+      }
 
       let response: PushResponse;
       try {
@@ -235,7 +245,9 @@ export class PushService {
           )
         );
       } catch (error) {
-        await this.failed(owner, batch, error);
+        if (await this.failed(owner, batch, error)) {
+          continue;
+        }
         break;
       }
 
@@ -251,6 +263,40 @@ export class PushService {
       // The server's own state, including what the others changed.
       await this.sync.syncAll();
     }
+  }
+
+  /**
+   * Before a batch that holds a record of a module leaves: the manifest is read again (it also picks up a change
+   * of role or of a module's fields for the screens), and a creation for a module the server no longer lists for
+   * this account is refused here, with the reason, instead of being sent. An empty or failed manifest decides
+   * nothing: the server is the judge of everything else (it answers a change of a record of a closed module `gone`).
+   */
+  private async checkModules(owner: { userId: string; epoch: number }, batch: OutboxEntry[]): Promise<OutboxEntry[]> {
+    if (!batch.some((entry) => entry.table === MODULE_RECORDS_TABLE)) {
+      return batch;
+    }
+    let slugs: Set<string> | null = null;
+    try {
+      const modules = await firstValueFrom(this.injector.get(ModuleRegistryService).reload());
+      slugs = modules.length === 0 ? null : new Set(modules.filter((module) => module.isEnabled).map((module) => module.slug));
+    } catch {
+      slugs = null;
+    }
+    if (slugs === null) {
+      return batch;
+    }
+    const kept: OutboxEntry[] = [];
+    for (const entry of batch) {
+      if (entry.table === MODULE_RECORDS_TABLE && kindOf(entry) === 'insert' && entry.scope !== undefined && !slugs.has(entry.scope)) {
+        const error: OutboxError = { code: 'module_unavailable', message: this.outbox.message('outbox.reason.module_unavailable'), details: entry.scope };
+        await this.cache.commit(owner, async () => {
+          await this.store.settle(owner.userId, entry.id, { kind: 'rejected', error }, this.cache.timestamp());
+        });
+      } else {
+        kept.push(entry);
+      }
+    }
+    return kept;
   }
 
   private async apply(owner: { userId: string; epoch: number }, batch: OutboxEntry[], response: PushResponse): Promise<void> {
@@ -297,7 +343,8 @@ export class PushService {
   }
 
   /** The request got no usable answer. The entries go back to `pending`, unchanged, same ids. */
-  private async failed(owner: { userId: string; epoch: number }, batch: OutboxEntry[], error: unknown): Promise<void> {
+  /** True when the loop goes on at once (the batch was split), false when it stops. */
+  private async failed(owner: { userId: string; epoch: number }, batch: OutboxEntry[], error: unknown): Promise<boolean> {
     const status = error instanceof HttpErrorResponse ? error.status : 0;
     const ids = batch.map((entry) => entry.id);
 
@@ -312,18 +359,25 @@ export class PushService {
       } else {
         this.paused.set('account');
       }
-      return;
+      return false;
     }
 
-    // The server read the batch and refused it whole (malformed): nothing in it can ever go.
+    // The server refused the whole batch (400 / 413 / 422). One entry is the cause, not all of them: they go back to
+    // `pending` and are sent ONE AT A TIME (the same ids), so that the offender is refused alone, with its reason,
+    // and the valid changes that were next to it (of any table) stay and are sent.
     if ([400, 413, 422].includes(status)) {
-      const refusal = toOutboxError((error as HttpErrorResponse).error);
-      for (const entry of batch) {
-        await this.cache.commit(owner, async () => {
-          await this.store.settle(owner.userId, entry.id, { kind: 'rejected', error: refusal }, this.cache.timestamp());
-        });
+      if (batch.length > 1) {
+        await this.store.release(owner.userId, ids, null).catch(() => undefined);
+        this.isolating = true;
+        return true;
       }
-      return;
+      const refusal = toOutboxError((error as HttpErrorResponse).error);
+      await this.cache.commit(owner, async () => {
+        await this.store.settle(owner.userId, batch[0].id, { kind: 'rejected', error: refusal }, this.cache.timestamp());
+      });
+      // The offender is found: the rest goes in batches again.
+      this.isolating = false;
+      return true;
     }
 
     // 409: the session is another account's. Not ours to send: the entries stay
@@ -335,7 +389,7 @@ export class PushService {
       // Slowly: the same answer would come again until the session is the right one.
       this.failures++;
       this.schedule();
-      return;
+      return false;
     }
 
     await this.store.release(owner.userId, ids, { code: `HTTP ${status}`, message: describe(error), details: null }).catch(() => undefined);
@@ -347,6 +401,7 @@ export class PushService {
     }
     this.failures++;
     this.schedule(retryAfterMs(error));
+    return false;
   }
 
   private schedule(minimum = 0): void {
@@ -375,7 +430,9 @@ export class PushService {
 function toWire(entry: OutboxEntry) {
   switch (kindOf(entry)) {
     case 'insert':
-      return { id: entry.id, kind: 'insert', table: entry.table, key: entry.key, values: entry.changes };
+      return entry.scope === undefined
+        ? { id: entry.id, kind: 'insert', table: entry.table, key: entry.key, values: entry.changes }
+        : { id: entry.id, kind: 'insert', table: entry.table, key: entry.key, values: entry.changes, scope: entry.scope };
     case 'delete':
       // No base: delete whatever the row became (the user chose "delete anyway").
       return Object.keys(entry.base).length === 0

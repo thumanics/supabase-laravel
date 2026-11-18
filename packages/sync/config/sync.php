@@ -71,6 +71,17 @@ return [
     ],
 
     /*
+    | Tables the application serves itself (no Data API resource): table =>
+    | a class implementing SupabaseLaravel\Sync\Source\SyncSource. They must also
+    | be in `tables` (and `push.tables` to accept changes). `visible.max_keys`:
+    | keys per check of GET /{prefix}/visible.
+    */
+    'sources' => [
+    ],
+
+    'visible' => ['max_keys' => 200],
+
+    /*
     | Tables (names or `*` patterns) that can never be synchronised, on top of
     | `realtime.unpublishable` (tokens, sessions, queue and cache internals),
     | whose rule is reused when the realtime package is installed.

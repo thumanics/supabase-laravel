@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SupabaseLaravel\Sync\Push;
 
+use SupabaseLaravel\Rest\Exceptions\RestException;
+
 /**
  * One mutation of a push, as the client sent it and after the controller
  * checked its shape (see PushPayload).
@@ -26,9 +28,9 @@ final class Mutation
     public const KINDS = [self::UPDATE, self::INSERT, self::DELETE];
 
     /**
-     * @param  array<string, scalar|null>  $changes
-     * @param  array<string, scalar|null>  $base
-     * @param  array<string, scalar|null>  $values
+     * @param  array<string, mixed>  $changes
+     * @param  array<string, mixed>  $base
+     * @param  array<string, mixed>  $values
      */
     public function __construct(
         public readonly string $id,
@@ -38,5 +40,7 @@ final class Mutation
         public readonly array $base,
         public readonly string $kind = self::UPDATE,
         public readonly array $values = [],
+        public readonly ?string $scope = null,
+        public readonly ?RestException $refusal = null,
     ) {}
 }

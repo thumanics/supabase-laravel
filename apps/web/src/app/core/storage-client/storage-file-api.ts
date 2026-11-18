@@ -23,6 +23,10 @@ const DEFAULT_SEARCH: Required<Pick<SearchOptions, 'limit' | 'offset'>> & Search
 
 const DEFAULT_CHUNK_SIZE = 6 * 1024 * 1024;
 
+/** The error code of a call that could not reach the server (offline): nothing was sent, nothing was kept. */
+export const OFFLINE_UPLOAD_CODE = 'offline_upload';
+export const OFFLINE_UPLOAD_MESSAGE = 'The server cannot be reached: nothing was sent and no file was kept on this device. Try again when the connection is back.';
+
 /**
  * Operations on the objects of one bucket, mirroring supabase-js
  * `storage.from(bucket)`. Every method resolves to `{ data, error }` and
@@ -169,6 +173,9 @@ export class StorageFileApi {
    * chunk is sent and the upload is terminated on the server (DELETE).
    */
   async uploadResumable(path: string, file: Blob, options: ResumableUploadOptions = {}): Promise<StorageResult<{ path: string; uploadUrl: string }>> {
+    if (this.offline()) {
+      return { data: null, error: this.offlineUploadError() };
+    }
     const chunkSize = Math.max(1, options.chunkSize ?? DEFAULT_CHUNK_SIZE);
     const tus = { 'Tus-Resumable': '1.0.0' };
     const signal = options.signal;
@@ -230,6 +237,9 @@ export class StorageFileApi {
   }
 
   private write(method: 'POST' | 'PUT', path: string, body: FileBody, options: FileOptions): Promise<StorageResult<UploadResult>> {
+    if (this.offline()) {
+      return Promise.resolve({ data: null, error: this.offlineUploadError() });
+    }
     const { payload, headers } = this.payload(body, options);
     const url = `${this.url}/object/${this.key(path)}`;
     const request = method === 'POST' ? this.http.post<{ Id: string; Key: string }>(url, payload, { headers }) : this.http.put<{ Id: string; Key: string }>(url, payload, { headers });
@@ -341,6 +351,19 @@ export class StorageFileApi {
     });
   }
 
+  /**
+   * Version 1 of the offline design (section 8.1, option A): a file is NOT queued on the device. An upload
+   * without a network is refused at once, with a message that says nothing was sent and nothing was kept, so that
+   * a file is never lost silently: the person tries again when the connection is back.
+   */
+  private offline(): boolean {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+  }
+
+  private offlineUploadError(): StorageError {
+    return new StorageError(OFFLINE_UPLOAD_MESSAGE, 0, OFFLINE_UPLOAD_CODE);
+  }
+
   private abortedError(): StorageError {
     return new StorageError('The upload was aborted', 0, 'aborted');
   }
@@ -365,6 +388,11 @@ export class StorageFileApi {
     }
 
     const payload = (body ?? {}) as { message?: string; error?: string };
+
+    if (error.status === 0) {
+      // The server could not be reached (not an answer of the server): said as such, for an upload above all.
+      return new StorageError(OFFLINE_UPLOAD_MESSAGE, 0, OFFLINE_UPLOAD_CODE);
+    }
 
     return new StorageError(payload.message ?? error.message, error.status, payload.error ?? 'http_error');
   }

@@ -28,7 +28,11 @@ class PushPayload
 
     private const UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
 
-    private const MUTATION_FIELDS = ['id', 'kind', 'table', 'key', 'changes', 'base', 'values'];
+    private const MUTATION_FIELDS = ['id', 'kind', 'table', 'key', 'changes', 'base', 'values', 'scope'];
+
+    private const SCOPE = '/^[a-z0-9][a-z0-9_\-]{0,99}$/';
+
+    private const LIST_MAX = 100;
 
     public function __construct(private readonly Repository $config) {}
 
@@ -74,7 +78,39 @@ class PushPayload
         return ['user' => $user, 'mutations' => $mutations];
     }
 
+    /**
+     * One mutation. A mutation that is malformed or too large, but whose `id` can be read, is refused ALONE
+     * (`rejected`, see PushService): it carries its refusal and the rest of the batch is applied. Only a batch that
+     * cannot be parsed at all (not JSON, no `mutations`, a mutation with no readable id) is refused whole.
+     */
     private function mutation(mixed $raw, int $index): Mutation
+    {
+        try {
+            return $this->parseMutation($raw, $index);
+        } catch (RestException $exception) {
+            $id = is_array($raw) ? ($raw['id'] ?? null) : null;
+            if (! is_string($id) || preg_match(self::UUID, $id) !== 1) {
+                throw $exception;
+            }
+            $table = $raw['table'] ?? null;
+            $key = $raw['key'] ?? null;
+            $kind = $raw['kind'] ?? null;
+
+            return new Mutation(
+                strtolower($id),
+                is_string($table) && preg_match(self::NAME, $table) === 1 ? $table : '',
+                is_string($key) && strlen($key) <= 64 && preg_match('/^[A-Za-z0-9_\-]+$/', $key) === 1 ? $key : '',
+                [],
+                [],
+                is_string($kind) && in_array($kind, Mutation::KINDS, true) ? $kind : Mutation::UPDATE,
+                [],
+                null,
+                $exception,
+            );
+        }
+    }
+
+    private function parseMutation(mixed $raw, int $index): Mutation
     {
         $at = "mutations[{$index}]";
         if (! is_array($raw) || array_is_list($raw)) {
@@ -125,23 +161,32 @@ class PushPayload
             }
         }
 
-        $max = max(1, (int) $this->config->get('sync.push.max_changes', 30));
-        $changes = $kind === Mutation::UPDATE ? $this->columns($raw['changes'] ?? null, "{$at}.changes", $max, false) : [];
-        $values = $kind === Mutation::INSERT ? $this->columns($raw['values'] ?? null, "{$at}.values", $max, false) : [];
+        // A table the application serves itself (a runtime module's records) says which module a row
+        // belongs to; the value of a column may then be a short list of plain values (a multiselect).
+        $sourced = is_string($this->config->get("sync.sources.{$table}"));
+        $scope = $raw['scope'] ?? null;
+        if ($scope !== null && (! $sourced || ! is_string($scope) || preg_match(self::SCOPE, $scope) !== 1)) {
+            throw RestException::invalidBody("{$at}.scope is not valid for this table.");
+        }
+
+        // A table may carry more columns per mutation than the default (a module record: every field of its module).
+        $max = max(1, (int) $this->config->get("sync.push.tables.{$table}.max_changes", $this->config->get('sync.push.max_changes', 30)));
+        $changes = $kind === Mutation::UPDATE ? $this->columns($raw['changes'] ?? null, "{$at}.changes", $max, false, false, $sourced) : [];
+        $values = $kind === Mutation::INSERT ? $this->columns($raw['values'] ?? null, "{$at}.values", $max, false, false, $sourced) : [];
         $base = match ($kind) {
             Mutation::INSERT => [],
             // The base of a delete is the row as the API showed it: keys of any size and shape, only the plain ones are kept.
-            Mutation::DELETE => $this->columns($raw['base'] ?? [], "{$at}.base", max($max, (int) $this->config->get('sync.push.max_base', 100)), true, true),
-            default => $this->columns($raw['base'] ?? [], "{$at}.base", $max, true),
+            Mutation::DELETE => $this->columns($raw['base'] ?? [], "{$at}.base", max($max, (int) $this->config->get('sync.push.max_base', 100)), true, true, $sourced),
+            default => $this->columns($raw['base'] ?? [], "{$at}.base", $max, true, false, $sourced),
         };
 
-        return new Mutation(strtolower($id), $table, $key, $changes, $base, $kind, $values);
+        return new Mutation(strtolower($id), $table, $key, $changes, $base, $kind, $values, $scope);
     }
 
     /**
-     * @return array<string, scalar|null>
+     * @return array<string, scalar|list<scalar|null>|null>
      */
-    private function columns(mixed $value, string $at, int $max, bool $mayBeEmpty, bool $plainOnly = false): array
+    private function columns(mixed $value, string $at, int $max, bool $mayBeEmpty, bool $plainOnly = false, bool $lists = false): array
     {
         if (! is_array($value) || ($value !== [] && array_is_list($value)) || (! $mayBeEmpty && $value === [])) {
             throw RestException::invalidBody("{$at} must be an object of column => value.");
@@ -154,6 +199,11 @@ class PushPayload
         foreach ($value as $column => $item) {
             if (! is_string($column) || preg_match(self::NAME, $column) !== 1) {
                 throw RestException::invalidBody("{$at} names something that is not a column.");
+            }
+            if ($lists && is_array($item) && array_is_list($item) && count($item) <= self::LIST_MAX && array_filter($item, static fn (mixed $entry): bool => ! is_scalar($entry) && $entry !== null) === []) {
+                $columns[$column] = $item;
+
+                continue;
             }
             if ($plainOnly && ! is_scalar($item) && $item !== null) {
                 continue;

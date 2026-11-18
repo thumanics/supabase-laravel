@@ -54,6 +54,8 @@ describe('SyncService', () => {
   let requests: { table: string; cursor: string | null }[];
   let calls: Record<string, number>;
   let sweeps: { table: string; filter: string; prefer: string | null; select: string | null }[];
+  let visits: { table: string; keys: string[] }[];
+  let stillVisible: (keys: string[]) => string[];
 
   const urlOf = (request: TestRequest) => ({
     table: request.request.params.get('tables') ?? '',
@@ -77,6 +79,12 @@ describe('SyncService', () => {
           request.flush(answer);
         }
       }
+      for (const request of http.match((candidate) => candidate.url.endsWith('/sync/v1/visible') || candidate.url.includes('/sync/v1/visible?'))) {
+        const table = request.request.params.get('table') ?? '';
+        const keys = (request.request.params.get('keys') ?? '').split(',');
+        visits.push({ table, keys });
+        request.flush({ table, keys: stillVisible(keys) });
+      }
       for (const request of http.match((candidate) => candidate.url.includes('/rest/v1/'))) {
         const table = decodeURIComponent(request.request.url.split('/rest/v1/')[1].split('?')[0]);
         const filter = request.request.params.get('id') ?? '';
@@ -98,6 +106,8 @@ describe('SyncService', () => {
     requests = [];
     calls = {};
     sweeps = [];
+    visits = [];
+    stillVisible = (keys) => keys;
     user = signal<{ id: string } | null>(null);
     TestBed.configureTestingModule({
       providers: [
@@ -352,6 +362,41 @@ describe('SyncService', () => {
       await tick();
     }
     expect(asked).toBeGreaterThan(0);
+  });
+
+  describe('sweep of a table the application serves itself (the records of the modules)', () => {
+    it('asks the sync endpoint which of ITS keys it still sees, never the Data API, and drops the others', async () => {
+      await signIn();
+      await settle();
+      await store.applyPage('module_records', {
+        upserts: [1, 2, 3].map((id) => ({ table: 'module_records', key: String(id), row: { id, module_id: 3, data__reference: `R${id}` } })),
+        remove: [],
+        state: JSON.stringify({ epoch: 'e1', cursor: 'c0', ready: true, primaryKey: 'id', lastPullAt: 5, sweepPending: false, lastSweepAt: Date.now() })
+      });
+      stillVisible = (keys) => keys.filter((key) => key !== '2');
+
+      await serve((table) => (table === 'module_records' ? page(table, { sweep: true, next_cursor: 'c1' }) : page(table)));
+
+      expect(visits).toEqual([{ table: 'module_records', keys: ['1', '2', '3'] }]);
+      expect(sweeps).toEqual([]);
+      expect((await store.listRows('module_records')).map((r) => r.key)).toEqual(['1', '3']);
+      expect(parseSyncState(await store.getMeta('sync:module_records')).sweepPending).toBeFalse();
+    });
+
+    it('keeps a row the server still lists', async () => {
+      await signIn();
+      await settle();
+      await store.applyPage('module_records', {
+        upserts: [{ table: 'module_records', key: '1', row: { id: 1, module_id: 3 } }],
+        remove: [],
+        state: JSON.stringify({ epoch: 'e1', cursor: 'c0', ready: true, primaryKey: 'id', lastPullAt: 5, sweepPending: false, lastSweepAt: Date.now() })
+      });
+      stillVisible = () => ['1'];
+
+      await serve((table) => (table === 'module_records' ? page(table, { sweep: true, next_cursor: 'c1' }) : page(table)));
+
+      expect(await store.countRows('module_records')).toBe(1);
+    });
   });
 
   describe('sweep of a row-scoped table', () => {

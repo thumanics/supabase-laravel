@@ -491,7 +491,7 @@ class SyncPushWriteTest extends OfflineWriteTestCase
         $this->assertSame('{}', DB::table('sync_id_blocks')->value('used_ids'));
     }
 
-    public function test_the_shape_of_the_new_kinds_is_checked_before_anything_is_applied(): void
+    public function test_the_shape_of_the_new_kinds_is_checked_before_anything_is_applied_and_refuses_that_mutation_alone(): void
     {
         $this->actingAsUser();
         $uuid = (string) Str::uuid();
@@ -507,11 +507,14 @@ class SyncPushWriteTest extends OfflineWriteTestCase
             ['id' => $uuid, 'kind' => 'delete', 'table' => 'categories', 'key' => 1, 'changes' => ['name' => 'a']],
             ['id' => $uuid, 'kind' => 'update', 'table' => 'categories', 'key' => 1, 'values' => ['name' => 'a']],
         ] as $bad) {
-            $this->push([$good, $bad])->assertStatus(400);
+            $results = $this->push([$good, $bad])->assertOk()->json('results');
+            $this->assertSame('rejected', $results[1]['status']);
+            $this->assertSame(0, DB::table('sync_mutations')->where('id', $uuid)->count(), 'a refusal decided from the mutation alone is not ledgered');
         }
 
         config(['sync.push.max_changes' => 1]);
-        $this->push([$this->insertOf('categories', 1, ['name' => 'a', 'icon' => 'b'])])->assertStatus(413)->assertJsonPath('code', 'SYNC033');
-        $this->assertSame(0, DB::table('sync_mutations')->count());
+        $insert = $this->insertOf('categories', 1, ['name' => 'a', 'icon' => 'b']);
+        $this->push([$insert])->assertOk()->assertJsonPath('results.0.error.code', 'SYNC033');
+        $this->assertSame(0, DB::table('sync_mutations')->where('id', $insert['id'])->count());
     }
 }

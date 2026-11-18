@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Module;
 use App\Models\ModuleRecord;
+use App\Services\Modules\ModuleRecordAccess;
 use App\Services\Modules\ModuleRecordValidator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -42,7 +43,10 @@ class ModuleRecordController extends Controller
 
     private const LIKE = ['like', 'contains'];
 
-    public function __construct(private readonly ModuleRecordValidator $validator) {}
+    public function __construct(
+        private readonly ModuleRecordValidator $validator,
+        private readonly ModuleRecordAccess $access,
+    ) {}
 
     /**
      * GET /api/modules/{module:slug}/records?page=&per_page=&limit=&sort=&direction=
@@ -179,15 +183,11 @@ class ModuleRecordController extends Controller
     }
 
     /**
-     * Changing or deleting a record is for the account that created it and
-     * for administrators: seeing a module does not give a hand on the records
-     * of the other accounts.
+     * Changing or deleting a record is for its creator and for administrators.
      */
     private function refuseForeignRecord(Request $request, ModuleRecord $record): ?JsonResponse
     {
-        $user = $request->user();
-
-        if ($user !== null && ($user->hasRole('admin') || (int) $record->created_by === (int) $user->getKey())) {
+        if ($this->access->mayChange($request->user(), $record)) {
             return null;
         }
 
@@ -198,39 +198,17 @@ class ModuleRecordController extends Controller
     }
 
     /**
-     * Every guard the record endpoints share.
-     *
-     * Order matters: a disabled module is closed to EVERYONE, administrators
-     * included, so the 404 comes first.
+     * Every guard the record endpoints share (see ModuleRecordAccess).
      */
     private function guard(Request $request, Module $module, ?string $action = null): ?JsonResponse
     {
-        if (! $module->is_enabled) {
-            return $this->notFound('This module is disabled.');
+        $denial = $this->access->denial($module, $request->user(), $action);
+
+        if ($denial === null) {
+            return null;
         }
 
-        if (! $module->isVisibleTo($request->user())) {
-            return response()->json([
-                'success' => false,
-                'message' => 'You are not allowed to access this module.',
-            ], 403);
-        }
-
-        if (! $module->isManaged()) {
-            return response()->json([
-                'success' => false,
-                'message' => "The module \"{$module->slug}\" is backed by the \"{$module->resource}\" API resource; use /api/{$module->resource} instead of the module record endpoints.",
-            ], 400);
-        }
-
-        if ($action !== null && ! $module->allowsAction($action)) {
-            return response()->json([
-                'success' => false,
-                'message' => "The \"{$action}\" action is disabled on this module.",
-            ], 403);
-        }
-
-        return null;
+        return response()->json(['success' => false, 'message' => $denial['message']], $denial['status']);
     }
 
     /**

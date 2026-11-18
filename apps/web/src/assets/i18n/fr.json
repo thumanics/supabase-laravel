@@ -2827,6 +2827,9 @@
     },
     "reason": {
       "hook": "Une règle du serveur a pris la place de cette modification.",
+      "module_unavailable": "Ce module n’est plus disponible (supprimé, désactivé ou fermé à votre rôle) : l’enregistrement n’a pas été créé.",
+      "field_removed": "Un champ de cette modification n’existe plus dans le module : refaites la modification depuis le formulaire actuel.",
+      "scope_missing": "Le module de cet enregistrement n’est pas connu : créez-le de nouveau.",
       "id_reused": "Cette modification a déjà été traitée sous une autre forme.",
       "read_only_table": "Cette table ne peut pas être modifiée hors ligne.",
       "operation_not_allowed": "Ce type de changement n’est pas accepté hors ligne pour cette table.",
@@ -2997,5 +3000,9 @@
       "degraded_history": "Espace insuffisant : l'historique des envois a été supprimé.",
       "degraded_table": "Espace insuffisant : la copie de « {{table}} » a été supprimée, elle sera recopiée plus tard."
     }
+  },
+  "module_offline": {
+    "queued": "Enregistré sur cet appareil : l’enregistrement sera envoyé au retour du réseau.",
+    "unavailable": "Hors ligne : les enregistrements de ce module ne sont pas encore copiés sur cet appareil."
   }
 }

@@ -66,6 +66,8 @@ export interface OutboxEntry {
   merged?: string[];
   /** Step 6: the person chose to send this change although it is older than `OUTBOX_STALE_DAYS`. */
   sendAnyway?: boolean;
+  /** Step 7, a creation of a table the application serves itself: the slug of the module the record belongs to. */
+  scope?: string;
 }
 
 export function kindOf(entry: OutboxEntry): OutboxKind {
@@ -133,15 +135,29 @@ export function overlayRow(row: Record<string, unknown>, entries: OutboxEntry[])
 }
 
 /**
+ * Step 7: the records of the runtime modules. The table is served by the application, not by the Data API; a row
+ * travels FLAT: the columns of the record and one `data__<field key>` column per declared field of its module, so
+ * that the conflict check, the per-column merge and the resolution of every other table apply to the KEYS of a
+ * record's document. MUST match `App\Sync\ModuleRecordsSource` of the API.
+ */
+export const MODULE_RECORDS_TABLE = 'module_records';
+export const MODULE_COLUMN_PREFIX = 'data__';
+
+/** The name a person knows a column by: the field key for a record of a module, the column otherwise. */
+export function columnLabel(table: string, column: string): string {
+  return table === MODULE_RECORDS_TABLE && column.startsWith(MODULE_COLUMN_PREFIX) ? column.slice(MODULE_COLUMN_PREFIX.length) : column;
+}
+
+/**
  * The tables whose rows may be created without a network, and how their keys
  * are made. `int`: reserved ids handed out by the server (`POST /sync/v1/reserve`,
  * see `IdPoolService`); `uuid`: made on the device. MUST match
  * `sync.push.tables.<table>.operations` of the API.
  */
-export const OUTBOX_INSERT_TABLES: Readonly<Record<string, 'int' | 'uuid'>> = { categories: 'int' };
+export const OUTBOX_INSERT_TABLES: Readonly<Record<string, 'int' | 'uuid'>> = { categories: 'int', [MODULE_RECORDS_TABLE]: 'int' };
 
 /** The tables whose rows may be deleted without a network. Same rule. */
-export const OUTBOX_DELETE_TABLES: readonly string[] = ['categories'];
+export const OUTBOX_DELETE_TABLES: readonly string[] = ['categories', MODULE_RECORDS_TABLE];
 
 /**
  * The columns a delete compares with the server's row (its `base`), per table: the
@@ -361,7 +377,7 @@ export function normalizeEntry(raw: unknown): OutboxEntry | null {
 }
 
 /** The columns that usually name a row, best first. */
-const LABEL_COLUMNS = ['name', 'title', 'label', 'display_name', 'slug', 'email', 'code'] as const;
+const LABEL_COLUMNS = ['name', 'title', 'label', 'display_name', 'slug', 'email', 'code', 'reference', 'data__name', 'data__title', 'data__label', 'data__reference', 'data__code', 'data__email'] as const;
 
 /**
  * What to call a row on screen: a name-like column of what the device knows

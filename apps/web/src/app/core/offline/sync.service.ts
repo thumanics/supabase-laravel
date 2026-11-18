@@ -27,6 +27,9 @@ export const SYNC_INTERVAL_MS = 60_000;
 /** Rows (snapshot) or journal entries (changes) asked per page. */
 export const SYNC_PAGE_SIZE = 500;
 
+/** The synchronised tables the application serves itself (no Data API route): their sweep asks `/sync/v1/visible`. */
+export const SERVED_BY_APPLICATION: readonly string[] = ['module_records'];
+
 /** Keys checked per request of a sweep. */
 export const SWEEP_CHUNK = 200;
 
@@ -415,6 +418,18 @@ export class SyncService {
     const check = async (keys: string[]): Promise<string[]> => {
       if (keys.length === 0) {
         return [];
+      }
+      if (SERVED_BY_APPLICATION.includes(table)) {
+        // A table the application serves itself has no Data API route: the sync endpoint answers which of THESE keys
+        // the caller still sees (never a key that was not asked about).
+        const answer = await firstValueFrom(
+          this.http.get<{ keys?: unknown }>(`${this.baseUrl}/visible`, {
+            params: new HttpParams().set('table', table).set('keys', keys.join(',')),
+            withCredentials: true
+          })
+        );
+        const still = new Set(Array.isArray(answer.keys) ? answer.keys.map((item) => String(item)) : []);
+        return keys.filter((candidate) => !still.has(candidate));
       }
       const response = await firstValueFrom(
         this.http.get<Record<string, unknown>[]>(`${this.dataUrl}/${encodeURIComponent(table)}`, {

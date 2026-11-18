@@ -1,5 +1,7 @@
 <?php
 
+use App\Sync\ModuleRecordsSource;
+
 /*
 |--------------------------------------------------------------------------
 | Offline synchronisation: GET /sync/v1/pull (packages/sync)
@@ -42,6 +44,14 @@ return [
         'menus' => 'shared',
         'roles' => 'shared',
         'permissions' => 'shared',
+        // The records of the runtime modules: who sees which row follows the roles of each module and its
+        // enabled flag, so never the same for everyone: `row_scoped` (the safe default, swept by the device).
+        'module_records' => 'row_scoped',
+    ],
+
+    // Tables the application serves itself (no Data API resource): table => SyncSource class.
+    'sources' => [
+        'module_records' => ModuleRecordsSource::class,
     ],
 
     // Days a journal entry is kept (longer than the longest session).
@@ -133,6 +143,10 @@ return [
         | not data, and `slug` must not move under the URLs that use it.
         */
         'tables' => [
+            // Records of the runtime modules (`max_changes` = modules.max_fields: a record may carry every field of its module). A mutation names `data__<field key>` columns (never the document
+            // as one blob): each key of the document merges on its own. Validated by ModuleRecordValidator,
+            // authorized by ModuleRecordAccess, exactly as ModuleRecordController does.
+            'module_records' => ['max_changes' => 100, 'last_write_wins' => false, 'merge' => 'fields', 'operations' => ['update', 'insert', 'delete']],
             'categories' => [
                 'columns' => ['name', 'icon', 'navigation_type', 'order'],
                 'last_write_wins' => false,

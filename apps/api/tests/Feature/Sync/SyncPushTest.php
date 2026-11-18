@@ -369,7 +369,7 @@ class SyncPushTest extends SyncTestCase
         $this->assertGreaterThan(array_search('auth:sanctum', $middleware, true), array_search('throttle:sync-push', $middleware, true), 'the limiter runs after authentication');
     }
 
-    public function test_the_limits_refuse_the_whole_batch(): void
+    public function test_the_limits_of_the_batch_refuse_it_whole_and_of_one_mutation_refuse_that_one_alone(): void
     {
         $this->actingAsUser();
         $category = $this->category('limits');
@@ -379,9 +379,17 @@ class SyncPushTest extends SyncTestCase
         $batch = [$this->rename($category, 'sync-test-limits-1'), $this->rename($category, 'sync-test-limits-2'), $this->rename($category, 'sync-test-limits-3')];
         $this->push($batch)->assertStatus(413)->assertJsonPath('code', 'SYNC032');
 
-        // Too many columns in one mutation.
-        config(['sync.push.max_changes' => 1]);
-        $this->push([$this->mutation('categories', $category->id, ['name' => 'a', 'icon' => 'b'], ['name' => 'x', 'icon' => 'y'])])->assertStatus(413)->assertJsonPath('code', 'SYNC033');
+        // Too many columns in one mutation: THAT mutation is refused, alone; the valid one next to it is applied.
+        config(['sync.push.max_mutations' => 50, 'sync.push.max_changes' => 1]);
+        $results = $this->push([
+            $this->mutation('categories', $category->id, ['name' => 'a', 'icon' => 'b'], ['name' => 'x', 'icon' => 'y']),
+            $this->rename($category, 'sync-test-limits-ok'),
+        ])->assertOk()->json('results');
+        $this->assertSame('rejected', $results[0]['status']);
+        $this->assertSame('SYNC033', $results[0]['error']['code']);
+        $this->assertSame('applied', $results[1]['status']);
+        Category::query()->whereKey($category->id)->update(['name' => 'sync-test-limits']);
+        config(['sync.push.max_changes' => 30]);
 
         // Too many bytes.
         config(['sync.push.max_bytes' => 1024]);
@@ -390,28 +398,34 @@ class SyncPushTest extends SyncTestCase
         $this->assertSame('sync-test-limits', $category->fresh()->name);
     }
 
-    public function test_a_batch_that_is_not_well_formed_applies_nothing(): void
+    public function test_a_mutation_that_is_not_well_formed_is_refused_alone_and_a_batch_that_cannot_be_read_applies_nothing(): void
     {
         $this->actingAsUser();
         $category = $this->category('shape');
         $good = $this->rename($category, 'sync-test-shape-2');
 
+        // No readable id: nothing can be said about that mutation, the batch is refused whole.
+        $this->push([$good, ['id' => 'not-a-uuid', 'table' => 'categories', 'key' => 1, 'changes' => ['name' => 'a']]])->assertStatus(400);
+
+        // Anything else wrong with one mutation: that mutation is refused alone, with the reason, and not ledgered.
         foreach ([
-            [$good, ['id' => 'not-a-uuid', 'table' => 'categories', 'key' => 1, 'changes' => ['name' => 'a']]],
-            [$good, ['id' => (string) Str::uuid(), 'table' => 'categories;drop', 'key' => 1, 'changes' => ['name' => 'a']]],
-            [$good, ['id' => (string) Str::uuid(), 'table' => 'categories', 'key' => ['a'], 'changes' => ['name' => 'a']]],
-            [$good, ['id' => (string) Str::uuid(), 'table' => 'categories', 'key' => 1, 'changes' => ['name"; --' => 'a']]],
-            [$good, ['id' => (string) Str::uuid(), 'table' => 'categories', 'key' => 1, 'changes' => ['name' => ['a']]]],
-            [$good, ['id' => (string) Str::uuid(), 'table' => 'categories', 'key' => 1, 'changes' => []]],
-            [$good, ['id' => (string) Str::uuid(), 'table' => 'categories', 'key' => 1, 'changes' => ['name' => 'a'], 'extra' => 1]],
-        ] as $batch) {
-            $this->push($batch)->assertStatus(400);
+            ['id' => (string) Str::uuid(), 'table' => 'categories;drop', 'key' => 1, 'changes' => ['name' => 'a']],
+            ['id' => (string) Str::uuid(), 'table' => 'categories', 'key' => ['a'], 'changes' => ['name' => 'a']],
+            ['id' => (string) Str::uuid(), 'table' => 'categories', 'key' => 1, 'changes' => ['name"; --' => 'a']],
+            ['id' => (string) Str::uuid(), 'table' => 'categories', 'key' => 1, 'changes' => ['name' => ['a']]],
+            ['id' => (string) Str::uuid(), 'table' => 'categories', 'key' => 1, 'changes' => []],
+            ['id' => (string) Str::uuid(), 'table' => 'categories', 'key' => 1, 'changes' => ['name' => 'a'], 'extra' => 1],
+        ] as $bad) {
+            $results = $this->push([$good, $bad])->assertOk()->json('results');
+            $this->assertContains($results[0]['status'], ['applied', 'duplicate'], 'the valid mutation next to it is applied');
+            $this->assertSame('rejected', $results[1]['status']);
+            $this->assertSame(0, DB::table('sync_mutations')->where('id', $bad['id'])->count());
         }
         $this->postJson('/sync/v1/push', ['user' => (string) app('auth')->guard('sanctum')->id(), 'mutations' => []])->assertStatus(400);
         $this->postJson('/sync/v1/push', ['user' => '1', 'mutations' => 'x'])->assertStatus(400);
         $this->postJson('/sync/v1/push', ['user' => '1', 'mutations' => [$good], 'more' => 1])->assertStatus(400);
 
-        $this->assertSame('sync-test-shape', $category->fresh()->name);
+        $this->assertSame('sync-test-shape-2', $category->fresh()->name);
     }
 
     public function test_the_push_is_rate_limited_per_caller(): void

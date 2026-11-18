@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Support\Str;
 use SupabaseLaravel\Rest\Exceptions\RestException;
 use SupabaseLaravel\Rest\Registry\ResourceRegistry;
+use SupabaseLaravel\Sync\Source\Sources;
 
 /**
  * Which tables may be synchronised: the list of `sync.tables`, minus what
@@ -27,6 +28,7 @@ class SyncTables
     public function __construct(
         private readonly Repository $config,
         private readonly ResourceRegistry $registry,
+        private readonly Sources $sources,
     ) {}
 
     /**
@@ -104,7 +106,7 @@ class SyncTables
         $configured = $this->configured();
 
         foreach ($tables as $table) {
-            if (! in_array($table, $configured, true) || $this->registry->find($table) === null) {
+            if (! in_array($table, $configured, true) || ($this->registry->find($table) === null && ! $this->sources->has($table))) {
                 throw RestException::tableNotFound($table);
             }
 

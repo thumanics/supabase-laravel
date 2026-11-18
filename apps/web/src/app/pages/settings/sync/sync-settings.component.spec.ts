@@ -41,7 +41,15 @@ describe('SyncSettingsComponent (pull section)', () => {
         { provide: ConnectivityService, useValue: { online } },
         {
           provide: OfflineCache,
-          useValue: { revision: signal(0), lastFetchAt: signal(null), stale: signal(false), summary: () => Promise.resolve([]), timestamp: () => Date.now() }
+          useValue: {
+            revision: signal(0),
+            lastFetchAt: signal(null),
+            stale: signal(false),
+            summary: () => Promise.resolve([]),
+            timestamp: () => Date.now(),
+            currentUserId: () => null,
+            captureOwner: () => null
+          }
         },
         {
           provide: StorageBudgetService,

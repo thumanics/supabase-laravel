@@ -6,7 +6,9 @@ import { StorageBudgetService } from './storage-budget.service';
 import { IdPoolService } from './id-pool.service';
 import { OfflineCache } from './offline-cache.service';
 import { OfflineSessionService } from './offline-session.service';
+import { ModuleAccessService } from '../modules/module-access.service';
 import { PushService } from './push.service';
+import { RealtimeWakeService } from './realtime-wake.service';
 import { SyncService } from './sync.service';
 
 /**
@@ -36,6 +38,10 @@ export function provideOfflineSupport(): EnvironmentProviders {
       inject(OfflineSessionService);
       // Keeps the per-table copy current: at sign-in, when the server returns, on an interval.
       inject(SyncService);
+      // The records of a module the account may no longer open leave the copy as soon as the manifest says so.
+      inject(ModuleAccessService);
+      // The socket coming back (and, for published tables, an event) wakes a pull: realtime never writes the copy.
+      inject(RealtimeWakeService);
       // Sends what was edited without a network, once the server is reachable and the session confirmed.
       inject(PushService);
       // Keeps a reserve of ids to create rows with while offline (refilled while online).

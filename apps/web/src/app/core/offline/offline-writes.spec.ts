@@ -621,10 +621,26 @@ describe('offline creations and deletions', () => {
       await cache.bindUser('user-b');
       request.flush(block('user-a'));
       await cache.idle();
+      TestBed.tick();
+      await tick();
+      await cache.idle();
+
+      // The block of A is nowhere, for nobody. The new user is, on their own, below the low-water mark: the pool may
+      // (depending on when the effect of the session change runs) ask for THEIR block; that request is theirs, is
+      // asked for the session that holds them, and is at most one. It is answered here so that nothing stays open.
+      const late = http.match(`${syncBase}/reserve`);
+      expect(late.length).toBeLessThanOrEqual(1);
+      for (const theirs of late) {
+        expect(theirs.request.body).toEqual({ table: 'categories', count: POOL_BLOCK_SIZE });
+        theirs.flush(block('user-b', 5000));
+      }
+      await cache.idle();
       await tick();
 
-      expect(await store.poolAll()).toEqual([]);
-      expect(await levels('user-b')).toBe(0);
+      const held = await store.poolAll();
+      expect(held.every((item) => item.userId === 'user-b')).toBeTrue();
+      expect(held.some((item) => item.id >= 1000 && item.id < 1000 + POOL_BLOCK_SIZE)).toBeFalse();
+      expect(await levels('user-a')).toBe(0);
     });
 
     it('keeps what it holds when the server refuses (cap, offline)', async () => {

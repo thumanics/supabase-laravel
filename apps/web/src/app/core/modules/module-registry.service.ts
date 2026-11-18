@@ -47,6 +47,12 @@ export class ModuleRegistryService {
   /** Latest known manifest, as a signal (template friendly). */
   readonly modules = signal<ModuleDefinition[]>([]);
 
+  /**
+   * Counts the manifests the SERVER actually answered (an empty one included). A failed load resolves to `[]`
+   * like an account that may open nothing: only this tells them apart, so a failure never closes anything.
+   */
+  readonly confirmed = signal(0);
+
   constructor() {
     // The manifest belongs to a session: drop it as soon as there is no user.
     // This covers `AuthService.logout()` without the registry having to be
@@ -72,6 +78,7 @@ export class ModuleRegistryService {
         .getAllSimple<ModulesManifestResponse>(MANIFEST_ENDPOINT)
         .pipe(
           map((response) => this.normalizeAll(response?.data)),
+          tap(() => this.confirmed.update((count) => count + 1)),
           catchError((error) => {
             console.error('[ModuleRegistry] manifest load failed', error);
             // Do not poison the cache: a later reload() may succeed.

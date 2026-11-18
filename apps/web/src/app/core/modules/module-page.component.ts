@@ -34,6 +34,7 @@ import {
   createModuleRecordDataService,
   toRecordPayload
 } from './module-record.mapper';
+import { ModuleRecordsOffline } from './module-records-offline.service';
 import { ModuleRegistryService } from './module-registry.service';
 import { ModuleDefinition, moduleRecordsResource } from './module.model';
 
@@ -70,6 +71,7 @@ export class ModulePageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly registry = inject(ModuleRegistryService);
   private readonly genericApi = inject(GenericApiService);
+  private readonly offline = inject(ModuleRecordsOffline);
   private readonly dialog = inject(MatDialog);
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
@@ -161,7 +163,10 @@ export class ModulePageComponent implements OnInit {
         module,
         selectable,
         columns: toTableColumns<ModuleRow>(module.fields, { selectable }),
-        dataService: createModuleRecordDataService(module.slug, this.genericApi)
+        dataService: createModuleRecordDataService(module.slug, this.genericApi, {
+          module,
+          records: this.offline
+        })
       }
     ]);
   }
@@ -202,10 +207,12 @@ export class ModulePageComponent implements OnInit {
 
   private createRecord(view: ModuleView, model: Record<string, unknown>): void {
     this.resourceList()?.isLoading.set(true);
-    this.genericApi
-      .createJson(
-        moduleRecordsResource(view.slug),
-        toRecordPayload(model, view.module.fields)
+    this.offline
+      .create(view.module, model, () =>
+        this.genericApi.createJson(
+          moduleRecordsResource(view.slug),
+          toRecordPayload(model, view.module.fields)
+        )
       )
       .subscribe({
         next: (res) => {
@@ -225,11 +232,13 @@ export class ModulePageComponent implements OnInit {
     model: Record<string, unknown>
   ): void {
     this.resourceList()?.isLoading.set(true);
-    this.genericApi
-      .patchJson(
-        moduleRecordsResource(view.slug),
-        String(row.id),
-        toRecordPayload(model, view.module.fields)
+    this.offline
+      .update(view.module, row, model, () =>
+        this.genericApi.patchJson(
+          moduleRecordsResource(view.slug),
+          String(row.id),
+          toRecordPayload(model, view.module.fields)
+        )
       )
       .subscribe({
         next: (res) => {
@@ -265,10 +274,11 @@ export class ModulePageComponent implements OnInit {
 
     this.resourceList()?.isLoading.set(true);
 
-    const request$ =
+    const request$ = this.offline.remove(ids, () =>
       ids.length > 1
         ? this.genericApi.deleteAll(resource, ids)
-        : this.genericApi.delete(resource, ids[0]);
+        : this.genericApi.delete(resource, ids[0])
+    );
 
     request$.subscribe({
       next: (res) => {

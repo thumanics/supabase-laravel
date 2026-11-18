@@ -27,6 +27,8 @@ use SupabaseLaravel\Rls\RlsManager;
 use SupabaseLaravel\Sync\Pull\TableReader;
 use SupabaseLaravel\Sync\Reserve\IdBlocks;
 use SupabaseLaravel\Sync\Schema\JournalSchema;
+use SupabaseLaravel\Sync\Source\Sources;
+use SupabaseLaravel\Sync\Source\SyncSource;
 use SupabaseLaravel\Sync\Support\PipelineRequest;
 use SupabaseLaravel\Sync\Support\SyncTables;
 use Symfony\Component\HttpFoundation\Response;
@@ -90,6 +92,7 @@ class PushService
         private readonly ErrorTranslator $translator,
         private readonly TableReader $tableReader,
         private readonly IdBlocks $blocks,
+        private readonly Sources $sources,
     ) {}
 
     /**
@@ -167,6 +170,11 @@ class PushService
      */
     private function handle(Request $request, string $caller, array $installed, Mutation $mutation, array $failedInserts): array
     {
+        // Too large or malformed (decided from the mutation alone, see PushPayload): refused alone, not ledgered.
+        if ($mutation->refusal !== null) {
+            return $this->rejected($mutation->refusal);
+        }
+
         $known = $this->ledger->find($mutation->id);
         if ($known !== null) {
             return $this->replay($request, $caller, $installed, $mutation, $known);
@@ -192,6 +200,11 @@ class PushService
         } catch (RestException $exception) {
             // Decided from the mutation alone: a replay gets the same answer, no ledger entry.
             return $this->rejected($exception);
+        }
+
+        $source = $this->sources->for($mutation->table);
+        if ($source !== null) {
+            return $this->handleSource($request, $caller, $installed, $mutation, $source);
         }
 
         $definition = $this->registry->find($mutation->table) ?? throw RestException::tableNotFound($mutation->table);
@@ -236,6 +249,52 @@ class PushService
         }
         if ($error !== null) {
             // Not a verdict on this mutation: the batch is not kept, it is sent again.
+            if ($error->status >= 500) {
+                $this->abort();
+            }
+            $outcome = $this->rejected($error);
+        }
+
+        /** @var array<string, mixed> $outcome */
+        if (! empty($outcome['deterministic'])) {
+            unset($outcome['deterministic']);
+
+            return $outcome;
+        }
+
+        return $this->settle($request, $caller, $installed, $mutation, $outcome);
+    }
+
+    /**
+     * A mutation of a table the application serves itself (see SyncSource):
+     * the same savepoint, the same ledger and the same answers as a table of the
+     * Data API; only the judgement is the source's.
+     *
+     * @param  array<string, string>  $installed
+     * @return array<string, mixed>
+     */
+    private function handleSource(Request $request, string $caller, array $installed, Mutation $mutation, SyncSource $source): array
+    {
+        $base = $this->mutationRequest($request, $mutation->kind);
+        $outcome = null;
+        $error = null;
+
+        try {
+            $outcome = $this->rls->connection()->transaction(
+                fn (): array => $source->apply($base, $caller, $mutation, $this->ledger, $this->blocks),
+            );
+        } catch (MutationRaced) {
+            $raced = $this->ledger->find($mutation->id);
+
+            return $raced === null ? $this->abort() : $this->replay($request, $caller, $installed, $mutation, $raced);
+        } catch (Throwable $exception) {
+            $error = $this->translator->fromThrowable($exception, true);
+        }
+
+        if ($error instanceof PushRefusal) {
+            return $this->rejected($error);
+        }
+        if ($error !== null) {
             if ($error->status >= 500) {
                 $this->abort();
             }

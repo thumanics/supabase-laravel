@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, Injector, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthClient } from '../auth-client';
 import { AccountStateService } from './account-state.service';
@@ -7,7 +7,8 @@ import { ServerClock } from './server-clock.service';
 import { ConnectivityService } from './connectivity.service';
 import { OfflineCache } from './offline-cache.service';
 import { OfflineStore } from './offline-store';
-import { OUTBOX_INSERT_TABLES } from './outbox-model';
+import { ModuleRegistryService } from '../modules/module-registry.service';
+import { MODULE_RECORDS_TABLE, OUTBOX_INSERT_TABLES } from './outbox-model';
 import { SYNC_API_URL } from './sync.service';
 
 /** Ids asked per request (the server gives at most 100). */
@@ -38,6 +39,7 @@ interface ReserveResponse {
  */
 @Injectable({ providedIn: 'root' })
 export class IdPoolService {
+  private readonly injector = inject(Injector);
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(SYNC_API_URL);
   private readonly store = inject(OfflineStore);
@@ -55,6 +57,8 @@ export class IdPoolService {
   constructor() {
     // At sign-in, when the server is back, and whenever the copy changes (an id was taken).
     effect(() => {
+      // The modules the account may create records in decide whether `module_records` needs a pool (read here to follow it).
+      this.createsRecords();
       this.auth.user();
       this.connectivity.online();
       this.auth.offlineSession();
@@ -67,7 +71,22 @@ export class IdPoolService {
   tables(): string[] {
     return Object.entries(OUTBOX_INSERT_TABLES)
       .filter(([, kind]) => kind === 'int')
-      .map(([table]) => table);
+      .map(([table]) => table)
+      // The records of the modules: only for an account that has a module it may create records in (the server
+      // refuses the reservation of everybody else, and asking at every sign-in would only collect refusals).
+      .filter((table) => table !== MODULE_RECORDS_TABLE || this.createsRecords());
+  }
+
+  /** Whether the manifest of the signed-in account has a managed module whose `create` action is open. */
+  private createsRecords(): boolean {
+    try {
+      return this.injector
+        .get(ModuleRegistryService)
+        .modules()
+        .some((module) => module.isEnabled && module.dataSource !== 'resource' && module.actions.create === true);
+    } catch {
+      return false;
+    }
   }
 
   /** Reads the levels of the signed-in user from the store. */

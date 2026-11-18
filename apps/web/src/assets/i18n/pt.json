@@ -2827,6 +2827,9 @@
     },
     "reason": {
       "hook": "Uma regra do servidor tomou o lugar desta alteração.",
+      "module_unavailable": "Este módulo já não está disponível (eliminado, desativado ou fechado ao seu perfil): o registo não foi criado.",
+      "field_removed": "Um campo desta alteração já não existe no módulo: refaça a alteração a partir do formulário atual.",
+      "scope_missing": "O módulo deste registo não é conhecido: crie-o de novo.",
       "id_reused": "Esta alteração já foi tratada de outra forma.",
       "read_only_table": "Esta tabela não pode ser alterada offline.",
       "operation_not_allowed": "Este tipo de alteração não é aceite offline para esta tabela.",
@@ -2997,5 +3000,9 @@
       "degraded_history": "Espaço insuficiente: o histórico de envios foi apagado.",
       "degraded_table": "Espaço insuficiente: a cópia de \"{{table}}\" foi apagada e será copiada de novo mais tarde."
     }
+  },
+  "module_offline": {
+    "queued": "Guardado neste dispositivo: será enviado quando a rede voltar.",
+    "unavailable": "Sem rede: os registos deste módulo ainda não foram copiados para este dispositivo."
   }
 }

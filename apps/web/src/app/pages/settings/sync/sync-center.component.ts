@@ -18,6 +18,7 @@ import {
   OUTBOX_STALE_DAYS,
   OutboxEntry,
   OutboxKind,
+  columnLabel,
   groupOf,
   kindOf,
   parseTyped,
@@ -132,11 +133,11 @@ interface Draft {
                       </div>
                     } @else if (group.kind === 'insert') {
                       @for (column of columns(entry); track column) {
-                        <div>{{ column }}: {{ show(entry.changes[column]) }}</div>
+                        <div>{{ columnName(entry, column) }}: {{ show(entry.changes[column]) }}</div>
                       }
                     } @else {
                       @for (column of columns(entry); track column) {
-                        <div>{{ column }}: {{ show(entry.base[column]) }} → {{ show(entry.changes[column]) }}</div>
+                        <div>{{ columnName(entry, column) }}: {{ show(entry.base[column]) }} → {{ show(entry.changes[column]) }}</div>
                       }
                     }
                   </td>
@@ -188,7 +189,7 @@ interface Draft {
                       }
                     } @else {
                       @for (column of columns(entry); track column) {
-                        <div>{{ column }}: {{ show(entry.changes[column]) }}</div>
+                        <div>{{ columnName(entry, column) }}: {{ show(entry.changes[column]) }}</div>
                       }
                     }
                   </td>
@@ -246,7 +247,7 @@ interface Draft {
                       }
                     } @else {
                       @for (column of columns(entry); track column) {
-                        <div>{{ column }}: {{ show(entry.changes[column]) }}</div>
+                        <div>{{ columnName(entry, column) }}: {{ show(entry.changes[column]) }}</div>
                       }
                     }
                   </td>
@@ -312,7 +313,7 @@ interface Draft {
         <strong>{{ entry.table }} #{{ entry.key }}</strong>
         @if (entry.merged?.length) {
           <p class="m-0 text-sm" data-testid="merged-applied">
-            {{ 'outbox.merged.applied' | translate: { columns: entry.merged.join(', ') } }}
+            {{ 'outbox.merged.applied' | translate: { columns: mergedNames(entry) } }}
           </p>
         }
         @if (entry.server === null) {
@@ -336,7 +337,7 @@ interface Draft {
               <tbody>
                 @for (column of columns(entry); track column) {
                   <tr>
-                    <td>{{ column }}</td>
+                    <td>{{ columnName(entry, column) }}</td>
                     <td data-testid="conflict-mine">{{ show(entry.base[column]) }}</td>
                     <td data-testid="conflict-theirs">{{ show(entry.server?.[column]) }}</td>
                   </tr>
@@ -358,7 +359,7 @@ interface Draft {
         } @else {
           @for (column of columns(entry); track column) {
             <fieldset class="m-0 flex flex-col gap-2 border p-3" [attr.data-testid]="'column-' + column">
-              <legend class="px-1 text-sm font-medium">{{ column }}</legend>
+              <legend class="px-1 text-sm font-medium">{{ columnName(entry, column) }}</legend>
               <dl class="m-0 grid gap-x-4 gap-y-1 text-sm" style="grid-template-columns: max-content 1fr">
                 <dt class="text-secondary">{{ 'outbox.resolve.base' | translate }}</dt>
                 <dd class="m-0" data-testid="conflict-base">{{ show(entry.base[column]) }}</dd>
@@ -463,6 +464,15 @@ export class SyncCenterComponent {
 
   protected kind(entry: OutboxEntry): OutboxKind {
     return kindOf(entry);
+  }
+
+  /** The name a person knows a column by (the field key of a record of a module). */
+  protected columnName(entry: OutboxEntry, column: string): string {
+    return columnLabel(entry.table, column);
+  }
+
+  protected mergedNames(entry: OutboxEntry): string {
+    return (entry.merged ?? []).map((column) => columnLabel(entry.table, column)).join(', ');
   }
 
   /** The columns an entry is about; for a delete in conflict, the ones that differ on the server. */

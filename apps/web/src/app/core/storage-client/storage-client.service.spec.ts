@@ -27,6 +27,36 @@ describe('StorageClient', () => {
 
   afterEach(() => http.verify());
 
+  describe('without a network (version 1: an upload is refused, never queued)', () => {
+    it('refuses an upload at once, sends nothing and says nothing was kept', async () => {
+      spyOnProperty(navigator, 'onLine').and.returnValue(false);
+
+      const result = await storage.from('docs').upload('a.pdf', new Blob(['%PDF']));
+
+      http.expectNone(() => true);
+      expect(result.data).toBeNull();
+      expect(result.error?.error).toBe('offline_upload');
+      expect(result.error?.message).toContain('nothing was sent');
+    });
+
+    it('refuses a resumable upload the same way', async () => {
+      spyOnProperty(navigator, 'onLine').and.returnValue(false);
+
+      const result = await storage.from('docs').uploadResumable('big.bin', new Blob(['abcdef']));
+
+      http.expectNone(() => true);
+      expect(result.error?.error).toBe('offline_upload');
+    });
+
+    it('names an unreachable server as such when the request fails on the network', async () => {
+      const result = storage.from('docs').upload('a.pdf', new Blob(['%PDF']));
+
+      http.expectOne(`${base}/object/docs/a.pdf`).error(new ProgressEvent('error'), { status: 0 });
+
+      expect((await result).error?.error).toBe('offline_upload');
+    });
+  });
+
   it('uploads a Blob as multipart with x-upsert and encoded path segments', async () => {
     const result = storage
       .from('docs')

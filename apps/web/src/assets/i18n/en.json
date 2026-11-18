@@ -2828,6 +2828,9 @@
     },
     "reason": {
       "hook": "A rule of the server took the place of this change.",
+      "module_unavailable": "This module is no longer available (deleted, disabled or closed to your role): the record was not created.",
+      "field_removed": "A field of this change no longer exists in the module: redo the change from the current form.",
+      "scope_missing": "The module of this record is not known: create it again.",
       "id_reused": "This change was already handled in another form.",
       "read_only_table": "This table cannot be changed offline.",
       "operation_not_allowed": "This kind of change is not accepted offline for this table.",
@@ -2998,5 +3001,9 @@
       "degraded_history": "Not enough room: the history of sent changes was deleted.",
       "degraded_table": "Not enough room: the copy of \"{{table}}\" was deleted, it will be copied again later."
     }
+  },
+  "module_offline": {
+    "queued": "Saved on this device: it will be sent when the network is back.",
+    "unavailable": "Offline: the records of this module are not copied to this device yet."
   }
 }

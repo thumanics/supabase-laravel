@@ -16,6 +16,8 @@ import {
   isStaleEntry,
   isTypedValue,
   kindOf,
+  MODULE_COLUMN_PREFIX,
+  MODULE_RECORDS_TABLE,
   normalizeEntry,
   overlayRow,
   pickColumns,
@@ -645,6 +647,9 @@ export class OfflineStore {
     keyKind: 'int' | 'uuid';
     uuid: string;
     values: Record<string, unknown>;
+    /** Columns of the local row that are not values to send (a record's `module_id`), and the `scope` to send. */
+    local?: Record<string, unknown>;
+    scope?: string;
     newId: string;
     now: number;
   }): Promise<{ kind: 'empty' } | { kind: 'queued'; row: Record<string, unknown>; entry: OutboxEntry }> {
@@ -659,7 +664,7 @@ export class OfflineStore {
       }
       key = String(taken);
     }
-    const row = { ...args.values, [args.primaryKey]: args.keyKind === 'int' ? Number(key) : key };
+    const row = { ...args.values, ...args.local, [args.primaryKey]: args.keyKind === 'int' ? Number(key) : key };
     await tx.objectStore('rows').put({ table: args.table, key, row });
     const entry: OutboxEntry = {
       id: args.newId,
@@ -667,6 +672,7 @@ export class OfflineStore {
       table: args.table,
       key,
       kind: 'insert',
+      ...(args.scope === undefined ? {} : { scope: args.scope }),
       changes: { ...args.values },
       base: {},
       createdAt: args.now,
@@ -737,7 +743,7 @@ export class OfflineStore {
       }
       previous = { ...stored.row, ...base };
     } else {
-      base = scalarColumns(stored.row, OUTBOX_BASE_COLUMNS[args.table]);
+      base = args.table === MODULE_RECORDS_TABLE ? documentColumns(stored.row) : scalarColumns(stored.row, OUTBOX_BASE_COLUMNS[args.table]);
     }
 
     await rows.delete([args.table, args.key]);
@@ -1337,6 +1343,48 @@ export class OfflineStore {
   }
 
   /**
+   * The modules the account may no longer open (disabled, deleted, closed to its role): their records leave the
+   * copy at once and what is queued on them (a creation, an edit, a deletion) is refused with `error`, instead of
+   * waiting for the periodic check. A visibility check of the table is owed afterwards (`sweepPending`). Only the
+   * rows of the given modules, only this user's entries. Returns the rows removed and the changes refused.
+   */
+  async dropModules(userId: string, closed: readonly number[], error: OutboxError): Promise<{ rows: number; refused: number }> {
+    const db = await this.db();
+    const tx = db.transaction(['rows', 'meta', 'outbox'], 'readwrite');
+    const table = MODULE_RECORDS_TABLE;
+    const gone = new Set<string>();
+    for (const stored of await tx.objectStore('rows').index('by-table').getAll(table)) {
+      const moduleId = stored.row['module_id'];
+      if (typeof moduleId === 'number' && closed.includes(moduleId)) {
+        gone.add(stored.key);
+        await tx.objectStore('rows').delete([table, stored.key]);
+      }
+    }
+    let refused = 0;
+    for (const entry of await tx.objectStore('outbox').index('by-user').getAll(userId)) {
+      if (entry.table !== table || entry.state === 'rejected' || entry.seq === undefined) {
+        continue;
+      }
+      // A change of a record of a closed module (a creation too: its optimistic row carries its module).
+      if (gone.has(entry.key)) {
+        await tx.objectStore('outbox').put({ ...entry, state: 'rejected', server: null, lastError: error });
+        refused++;
+      }
+    }
+    const raw = await tx.objectStore('meta').get(`${SYNC_META_PREFIX}${table}`);
+    if (typeof raw === 'string' && gone.size > 0) {
+      try {
+        const state = JSON.parse(raw) as Record<string, unknown>;
+        await tx.objectStore('meta').put(JSON.stringify({ ...state, sweepPending: true, sweepAfter: null }), `${SYNC_META_PREFIX}${table}`);
+      } catch {
+        // An unreadable state is rebuilt by the next pull.
+      }
+    }
+    await tx.done;
+    return { rows: gone.size, refused };
+  }
+
+  /**
    * Changes queued by OTHER users and older than `olderThan` are dropped: their
    * owner never came back (a deleted account, a device handed over), and what
    * they hold would stay readable on the device for ever. Returns how many.
@@ -1377,6 +1425,25 @@ interface RowsStore {
   put(value: TableRow): Promise<unknown>;
 }
 
+
+/**
+ * The base of the deletion of a record of a module: its `data__<key>` columns only (the server compares nothing else,
+ * and a record may carry 100 of them), a multi-select value as the list it is, so that a record whose list changed
+ * on the server is a conflict and not deleted blindly.
+ */
+function documentColumns(row: Record<string, unknown>): Record<string, unknown> {
+  const columns: Record<string, unknown> = {};
+  for (const [column, value] of Object.entries(row)) {
+    if (!column.startsWith(MODULE_COLUMN_PREFIX)) {
+      continue;
+    }
+    const plainList = Array.isArray(value) && value.length <= 100 && value.every((item) => item === null || ['string', 'number', 'boolean'].includes(typeof item));
+    if (value === null || ['string', 'number', 'boolean'].includes(typeof value) || plainList) {
+      columns[column] = value;
+    }
+  }
+  return columns;
+}
 
 /** The columns of a row whose values are plain (what a delete's base can compare). */
 function scalarColumns(row: Record<string, unknown>, only?: readonly string[]): Record<string, unknown> {

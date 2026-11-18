@@ -6,7 +6,13 @@ import { GenericApiService } from 'src/app/services/generic-api.service';
 import { ResponseGenericApi } from 'src/app/interfaces/responseGenericApi';
 import { ResourceService } from 'src/app/shared/generic-resource-list/generic-method-interface';
 
-import { ModuleField, ModuleRecord, moduleRecordsResource } from './module.model';
+import type { ModuleRecordsOffline } from './module-records-offline.service';
+import {
+  ModuleDefinition,
+  ModuleField,
+  ModuleRecord,
+  moduleRecordsResource
+} from './module.model';
 
 /**
  * A `ModuleRecord` keeps its values under `data`, but the shared table and the
@@ -88,7 +94,8 @@ export function toFormModel(
  */
 export function createModuleRecordDataService(
   slug: string,
-  genericApi: GenericApiService
+  genericApi: GenericApiService,
+  offline?: { module: ModuleDefinition; records: ModuleRecordsOffline }
 ): ResourceService<ModuleRow> {
   const base = Utils.createDataService<ModuleRecord>(
     moduleRecordsResource(slug),
@@ -96,10 +103,22 @@ export function createModuleRecordDataService(
   );
 
   return {
-    getAll: (page, perPage, filters) =>
-      adapt(base.getAll(page, perPage, filters)),
-    search: (term, filters, page, perPage) =>
-      adapt(base.search(term, filters, page, perPage))
+    getAll: (page, perPage, filters) => {
+      const network = () => adapt(base.getAll(page, perPage, filters));
+      return offline
+        ? offline.records.list(offline.module, { page, perPage, filters }, network)
+        : network();
+    },
+    search: (term, filters, page, perPage) => {
+      const network = () => adapt(base.search(term, filters, page, perPage));
+      return offline
+        ? offline.records.list(
+            offline.module,
+            { term, filters, page: page ?? 1, perPage: perPage ?? 15 },
+            network
+          )
+        : network();
+    }
   };
 }
 

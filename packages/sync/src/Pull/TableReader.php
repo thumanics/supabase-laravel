@@ -22,6 +22,7 @@ use SupabaseLaravel\Rest\Query\RestQuery;
 use SupabaseLaravel\Rest\Query\SelectField;
 use SupabaseLaravel\Rest\Registry\ResourceRegistry;
 use SupabaseLaravel\Rest\Support\Representation;
+use SupabaseLaravel\Sync\Source\Sources;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -46,6 +47,7 @@ class TableReader
         private readonly Representation $representation,
         private readonly OrionRequestFactory $requests,
         private readonly ErrorTranslator $translator,
+        private readonly Sources $sources,
     ) {}
 
     /**
@@ -58,6 +60,12 @@ class TableReader
      */
     public function assertMayList(Request $base, string $table, string $keyColumn): void
     {
+        if (($source = $this->sources->for($table)) !== null) {
+            $source->assertMayList($base);
+
+            return;
+        }
+
         $this->run($base, $table, $keyColumn, function (Request $request, OrionGateway $gateway): bool {
             $gateway->authorize('index', get_class($gateway->model()));
 
@@ -77,6 +85,10 @@ class TableReader
     {
         if ($keys === []) {
             return [];
+        }
+
+        if (($source = $this->sources->for($table)) !== null) {
+            return $source->byKeys($base, $keys);
         }
 
         return $this->run($base, $table, $keyColumn, function (Request $request, OrionGateway $gateway) use ($keyColumn, $keys): array {
@@ -104,6 +116,10 @@ class TableReader
      */
     public function page(Request $base, string $table, string $keyColumn, ?string $after, int $limit): array
     {
+        if (($source = $this->sources->for($table)) !== null) {
+            return $source->page($base, $after, $limit);
+        }
+
         return $this->run($base, $table, $keyColumn, function (Request $request, OrionGateway $gateway) use ($keyColumn, $after, $limit): array {
             // One more than the page, to know whether rows follow; the
             // controller's own cap on a read can only lower the page.

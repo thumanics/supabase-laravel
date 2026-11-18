@@ -15,6 +15,8 @@ use SupabaseLaravel\Rls\RlsManager;
 use SupabaseLaravel\Sync\Push\Mutation;
 use SupabaseLaravel\Sync\Push\PushTables;
 use SupabaseLaravel\Sync\Schema\JournalSchema;
+use SupabaseLaravel\Sync\Source\Sources;
+use SupabaseLaravel\Sync\Source\SyncSource;
 use SupabaseLaravel\Sync\Support\PipelineRequest;
 use SupabaseLaravel\Sync\Support\SyncTables;
 use Symfony\Component\HttpFoundation\Response;
@@ -65,6 +67,7 @@ class ReservationService
         private readonly TablePipeline $pipeline,
         private readonly ErrorTranslator $translator,
         private readonly IdBlocks $blocks,
+        private readonly Sources $sources,
     ) {}
 
     /**
@@ -99,6 +102,11 @@ class ReservationService
             throw new RestException(403, 'SYNC021', "The table '{$table}' does not accept rows created offline.", null, 'Only some tables accept creations made offline.');
         }
         $keyColumn = $installed[$table];
+
+        $source = $this->sources->for($table);
+        if ($source !== null) {
+            return $this->reserveFromSource($request, $source, $caller, $table, $keyColumn, $count);
+        }
 
         $definition = $this->registry->find($table) ?? throw RestException::tableNotFound($table);
         $result = null;
@@ -153,6 +161,45 @@ class ReservationService
             throw new RestException(500, 'SYNC004', 'A hook of the table answered instead of the reservation.');
         }
 
+        return $result;
+    }
+
+    /**
+     * The same block, for a table the application serves itself: who may create
+     * rows is the source's decision (asked before the sequence is touched), the
+     * caps and the draw are the package's.
+     *
+     * @return array{user: string, table: string, ids: list<int>, expires_at: string}
+     */
+    private function reserveFromSource(Request $request, SyncSource $source, string $caller, string $table, string $keyColumn, int $count): array
+    {
+        $this->rls->connection()->transaction(function () use ($request, $source, $caller, $table, $keyColumn, $count, &$result): void {
+            $source->assertMayCreate($request);
+
+            if ($source->keyColumn() !== $keyColumn) {
+                throw new RestException(500, 'SYNC003', 'The primary key of the source is not the one the journal records.');
+            }
+
+            $this->blocks->lock($caller, $table);
+
+            if ($this->blocks->liveBlocks($caller, $table) >= max(1, (int) config('sync.reserve.max_blocks', 20))
+                || $this->blocks->outstanding($caller, $table) + $count > max(1, (int) config('sync.reserve.max_outstanding', 500))) {
+                throw new RestException(429, 'SYNC060', 'Too many reserved identifiers are still unused.', null, 'Use the ones already reserved, or wait for them to expire.');
+            }
+            if ($this->blocks->reservedSince($caller, $table, 24) + $count > max(1, (int) config('sync.reserve.max_per_day', 1000))) {
+                throw new RestException(429, 'SYNC062', 'Too many identifiers were reserved today.', null, 'Try again tomorrow.');
+            }
+
+            $ids = $this->blocks->draw($table, $keyColumn, $count);
+            if (count($ids) !== $count) {
+                throw new RestException(422, 'SYNC061', "The table '{$table}' has no sequence to reserve from.", null, 'Create the key on the device (a UUID) instead.');
+            }
+
+            $expires = $this->blocks->store($caller, $table, $ids, max(1, (int) config('sync.reserve.ttl_days', 60)));
+            $result = ['user' => $caller, 'table' => $table, 'ids' => $ids, 'expires_at' => gmdate('Y-m-d\TH:i:s\Z', $expires)];
+        });
+
+        /** @var array{user: string, table: string, ids: list<int>, expires_at: string} $result */
         return $result;
     }
 }

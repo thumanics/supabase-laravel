@@ -19,7 +19,7 @@ import { parseSyncState } from './sync-state';
  * `users` is deliberately absent: an administrator reads every account through
  * the Data API and none of that belongs in a browser store.
  */
-export const OFFLINE_TABLES: readonly string[] = ['countries', 'categories', 'menus', 'roles', 'permissions'];
+export const OFFLINE_TABLES: readonly string[] = ['countries', 'categories', 'menus', 'roles', 'permissions', 'module_records'];
 
 /** The pilot business table of step 1. */
 export const OFFLINE_PILOT_TABLE = 'categories';
