@@ -192,11 +192,68 @@ describe('OfflineStore', () => {
     expect(await store.getMeta('owner')).toBe('user-a');
   });
 
-  it('creates the meta, queries, responses and rows stores through the numbered migrations', async () => {
+  it('creates the meta, queries, responses, rows and outbox stores through the numbered migrations', async () => {
     await store.version();
     const raw = await openDB(name);
-    expect(Array.from(raw.objectStoreNames).sort()).toEqual(['meta', 'queries', 'responses', 'rows']);
+    expect(Array.from(raw.objectStoreNames).sort()).toEqual(['meta', 'outbox', 'queries', 'responses', 'rows']);
     raw.close();
+  });
+
+  it('migrates a version 3 database adding the outbox and keeping its rows', async () => {
+    const old = await openDB(name, 3, {
+      upgrade: (db) => {
+        db.createObjectStore('meta');
+        db.createObjectStore('queries', { keyPath: 'key' }).createIndex('by-table', 'table');
+        db.createObjectStore('responses', { keyPath: 'key' }).createIndex('by-group', 'group');
+        db.createObjectStore('rows', { keyPath: ['table', 'key'] }).createIndex('by-table', 'table');
+      }
+    });
+    await old.put('rows', { table: 'categories', key: '1', row: { id: 1 } });
+    old.close();
+
+    expect(await store.version()).toBe(OFFLINE_DB_VERSION);
+    expect((await store.listRows('categories')).length).toBe(1);
+    expect(await store.listOutbox('user-a')).toEqual([]);
+  });
+
+  it('keeps the outbox through every clear of the copy', async () => {
+    await store.applyPage('categories', { upserts: [{ table: 'categories', key: '1', row: { id: 1, name: 'A' } }], remove: [], state: '{}' });
+    await store.stageUpdate({ userId: 'user-a', table: 'categories', key: '1', changes: { name: 'B' }, newId: 'a'.repeat(8) + '-0000-4000-8000-000000000000', now: 1 });
+
+    for (const clear of ['clearCopy', 'clearForNewOwner', 'clearAll'] as const) {
+      await store[clear]();
+    }
+
+    expect((await store.listOutbox('user-a')).length).toBe(1);
+  });
+
+  it('lays the waiting edits over the rows of a pulled page, in the same transaction', async () => {
+    await store.applyPage('categories', { upserts: [{ table: 'categories', key: '1', row: { id: 1, name: 'A', icon: 'x' } }], remove: [], state: '{}' });
+    await store.stageUpdate({ userId: 'user-a', table: 'categories', key: '1', changes: { name: 'mine' }, newId: 'b'.repeat(8) + '-0000-4000-8000-000000000000', now: 1 });
+
+    const page = { upserts: [{ table: 'categories', key: '1', row: { id: 1, name: 'server', icon: 'new' } }], remove: [], state: '{}' };
+    await store.applyPage('categories', page, 'user-a');
+    expect((await store.listRows('categories'))[0].row).toEqual({ id: 1, name: 'mine', icon: 'new' });
+
+    // Another account's waiting edits are not laid over anybody else's pull.
+    await store.applyPage('categories', page, 'user-b');
+    expect((await store.listRows('categories'))[0].row).toEqual({ id: 1, name: 'server', icon: 'new' });
+  });
+
+  it('refuses to open (and deletes nothing) when a newer application left changes in its outbox', async () => {
+    const future = await openDB(name, OFFLINE_DB_VERSION + 5, {
+      upgrade: (db) => {
+        db.createObjectStore('outbox', { keyPath: 'seq', autoIncrement: true });
+      }
+    });
+    await future.add('outbox', { id: 'x' });
+    future.close();
+
+    await expectAsync(store.version()).toBeRejected();
+
+    const again = await openDB(name);
+    expect(await again.count('outbox')).toBe(1);
+    again.close();
   });
 
   it('starts again when the copy on the device was made by a newer application', async () => {

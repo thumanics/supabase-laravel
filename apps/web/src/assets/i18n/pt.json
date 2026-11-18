@@ -2786,6 +2786,45 @@
       "copied": "Copiado"
     }
   },
+  "outbox": {
+    "banner": {
+      "pending": "{{count}} alteração(ões) à espera de sincronização",
+      "conflicts": "{{count}} conflito(s) a resolver",
+      "rejected": "{{count}} alteração(ões) recusada(s)"
+    },
+    "confirm_signout": "{{count}} alteração(ões) não sincronizada(s) serão perdidas. Terminar a sessão mesmo assim?",
+    "confirm_clear": "{{count}} alteração(ões) não sincronizada(s) também serão perdidas.",
+    "gone": "Esta linha já não existe ou já não a pode ver.",
+    "title": "Alterações feitas sem rede",
+    "intro": "As alterações a uma linha feitas sem rede ficam aqui e são enviadas ao servidor assim que ele responder e a sua sessão for confirmada.",
+    "send_now": "Enviar agora",
+    "sending": "A enviar...",
+    "empty": "Nenhuma alteração em espera.",
+    "paused": {
+      "session": "Envio em pausa: a sua sessão tem de ser confirmada, inicie sessão novamente. As suas alterações são mantidas.",
+      "account": "Envio em pausa: o servidor recusa esta conta por agora. As suas alterações são mantidas, contacte um administrador."
+    },
+    "state": {
+      "pending": "À espera de sincronização",
+      "sending": "A enviar"
+    },
+    "pending": {
+      "title": "Em espera ({{count}})"
+    },
+    "conflicts": {
+      "title": "Conflitos ({{count}})",
+      "intro": "O valor mudou no servidor desde a sua alteração. Nada foi escrito: escolha.",
+      "column": "Campo",
+      "mine": "A minha versão",
+      "theirs": "Versão do servidor",
+      "keep_mine": "Manter a minha versão",
+      "take_theirs": "Usar a do servidor"
+    },
+    "rejected": {
+      "title": "Recusadas ({{count}})",
+      "dismiss": "Abandonar"
+    }
+  },
   "offline": {
     "online_only": "Disponível apenas online.",
     "not_available": "Não disponível offline.",
@@ -2806,7 +2845,7 @@
     },
     "sync": {
       "title": "Sincronização",
-      "intro": "As tabelas de referência lidas recentemente ficam neste dispositivo para consulta sem rede, durante {{days}} dias no máximo. As alterações exigem rede.",
+      "intro": "As tabelas de referência lidas recentemente ficam neste dispositivo para consulta sem rede, durante {{days}} dias no máximo. As alterações a uma linha também se fazem sem rede (ver abaixo).",
       "online": "Online",
       "offline": "Offline",
       "last_fetch": "Última atualização: {{date}}",

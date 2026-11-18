@@ -18,6 +18,12 @@ export interface RestResponse<T> {
    * the maximum offline duration.
    */
   fromCache?: { fetchedAt: number; stale: boolean };
+  /**
+   * The write was not sent: it was applied to the local copy and queued in the
+   * outbox (no network), and will be sent when the server is reachable. The
+   * answer is otherwise shaped like the server's.
+   */
+  queued?: boolean;
 }
 
 export type RestListResponse<T> = RestResponse<T[]>;

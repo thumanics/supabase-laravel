@@ -1,5 +1,6 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { DBSchema, IDBPDatabase, IDBPTransaction, StoreNames, deleteDB, openDB } from 'idb';
+import { OutboxEntry, OutboxError, isLive, overlayRow, restoreColumns, sameValue } from './outbox-model';
 
 /** Name of the IndexedDB database holding the local copy. */
 export const OFFLINE_DB_NAME = new InjectionToken<string>('OFFLINE_DB_NAME', {
@@ -11,7 +12,10 @@ export const OFFLINE_DB_NAME = new InjectionToken<string>('OFFLINE_DB_NAME', {
  * Structure version of the local database. Raise it with a new entry of
  * `MIGRATIONS`, never by editing an existing one.
  */
-export const OFFLINE_DB_VERSION = 3;
+export const OFFLINE_DB_VERSION = 4;
+
+/** Every store the current structure has: checked when the database is opened. */
+const OFFLINE_STORES = ['meta', 'queries', 'responses', 'rows', 'outbox'] as const;
 
 /** One cached answer of the Data API: a query of a table and the rows it returned. */
 export interface CachedQuery {
@@ -88,6 +92,12 @@ interface OfflineSchema extends DBSchema {
     value: TableRow;
     indexes: { 'by-table': string };
   };
+  /** The updates made without a network, waiting to be pushed (step 3). NEVER dropped by a migration nor by a sign-out. */
+  outbox: {
+    key: number;
+    value: OutboxEntry;
+    indexes: { 'by-id': string; 'by-user': string };
+  };
 }
 
 type Upgrade = (
@@ -117,6 +127,12 @@ const MIGRATIONS: Record<number, Upgrade> = {
   3: (db) => {
     const rows = db.createObjectStore('rows', { keyPath: ['table', 'key'] });
     rows.createIndex('by-table', 'table');
+  },
+  // The outbox of the pending updates (step 3), in order of recording.
+  4: (db) => {
+    const outbox = db.createObjectStore('outbox', { keyPath: 'seq', autoIncrement: true });
+    outbox.createIndex('by-id', 'id', { unique: true });
+    outbox.createIndex('by-user', 'userId');
   }
 };
 
@@ -179,7 +195,21 @@ export class OfflineStore {
       }
     };
     try {
-      const db = await openDB<OfflineSchema>(this.name, OFFLINE_DB_VERSION, options);
+      let db = await openDB<OfflineSchema>(this.name, OFFLINE_DB_VERSION, options);
+      // The version number says the structure is current, the stores must
+      // say so too: a database left at this version by an unfinished build
+      // (or damaged) would fail on its first use of the missing store. It is
+      // rebuilt, unless it holds updates that were never sent.
+      const missing = OFFLINE_STORES.some((store) => !db.objectStoreNames.contains(store));
+      if (missing) {
+        const owed = db.objectStoreNames.contains('outbox') && (await db.count('outbox')) > 0;
+        db.close();
+        if (owed) {
+          throw new Error('The local database is incomplete and holds updates that were not sent.');
+        }
+        await deleteDB(this.name);
+        db = await openDB<OfflineSchema>(this.name, OFFLINE_DB_VERSION, options);
+      }
       db.addEventListener('versionchange', () => {
         db.close();
         this.opening = null;
@@ -190,10 +220,28 @@ export class OfflineStore {
         throw error;
       }
       // The copy on the device was made by a NEWER application (a rollback).
-      // In step 1 it holds nothing but a disposable copy: start again. From
-      // the step with an outbox this branch must refuse to open instead.
+      // The copy is disposable, the outbox is not: when the newer structure
+      // holds pending updates, refuse to open (nothing is deleted) rather
+      // than lose them.
+      if (await this.newerOutboxHoldsEntries()) {
+        throw error;
+      }
       await deleteDB(this.name);
       return openDB<OfflineSchema>(this.name, OFFLINE_DB_VERSION, options);
+    }
+  }
+
+  /** Whether the database of a newer application has an `outbox` with entries in it. */
+  private async newerOutboxHoldsEntries(): Promise<boolean> {
+    try {
+      const newer = await openDB(this.name);
+      try {
+        return newer.objectStoreNames.contains('outbox') && (await newer.count('outbox')) > 0;
+      } finally {
+        newer.close();
+      }
+    } catch {
+      return false;
     }
   }
 
@@ -317,18 +365,28 @@ export class OfflineStore {
    * One page of a pull, applied atomically: the upserts, the deletions, the
    * rows that left the caller's visibility and the new state of the table are
    * written in ONE transaction, so the copy never shows half a page.
+   *
+   * With `overlayUserId`, the live mutations of that user still waiting in the
+   * outbox are laid over the rows of the page (read in the same transaction):
+   * a pull never takes back what the user edited and has not sent yet.
    */
   async applyPage(
     table: string,
-    page: { upserts: TableRow[]; remove: string[]; state: string }
+    page: { upserts: TableRow[]; remove: string[]; state: string },
+    overlayUserId?: string
   ): Promise<void> {
     const db = await this.db();
-    const tx = db.transaction(['rows', 'meta'], 'readwrite');
+    const tx = db.transaction(['rows', 'meta', 'outbox'], 'readwrite');
     const rows = tx.objectStore('rows');
     const jobs: Promise<unknown>[] = [];
+    const waiting =
+      overlayUserId === undefined
+        ? []
+        : (await tx.objectStore('outbox').index('by-user').getAll(overlayUserId)).filter((entry) => entry.table === table);
     try {
       for (const row of page.upserts) {
-        jobs.push(rows.put(row));
+        const mine = waiting.filter((entry) => entry.key === row.key);
+        jobs.push(rows.put(mine.length === 0 ? row : { ...row, row: overlayRow(row.row, mine) }));
       }
       for (const key of page.remove) {
         jobs.push(rows.delete([table, key]));
@@ -358,6 +416,279 @@ export class OfflineStore {
     await Promise.all(jobs);
   }
 
+  // -------------------------------------------------------------------
+  // Outbox (step 3). Every operation on an entry is bound to its user.
+  // -------------------------------------------------------------------
+
+  /** The entries of a user, in order of recording. */
+  async listOutbox(userId: string): Promise<OutboxEntry[]> {
+    return (await this.db()).getAllFromIndex('outbox', 'by-user', userId);
+  }
+
+  /**
+   * Records an edit of one row: applied to the local copy of the row and
+   * queued, in ONE transaction. Edits of the same row coalesce into the entry
+   * that has not left yet (its original `base` is kept); an edit while the
+   * entry is `sending` or after a `rejected` one starts a new entry.
+   *
+   * - `missing`: the row is not in the local copy (nothing to edit, no base);
+   * - `noop`: nothing differs from what the copy holds (or the edit undid a
+   *   queued one);
+   * - `queued`: `row` is the row as the copy now shows it.
+   */
+  async stageUpdate(args: {
+    userId: string;
+    table: string;
+    key: string;
+    changes: Record<string, unknown>;
+    newId: string;
+    now: number;
+  }): Promise<
+    | { kind: 'missing' }
+    | { kind: 'noop'; row: Record<string, unknown> }
+    | { kind: 'queued'; row: Record<string, unknown>; entry: OutboxEntry }
+  > {
+    const db = await this.db();
+    const tx = db.transaction(['outbox', 'rows'], 'readwrite');
+    const rows = tx.objectStore('rows');
+    const outbox = tx.objectStore('outbox');
+
+    const stored = await rows.get([args.table, args.key]);
+    if (stored === undefined) {
+      await tx.done;
+      return { kind: 'missing' };
+    }
+    const before = stored.row;
+    const changes: Record<string, unknown> = {};
+    for (const [column, value] of Object.entries(args.changes)) {
+      if (!sameValue(before[column], value)) {
+        changes[column] = value;
+      }
+    }
+    if (Object.keys(changes).length === 0) {
+      await tx.done;
+      return { kind: 'noop', row: before };
+    }
+
+    const mine = (await outbox.index('by-user').getAll(args.userId)).filter(
+      (entry) => entry.table === args.table && entry.key === args.key
+    );
+    const open = [...mine].reverse().find((entry) => entry.state === 'pending' || entry.state === 'conflict');
+    const row = { ...before, ...changes };
+    await rows.put({ table: args.table, key: args.key, row });
+
+    if (open !== undefined && open.seq !== undefined) {
+      const base = { ...open.base };
+      for (const column of Object.keys(changes)) {
+        if (!(column in base)) {
+          // The value the copy held before this edit is the server's: nobody else changed it here.
+          base[column] = before[column] ?? null;
+        }
+      }
+      const merged = { ...open.changes, ...changes };
+      // An edit that puts a column back to where it started is no change any more.
+      for (const column of Object.keys(merged)) {
+        if (sameValue(merged[column], base[column])) {
+          delete merged[column];
+          delete base[column];
+        }
+      }
+      if (Object.keys(merged).length === 0) {
+        await outbox.delete(open.seq);
+        await tx.done;
+        return { kind: 'noop', row };
+      }
+      const entry: OutboxEntry = { ...open, changes: merged, base };
+      await outbox.put(entry);
+      await tx.done;
+      return { kind: 'queued', row, entry };
+    }
+
+    const base: Record<string, unknown> = {};
+    for (const column of Object.keys(changes)) {
+      base[column] = before[column] ?? null;
+    }
+    const entry: OutboxEntry = {
+      id: args.newId,
+      userId: args.userId,
+      table: args.table,
+      key: args.key,
+      changes,
+      base,
+      createdAt: args.now,
+      attempts: 0,
+      lastError: null,
+      state: 'pending',
+      server: null
+    };
+    const seq = await outbox.add(entry);
+    await tx.done;
+    return { kind: 'queued', row, entry: { ...entry, seq } };
+  }
+
+  /** Whether the row has an edit that is not settled yet (it must go through the queue, in order). */
+  async hasLiveEntry(userId: string, table: string, key: string): Promise<boolean> {
+    const entries = await (await this.db()).getAllFromIndex('outbox', 'by-user', userId);
+    return entries.some((entry) => entry.table === table && entry.key === key && isLive(entry));
+  }
+
+  /** Puts back to `pending` what a closed tab left `sending`. */
+  async resetSending(userId: string): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction('outbox', 'readwrite');
+    for (const entry of await tx.store.index('by-user').getAll(userId)) {
+      if (entry.state === 'sending') {
+        await tx.store.put({ ...entry, state: 'pending' });
+      }
+    }
+    await tx.done;
+  }
+
+  /** The next entries to send: `pending`, oldest first, at most `limit`; they become `sending`. */
+  async takeBatch(userId: string, limit: number): Promise<OutboxEntry[]> {
+    const db = await this.db();
+    const tx = db.transaction('outbox', 'readwrite');
+    const taken: OutboxEntry[] = [];
+    for (const entry of await tx.store.index('by-user').getAll(userId)) {
+      if (entry.state === 'pending' && taken.length < limit) {
+        const next: OutboxEntry = { ...entry, state: 'sending', attempts: entry.attempts + 1 };
+        await tx.store.put(next);
+        taken.push(next);
+      }
+    }
+    await tx.done;
+    return taken;
+  }
+
+  /** The request did not get an answer: back to `pending`, to be sent again with the same ids. */
+  async release(userId: string, ids: string[], error: OutboxError | null): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction('outbox', 'readwrite');
+    for (const entry of await tx.store.index('by-user').getAll(userId)) {
+      if (ids.includes(entry.id) && entry.state === 'sending') {
+        await tx.store.put({ ...entry, state: 'pending', lastError: error });
+      }
+    }
+    await tx.done;
+  }
+
+  /**
+   * The server answered for one entry (matched by id and user). `applied`
+   * drops the entry and takes the server's row (the live edits still waiting
+   * stay laid over it); `conflict` keeps it, with the server's values;
+   * `rejected` keeps it as a message and puts the changed columns back where
+   * they started (apart from what another live edit of the row still wants).
+   */
+  async settle(
+    userId: string,
+    id: string,
+    outcome:
+      | { kind: 'applied'; row: Record<string, unknown> | null }
+      | { kind: 'conflict'; server: Record<string, unknown> }
+      | { kind: 'rejected'; error: OutboxError }
+  ): Promise<boolean> {
+    const db = await this.db();
+    const tx = db.transaction(['outbox', 'rows'], 'readwrite');
+    const all = await tx.objectStore('outbox').index('by-user').getAll(userId);
+    const entry = all.find((candidate) => candidate.id === id);
+    if (entry === undefined || entry.seq === undefined) {
+      await tx.done;
+      return false;
+    }
+    const others = all.filter((candidate) => candidate.table === entry.table && candidate.key === entry.key && candidate.seq !== entry.seq);
+    const rows = tx.objectStore('rows');
+
+    if (outcome.kind === 'applied') {
+      await tx.objectStore('outbox').delete(entry.seq);
+      if (outcome.row !== null) {
+        await rows.put({ table: entry.table, key: entry.key, row: overlayRow(outcome.row, others) });
+      }
+    } else if (outcome.kind === 'conflict') {
+      await tx.objectStore('outbox').put({ ...entry, state: 'conflict', server: outcome.server, lastError: null });
+    } else {
+      await tx.objectStore('outbox').put({ ...entry, state: 'rejected', server: null, lastError: outcome.error });
+      await this.restore(rows, entry, entry.base, others);
+    }
+    await tx.done;
+    return true;
+  }
+
+  /** "Keep mine": the entry goes again with what the server holds as its base, under a NEW id. */
+  async keepMine(userId: string, id: string, newId: string): Promise<boolean> {
+    const db = await this.db();
+    const tx = db.transaction('outbox', 'readwrite');
+    const entry = (await tx.store.index('by-user').getAll(userId)).find((candidate) => candidate.id === id);
+    if (entry === undefined || entry.state !== 'conflict' || entry.server === null) {
+      await tx.done;
+      return false;
+    }
+    await tx.store.put({ ...entry, id: newId, base: { ...entry.base, ...entry.server }, server: null, state: 'pending', attempts: 0, lastError: null });
+    await tx.done;
+    return true;
+  }
+
+  /** "Take the server's": the entry is dropped and the copy shows the server's values. */
+  async takeTheirs(userId: string, id: string): Promise<boolean> {
+    const db = await this.db();
+    const tx = db.transaction(['outbox', 'rows'], 'readwrite');
+    const all = await tx.objectStore('outbox').index('by-user').getAll(userId);
+    const entry = all.find((candidate) => candidate.id === id);
+    if (entry === undefined || entry.seq === undefined || entry.state !== 'conflict' || entry.server === null) {
+      await tx.done;
+      return false;
+    }
+    const others = all.filter((candidate) => candidate.table === entry.table && candidate.key === entry.key && candidate.seq !== entry.seq);
+    await tx.objectStore('outbox').delete(entry.seq);
+    await this.restore(tx.objectStore('rows'), entry, entry.server, others);
+    await tx.done;
+    return true;
+  }
+
+  /** Drops an entry (a `rejected` one is only a message; a live one also undoes its edit in the copy). */
+  async discard(userId: string, id: string): Promise<boolean> {
+    const db = await this.db();
+    const tx = db.transaction(['outbox', 'rows'], 'readwrite');
+    const all = await tx.objectStore('outbox').index('by-user').getAll(userId);
+    const entry = all.find((candidate) => candidate.id === id);
+    if (entry === undefined || entry.seq === undefined) {
+      await tx.done;
+      return false;
+    }
+    const others = all.filter((candidate) => candidate.table === entry.table && candidate.key === entry.key && candidate.seq !== entry.seq);
+    await tx.objectStore('outbox').delete(entry.seq);
+    if (isLive(entry)) {
+      await this.restore(tx.objectStore('rows'), entry, entry.base, others);
+    }
+    await tx.done;
+    return true;
+  }
+
+  /** Empties the outbox of one user, or of everybody (the "clear" button). */
+  async clearOutbox(userId?: string): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction('outbox', 'readwrite');
+    if (userId === undefined) {
+      await tx.store.clear();
+    } else {
+      for (const key of await tx.store.index('by-user').getAllKeys(userId)) {
+        await tx.store.delete(key);
+      }
+    }
+    await tx.done;
+  }
+
+  private async restore(
+    rows: RowsStore,
+    entry: OutboxEntry,
+    values: Record<string, unknown>,
+    others: OutboxEntry[]
+  ): Promise<void> {
+    const stored = await rows.get([entry.table, entry.key]);
+    if (stored !== undefined) {
+      await rows.put({ ...stored, row: restoreColumns(stored.row, Object.keys(entry.changes), values, others) });
+    }
+  }
+
   /** Closes the connection (tests). */
   async close(): Promise<void> {
     const opening = this.opening;
@@ -372,4 +703,10 @@ export class OfflineStore {
     await this.close();
     await deleteDB(this.name);
   }
+}
+
+/** The `rows` object store of a transaction, as far as `restore` needs it. */
+interface RowsStore {
+  get(key: [string, string]): Promise<TableRow | undefined>;
+  put(value: TableRow): Promise<unknown>;
 }

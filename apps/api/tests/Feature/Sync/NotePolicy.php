@@ -8,7 +8,7 @@ use App\Models\User;
 
 /**
  * Orion lets everybody through: only Row Level Security decides which notes
- * a caller reads.
+ * a caller reads and changes.
  */
 class NotePolicy
 {
@@ -20,5 +20,11 @@ class NotePolicy
     public function view(?User $user, Note $model): bool
     {
         return true;
+    }
+
+    /** A note titled "frozen" can be seen but not changed. */
+    public function update(?User $user, Note $model): bool
+    {
+        return $model->title !== 'frozen';
     }
 }

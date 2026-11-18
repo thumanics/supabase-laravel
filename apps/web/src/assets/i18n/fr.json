@@ -2786,6 +2786,45 @@
       "copied": "Copié"
     }
   },
+  "outbox": {
+    "banner": {
+      "pending": "{{count}} modification(s) en attente de synchronisation",
+      "conflicts": "{{count}} conflit(s) à résoudre",
+      "rejected": "{{count}} modification(s) refusée(s)"
+    },
+    "confirm_signout": "{{count}} modification(s) non synchronisée(s) seront perdues. Se déconnecter quand même ?",
+    "confirm_clear": "{{count}} modification(s) non synchronisée(s) seront aussi perdues.",
+    "gone": "Cette ligne n’existe plus ou vous ne pouvez plus la voir.",
+    "title": "Modifications faites hors ligne",
+    "intro": "Les modifications d’une ligne faites sans réseau sont gardées ici, puis envoyées au serveur dès qu’il répond et que votre session est confirmée.",
+    "send_now": "Envoyer maintenant",
+    "sending": "Envoi...",
+    "empty": "Aucune modification en attente.",
+    "paused": {
+      "session": "Envoi en pause : votre session doit être confirmée, reconnectez-vous. Vos modifications sont conservées.",
+      "account": "Envoi en pause : le serveur refuse ce compte pour le moment. Vos modifications sont conservées, contactez un administrateur."
+    },
+    "state": {
+      "pending": "En attente de synchronisation",
+      "sending": "Envoi en cours"
+    },
+    "pending": {
+      "title": "En attente ({{count}})"
+    },
+    "conflicts": {
+      "title": "Conflits ({{count}})",
+      "intro": "La valeur a changé sur le serveur depuis votre modification. Rien n’a été écrit : choisissez.",
+      "column": "Champ",
+      "mine": "Ma version",
+      "theirs": "Version du serveur",
+      "keep_mine": "Garder ma version",
+      "take_theirs": "Prendre celle du serveur"
+    },
+    "rejected": {
+      "title": "Refusées ({{count}})",
+      "dismiss": "Abandonner"
+    }
+  },
   "offline": {
     "online_only": "Disponible uniquement en ligne.",
     "not_available": "Non disponible hors ligne.",
@@ -2806,7 +2845,7 @@
     },
     "sync": {
       "title": "Synchronisation",
-      "intro": "Les tables de référence lues récemment sont gardées sur cet appareil pour être consultées sans réseau, pendant {{days}} jours au plus. Les modifications exigent le réseau.",
+      "intro": "Les tables de référence lues récemment sont gardées sur cet appareil pour être consultées sans réseau, pendant {{days}} jours au plus. Les modifications d’une ligne se font aussi sans réseau (voir plus bas).",
       "online": "En ligne",
       "offline": "Hors ligne",
       "last_fetch": "Dernière mise à jour : {{date}}",

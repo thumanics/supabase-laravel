@@ -13,6 +13,8 @@ use SupabaseLaravel\Sync\Console\EpochCommand;
 use SupabaseLaravel\Sync\Console\InstallCommand;
 use SupabaseLaravel\Sync\Console\PruneCommand;
 use SupabaseLaravel\Sync\Http\Controllers\PullController;
+use SupabaseLaravel\Sync\Http\Controllers\PushController;
+use SupabaseLaravel\Sync\Push\PushTables;
 
 /**
  * Offline synchronisation of the Data API: the change journal and the
@@ -25,6 +27,8 @@ class SyncServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/sync.php', 'sync');
+        // One per request: the writable columns of a model are read once.
+        $this->app->scoped(PushTables::class);
     }
 
     public function boot(Router $router): void
@@ -40,6 +44,12 @@ class SyncServiceProvider extends ServiceProvider
         RateLimiter::for('sync', fn (Request $request): Limit => Limit::perMinute(max(1, (int) config('sync.rate_limit', 120)))
             ->by('sync|'.($request->user()?->getAuthIdentifier() ?: 'guest|'.$request->ip())));
 
+        // Counted per signed-in caller: the limiter runs AFTER the authentication
+        // middleware, so the key is the account that was authenticated for this
+        // request, never a guess made before it.
+        RateLimiter::for('sync-push', fn (Request $request): Limit => Limit::perMinute(max(1, (int) config('sync.push.rate_limit', 30)))
+            ->by('sync-push|'.($request->user()?->getAuthIdentifier() ?: 'guest|'.$request->ip())));
+
         if (config('sync.enabled') && ! $this->app->routesAreCached()) {
             $this->registerRoute($router);
             $this->registerCors();
@@ -47,7 +57,7 @@ class SyncServiceProvider extends ServiceProvider
     }
 
     /**
-     * GET /{prefix}/pull. In order: error shape, the endpoint's own
+     * GET /{prefix}/pull and POST /{prefix}/push. In order: error shape, the endpoint's own
      * middleware, its rate limit, then the Data API's authenticated stack and
      * Row Level Security: every table of the pull is read under the caller's
      * role and claims.
@@ -64,6 +74,20 @@ class SyncServiceProvider extends ServiceProvider
                 ...(array) config('rest.auth_middleware', []),
                 ...(array) config('rest.rls_middleware', []),
             ]);
+
+        if (config('sync.push.enabled')) {
+            $router->post($prefix.'/push', PushController::class)
+                ->name('sync.push')
+                ->middleware([
+                    ...(array) config('sync.middleware', []),
+                    // The Data API's authenticated stack (session or token, CSRF for a
+                    // cookie session through the `api` group, blocked / unverified /
+                    // OTP gates): a refused account never reaches a mutation.
+                    ...(array) config('rest.auth_middleware', []),
+                    'throttle:sync-push',
+                    ...(array) config('rest.rls_middleware', []),
+                ]);
+        }
     }
 
     /**

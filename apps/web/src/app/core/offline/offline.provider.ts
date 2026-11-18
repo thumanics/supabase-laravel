@@ -2,6 +2,7 @@ import { EnvironmentProviders, inject, isDevMode, makeEnvironmentProviders, prov
 import { AuthClient } from '../auth-client';
 import { OfflineCache } from './offline-cache.service';
 import { OfflineSessionService } from './offline-session.service';
+import { PushService } from './push.service';
 import { SyncService } from './sync.service';
 
 /**
@@ -26,6 +27,8 @@ export function provideOfflineSupport(): EnvironmentProviders {
       inject(OfflineSessionService);
       // Keeps the per-table copy current: at sign-in, when the server returns, on an interval.
       inject(SyncService);
+      // Sends what was edited without a network, once the server is reachable and the session confirmed.
+      inject(PushService);
 
       auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_OUT') {

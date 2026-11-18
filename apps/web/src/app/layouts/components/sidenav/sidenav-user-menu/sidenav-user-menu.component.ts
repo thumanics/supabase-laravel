@@ -5,6 +5,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { VexPopoverRef } from '@vex/components/vex-popover/vex-popover-ref';
+import { OutboxService } from 'src/app/core/offline/outbox.service';
 import { AuthService } from 'src/app/services/auth-service';
 import { Authority } from 'src/static-data/authority.constants';
 
@@ -24,6 +25,7 @@ export class SidenavUserMenuComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly snackbar = inject(MatSnackBar);
+  private readonly outbox = inject(OutboxService);
 
   readonly entries: { labelKey: string; icon: string; route: string; fragment?: string }[] = [
     { labelKey: 'card.profile.title', icon: 'mat:account_circle', route: '/index/settings/show', fragment: 'profile' },
@@ -39,14 +41,20 @@ export class SidenavUserMenuComponent {
   logout(): void {
     this.popoverRef.close();
     const isAdmin = this.authService.user?.roles?.some((role) => role.name === Authority.ADMIN);
-    this.authService.logout().subscribe({
-      next: (response) => {
-        if (response.message) {
-          this.snackbar.open(response.message, undefined, { duration: 5000 });
-        }
-        void this.router.navigate([isAdmin ? '/admin/login' : '/login']);
-      },
-      error: () => void this.router.navigate(['/login'])
+    // Changes made offline and not sent yet are lost by a sign-out: ask first.
+    void this.outbox.confirmSignOut().then((confirmed) => {
+      if (!confirmed) {
+        return;
+      }
+      this.authService.logout().subscribe({
+        next: (response) => {
+          if (response.message) {
+            this.snackbar.open(response.message, undefined, { duration: 5000 });
+          }
+          void this.router.navigate([isAdmin ? '/admin/login' : '/login']);
+        },
+        error: () => void this.router.navigate(['/login'])
+      });
     });
   }
 }

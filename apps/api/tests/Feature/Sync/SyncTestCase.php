@@ -67,6 +67,8 @@ abstract class SyncTestCase extends TestCase
                 'sortable' => ['id'],
             ]);
             $app['config']->set('sync.tables', [...$app['config']->get('sync.tables'), self::NOTES, self::LOCKED]);
+            // The notes accept pushed updates, but not of `owner_id` (writable for the model, not for the push).
+            $app['config']->set('sync.push.tables.'.self::NOTES, ['columns' => ['title', 'secret'], 'last_write_wins' => false]);
         });
         $app->make(ConsoleKernel::class)->bootstrap();
 
@@ -140,6 +142,7 @@ abstract class SyncTestCase extends TestCase
     protected function resetJournal(): void
     {
         DB::statement('truncate table sync_changes restart identity');
+        DB::statement('truncate table sync_mutations');
         DB::table('sync_meta')->where('key', 'pruned_through')->delete();
     }
 

@@ -269,7 +269,7 @@ export class SyncService {
           upserts,
           remove: [...(part.deleted ?? []), ...(part.removed ?? [])],
           state: JSON.stringify(next)
-        })
+        }, owner.userId)
       );
       if (!applied) {
         // Signed out, or another user signed in, while the request was out.

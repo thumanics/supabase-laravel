@@ -5,6 +5,7 @@ import { environment } from 'src/environments/environment';
 import { Database, TableName } from './database.types';
 import { parseContentRange } from './query-string';
 import { OfflineCache } from '../offline/offline-cache.service';
+import { OutboxService } from '../offline/outbox.service';
 import { RestQueryBuilder } from './rest-query-builder';
 import { RestError, RestRequest, RestResponse } from './rest-types';
 
@@ -46,6 +47,7 @@ export class DataClient {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(DATA_API_URL);
   private readonly offline = inject(OfflineCache);
+  private readonly outbox = inject(OutboxService);
 
   /** A table of `Database`: Row, Insert and Update come from the generated types. */
   from<K extends TableName>(
@@ -69,6 +71,12 @@ export class DataClient {
    * at once with a clear message when there is no network.
    */
   private send(request: RestRequest): Observable<RestResponse<unknown>> {
+    // The update of one existing row of a push-enabled table is queued when
+    // the server cannot be reached (step 3); any other write fails fast.
+    const target = this.outbox.target(request);
+    if (target !== null) {
+      return this.outbox.execute(request, target, () => this.sendToNetwork(request));
+    }
     return this.offline.execute(request, () => this.sendToNetwork(request));
   }
 

@@ -2787,6 +2787,45 @@
       "copied": "Copied"
     }
   },
+  "outbox": {
+    "banner": {
+      "pending": "{{count}} change(s) waiting to be synchronised",
+      "conflicts": "{{count}} conflict(s) to resolve",
+      "rejected": "{{count}} change(s) refused"
+    },
+    "confirm_signout": "{{count}} unsynchronised change(s) will be lost. Sign out anyway?",
+    "confirm_clear": "{{count}} unsynchronised change(s) will be lost too.",
+    "gone": "This row no longer exists or you can no longer see it.",
+    "title": "Changes made offline",
+    "intro": "Changes to a row made without a network are kept here, then sent to the server as soon as it answers and your session is confirmed.",
+    "send_now": "Send now",
+    "sending": "Sending...",
+    "empty": "No change is waiting.",
+    "paused": {
+      "session": "Sending is paused: your session must be confirmed, sign in again. Your changes are kept.",
+      "account": "Sending is paused: the server refuses this account for now. Your changes are kept, contact an administrator."
+    },
+    "state": {
+      "pending": "Waiting to be synchronised",
+      "sending": "Sending"
+    },
+    "pending": {
+      "title": "Waiting ({{count}})"
+    },
+    "conflicts": {
+      "title": "Conflicts ({{count}})",
+      "intro": "The value changed on the server since your edit. Nothing was written: choose.",
+      "column": "Field",
+      "mine": "My version",
+      "theirs": "Server version",
+      "keep_mine": "Keep my version",
+      "take_theirs": "Take the server’s"
+    },
+    "rejected": {
+      "title": "Refused ({{count}})",
+      "dismiss": "Dismiss"
+    }
+  },
   "offline": {
     "online_only": "Available online only.",
     "not_available": "Not available offline.",
@@ -2807,7 +2846,7 @@
     },
     "sync": {
       "title": "Synchronisation",
-      "intro": "The reference tables you read recently are kept on this device so they can be read without a network, for {{days}} days at most. Changes need the network.",
+      "intro": "The reference tables you read recently are kept on this device so they can be read without a network, for {{days}} days at most. Changes to a row can also be made without a network (see below).",
       "online": "Online",
       "offline": "Offline",
       "last_fetch": "Last update: {{date}}",
