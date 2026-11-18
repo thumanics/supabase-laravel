@@ -4,7 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
-import { firstValueFrom } from 'rxjs';
+import { TimeoutError, firstValueFrom, timeout } from 'rxjs';
 import { OutboxService } from '../core/offline/outbox.service';
 import {
   ConfirmDialogComponent,
@@ -16,6 +16,27 @@ import { AuthService } from './auth-service';
 const OVERLAY_ID = 'app-sign-out-overlay';
 /** The overlay never outlives this, whatever happens to the navigation. */
 const OVERLAY_MAX_MS = 15000;
+/** How long a step on the local database may take before the sign-out goes on without it. */
+const LOCAL_STEP_MS = 1500;
+/** The server gets this long to answer; the session is forgotten here whatever it says. */
+const SERVER_MS = 8000;
+
+/** True when the promise settled well in time; false when it failed or stayed silent. */
+function within(work: Promise<unknown>, ms: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => resolve(false), ms);
+    work.then(
+      () => {
+        window.clearTimeout(timer);
+        resolve(true);
+      },
+      () => {
+        window.clearTimeout(timer);
+        resolve(false);
+      }
+    );
+  });
+}
 
 /**
  * The sign-out the person asks for, from any menu.
@@ -54,14 +75,18 @@ export class SignOutService {
       }
       this.cover();
       const target = this.isAdmin() ? '/admin/login' : '/login';
-      await this.outbox.discardAll().catch(() => undefined);
+      await within(this.outbox.discardAll(), LOCAL_STEP_MS);
 
       let message: string | undefined;
       try {
-        const response = (await firstValueFrom(this.auth.logout())) as { message?: string } | null;
+        const response = (await firstValueFrom(this.auth.logout().pipe(timeout(SERVER_MS)))) as { message?: string } | null;
         message = response?.message;
       } catch (error) {
         message = (error as { error?: { message?: string } } | null)?.error?.message;
+        if (error instanceof TimeoutError) {
+          // The server stayed silent: signed out here, the server is told later.
+          this.auth.forgetLocally();
+        }
       }
 
       await this.router.navigate([target]).catch(() => false);
@@ -82,11 +107,11 @@ export class SignOutService {
   /** True when nothing is queued, or when the person accepts to lose what is. */
   private async confirmed(): Promise<boolean> {
     let count = 0;
-    try {
-      await this.outbox.refresh();
+    // The queue lives in IndexedDB, which can stay silent for ever (a database
+    // held open by another tab on an older structure, a private window): the
+    // sign-out never waits for it more than a moment.
+    if (await within(this.outbox.refresh(), LOCAL_STEP_MS)) {
       count = this.outbox.unsynced();
-    } catch {
-      // The queue cannot be read: nothing to warn about, the sign-out goes on.
     }
     if (count === 0) {
       return true;

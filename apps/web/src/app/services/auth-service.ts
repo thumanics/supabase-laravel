@@ -230,6 +230,16 @@ export class AuthService {
     );
   }
 
+  /**
+   * Signs out of THIS browser without the server having answered (it stayed
+   * silent): the session is forgotten here and the sign-out is owed to the
+   * server, replayed before any later session check.
+   */
+  forgetLocally(): void {
+    this.forgetSession();
+    this.pendingSignOut.mark();
+  }
+
   /** The session ended: forget it here, in the AuthClient store and in the other tabs. */
   private forgetSession(): void {
     if (this.user) {

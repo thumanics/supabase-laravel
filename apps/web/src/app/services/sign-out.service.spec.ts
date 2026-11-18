@@ -11,7 +11,7 @@ import { SignOutService } from './sign-out.service';
 
 describe('SignOutService', () => {
   let service: SignOutService;
-  let auth: { user: unknown; logout: jasmine.Spy };
+  let auth: { user: unknown; logout: jasmine.Spy; forgetLocally: jasmine.Spy };
   let outbox: { refresh: jasmine.Spy; unsynced: ReturnType<typeof signal<number>>; discardAll: jasmine.Spy; message: jasmine.Spy };
   let dialog: { open: jasmine.Spy };
   let router: { navigate: jasmine.Spy };
@@ -22,7 +22,9 @@ describe('SignOutService', () => {
 
   beforeEach(() => {
     answer = true;
-    auth = { user: { roles: [{ name: 'user' }] }, logout: jasmine.createSpy('logout').and.returnValue(of({ message: '' })) };
+    auth = { user: { roles: [{ name: 'user' }] }, logout: jasmine.createSpy('logout').and.returnValue(of({ message: '' })),
+      forgetLocally: jasmine.createSpy('forgetLocally')
+    };
     outbox = {
       refresh: jasmine.createSpy('refresh').and.resolveTo(),
       unsynced: signal(0),
@@ -113,6 +115,36 @@ describe('SignOutService', () => {
     expect(router.navigate).toHaveBeenCalledOnceWith(['/login']);
     expect(snackbar.open).toHaveBeenCalledWith('Server error', undefined, jasmine.any(Object));
     expect(overlay()).toBeNull();
+  });
+
+  it('does not wait for a local database that stays silent', async () => {
+    outbox.refresh.and.returnValue(new Promise<void>(() => undefined));
+    outbox.discardAll.and.returnValue(new Promise<void>(() => undefined));
+
+    expect(await service.signOut()).toBeTrue();
+
+    expect(auth.logout).toHaveBeenCalledTimes(1);
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/login']);
+  }, 10000);
+
+  it('signs out here and owes the sign-out when the server stays silent', async () => {
+    jasmine.clock().install();
+    try {
+      auth.logout.and.returnValue(new Subject<{ message: string }>());
+      const done = service.signOut();
+      for (let step = 0; step < 6; step++) {
+        await Promise.resolve();
+      }
+      jasmine.clock().tick(9000);
+      for (let step = 0; step < 6; step++) {
+        await Promise.resolve();
+      }
+      expect(await done).toBeTrue();
+      expect(auth.forgetLocally).toHaveBeenCalledTimes(1);
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/login']);
+    } finally {
+      jasmine.clock().uninstall();
+    }
   });
 
   it('ignores a second request while one is running', async () => {
