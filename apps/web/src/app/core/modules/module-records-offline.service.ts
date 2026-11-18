@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { Observable, catchError, from, switchMap, throwError } from 'rxjs';
 
@@ -9,6 +9,7 @@ import { OfflineCache } from '../offline/offline-cache.service';
 import { OfflineStore } from '../offline/offline-store';
 import { MODULE_RECORDS_TABLE } from '../offline/outbox-model';
 import { OutboxService, QueueTarget } from '../offline/outbox.service';
+import { SyncService } from '../offline/sync.service';
 import { LocalRecordQuery, queryLocalRecords, rowOf, toColumns } from './module-local-query';
 import { ModuleRow } from './module-record.mapper';
 import { ModuleDefinition } from './module.model';
@@ -37,6 +38,51 @@ export class ModuleRecordsOffline {
   private readonly connectivity = inject(ConnectivityService);
   private readonly auth = inject(AuthClient);
   private readonly translate = inject(TranslateService);
+  private readonly sync = inject(SyncService);
+
+  /**
+   * Moves when what a list of module records shows may be out of date: the outbox settled or changed an entry of
+   * the records (applied, merged, conflict, rejected), a pull changed the local copy of `module_records`, or the
+   * server became reachable again. Built from the signals the offline services already keep, never a poll. A
+   * screen reloads its page when it moves (see `RefreshGate`); the first reading of each signal is a baseline.
+   */
+  readonly changes = signal(0);
+
+  private outboxSignature: string | null = null;
+  private copySignature: string | null = null;
+  private wasOnline: boolean | null = null;
+
+  constructor() {
+    effect(() => {
+      const signature = this.outbox
+        .entries()
+        .filter((entry) => entry.table === MODULE_RECORDS_TABLE)
+        .map((entry) => `${entry.id}:${entry.state}:${entry.attempts}:${entry.merged?.length ?? 0}`)
+        .join('|');
+      untracked(() => this.moved('outboxSignature', signature));
+    });
+    effect(() => {
+      const line = this.sync.status().find((candidate) => candidate.table === MODULE_RECORDS_TABLE);
+      const signature = line === undefined ? '' : `${line.rows}:${line.lastPullAt}:${line.cursor}:${line.ready}`;
+      untracked(() => this.moved('copySignature', signature));
+    });
+    effect(() => {
+      const online = this.connectivity.online();
+      untracked(() => {
+        if (this.wasOnline === false && online) {
+          this.changes.update((count) => count + 1);
+        }
+        this.wasOnline = online;
+      });
+    });
+  }
+
+  private moved(field: 'outboxSignature' | 'copySignature', signature: string): void {
+    if (this[field] !== null && this[field] !== signature) {
+      this.changes.update((count) => count + 1);
+    }
+    this[field] = signature;
+  }
 
   /** A list, with the local copy as the fallback when the network fails (or at once when offline). */
   list(

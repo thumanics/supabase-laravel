@@ -129,12 +129,14 @@ describe('module records without a network', () => {
   let reload: jasmine.Spy;
   let manifest: ReturnType<typeof signal<ModuleDefinition[]>>;
   let confirmed: ReturnType<typeof signal<number>>;
+  let status: ReturnType<typeof signal<{ table: string; rows: number; lastPullAt: number | null; cursor: string; ready: boolean }[]>>;
 
   const configure = () => {
     user = signal<{ id: string | number } | null>({ id: 'user-a' });
     reload = jasmine.createSpy('reload').and.callFake(() => of([invoices]));
     manifest = signal<ModuleDefinition[]>([]);
     confirmed = signal(0);
+    status = signal([{ table: 'module_records', rows: 2, lastPullAt: 1, cursor: 'current', ready: true }]);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withXhr()),
@@ -152,7 +154,7 @@ describe('module records without a network', () => {
             refreshSession: jasmine.createSpy('refreshSession').and.resolveTo({})
           }
         },
-        { provide: SyncService, useValue: { syncAll: jasmine.createSpy('syncAll').and.resolveTo() } },
+        { provide: SyncService, useValue: { syncAll: jasmine.createSpy('syncAll').and.resolveTo(), status } },
         { provide: ModuleRegistryService, useValue: { reload, modules: manifest, confirmed, snapshot: () => manifest() } },
         { provide: TranslateService, useValue: { instant: (key: string) => key } },
         { provide: OFFLINE_DB_NAME, useValue: `modules-spec-${Math.random().toString(36).slice(2)}` }
@@ -418,6 +420,66 @@ describe('module records without a network', () => {
       expect(entry.state).toBe('conflict');
       expect(Object.keys(entry.changes)).toEqual(['data__amount']);
       expect(entry.server).toEqual(jasmine.objectContaining({ data__amount: 9 }));
+    });
+  });
+
+  describe('what tells an open list to reload', () => {
+    const settle = async () => {
+      const [entry] = await store.listOutbox('user-a');
+      await cache.commit(cache.captureOwner(), async () => {
+        await store.settle('user-a', entry.id, { kind: 'applied', row: flat(Number(entry.key), { reference: 'SERVER' }) });
+      });
+      await outbox.refresh();
+      TestBed.tick();
+    };
+
+    it('moves when the outbox settles an entry of the records (applied, merged, conflict or rejected alike)', async () => {
+      await seed();
+      offline();
+      await firstValueFrom(service.update(invoices, rowOf(flat(1, {}), invoices), { reference: 'INV-1', status: 'draft', amount: 6, tags: ['a'] }, never));
+      await outbox.refresh();
+      TestBed.tick();
+      const before = service.changes();
+
+      await settle();
+
+      expect(service.changes()).toBeGreaterThan(before);
+    });
+
+    it('moves when a pull changes the local copy of the records', async () => {
+      await seed();
+      TestBed.tick();
+      const before = service.changes();
+
+      status.set([{ table: 'module_records', rows: 3, lastPullAt: 2, cursor: 'current', ready: true }]);
+      TestBed.tick();
+
+      expect(service.changes()).toBe(before + 1);
+    });
+
+    it('does not move for another table, nor for the first reading of a signal', async () => {
+      await seed();
+      TestBed.tick();
+      const before = service.changes();
+
+      status.set([{ table: 'module_records', rows: 2, lastPullAt: 1, cursor: 'current', ready: true }]);
+      TestBed.tick();
+
+      expect(service.changes()).toBe(before);
+    });
+
+    it('moves when the device goes from offline to online, and only then', async () => {
+      await seed();
+      TestBed.tick();
+      const before = service.changes();
+
+      offline();
+      TestBed.tick();
+      expect(service.changes()).toBe(before);
+
+      window.dispatchEvent(new Event('online'));
+      TestBed.tick();
+      expect(service.changes()).toBe(before + 1);
     });
   });
 

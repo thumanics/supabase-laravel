@@ -2,8 +2,10 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  effect,
   inject,
   signal,
+  untracked,
   ChangeDetectionStrategy,
   viewChild
 } from '@angular/core';
@@ -34,6 +36,7 @@ import {
   createModuleRecordDataService,
   toRecordPayload
 } from './module-record.mapper';
+import { RefreshGate } from './module-refresh-gate';
 import { ModuleRecordsOffline } from './module-records-offline.service';
 import { ModuleRegistryService } from './module-registry.service';
 import { ModuleDefinition, moduleRecordsResource } from './module.model';
@@ -76,6 +79,23 @@ export class ModulePageComponent implements OnInit {
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+
+  /** One reload of the open page for a burst of settles / pulls / reconnections; none while a dialog is open. */
+  private readonly gate = new RefreshGate(() => this.resourceList()?.refresh());
+
+  constructor() {
+    let seen = this.offline.changes();
+    effect(() => {
+      const changes = this.offline.changes();
+      untracked(() => {
+        if (changes !== seen) {
+          seen = changes;
+          this.gate.request();
+        }
+      });
+    });
+    this.destroyRef.onDestroy(() => this.gate.destroy());
+  }
 
   ngOnInit(): void {
     this.route.paramMap
@@ -190,10 +210,13 @@ export class ModulePageComponent implements OnInit {
       row: row ?? null
     };
 
+    // A reload while the form is open would drop what is typed: held until it closes.
+    this.gate.hold();
     this.dialog
       .open(ModuleRecordDialogComponent, { data, width: '650px' })
       .afterClosed()
       .subscribe((result) => {
+        this.gate.release();
         if (!result?.model) {
           return;
         }
@@ -258,10 +281,12 @@ export class ModulePageComponent implements OnInit {
       count: rows.length
     };
 
+    this.gate.hold();
     this.dialog
       .open(ModuleRecordDeleteDialogComponent, { data, width: '600px' })
       .afterClosed()
       .subscribe((confirmed) => {
+        this.gate.release();
         if (confirmed) {
           this.deleteRecords(view, rows);
         }
