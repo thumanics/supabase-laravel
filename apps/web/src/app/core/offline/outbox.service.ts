@@ -6,7 +6,17 @@ import { RestError, RestRequest, RestResponse } from '../data-client/rest-types'
 import { ConnectivityService, isNetworkFailure } from './connectivity.service';
 import { OFFLINE_ERROR_WRITE, OfflineCache } from './offline-cache.service';
 import { OfflineStore, SYNC_META_PREFIX } from './offline-store';
-import { OUTBOX_DELETE_TABLES, OUTBOX_INSERT_TABLES, OutboxEntry, OutboxKind, kindOf } from './outbox-model';
+import {
+  Choice,
+  HistoryItem,
+  OUTBOX_DELETE_TABLES,
+  OUTBOX_INSERT_TABLES,
+  OutboxEntry,
+  OutboxKind,
+  isMerged,
+  kindOf
+} from './outbox-model';
+import { isTransientRejection } from './rejection-messages';
 import { parseSyncState } from './sync-state';
 
 /**
@@ -74,6 +84,16 @@ export class OutboxService {
   readonly pendingCreations = computed(() => this.pending().filter((entry) => kindOf(entry) === 'insert'));
   readonly pendingDeletions = computed(() => this.pending().filter((entry) => kindOf(entry) === 'delete'));
   readonly conflicts = computed(() => this.entries().filter((entry) => entry.state === 'conflict'));
+  /** Conflicts where the server already applied some columns of the same edit (step 5). */
+  readonly merged = computed(() => this.conflicts().filter((entry) => isMerged(entry)));
+  /** Conflicts where nothing of the edit went through. */
+  readonly wholeConflicts = computed(() => this.conflicts().filter((entry) => !isMerged(entry)));
+  /** Entries that failed for a reason that may not last (a busy server): they can be tried again. */
+  readonly retryable = computed(() => this.entries().filter((entry) => isTransientRejection(entry)));
+  /** The last changes the server applied for this user, newest first (capped by the store). */
+  readonly history = signal<HistoryItem[]>([]);
+  /** Something waits for the person: a conflict to resolve or a change that was refused. */
+  readonly attention = computed(() => this.conflicts().length + this.rejected().length);
   readonly rejected = computed(() => this.entries().filter((entry) => entry.state === 'rejected'));
   /** Changes not yet on the server (what a sign-out would lose). */
   readonly unsynced = computed(() => this.pending().length + this.conflicts().length);
@@ -90,11 +110,13 @@ export class OutboxService {
   /** Reloads the entries of the signed-in user from the store. */
   async refresh(): Promise<void> {
     const userId = this.cache.currentUserId();
-    try {
-      this.entries.set(userId === null ? [] : await this.store.listOutbox(userId));
-    } catch {
-      this.entries.set([]);
-    }
+    // Both reads at once: a refresh is on the path of every send.
+    const [entries, history] = await Promise.all([
+      userId === null ? [] : this.store.listOutbox(userId).catch(() => []),
+      userId === null ? [] : this.store.listHistory(userId).catch(() => [])
+    ]);
+    this.entries.set(entries);
+    this.history.set(history);
   }
 
   /** Entries waiting for a row, for the marker of a grid. */
@@ -269,6 +291,19 @@ export class OutboxService {
   /** "Keep mine": goes again, with the server's value as its base, under a new id. */
   keepMine(id: string): Promise<boolean> {
     return this.act((userId) => this.store.keepMine(userId, id, crypto.randomUUID()));
+  }
+
+  /**
+   * Resolves the conflicting columns one by one (step 5): what is kept goes as ONE
+   * new mutation whose base is the server's value that was shown.
+   */
+  resolve(id: string, choices: Record<string, Choice>): Promise<boolean> {
+    return this.act((userId) => this.store.resolve(userId, id, crypto.randomUUID(), choices));
+  }
+
+  /** Puts a refused change (a lock, a timeout) back in the queue under a new id. */
+  retry(id: string): Promise<boolean> {
+    return this.act((userId) => this.store.retry(userId, id, crypto.randomUUID()));
   }
 
   /** "Take the server's": the entry is dropped, the copy shows the server's values. */

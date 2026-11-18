@@ -1,6 +1,24 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { DBSchema, IDBPDatabase, IDBPTransaction, StoreNames, deleteDB, openDB } from 'idb';
-import { DEPENDENCY_CODE, OUTBOX_BASE_COLUMNS, OutboxEntry, OutboxError, isLive, kindOf, overlayRow, restoreColumns, sameValue } from './outbox-model';
+import {
+  Choice,
+  ConflictDetail,
+  DEPENDENCY_CODE,
+  HISTORY_CAP,
+  HistoryItem,
+  OUTBOX_BASE_COLUMNS,
+  OUTBOX_GROUPS,
+  OutboxEntry,
+  OutboxError,
+  historyValues,
+  isLive,
+  isTypedValue,
+  kindOf,
+  overlayRow,
+  pickColumns,
+  restoreColumns,
+  sameValue
+} from './outbox-model';
 
 /** Name of the IndexedDB database holding the local copy. */
 export const OFFLINE_DB_NAME = new InjectionToken<string>('OFFLINE_DB_NAME', {
@@ -12,10 +30,10 @@ export const OFFLINE_DB_NAME = new InjectionToken<string>('OFFLINE_DB_NAME', {
  * Structure version of the local database. Raise it with a new entry of
  * `MIGRATIONS`, never by editing an existing one.
  */
-export const OFFLINE_DB_VERSION = 5;
+export const OFFLINE_DB_VERSION = 6;
 
 /** Every store the current structure has: checked when the database is opened. */
-const OFFLINE_STORES = ['meta', 'queries', 'responses', 'rows', 'outbox', 'idpool'] as const;
+const OFFLINE_STORES = ['meta', 'queries', 'responses', 'rows', 'outbox', 'idpool', 'history'] as const;
 
 /** One cached answer of the Data API: a query of a table and the rows it returned. */
 export interface CachedQuery {
@@ -116,6 +134,12 @@ interface OfflineSchema extends DBSchema {
     value: IdPoolItem;
     indexes: { 'by-user': string };
   };
+  /** The last mutations the server applied, per user, capped (step 5). Cleared with the copy. */
+  history: {
+    key: number;
+    value: HistoryItem;
+    indexes: { 'by-user': string };
+  };
 }
 
 type Upgrade = (
@@ -156,6 +180,11 @@ const MIGRATIONS: Record<number, Upgrade> = {
   5: (db) => {
     const pool = db.createObjectStore('idpool', { keyPath: ['userId', 'table', 'id'] });
     pool.createIndex('by-user', 'userId');
+  },
+  // What was sent and applied, so that the user can see it (step 5).
+  6: (db) => {
+    const history = db.createObjectStore('history', { keyPath: 'seq', autoIncrement: true });
+    history.createIndex('by-user', 'userId');
   }
 };
 
@@ -315,12 +344,13 @@ export class OfflineStore {
   /** Drops the cached answers; keeps the metadata. */
   async clearCopy(): Promise<void> {
     const db = await this.db();
-    const tx = db.transaction(['queries', 'responses', 'rows', 'meta', 'idpool'], 'readwrite');
+    const tx = db.transaction(['queries', 'responses', 'rows', 'meta', 'idpool', 'history'], 'readwrite');
     await Promise.all([
       tx.objectStore('queries').clear(),
       tx.objectStore('responses').clear(),
       tx.objectStore('rows').clear(),
       tx.objectStore('idpool').clear(),
+      tx.objectStore('history').clear(),
       deleteSyncMeta(tx.objectStore('meta')),
       tx.done
     ]);
@@ -333,12 +363,13 @@ export class OfflineStore {
    */
   async clearForNewOwner(): Promise<void> {
     const db = await this.db();
-    const tx = db.transaction(['queries', 'responses', 'rows', 'meta', 'idpool'], 'readwrite');
+    const tx = db.transaction(['queries', 'responses', 'rows', 'meta', 'idpool', 'history'], 'readwrite');
     await Promise.all([
       tx.objectStore('queries').clear(),
       tx.objectStore('responses').clear(),
       tx.objectStore('rows').clear(),
       tx.objectStore('idpool').clear(),
+      tx.objectStore('history').clear(),
       deleteSyncMeta(tx.objectStore('meta')),
       tx.objectStore('meta').delete('owner'),
       tx.done
@@ -348,12 +379,13 @@ export class OfflineStore {
   /** Drops everything: the copy, who owned it and the session snapshot. */
   async clearAll(): Promise<void> {
     const db = await this.db();
-    const tx = db.transaction(['queries', 'responses', 'rows', 'meta', 'idpool'], 'readwrite');
+    const tx = db.transaction(['queries', 'responses', 'rows', 'meta', 'idpool', 'history'], 'readwrite');
     await Promise.all([
       tx.objectStore('queries').clear(),
       tx.objectStore('responses').clear(),
       tx.objectStore('rows').clear(),
       tx.objectStore('idpool').clear(),
+      tx.objectStore('history').clear(),
       tx.objectStore('meta').clear(),
       tx.done
     ]);
@@ -789,12 +821,20 @@ export class OfflineStore {
     id: string,
     outcome:
       | { kind: 'applied'; row: Record<string, unknown> | null }
-      | { kind: 'conflict'; server: Record<string, unknown> | null }
-      | { kind: 'rejected'; error: OutboxError }
+      | { kind: 'conflict'; server: Record<string, unknown> | null; conflicts?: Record<string, ConflictDetail> }
+      | {
+          kind: 'merged';
+          row: Record<string, unknown> | null;
+          applied: string[];
+          unchanged: string[];
+          conflicts: Record<string, ConflictDetail>;
+        }
+      | { kind: 'rejected'; error: OutboxError },
+    now: number = Date.now()
   ): Promise<boolean> {
     // (a creation that conflicts is turned into a refusal below)
     const db = await this.db();
-    const tx = db.transaction(['outbox', 'rows'], 'readwrite');
+    const tx = db.transaction(['outbox', 'rows', 'history'], 'readwrite');
     const all = await tx.objectStore('outbox').index('by-user').getAll(userId);
     const entry = all.find((candidate) => candidate.id === id);
     if (entry === undefined || entry.seq === undefined) {
@@ -810,10 +850,84 @@ export class OfflineStore {
       outcome = { kind: 'rejected', error: { code: 'conflict', message: 'The row could not be created.', details: null } };
     }
 
+    if ((outcome.kind === 'merged' || (outcome.kind === 'conflict' && outcome.conflicts !== undefined)) && kind !== 'update') {
+      // Only an edit merges column by column: anything else is a plain conflict.
+      outcome = { kind: 'conflict', server: outcome.kind === 'merged' ? null : outcome.server };
+    }
+    if (
+      outcome.kind === 'merged' &&
+      Object.keys(entry.changes).every((column) => outcome.kind === 'merged' && (outcome.applied.includes(column) || outcome.unchanged.includes(column)))
+    ) {
+      // The server accounted for every column and none is in conflict: it all went through.
+      outcome = { kind: 'applied', row: outcome.row };
+    }
+
     if (outcome.kind === 'applied') {
       await tx.objectStore('outbox').delete(entry.seq);
       if (kind !== 'delete' && outcome.row !== null) {
         await rows.put({ table: entry.table, key: entry.key, row: overlayRow(outcome.row, others) });
+      }
+      await this.remember(tx.objectStore('history'), {
+        userId,
+        id: entry.id,
+        at: now,
+        table: entry.table,
+        key: entry.key,
+        kind,
+        values: kind === 'delete' ? {} : historyValues(entry.changes),
+        merged: false
+      });
+    } else if (outcome.kind === 'merged' || (outcome.kind === 'conflict' && outcome.conflicts !== undefined)) {
+      // Per column: what the server could apply left the edit, what is in conflict stays (with both values).
+      const detail = outcome.conflicts ?? {};
+      const changed = Object.keys(entry.changes);
+      // Only what the server SAID went through leaves the edit. A column the answer does not
+      // account for (neither applied, nor unchanged, nor in conflict) is still wanted: it stays.
+      const accounted =
+        outcome.kind === 'merged'
+          ? [...outcome.applied, ...outcome.unchanged]
+          : changed.filter(
+              (column) =>
+                !(column in detail) && outcome.server !== null && column in outcome.server && sameValue(entry.changes[column], outcome.server[column])
+            );
+      const done = accounted.filter((column) => !(column in detail));
+      const stay = changed.filter((column) => !done.includes(column));
+      const server: Record<string, unknown> = {};
+      for (const column of stay) {
+        if (column in detail) {
+          if (detail[column].exposed) {
+            server[column] = detail[column].server;
+          }
+        } else if (outcome.kind === 'conflict' && outcome.server !== null && column in outcome.server) {
+          server[column] = outcome.server[column];
+        }
+      }
+      const row = outcome.kind === 'merged' ? outcome.row : null;
+      const gone = outcome.kind === 'merged' ? row === null : outcome.server === null;
+      const narrowed: OutboxEntry = {
+        ...entry,
+        state: 'conflict',
+        changes: pickColumns(entry.changes, stay),
+        base: pickColumns(entry.base, stay),
+        server: gone ? null : server,
+        merged: done.filter((column) => column in entry.changes),
+        lastError: null
+      };
+      await tx.objectStore('outbox').put(narrowed);
+      if (row !== null) {
+        await rows.put({ table: entry.table, key: entry.key, row: overlayRow(row, [...others, narrowed]) });
+      }
+      if (done.length > 0) {
+        await this.remember(tx.objectStore('history'), {
+          userId,
+          id: entry.id,
+          at: now,
+          table: entry.table,
+          key: entry.key,
+          kind,
+          values: historyValues(pickColumns(entry.changes, done)),
+          merged: true
+        });
       }
     } else if (outcome.kind === 'conflict') {
       await tx.objectStore('outbox').put({ ...entry, state: 'conflict', server: outcome.server, lastError: null });
@@ -881,6 +995,134 @@ export class OfflineStore {
     }
     await tx.done;
     return true;
+  }
+
+  /**
+   * Resolves the conflicting columns of an edit one by one and sends the rest as
+   * ONE new mutation (new id) whose base is the server's value the user was
+   * shown: a later change on the server conflicts again. "mine" and "typed" keep
+   * a column in the new mutation, "the server's" drops it and the copy takes the
+   * server's value; no column left: the entry is simply done. A typed value must
+   * be a plain value of a column listed for typing; the columns of a group take
+   * one common choice (mine or the server's, never a typed value).
+   */
+  async resolve(userId: string, id: string, newId: string, choices: Record<string, Choice>): Promise<boolean> {
+    const db = await this.db();
+    const tx = db.transaction(['outbox', 'rows'], 'readwrite');
+    const all = await tx.objectStore('outbox').index('by-user').getAll(userId);
+    const entry = all.find((candidate) => candidate.id === id);
+    const server = entry?.server;
+    if (entry === undefined || entry.seq === undefined || entry.state !== 'conflict' || kindOf(entry) !== 'update' || server === null || server === undefined) {
+      await tx.done;
+      return false;
+    }
+    const columns = Object.keys(entry.changes);
+    const changes: Record<string, unknown> = {};
+    const base: Record<string, unknown> = {};
+    const shown: Record<string, unknown> = {};
+    const taken: string[] = [];
+    let valid = columns.length > 0;
+    for (const column of columns) {
+      const choice = choices[column];
+      if (choice === undefined || (choice.mode !== 'server' && !(column in server))) {
+        valid = false;
+        break;
+      }
+      let wanted: unknown;
+      if (choice.mode === 'mine') {
+        wanted = entry.changes[column];
+      } else if (choice.mode === 'custom') {
+        if (!isTypedValue(entry.table, column, choice.value)) {
+          valid = false;
+          break;
+        }
+        wanted = choice.value;
+      }
+      if (choice.mode === 'server' || sameValue(wanted, server[column])) {
+        taken.push(column);
+        shown[column] = server[column];
+      } else {
+        changes[column] = wanted;
+        base[column] = server[column];
+        shown[column] = wanted;
+      }
+    }
+    // A group moves as one: the same side for every member, and nothing typed.
+    for (const group of OUTBOX_GROUPS[entry.table] ?? []) {
+      const members = columns.filter((column) => group.includes(column));
+      const modes = new Set(members.map((column) => choices[column]?.mode));
+      if (members.length > 1 && (modes.size > 1 || modes.has('custom'))) {
+        valid = false;
+      }
+    }
+    if (!valid) {
+      await tx.done;
+      return false;
+    }
+
+    const others = all.filter((candidate) => candidate.table === entry.table && candidate.key === entry.key && candidate.seq !== entry.seq);
+    if (Object.keys(changes).length === 0) {
+      await tx.objectStore('outbox').delete(entry.seq);
+    } else {
+      await tx.objectStore('outbox').put({ ...entry, id: newId, changes, base, server: null, merged: undefined, state: 'pending', attempts: 0, lastError: null });
+    }
+    // What the copy shows: the server's values, or the typed ones.
+    const stored = await tx.objectStore('rows').get([entry.table, entry.key]);
+    if (stored !== undefined) {
+      const replaced = columns.filter((column) => !(column in changes) || !sameValue(changes[column], entry.changes[column]));
+      await tx.objectStore('rows').put({ ...stored, row: restoreColumns(stored.row, replaced, shown, others) });
+    }
+    await tx.done;
+    return true;
+  }
+
+  /**
+   * Sends a refused change again (a lock, a timeout): the entry goes back to
+   * the queue under a NEW id (the server remembers the verdict of the old one)
+   * and the copy shows the change again. A creation is never retried: its id
+   * is spent.
+   */
+  async retry(userId: string, id: string, newId: string): Promise<boolean> {
+    const db = await this.db();
+    const tx = db.transaction(['outbox', 'rows'], 'readwrite');
+    const entry = (await tx.objectStore('outbox').index('by-user').getAll(userId)).find((candidate) => candidate.id === id);
+    if (entry === undefined || entry.state !== 'rejected' || kindOf(entry) === 'insert') {
+      await tx.done;
+      return false;
+    }
+    await tx.objectStore('outbox').put({ ...entry, id: newId, state: 'pending', attempts: 0, lastError: null, server: null });
+    if (kindOf(entry) === 'delete') {
+      await tx.objectStore('rows').delete([entry.table, entry.key]);
+    } else {
+      const stored = await tx.objectStore('rows').get([entry.table, entry.key]);
+      if (stored !== undefined) {
+        await tx.objectStore('rows').put({ ...stored, row: { ...stored.row, ...entry.changes } });
+      }
+    }
+    await tx.done;
+    return true;
+  }
+
+  /** The last mutations applied for this user, newest first. */
+  async listHistory(userId: string): Promise<HistoryItem[]> {
+    const items = await (await this.db()).getAllFromIndex('history', 'by-user', userId);
+    return items.sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0));
+  }
+
+  /** Adds an item and keeps the newest `HISTORY_CAP` of its user. */
+  private async remember(
+    history: {
+      add(value: HistoryItem): Promise<unknown>;
+      index(name: 'by-user'): { getAllKeys(query: string): Promise<number[]> };
+      delete(key: number): Promise<void>;
+    },
+    item: HistoryItem
+  ): Promise<void> {
+    await history.add(item);
+    const keys = (await history.index('by-user').getAllKeys(item.userId)).sort((a, b) => a - b);
+    for (const key of keys.slice(0, Math.max(0, keys.length - HISTORY_CAP))) {
+      await history.delete(key);
+    }
   }
 
   /** Drops an entry (a `rejected` one is only a message; a live one also undoes its edit in the copy). */

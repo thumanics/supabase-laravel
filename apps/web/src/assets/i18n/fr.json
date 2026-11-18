@@ -2787,6 +2787,68 @@
     }
   },
   "outbox": {
+    "retry": "Réessayer",
+    "abandon": "Abandonner",
+    "abandon_confirm": "Abandonner ce changement ? Il ne sera pas envoyé et ne pourra pas être récupéré.",
+    "last_error": "Dernier essai : {{message}}",
+    "attention": "{{count}} à traiter",
+    "counts": {
+      "label": "Résumé de la file de synchronisation",
+      "pending": "{{count}} en attente",
+      "sending": "{{count}} en envoi",
+      "merged": "{{count}} fusionné(s) avec conflits",
+      "conflicts": "{{count}} conflit(s)",
+      "rejected": "{{count}} refusé(s)",
+      "done": "{{count}} envoyé(s) récemment"
+    },
+    "merged": {
+      "title": "Fusionnés, avec des conflits restants ({{count}})",
+      "intro": "Le serveur a appliqué ce qu’il pouvait. Les champs ci-dessous ont changé des deux côtés : choisissez pour chacun.",
+      "applied": "Appliqué par le serveur : {{columns}}"
+    },
+    "resolve": {
+      "base": "Valeur de départ",
+      "hidden": "Le serveur ne montre pas cette valeur : seule « celle du serveur » est possible.",
+      "group": "Ces champs se règlent ensemble : {{columns}}.",
+      "choose": "Choix pour le champ {{column}}",
+      "mine": "La mienne",
+      "server": "Celle du serveur",
+      "custom": "Une autre valeur",
+      "typed": "Nouvelle valeur",
+      "invalid": "Valeur non valide.",
+      "apply": "Appliquer mes choix",
+      "keep_all": "Tout garder",
+      "take_all": "Tout prendre du serveur"
+    },
+    "history": {
+      "title": "Envoyés récemment ({{count}})",
+      "empty": "Rien n’a encore été envoyé depuis cet appareil.",
+      "merged": "fusionné"
+    },
+    "reason": {
+      "hook": "Une règle du serveur a pris la place de cette modification.",
+      "id_reused": "Cette modification a déjà été traitée sous une autre forme.",
+      "read_only_table": "Cette table ne peut pas être modifiée hors ligne.",
+      "operation_not_allowed": "Ce type de changement n’est pas accepté hors ligne pour cette table.",
+      "base_missing": "La valeur de départ de la modification est manquante.",
+      "other_account": "Cette modification a été faite avec un autre compte.",
+      "ledger_full": "Trop de modifications ont été traitées récemment pour ce compte. Réessayez plus tard.",
+      "id_not_reserved": "L’identifiant de cette création n’est plus valable. Créez la ligne de nouveau.",
+      "bad_key": "L’identifiant de cette création n’est pas valide.",
+      "key_mismatch": "La ligne n’a pas pu être créée avec l’identifiant prévu. Créez-la de nouveau.",
+      "dependency": "Dépend d’une création qui n’a pas été acceptée : la ligne n’a jamais existé.",
+      "try_later": "Le serveur était occupé. Vous pouvez réessayer.",
+      "forbidden": "Vous n’avez pas le droit de faire ce changement.",
+      "validation": "Une valeur est refusée : {{message}}",
+      "duplicate": "Une ligne identique existe déjà.",
+      "reference": "Ce changement touche une ligne liée à d’autres données.",
+      "missing_value": "Une valeur obligatoire est manquante.",
+      "table_unknown": "Cette table n’est pas disponible pour vous.",
+      "gone": "Cette ligne n’existe plus ou vous ne pouvez plus la voir.",
+      "create_conflict": "La ligne n’a pas pu être créée.",
+      "malformed": "Le serveur n’a pas pu lire cette modification.",
+      "too_big": "La modification est trop volumineuse."
+    },
     "banner": {
       "pending": "{{count}} modification(s) en attente de synchronisation",
       "conflicts": "{{count}} conflit(s) à résoudre",

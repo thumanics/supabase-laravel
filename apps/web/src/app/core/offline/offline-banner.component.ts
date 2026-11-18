@@ -51,7 +51,12 @@ import { OutboxService } from './outbox.service';
           </span>
         }
         <span class="flex-auto"></span>
-        <a routerLink="/index/settings/sync" class="underline">{{ 'offline.banner.details' | translate }}</a>
+        <a routerLink="/index/settings/sync" class="underline" data-testid="banner-details">
+          {{ 'offline.banner.details' | translate }}
+          @if (outbox.attention() > 0) {
+            <span class="sp-pill sp-pill--danger ml-1" data-testid="banner-badge">{{ 'outbox.attention' | translate: { count: outbox.attention() } }}</span>
+          }
+        </a>
       </div>
     }
   `

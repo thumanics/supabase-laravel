@@ -112,6 +112,15 @@ describe('PushService', () => {
   });
 
   afterEach(async () => {
+    // A push the queue started by itself and nobody answered holds the tab lock for good:
+    // stop further sending, then answer it, so that the next test can send.
+    offlineSession.set(true);
+    for (let i = 0; i < 5; i++) {
+      for (const request of http.match((candidate) => candidate.url.endsWith('/sync/v1/push'))) {
+        request.flush({ results: [] });
+      }
+      await tick();
+    }
     await cache.idle();
     window.dispatchEvent(new Event('online'));
     localStorage.removeItem('pending_signout_at');

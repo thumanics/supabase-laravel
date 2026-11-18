@@ -59,6 +59,11 @@ export interface OutboxEntry {
   state: OutboxState;
   /** Conflict only: the server's current values of the changed columns (a delete: the whole row). */
   server: Record<string, unknown> | null;
+  /**
+   * Step 5, conflict only: the columns of the same edit the server applied on
+   * its own (they left `changes` and `base`); what stays is what conflicts.
+   */
+  merged?: string[];
 }
 
 export function kindOf(entry: OutboxEntry): OutboxKind {
@@ -146,3 +151,116 @@ export const OUTBOX_DELETE_TABLES: readonly string[] = ['categories'];
 export const OUTBOX_BASE_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   categories: ['name', 'icon', 'navigation_type', 'order']
 };
+
+// ---------------------------------------------------------------------------
+// Step 5: per-column merge, manual resolution, history
+// ---------------------------------------------------------------------------
+
+/**
+ * The columns that must be resolved together (a start and an end date): a
+ * conflict on one of them is a conflict of the whole group. MUST match
+ * `sync.push.tables.<table>.groups` of the API.
+ */
+export const OUTBOX_GROUPS: Readonly<Record<string, readonly (readonly string[])[]>> = { categories: [] };
+
+/**
+ * The columns a user may TYPE a replacement value for, per table, and what
+ * they hold. A column not listed can only be resolved with a side that
+ * already exists ("mine" or "the server's"). The value is validated by the
+ * server like any other change (allow-list, Form Request).
+ */
+export const OUTBOX_COLUMN_TYPES: Readonly<Record<string, Readonly<Record<string, 'text' | 'number'>>>> = {
+  categories: { name: 'text', icon: 'text', navigation_type: 'text', order: 'number' }
+};
+
+/** Longest typed text kept; the server's own limit of the column is the real one. */
+export const OUTBOX_TEXT_MAX = 255;
+
+/** One column's resolution: keep mine, take the server's, or a value typed by the user. */
+export type Choice = { mode: 'mine' } | { mode: 'server' } | { mode: 'custom'; value: string | number };
+
+/** What the server says about a column changed on both sides. */
+export interface ConflictDetail {
+  mine: unknown;
+  server: unknown;
+  /** false: the API does not show this column to the caller, `server` is not a value. */
+  exposed: boolean;
+}
+
+/** The members of the group `column` belongs to (itself alone when it has none). */
+export function groupOf(table: string, column: string): string[] {
+  return [...(OUTBOX_GROUPS[table]?.find((group) => group.includes(column)) ?? [column])];
+}
+
+/** The typed text of a field as the value of a column, or null when it is not one. */
+export function parseTyped(table: string, column: string, raw: string): string | number | null {
+  const type = OUTBOX_COLUMN_TYPES[table]?.[column];
+  if (type === 'text') {
+    return raw.length > 0 && raw.length <= OUTBOX_TEXT_MAX ? raw : null;
+  }
+  if (type === 'number') {
+    return /^-?\d{1,15}$/.test(raw.trim()) ? Number(raw.trim()) : null;
+  }
+  return null;
+}
+
+/** Whether a stored typed value is acceptable for the column (the store checks what a screen gives). */
+export function isTypedValue(table: string, column: string, value: unknown): value is string | number {
+  const type = OUTBOX_COLUMN_TYPES[table]?.[column];
+  if (type === 'text') {
+    return typeof value === 'string' && value.length > 0 && value.length <= OUTBOX_TEXT_MAX;
+  }
+  if (type === 'number') {
+    return typeof value === 'number' && Number.isSafeInteger(value);
+  }
+  return false;
+}
+
+export function pickColumns(source: Record<string, unknown>, columns: readonly string[]): Record<string, unknown> {
+  const picked: Record<string, unknown> = {};
+  for (const column of columns) {
+    if (column in source) {
+      picked[column] = source[column];
+    }
+  }
+  return picked;
+}
+
+/** Applied changes kept for the user to see, per user. */
+export const HISTORY_CAP = 50;
+
+/** A mutation the server applied, kept short: what was sent, not the row. */
+export interface HistoryItem {
+  seq?: number;
+  userId: string;
+  /** The mutation id. */
+  id: string;
+  at: number;
+  table: string;
+  key: string;
+  kind: OutboxKind;
+  /** column => value sent (an update or a creation); empty for a deletion. Long texts are cut. */
+  values: Record<string, unknown>;
+  /** Some columns were applied and others were left in conflict. */
+  merged: boolean;
+}
+
+const HISTORY_TEXT_MAX = 120;
+
+/** The plain, short form of values kept in the history (objects are dropped, texts cut). */
+export function historyValues(values: Record<string, unknown>): Record<string, unknown> {
+  const kept: Record<string, unknown> = {};
+  for (const [column, value] of Object.entries(values).slice(0, 30)) {
+    if (value === null || typeof value === 'number' || typeof value === 'boolean') {
+      kept[column] = value;
+    } else if (typeof value === 'string') {
+      kept[column] = value.length > HISTORY_TEXT_MAX ? `${value.slice(0, HISTORY_TEXT_MAX)}…` : value;
+    }
+  }
+  return kept;
+}
+
+/** A conflict that waited for the user with some columns already applied by the server. */
+export function isMerged(entry: OutboxEntry): boolean {
+  return entry.state === 'conflict' && (entry.merged?.length ?? 0) > 0;
+}

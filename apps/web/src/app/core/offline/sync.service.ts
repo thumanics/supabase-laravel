@@ -180,21 +180,25 @@ export class SyncService {
     try {
       const mine = owner !== null && (await this.store.getMeta('owner')) === owner.userId;
       const states = mine ? await this.store.listSyncState() : {};
-      const lines: TableSyncStatus[] = [];
+      const read: Omit<TableSyncStatus, 'syncing' | 'error'>[] = [];
       for (const table of this.tables) {
         const state = parseSyncState(states[table]);
-        const previous = this.statuses().find((line) => line.table === table);
-        lines.push({
+        read.push({
           table,
           rows: mine ? await this.store.countRows(table) : 0,
           lastPullAt: state.lastPullAt,
           cursor: state.cursor === null ? 'none' : state.ready ? 'current' : 'snapshot',
-          ready: state.ready,
-          syncing: previous?.syncing ?? false,
-          error: owner === null ? null : (previous?.error ?? null)
+          ready: state.ready
         });
       }
-      this.statuses.set(lines);
+      // `syncing` and `error` belong to the pull in progress: they are taken from the lines AS THEY
+      // ARE NOW, not as they were before the reads above (a pull that failed meanwhile keeps its error).
+      this.statuses.update((current) =>
+        read.map((line) => {
+          const previous = current.find((candidate) => candidate.table === line.table);
+          return { ...line, syncing: previous?.syncing ?? false, error: owner === null ? null : (previous?.error ?? null) };
+        })
+      );
     } catch {
       // No IndexedDB: the lines stay as they are.
     }

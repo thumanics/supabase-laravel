@@ -2788,6 +2788,68 @@
     }
   },
   "outbox": {
+    "retry": "Try again",
+    "abandon": "Abandon",
+    "abandon_confirm": "Abandon this change? It will not be sent and cannot be recovered.",
+    "last_error": "Last attempt: {{message}}",
+    "attention": "{{count}} to review",
+    "counts": {
+      "label": "Synchronisation queue summary",
+      "pending": "{{count}} waiting",
+      "sending": "{{count}} sending",
+      "merged": "{{count}} merged with conflicts",
+      "conflicts": "{{count}} conflict(s)",
+      "rejected": "{{count}} refused",
+      "done": "{{count}} sent recently"
+    },
+    "merged": {
+      "title": "Merged, conflicts left ({{count}})",
+      "intro": "The server applied what it could. The fields below changed on both sides: choose for each one.",
+      "applied": "Applied by the server: {{columns}}"
+    },
+    "resolve": {
+      "base": "Value I started from",
+      "hidden": "The server does not show this value: only “the server’s” is possible.",
+      "group": "These fields are settled together: {{columns}}.",
+      "choose": "Choice for the field {{column}}",
+      "mine": "Mine",
+      "server": "The server’s",
+      "custom": "Another value",
+      "typed": "New value",
+      "invalid": "Not a valid value.",
+      "apply": "Apply my choices",
+      "keep_all": "Keep all mine",
+      "take_all": "Take all from the server"
+    },
+    "history": {
+      "title": "Sent recently ({{count}})",
+      "empty": "Nothing was sent from this device yet.",
+      "merged": "merged"
+    },
+    "reason": {
+      "hook": "A rule of the server took the place of this change.",
+      "id_reused": "This change was already handled in another form.",
+      "read_only_table": "This table cannot be changed offline.",
+      "operation_not_allowed": "This kind of change is not accepted offline for this table.",
+      "base_missing": "The starting value of the change is missing.",
+      "other_account": "This change was made with another account.",
+      "ledger_full": "Too many changes were handled recently for this account. Try again later.",
+      "id_not_reserved": "The identifier of this creation is no longer valid. Create the row again.",
+      "bad_key": "The identifier of this creation is not valid.",
+      "key_mismatch": "The row could not be created with the planned identifier. Create it again.",
+      "dependency": "Depends on a creation that was not accepted: the row never existed.",
+      "try_later": "The server was busy. You can try again.",
+      "forbidden": "You are not allowed to make this change.",
+      "validation": "A value is refused: {{message}}",
+      "duplicate": "An identical row already exists.",
+      "reference": "This change touches a row that other data depend on.",
+      "missing_value": "A required value is missing.",
+      "table_unknown": "This table is not available to you.",
+      "gone": "This row no longer exists or you can no longer see it.",
+      "create_conflict": "The row could not be created.",
+      "malformed": "The server could not read this change.",
+      "too_big": "The change is too large."
+    },
     "banner": {
       "pending": "{{count}} change(s) waiting to be synchronised",
       "conflicts": "{{count}} conflict(s) to resolve",

@@ -16,9 +16,37 @@ use Stringable;
  */
 final class Values
 {
-    public static function same(mixed $a, mixed $b): bool
+    /**
+     * @param  string  $kind  the kind of the column (`PushTables::kind`): a `text` column
+     *                        is compared as the exact string it holds ("True" is not "true",
+     *                        "1.0" is not "1"); the other kinds are compared by value
+     */
+    public static function same(mixed $a, mixed $b, string $kind = 'other'): bool
     {
+        if ($kind === 'text') {
+            return self::text($a) === self::text($b);
+        }
+
         return self::normal($a) === self::normal($b);
+    }
+
+    /** Null, or the exact string; anything that is not a plain scalar is never equal to a string. */
+    private static function text(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        if ($value instanceof Stringable) {
+            return (string) $value;
+        }
+        if (is_string($value)) {
+            return $value;
+        }
+        if (is_int($value) || is_float($value)) {
+            return (string) $value;
+        }
+
+        return "\0".get_debug_type($value);
     }
 
     private static function normal(mixed $value): string

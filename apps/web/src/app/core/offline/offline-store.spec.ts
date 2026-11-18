@@ -195,7 +195,7 @@ describe('OfflineStore', () => {
   it('creates the meta, queries, responses, rows and outbox stores through the numbered migrations (and the pool of reserved ids)', async () => {
     await store.version();
     const raw = await openDB(name);
-    expect(Array.from(raw.objectStoreNames).sort()).toEqual(['idpool', 'meta', 'outbox', 'queries', 'responses', 'rows']);
+    expect(Array.from(raw.objectStoreNames).sort()).toEqual(['history', 'idpool', 'meta', 'outbox', 'queries', 'responses', 'rows']);
     raw.close();
   });
 

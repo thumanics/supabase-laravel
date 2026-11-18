@@ -17,6 +17,15 @@ use SupabaseLaravel\Sync\Push\MutationLedger;
  */
 class SyncPushTest extends SyncTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // These tests describe the all-or-nothing rule (the default of a table that does
+        // not opt in); the per-column merge of the pilot table is in SyncPushMergeTest.
+        config(['sync.push.tables.categories.merge' => 'strict']);
+    }
+
     /**
      * @param  array<string, mixed>  $changes
      * @param  array<string, mixed>  $base

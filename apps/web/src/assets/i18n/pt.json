@@ -2787,6 +2787,68 @@
     }
   },
   "outbox": {
+    "retry": "Tentar novamente",
+    "abandon": "Abandonar",
+    "abandon_confirm": "Abandonar esta alteração? Ela não será enviada e não poderá ser recuperada.",
+    "last_error": "Última tentativa: {{message}}",
+    "attention": "{{count}} a tratar",
+    "counts": {
+      "label": "Resumo da fila de sincronização",
+      "pending": "{{count}} em espera",
+      "sending": "{{count}} em envio",
+      "merged": "{{count}} fundido(s) com conflitos",
+      "conflicts": "{{count}} conflito(s)",
+      "rejected": "{{count}} recusado(s)",
+      "done": "{{count}} enviado(s) recentemente"
+    },
+    "merged": {
+      "title": "Fundidos, com conflitos restantes ({{count}})",
+      "intro": "O servidor aplicou o que pôde. Os campos abaixo mudaram nos dois lados: escolha para cada um.",
+      "applied": "Aplicado pelo servidor: {{columns}}"
+    },
+    "resolve": {
+      "base": "Valor de partida",
+      "hidden": "O servidor não mostra este valor: só “o do servidor” é possível.",
+      "group": "Estes campos são resolvidos juntos: {{columns}}.",
+      "choose": "Escolha para o campo {{column}}",
+      "mine": "O meu",
+      "server": "O do servidor",
+      "custom": "Outro valor",
+      "typed": "Novo valor",
+      "invalid": "Valor inválido.",
+      "apply": "Aplicar as minhas escolhas",
+      "keep_all": "Manter tudo o que é meu",
+      "take_all": "Tomar tudo do servidor"
+    },
+    "history": {
+      "title": "Enviados recentemente ({{count}})",
+      "empty": "Nada foi enviado deste dispositivo ainda.",
+      "merged": "fundido"
+    },
+    "reason": {
+      "hook": "Uma regra do servidor tomou o lugar desta alteração.",
+      "id_reused": "Esta alteração já foi tratada de outra forma.",
+      "read_only_table": "Esta tabela não pode ser alterada offline.",
+      "operation_not_allowed": "Este tipo de alteração não é aceite offline para esta tabela.",
+      "base_missing": "O valor de partida da alteração está em falta.",
+      "other_account": "Esta alteração foi feita com outra conta.",
+      "ledger_full": "Demasiadas alterações foram tratadas recentemente para esta conta. Tente mais tarde.",
+      "id_not_reserved": "O identificador desta criação já não é válido. Crie a linha de novo.",
+      "bad_key": "O identificador desta criação não é válido.",
+      "key_mismatch": "A linha não pôde ser criada com o identificador previsto. Crie-a de novo.",
+      "dependency": "Depende de uma criação que não foi aceite: a linha nunca existiu.",
+      "try_later": "O servidor estava ocupado. Pode tentar novamente.",
+      "forbidden": "Não tem permissão para fazer esta alteração.",
+      "validation": "Um valor foi recusado: {{message}}",
+      "duplicate": "Já existe uma linha idêntica.",
+      "reference": "Esta alteração afeta uma linha de que outros dados dependem.",
+      "missing_value": "Falta um valor obrigatório.",
+      "table_unknown": "Esta tabela não está disponível para si.",
+      "gone": "Esta linha já não existe ou já não a pode ver.",
+      "create_conflict": "A linha não pôde ser criada.",
+      "malformed": "O servidor não conseguiu ler esta alteração.",
+      "too_big": "A alteração é demasiado grande."
+    },
     "banner": {
       "pending": "{{count}} alteração(ões) à espera de sincronização",
       "conflicts": "{{count}} conflito(s) a resolver",

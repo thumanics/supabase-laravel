@@ -77,6 +77,9 @@ return [
         'max_mutations' => 50,
         'max_bytes' => 262144,
         'max_changes' => 30,
+
+        // Conflicting columns a `merged` / `conflict` answer reports in detail.
+        'max_conflicts' => 30,
         'rate_limit' => (int) env('SYNC_PUSH_RATE_LIMIT', 30),
 
         // Live rows of `sync_mutations` one account may hold: beyond it a push
@@ -107,6 +110,23 @@ return [
         |    no check at all, the last one to arrive wins; a list of columns =
         |    no check for those columns only.
         |
+        |  - `merge` (step 5): `strict` (default) = a changed column that moved on
+        |    the server makes the WHOLE mutation a conflict, nothing is written;
+        |    `fields` = the columns the server did not touch are applied, the
+        |    others are reported (`merged`), only those stay in conflict;
+        |    WARNING: with `fields` only the columns actually written reach the
+        |    Form Request, so a rule that links several fields (an end date after
+        |    a start date, "one of these two is required") is NOT checked against
+        |    the columns that stay as they are. A table whose Form Request has
+        |    cross-field rules MUST declare `groups` for those columns, or stay
+        |    `strict`. A group or `merge_columns` entry naming a column that cannot
+        |    be pushed makes the whole table `strict` (and logs a warning);
+        |  - `merge_columns`:`[column => 'strict'|'fields']`, overrides `merge`
+        |    for one column (a conflict on a strict column is all or nothing);
+        |  - `groups`: `[[col_a, col_b], ...]` columns that change together (a
+        |    start and an end date): a conflict on one member of the mutation is
+        |    a conflict of all of them, none is written.
+        |
         | `categories` is the pilot: a small, administrator-managed reference
         | table whose edits rarely collide, validated by CategoryRequest and
         | guarded by CategoryPolicy. `position_*` are instructions to reorder,
@@ -116,6 +136,10 @@ return [
             'categories' => [
                 'columns' => ['name', 'icon', 'navigation_type', 'order'],
                 'last_write_wins' => false,
+                // Step 5: the columns of a row merge one by one.
+                'merge' => 'fields',
+                'merge_columns' => [],
+                'groups' => [],
                 // Step 4: rows may also be created (with a reserved id) and deleted offline.
                 'operations' => ['update', 'insert', 'delete'],
             ],

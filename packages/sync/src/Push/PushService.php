@@ -63,6 +63,11 @@ use Throwable;
  *              the wanted value either: NOTHING is written, `server` holds the
  *              current values of the changed columns, `columns` the ones in
  *              conflict;
+ *  - merged    (tables with `merge: fields`) some columns were written
+ *              (`applied`), others were changed on both sides and were not
+ *              (`conflicts`: column => mine / server / exposed); `row` is the
+ *              row as the server now has it. When nothing could be written the
+ *              answer is a `conflict` that carries the same `conflicts`;
  *  - rejected  validation, authorization, read-only table, unknown or
  *              non-writable column: the Data API's own `error`;
  *  - gone      the row does not exist or the caller cannot see it (the two
@@ -275,6 +280,8 @@ class PushService
             }
         }
 
+        $this->pushTables->audit($table, $writable);
+
         $primaryKey = $model->getKeyName();
         if ($model->getKeyType() === 'int' && preg_match('/^\d{1,18}$/', $mutation->key) !== 1) {
             return ['status' => 'gone', 'deterministic' => true];
@@ -314,14 +321,18 @@ class PushService
 
         $wanted = [];
         $conflicts = [];
+        $unchanged = [];
         foreach ($mutation->changes as $column => $value) {
             // Only what the API resource shows the caller is compared or reported.
             $exposed = array_key_exists($column, $server);
             $held = $exposed ? $server[$column] : null;
-            if ($exposed && Values::same($held, $value)) {
+            $kind = $this->pushTables->kind($model, $column);
+            if ($exposed && Values::same($held, $value, $kind)) {
+                $unchanged[] = $column;
+
                 continue;
             }
-            if (! $this->pushTables->lastWriteWins($table, $column) && (! $exposed || ! Values::same($held, $mutation->base[$column] ?? null))) {
+            if (! $this->pushTables->lastWriteWins($table, $column) && (! $exposed || ! Values::same($held, $mutation->base[$column] ?? null, $kind))) {
                 $conflicts[] = $column;
 
                 continue;
@@ -329,6 +340,24 @@ class PushService
             $wanted[$column] = $value;
         }
 
+        // A group changes as a whole: one member in conflict takes the others of
+        // the mutation with it, and none of them is written.
+        foreach ($this->pushTables->groups($table) as $group) {
+            $members = array_values(array_intersect($group, array_keys($mutation->changes)));
+            if (array_intersect($members, $conflicts) === []) {
+                continue;
+            }
+            foreach ($members as $member) {
+                if (! in_array($member, $conflicts, true)) {
+                    $conflicts[] = $member;
+                }
+                unset($wanted[$member]);
+                $unchanged = array_values(array_diff($unchanged, [$member]));
+            }
+        }
+        $conflicts = array_values(array_intersect(array_keys($mutation->changes), $conflicts));
+
+        $detail = null;
         if ($conflicts !== []) {
             $values = [];
             foreach (array_keys($mutation->changes) as $column) {
@@ -337,7 +366,16 @@ class PushService
                 }
             }
 
-            return ['status' => 'conflict', 'columns' => $conflicts, 'server' => $values];
+            $strict = array_filter($conflicts, fn (string $column): bool => $this->pushTables->mergeMode($table, $column) === 'strict') !== [];
+            if ($strict) {
+                // All or nothing: the default, and any column declared strict.
+                return ['status' => 'conflict', 'columns' => $conflicts, 'server' => $values];
+            }
+
+            $detail = $this->conflictDetail($conflicts, $mutation->changes, $server);
+            if ($wanted === []) {
+                return ['status' => 'conflict', 'columns' => $conflicts, 'server' => $values, 'conflicts' => $detail];
+            }
         }
 
         $outcome = ['status' => 'applied'];
@@ -348,6 +386,8 @@ class PushService
             $this->requests->make($request, $gateway, 'update', 'PATCH', $mutation->changes, $current->getAttribute($gateway->keyName()));
             $row = $server;
         } else {
+            // Only what is written goes through the Form Request: a partial update
+            // the validation did not see is never applied.
             $entities = $this->writer->update($request, $gateway, $query, $wanted, new Preferences(['return' => 'representation', 'max-affected' => '1']));
             $entity = $entities->first();
             if ($entity === null) {
@@ -356,12 +396,49 @@ class PushService
             $row = $this->representation->rows([$entity], [new SelectField('*')], $resource, $serialization)[0] ?? [];
         }
 
+        if ($detail !== null) {
+            // The ledger keeps the verdict: which columns were written, which were not. Never a value.
+            $stored = ['status' => 'merged', 'applied' => array_keys($wanted), 'conflict_columns' => $conflicts];
+            if (! $this->ledger->record($mutation->id, $caller, $table, $mutation->key, $stored, Mutation::UPDATE)) {
+                throw new MutationRaced;
+            }
+
+            return ['status' => 'merged', 'applied' => array_keys($wanted), 'unchanged' => $unchanged, 'conflicts' => $detail, 'row' => $row];
+        }
+
         // In the savepoint of the update: both stay, or both go.
         if (! $this->ledger->record($mutation->id, $caller, $table, $mutation->key, $outcome, Mutation::UPDATE)) {
             throw new MutationRaced;
         }
 
         return $outcome + ['row' => $row];
+    }
+
+    /**
+     * What each conflicting column holds on both sides: the device's value and
+     * the server's, the latter only when the API resource shows the column to
+     * the caller NOW (`exposed`), and only for a row they can see.
+     *
+     * @param  list<string>  $columns
+     * @param  array<string, mixed>  $changes  the device's wanted values
+     * @param  array<string, mixed>|null  $server  the row as the caller sees it, null when they do not
+     * @return array<string, array{mine: mixed, server: mixed, exposed: bool}>
+     */
+    private function conflictDetail(array $columns, array $changes, ?array $server): array
+    {
+        // Never below what one mutation may change: a column left out of the detail would be
+        // in none of applied / unchanged / conflicts, and the device could not tell what became of it.
+        $cap = max(1, (int) config('sync.push.max_conflicts', 30), (int) config('sync.push.max_changes', 30));
+        $detail = [];
+        foreach (array_slice($columns, 0, $cap) as $column) {
+            if (! array_key_exists($column, $changes)) {
+                continue;
+            }
+            $exposed = $server !== null && array_key_exists($column, $server);
+            $detail[$column] = ['mine' => $changes[$column], 'server' => $exposed ? $server[$column] : null, 'exposed' => $exposed];
+        }
+
+        return $detail;
     }
 
     /**
@@ -525,7 +602,8 @@ class PushService
             if (! in_array($column, $columns, true) || in_array($column, $volatile, true) || ! array_key_exists($column, $server)) {
                 continue;
             }
-            if (! Values::same($server[$column], $value) && ! Values::same($current->getAttribute($column), $value)) {
+            $kind = $this->pushTables->kind($model, $column);
+            if (! Values::same($server[$column], $value, $kind) && ! Values::same($current->getAttribute($column), $value, $kind)) {
                 $changed[] = $column;
             }
         }
@@ -627,8 +705,11 @@ class PushService
         // The ledger keeps the verdict, never row data: what a conflict showed of the
         // server's row is read again, as the caller may see it THEN, on a replay.
         $stored = $outcome;
-        unset($stored['server']);
-        if (($outcome['status'] ?? null) !== 'applied' && ! $this->ledger->record($mutation->id, $caller, $mutation->table, $mutation->key, $stored, $mutation->kind)) {
+        unset($stored['server'], $stored['conflicts']);
+        if (isset($outcome['conflicts'])) {
+            $stored['detail'] = true;
+        }
+        if (! in_array($outcome['status'] ?? null, ['applied', 'merged'], true) && ! $this->ledger->record($mutation->id, $caller, $mutation->table, $mutation->key, $stored, $mutation->kind)) {
             $raced = $this->ledger->find($mutation->id);
             if ($raced !== null) {
                 return $this->replay($request, $caller, $installed, $mutation, $raced);
@@ -653,10 +734,18 @@ class PushService
 
         $outcome = $known['outcome'];
         unset($outcome['row']);
-        if (($outcome['status'] ?? null) === 'applied' && $mutation->kind !== Mutation::DELETE) {
+        $status = $outcome['status'] ?? null;
+        if (in_array($status, ['applied', 'merged'], true) && $mutation->kind !== Mutation::DELETE) {
             $outcome['row'] = $this->currentRow($request, $installed, $mutation);
         }
-        if (($outcome['status'] ?? null) === 'conflict') {
+        if ($status === 'merged') {
+            // Nothing is applied again: what was written stays, the values of what
+            // was not are read again, as the caller may see them now.
+            $columns = array_values(array_map('strval', (array) ($outcome['conflict_columns'] ?? [])));
+            unset($outcome['conflict_columns']);
+            $outcome['conflicts'] = $this->conflictDetail($columns, $mutation->changes, $outcome['row'] ?? null);
+        }
+        if ($status === 'conflict') {
             // null: the row is no longer visible to the caller.
             $row = $this->currentRow($request, $installed, $mutation);
             $outcome['server'] = match (true) {
@@ -664,7 +753,11 @@ class PushService
                 $mutation->kind === Mutation::DELETE => $row,
                 default => array_intersect_key($row, $mutation->changes),
             };
+            if (! empty($outcome['detail']) && $mutation->kind !== Mutation::DELETE) {
+                $outcome['conflicts'] = $this->conflictDetail(array_values(array_map('strval', (array) ($outcome['columns'] ?? []))), $mutation->changes, $row);
+            }
         }
+        unset($outcome['detail']);
 
         return ['status' => 'duplicate', 'outcome' => $outcome];
     }

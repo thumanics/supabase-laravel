@@ -5,7 +5,7 @@ import { AuthClient } from '../auth-client';
 import { ConnectivityService, isNetworkFailure } from './connectivity.service';
 import { OfflineCache } from './offline-cache.service';
 import { OfflineStore } from './offline-store';
-import { OutboxEntry, OutboxError, kindOf } from './outbox-model';
+import { ConflictDetail, OutboxEntry, OutboxError, kindOf } from './outbox-model';
 import { OutboxService } from './outbox.service';
 import { PendingSignOutService } from './pending-signout.service';
 import { SYNC_API_URL, SyncService } from './sync.service';
@@ -23,11 +23,19 @@ const LOCK = 'offline-push';
 /** What the server answers to one mutation (`POST /sync/v1/push`). */
 export interface PushResult {
   id: string;
-  status: 'applied' | 'duplicate' | 'conflict' | 'rejected' | 'gone';
+  status: 'applied' | 'merged' | 'duplicate' | 'conflict' | 'rejected' | 'gone';
   row?: Record<string, unknown>;
   /** A conflict: the server's values as the caller may see them now; null when the row is no longer visible. */
   server?: Record<string, unknown> | null;
   columns?: string[];
+  /**
+   * `merged` (and a `conflict` of a merging table): per conflicting column, what the
+   * device wanted and what the server holds. `applied` / `unchanged` (merged only):
+   * the columns written, and the ones the server already had at the wanted value.
+   */
+  conflicts?: Record<string, ConflictDetail>;
+  applied?: string[];
+  unchanged?: string[];
   error?: { code: string; message: string; details: string | null };
   /** `duplicate` only: what was answered when the mutation was first handled. */
   outcome?: Omit<PushResult, 'id' | 'outcome'>;
@@ -249,9 +257,18 @@ export class PushService {
     switch (inner.status) {
       case 'applied':
         return { kind: 'applied' as const, row: inner.row ?? null };
+      case 'merged':
+        // Some columns went through; the others wait for the user, with both values.
+        return {
+          kind: 'merged' as const,
+          row: inner.row ?? null,
+          applied: stringList(inner.applied),
+          unchanged: stringList(inner.unchanged),
+          conflicts: plainConflicts(inner.conflicts)
+        };
       case 'conflict':
         // A delete: the server's whole row, so that "keep the server's row" can put it back.
-        return { kind: 'conflict' as const, server: inner.server ?? null };
+        return { kind: 'conflict' as const, server: inner.server ?? null, conflicts: inner.conflicts === undefined ? undefined : plainConflicts(inner.conflicts) };
       case 'gone':
         // A row that is not there (or not visible) is what a delete wanted.
         if (kindOf(entry) === 'delete') {
@@ -337,6 +354,22 @@ function toWire(entry: OutboxEntry) {
     default:
       return { id: entry.id, table: entry.table, key: entry.key, changes: entry.changes, base: entry.base };
   }
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+/** The detail of the conflicting columns as the server sent it, only well-formed entries. */
+function plainConflicts(value: unknown): Record<string, ConflictDetail> {
+  const detail: Record<string, ConflictDetail> = {};
+  if (typeof value === 'object' && value !== null) {
+    for (const [column, side] of Object.entries(value).slice(0, 30)) {
+      const item = (typeof side === 'object' && side !== null ? side : {}) as Record<string, unknown>;
+      detail[column] = { mine: item['mine'], server: item['server'], exposed: item['exposed'] === true };
+    }
+  }
+  return detail;
 }
 
 function toOutboxError(error: unknown): OutboxError {
