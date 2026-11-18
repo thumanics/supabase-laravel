@@ -2975,6 +2975,7 @@
         "error": "Dernière tentative en échec : {{reason}}"
       }
     },
+    "signing_out": "Déconnexion en cours…",
     "pending_signout": "Déconnecté sur cet appareil. La session sera fermée sur le serveur au retour de la connexion.",
     "account": {
       "banned": "Votre compte est suspendu jusqu'au {{until}}. La copie hors ligne a été effacée de cet appareil.",

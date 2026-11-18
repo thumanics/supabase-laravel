@@ -1,13 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatRippleModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { VexPopoverRef } from '@vex/components/vex-popover/vex-popover-ref';
-import { OutboxService } from 'src/app/core/offline/outbox.service';
-import { AuthService } from 'src/app/services/auth-service';
-import { Authority } from 'src/static-data/authority.constants';
+import { SignOutService } from 'src/app/services/sign-out.service';
 
 /**
  * Menu of the user card at the bottom of the sidenav: the sections of the
@@ -22,10 +19,7 @@ import { Authority } from 'src/static-data/authority.constants';
 })
 export class SidenavUserMenuComponent {
   private readonly popoverRef = inject(VexPopoverRef);
-  private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly snackbar = inject(MatSnackBar);
-  private readonly outbox = inject(OutboxService);
+  private readonly signOut = inject(SignOutService);
 
   readonly entries: { labelKey: string; icon: string; route: string; fragment?: string }[] = [
     { labelKey: 'card.profile.title', icon: 'mat:account_circle', route: '/index/settings/show', fragment: 'profile' },
@@ -40,21 +34,6 @@ export class SidenavUserMenuComponent {
 
   logout(): void {
     this.popoverRef.close();
-    const isAdmin = this.authService.user?.roles?.some((role) => role.name === Authority.ADMIN);
-    // Changes made offline and not sent yet are lost by a sign-out: ask first.
-    void this.outbox.confirmSignOut().then((confirmed) => {
-      if (!confirmed) {
-        return;
-      }
-      this.authService.logout().subscribe({
-        next: (response) => {
-          if (response.message) {
-            this.snackbar.open(response.message, undefined, { duration: 5000 });
-          }
-          void this.router.navigate([isAdmin ? '/admin/login' : '/login']);
-        },
-        error: () => void this.router.navigate(['/login'])
-      });
-    });
+    void this.signOut.signOut();
   }
 }

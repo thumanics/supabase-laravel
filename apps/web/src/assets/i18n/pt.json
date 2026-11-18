@@ -2975,6 +2975,7 @@
         "error": "Última tentativa falhou: {{reason}}"
       }
     },
+    "signing_out": "A terminar sessão…",
     "pending_signout": "Sessão terminada neste dispositivo. Será fechada no servidor quando a ligação voltar.",
     "account": {
       "banned": "A sua conta está suspensa até {{until}}. A cópia offline foi apagada deste dispositivo.",

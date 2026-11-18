@@ -2976,6 +2976,7 @@
         "error": "Last attempt failed: {{reason}}"
       }
     },
+    "signing_out": "Signing out…",
     "pending_signout": "Signed out on this device. The session will be closed on the server when the connection returns.",
     "account": {
       "banned": "Your account is suspended until {{until}}. The offline copy was erased from this device.",

@@ -15,7 +15,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { OutboxService } from 'src/app/core/offline/outbox.service';
+import { SignOutService } from 'src/app/services/sign-out.service';
 import { AuthService } from 'src/app/services/auth-service';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -58,7 +58,7 @@ export interface OnlineStatus {
 })
 export class ToolbarUserDropdownComponent implements OnInit {
   private cd = inject(ChangeDetectorRef);
-  private readonly outbox = inject(OutboxService);
+  private readonly signOut = inject(SignOutService);
   private popoverRef =
     inject<VexPopoverRef<ToolbarUserDropdownComponent>>(VexPopoverRef);
   private authService = inject(AuthService);
@@ -139,30 +139,8 @@ export class ToolbarUserDropdownComponent implements OnInit {
 
   close() {
     this.popoverRef.close();
-
-    // Vérifier si l'utilisateur est admin avant la déconnexion
-    const isAdmin = this.authService.user?.roles?.some(
-      (role) => role.name === Authority.ADMIN
-    );
-
-    // Changes made offline and not sent yet are lost by a sign-out: ask first.
-    void this.outbox.confirmSignOut().then((confirmed) => {
-      if (!confirmed) {
-        return;
-      }
-      this.authService.logout().subscribe({
-        next: (response) => {
-          this.showMessage(response.message);
-
-          // Rediriger vers /login/admin si c'est un admin, sinon vers /login
-          const redirectUrl = isAdmin ? '/admin/login' : '/login';
-          this.router.navigate([redirectUrl]);
-        },
-        error: (error: HttpErrorResponse) => {
-          this.showMessage(error.error.message);
-        }
-      });
-    });
+    // Confirmation, loading overlay, server call and navigation: SignOutService.
+    void this.signOut.signOut();
   }
 
   showMessage(params: string | undefined) {
