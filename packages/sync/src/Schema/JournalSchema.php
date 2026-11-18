@@ -127,17 +127,23 @@ class JournalSchema
                     return null;
                 end if;
 
+                -- Only the key column is read, cast to text: turning the whole
+                -- row into JSON fails on a database whose encoding is
+                -- SQL_ASCII as soon as another column holds a non-ASCII
+                -- character, and costs for nothing on wide rows.
                 if TG_OP = 'DELETE' then
+                    execute pg_catalog.format('select (\$1).%I::text', TG_ARGV[0]) into v_old using OLD;
+
                     insert into public.{$journal} (table_name, row_key, op)
-                    values (TG_TABLE_NAME, pg_catalog.to_jsonb(OLD) ->> TG_ARGV[0], 'D');
+                    values (TG_TABLE_NAME, v_old, 'D');
 
                     return null;
                 end if;
 
-                v_key := pg_catalog.to_jsonb(NEW) ->> TG_ARGV[0];
+                execute pg_catalog.format('select (\$1).%I::text', TG_ARGV[0]) into v_key using NEW;
 
                 if TG_OP = 'UPDATE' then
-                    v_old := pg_catalog.to_jsonb(OLD) ->> TG_ARGV[0];
+                    execute pg_catalog.format('select (\$1).%I::text', TG_ARGV[0]) into v_old using OLD;
 
                     if v_old is distinct from v_key then
                         insert into public.{$journal} (table_name, row_key, op) values (TG_TABLE_NAME, v_old, 'D');
