@@ -34,7 +34,7 @@ class SyncCursorTest extends SyncTestCase
         $response = $this->pull(self::NOTES, $cursor)->assertOk();
         $part = $response->json('tables.'.self::NOTES);
 
-        $this->assertSame(['primary_key', 'upserts', 'sweep'], array_keys($part));
+        $this->assertSame(['primary_key', 'visibility', 'upserts', 'sweep'], array_keys($part));
         $this->assertSame([], $part['upserts']);
         $this->assertTrue($part['sweep']);
         $encoded = (string) json_encode($response->json());
@@ -57,10 +57,10 @@ class SyncCursorTest extends SyncTestCase
         $response = $this->pull(self::NOTES, $this->forge(self::NOTES, 0, 0, $user))->assertOk();
         $part = $response->json('tables.'.self::NOTES);
 
-        $this->assertSame(['primary_key', 'upserts', 'sweep'], array_keys($part));
+        $this->assertSame(['primary_key', 'visibility', 'upserts', 'sweep'], array_keys($part));
         $this->assertSame([201], array_column($part['upserts'], 'id'));
         $this->assertTrue($part['sweep']);
-        $this->assertStringNotContainsString('202', (string) json_encode($response->json()));
+        $this->assertStringNotContainsString('"id":202', (string) json_encode($response->json()));
     }
 
     public function test_a_shared_table_still_names_deleted_and_removed_keys(): void

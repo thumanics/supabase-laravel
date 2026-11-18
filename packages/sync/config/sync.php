@@ -27,7 +27,21 @@ return [
     // Data API (`rest.auth_middleware`, `rest.rls_middleware`).
     'middleware' => ['rest.errors', 'api'],
 
-    // Requests per minute and per caller, on top of the `api` limiter.
+    /*
+    | Per-account budgets (step 6). Three DISTINCT limiters, each counted after the
+    | authentication middleware (so the key is the authenticated account), and each
+    | on top of the `api` group's own budget (`app.api_rate_limit`, 120 a minute per
+    | account, which every request spends from, the sweeps of the Data API too):
+    |
+    |   pull     `sync`          sync.rate_limit            (120 a minute)
+    |   push     `sync-push`     sync.push.rate_limit       (30 a minute)
+    |   reserve  `sync-reserve`  sync.reserve.rate_limit    (10 a minute)
+    |
+    | Exhausting one leaves the others alone. A refused request answers 429 with
+    | `Retry-After`; the device backs off. The growth of the journal, the push ledger
+    | and the id blocks is bounded by `sync:prune` (daily) and visible with
+    | `php artisan sync:status`.
+    */
     'rate_limit' => (int) env('SYNC_RATE_LIMIT', 120),
 
     /*

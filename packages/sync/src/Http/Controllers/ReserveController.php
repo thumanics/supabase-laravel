@@ -35,6 +35,6 @@ class ReserveController
             throw RestException::invalidBody('count must be an integer.');
         }
 
-        return new JsonResponse($this->reservations->reserve($request, $table, $count), 200, ['Cache-Control' => 'no-store, private']);
+        return new JsonResponse([...$this->reservations->reserve($request, $table, $count), 'server_time' => now()->toIso8601String()], 200, ['Cache-Control' => 'no-store, private']);
     }
 }

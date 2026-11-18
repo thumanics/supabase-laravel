@@ -2847,7 +2847,8 @@
       "gone": "Esta linha já não existe ou já não a pode ver.",
       "create_conflict": "A linha não pôde ser criada.",
       "malformed": "O servidor não conseguiu ler esta alteração.",
-      "too_big": "A alteração é demasiado grande."
+      "too_big": "A alteração é demasiado grande.",
+      "table_forbidden": "Já não tem acesso a esta tabela."
     },
     "banner": {
       "pending": "{{count}} alteração(ões) à espera de sincronização",
@@ -2902,6 +2903,13 @@
     "rejected": {
       "title": "Recusadas ({{count}})",
       "dismiss": "Abandonar"
+    },
+    "too_many": "Demasiadas alterações em espera, volte a ligar-se para as enviar.",
+    "storage_full": "O armazenamento deste dispositivo está cheio, volte a ligar-se para enviar as suas alterações.",
+    "stale": {
+      "title": "Demasiado antigas ({{count}})",
+      "intro": "Estas alterações esperam há mais de {{days}} dias: o servidor já não reconheceria um envio já feito. Não são enviadas sozinhas.",
+      "send": "Enviar mesmo assim"
     }
   },
   "offline": {
@@ -2964,6 +2972,30 @@
         "error": "Última tentativa falhou: {{reason}}"
       }
     },
-    "pending_signout": "Sessão terminada neste dispositivo. Será fechada no servidor quando a ligação voltar."
+    "pending_signout": "Sessão terminada neste dispositivo. Será fechada no servidor quando a ligação voltar.",
+    "account": {
+      "banned": "A sua conta está suspensa até {{until}}. A cópia offline foi apagada deste dispositivo.",
+      "blocked": "A sua conta está suspensa. A cópia offline foi apagada deste dispositivo.",
+      "discarded": "{{count}} alteração(ões) não enviada(s) foram descartadas.",
+      "table_forbidden": "Já não tem acesso a \"{{table}}\": a sua cópia offline foi removida deste dispositivo."
+    },
+    "storage": {
+      "title": "Armazenamento neste dispositivo",
+      "intro": "A cópia local tem um orçamento. Quando é excedido, a aplicação abandona primeiro as cópias por consulta e o histórico, depois as tabelas menos usadas. As alterações em espera nunca são apagadas.",
+      "used": "Cópia: {{used}} de {{budget}}",
+      "browser": "Navegador: {{usage}} de {{quota}}",
+      "outbox": "Alterações em espera: {{size}}",
+      "persisted_yes": "Armazenamento persistente: sim",
+      "persisted_no": "Armazenamento persistente: não",
+      "persisted_unknown": "Armazenamento persistente: desconhecido",
+      "persist": "Pedir armazenamento persistente",
+      "persist_granted": "O navegador concedeu o armazenamento persistente.",
+      "persist_refused": "O navegador não concedeu o armazenamento persistente.",
+      "warning": "O armazenamento deste dispositivo está perto do limite.",
+      "full": "O armazenamento deste dispositivo está cheio: as novas alterações offline são recusadas. Volte a ligar-se para enviar o que está em espera.",
+      "degraded_caches": "Espaço insuficiente: as cópias por consulta foram apagadas.",
+      "degraded_history": "Espaço insuficiente: o histórico de envios foi apagado.",
+      "degraded_table": "Espaço insuficiente: a cópia de \"{{table}}\" foi apagada e será copiada de novo mais tarde."
+    }
   }
 }

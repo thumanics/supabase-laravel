@@ -7,7 +7,7 @@
  * (scripts, styles, fonts, images, translations, `env.js`), so that the
  * application opens without a network.
  *
- * What it NEVER touches: any call to the API (the Data API, /api, /auth,
+ * What it NEVER touches (step 6, tested by service-worker.spec.ts): any call to the API (the Data API, /api, /auth,
  * /storage, /realtime, ...). Those carry the session cookie and personal
  * data; the only copy of data is the IndexedDB one of core/offline, tied to
  * the signed-in user and cleared on sign-out. The worker only handles
@@ -19,7 +19,9 @@ const INDEX_URL = new URL('index.html', self.registration.scope).href;
 
 /** Same-origin paths that are the backend, never the shell. */
 const BACKEND_PATH = /^\/(api|rest|auth|storage|realtime|vector|sync|broadcasting|sanctum|graphql|up)(\/|$)/;
-const STATIC_FILE = /\.(?:js|mjs|css|woff2?|ttf|otf|png|jpe?g|gif|svg|ico|webp|avif|json|webmanifest)$/i;
+const STATIC_FILE = /\.(?:js|mjs|css|woff2?|ttf|otf|png|jpe?g|gif|svg|ico|webp|avif|webmanifest)$/i;
+/** JSON is a static file only under /assets/ (the translations): any other .json could be an API answer. */
+const STATIC_JSON = /^\/assets\/.+\.json$/i;
 /** esbuild output: a content hash in the name, so the file never changes. */
 const HASHED_FILE = /[-.][A-Z0-9]{8}\.(?:js|css|woff2?|ttf|png|jpe?g|svg|webp)$/;
 
@@ -58,14 +60,19 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(request, INDEX_URL));
     return;
   }
-  if (!STATIC_FILE.test(url.pathname)) {
+  if (!STATIC_FILE.test(url.pathname) && !STATIC_JSON.test(url.pathname)) {
     return;
   }
   event.respondWith(HASHED_FILE.test(url.pathname) ? cacheFirst(request) : networkFirst(request, request));
 });
 
 async function store(key, response) {
-  if (response && response.ok && response.type === 'basic') {
+  // An answer that says it is private or must not be stored (every API answer does: `no-store, private`) never enters the cache.
+  const control = response && response.headers ? response.headers.get('Cache-Control') || '' : '';
+  const type = response && response.headers ? response.headers.get('Content-Type') || '' : '';
+  // The page is kept only if it IS a page (a login redirect or an error body is not), and nothing that was redirected.
+  const notAPage = key === INDEX_URL && !/text\/html/i.test(type);
+  if (response && response.ok && response.type === 'basic' && !response.redirected && !notAPage && !/no-store|private/i.test(control)) {
     const cache = await caches.open(CACHE);
     await cache.put(key, response.clone());
   }

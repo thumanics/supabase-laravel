@@ -6,14 +6,18 @@ import { RestError, RestRequest, RestResponse } from '../data-client/rest-types'
 import { ConnectivityService, isNetworkFailure } from './connectivity.service';
 import { OFFLINE_ERROR_WRITE, OfflineCache } from './offline-cache.service';
 import { OfflineStore, SYNC_META_PREFIX } from './offline-store';
+import { StorageBudgetService } from './storage-budget.service';
 import {
   Choice,
   HistoryItem,
   OUTBOX_DELETE_TABLES,
   OUTBOX_INSERT_TABLES,
+  OUTBOX_MAX_BYTES,
+  OUTBOX_MAX_ENTRIES,
   OutboxEntry,
   OutboxKind,
   isMerged,
+  isStaleEntry,
   kindOf
 } from './outbox-model';
 import { isTransientRejection } from './rejection-messages';
@@ -28,6 +32,12 @@ export const OUTBOX_TABLES: readonly string[] = ['categories'];
 
 /** The error code of a creation that found no reserved id left (offline, pool empty). */
 export const OFFLINE_ERROR_POOL_EMPTY = 'offline_pool_empty';
+
+/** The queue is at its cap (count or bytes): reconnect to send what waits before queuing more. */
+export const OFFLINE_ERROR_OUTBOX_FULL = 'offline_outbox_full';
+
+/** The browser has no room left for another offline write. */
+export const OFFLINE_ERROR_STORAGE_FULL = 'offline_storage_full';
 
 const COLUMN = /^[A-Za-z_][A-Za-z0-9_]{0,62}$/;
 const KEY = /^[A-Za-z0-9_-]{1,64}$/;
@@ -51,6 +61,8 @@ const FALLBACK_MESSAGES: Record<string, string> = {
   'outbox.gone': 'This row no longer exists or you can no longer see it.',
   'outbox.pool_empty': 'No identifiers left to create rows offline: reconnect to get some.',
   'outbox.dependency': 'This change depends on a creation that was not accepted.',
+  'outbox.too_many': 'Too many changes are waiting: reconnect so that they can be sent.',
+  'outbox.storage_full': 'The storage of this device is full: reconnect so that your changes can be sent.',
   'outbox.confirm_signout': '{{count}} unsynchronised change(s) will be lost. Sign out anyway?'
 };
 
@@ -75,10 +87,26 @@ export class OutboxService {
   private readonly connectivity = inject(ConnectivityService);
   private readonly auth = inject(AuthClient);
   private readonly injector = inject(Injector);
+  private readonly budget = inject(StorageBudgetService);
 
   /** The entries of the signed-in user, in order of recording. */
   readonly entries = signal<OutboxEntry[]>([]);
-  readonly pending = computed(() => this.entries().filter((entry) => entry.state === 'pending' || entry.state === 'sending'));
+  /** Moves with every reload: the age of the entries is judged again then. */
+  private readonly reloaded = signal(0);
+  /**
+   * Waiting changes older than the ledger retention (`OUTBOX_STALE_DAYS`): never sent on their own, because the
+   * server could no longer recognise them if their first answer was lost. The person sends them or drops them.
+   */
+  readonly stale = computed(() => {
+    this.reloaded();
+    const now = this.cache.timestamp();
+    return this.entries().filter((entry) => isStaleEntry(entry, now));
+  });
+  /** Waiting for the network: `pending` or `sending`, and not too old to be sent. */
+  readonly pending = computed(() => {
+    const stale = new Set(this.stale().map((entry) => entry.id));
+    return this.entries().filter((entry) => (entry.state === 'pending' || entry.state === 'sending') && !stale.has(entry.id));
+  });
   /** The pending entries by what they do: edits, creations, deletions. */
   readonly pendingEdits = computed(() => this.pending().filter((entry) => kindOf(entry) === 'update'));
   readonly pendingCreations = computed(() => this.pending().filter((entry) => kindOf(entry) === 'insert'));
@@ -96,7 +124,7 @@ export class OutboxService {
   readonly attention = computed(() => this.conflicts().length + this.rejected().length);
   readonly rejected = computed(() => this.entries().filter((entry) => entry.state === 'rejected'));
   /** Changes not yet on the server (what a sign-out would lose). */
-  readonly unsynced = computed(() => this.pending().length + this.conflicts().length);
+  readonly unsynced = computed(() => this.pending().length + this.stale().length + this.conflicts().length);
 
   constructor() {
     // Follows the session and the copy (a queued edit, a settled one, a clear).
@@ -117,6 +145,7 @@ export class OutboxService {
     ]);
     this.entries.set(entries);
     this.history.set(history);
+    this.reloaded.update((value) => value + 1);
   }
 
   /** Entries waiting for a row, for the marker of a grid. */
@@ -218,6 +247,11 @@ export class OutboxService {
     request: RestRequest,
     target: QueueTarget
   ): Promise<RestResponse<unknown>> {
+    // The queue has a cap, and the browser may have no room left: refused clearly, never an unbounded queue.
+    const refusal = await this.refusalToQueue(owner.userId, target);
+    if (refusal !== null) {
+      return refusal;
+    }
     const holder: {
       update: Awaited<ReturnType<OfflineStore['stageUpdate']>>;
       insert: Awaited<ReturnType<OfflineStore['stageInsert']>>;
@@ -245,7 +279,8 @@ export class OutboxService {
       .catch(() => false);
     await this.refresh();
     if (!kept) {
-      return this.failure();
+      // A write the browser refused for lack of room is not "offline": say so.
+      return this.budget.quotaHit() ? this.failure(OFFLINE_ERROR_STORAGE_FULL, this.message('outbox.storage_full')) : this.failure();
     }
 
     const wantsRow = /(^|[,\s])return=representation\b/.test(
@@ -279,6 +314,27 @@ export class OutboxService {
     };
   }
 
+  /**
+   * Whether a new change may join the queue: not when the browser is nearly full (95 %), not when
+   * the queue holds `OUTBOX_MAX_ENTRIES` changes or `OUTBOX_MAX_BYTES` (an edit of a row that already has a
+   * waiting change joins it, so it does not add an entry, but it is refused all the same once the bytes are gone).
+   */
+  private async refusalToQueue(userId: string, target: QueueTarget): Promise<RestResponse<unknown> | null> {
+    if (this.budget.full()) {
+      return this.failure(OFFLINE_ERROR_STORAGE_FULL, this.message('outbox.storage_full'));
+    }
+    try {
+      const stats = await this.store.outboxStats(userId);
+      const joins = target.kind === 'update' && (await this.store.hasLiveEntry(userId, target.table, target.key));
+      if (stats.bytes >= OUTBOX_MAX_BYTES || (stats.count >= OUTBOX_MAX_ENTRIES && !joins)) {
+        return this.failure(OFFLINE_ERROR_OUTBOX_FULL, this.message('outbox.too_many'));
+      }
+    } catch {
+      // Unreadable store: the write fails below like any other.
+    }
+    return null;
+  }
+
   private failure(code: string = OFFLINE_ERROR_WRITE, message: string = this.cache.offlineMessage('write')): RestResponse<unknown> {
     const error: RestError = { code, message, details: null, hint: null };
     return { data: null, error, count: null, status: 0 };
@@ -304,6 +360,11 @@ export class OutboxService {
   /** Puts a refused change (a lock, a timeout) back in the queue under a new id. */
   retry(id: string): Promise<boolean> {
     return this.act((userId) => this.store.retry(userId, id, crypto.randomUUID()));
+  }
+
+  /** "Send anyway": a change older than the ledger retention that the person accepts to send. */
+  sendStale(id: string): Promise<boolean> {
+    return this.act((userId) => this.store.allowStale(userId, id));
   }
 
   /** "Take the server's": the entry is dropped, the copy shows the server's values. */

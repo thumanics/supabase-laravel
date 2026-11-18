@@ -2848,7 +2848,8 @@
       "gone": "This row no longer exists or you can no longer see it.",
       "create_conflict": "The row could not be created.",
       "malformed": "The server could not read this change.",
-      "too_big": "The change is too large."
+      "too_big": "The change is too large.",
+      "table_forbidden": "You no longer have access to this table."
     },
     "banner": {
       "pending": "{{count}} change(s) waiting to be synchronised",
@@ -2903,6 +2904,13 @@
     "rejected": {
       "title": "Refused ({{count}})",
       "dismiss": "Dismiss"
+    },
+    "too_many": "Too many changes are waiting, reconnect to send them.",
+    "storage_full": "The storage of this device is full, reconnect to send your changes.",
+    "stale": {
+      "title": "Too old ({{count}})",
+      "intro": "These changes have been waiting for more than {{days}} days: the server could no longer recognise one that was already sent. They are not sent on their own.",
+      "send": "Send anyway"
     }
   },
   "offline": {
@@ -2965,6 +2973,30 @@
         "error": "Last attempt failed: {{reason}}"
       }
     },
-    "pending_signout": "Signed out on this device. The session will be closed on the server when the connection returns."
+    "pending_signout": "Signed out on this device. The session will be closed on the server when the connection returns.",
+    "account": {
+      "banned": "Your account is suspended until {{until}}. The offline copy was erased from this device.",
+      "blocked": "Your account is suspended. The offline copy was erased from this device.",
+      "discarded": "{{count}} unsent change(s) were discarded.",
+      "table_forbidden": "You no longer have access to \"{{table}}\": its offline copy was removed from this device."
+    },
+    "storage": {
+      "title": "Storage on this device",
+      "intro": "The local copy has a budget. When it is exceeded the app gives up the per-query copies and the history first, then the least recently used tables. Waiting changes are never deleted.",
+      "used": "Copy: {{used}} of {{budget}}",
+      "browser": "Browser: {{usage}} of {{quota}}",
+      "outbox": "Waiting changes: {{size}}",
+      "persisted_yes": "Persistent storage: yes",
+      "persisted_no": "Persistent storage: no",
+      "persisted_unknown": "Persistent storage: unknown",
+      "persist": "Request persistent storage",
+      "persist_granted": "The browser granted persistent storage.",
+      "persist_refused": "The browser did not grant persistent storage.",
+      "warning": "The storage of this device is close to its limit.",
+      "full": "The storage of this device is full: new offline changes are refused. Reconnect to send what is waiting.",
+      "degraded_caches": "Not enough room: the per-query copies were deleted.",
+      "degraded_history": "Not enough room: the history of sent changes was deleted.",
+      "degraded_table": "Not enough room: the copy of \"{{table}}\" was deleted, it will be copied again later."
+    }
   }
 }

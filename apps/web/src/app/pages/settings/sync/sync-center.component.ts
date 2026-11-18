@@ -9,16 +9,19 @@ import { MatRadioModule } from '@angular/material/radio';
 import { TranslateModule } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { ConnectivityService } from 'src/app/core/offline/connectivity.service';
+import { AccountStateService } from 'src/app/core/offline/account-state.service';
 import { IdPoolService } from 'src/app/core/offline/id-pool.service';
 import { OutboxService } from 'src/app/core/offline/outbox.service';
 import {
   Choice,
   OUTBOX_COLUMN_TYPES,
+  OUTBOX_STALE_DAYS,
   OutboxEntry,
   OutboxKind,
   groupOf,
   kindOf,
   parseTyped,
+  rowLabel,
   sameValue
 } from 'src/app/core/offline/outbox-model';
 import { PushService } from 'src/app/core/offline/push.service';
@@ -64,6 +67,13 @@ interface Draft {
         </button>
       </div>
       <p class="m-0 text-secondary text-sm">{{ 'outbox.intro' | translate }}</p>
+      @if (account.notice(); as notice) {
+        @if (notice.reason === 'table_forbidden') {
+          <p class="m-0 sp-pill sp-pill--danger" data-testid="account-notice">
+            {{ 'offline.account.table_forbidden' | translate: { table: notice.table } }}
+          </p>
+        }
+      }
       @if (push.paused() === 'session') {
         <p class="m-0 sp-pill sp-pill--danger" data-testid="outbox-paused">{{ 'outbox.paused.session' | translate }}</p>
       } @else if (push.paused() === 'account') {
@@ -114,7 +124,12 @@ interface Draft {
                   <td>{{ entry.table }} #{{ entry.key }}</td>
                   <td>
                     @if (group.kind === 'delete') {
-                      <div>{{ 'outbox.kind.delete' | translate }}</div>
+                      <div>
+                        {{ 'outbox.kind.delete' | translate }}
+                        @if (label(entry); as name) {
+                          <span data-testid="pending-label"> · {{ name }}</span>
+                        }
+                      </div>
                     } @else if (group.kind === 'insert') {
                       @for (column of columns(entry); track column) {
                         <div>{{ column }}: {{ show(entry.changes[column]) }}</div>
@@ -156,6 +171,50 @@ interface Draft {
         </div>
       }
 
+      @if (outbox.stale().length > 0) {
+        <h3 class="m-0 text-sm" data-testid="stale-title">{{ 'outbox.stale.title' | translate: { count: outbox.stale().length } }}</h3>
+        <p class="m-0 text-secondary text-sm">{{ 'outbox.stale.intro' | translate: { days: staleDays } }}</p>
+        <div class="overflow-x-auto">
+          <table class="sp-table" data-testid="outbox-stale-table">
+            <tbody>
+              @for (entry of outbox.stale(); track entry.id) {
+                <tr [attr.data-testid]="'outbox-stale-' + entry.id">
+                  <td>{{ entry.table }} #{{ entry.key }}</td>
+                  <td>
+                    <span class="sp-pill">{{ 'outbox.kind.' + kind(entry) | translate }}</span>
+                    @if (kind(entry) === 'delete') {
+                      @if (label(entry); as name) {
+                        <span class="ml-1">{{ name }}</span>
+                      }
+                    } @else {
+                      @for (column of columns(entry); track column) {
+                        <div>{{ column }}: {{ show(entry.changes[column]) }}</div>
+                      }
+                    }
+                  </td>
+                  <td>{{ entry.createdAt | date: 'medium' }}</td>
+                  <td>
+                    <button
+                      mat-flat-button
+                      color="primary"
+                      type="button"
+                      data-testid="stale-send"
+                      [disabled]="!connectivity.online()"
+                      (click)="sendStale(entry)"
+                    >
+                      {{ 'outbox.stale.send' | translate }}
+                    </button>
+                    <button mat-stroked-button type="button" class="ml-2" data-testid="stale-abandon" (click)="abandon(entry)">
+                      {{ 'outbox.abandon' | translate }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
       @if (outbox.merged().length > 0) {
         <h3 class="m-0 text-sm" data-testid="merged-title">{{ 'outbox.merged.title' | translate: { count: outbox.merged().length } }}</h3>
         <p class="m-0 text-secondary text-sm">{{ 'outbox.merged.intro' | translate }}</p>
@@ -181,8 +240,14 @@ interface Draft {
                 <tr [attr.data-testid]="'outbox-rejected-' + entry.id">
                   <td>{{ entry.table }} #{{ entry.key }}</td>
                   <td>
-                    @for (column of columns(entry); track column) {
-                      <div>{{ column }}: {{ show(entry.changes[column]) }}</div>
+                    @if (kind(entry) === 'delete') {
+                      @if (label(entry); as name) {
+                        <div data-testid="rejected-label">{{ name }}</div>
+                      }
+                    } @else {
+                      @for (column of columns(entry); track column) {
+                        <div>{{ column }}: {{ show(entry.changes[column]) }}</div>
+                      }
                     }
                   </td>
                   <td>
@@ -371,6 +436,8 @@ export class SyncCenterComponent {
   protected readonly push = inject(PushService);
   protected readonly pool = inject(IdPoolService);
   protected readonly connectivity = inject(ConnectivityService);
+  protected readonly account = inject(AccountStateService);
+  protected readonly staleDays = OUTBOX_STALE_DAYS;
   private readonly dialog = inject(MatDialog);
 
   /** The choices being made, by entry then column. Lost with the screen: nothing is sent until "apply". */
@@ -402,9 +469,22 @@ export class SyncCenterComponent {
   protected columns(entry: OutboxEntry): string[] {
     if (kindOf(entry) === 'delete') {
       const server = entry.server ?? {};
-      return Object.keys(entry.base).filter((column) => !sameValue(entry.base[column], server[column]));
+      const base = entry.base ?? {};
+      return Object.keys(base).filter((column) => !sameValue(base[column], server[column]));
     }
-    return Object.keys(entry.changes);
+    return Object.keys(entry.changes ?? {});
+  }
+
+  /** What to call the row: a name-like column of what the device knows of it, not a dump of every column. */
+  protected label(entry: OutboxEntry): string | null {
+    return rowLabel(entry);
+  }
+
+  /** "Send anyway": the person accepts to send a change older than the ledger retention. */
+  protected async sendStale(entry: OutboxEntry): Promise<void> {
+    if (await this.outbox.sendStale(entry.id)) {
+      void this.push.sendNow();
+    }
   }
 
   protected pairs(values: Record<string, unknown>): [string, unknown][] {

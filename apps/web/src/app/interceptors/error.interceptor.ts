@@ -13,6 +13,10 @@ import { Authority } from 'src/static-data/authority.constants';
 import { AuthClient } from '../core/auth-client';
 import { isNetworkFailure } from '../core/offline/connectivity.service';
 import { PendingSignOutService } from '../core/offline/pending-signout.service';
+import { refusalOf } from '../core/offline/account-state';
+import { AccountStateService } from '../core/offline/account-state.service';
+import { CopyOwner, OfflineCache } from '../core/offline/offline-cache.service';
+import { isTrustedTarget } from './jwt.interceptor';
 
 /**
  * API endpoints that legitimately answer 401 to a visitor (or whose 401 is
@@ -48,6 +52,7 @@ export class SessionErrorHandler {
   private readonly translate = inject(TranslateService);
   private readonly authClient = inject(AuthClient);
   private readonly pendingSignOut = inject(PendingSignOutService);
+  private readonly account = inject(AccountStateService);
 
   /** Legacy English text of the "account suspended" answer (kept for old APIs). */
   private readonly ACCOUNT_SUSPENDED_MESSAGE =
@@ -63,7 +68,7 @@ export class SessionErrorHandler {
    * Returns the observable the failed request resolves to: the error itself
    * (re-thrown), or EMPTY when the page is left for another one.
    */
-  handle(url: string, error: HttpErrorResponse): Observable<never> {
+  handle(url: string, error: HttpErrorResponse, owner: CopyOwner | null = null): Observable<never> {
     // Status 0 (and a gateway's 502/503/504) is a network failure, typically
     // the browser being offline: the server said nothing, so the session is
     // not judged. Never a sign-out, never a wipe of the session or of the
@@ -72,10 +77,25 @@ export class SessionErrorHandler {
       return throwError(() => error);
     }
 
-    if (this.isAccountSuspended(error)) {
+    // A suspension is read only from this application's own API: a 403 from any other host carrying the same
+    // words must not erase anything nor send the person to the blocked page.
+    const ours = isTrustedTarget(url);
+    if (ours && this.isAccountSuspended(error)) {
       if (!this.router.url.startsWith('/user-blocked')) {
         this.router.navigate(['/user-blocked']);
       }
+      // Step 6: what the device holds for the account goes with it (copy, snapshot, ids, history, queue).
+      // `owner` = who the request was sent for: if somebody else holds the copy now, nothing of theirs is touched.
+      if (this.authClient.session() !== null && owner !== null) {
+        void this.account.suspend('blocked', null, owner);
+      }
+      return throwError(() => error);
+    }
+
+    // A temporary ban: the server dropped the credential; the device erases its copy and says so once.
+    const refusal = refusalOf(error);
+    if (ours && refusal?.reason === 'banned' && this.authClient.session() !== null && owner !== null && !this.isGuestEndpoint(url)) {
+      void this.account.suspend('banned', refusal.bannedUntil, owner);
       return throwError(() => error);
     }
 
@@ -112,7 +132,7 @@ export class SessionErrorHandler {
   private isAccountSuspended(error: HttpErrorResponse): boolean {
     return (
       error.status === 403 &&
-      (error.error?.is_blocked === true || error.error?.message === this.ACCOUNT_SUSPENDED_MESSAGE)
+      (error.error?.is_blocked === true || refusalOf(error)?.reason === 'blocked' || error.error?.message === this.ACCOUNT_SUSPENDED_MESSAGE)
     );
   }
 
@@ -216,7 +236,9 @@ export class SessionErrorHandler {
 /** Routes every failed response through the SessionErrorHandler. */
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   const handler = inject(SessionErrorHandler);
+  // Who the request is sent for, read BEFORE it leaves: its answer may arrive after another person signed in.
+  const owner = inject(OfflineCache).captureOwner();
   return next(request).pipe(
-    catchError((error: HttpErrorResponse) => handler.handle(request.url, error))
+    catchError((error: HttpErrorResponse) => handler.handle(request.url, error, owner))
   );
 };

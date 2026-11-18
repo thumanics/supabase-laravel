@@ -2,6 +2,8 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, NgZone, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthClient } from '../auth-client';
+import { AccountStateService } from './account-state.service';
+import { ServerClock } from './server-clock.service';
 import { ConnectivityService, isNetworkFailure } from './connectivity.service';
 import { OfflineCache } from './offline-cache.service';
 import { OfflineStore } from './offline-store';
@@ -43,6 +45,8 @@ export interface PushResult {
 
 export interface PushResponse {
   results: PushResult[];
+  /** The server's clock when it answered (ISO 8601). */
+  server_time?: string;
 }
 
 /** Why sending is stopped until something changes. */
@@ -78,12 +82,15 @@ export class PushService {
   private readonly outbox = inject(OutboxService);
   private readonly sync = inject(SyncService);
   private readonly zone = inject(NgZone);
+  private readonly clock = inject(ServerClock);
+  private readonly account = inject(AccountStateService);
 
   readonly running = signal(false);
   /** The server said the session or the account cannot send: nothing goes until it changes. */
   readonly paused = signal<PushPause>(null);
 
   private failures = 0;
+  private lastUser = '';
   private timer: ReturnType<typeof setTimeout> | null = null;
   private current: Promise<void> | null = null;
 
@@ -92,10 +99,15 @@ export class PushService {
     effect(() => {
       const waiting = this.outbox.pending().length;
       this.connectivity.online();
-      this.auth.user();
+      const who = String(this.auth.user()?.id ?? '');
       this.auth.offlineSession();
       this.auth.signOutPending();
       untracked(() => {
+        // Another sign-in (or none): what paused the queue was about the previous session.
+        if (who !== this.lastUser) {
+          this.lastUser = who;
+          this.paused.set(null);
+        }
         if (waiting > 0) {
           this.kick();
         }
@@ -137,6 +149,7 @@ export class PushService {
       !this.auth.offlineSession() &&
       !this.auth.signOutPending() &&
       !this.pendingSignOut.isPending() &&
+      !this.account.suspended() &&
       !this.connectivity.browserOffline() &&
       !document.hidden
     );
@@ -148,7 +161,8 @@ export class PushService {
    * the connectivity service the server is back).
    */
   kick(): void {
-    if (!this.canPush() || this.current !== null || this.timer !== null) {
+    // Paused by a refusal of the account or the session: nothing is retried until "send now" or another sign-in.
+    if (!this.canPush() || this.current !== null || this.timer !== null || this.paused() !== null) {
       return;
     }
     if (this.connectivity.online() && this.failures === 0) {
@@ -202,7 +216,8 @@ export class PushService {
       if (!this.canPush() || this.cache.captureOwner()?.userId !== userId) {
         break;
       }
-      const batch = await this.store.takeBatch(userId, PUSH_BATCH_SIZE);
+      // A change older than the ledger retention is not taken: it waits for the person (see OutboxService.stale).
+      const batch = await this.store.takeBatch(userId, PUSH_BATCH_SIZE, this.cache.timestamp());
       if (batch.length === 0) {
         break;
       }
@@ -224,6 +239,7 @@ export class PushService {
         break;
       }
 
+      this.clock.observe(response.server_time);
       await this.apply(owner, batch, response);
       sent += batch.length;
       this.failures = 0;
@@ -247,7 +263,7 @@ export class PushService {
       }
       const outcome = this.outcomeOf(result, entry);
       await this.cache.commit(owner, async () => {
-        await this.store.settle(owner.userId, entry.id, outcome);
+        await this.store.settle(owner.userId, entry.id, outcome, this.cache.timestamp());
       });
     }
   }
@@ -285,12 +301,26 @@ export class PushService {
     const status = error instanceof HttpErrorResponse ? error.status : 0;
     const ids = batch.map((entry) => entry.id);
 
+    // The account changed while the device was away: blocked or banned (the copy and the queue are erased, see
+    // AccountStateService), signed out (the interceptor ended the session). Nothing is retried: no loop, no timer.
+    const refusal = await this.account.onRefusal(error, { owner }).catch(() => null);
+    if (refusal !== null && (refusal.reason === 'blocked' || refusal.reason === 'banned' || refusal.reason === 'signed_out')) {
+      if (refusal.reason === 'signed_out') {
+        // The queue stays, bound to its user: the same account signing in again sends it.
+        await this.store.release(owner.userId, ids, { code: 'HTTP 401', message: 'signed out', details: null }).catch(() => undefined);
+        this.paused.set('session');
+      } else {
+        this.paused.set('account');
+      }
+      return;
+    }
+
     // The server read the batch and refused it whole (malformed): nothing in it can ever go.
     if ([400, 413, 422].includes(status)) {
       const refusal = toOutboxError((error as HttpErrorResponse).error);
       for (const entry of batch) {
         await this.cache.commit(owner, async () => {
-          await this.store.settle(owner.userId, entry.id, { kind: 'rejected', error: refusal });
+          await this.store.settle(owner.userId, entry.id, { kind: 'rejected', error: refusal }, this.cache.timestamp());
         });
       }
       return;

@@ -10,12 +10,16 @@ import {
   OUTBOX_GROUPS,
   OutboxEntry,
   OutboxError,
+  entryBytes,
   historyValues,
   isLive,
+  isStaleEntry,
   isTypedValue,
   kindOf,
+  normalizeEntry,
   overlayRow,
   pickColumns,
+  protectsRow,
   restoreColumns,
   sameValue
 } from './outbox-model';
@@ -33,7 +37,23 @@ export const OFFLINE_DB_NAME = new InjectionToken<string>('OFFLINE_DB_NAME', {
 export const OFFLINE_DB_VERSION = 6;
 
 /** Every store the current structure has: checked when the database is opened. */
-const OFFLINE_STORES = ['meta', 'queries', 'responses', 'rows', 'outbox', 'idpool', 'history'] as const;
+export const OFFLINE_STORES = ['meta', 'queries', 'responses', 'rows', 'outbox', 'idpool', 'history'] as const;
+
+/**
+ * The stores that are NOT emptied with the copy: `meta` is cleaned key by key (it
+ * holds the owner, the session snapshot and the clock) and `outbox` holds changes
+ * that were never sent, kept for their user across an involuntary sign-out and
+ * emptied only by a sign-out the person confirmed, the "clear" button, or an
+ * account the server suspended (`OfflineStore.clearOutbox`). Every OTHER store,
+ * including one added later, is emptied with the copy: forgetting it is not possible.
+ */
+export const KEPT_WITH_COPY: readonly string[] = ['meta', 'outbox'];
+
+/** The stores emptied by every clear of the copy. */
+const COPY_STORES = OFFLINE_STORES.filter((name) => !KEPT_WITH_COPY.includes(name));
+
+/** `meta` keys that survive a clear: the clock reading holds nothing personal. */
+const KEPT_META: readonly string[] = ['clock'];
 
 /** One cached answer of the Data API: a query of a table and the rows it returned. */
 export interface CachedQuery {
@@ -99,7 +119,7 @@ export interface IdPoolItem {
 export const SYNC_META_PREFIX = 'sync:';
 
 /** Keys of the `meta` store: who owns the copy, the local session snapshot, the pull state of a table. */
-export type MetaKey = 'owner' | 'session' | `sync:${string}`;
+export type MetaKey = 'owner' | 'session' | 'clock' | `sync:${string}`;
 
 interface OfflineSchema extends DBSchema {
   /** Small values: who owns the copy. Never dropped by a migration. */
@@ -187,18 +207,6 @@ const MIGRATIONS: Record<number, Upgrade> = {
     history.createIndex('by-user', 'userId');
   }
 };
-
-/** Deletes the `sync:<table>` keys of a `meta` store opened in a read-write transaction. */
-async function deleteSyncMeta(meta: {
-  getAllKeys(): Promise<string[]>;
-  delete(key: MetaKey): Promise<void>;
-}): Promise<void> {
-  for (const key of await meta.getAllKeys()) {
-    if (key.startsWith(SYNC_META_PREFIX)) {
-      await meta.delete(key as MetaKey);
-    }
-  }
-}
 
 /** Key of a cached query: the table, its query string and the headers that change the answer. */
 export function queryKey(table: string, query: string, headers: Record<string, string>): string {
@@ -341,19 +349,38 @@ export class OfflineStore {
     await (await this.db()).delete('meta', key);
   }
 
+  /** Names of the stores of the open database (what a test enumerates, so that a store added later cannot be forgotten). */
+  async storeNames(): Promise<string[]> {
+    return [...(await this.db()).objectStoreNames];
+  }
+
+  /**
+   * Empties every store of the copy (see `KEPT_WITH_COPY`) and the metadata in
+   * the way `meta` says: `sync` = the pull states, `owner` = also the owner, `all`
+   * = every key but the clock reading.
+   */
+  private async wipe(meta: 'sync' | 'owner' | 'all'): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction([...COPY_STORES, 'meta'] as StoreNames<OfflineSchema>[], 'readwrite');
+    const jobs: Promise<unknown>[] = COPY_STORES.map((name) => tx.objectStore(name as 'rows').clear());
+    const metaStore = tx.objectStore('meta');
+    jobs.push(
+      (async () => {
+        for (const key of await metaStore.getAllKeys()) {
+          const drop = meta === 'all' ? !KEPT_META.includes(key) : key.startsWith(SYNC_META_PREFIX) || (meta === 'owner' && key === 'owner');
+          if (drop) {
+            await metaStore.delete(key);
+          }
+        }
+      })(),
+      tx.done
+    );
+    await Promise.all(jobs);
+  }
+
   /** Drops the cached answers; keeps the metadata. */
   async clearCopy(): Promise<void> {
-    const db = await this.db();
-    const tx = db.transaction(['queries', 'responses', 'rows', 'meta', 'idpool', 'history'], 'readwrite');
-    await Promise.all([
-      tx.objectStore('queries').clear(),
-      tx.objectStore('responses').clear(),
-      tx.objectStore('rows').clear(),
-      tx.objectStore('idpool').clear(),
-      tx.objectStore('history').clear(),
-      deleteSyncMeta(tx.objectStore('meta')),
-      tx.done
-    ]);
+    await this.wipe('sync');
   }
 
   /**
@@ -362,34 +389,14 @@ export class OfflineStore {
    * life, written by the sign-in that caused this switch).
    */
   async clearForNewOwner(): Promise<void> {
-    const db = await this.db();
-    const tx = db.transaction(['queries', 'responses', 'rows', 'meta', 'idpool', 'history'], 'readwrite');
-    await Promise.all([
-      tx.objectStore('queries').clear(),
-      tx.objectStore('responses').clear(),
-      tx.objectStore('rows').clear(),
-      tx.objectStore('idpool').clear(),
-      tx.objectStore('history').clear(),
-      deleteSyncMeta(tx.objectStore('meta')),
-      tx.objectStore('meta').delete('owner'),
-      tx.done
-    ]);
+    await this.wipe('owner');
   }
 
-  /** Drops everything: the copy, who owned it and the session snapshot. */
+  /** Drops everything but the outbox and the clock reading: the copy, who owned it and the session snapshot. */
   async clearAll(): Promise<void> {
-    const db = await this.db();
-    const tx = db.transaction(['queries', 'responses', 'rows', 'meta', 'idpool', 'history'], 'readwrite');
-    await Promise.all([
-      tx.objectStore('queries').clear(),
-      tx.objectStore('responses').clear(),
-      tx.objectStore('rows').clear(),
-      tx.objectStore('idpool').clear(),
-      tx.objectStore('history').clear(),
-      tx.objectStore('meta').clear(),
-      tx.done
-    ]);
+    await this.wipe('all');
   }
+
 
   // -------------------------------------------------------------------
   // Per-table copy (step 2)
@@ -431,7 +438,8 @@ export class OfflineStore {
   async applyPage(
     table: string,
     page: { upserts: TableRow[]; remove: string[]; state: string },
-    overlayUserId?: string
+    overlayUserId?: string,
+    options: { keepLive?: boolean; now?: number } = {}
   ): Promise<void> {
     const db = await this.db();
     const tx = db.transaction(['rows', 'meta', 'outbox'], 'readwrite');
@@ -450,8 +458,28 @@ export class OfflineStore {
         }
         jobs.push(rows.put(mine.length === 0 ? row : { ...row, row: overlayRow(row.row, mine) }));
       }
+      // A sweep never drops a row with a change still waiting (an unsent optimistic creation the
+      // server cannot know yet, an edit, a delete): that change decides, when it is sent.
+      const now = options.now ?? Date.now();
+      const queued = options.keepLive === true ? (await tx.objectStore('outbox').getAll()).filter((entry) => entry.table === table) : [];
+      const held = queued.filter((entry) => protectsRow(entry, now));
       for (const key of page.remove) {
+        if (held.some((entry) => entry.key === key)) {
+          continue;
+        }
         jobs.push(rows.delete([table, key]));
+        // What waits on a row that is gone (a conflict, a change too old to go) is told so: the person can only drop it.
+        for (const entry of queued) {
+          if (entry.key !== key || entry.seq === undefined) {
+            continue;
+          }
+          const gone = { code: 'gone', message: 'The row is no longer accessible.', details: null };
+          if (entry.state === 'conflict') {
+            jobs.push(tx.objectStore('outbox').put({ ...entry, server: null, lastError: gone }));
+          } else if (entry.state === 'pending') {
+            jobs.push(tx.objectStore('outbox').put({ ...entry, state: 'rejected', server: null, lastError: gone }));
+          }
+        }
       }
       jobs.push(tx.objectStore('meta').put(page.state, `${SYNC_META_PREFIX}${table}`));
     } catch (error) {
@@ -484,7 +512,8 @@ export class OfflineStore {
 
   /** The entries of a user, in order of recording. */
   async listOutbox(userId: string): Promise<OutboxEntry[]> {
-    return (await this.db()).getAllFromIndex('outbox', 'by-user', userId);
+    // An entry written by an older version is made safe to read (see `normalizeEntry`); one that is not an entry is left out.
+    return (await (await this.db()).getAllFromIndex('outbox', 'by-user', userId)).flatMap((raw) => normalizeEntry(raw) ?? []);
   }
 
   /**
@@ -782,12 +811,13 @@ export class OfflineStore {
   }
 
   /** The next entries to send: `pending`, oldest first, at most `limit`; they become `sending`. */
-  async takeBatch(userId: string, limit: number): Promise<OutboxEntry[]> {
+  async takeBatch(userId: string, limit: number, now: number = Date.now()): Promise<OutboxEntry[]> {
     const db = await this.db();
     const tx = db.transaction('outbox', 'readwrite');
     const taken: OutboxEntry[] = [];
     for (const entry of await tx.store.index('by-user').getAll(userId)) {
-      if (entry.state === 'pending' && taken.length < limit) {
+      // A change older than the ledger retention waits for the person (`sendAnyway`): never sent blindly.
+      if (entry.state === 'pending' && taken.length < limit && !isStaleEntry(entry, now)) {
         const next: OutboxEntry = { ...entry, state: 'sending', attempts: entry.attempts + 1 };
         await tx.store.put(next);
         taken.push(next);
@@ -1185,6 +1215,146 @@ export class OfflineStore {
     }
   }
 
+  // -------------------------------------------------------------------
+  // Step 6: age, size, permission reduction
+  // -------------------------------------------------------------------
+
+  /** "Send anyway": a change older than the ledger retention that the person accepts to send. */
+  async allowStale(userId: string, id: string): Promise<boolean> {
+    const db = await this.db();
+    const tx = db.transaction('outbox', 'readwrite');
+    const entry = (await tx.store.index('by-user').getAll(userId)).find((candidate) => candidate.id === id);
+    if (entry === undefined || entry.state !== 'pending') {
+      await tx.done;
+      return false;
+    }
+    await tx.store.put({ ...entry, sendAnyway: true });
+    await tx.done;
+    return true;
+  }
+
+  /** How many changes (and about how many bytes) a user has queued. */
+  async outboxStats(userId: string): Promise<{ count: number; bytes: number }> {
+    const entries = await (await this.db()).getAllFromIndex('outbox', 'by-user', userId);
+    return { count: entries.length, bytes: entries.reduce((sum, entry) => sum + entryBytes(entry), 0) };
+  }
+
+  /** Size estimates of what is stored, per kind and per synchronised table (bytes). */
+  async measure(): Promise<StorageMeasure> {
+    const db = await this.db();
+    const byTable: Record<string, number> = {};
+    for (const entry of await db.getAll('rows')) {
+      byTable[entry.table] = (byTable[entry.table] ?? 0) + sizeOf(entry);
+    }
+    const queries = (await db.getAll('queries')).reduce((sum, entry) => sum + (entry.bytes || sizeOf(entry)), 0);
+    const responses = (await db.getAll('responses')).reduce((sum, entry) => sum + (entry.bytes || sizeOf(entry)), 0);
+    const outbox = (await db.getAll('outbox')).reduce((sum, entry) => sum + entryBytes(entry), 0);
+    const history = (await db.getAll('history')).reduce((sum, entry) => sum + sizeOf(entry), 0);
+    const pool = (await db.count('idpool')) * 64;
+    const rows = Object.values(byTable).reduce((sum, bytes) => sum + bytes, 0);
+    return { total: rows + queries + responses + outbox + history + pool, rows, byTable, queries, responses, outbox, history, pool };
+  }
+
+  /** The disposable caches: the per-query copy and the cached HTTP answers. First thing to give up. */
+  async dropQueryCaches(): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction(['queries', 'responses'], 'readwrite');
+    await Promise.all([tx.objectStore('queries').clear(), tx.objectStore('responses').clear(), tx.done]);
+  }
+
+  /** Forgets the recent-history items of every user (disposable). */
+  async clearHistory(): Promise<void> {
+    await (await this.db()).clear('history');
+  }
+
+  /** Forgets the history items older than `olderThan` (epoch ms). Returns how many went. */
+  async pruneHistory(olderThan: number): Promise<number> {
+    const db = await this.db();
+    const tx = db.transaction('history', 'readwrite');
+    let removed = 0;
+    for (const item of await tx.store.getAll()) {
+      if (item.seq !== undefined && item.at < olderThan) {
+        await tx.store.delete(item.seq);
+        removed++;
+      }
+    }
+    await tx.done;
+    return removed;
+  }
+
+  /**
+   * Gives up the copy of one table to free room, KEEPING the rows a change still
+   * waiting in the outbox stands for (an unsent creation is the only copy of it).
+   * The table is no longer "ready": it is copied again by the next pull.
+   * Returns the rows dropped.
+   */
+  async evictTable(table: string, state: string, now: number = Date.now()): Promise<number> {
+    const db = await this.db();
+    const tx = db.transaction(['rows', 'meta', 'outbox'], 'readwrite');
+    const live = new Set((await tx.objectStore('outbox').getAll()).filter((entry) => entry.table === table && protectsRow(entry, now)).map((entry) => entry.key));
+    const removable = (await tx.objectStore('rows').index('by-table').getAllKeys(table)).filter((key) => !live.has(key[1]));
+    // Nothing to free (every row stands for a waiting change): the copy is left as it is.
+    if (removable.length === 0) {
+      await tx.done;
+      return 0;
+    }
+    for (const key of removable) {
+      await tx.objectStore('rows').delete(key);
+    }
+    await tx.objectStore('meta').put(state, `${SYNC_META_PREFIX}${table}`);
+    await tx.done;
+    return removable.length;
+  }
+
+  /**
+   * The account may no longer use a table (a permission was taken away): its
+   * rows leave the device (optimistic ones too, nothing shows what can no longer
+   * be sent), its reserved ids are dropped, its pull state is forgotten, and every
+   * change of it still queued becomes `rejected` with `error`: kept as a message,
+   * never sent. Other tables are untouched. Returns the changes rejected.
+   */
+  async revokeTable(userId: string, table: string, error: OutboxError): Promise<number> {
+    const db = await this.db();
+    const tx = db.transaction(['rows', 'meta', 'outbox', 'idpool'], 'readwrite');
+    for (const key of await tx.objectStore('rows').index('by-table').getAllKeys(table)) {
+      await tx.objectStore('rows').delete(key);
+    }
+    await tx.objectStore('meta').delete(`${SYNC_META_PREFIX}${table}`);
+    for (const item of await tx.objectStore('idpool').index('by-user').getAll(userId)) {
+      if (item.table === table) {
+        await tx.objectStore('idpool').delete([item.userId, item.table, item.id]);
+      }
+    }
+    let rejected = 0;
+    for (const entry of await tx.objectStore('outbox').index('by-user').getAll(userId)) {
+      if (entry.table === table && entry.state !== 'rejected') {
+        await tx.objectStore('outbox').put({ ...entry, state: 'rejected', lastError: error, server: null });
+        rejected++;
+      }
+    }
+    await tx.done;
+    return rejected;
+  }
+
+  /**
+   * Changes queued by OTHER users and older than `olderThan` are dropped: their
+   * owner never came back (a deleted account, a device handed over), and what
+   * they hold would stay readable on the device for ever. Returns how many.
+   */
+  async purgeForeignOutbox(userId: string, olderThan: number): Promise<number> {
+    const db = await this.db();
+    const tx = db.transaction('outbox', 'readwrite');
+    let removed = 0;
+    for (const entry of await tx.store.getAll()) {
+      if (entry.userId !== userId && entry.seq !== undefined && entry.createdAt < olderThan) {
+        await tx.store.delete(entry.seq);
+        removed++;
+      }
+    }
+    await tx.done;
+    return removed;
+  }
+
   /** Closes the connection (tests). */
   async close(): Promise<void> {
     const opening = this.opening;
@@ -1243,4 +1413,24 @@ async function takeFromPool(
   }
   await pool.delete([next.userId, next.table, next.id]);
   return next.id;
+}
+/** What `OfflineStore.measure()` reports, in bytes (estimates: two bytes per character of the JSON). */
+export interface StorageMeasure {
+  total: number;
+  /** The per-table copy kept by the pull, all tables. */
+  rows: number;
+  byTable: Record<string, number>;
+  queries: number;
+  responses: number;
+  outbox: number;
+  history: number;
+  pool: number;
+}
+
+function sizeOf(value: unknown): number {
+  try {
+    return (JSON.stringify(value) ?? '').length * 2;
+  } catch {
+    return 0;
+  }
 }

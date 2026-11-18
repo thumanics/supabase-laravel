@@ -7,6 +7,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { NgxPermissionsService } from 'ngx-permissions';
 import { firstValueFrom } from 'rxjs';
 import { AuthClient } from '../core/auth-client';
+import { AccountStateService } from '../core/offline/account-state.service';
 import { AuthService } from '../services/auth-service';
 import { WebsocketService } from '../services/websocket.service';
 import { errorInterceptor } from './error.interceptor';
@@ -17,9 +18,11 @@ describe('errorInterceptor: offline', () => {
   let authClient: { session: () => unknown; notifySignedOut: jasmine.Spy };
   let flushPermissions: jasmine.Spy;
   let navigate: jasmine.Spy;
+  let suspend: jasmine.Spy;
 
   beforeEach(() => {
-    authClient = { session: () => ({ user: { id: 'user-a' } }), notifySignedOut: jasmine.createSpy('notifySignedOut') };
+    suspend = jasmine.createSpy('suspend').and.resolveTo();
+    authClient = { session: () => ({ user: { id: 'user-a' } }), user: () => ({ id: 'user-a' }), notifySignedOut: jasmine.createSpy('notifySignedOut') } as never;
     flushPermissions = jasmine.createSpy('flushPermissions');
     navigate = jasmine.createSpy('navigate').and.returnValue(Promise.resolve(true));
 
@@ -33,7 +36,8 @@ describe('errorInterceptor: offline', () => {
         { provide: NgxPermissionsService, useValue: { flushPermissions } },
         { provide: MatSnackBar, useValue: { open: () => undefined } },
         { provide: TranslateService, useValue: { instant: (key: string) => key } },
-        { provide: AuthClient, useValue: authClient }
+        { provide: AuthClient, useValue: authClient },
+        { provide: AccountStateService, useValue: { suspend } }
       ]
     });
     http = TestBed.inject(HttpClient);
@@ -58,6 +62,33 @@ describe('errorInterceptor: offline', () => {
 
     expect(await result).toBe(504);
     expect(authClient.notifySignedOut).not.toHaveBeenCalled();
+  });
+
+  describe('a suspended account (step 6)', () => {
+    const blocked = { code: '42501', details: '{"is_blocked":true}', hint: null, message: 'x', reason: 'blocked' };
+    const banned = { code: '42501', details: '{"code":"user_banned"}', hint: null, message: 'x', reason: 'banned' };
+
+    it('erases what the device holds for the account when OUR api says so, for the user the request was sent for', () => {
+      http.get('/rest/v1/categories').subscribe({ error: () => undefined });
+      controller.expectOne('/rest/v1/categories').flush(blocked, { status: 403, statusText: 'Forbidden' });
+      http.get('/sync/v1/pull').subscribe({ error: () => undefined });
+      controller.expectOne('/sync/v1/pull').flush(banned, { status: 403, statusText: 'Forbidden' });
+
+      expect(suspend).toHaveBeenCalledTimes(2);
+      expect(suspend.calls.argsFor(0)).toEqual(['blocked', null, { userId: 'user-a', epoch: 0 }]);
+      expect(suspend.calls.argsFor(1)[0]).toBe('banned');
+      expect(suspend.calls.argsFor(1)[2]).toEqual({ userId: 'user-a', epoch: 0 });
+    });
+
+    it('ignores a 403 of another host that carries the same words: nothing is erased, nobody is sent away', () => {
+      for (const body of [blocked, banned, { is_blocked: true }, { message: 'Your account has been suspended. Please contact support.' }]) {
+        http.get('https://evil.example/x').subscribe({ error: () => undefined });
+        controller.expectOne('https://evil.example/x').flush(body, { status: 403, statusText: 'Forbidden' });
+      }
+
+      expect(suspend).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+    });
   });
 
   it('still signs out on a 401 of the server (control)', () => {

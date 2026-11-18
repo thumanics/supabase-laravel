@@ -60,7 +60,7 @@ describe('Step 5: merge, resolution, history', () => {
   };
 
   const stage = async (key: string, changes: Record<string, unknown>, userId = 'user-a') => {
-    await store.stageUpdate({ userId, table: 'categories', key, changes, newId: crypto.randomUUID(), now: 1 });
+    await store.stageUpdate({ userId, table: 'categories', key, changes, newId: crypto.randomUUID(), now: Date.now() });
     await outbox.refresh();
     return (await store.listOutbox(userId)).find((entry) => entry.key === key && entry.state === 'pending') as OutboxEntry;
   };
@@ -468,7 +468,7 @@ describe('Step 5: merge, resolution, history', () => {
 
     it('tells a transient refusal (a lock, a timeout) from a final one', () => {
       const rejected = (code: string, kind?: 'insert'): OutboxEntry => ({
-        id: 'x', userId: 'u', table: 'categories', key: '1', kind, changes: {}, base: {}, createdAt: 1, attempts: 1, state: 'rejected', server: null,
+        id: 'x', userId: 'u', table: 'categories', key: '1', kind, changes: {}, base: {}, createdAt: Date.now(), attempts: 1, state: 'rejected', server: null,
         lastError: { code, message: 'm', details: null }
       });
       expect(isTransientRejection(rejected('SYNC090'))).toBeTrue();

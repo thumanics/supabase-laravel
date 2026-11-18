@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import { ConnectivityService } from 'src/app/core/offline/connectivity.service';
 import { OfflineCache } from 'src/app/core/offline/offline-cache.service';
+import { StorageBudgetService } from 'src/app/core/offline/storage-budget.service';
 import { SyncService, TableSyncStatus } from 'src/app/core/offline/sync.service';
 import { SyncSettingsComponent } from './sync-settings.component';
 
@@ -21,6 +22,7 @@ describe('SyncSettingsComponent (pull section)', () => {
     ready: false,
     syncing: false,
     error: null,
+    sweeping: false,
     ...extra
   });
 
@@ -39,7 +41,20 @@ describe('SyncSettingsComponent (pull section)', () => {
         { provide: ConnectivityService, useValue: { online } },
         {
           provide: OfflineCache,
-          useValue: { revision: signal(0), lastFetchAt: signal(null), stale: signal(false), summary: () => Promise.resolve([]) }
+          useValue: { revision: signal(0), lastFetchAt: signal(null), stale: signal(false), summary: () => Promise.resolve([]), timestamp: () => Date.now() }
+        },
+        {
+          provide: StorageBudgetService,
+          useValue: {
+            report: signal(null),
+            persisted: signal(null),
+            persistSupported: signal(false),
+            warning: signal(false),
+            full: signal(false),
+            degraded: signal(null),
+            refresh: () => Promise.resolve(null),
+            persist: () => Promise.resolve(null)
+          }
         }
       ]
     }).compileComponents();

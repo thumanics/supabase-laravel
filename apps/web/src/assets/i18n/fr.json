@@ -2847,7 +2847,8 @@
       "gone": "Cette ligne n’existe plus ou vous ne pouvez plus la voir.",
       "create_conflict": "La ligne n’a pas pu être créée.",
       "malformed": "Le serveur n’a pas pu lire cette modification.",
-      "too_big": "La modification est trop volumineuse."
+      "too_big": "La modification est trop volumineuse.",
+      "table_forbidden": "Vous n'avez plus accès à cette table."
     },
     "banner": {
       "pending": "{{count}} modification(s) en attente de synchronisation",
@@ -2902,6 +2903,13 @@
     "rejected": {
       "title": "Refusées ({{count}})",
       "dismiss": "Abandonner"
+    },
+    "too_many": "Trop de modifications en attente, reconnectez-vous pour les envoyer.",
+    "storage_full": "Le stockage de cet appareil est plein, reconnectez-vous pour envoyer vos modifications.",
+    "stale": {
+      "title": "Trop anciennes ({{count}})",
+      "intro": "Ces modifications attendent depuis plus de {{days}} jours : le serveur ne saurait plus reconnaître un envoi déjà fait. Elles ne partent pas toutes seules.",
+      "send": "Envoyer quand même"
     }
   },
   "offline": {
@@ -2964,6 +2972,30 @@
         "error": "Dernière tentative en échec : {{reason}}"
       }
     },
-    "pending_signout": "Déconnecté sur cet appareil. La session sera fermée sur le serveur au retour de la connexion."
+    "pending_signout": "Déconnecté sur cet appareil. La session sera fermée sur le serveur au retour de la connexion.",
+    "account": {
+      "banned": "Votre compte est suspendu jusqu'au {{until}}. La copie hors ligne a été effacée de cet appareil.",
+      "blocked": "Votre compte est suspendu. La copie hors ligne a été effacée de cet appareil.",
+      "discarded": "{{count}} modification(s) non envoyée(s) ont été supprimées.",
+      "table_forbidden": "Vous n'avez plus accès à « {{table}} » : sa copie hors ligne a été retirée de cet appareil."
+    },
+    "storage": {
+      "title": "Stockage sur cet appareil",
+      "intro": "La copie locale a un budget. Quand il est dépassé, l'application abandonne d'abord les copies par requête et l'historique, puis les tables les moins utilisées. Les modifications en attente ne sont jamais supprimées.",
+      "used": "Copie : {{used}} sur {{budget}}",
+      "browser": "Navigateur : {{usage}} sur {{quota}}",
+      "outbox": "Modifications en attente : {{size}}",
+      "persisted_yes": "Stockage persistant : oui",
+      "persisted_no": "Stockage persistant : non",
+      "persisted_unknown": "Stockage persistant : inconnu",
+      "persist": "Demander le stockage persistant",
+      "persist_granted": "Le navigateur a accordé le stockage persistant.",
+      "persist_refused": "Le navigateur n'a pas accordé le stockage persistant.",
+      "warning": "Le stockage de cet appareil approche de sa limite.",
+      "full": "Le stockage de cet appareil est plein : les nouvelles modifications hors ligne sont refusées. Reconnectez-vous pour envoyer ce qui attend.",
+      "degraded_caches": "Espace insuffisant : les copies par requête ont été supprimées.",
+      "degraded_history": "Espace insuffisant : l'historique des envois a été supprimé.",
+      "degraded_table": "Espace insuffisant : la copie de « {{table}} » a été supprimée, elle sera recopiée plus tard."
+    }
   }
 }

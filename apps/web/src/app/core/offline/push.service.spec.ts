@@ -44,7 +44,7 @@ describe('PushService', () => {
 
   /** Stages an edit as the DataClient would (offline). */
   const stage = async (key: string, changes: Record<string, unknown>, userId = 'user-a') => {
-    const staged = await store.stageUpdate({ userId, table: 'categories', key, changes, newId: crypto.randomUUID(), now: 1 });
+    const staged = await store.stageUpdate({ userId, table: 'categories', key, changes, newId: crypto.randomUUID(), now: Date.now() });
     await outbox.refresh();
     return staged;
   };
@@ -96,7 +96,7 @@ describe('PushService', () => {
         provideHttpClientTesting(),
         {
           provide: AuthClient,
-          useValue: { user, isAuthenticated: signal(true), offlineSession, signOutPending, refreshSession }
+          useValue: { user, isAuthenticated: signal(true), offlineSession, signOutPending, refreshSession, notifySignedOut: jasmine.createSpy('notifySignedOut') }
         },
         { provide: SyncService, useValue: { syncAll: pulls } },
         { provide: TranslateService, useValue: { instant: (key: string) => key } },
@@ -448,6 +448,26 @@ describe('PushService', () => {
     expect(service.paused()).toBe('session');
     expect((await store.listOutbox('user-a'))[0].state).toBe('pending');
   });
+
+  for (const reason of ['blocked', 'banned'] as const) {
+    it(`a ${reason} account: the queue is erased with the copy, nothing is retried and nothing is ever sent again`, async () => {
+      await seed();
+      await stage('1', { name: 'A2' });
+      const details = reason === 'blocked' ? '{"is_blocked":true}' : '{"code":"user_banned"}';
+
+      await run(() => ({ status: 403, body: { code: '42501', details, hint: null, message: 'x', reason } }));
+      await tick();
+      service.kick();
+      await tick();
+
+      expect(service.paused()).toBe('account');
+      expect(sent.length).toBe(1);
+      expect(await store.listOutbox('user-a')).toEqual([]);
+      expect(await store.listRows('categories')).toEqual([]);
+      expect(service.canPush()).toBeFalse();
+      http.expectNone((request) => request.url.endsWith('/sync/v1/push'));
+    });
+  }
 
   it('pauses on a refused account (403) without applying anything', async () => {
     await seed();

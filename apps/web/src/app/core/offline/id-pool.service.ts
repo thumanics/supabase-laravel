@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthClient } from '../auth-client';
+import { AccountStateService } from './account-state.service';
+import { ServerClock } from './server-clock.service';
 import { ConnectivityService } from './connectivity.service';
 import { OfflineCache } from './offline-cache.service';
 import { OfflineStore } from './offline-store';
@@ -20,6 +22,7 @@ interface ReserveResponse {
   table: string;
   ids: number[];
   expires_at: string;
+  server_time?: string;
 }
 
 /**
@@ -41,6 +44,8 @@ export class IdPoolService {
   private readonly cache = inject(OfflineCache);
   private readonly auth = inject(AuthClient);
   private readonly connectivity = inject(ConnectivityService);
+  private readonly clock = inject(ServerClock);
+  private readonly account = inject(AccountStateService);
 
   /** Ids held per table by the signed-in user. */
   readonly levels = signal<Record<string, number>>({});
@@ -93,6 +98,7 @@ export class IdPoolService {
       !this.auth.isAuthenticated() ||
       this.auth.offlineSession() ||
       this.auth.signOutPending() ||
+      this.account.suspended() ||
       this.connectivity.browserOffline() ||
       !this.connectivity.online()
     ) {
@@ -115,6 +121,7 @@ export class IdPoolService {
       const response = await firstValueFrom(
         this.http.post<ReserveResponse>(`${this.baseUrl}/reserve`, { table, count: POOL_BLOCK_SIZE }, { withCredentials: true })
       );
+      this.clock.observe(response.server_time);
       // The cookie is shared by every tab: the ids are for the account that holds the session now.
       if (String(response.user) !== owner.userId || response.table !== table || !Array.isArray(response.ids)) {
         return;
@@ -127,8 +134,9 @@ export class IdPoolService {
       await this.cache.commit(owner, async () => {
         await this.store.poolAdd(owner.userId, table, ids, expiresAt);
       });
-    } catch {
-      // Offline, refused, capped: the pool stays as it is, tried again later.
+    } catch (error) {
+      // Offline, refused, capped: the pool stays as it is, tried again later. A suspended account is wiped.
+      await this.account.onRefusal(error, { owner }).catch(() => null);
     }
     await this.refreshLevels();
   }

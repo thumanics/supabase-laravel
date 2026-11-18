@@ -6,6 +6,9 @@ import { RestError, RestRequest, RestResponse } from '../data-client/rest-types'
 import { ConnectivityService, isNetworkFailure } from './connectivity.service';
 import { OFFLINE_MAX_AGE_DAYS, OFFLINE_MAX_AGE_MS } from './offline-cache.constants';
 import { SessionSnapshotService } from './session-snapshot.service';
+import { clearPersonalStorage } from './local-state';
+import { ServerClock } from './server-clock.service';
+import { FOREIGN_OUTBOX_MAX_AGE_MS, HISTORY_MAX_AGE_MS, StorageBudgetService, isQuotaError } from './storage-budget.service';
 import { evaluateLocalQuery, parseLocalQuery } from './local-query';
 import { CachedQuery, CachedResponse, OfflineStore, SYNC_META_PREFIX, queryKey } from './offline-store';
 import { parseSyncState } from './sync-state';
@@ -73,6 +76,8 @@ export class OfflineCache {
   private readonly connectivity = inject(ConnectivityService);
   private readonly auth = inject(AuthClient);
   private readonly snapshot = inject(SessionSnapshotService);
+  private readonly clock = inject(ServerClock);
+  private readonly budget = inject(StorageBudgetService);
   // Resolved when a message is needed, not at construction: the service is
   // reached by every DataClient, including those of specs with no i18n.
   private readonly injector = inject(Injector);
@@ -100,9 +105,13 @@ export class OfflineCache {
     return this.servedStale() || (at !== null && this.now() - at > OFFLINE_MAX_AGE_MS);
   });
 
-  /** Clock, overridable in tests. */
+  /**
+   * Clock, overridable in tests. The TRUSTED time (`ServerClock`): the server's, carried
+   * by every pull, push and reservation, moved on by a monotonic timer; the device's own
+   * clock only before the server has ever answered. A device clock set back extends nothing.
+   */
   protected now(): number {
-    return Date.now();
+    return this.clock.now();
   }
 
   /** Waits for the pending writes to the store (tests, sign-out). */
@@ -162,11 +171,16 @@ export class OfflineCache {
       const owner = await this.store.getMeta('owner');
       if (owner !== undefined && owner !== userId) {
         this.epoch++;
+        clearPersonalStorage();
         await this.store.clearForNewOwner();
         this.lastFetchAt.set(null);
         this.servedStale.set(false);
       }
       await this.store.setMeta('owner', userId);
+      // Hygiene of a sign-in: what other users left queued for ever, and a history that grew old.
+      await this.clock.ready();
+      await this.store.purgeForeignOutbox(userId, this.now() - FOREIGN_OUTBOX_MAX_AGE_MS).catch(() => 0);
+      await this.store.pruneHistory(this.now() - HISTORY_MAX_AGE_MS).catch(() => 0);
       const newest = [...(await this.store.listQueries()), ...(await this.store.listResponses())].reduce<number | null>(
         (max, entry) => (max === null || entry.fetchedAt > max ? entry.fetchedAt : max),
         null
@@ -184,6 +198,8 @@ export class OfflineCache {
   /** Drops the whole local copy (sign-out, user switch, the "clear" button). */
   clear(): Promise<void> {
     this.epoch++;
+    // The small things kept outside IndexedDB (an administrator's last SQL, upload and job states).
+    clearPersonalStorage();
     // The whole store is wiped below, the session snapshot with it.
     this.snapshot.discardPending();
     this.lastFetchAt.set(null);
@@ -370,7 +386,12 @@ export class OfflineCache {
   }
 
   private enqueue(job: () => Promise<void>): Promise<void> {
-    const next = this.queue.then(job).catch(() => undefined);
+    const next = this.queue.then(job).catch((error: unknown) => {
+      // The browser has no room left: give up what can be given up, in the defined order (see StorageBudgetService).
+      if (isQuotaError(error)) {
+        void this.budget.onQuotaExceeded();
+      }
+    });
     this.queue = next;
     return next;
   }
@@ -482,6 +503,7 @@ export class OfflineCache {
       if (!state.ready || state.primaryKey === null || state.lastPullAt === null) {
         return null;
       }
+      this.budget.touch(request.table);
       const rows = (await this.store.listRows(request.table)).map((entry) => entry.row);
       const answer = evaluateLocalQuery(rows, query, state.primaryKey);
       if (answer === null) {

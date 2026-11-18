@@ -64,6 +64,8 @@ export interface OutboxEntry {
    * its own (they left `changes` and `base`); what stays is what conflicts.
    */
   merged?: string[];
+  /** Step 6: the person chose to send this change although it is older than `OUTBOX_STALE_DAYS`. */
+  sendAnyway?: boolean;
 }
 
 export function kindOf(entry: OutboxEntry): OutboxKind {
@@ -263,4 +265,129 @@ export function historyValues(values: Record<string, unknown>): Record<string, u
 /** A conflict that waited for the user with some columns already applied by the server. */
 export function isMerged(entry: OutboxEntry): boolean {
   return entry.state === 'conflict' && (entry.merged?.length ?? 0) > 0;
+}
+
+// ---------------------------------------------------------------------------
+// Step 6: age, size and old formats
+// ---------------------------------------------------------------------------
+
+/**
+ * Days after which a queued change is NOT sent on its own: the server keeps the
+ * ledger that recognises a change sent twice for `sync.push.retention_days`
+ * (45), so a change older than that could be applied a second time if its first
+ * answer was lost. MUST NOT exceed `sync.push.retention_days` of the API. The
+ * person decides ("send anyway" / "abandon").
+ */
+export const OUTBOX_STALE_DAYS = 45;
+export const OUTBOX_STALE_MS = OUTBOX_STALE_DAYS * 24 * 60 * 60 * 1000;
+
+/** The outbox of one user is capped: beyond it a new offline write is refused ("reconnect"). */
+export const OUTBOX_MAX_ENTRIES = 500;
+export const OUTBOX_MAX_BYTES = 5 * 1024 * 1024;
+
+/** Whether a change waited so long that it must not be sent without the person's say. */
+export function isStaleEntry(entry: OutboxEntry, now: number): boolean {
+  return entry.state === 'pending' && entry.sendAnyway !== true && now - entry.createdAt > OUTBOX_STALE_MS;
+}
+
+/** Size estimate of an entry (two bytes per character, what a JS string costs). */
+export function entryBytes(entry: OutboxEntry): number {
+  try {
+    return JSON.stringify(entry).length * 2;
+  } catch {
+    return 0;
+  }
+}
+
+const STATES: readonly OutboxState[] = ['pending', 'sending', 'conflict', 'rejected'];
+
+function plain(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+/**
+ * An entry as an older version of the application wrote it (no `kind`, no
+ * `base`, no `lastError`, a field of another shape) made safe to show and to
+ * send: every field the screens read exists and has the right type. Written
+ * values are never invented; an entry whose identity (`id`, `userId`, `table`,
+ * `key`) is unreadable is not an entry (null).
+ */
+export function normalizeEntry(raw: unknown): OutboxEntry | null {
+  const value = plain(raw);
+  const text = (field: string): string | null => {
+    const item = value[field];
+    return typeof item === 'string' && item !== '' ? item : typeof item === 'number' ? String(item) : null;
+  };
+  const id = text('id');
+  const userId = text('userId');
+  const table = text('table');
+  const key = text('key');
+  if (id === null || userId === null || table === null || key === null) {
+    return null;
+  }
+  const error = value['lastError'];
+  const lastError =
+    typeof error === 'object' && error !== null
+      ? {
+          code: typeof (error as OutboxError).code === 'string' ? (error as OutboxError).code : 'rejected',
+          message: typeof (error as OutboxError).message === 'string' ? (error as OutboxError).message : '',
+          details: typeof (error as OutboxError).details === 'string' ? (error as OutboxError).details : null
+        }
+      : null;
+  const kind = value['kind'];
+  const entry: OutboxEntry = {
+    ...(raw as OutboxEntry),
+    id,
+    userId,
+    table,
+    key,
+    changes: plain(value['changes']),
+    base: plain(value['base']),
+    createdAt: typeof value['createdAt'] === 'number' && Number.isFinite(value['createdAt']) ? value['createdAt'] : 0,
+    attempts: typeof value['attempts'] === 'number' ? value['attempts'] : 0,
+    lastError,
+    state: STATES.includes(value['state'] as OutboxState) ? (value['state'] as OutboxState) : 'pending',
+    server: value['server'] === null || value['server'] === undefined ? null : plain(value['server'])
+  };
+  if (kind === 'insert' || kind === 'delete' || kind === 'update') {
+    entry.kind = kind;
+  } else {
+    delete entry.kind;
+  }
+  if (value['previous'] !== undefined) {
+    entry.previous = plain(value['previous']);
+  }
+  return entry;
+}
+
+/** The columns that usually name a row, best first. */
+const LABEL_COLUMNS = ['name', 'title', 'label', 'display_name', 'slug', 'email', 'code'] as const;
+
+/**
+ * What to call a row on screen: a name-like column of what the device knows
+ * of it (the row as it was before a delete, else the values of the change), or
+ * nothing. Never a dump of every column.
+ */
+export function rowLabel(entry: OutboxEntry): string | null {
+  for (const source of [entry.previous, entry.base, entry.server ?? undefined, entry.changes]) {
+    for (const column of LABEL_COLUMNS) {
+      const candidate = source?.[column];
+      if (typeof candidate === 'string' && candidate.trim() !== '') {
+        return candidate.length > 80 ? `${candidate.slice(0, 80)}…` : candidate;
+      }
+      if (typeof candidate === 'number') {
+        return String(candidate);
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Whether a queued change keeps its row on the device through a visibility sweep or a trim of the copy: only a
+ * change that is really about to be sent (`pending` / `sending`, and not too old to go). A conflict or a change
+ * too old to be sent does not: when the server no longer shows the row, the row goes and the entry says so.
+ */
+export function protectsRow(entry: OutboxEntry, now: number): boolean {
+  return (entry.state === 'pending' || entry.state === 'sending') && !isStaleEntry(entry, now);
 }

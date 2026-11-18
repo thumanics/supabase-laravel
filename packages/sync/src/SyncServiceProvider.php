@@ -12,9 +12,11 @@ use Illuminate\Support\ServiceProvider;
 use SupabaseLaravel\Sync\Console\EpochCommand;
 use SupabaseLaravel\Sync\Console\InstallCommand;
 use SupabaseLaravel\Sync\Console\PruneCommand;
+use SupabaseLaravel\Sync\Console\StatusCommand;
 use SupabaseLaravel\Sync\Http\Controllers\PullController;
 use SupabaseLaravel\Sync\Http\Controllers\PushController;
 use SupabaseLaravel\Sync\Http\Controllers\ReserveController;
+use SupabaseLaravel\Sync\Http\Middleware\RefusalReason;
 use SupabaseLaravel\Sync\Push\PushTables;
 
 /**
@@ -39,9 +41,15 @@ class SyncServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__.'/../config/sync.php' => config_path('sync.php')], 'sync-config');
             $this->publishes([__DIR__.'/../database/migrations' => database_path('migrations')], 'sync-migrations');
-            $this->commands([InstallCommand::class, PruneCommand::class, EpochCommand::class]);
+            $this->commands([InstallCommand::class, PruneCommand::class, EpochCommand::class, StatusCommand::class]);
         }
 
+        // Three distinct per-account budgets (step 6), each counted AFTER the
+        // authentication middleware so the key is the authenticated account, on
+        // top of the `api` group's own per-account budget (a request spends from
+        // both): `sync` = pulls (and, in the browser, the sweeps of the Data API
+        // spend `api` only), `sync-push` = push batches, `sync-reserve` = id
+        // blocks. See config/sync.php.
         RateLimiter::for('sync', fn (Request $request): Limit => Limit::perMinute(max(1, (int) config('sync.rate_limit', 120)))
             ->by('sync|'.($request->user()?->getAuthIdentifier() ?: 'guest|'.$request->ip())));
 
@@ -70,12 +78,14 @@ class SyncServiceProvider extends ServiceProvider
     {
         $prefix = trim((string) config('sync.prefix', 'sync/v1'), '/');
 
+        // Outermost: it tells the device why a refusal happened (`reason`).
         $router->get($prefix.'/pull', PullController::class)
             ->name('sync.pull')
             ->middleware([
+                RefusalReason::class,
                 ...(array) config('sync.middleware', []),
-                'throttle:sync',
                 ...(array) config('rest.auth_middleware', []),
+                'throttle:sync',
                 ...(array) config('rest.rls_middleware', []),
             ]);
 
@@ -83,6 +93,7 @@ class SyncServiceProvider extends ServiceProvider
             $router->post($prefix.'/push', PushController::class)
                 ->name('sync.push')
                 ->middleware([
+                    RefusalReason::class,
                     ...(array) config('sync.middleware', []),
                     // The Data API's authenticated stack (session or token, CSRF for a
                     // cookie session through the `api` group, blocked / unverified /
@@ -96,6 +107,7 @@ class SyncServiceProvider extends ServiceProvider
             $router->post($prefix.'/reserve', ReserveController::class)
                 ->name('sync.reserve')
                 ->middleware([
+                    RefusalReason::class,
                     ...(array) config('sync.middleware', []),
                     ...(array) config('rest.auth_middleware', []),
                     'throttle:sync-reserve',

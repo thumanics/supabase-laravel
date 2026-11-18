@@ -9,12 +9,12 @@ import { RestRequest, RestResponse } from '../data-client/rest-types';
 import { ConnectivityService } from './connectivity.service';
 import { OfflineCache } from './offline-cache.service';
 import { OFFLINE_DB_NAME, OfflineStore } from './offline-store';
-import { PullResponse, SyncService } from './sync.service';
+import { PullResponse, SWEEP_INTERVAL_MS, SWEEP_MAX_CHUNKS, SyncService } from './sync.service';
 import { parseSyncState } from './sync-state';
 
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve));
 
-type Answer = PullResponse | { status: number };
+type Answer = PullResponse | { status: number; body?: unknown };
 type Handler = (table: string, cursor: string | null, call: number) => Answer;
 /** Answers a read of the Data API made by a sweep: the rows to return and the total the server announces. */
 type RestHandler = (table: string, keys: string[]) => { rows: Record<string, unknown>[]; total?: number };
@@ -72,7 +72,7 @@ describe('SyncService', () => {
         calls[table] = (calls[table] ?? 0) + 1;
         const answer = handler(table, cursor, calls[table]);
         if ('status' in answer) {
-          request.flush({ message: 'no' }, { status: answer.status, statusText: 'x' });
+          request.flush(answer.body ?? { message: 'no' }, { status: answer.status, statusText: 'x' });
         } else {
           request.flush(answer);
         }
@@ -104,7 +104,7 @@ describe('SyncService', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: OFFLINE_DB_NAME, useValue: `sync-spec-${Math.random().toString(36).slice(2)}` },
-        { provide: AuthClient, useValue: { user } },
+        { provide: AuthClient, useValue: { user, notifySignedOut: jasmine.createSpy('notifySignedOut') } },
         { provide: TranslateService, useValue: { instant: (key: string) => key } }
       ]
     });
@@ -361,7 +361,7 @@ describe('SyncService', () => {
       await store.applyPage('countries', {
         upserts: ids.map((id) => ({ table: 'countries', key: String(id), row: { id } })),
         remove: [],
-        state: JSON.stringify({ epoch: 'e1', cursor: 'c0', ready: true, primaryKey: 'id', lastPullAt: 5, sweepPending: false })
+        state: JSON.stringify({ epoch: 'e1', cursor: 'c0', ready: true, primaryKey: 'id', lastPullAt: 5, sweepPending: false, lastSweepAt: Date.now() })
       });
     };
     const sweepAnswer = (table: string) => (table === 'countries' ? page(table, { sweep: true, next_cursor: 'c1' }) : page(table));
@@ -442,6 +442,250 @@ describe('SyncService', () => {
 
       expect((await store.listRows('countries')).map((r) => r.key)).toEqual(['2']);
       expect(parseSyncState(await store.getMeta('sync:countries')).sweepPending).toBeFalse();
+    });
+  });
+
+  describe('what the server says about the account (step 6)', () => {
+    const forbidden = { status: 403, body: { code: '42501', details: null, hint: null, message: 'permission denied', reason: 'forbidden' } };
+    const blocked = { status: 403, body: { code: '42501', details: '{"is_blocked":true}', hint: null, message: 'x', reason: 'blocked' } };
+
+    const copy = async () => {
+      await signIn();
+      await settle();
+      for (const table of ['countries', 'categories']) {
+        await store.applyPage(table, {
+          upserts: [{ table, key: '1', row: { id: 1 } }],
+          remove: [],
+          state: JSON.stringify({ epoch: 'e1', cursor: 'c0', ready: true, primaryKey: 'id', lastPullAt: 5, sweepPending: false, lastSweepAt: Date.now() })
+        });
+      }
+    };
+
+    it('a table that is no longer allowed leaves the device, says why in the line of the screen, and the other tables are still pulled', async () => {
+      await copy();
+
+      await serve((table) => (table === 'countries' ? forbidden : page(table, { next_cursor: 'c1' })));
+
+      expect(await store.countRows('countries')).toBe(0);
+      expect(await store.getMeta('sync:countries')).toBeUndefined();
+      expect(service.status().find((line) => line.table === 'countries')?.error).toBe('forbidden');
+      expect(await store.countRows('categories')).toBe(1);
+      expect(parseSyncState(await store.getMeta('sync:categories')).cursor).toBe('c1');
+      expect(requests.map((request) => request.table)).toContain('menus');
+    });
+
+    it('a blocked account: the copy is erased, no other table is asked, nothing is retried', async () => {
+      await copy();
+
+      await serve((table) => (table === 'countries' ? blocked : page(table, { next_cursor: 'c1' })));
+
+      expect(requests.map((request) => request.table)).toEqual(['countries']);
+      expect(await store.countRows('categories')).toBe(0);
+      expect(await store.getMeta('owner')).toBeUndefined();
+      expect(service.status().find((line) => line.table === 'countries')?.error).toBe('blocked');
+
+      // A new run does nothing: the account is suspended until somebody signs in again.
+      requests = [];
+      await service.syncAll();
+      http.expectNone((request) => request.url.endsWith('/sync/v1/pull'));
+      expect(requests).toEqual([]);
+    });
+  });
+
+  describe('visibility sweep (step 6)', () => {
+    /** A copy of `ids` that is ready; `state` overrides the pull state. */
+    const hold = async (ids: number[], state: Record<string, unknown> = {}) => {
+      await signIn();
+      await settle();
+      await store.applyPage('countries', {
+        upserts: ids.map((id) => ({ table: 'countries', key: String(id), row: { id } })),
+        remove: [],
+        state: JSON.stringify({ epoch: 'e1', cursor: 'c0', ready: true, primaryKey: 'id', lastPullAt: 5, sweepPending: false, visibility: 'row_scoped', lastSweepAt: Date.now(), ...state })
+      });
+    };
+    const stateOf = async () => parseSyncState(await store.getMeta('sync:countries'));
+    const flagged = (table: string) => (table === 'countries' ? page(table, { sweep: true, next_cursor: 'c1' }) : page(table));
+
+    /** Runs a sync; `rest` answers each sweep request with rows or a status. */
+    const serveRaw = async (handler: Handler, rest: (keys: string[], call: number) => Record<string, unknown>[] | { status: number }) => {
+      const run = service.syncAll();
+      let done = false;
+      void run.then(() => (done = true));
+      let call = 0;
+      while (!done) {
+        for (const request of http.match((candidate) => candidate.url.endsWith('/sync/v1/pull'))) {
+          const { table, cursor } = urlOf(request);
+          requests.push({ table, cursor });
+          calls[table] = (calls[table] ?? 0) + 1;
+          request.flush(handler(table, cursor, calls[table]) as PullResponse);
+        }
+        for (const request of http.match((candidate) => candidate.url.includes('/rest/v1/'))) {
+          const filter = request.request.params.get('id') ?? '';
+          const keys = filter.replace(/^in\.\(|\)$/g, '').split(',');
+          sweeps.push({ table: 'countries', filter, prefer: null, select: null });
+          const answer = rest(keys, ++call);
+          if ('status' in answer) {
+            request.flush({ message: 'no' }, { status: answer.status, statusText: 'x' });
+          } else {
+            request.flush(answer, { headers: { 'Content-Range': `0-${Math.max(answer.length - 1, 0)}/${answer.length}` } });
+          }
+        }
+        await tick();
+      }
+    };
+
+    it('never drops an unsent optimistic creation, nor a row with a queued edit: they are not even asked about', async () => {
+      await hold([1, 2, 3]);
+      // A creation made offline with a reserved id (the server has never heard of it) and an edit of row 3.
+      await store.poolAdd('user-a', 'countries', [9], Date.now() + 1e9);
+      const created = await store.stageInsert({
+        userId: 'user-a', table: 'countries', primaryKey: 'id', keyKind: 'int', uuid: 'x', values: { name: 'new' }, newId: 'n1', now: Date.now()
+      });
+      expect(created.kind).toBe('queued');
+      await store.stageUpdate({ userId: 'user-a', table: 'countries', key: '3', changes: { name: 'edited' }, newId: 'e3', now: Date.now() });
+
+      // The server shows nothing at all: every key it is asked about is "gone".
+      await serveRaw(flagged, () => []);
+
+      expect(sweeps.map((sweep) => sweep.filter)).toEqual(['in.(1,2)']);
+      expect((await store.listRows('countries')).map((row) => row.key).sort()).toEqual(['3', '9']);
+      expect((await store.listOutbox('user-a')).map((entry) => entry.key).sort()).toEqual(['3', '9']);
+      expect((await stateOf()).sweepPending).toBeFalse();
+    });
+
+    it('a conflict, or a change too old to be sent, no longer pins its row: the row goes with the server, the entry says so', async () => {
+      await hold([1, 2, 3]);
+      const now = Date.now();
+      await store.stageUpdate({ userId: 'user-a', table: 'countries', key: '1', changes: { name: 'mine' }, newId: 'c1', now });
+      await store.settle('user-a', 'c1', { kind: 'conflict', server: { id: 1, name: 'theirs' } });
+      await store.stageUpdate({ userId: 'user-a', table: 'countries', key: '2', changes: { name: 'old' }, newId: 'o2', now: now - 46 * 24 * 3600 * 1000 });
+      await store.stageUpdate({ userId: 'user-a', table: 'countries', key: '3', changes: { name: 'fresh' }, newId: 'f3', now });
+
+      // The account lost access to every row.
+      await serveRaw(flagged, () => []);
+
+      expect(sweeps.map((sweep) => sweep.filter)).toEqual(['in.(1,2)']);
+      expect((await store.listRows('countries')).map((row) => row.key)).toEqual(['3']);
+      const entries = await store.listOutbox('user-a');
+      const conflict = entries.find((entry) => entry.id === 'c1');
+      expect(conflict?.state).toBe('conflict');
+      expect(conflict?.server).toBeNull();
+      expect(conflict?.lastError?.code).toBe('gone');
+      const stale = entries.find((entry) => entry.id === 'o2');
+      expect(stale?.state).toBe('rejected');
+      expect(stale?.lastError?.code).toBe('gone');
+      expect(entries.find((entry) => entry.id === 'f3')?.state).toBe('pending');
+    });
+
+    it('a trim of the copy passes over only the rows a change is about to send', async () => {
+      await hold([1, 2, 3]);
+      const now = Date.now();
+      await store.stageUpdate({ userId: 'user-a', table: 'countries', key: '1', changes: { name: 'mine' }, newId: 'c1', now });
+      await store.settle('user-a', 'c1', { kind: 'conflict', server: { id: 1 } });
+      await store.stageUpdate({ userId: 'user-a', table: 'countries', key: '3', changes: { name: 'fresh' }, newId: 'f3', now });
+
+      expect(await store.evictTable('countries', '{}', now)).toBe(2);
+      expect((await store.listRows('countries')).map((row) => row.key)).toEqual(['3']);
+    });
+
+    it('the store itself refuses to drop a row a change stands for, even when asked to', async () => {
+      await hold([1]);
+      await store.poolAdd('user-a', 'countries', [9], Date.now() + 1e9);
+      await store.stageInsert({ userId: 'user-a', table: 'countries', primaryKey: 'id', keyKind: 'int', uuid: 'x', values: {}, newId: 'n1', now: Date.now() });
+
+      await store.applyPage('countries', { upserts: [], remove: ['1', '9'], state: JSON.stringify(await stateOf()) }, 'user-a', { keepLive: true });
+
+      expect((await store.listRows('countries')).map((row) => row.key)).toEqual(['9']);
+    });
+
+    it('resumes where it stopped after a refusal, a reload and a restart, without asking again about what it checked', async () => {
+      const ids = Array.from({ length: 450 }, (_, i) => i + 1);
+      await hold(ids);
+      const sorted = ids.map(String).sort();
+
+      // First run: the second chunk is refused (429).
+      await serveRaw(flagged, (keys, call) => (call === 2 ? { status: 429 } : keys.filter((key) => key !== sorted[3]).map((id) => ({ id: Number(id) }))));
+
+      let state = await stateOf();
+      expect(state.sweepPending).toBeTrue();
+      expect(state.sweepAfter).toBe(sorted[199]);
+      expect(sweeps.length).toBe(2);
+      expect((await store.listRows('countries')).some((row) => row.key === sorted[3])).toBeFalse();
+
+      // A reload: a new service on the same database picks the owed sweep up (nothing says "sweep" any more).
+      sweeps = [];
+      await serveRaw((table) => page(table, { next_cursor: 'c2' }), (keys) => keys.map((id) => ({ id: Number(id) })));
+
+      expect(sweeps.map((sweep) => sweep.filter.split(',').length)).toEqual([200, 50]);
+      const again = sweeps.flatMap((sweep) => sweep.filter.replace(/^in\.\(|\)$/g, '').split(','));
+      expect(again.every((key) => key > sorted[199])).toBeTrue();
+      expect(again.length).toBe(250);
+      state = await stateOf();
+      expect(state.sweepPending).toBeFalse();
+      expect(state.sweepAfter).toBeNull();
+      expect(state.lastSweepAt).not.toBeNull();
+    });
+
+    it('goes on at the next run when a run reached its cap of requests', async () => {
+      await hold(Array.from({ length: 2500 }, (_, i) => i + 1));
+
+      await serveRaw(flagged, (keys) => keys.map((id) => ({ id: Number(id) })));
+      expect(sweeps.length).toBe(SWEEP_MAX_CHUNKS);
+      expect((await stateOf()).sweepPending).toBeTrue();
+
+      sweeps = [];
+      await serveRaw((table) => page(table, { next_cursor: 'c2' }), (keys) => keys.map((id) => ({ id: Number(id) })));
+      expect(sweeps.length).toBe(3);
+      expect((await stateOf()).sweepPending).toBeFalse();
+    });
+
+    it('starts again from the first key when a pull says keys left during a sweep', async () => {
+      await hold([1, 2, 3], { sweepPending: true, sweepAfter: '2' });
+
+      await serveRaw(flagged, (keys) => keys.map((id) => ({ id: Number(id) })));
+
+      expect(sweeps[0].filter).toBe('in.(1,2,3)');
+    });
+
+    it('checks a row-scoped table every SWEEP_INTERVAL_MS even when nothing says keys left', async () => {
+      await hold([1, 2], { lastSweepAt: Date.now() - SWEEP_INTERVAL_MS - 1000 });
+
+      // Row 2 left the caller's view without any journal entry for the caller.
+      await serveRaw((table) => page(table, { next_cursor: 'c1' }), (keys) => keys.filter((key) => key !== '2').map((id) => ({ id: Number(id) })));
+
+      expect((await store.listRows('countries')).map((row) => row.key)).toEqual(['1']);
+      expect((await stateOf()).lastSweepAt).toBeGreaterThan(Date.now() - 5000);
+    });
+
+    it('does not check again before the interval, and never checks a shared table', async () => {
+      await hold([1, 2], { lastSweepAt: Date.now() - 1000 });
+      await serveRaw((table) => page(table, { next_cursor: 'c1' }), () => []);
+      expect(sweeps).toEqual([]);
+
+      await store.applyPage('countries', {
+        upserts: [],
+        remove: [],
+        state: JSON.stringify({ ...(await stateOf()), lastSweepAt: Date.now() - SWEEP_INTERVAL_MS - 1000 })
+      });
+      const shared = (table: string) => {
+        const answer = page(table, { next_cursor: 'c2' });
+        answer.tables[table].visibility = 'shared';
+        return answer;
+      };
+      await serveRaw(shared, () => []);
+      expect(sweeps).toEqual([]);
+      expect((await store.listRows('countries')).length).toBe(2);
+    });
+
+    it('measures the interval with the server clock, not the device clock', async () => {
+      await hold([1, 2], { lastSweepAt: Date.now() - 1000 });
+      // The server says it is a day later than the device believes: the sweep is due.
+      const later = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+      await serveRaw(
+        (table) => ({ ...page(table, { next_cursor: 'c1' }), server_time: later }),
+        (keys) => keys.map((id) => ({ id: Number(id) }))
+      );
+      expect(sweeps.length).toBe(1);
     });
   });
 

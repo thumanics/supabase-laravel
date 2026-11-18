@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { AuthSession, AuthUser } from '../auth-client/auth-client.types';
 import { OFFLINE_MAX_AGE_MS } from './offline-cache.constants';
 import { OfflineStore } from './offline-store';
+import { ServerClock } from './server-clock.service';
 
 /** Version of the stored shape: a snapshot of another version is ignored. */
 const SNAPSHOT_VERSION = 1;
@@ -38,6 +39,9 @@ const USER_SCALARS = [
 
 /** Fields kept from each role / permission. */
 const NAMED_ITEM_FIELDS = ['id', 'name', 'display_name', 'guard_name'] as const;
+
+/** Field names that never go to disk, whatever object they are found in. */
+const SECRET_NAME = /token|secret|password|passphrase|api_?key|cookie|csrf|jwt|credential|otp_?(code|secret)/i;
 
 function isPrimitive(value: unknown): value is string | number | boolean {
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
@@ -89,7 +93,8 @@ export function pruneUser(user: AuthUser): AuthUser {
   if (typeof language === 'object' && language !== null) {
     const fields: Record<string, string | number | boolean> = {};
     for (const [name, value] of Object.entries(language)) {
-      if (isPrimitive(value)) {
+      // Defence in depth: whatever a profile grows later, nothing that is named like a credential is written to disk.
+      if (isPrimitive(value) && !SECRET_NAME.test(name)) {
         fields[name] = value;
       }
     }
@@ -125,13 +130,14 @@ export function userIdText(user: AuthUser | null | undefined): string | null {
 @Injectable({ providedIn: 'root' })
 export class SessionSnapshotService {
   private readonly store = inject(OfflineStore);
+  private readonly clock = inject(ServerClock);
   private queue: Promise<void> = Promise.resolve();
   /** Raised by every discard: a save asked before it is dropped. */
   private epoch = 0;
 
-  /** Clock, overridable in tests. */
+  /** Trusted clock (the server's, see `ServerClock`), overridable in tests: a device clock set back does not extend the 7 days. */
   protected now(): number {
-    return Date.now();
+    return this.clock.now();
   }
 
   /** Resolves when the pending writes are done (tests, sign-out). */
@@ -164,6 +170,8 @@ export class SessionSnapshotService {
   /** The snapshot as a session, or null (none, expired, unreadable, wrong version). */
   async load(): Promise<AuthSession | null> {
     await this.queue;
+    // The last trusted reading, so that a cold start without network measures the 7 days with it.
+    await this.clock.ready();
     try {
       const raw = await this.store.getMeta('session');
       if (raw === undefined) {

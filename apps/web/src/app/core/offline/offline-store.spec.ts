@@ -218,7 +218,7 @@ describe('OfflineStore', () => {
 
   it('keeps the outbox through every clear of the copy', async () => {
     await store.applyPage('categories', { upserts: [{ table: 'categories', key: '1', row: { id: 1, name: 'A' } }], remove: [], state: '{}' });
-    await store.stageUpdate({ userId: 'user-a', table: 'categories', key: '1', changes: { name: 'B' }, newId: 'a'.repeat(8) + '-0000-4000-8000-000000000000', now: 1 });
+    await store.stageUpdate({ userId: 'user-a', table: 'categories', key: '1', changes: { name: 'B' }, newId: 'a'.repeat(8) + '-0000-4000-8000-000000000000', now: Date.now() });
 
     for (const clear of ['clearCopy', 'clearForNewOwner', 'clearAll'] as const) {
       await store[clear]();
@@ -229,7 +229,7 @@ describe('OfflineStore', () => {
 
   it('lays the waiting edits over the rows of a pulled page, in the same transaction', async () => {
     await store.applyPage('categories', { upserts: [{ table: 'categories', key: '1', row: { id: 1, name: 'A', icon: 'x' } }], remove: [], state: '{}' });
-    await store.stageUpdate({ userId: 'user-a', table: 'categories', key: '1', changes: { name: 'mine' }, newId: 'b'.repeat(8) + '-0000-4000-8000-000000000000', now: 1 });
+    await store.stageUpdate({ userId: 'user-a', table: 'categories', key: '1', changes: { name: 'mine' }, newId: 'b'.repeat(8) + '-0000-4000-8000-000000000000', now: Date.now() });
 
     const page = { upserts: [{ table: 'categories', key: '1', row: { id: 1, name: 'server', icon: 'new' } }], remove: [], state: '{}' };
     await store.applyPage('categories', page, 'user-a');

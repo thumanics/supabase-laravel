@@ -23,10 +23,20 @@ export interface SyncTableState {
    * trusted again. Kept with the cursor so that an interrupted run owes it.
    */
   sweepPending: boolean;
+  /** `shared` (the server names what left) or `row_scoped` (the device checks its keys); null before the first answer. */
+  visibility: 'shared' | 'row_scoped' | null;
+  /** When a sweep last finished (trusted time, epoch ms); null = never. */
+  lastSweepAt: number | null;
+  /** A sweep in progress: the keys up to this one (in key order) were checked; null = from the start. */
+  sweepAfter: string | null;
+  /** Last time the copy answered a read (trusted time): the "least recently used" of the storage budget. */
+  lastUsedAt: number | null;
+  /** The copy was given up to free room (trusted time); the table is not pulled again before `EVICT_COOLDOWN_MS`. */
+  evictedAt: number | null;
 }
 
 export function emptySyncState(): SyncTableState {
-  return { epoch: null, cursor: null, ready: false, primaryKey: null, lastPullAt: null, sweepPending: false };
+  return { epoch: null, cursor: null, ready: false, primaryKey: null, lastPullAt: null, sweepPending: false, visibility: null, lastSweepAt: null, sweepAfter: null, lastUsedAt: null, evictedAt: null };
 }
 
 /** The state a `meta` value holds; an unreadable one is an empty state. */
@@ -42,7 +52,12 @@ export function parseSyncState(text: string | undefined): SyncTableState {
       ready: value.ready === true,
       primaryKey: typeof value.primaryKey === 'string' ? value.primaryKey : null,
       lastPullAt: typeof value.lastPullAt === 'number' ? value.lastPullAt : null,
-      sweepPending: value.sweepPending === true
+      sweepPending: value.sweepPending === true,
+      visibility: value.visibility === 'shared' || value.visibility === 'row_scoped' ? value.visibility : null,
+      lastSweepAt: typeof value.lastSweepAt === 'number' ? value.lastSweepAt : null,
+      sweepAfter: typeof value.sweepAfter === 'string' ? value.sweepAfter : null,
+      lastUsedAt: typeof value.lastUsedAt === 'number' ? value.lastUsedAt : null,
+      evictedAt: typeof value.evictedAt === 'number' ? value.evictedAt : null
     };
   } catch {
     return emptySyncState();

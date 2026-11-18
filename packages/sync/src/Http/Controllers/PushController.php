@@ -26,6 +26,6 @@ class PushController
     {
         $batch = $this->payload->parse($request);
 
-        return new JsonResponse($this->push->push($request, $batch['user'], $batch['mutations']), 200, ['Cache-Control' => 'no-store, private']);
+        return new JsonResponse([...$this->push->push($request, $batch['user'], $batch['mutations']), 'server_time' => now()->toIso8601String()], 200, ['Cache-Control' => 'no-store, private']);
     }
 }

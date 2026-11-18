@@ -217,10 +217,10 @@ class PullService
     private function part(string $table, string $keyColumn, array $rows, array $deleted, array $removed, bool $swept): array
     {
         if ($this->tables->visibility($table) === SyncTables::SHARED) {
-            return ['primary_key' => $keyColumn, 'upserts' => $rows, 'deleted' => $deleted, 'removed' => $removed];
+            return ['primary_key' => $keyColumn, 'visibility' => SyncTables::SHARED, 'upserts' => $rows, 'deleted' => $deleted, 'removed' => $removed];
         }
 
-        return ['primary_key' => $keyColumn, 'upserts' => $rows, 'sweep' => $swept];
+        return ['primary_key' => $keyColumn, 'visibility' => SyncTables::ROW_SCOPED, 'upserts' => $rows, 'sweep' => $swept];
     }
 
     /**
@@ -238,6 +238,7 @@ class PullService
         return [
             'epoch' => $epoch,
             'resync' => false,
+            'server_time' => now()->toIso8601String(),
             'mode' => $mode,
             'tables' => $result,
             'next_cursor' => $next->encode($caller),
@@ -253,6 +254,7 @@ class PullService
         return [
             'epoch' => $epoch,
             'resync' => true,
+            'server_time' => now()->toIso8601String(),
             'reason' => $reason,
             'mode' => 'resync',
             'tables' => (object) [],

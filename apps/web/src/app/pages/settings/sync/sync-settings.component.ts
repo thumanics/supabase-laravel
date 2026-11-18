@@ -7,6 +7,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { ConnectivityService } from 'src/app/core/offline/connectivity.service';
 import { OutboxService } from 'src/app/core/offline/outbox.service';
+import { StorageBudgetService } from 'src/app/core/offline/storage-budget.service';
 import { SyncService } from 'src/app/core/offline/sync.service';
 import { SyncCenterComponent } from './sync-center.component';
 import {
@@ -60,14 +61,61 @@ export interface StorageUsage {
           @if (cache.stale()) {
             <span class="sp-pill sp-pill--danger" data-testid="sync-stale">{{ 'offline.banner.stale' | translate: { days: maxAgeDays } }}</span>
           }
-          @if (storage(); as estimate) {
-            <span class="text-secondary" data-testid="sync-storage">
-              {{ 'offline.sync.storage' | translate: { usage: format(estimate.usage), quota: format(estimate.quota) } }}
-            </span>
-          }
         </div>
 
         <vex-sync-center />
+
+        <section class="flex flex-col gap-3" data-testid="storage-section" aria-labelledby="storage-title">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 class="m-0 text-base" id="storage-title">{{ 'offline.storage.title' | translate }}</h2>
+            <span class="sp-grow"></span>
+            @if (budget.persistSupported() && budget.persisted() !== true) {
+              <button mat-stroked-button type="button" data-testid="storage-persist" (click)="askPersist()">
+                {{ 'offline.storage.persist' | translate }}
+              </button>
+            }
+          </div>
+          @if (budget.report(); as report) {
+            <ul class="m-0 flex list-none flex-wrap gap-2 p-0 text-sm">
+              <li class="sp-pill" [class.sp-pill--warn]="budget.warning()" [class.sp-pill--danger]="budget.full()" data-testid="storage-used">
+                {{ 'offline.storage.used' | translate: { used: format(report.used), budget: format(report.budget) } }}
+              </li>
+              @if (report.usage !== null && report.quota !== null) {
+                <li class="sp-pill" data-testid="storage-browser">
+                  {{ 'offline.storage.browser' | translate: { usage: format(report.usage), quota: format(report.quota) } }}
+                </li>
+              }
+              <li class="sp-pill" data-testid="storage-outbox">{{ 'offline.storage.outbox' | translate: { size: format(report.outbox) } }}</li>
+              <li
+                class="sp-pill"
+                [class.sp-pill--ok]="budget.persisted() === true"
+                [class.sp-pill--warn]="budget.persisted() === false"
+                data-testid="storage-persisted"
+              >
+                {{
+                  (budget.persisted() === true ? 'offline.storage.persisted_yes' : budget.persisted() === false ? 'offline.storage.persisted_no' : 'offline.storage.persisted_unknown')
+                    | translate
+                }}
+              </li>
+            </ul>
+            @if (budget.full()) {
+              <p class="m-0 sp-pill sp-pill--danger" data-testid="storage-full">{{ 'offline.storage.full' | translate }}</p>
+            } @else if (budget.warning()) {
+              <p class="m-0 sp-pill sp-pill--warn" data-testid="storage-warning">{{ 'offline.storage.warning' | translate }}</p>
+            }
+            @if (budget.degraded(); as given) {
+              <p class="m-0 text-sm" data-testid="storage-degraded">
+                {{ 'offline.storage.degraded_' + given.step | translate: { table: given.table ?? '' } }} ({{ given.at | date: 'medium' }})
+              </p>
+            }
+            <ul class="m-0 flex list-none flex-wrap gap-2 p-0 text-sm" data-testid="storage-tables">
+              @for (entry of byTable(report.byTable); track entry[0]) {
+                <li class="sp-pill">{{ entry[0] }}: {{ format(entry[1]) }}</li>
+              }
+            </ul>
+          }
+          <p class="m-0 text-secondary text-sm">{{ 'offline.storage.intro' | translate }}</p>
+        </section>
 
         <section class="flex flex-col gap-3" data-testid="pull-section">
           <div class="flex flex-wrap items-center gap-3">
@@ -170,13 +218,13 @@ export class SyncSettingsComponent {
   protected readonly sync = inject(SyncService);
   protected readonly connectivity = inject(ConnectivityService);
   protected readonly outbox = inject(OutboxService);
+  protected readonly budget = inject(StorageBudgetService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
 
   protected readonly maxAgeDays = OFFLINE_MAX_AGE_DAYS;
   protected readonly tables = signal<CachedTableSummary[]>([]);
-  protected readonly storage = signal<StorageUsage | null>(null);
   protected readonly busy = signal(false);
 
   constructor() {
@@ -188,7 +236,20 @@ export class SyncSettingsComponent {
   }
 
   protected isStale(line: CachedTableSummary): boolean {
-    return Date.now() - line.fetchedAt > OFFLINE_MAX_AGE_MS;
+    return this.cache.timestamp() - line.fetchedAt > OFFLINE_MAX_AGE_MS;
+  }
+
+  protected byTable(sizes: Record<string, number>): [string, number][] {
+    return Object.entries(sizes).sort((a, b) => b[1] - a[1]);
+  }
+
+  protected async askPersist(): Promise<void> {
+    const granted = await this.budget.persist();
+    this.snackBar.open(
+      this.translate.instant(granted === true ? 'offline.storage.persist_granted' : 'offline.storage.persist_refused'),
+      this.translate.instant('global.close'),
+      { duration: 6000 }
+    );
   }
 
   protected format(bytes: number): string {
@@ -227,15 +288,6 @@ export class SyncSettingsComponent {
 
   private async load(): Promise<void> {
     this.tables.set(await this.cache.summary());
-    try {
-      const estimate = await navigator.storage?.estimate?.();
-      this.storage.set(
-        estimate && typeof estimate.usage === 'number' && typeof estimate.quota === 'number'
-          ? { usage: estimate.usage, quota: estimate.quota }
-          : null
-      );
-    } catch {
-      this.storage.set(null);
-    }
+    await this.budget.refresh();
   }
 }

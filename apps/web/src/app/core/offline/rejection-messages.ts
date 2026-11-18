@@ -49,6 +49,6 @@ export function reasonKey(code: string | null | undefined): string | null {
 /** Whether a refused update or deletion may be sent again (a lock, a timeout, a busy server). */
 export function isTransientRejection(entry: OutboxEntry): boolean {
   return (
-    entry.state === 'rejected' && (entry.kind ?? 'update') !== 'insert' && entry.lastError !== null && TRANSIENT.has(entry.lastError.code)
+    entry.state === 'rejected' && (entry.kind ?? 'update') !== 'insert' && entry.lastError != null && TRANSIENT.has(entry.lastError.code)
   );
 }

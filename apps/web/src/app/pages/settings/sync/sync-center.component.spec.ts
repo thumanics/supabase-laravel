@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { AccountStateService } from 'src/app/core/offline/account-state.service';
 import { ConnectivityService } from 'src/app/core/offline/connectivity.service';
 import { IdPoolService } from 'src/app/core/offline/id-pool.service';
 import { OutboxService } from 'src/app/core/offline/outbox.service';
@@ -21,7 +22,7 @@ const entry = (extra: Partial<OutboxEntry>): OutboxEntry => ({
   key: '7',
   changes: {},
   base: {},
-  createdAt: 1_760_000_000_000,
+  createdAt: Date.now(),
   attempts: 1,
   lastError: null,
   state: 'pending',
@@ -70,6 +71,8 @@ describe('SyncCenterComponent', () => {
       history,
       pending: computed(() => entries().filter((candidate) => candidate.state === 'pending' || candidate.state === 'sending')),
       pendingEdits: computed(() => entries().filter((candidate) => candidate.state === 'pending' && (candidate.kind ?? 'update') === 'update')),
+      stale: computed(() => []),
+      sendStale: jasmine.createSpy('sendStale').and.resolveTo(true),
       pendingCreations: computed(() => []),
       pendingDeletions: computed(() => []),
       conflicts,
@@ -91,6 +94,7 @@ describe('SyncCenterComponent', () => {
       providers: [
         provideRouter([]),
         { provide: OutboxService, useValue: outbox },
+        { provide: AccountStateService, useValue: { notice: signal(null) } },
         { provide: PushService, useValue: { running: signal(false), paused: signal(null), sendNow } },
         { provide: IdPoolService, useValue: { tables: signal([]), levels: signal({}) } },
         { provide: ConnectivityService, useValue: { online: signal(true) } },
@@ -103,7 +107,8 @@ describe('SyncCenterComponent', () => {
         counts: { pending: '{{count}} waiting', merged: '{{count}} merged', conflicts: '{{count}} conflicts', rejected: '{{count}} refused', done: '{{count}} done', sending: '{{count}} sending' },
         reason: { forbidden: 'You are not allowed to make this change.', validation: 'A value is refused: {{message}}', try_later: 'The server was busy.' },
         merged: { applied: 'Applied by the server: {{columns}}' },
-        attention: '{{count}} to review'
+        attention: '{{count}} to review',
+        stale: { title: 'Too old ({{count}})' }
       }
     });
     translate.use('en');
@@ -308,5 +313,78 @@ describe('SyncCenterComponent', () => {
     badge.detectChanges();
 
     expect(badge.nativeElement.querySelector('[data-testid="entry-badge"]')?.textContent?.trim()).toBe('1 to review');
+  });
+
+  describe('a refused or waiting deletion, and entries of an older format', () => {
+    const category = { id: 57, slug: 'cat-57', name: 'Quarterly reports', icon: null, navigation_type: null, order: 3 };
+
+    it('shows the name of the row and the reason of a refused deletion, not a dump of empty columns', async () => {
+      entries.set([
+        entry({
+          id: 'd1',
+          key: '57',
+          kind: 'delete',
+          state: 'rejected',
+          changes: {},
+          base: category,
+          previous: category,
+          lastError: { code: '42501', message: 'permission denied', details: null }
+        })
+      ]);
+      await settle();
+
+      const line = text('outbox-rejected-d1');
+      expect(line).toContain('categories #57');
+      expect(text('rejected-label')).toBe('Quarterly reports');
+      expect(line).toContain('You are not allowed to make this change.');
+      expect(line).not.toContain('∅');
+      expect(line).not.toContain('slug');
+      expect(line).not.toContain('navigation_type');
+    });
+
+    it('shows just the reason when nothing names the row', async () => {
+      entries.set([
+        entry({ id: 'd2', key: '58', kind: 'delete', state: 'rejected', base: { id: 58, order: 1 }, lastError: { code: '42501', message: 'no', details: null } })
+      ]);
+      await settle();
+
+      expect(q('[data-testid="rejected-label"]')).toBeNull();
+      expect(text('outbox-rejected-d2')).not.toContain('∅');
+      expect(text('outbox-rejected-d2')).toContain('categories #58');
+    });
+
+    it('names the row of a deletion that is waiting', async () => {
+      outbox['pendingDeletions'] = computed(() => entries().filter((candidate) => candidate.kind === 'delete'));
+      entries.set([entry({ id: 'd3', key: '59', kind: 'delete', base: { id: 59, name: 'Old name' }, previous: { id: 59, name: 'Old name' } })]);
+      fixture = TestBed.createComponent(SyncCenterComponent);
+      await settle();
+
+      expect(text('pending-label')).toContain('Old name');
+    });
+
+    it('renders an entry written before the format had kinds, bases and errors without breaking', async () => {
+      const legacy = { id: 'old', userId: 'u', table: 'categories', key: '3', createdAt: 0, state: 'rejected' } as unknown as OutboxEntry;
+      entries.set([legacy, { ...legacy, id: 'old2', kind: 'delete' } as OutboxEntry]);
+
+      await settle();
+
+      expect(text('outbox-rejected-old')).toContain('categories #3');
+      expect(text('outbox-rejected-old2')).toContain('categories #3');
+    });
+  });
+
+  it('lists the changes that are too old to be sent on their own, and lets the person send or drop them', async () => {
+    const old = entry({ id: 's1', key: '4', changes: { name: 'x' }, base: { name: 'y' }, createdAt: Date.now() - 60 * 24 * 3600 * 1000 });
+    (outbox['stale'] as unknown) = computed(() => entries().filter((candidate) => candidate.id === 's1'));
+    entries.set([old]);
+    fixture = TestBed.createComponent(SyncCenterComponent);
+    await settle();
+
+    expect(text('stale-title')).toBe('Too old (1)');
+    all('[data-testid="stale-send"]')[0].click();
+    await settle();
+    expect(outbox['sendStale']).toHaveBeenCalledOnceWith('s1');
+    expect(sendNow).toHaveBeenCalled();
+    expect(all('[data-testid="stale-abandon"]').length).toBe(1);
   });
 });
