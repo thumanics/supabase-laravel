@@ -7,6 +7,7 @@ namespace SupabaseLaravel\Sync\Console;
 use Illuminate\Console\Command;
 use SupabaseLaravel\Sync\Journal\ChangeJournal;
 use SupabaseLaravel\Sync\Push\MutationLedger;
+use SupabaseLaravel\Sync\Reserve\IdBlocks;
 
 /**
  * Removes the journal entries older than `sync.retention_days` (35 by
@@ -17,9 +18,9 @@ class PruneCommand extends Command
 {
     protected $signature = 'sync:prune {--days= : Days to keep the journal (default: sync.retention_days)}';
 
-    protected $description = 'Remove the change-journal entries and the push ledger entries older than their retention';
+    protected $description = 'Remove the change-journal entries, the push ledger entries and the expired identifier blocks';
 
-    public function handle(ChangeJournal $journal, MutationLedger $ledger): int
+    public function handle(ChangeJournal $journal, MutationLedger $ledger, IdBlocks $blocks): int
     {
         $option = $this->option('days');
         $days = max(0, is_numeric($option) ? (int) $option : (int) config('sync.retention_days', 35));
@@ -33,6 +34,9 @@ class PruneCommand extends Command
         $forgotten = $ledger->prune($ledgerDays);
 
         $this->components->info("Removed {$forgotten} handled mutations older than {$ledgerDays} days.");
+
+        // Expired reservations: their ids stay burnt, nothing hands them out again.
+        $this->components->info('Removed '.$blocks->prune().' expired identifier blocks.');
 
         return self::SUCCESS;
     }

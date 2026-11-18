@@ -30,6 +30,17 @@ class PushTables
     }
 
     /**
+     * Whether the table accepts this kind of mutation (`update`, `insert`,
+     * `delete`): the `operations` of its entry, `update` alone by default.
+     */
+    public function allows(string $table, string $kind): bool
+    {
+        $operations = $this->config->get("sync.push.tables.{$table}.operations", [Mutation::UPDATE]);
+
+        return is_array($operations) && in_array($kind, $operations, true);
+    }
+
+    /**
      * @return list<string>
      */
     public function writable(string $table, Model $model): array
@@ -53,6 +64,26 @@ class PushTables
         }
 
         return $this->columns[$key] = $writable;
+    }
+
+    /**
+     * Every column of the table the API may name in a base: all but the hidden ones.
+     *
+     * @return list<string>
+     */
+    public function known(Model $model): array
+    {
+        $key = 'known'."\0".$model::class;
+        if (isset($this->columns[$key])) {
+            return $this->columns[$key];
+        }
+
+        $schemaColumns = Schema::connection($model->getConnectionName())->getColumnListing($model->getTable());
+
+        return $this->columns[$key] = array_values(array_filter(
+            $schemaColumns,
+            static fn (string $column): bool => ! in_array($column, $model->getHidden(), true),
+        ));
     }
 
     /**

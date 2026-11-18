@@ -14,8 +14,13 @@ use SupabaseLaravel\Rest\Exceptions\RestException;
  * is not well formed is refused whole (400 / 413), nothing of it is applied.
  *
  *     {"user": "<id of the account the outbox belongs to>",
- *      "mutations": [{"id": "<uuid>", "table": "categories", "key": 5,
- *                     "changes": {"name": "New"}, "base": {"name": "Old"}}]}
+ *      "mutations": [
+ *        {"id": "<uuid>", "table": "categories", "key": 5,
+ *         "changes": {"name": "New"}, "base": {"name": "Old"}},            update (kind may be left out)
+ *        {"id": "<uuid>", "kind": "insert", "table": "categories", "key": 77,
+ *         "values": {"name": "New"}},
+ *        {"id": "<uuid>", "kind": "delete", "table": "categories", "key": 5,
+ *         "base": {"name": "Old"}}]}
  */
 class PushPayload
 {
@@ -23,7 +28,7 @@ class PushPayload
 
     private const UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
 
-    private const MUTATION_FIELDS = ['id', 'table', 'key', 'changes', 'base'];
+    private const MUTATION_FIELDS = ['id', 'kind', 'table', 'key', 'changes', 'base', 'values'];
 
     public function __construct(private readonly Repository $config) {}
 
@@ -97,17 +102,46 @@ class PushPayload
             throw RestException::invalidBody("{$at}.key must be the primary key of a row.");
         }
 
-        $max = max(1, (int) $this->config->get('sync.push.max_changes', 30));
-        $changes = $this->columns($raw['changes'] ?? null, "{$at}.changes", $max, false);
-        $base = $this->columns($raw['base'] ?? [], "{$at}.base", $max, true);
+        // A UUID is one key whatever case the device spells it in.
+        if (preg_match(self::UUID, $key) === 1) {
+            $key = strtolower($key);
+        }
 
-        return new Mutation(strtolower($id), $table, $key, $changes, $base);
+        $kind = $raw['kind'] ?? Mutation::UPDATE;
+        if (! is_string($kind) || ! in_array($kind, Mutation::KINDS, true)) {
+            throw RestException::invalidBody("{$at}.kind must be update, insert or delete.");
+        }
+
+        // Each kind has its own fields: a field of another kind is a malformed
+        // batch, not something to ignore.
+        $allowed = match ($kind) {
+            Mutation::INSERT => ['values'],
+            Mutation::DELETE => ['base'],
+            default => ['changes', 'base'],
+        };
+        foreach (['changes', 'base', 'values'] as $field) {
+            if (array_key_exists($field, $raw) && ! in_array($field, $allowed, true)) {
+                throw RestException::invalidBody("{$at}.{$field} is not part of a {$kind} mutation.");
+            }
+        }
+
+        $max = max(1, (int) $this->config->get('sync.push.max_changes', 30));
+        $changes = $kind === Mutation::UPDATE ? $this->columns($raw['changes'] ?? null, "{$at}.changes", $max, false) : [];
+        $values = $kind === Mutation::INSERT ? $this->columns($raw['values'] ?? null, "{$at}.values", $max, false) : [];
+        $base = match ($kind) {
+            Mutation::INSERT => [],
+            // The base of a delete is the row as the API showed it: keys of any size and shape, only the plain ones are kept.
+            Mutation::DELETE => $this->columns($raw['base'] ?? [], "{$at}.base", max($max, (int) $this->config->get('sync.push.max_base', 100)), true, true),
+            default => $this->columns($raw['base'] ?? [], "{$at}.base", $max, true),
+        };
+
+        return new Mutation(strtolower($id), $table, $key, $changes, $base, $kind, $values);
     }
 
     /**
      * @return array<string, scalar|null>
      */
-    private function columns(mixed $value, string $at, int $max, bool $mayBeEmpty): array
+    private function columns(mixed $value, string $at, int $max, bool $mayBeEmpty, bool $plainOnly = false): array
     {
         if (! is_array($value) || ($value !== [] && array_is_list($value)) || (! $mayBeEmpty && $value === [])) {
             throw RestException::invalidBody("{$at} must be an object of column => value.");
@@ -120,6 +154,9 @@ class PushPayload
         foreach ($value as $column => $item) {
             if (! is_string($column) || preg_match(self::NAME, $column) !== 1) {
                 throw RestException::invalidBody("{$at} names something that is not a column.");
+            }
+            if ($plainOnly && ! is_scalar($item) && $item !== null) {
+                continue;
             }
             if (! is_scalar($item) && $item !== null) {
                 throw RestException::invalidBody("{$at}.{$column} must be a plain value.");

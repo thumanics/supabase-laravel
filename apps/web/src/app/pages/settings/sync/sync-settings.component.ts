@@ -1,13 +1,14 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { ConnectivityService } from 'src/app/core/offline/connectivity.service';
+import { IdPoolService } from 'src/app/core/offline/id-pool.service';
 import { OutboxService } from 'src/app/core/offline/outbox.service';
-import { OutboxEntry } from 'src/app/core/offline/outbox-model';
+import { DEPENDENCY_CODE, OutboxEntry, OutboxKind, kindOf, sameValue } from 'src/app/core/offline/outbox-model';
 import { PushService } from 'src/app/core/offline/push.service';
 import { SyncService } from 'src/app/core/offline/sync.service';
 import {
@@ -94,16 +95,35 @@ export interface StorageUsage {
             <p class="m-0 text-secondary text-sm" data-testid="outbox-empty">{{ 'outbox.empty' | translate }}</p>
           }
 
-          @if (outbox.pending().length > 0) {
-            <h3 class="m-0 text-sm">{{ 'outbox.pending.title' | translate: { count: outbox.pending().length } }}</h3>
-            <table class="sp-table" data-testid="outbox-pending-table">
+          @if (pool.tables().length > 0) {
+            <div class="flex flex-wrap items-center gap-3 text-sm" data-testid="pool-section">
+              <span class="text-secondary">{{ 'outbox.pool.title' | translate }}</span>
+              @for (table of pool.tables(); track table) {
+                <span class="sp-pill" [class.sp-pill--warn]="(pool.levels()[table] ?? 0) === 0" [attr.data-testid]="'pool-' + table">
+                  {{ 'outbox.pool.level' | translate: { table: table, count: pool.levels()[table] ?? 0 } }}
+                </span>
+              }
+            </div>
+          }
+
+          @for (group of pendingGroups(); track group.kind) {
+            <h3 class="m-0 text-sm">{{ 'outbox.pending.' + group.kind | translate: { count: group.entries.length } }}</h3>
+            <table class="sp-table" [attr.data-testid]="'outbox-pending-table-' + group.kind">
               <tbody>
-                @for (entry of outbox.pending(); track entry.id) {
+                @for (entry of group.entries; track entry.id) {
                   <tr [attr.data-testid]="'outbox-pending-' + entry.id">
                     <td>{{ entry.table }} #{{ entry.key }}</td>
                     <td>
-                      @for (column of columns(entry); track column) {
-                        <div>{{ column }}: {{ show(entry.base[column]) }} → {{ show(entry.changes[column]) }}</div>
+                      @if (group.kind === 'delete') {
+                        <div>{{ 'outbox.kind.delete' | translate }}</div>
+                      } @else if (group.kind === 'insert') {
+                        @for (column of columns(entry); track column) {
+                          <div>{{ column }}: {{ show(entry.changes[column]) }}</div>
+                        }
+                      } @else {
+                        @for (column of columns(entry); track column) {
+                          <div>{{ column }}: {{ show(entry.base[column]) }} → {{ show(entry.changes[column]) }}</div>
+                        }
                       }
                     </td>
                     <td>{{ entry.createdAt | date: 'medium' }}</td>
@@ -125,6 +145,17 @@ export interface StorageUsage {
             @for (entry of outbox.conflicts(); track entry.id) {
               <div class="flex flex-col gap-2 border p-3" [attr.data-testid]="'outbox-conflict-' + entry.id">
                 <strong>{{ entry.table }} #{{ entry.key }}</strong>
+                @if (entry.server === null) {
+                  <p class="m-0 text-secondary text-sm" data-testid="conflict-inaccessible">{{ 'outbox.conflicts.inaccessible' | translate }}</p>
+                  <div class="flex flex-wrap gap-2">
+                    <button mat-stroked-button type="button" data-testid="conflict-drop" (click)="outbox.discard(entry.id)">
+                      {{ 'outbox.rejected.dismiss' | translate }}
+                    </button>
+                  </div>
+                } @else {
+                @if (kind(entry) === 'delete') {
+                  <p class="m-0 text-secondary text-sm">{{ 'outbox.conflicts.delete_intro' | translate }}</p>
+                }
                 <table class="sp-table">
                   <thead>
                     <tr>
@@ -137,7 +168,7 @@ export interface StorageUsage {
                     @for (column of columns(entry); track column) {
                       <tr>
                         <td>{{ column }}</td>
-                        <td data-testid="conflict-mine">{{ show(entry.changes[column]) }}</td>
+                        <td data-testid="conflict-mine">{{ show(kind(entry) === 'delete' ? entry.base[column] : entry.changes[column]) }}</td>
                         <td data-testid="conflict-theirs">{{ show(entry.server?.[column]) }}</td>
                       </tr>
                     }
@@ -145,12 +176,13 @@ export interface StorageUsage {
                 </table>
                 <div class="flex flex-wrap gap-2">
                   <button mat-flat-button color="primary" type="button" data-testid="conflict-keep" (click)="outbox.keepMine(entry.id)">
-                    {{ 'outbox.conflicts.keep_mine' | translate }}
+                    {{ (kind(entry) === 'delete' ? 'outbox.conflicts.delete_anyway' : 'outbox.conflicts.keep_mine') | translate }}
                   </button>
                   <button mat-stroked-button type="button" data-testid="conflict-take" (click)="outbox.takeTheirs(entry.id)">
-                    {{ 'outbox.conflicts.take_theirs' | translate }}
+                    {{ (kind(entry) === 'delete' ? 'outbox.conflicts.keep_server_row' : 'outbox.conflicts.take_theirs') | translate }}
                   </button>
                 </div>
+                }
               </div>
             }
           }
@@ -167,7 +199,14 @@ export interface StorageUsage {
                         <div>{{ column }}: {{ show(entry.changes[column]) }}</div>
                       }
                     </td>
-                    <td>{{ entry.lastError?.message }}</td>
+                    <td>
+                      <span class="sp-pill">{{ 'outbox.kind.' + kind(entry) | translate }}</span>
+                      @if (entry.lastError?.code === dependencyCode) {
+                        {{ 'outbox.dependency' | translate }}
+                      } @else {
+                        {{ entry.lastError?.message }}
+                      }
+                    </td>
                     <td>
                       <button mat-stroked-button type="button" data-testid="rejected-dismiss" (click)="outbox.discard(entry.id)">
                         {{ 'outbox.rejected.dismiss' | translate }}
@@ -282,6 +321,8 @@ export class SyncSettingsComponent {
   protected readonly connectivity = inject(ConnectivityService);
   protected readonly outbox = inject(OutboxService);
   protected readonly push = inject(PushService);
+  protected readonly pool = inject(IdPoolService);
+  protected readonly dependencyCode = DEPENDENCY_CODE;
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
@@ -290,6 +331,15 @@ export class SyncSettingsComponent {
   protected readonly tables = signal<CachedTableSummary[]>([]);
   protected readonly storage = signal<StorageUsage | null>(null);
   protected readonly busy = signal(false);
+
+  /** The waiting changes, edits, creations and deletions apart. */
+  protected readonly pendingGroups = computed<{ kind: OutboxKind; entries: OutboxEntry[] }[]>(() =>
+    [
+      { kind: 'update' as const, entries: this.outbox.pendingEdits() },
+      { kind: 'insert' as const, entries: this.outbox.pendingCreations() },
+      { kind: 'delete' as const, entries: this.outbox.pendingDeletions() }
+    ].filter((group) => group.entries.length > 0)
+  );
 
   constructor() {
     // Reloads whenever the copy changes (a read refreshed it, it was cleared).
@@ -303,7 +353,16 @@ export class SyncSettingsComponent {
     return Date.now() - line.fetchedAt > OFFLINE_MAX_AGE_MS;
   }
 
+  protected kind(entry: OutboxEntry): OutboxKind {
+    return kindOf(entry);
+  }
+
+  /** The columns an entry is about; for a delete in conflict, the ones that differ on the server. */
   protected columns(entry: OutboxEntry): string[] {
+    if (kindOf(entry) === 'delete') {
+      const server = entry.server ?? {};
+      return Object.keys(entry.base).filter((column) => !sameValue(entry.base[column], server[column]));
+    }
     return Object.keys(entry.changes);
   }
 

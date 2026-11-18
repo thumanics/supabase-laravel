@@ -38,12 +38,22 @@ class MutationSchema
                 user_id text not null,
                 table_name varchar(63) not null,
                 row_key text not null,
+                kind varchar(10) not null default 'update',
                 outcome jsonb not null,
                 created_at timestamptz not null default pg_catalog.clock_timestamp()
             );
             create index if not exists sync_mutations_created_at_index on public.sync_mutations (created_at);
             create index if not exists sync_mutations_user_index on public.sync_mutations (user_id);
             SQL);
+    }
+
+    /**
+     * Step 4: a ledger created by step 3 has no `kind` yet (update, insert or
+     * delete: a replay of an id as another kind is refused).
+     */
+    public function addKind(): void
+    {
+        $this->connection()->getPdo()->exec("alter table public.sync_mutations add column if not exists kind varchar(10) not null default 'update'");
     }
 
     public function drop(): void

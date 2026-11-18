@@ -21,6 +21,12 @@ export interface OutboxError {
   details: string | null;
 }
 
+/** What an entry does. An entry written before step 4 has no `kind`: it is an update. */
+export type OutboxKind = 'update' | 'insert' | 'delete';
+
+/** The code the server gives a change whose creation was not accepted (same batch). */
+export const DEPENDENCY_CODE = 'SYNC070';
+
 export interface OutboxEntry {
   /** Local order of recording (the key of the store); absent before it is stored. */
   seq?: number;
@@ -31,16 +37,32 @@ export interface OutboxEntry {
   table: string;
   /** Primary key of the row, as text. */
   key: string;
-  /** Column => the value the user wants. */
+  /** `update` when absent. */
+  kind?: OutboxKind;
+  /**
+   * update: column => the value the user wants. insert: the values of the new
+   * row (the key is `key`). delete: empty.
+   */
   changes: Record<string, unknown>;
-  /** Column => the value the device had when the FIRST edit of the column was made. */
+  /**
+   * update: column => the value the device had when the FIRST edit of the
+   * column was made. delete: what the device knew of the row (the ORIGINAL
+   * values when an update came first), sent as the `base`; empty = delete
+   * whatever the row became. insert: empty.
+   */
   base: Record<string, unknown>;
+  /** delete only: the row as it was before the optimistic delete (to put it back). */
+  previous?: Record<string, unknown>;
   createdAt: number;
   attempts: number;
   lastError: OutboxError | null;
   state: OutboxState;
-  /** Conflict only: the server's current values of the changed columns. */
+  /** Conflict only: the server's current values of the changed columns (a delete: the whole row). */
   server: Record<string, unknown> | null;
+}
+
+export function kindOf(entry: OutboxEntry): OutboxKind {
+  return entry.kind ?? 'update';
 }
 
 /** Entries that still stand for a change shown on screen. */
@@ -82,7 +104,7 @@ export function restoreColumns(
 ): Record<string, unknown> {
   const next = { ...row };
   for (const column of columns) {
-    const holder = [...others].reverse().find((entry) => isLive(entry) && column in entry.changes);
+    const holder = [...others].reverse().find((entry) => isLive(entry) && kindOf(entry) !== 'delete' && column in entry.changes);
     if (holder !== undefined) {
       next[column] = holder.changes[column];
     } else if (column in values) {
@@ -96,9 +118,31 @@ export function restoreColumns(
 export function overlayRow(row: Record<string, unknown>, entries: OutboxEntry[]): Record<string, unknown> {
   let next = row;
   for (const entry of entries) {
-    if (isLive(entry)) {
+    if (isLive(entry) && kindOf(entry) !== 'delete') {
       next = { ...next, ...entry.changes };
     }
   }
   return next;
 }
+
+/**
+ * The tables whose rows may be created without a network, and how their keys
+ * are made. `int`: reserved ids handed out by the server (`POST /sync/v1/reserve`,
+ * see `IdPoolService`); `uuid`: made on the device. MUST match
+ * `sync.push.tables.<table>.operations` of the API.
+ */
+export const OUTBOX_INSERT_TABLES: Readonly<Record<string, 'int' | 'uuid'>> = { categories: 'int' };
+
+/** The tables whose rows may be deleted without a network. Same rule. */
+export const OUTBOX_DELETE_TABLES: readonly string[] = ['categories'];
+
+/**
+ * The columns a delete compares with the server's row (its `base`), per table: the
+ * real columns that are the user's data. The local row is the API Resource's
+ * output, which also holds computed keys (`display_name`...) and timestamps
+ * that are not columns: they are never sent. A table not listed sends the plain
+ * values of the row; the server ignores what is not a column either way.
+ */
+export const OUTBOX_BASE_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  categories: ['name', 'icon', 'navigation_type', 'order']
+};

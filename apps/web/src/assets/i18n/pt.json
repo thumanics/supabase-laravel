@@ -2795,6 +2795,17 @@
     "confirm_signout": "{{count}} alteração(ões) não sincronizada(s) serão perdidas. Terminar a sessão mesmo assim?",
     "confirm_clear": "{{count}} alteração(ões) não sincronizada(s) também serão perdidas.",
     "gone": "Esta linha já não existe ou já não a pode ver.",
+    "pool": {
+      "title": "Identificadores reservados para criar linhas offline",
+      "level": "{{table}}: {{count}} disponível(is)"
+    },
+    "pool_empty": "Já não há identificadores disponíveis offline, volte a ligar-se para obter mais.",
+    "dependency": "Depende de uma criação que não foi aceite: a linha nunca existiu.",
+    "kind": {
+      "update": "Alteração",
+      "insert": "Criação",
+      "delete": "Eliminação"
+    },
     "title": "Alterações feitas sem rede",
     "intro": "As alterações a uma linha feitas sem rede ficam aqui e são enviadas ao servidor assim que ele responder e a sua sessão for confirmada.",
     "send_now": "Enviar agora",
@@ -2809,7 +2820,9 @@
       "sending": "A enviar"
     },
     "pending": {
-      "title": "Em espera ({{count}})"
+      "update": "Alterações em espera ({{count}})",
+      "insert": "Criações em espera ({{count}})",
+      "delete": "Eliminações em espera ({{count}})"
     },
     "conflicts": {
       "title": "Conflitos ({{count}})",
@@ -2818,7 +2831,11 @@
       "mine": "A minha versão",
       "theirs": "Versão do servidor",
       "keep_mine": "Manter a minha versão",
-      "take_theirs": "Usar a do servidor"
+      "take_theirs": "Usar a do servidor",
+      "delete_intro": "Esta linha mudou no servidor desde que a eliminou. Nada foi eliminado: escolha.",
+      "delete_anyway": "Eliminar mesmo assim",
+      "keep_server_row": "Manter a linha do servidor",
+      "inaccessible": "A linha já não está acessível: o servidor já não a pode mostrar. Só pode abandonar esta alteração."
     },
     "rejected": {
       "title": "Recusadas ({{count}})",

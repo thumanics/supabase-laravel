@@ -2796,6 +2796,17 @@
     "confirm_signout": "{{count}} unsynchronised change(s) will be lost. Sign out anyway?",
     "confirm_clear": "{{count}} unsynchronised change(s) will be lost too.",
     "gone": "This row no longer exists or you can no longer see it.",
+    "pool": {
+      "title": "Identifiers reserved to create rows offline",
+      "level": "{{table}}: {{count}} available"
+    },
+    "pool_empty": "No identifiers left to create rows offline, reconnect to get some.",
+    "dependency": "Depends on a creation that was not accepted: the row never existed.",
+    "kind": {
+      "update": "Edit",
+      "insert": "Creation",
+      "delete": "Deletion"
+    },
     "title": "Changes made offline",
     "intro": "Changes to a row made without a network are kept here, then sent to the server as soon as it answers and your session is confirmed.",
     "send_now": "Send now",
@@ -2810,7 +2821,9 @@
       "sending": "Sending"
     },
     "pending": {
-      "title": "Waiting ({{count}})"
+      "update": "Edits waiting ({{count}})",
+      "insert": "Creations waiting ({{count}})",
+      "delete": "Deletions waiting ({{count}})"
     },
     "conflicts": {
       "title": "Conflicts ({{count}})",
@@ -2819,7 +2832,11 @@
       "mine": "My version",
       "theirs": "Server version",
       "keep_mine": "Keep my version",
-      "take_theirs": "Take the server’s"
+      "take_theirs": "Take the server’s",
+      "delete_intro": "This row changed on the server since you deleted it. Nothing was deleted: choose.",
+      "delete_anyway": "Delete anyway",
+      "keep_server_row": "Keep the server’s row",
+      "inaccessible": "The row is no longer accessible: the server can no longer show it to you. You can only drop this change."
     },
     "rejected": {
       "title": "Refused ({{count}})",

@@ -1,6 +1,6 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { DBSchema, IDBPDatabase, IDBPTransaction, StoreNames, deleteDB, openDB } from 'idb';
-import { OutboxEntry, OutboxError, isLive, overlayRow, restoreColumns, sameValue } from './outbox-model';
+import { DEPENDENCY_CODE, OUTBOX_BASE_COLUMNS, OutboxEntry, OutboxError, isLive, kindOf, overlayRow, restoreColumns, sameValue } from './outbox-model';
 
 /** Name of the IndexedDB database holding the local copy. */
 export const OFFLINE_DB_NAME = new InjectionToken<string>('OFFLINE_DB_NAME', {
@@ -12,10 +12,10 @@ export const OFFLINE_DB_NAME = new InjectionToken<string>('OFFLINE_DB_NAME', {
  * Structure version of the local database. Raise it with a new entry of
  * `MIGRATIONS`, never by editing an existing one.
  */
-export const OFFLINE_DB_VERSION = 4;
+export const OFFLINE_DB_VERSION = 5;
 
 /** Every store the current structure has: checked when the database is opened. */
-const OFFLINE_STORES = ['meta', 'queries', 'responses', 'rows', 'outbox'] as const;
+const OFFLINE_STORES = ['meta', 'queries', 'responses', 'rows', 'outbox', 'idpool'] as const;
 
 /** One cached answer of the Data API: a query of a table and the rows it returned. */
 export interface CachedQuery {
@@ -65,6 +65,18 @@ export interface TableRow {
   row: Record<string, unknown>;
 }
 
+/**
+ * An id the server reserved for a user (step 4), waiting to be used by a row
+ * created without a network. Bound to the user it was reserved for.
+ */
+export interface IdPoolItem {
+  userId: string;
+  table: string;
+  id: number;
+  /** Epoch ms after which the server refuses it. */
+  expiresAt: number;
+}
+
 /** Prefix of the `meta` keys that hold the pull state of one table (JSON text, `SyncTableState`). */
 export const SYNC_META_PREFIX = 'sync:';
 
@@ -97,6 +109,12 @@ interface OfflineSchema extends DBSchema {
     key: number;
     value: OutboxEntry;
     indexes: { 'by-id': string; 'by-user': string };
+  };
+  /** The reserved ids a user may still give to a row created offline (step 4). Cleared with the copy; never shared between users. */
+  idpool: {
+    key: [string, string, number];
+    value: IdPoolItem;
+    indexes: { 'by-user': string };
   };
 }
 
@@ -133,6 +151,11 @@ const MIGRATIONS: Record<number, Upgrade> = {
     const outbox = db.createObjectStore('outbox', { keyPath: 'seq', autoIncrement: true });
     outbox.createIndex('by-id', 'id', { unique: true });
     outbox.createIndex('by-user', 'userId');
+  },
+  // The pool of reserved ids per user and table (step 4).
+  5: (db) => {
+    const pool = db.createObjectStore('idpool', { keyPath: ['userId', 'table', 'id'] });
+    pool.createIndex('by-user', 'userId');
   }
 };
 
@@ -292,11 +315,12 @@ export class OfflineStore {
   /** Drops the cached answers; keeps the metadata. */
   async clearCopy(): Promise<void> {
     const db = await this.db();
-    const tx = db.transaction(['queries', 'responses', 'rows', 'meta'], 'readwrite');
+    const tx = db.transaction(['queries', 'responses', 'rows', 'meta', 'idpool'], 'readwrite');
     await Promise.all([
       tx.objectStore('queries').clear(),
       tx.objectStore('responses').clear(),
       tx.objectStore('rows').clear(),
+      tx.objectStore('idpool').clear(),
       deleteSyncMeta(tx.objectStore('meta')),
       tx.done
     ]);
@@ -309,11 +333,12 @@ export class OfflineStore {
    */
   async clearForNewOwner(): Promise<void> {
     const db = await this.db();
-    const tx = db.transaction(['queries', 'responses', 'rows', 'meta'], 'readwrite');
+    const tx = db.transaction(['queries', 'responses', 'rows', 'meta', 'idpool'], 'readwrite');
     await Promise.all([
       tx.objectStore('queries').clear(),
       tx.objectStore('responses').clear(),
       tx.objectStore('rows').clear(),
+      tx.objectStore('idpool').clear(),
       deleteSyncMeta(tx.objectStore('meta')),
       tx.objectStore('meta').delete('owner'),
       tx.done
@@ -323,11 +348,12 @@ export class OfflineStore {
   /** Drops everything: the copy, who owned it and the session snapshot. */
   async clearAll(): Promise<void> {
     const db = await this.db();
-    const tx = db.transaction(['queries', 'responses', 'rows', 'meta'], 'readwrite');
+    const tx = db.transaction(['queries', 'responses', 'rows', 'meta', 'idpool'], 'readwrite');
     await Promise.all([
       tx.objectStore('queries').clear(),
       tx.objectStore('responses').clear(),
       tx.objectStore('rows').clear(),
+      tx.objectStore('idpool').clear(),
       tx.objectStore('meta').clear(),
       tx.done
     ]);
@@ -386,6 +412,10 @@ export class OfflineStore {
     try {
       for (const row of page.upserts) {
         const mine = waiting.filter((entry) => entry.key === row.key);
+        if (mine.some((entry) => kindOf(entry) === 'delete' && isLive(entry))) {
+          // Deleted here, not sent yet: a pull does not bring it back.
+          continue;
+        }
         jobs.push(rows.put(mine.length === 0 ? row : { ...row, row: overlayRow(row.row, mine) }));
       }
       for (const key of page.remove) {
@@ -477,6 +507,14 @@ export class OfflineStore {
     const row = { ...before, ...changes };
     await rows.put({ table: args.table, key: args.key, row });
 
+    if (open !== undefined && open.seq !== undefined && kindOf(open) === 'insert') {
+      // The creation has not left yet: the edit is part of it.
+      const entry: OutboxEntry = { ...open, changes: { ...open.changes, ...changes } };
+      await outbox.put(entry);
+      await tx.done;
+      return { kind: 'queued', row, entry };
+    }
+
     if (open !== undefined && open.seq !== undefined) {
       const base = { ...open.base };
       for (const column of Object.keys(changes)) {
@@ -524,6 +562,173 @@ export class OfflineStore {
     const seq = await outbox.add(entry);
     await tx.done;
     return { kind: 'queued', row, entry: { ...entry, seq } };
+  }
+
+  // -------------------------------------------------------------------
+  // Creations and deletions (step 4)
+  // -------------------------------------------------------------------
+
+  /**
+   * Records a row created without a network: the row is added to the local
+   * copy and an `insert` entry is queued, in ONE transaction, with the key
+   * taken in the same transaction (the pool of reserved ids of the user for an
+   * integer key, `uuid` for a table whose keys are made on the device).
+   *
+   * - `empty`: no reserved id is left (the create fails, nothing is invented);
+   * - `queued`: `row` is the row as the copy now shows it.
+   */
+  async stageInsert(args: {
+    userId: string;
+    table: string;
+    primaryKey: string;
+    keyKind: 'int' | 'uuid';
+    uuid: string;
+    values: Record<string, unknown>;
+    newId: string;
+    now: number;
+  }): Promise<{ kind: 'empty' } | { kind: 'queued'; row: Record<string, unknown>; entry: OutboxEntry }> {
+    const db = await this.db();
+    const tx = db.transaction(['outbox', 'rows', 'idpool'], 'readwrite');
+    let key = args.uuid;
+    if (args.keyKind === 'int') {
+      const taken = await takeFromPool(tx.objectStore('idpool'), args.userId, args.table, args.now);
+      if (taken === null) {
+        await tx.done;
+        return { kind: 'empty' };
+      }
+      key = String(taken);
+    }
+    const row = { ...args.values, [args.primaryKey]: args.keyKind === 'int' ? Number(key) : key };
+    await tx.objectStore('rows').put({ table: args.table, key, row });
+    const entry: OutboxEntry = {
+      id: args.newId,
+      userId: args.userId,
+      table: args.table,
+      key,
+      kind: 'insert',
+      changes: { ...args.values },
+      base: {},
+      createdAt: args.now,
+      attempts: 0,
+      lastError: null,
+      state: 'pending',
+      server: null
+    };
+    const seq = await tx.objectStore('outbox').add(entry);
+    await tx.done;
+    return { kind: 'queued', row, entry: { ...entry, seq } };
+  }
+
+  /**
+   * Records the deletion of a row: the row leaves the local copy and a
+   * `delete` entry is queued, in ONE transaction. Coalescing:
+   *
+   * - the row's creation has not left yet: both vanish, nothing is queued
+   *   (`cancelled`);
+   * - edits of the row are waiting: they are dropped and ONE delete is queued
+   *   carrying their ORIGINAL base (what the device first knew);
+   * - otherwise the delete carries the scalar columns of the row as its base.
+   */
+  async stageDelete(args: { userId: string; table: string; key: string; newId: string; now: number }): Promise<
+    | { kind: 'missing' }
+    | { kind: 'cancelled'; row: Record<string, unknown> }
+    | { kind: 'queued'; row: Record<string, unknown>; entry: OutboxEntry }
+  > {
+    const db = await this.db();
+    const tx = db.transaction(['outbox', 'rows'], 'readwrite');
+    const rows = tx.objectStore('rows');
+    const outbox = tx.objectStore('outbox');
+
+    const stored = await rows.get([args.table, args.key]);
+    if (stored === undefined) {
+      await tx.done;
+      return { kind: 'missing' };
+    }
+    const mine = (await outbox.index('by-user').getAll(args.userId)).filter(
+      (entry) => entry.table === args.table && entry.key === args.key && isLive(entry)
+    );
+
+    const unsent = mine.find((entry) => kindOf(entry) === 'insert' && entry.state === 'pending');
+    if (unsent !== undefined) {
+      for (const entry of mine) {
+        if (entry.seq !== undefined && entry.state !== 'sending') {
+          await outbox.delete(entry.seq);
+        }
+      }
+      await rows.delete([args.table, args.key]);
+      await tx.done;
+      return { kind: 'cancelled', row: stored.row };
+    }
+
+    const edits = mine.filter((entry) => kindOf(entry) === 'update' && (entry.state === 'pending' || entry.state === 'conflict'));
+    let base: Record<string, unknown> = {};
+    let previous = stored.row;
+    if (edits.length > 0) {
+      for (const edit of edits) {
+        for (const [column, value] of Object.entries(edit.base)) {
+          if (!(column in base)) {
+            base[column] = value;
+          }
+        }
+        if (edit.seq !== undefined) {
+          await outbox.delete(edit.seq);
+        }
+      }
+      previous = { ...stored.row, ...base };
+    } else {
+      base = scalarColumns(stored.row, OUTBOX_BASE_COLUMNS[args.table]);
+    }
+
+    await rows.delete([args.table, args.key]);
+    const entry: OutboxEntry = {
+      id: args.newId,
+      userId: args.userId,
+      table: args.table,
+      key: args.key,
+      kind: 'delete',
+      changes: {},
+      base,
+      previous,
+      createdAt: args.now,
+      attempts: 0,
+      lastError: null,
+      state: 'pending',
+      server: null
+    };
+    const seq = await outbox.add(entry);
+    await tx.done;
+    return { kind: 'queued', row: previous, entry: { ...entry, seq } };
+  }
+
+  // -------------------------------------------------------------------
+  // Reserved identifiers (step 4): the pool of a user, per table
+  // -------------------------------------------------------------------
+
+  /** Adds a block of ids the server reserved for `userId`. */
+  async poolAdd(userId: string, table: string, ids: number[], expiresAt: number): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction('idpool', 'readwrite');
+    for (const id of ids) {
+      await tx.store.put({ userId, table, id, expiresAt });
+    }
+    await tx.done;
+  }
+
+  /** Unexpired ids the user holds for each table. */
+  async poolLevels(userId: string, now: number): Promise<Record<string, number>> {
+    const db = await this.db();
+    const levels: Record<string, number> = {};
+    for (const item of await db.getAllFromIndex('idpool', 'by-user', userId)) {
+      if (item.expiresAt > now) {
+        levels[item.table] = (levels[item.table] ?? 0) + 1;
+      }
+    }
+    return levels;
+  }
+
+  /** Every id of the pool, whoever it belongs to (tests). */
+  async poolAll(): Promise<IdPoolItem[]> {
+    return (await this.db()).getAll('idpool');
   }
 
   /** Whether the row has an edit that is not settled yet (it must go through the queue, in order). */
@@ -584,9 +789,10 @@ export class OfflineStore {
     id: string,
     outcome:
       | { kind: 'applied'; row: Record<string, unknown> | null }
-      | { kind: 'conflict'; server: Record<string, unknown> }
+      | { kind: 'conflict'; server: Record<string, unknown> | null }
       | { kind: 'rejected'; error: OutboxError }
   ): Promise<boolean> {
+    // (a creation that conflicts is turned into a refusal below)
     const db = await this.db();
     const tx = db.transaction(['outbox', 'rows'], 'readwrite');
     const all = await tx.objectStore('outbox').index('by-user').getAll(userId);
@@ -597,17 +803,43 @@ export class OfflineStore {
     }
     const others = all.filter((candidate) => candidate.table === entry.table && candidate.key === entry.key && candidate.seq !== entry.seq);
     const rows = tx.objectStore('rows');
+    const kind = kindOf(entry);
+
+    if (outcome.kind === 'conflict' && kind === 'insert') {
+      // A creation has nothing to conflict with: it was not accepted.
+      outcome = { kind: 'rejected', error: { code: 'conflict', message: 'The row could not be created.', details: null } };
+    }
 
     if (outcome.kind === 'applied') {
       await tx.objectStore('outbox').delete(entry.seq);
-      if (outcome.row !== null) {
+      if (kind !== 'delete' && outcome.row !== null) {
         await rows.put({ table: entry.table, key: entry.key, row: overlayRow(outcome.row, others) });
       }
     } else if (outcome.kind === 'conflict') {
       await tx.objectStore('outbox').put({ ...entry, state: 'conflict', server: outcome.server, lastError: null });
     } else {
       await tx.objectStore('outbox').put({ ...entry, state: 'rejected', server: null, lastError: outcome.error });
-      await this.restore(rows, entry, entry.base, others);
+      if (kind === 'insert') {
+        // The optimistic row never existed: it goes, and so does what was queued on it.
+        await rows.delete([entry.table, entry.key]);
+        for (const later of others) {
+          if (later.seq !== undefined && later.seq > entry.seq && isLive(later)) {
+            await tx.objectStore('outbox').put({
+              ...later,
+              state: 'rejected',
+              server: null,
+              lastError: { code: DEPENDENCY_CODE, message: 'This change depends on a creation that was not accepted.', details: null }
+            });
+          }
+        }
+      } else if (kind === 'delete') {
+        // The row is still there on the server: put it back (unless it never existed).
+        if (outcome.error.code !== DEPENDENCY_CODE && entry.previous !== undefined) {
+          await rows.put({ table: entry.table, key: entry.key, row: entry.previous });
+        }
+      } else {
+        await this.restore(rows, entry, entry.base, others);
+      }
     }
     await tx.done;
     return true;
@@ -622,7 +854,9 @@ export class OfflineStore {
       await tx.done;
       return false;
     }
-    await tx.store.put({ ...entry, id: newId, base: { ...entry.base, ...entry.server }, server: null, state: 'pending', attempts: 0, lastError: null });
+    // A delete kept goes again WITHOUT a base ("delete anyway"): whatever the row became.
+    const base = kindOf(entry) === 'delete' ? {} : { ...entry.base, ...entry.server };
+    await tx.store.put({ ...entry, id: newId, base, server: null, state: 'pending', attempts: 0, lastError: null });
     await tx.done;
     return true;
   }
@@ -639,7 +873,12 @@ export class OfflineStore {
     }
     const others = all.filter((candidate) => candidate.table === entry.table && candidate.key === entry.key && candidate.seq !== entry.seq);
     await tx.objectStore('outbox').delete(entry.seq);
-    await this.restore(tx.objectStore('rows'), entry, entry.server, others);
+    if (kindOf(entry) === 'delete') {
+      // Keep the server's row: it comes back as the server has it.
+      await tx.objectStore('rows').put({ table: entry.table, key: entry.key, row: entry.server });
+    } else {
+      await this.restore(tx.objectStore('rows'), entry, entry.server, others);
+    }
     await tx.done;
     return true;
   }
@@ -657,7 +896,22 @@ export class OfflineStore {
     const others = all.filter((candidate) => candidate.table === entry.table && candidate.key === entry.key && candidate.seq !== entry.seq);
     await tx.objectStore('outbox').delete(entry.seq);
     if (isLive(entry)) {
-      await this.restore(tx.objectStore('rows'), entry, entry.base, others);
+      const rows = tx.objectStore('rows');
+      if (kindOf(entry) === 'insert') {
+        await rows.delete([entry.table, entry.key]);
+        for (const later of others) {
+          if (later.seq !== undefined && later.seq > entry.seq && isLive(later)) {
+            await tx.objectStore('outbox').delete(later.seq);
+          }
+        }
+      } else if (kindOf(entry) === 'delete') {
+        // A conflict whose row the user can no longer see: nothing to put back.
+        if (entry.previous !== undefined && !(entry.state === 'conflict' && entry.server === null)) {
+          await rows.put({ table: entry.table, key: entry.key, row: entry.previous });
+        }
+      } else {
+        await this.restore(rows, entry, entry.base, others);
+      }
     }
     await tx.done;
     return true;
@@ -709,4 +963,42 @@ export class OfflineStore {
 interface RowsStore {
   get(key: [string, string]): Promise<TableRow | undefined>;
   put(value: TableRow): Promise<unknown>;
+}
+
+
+/** The columns of a row whose values are plain (what a delete's base can compare). */
+function scalarColumns(row: Record<string, unknown>, only?: readonly string[]): Record<string, unknown> {
+  const columns: Record<string, unknown> = {};
+  for (const [column, value] of Object.entries(row)) {
+    if (only !== undefined && !only.includes(column)) {
+      continue;
+    }
+    if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) {
+      columns[column] = value;
+    }
+  }
+  return columns;
+}
+
+/** Takes the smallest unexpired id of the user's pool for the table (and drops the expired ones); null when none is left. */
+async function takeFromPool(
+  pool: {
+    index(name: 'by-user'): { getAll(query: string): Promise<IdPoolItem[]> };
+    delete(key: [string, string, number]): Promise<void>;
+  },
+  userId: string,
+  table: string,
+  now: number
+): Promise<number | null> {
+  const mine = (await pool.index('by-user').getAll(userId)).filter((item) => item.table === table);
+  const usable = mine.filter((item) => item.expiresAt > now).sort((a, b) => a.id - b.id);
+  for (const item of mine.filter((candidate) => candidate.expiresAt <= now)) {
+    await pool.delete([item.userId, item.table, item.id]);
+  }
+  const next = usable[0];
+  if (next === undefined) {
+    return null;
+  }
+  await pool.delete([next.userId, next.table, next.id]);
+  return next.id;
 }

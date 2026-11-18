@@ -6,7 +6,7 @@ import { RestError, RestRequest, RestResponse } from '../data-client/rest-types'
 import { ConnectivityService, isNetworkFailure } from './connectivity.service';
 import { OFFLINE_ERROR_WRITE, OfflineCache } from './offline-cache.service';
 import { OfflineStore, SYNC_META_PREFIX } from './offline-store';
-import { OutboxEntry } from './outbox-model';
+import { OUTBOX_DELETE_TABLES, OUTBOX_INSERT_TABLES, OutboxEntry, OutboxKind, kindOf } from './outbox-model';
 import { parseSyncState } from './sync-state';
 
 /**
@@ -16,20 +16,31 @@ import { parseSyncState } from './sync-state';
  */
 export const OUTBOX_TABLES: readonly string[] = ['categories'];
 
+/** The error code of a creation that found no reserved id left (offline, pool empty). */
+export const OFFLINE_ERROR_POOL_EMPTY = 'offline_pool_empty';
+
 const COLUMN = /^[A-Za-z_][A-Za-z0-9_]{0,62}$/;
 const KEY = /^[A-Za-z0-9_-]{1,64}$/;
 
-/** What `target()` understood of a request: one existing row, the columns to change. */
+/**
+ * What `target()` understood of a request: the update of one existing row
+ * (`changes`), the creation of one row (`changes` are its values, no key yet)
+ * or the deletion of one row.
+ */
 export interface QueueTarget {
+  kind: OutboxKind;
   table: string;
-  /** The column the request filters on (`id` in `id=eq.5`): it must be the primary key. */
+  /** The column the request filters on (`id` in `id=eq.5`): it must be the primary key. Empty for a creation. */
   column: string;
+  /** Empty for a creation: the key comes from the pool of reserved ids (or is made on the device). */
   key: string;
   changes: Record<string, unknown>;
 }
 
 const FALLBACK_MESSAGES: Record<string, string> = {
   'outbox.gone': 'This row no longer exists or you can no longer see it.',
+  'outbox.pool_empty': 'No identifiers left to create rows offline: reconnect to get some.',
+  'outbox.dependency': 'This change depends on a creation that was not accepted.',
   'outbox.confirm_signout': '{{count}} unsynchronised change(s) will be lost. Sign out anyway?'
 };
 
@@ -58,6 +69,10 @@ export class OutboxService {
   /** The entries of the signed-in user, in order of recording. */
   readonly entries = signal<OutboxEntry[]>([]);
   readonly pending = computed(() => this.entries().filter((entry) => entry.state === 'pending' || entry.state === 'sending'));
+  /** The pending entries by what they do: edits, creations, deletions. */
+  readonly pendingEdits = computed(() => this.pending().filter((entry) => kindOf(entry) === 'update'));
+  readonly pendingCreations = computed(() => this.pending().filter((entry) => kindOf(entry) === 'insert'));
+  readonly pendingDeletions = computed(() => this.pending().filter((entry) => kindOf(entry) === 'delete'));
   readonly conflicts = computed(() => this.entries().filter((entry) => entry.state === 'conflict'));
   readonly rejected = computed(() => this.entries().filter((entry) => entry.state === 'rejected'));
   /** Changes not yet on the server (what a sign-out would lose). */
@@ -92,53 +107,34 @@ export class OutboxService {
   // ---------------------------------------------------------------------
 
   /**
-   * The request as an update of one row of a push-enabled table, or null
-   * (anything else: another method, another table, a filter that is not a
-   * single key, a value that is not a plain one).
+   * The request as a change a push-enabled table accepts offline, or null
+   * (anything else: another method or table, a filter that is not a single
+   * key, a value that is not a plain one, an upsert).
+   *
+   *  - PATCH one row (`id=eq.<key>`): an update;
+   *  - POST one object: a creation (a body that names the key itself is not
+   *    queued: the key of a created row is the one reserved for it);
+   *  - DELETE one row (`id=eq.<key>`): a deletion.
    */
   target(request: RestRequest): QueueTarget | null {
-    if (request.method !== 'PATCH' || !OUTBOX_TABLES.includes(request.table)) {
-      return null;
+    if (request.method === 'PATCH' && OUTBOX_TABLES.includes(request.table)) {
+      const changes = plainValues(request.body);
+      const filter = changes === null ? null : keyFilter(request.query);
+      return changes === null || filter === null ? null : { kind: 'update', table: request.table, column: filter.column, key: filter.key, changes };
     }
-    const body = request.body;
-    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-      return null;
-    }
-    const changes: Record<string, unknown> = {};
-    for (const [column, value] of Object.entries(body)) {
-      if (!COLUMN.test(column) || (typeof value === 'object' && value !== null) || typeof value === 'undefined') {
+    if (request.method === 'POST' && Object.hasOwn(OUTBOX_INSERT_TABLES, request.table)) {
+      const values = plainValues(request.body);
+      const prefer = Object.entries(request.headers).find(([name]) => name.toLowerCase() === 'prefer')?.[1] ?? '';
+      if (values === null || /resolution=/.test(prefer) || !onlySelect(request.query)) {
         return null;
       }
-      changes[column] = value;
+      return { kind: 'insert', table: request.table, column: '', key: '', changes: values };
     }
-    if (Object.keys(changes).length === 0) {
-      return null;
+    if (request.method === 'DELETE' && OUTBOX_DELETE_TABLES.includes(request.table)) {
+      const filter = keyFilter(request.query);
+      return filter === null ? null : { kind: 'delete', table: request.table, column: filter.column, key: filter.key, changes: {} };
     }
-
-    let filter: { column: string; key: string } | null = null;
-    for (const part of request.query.split('&')) {
-      if (part === '') {
-        continue;
-      }
-      const separator = part.indexOf('=');
-      if (separator < 0) {
-        return null;
-      }
-      const name = safeDecode(part.slice(0, separator));
-      const value = safeDecode(part.slice(separator + 1));
-      if (name === null || value === null) {
-        return null;
-      }
-      if (name === 'select') {
-        continue;
-      }
-      const match = /^eq\.(.+)$/.exec(value);
-      if (filter !== null || !COLUMN.test(name) || match === null || !KEY.test(match[1])) {
-        return null;
-      }
-      filter = { column: name, key: match[1] };
-    }
-    return filter === null ? null : { table: request.table, column: filter.column, key: filter.key, changes };
+    return null;
   }
 
   /** Runs the update: straight to the network when it can be, through the queue otherwise. */
@@ -175,8 +171,15 @@ export class OutboxService {
     try {
       // A table that is not completely copied has no base to compare with.
       const state = parseSyncState(await this.store.getMeta(`${SYNC_META_PREFIX}${target.table}`));
-      if (!state.ready || state.primaryKey === null || state.primaryKey !== target.column) {
+      if (!state.ready || state.primaryKey === null || (target.kind !== 'insert' && state.primaryKey !== target.column)) {
         return 'direct';
+      }
+      if (target.kind === 'insert') {
+        // A body that names the key is a key the server did not reserve: not ours to queue.
+        if (state.primaryKey in target.changes) {
+          return 'direct';
+        }
+        return this.connectivity.offline() ? 'queue' : 'try';
       }
       if (this.connectivity.offline()) {
         return 'queue';
@@ -193,28 +196,58 @@ export class OutboxService {
     request: RestRequest,
     target: QueueTarget
   ): Promise<RestResponse<unknown>> {
-    const holder: { staged: Awaited<ReturnType<OfflineStore['stageUpdate']>> } = { staged: { kind: 'missing' } };
+    const holder: {
+      update: Awaited<ReturnType<OfflineStore['stageUpdate']>>;
+      insert: Awaited<ReturnType<OfflineStore['stageInsert']>>;
+      remove: Awaited<ReturnType<OfflineStore['stageDelete']>>;
+    } = { update: { kind: 'missing' }, insert: { kind: 'empty' }, remove: { kind: 'missing' } };
+    const primaryKey = parseSyncState(await this.store.getMeta(`${SYNC_META_PREFIX}${target.table}`).catch(() => undefined)).primaryKey;
+
     const kept = await this.cache
       .commit(owner, async () => {
-        holder.staged = await this.store.stageUpdate({
-          userId: owner.userId,
-          table: target.table,
-          key: target.key,
-          changes: target.changes,
-          newId: crypto.randomUUID(),
-          now: this.cache.timestamp()
-        });
+        const common = { userId: owner.userId, table: target.table, newId: crypto.randomUUID(), now: this.cache.timestamp() };
+        if (target.kind === 'insert' && primaryKey !== null) {
+          holder.insert = await this.store.stageInsert({
+            ...common,
+            primaryKey,
+            keyKind: OUTBOX_INSERT_TABLES[target.table],
+            uuid: crypto.randomUUID(),
+            values: target.changes
+          });
+        } else if (target.kind === 'delete') {
+          holder.remove = await this.store.stageDelete({ ...common, key: target.key });
+        } else if (target.kind === 'update') {
+          holder.update = await this.store.stageUpdate({ ...common, key: target.key, changes: target.changes });
+        }
       })
       .catch(() => false);
     await this.refresh();
-
-    const staged = holder.staged;
-    if (!kept || staged.kind === 'missing') {
+    if (!kept) {
       return this.failure();
     }
+
     const wantsRow = /(^|[,\s])return=representation\b/.test(
       Object.entries(request.headers).find(([name]) => name.toLowerCase() === 'prefer')?.[1] ?? ''
     );
+    if (target.kind === 'insert') {
+      const staged = holder.insert;
+      if (staged.kind === 'empty') {
+        // Never a locally invented id: the create fails, and says why.
+        return this.failure(OFFLINE_ERROR_POOL_EMPTY, this.message('outbox.pool_empty'));
+      }
+      return { data: wantsRow ? [staged.row] : null, error: null, count: null, status: 201, queued: true };
+    }
+    if (target.kind === 'delete') {
+      const removed = holder.remove;
+      if (removed.kind === 'missing') {
+        return this.failure();
+      }
+      return { data: wantsRow ? [removed.row] : null, error: null, count: null, status: wantsRow ? 200 : 204, queued: true };
+    }
+    const staged = holder.update;
+    if (staged.kind === 'missing') {
+      return this.failure();
+    }
     return {
       data: wantsRow ? [staged.row] : null,
       error: null,
@@ -224,8 +257,8 @@ export class OutboxService {
     };
   }
 
-  private failure(): RestResponse<unknown> {
-    const error: RestError = { code: OFFLINE_ERROR_WRITE, message: this.cache.offlineMessage('write'), details: null, hint: null };
+  private failure(code: string = OFFLINE_ERROR_WRITE, message: string = this.cache.offlineMessage('write')): RestResponse<unknown> {
+    const error: RestError = { code, message, details: null, hint: null };
     return { data: null, error, count: null, status: 0 };
   }
 
@@ -305,4 +338,61 @@ function safeDecode(text: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** The plain column => value pairs of a request body, null when it is anything else (or empty). */
+function plainValues(body: unknown): Record<string, unknown> | null {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return null;
+  }
+  const values: Record<string, unknown> = {};
+  for (const [column, value] of Object.entries(body)) {
+    if (!COLUMN.test(column) || (typeof value === 'object' && value !== null) || typeof value === 'undefined') {
+      return null;
+    }
+    values[column] = value;
+  }
+  return Object.keys(values).length === 0 ? null : values;
+}
+
+/** Whether the query string holds nothing but `select` (and is readable). */
+function onlySelect(query: string): boolean {
+  for (const part of query.split('&')) {
+    if (part === '') {
+      continue;
+    }
+    const name = safeDecode(part.split('=')[0]);
+    if (name !== 'select') {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** The single `column=eq.key` of a query string (`select` aside), null when it holds anything else. */
+function keyFilter(query: string): { column: string; key: string } | null {
+  let filter: { column: string; key: string } | null = null;
+  for (const part of query.split('&')) {
+    if (part === '') {
+      continue;
+    }
+    const separator = part.indexOf('=');
+    if (separator < 0) {
+      return null;
+    }
+    const name = safeDecode(part.slice(0, separator));
+    const value = safeDecode(part.slice(separator + 1));
+    if (name === null || value === null) {
+      return null;
+    }
+    if (name === 'select') {
+      continue;
+    }
+    const match = /^eq\.(.+)$/.exec(value);
+    if (filter !== null || !COLUMN.test(name) || match === null || !KEY.test(match[1])) {
+      return null;
+    }
+    filter = { column: name, key: match[1] };
+  }
+  return filter;
 }

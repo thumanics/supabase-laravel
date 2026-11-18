@@ -120,6 +120,10 @@ return [
         |    model's own writable list (fillable, not hidden, not the key, not
         |    a timestamp); an unknown or non-writable column REFUSES the
         |    mutation, it is never ignored;
+        |  - `operations`: which kinds of mutation the table accepts, among `update`
+        |    (the default), `insert` and `delete`. An insert needs an identifier made
+        |    on the device: a block reserved with POST /{prefix}/reserve for a table
+        |    with an integer sequence key, a UUID v4 / v7 for a table with a uuid key;
         |  - `last_write_wins`: false (default) = a mutation whose `base` no
         |    longer matches the server is a CONFLICT and writes nothing; true =
         |    no check at all, the last one to arrive wins; a list of columns =
@@ -134,8 +138,46 @@ return [
             'categories' => [
                 'columns' => ['name', 'icon', 'navigation_type', 'order'],
                 'last_write_wins' => false,
+                // Step 4: rows may also be created (with a reserved id) and deleted offline.
+                'operations' => ['update', 'insert', 'delete'],
             ],
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Identifier reservation (step 4): POST /{prefix}/reserve
+    |--------------------------------------------------------------------------
+    |
+    | A device that creates rows of a table with an integer sequence key offline
+    | is handed, while online, a block of ids taken from the table's own sequence
+    | (nextval): no other writer can receive one of them, so a row created
+    | offline with one never collides with an online insert. A block belongs to
+    | the account that asked and each id is spent once. Ids that expire unused
+    | are burnt, never handed out again.
+    |
+    */
+    'reserve' => [
+
+        // Ids per request; a smaller request is rounded up to `min_block`.
+        'max_block' => 100,
+        'min_block' => 10,
+
+        // Unexpired blocks an account may hold per table (each is a row every lookup scans).
+        'max_blocks' => 20,
+
+        // Ids an account may hold unspent and unexpired, per table.
+        'max_outstanding' => 500,
+
+        // Ids an account may be handed in 24 hours, per table (the sequence cannot be burnt faster).
+        'max_per_day' => 1000,
+
+        // Days before a block expires: longer than the longest offline period
+        // of a device (a session lasts 30 days at most). `sync:prune` removes it.
+        'ttl_days' => (int) env('SYNC_RESERVE_TTL_DAYS', 60),
+
+        // Requests per minute and per caller.
+        'rate_limit' => (int) env('SYNC_RESERVE_RATE_LIMIT', 10),
     ],
 
 ];

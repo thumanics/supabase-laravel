@@ -5,7 +5,7 @@ import { AuthClient } from '../auth-client';
 import { ConnectivityService, isNetworkFailure } from './connectivity.service';
 import { OfflineCache } from './offline-cache.service';
 import { OfflineStore } from './offline-store';
-import { OutboxEntry, OutboxError } from './outbox-model';
+import { OutboxEntry, OutboxError, kindOf } from './outbox-model';
 import { OutboxService } from './outbox.service';
 import { PendingSignOutService } from './pending-signout.service';
 import { SYNC_API_URL, SyncService } from './sync.service';
@@ -25,7 +25,8 @@ export interface PushResult {
   id: string;
   status: 'applied' | 'duplicate' | 'conflict' | 'rejected' | 'gone';
   row?: Record<string, unknown>;
-  server?: Record<string, unknown>;
+  /** A conflict: the server's values as the caller may see them now; null when the row is no longer visible. */
+  server?: Record<string, unknown> | null;
   columns?: string[];
   error?: { code: string; message: string; details: string | null };
   /** `duplicate` only: what was answered when the mutation was first handled. */
@@ -236,21 +237,26 @@ export class PushService {
         await this.store.release(owner.userId, [entry.id], null);
         continue;
       }
-      const outcome = this.outcomeOf(result);
+      const outcome = this.outcomeOf(result, entry);
       await this.cache.commit(owner, async () => {
         await this.store.settle(owner.userId, entry.id, outcome);
       });
     }
   }
 
-  private outcomeOf(result: PushResult) {
+  private outcomeOf(result: PushResult, entry: OutboxEntry) {
     const inner = result.status === 'duplicate' && result.outcome !== undefined ? result.outcome : result;
     switch (inner.status) {
       case 'applied':
         return { kind: 'applied' as const, row: inner.row ?? null };
       case 'conflict':
-        return { kind: 'conflict' as const, server: inner.server ?? {} };
+        // A delete: the server's whole row, so that "keep the server's row" can put it back.
+        return { kind: 'conflict' as const, server: inner.server ?? null };
       case 'gone':
+        // A row that is not there (or not visible) is what a delete wanted.
+        if (kindOf(entry) === 'delete') {
+          return { kind: 'applied' as const, row: null };
+        }
         return { kind: 'rejected' as const, error: { code: 'gone', message: this.outbox.message('outbox.gone'), details: null } };
       default:
         return { kind: 'rejected' as const, error: toOutboxError(inner.error) };
@@ -320,7 +326,17 @@ export class PushService {
 }
 
 function toWire(entry: OutboxEntry) {
-  return { id: entry.id, table: entry.table, key: entry.key, changes: entry.changes, base: entry.base };
+  switch (kindOf(entry)) {
+    case 'insert':
+      return { id: entry.id, kind: 'insert', table: entry.table, key: entry.key, values: entry.changes };
+    case 'delete':
+      // No base: delete whatever the row became (the user chose "delete anyway").
+      return Object.keys(entry.base).length === 0
+        ? { id: entry.id, kind: 'delete', table: entry.table, key: entry.key }
+        : { id: entry.id, kind: 'delete', table: entry.table, key: entry.key, base: entry.base };
+    default:
+      return { id: entry.id, table: entry.table, key: entry.key, changes: entry.changes, base: entry.base };
+  }
 }
 
 function toOutboxError(error: unknown): OutboxError {

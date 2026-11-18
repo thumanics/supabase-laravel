@@ -12,6 +12,7 @@ use SupabaseLaravel\Rest\Exceptions\RestException;
 use SupabaseLaravel\Rest\Http\Preferences;
 use SupabaseLaravel\Rest\Orion\OrionGateway;
 use SupabaseLaravel\Rest\Orion\OrionRequestFactory;
+use SupabaseLaravel\Rest\Orion\PendingKey;
 use SupabaseLaravel\Rest\Query\OrionTranslator;
 use SupabaseLaravel\Rest\Query\RestQuery;
 use Symfony\Component\HttpFoundation\Response;
@@ -66,6 +67,20 @@ class Writer
         }
 
         return $entities;
+    }
+
+    /**
+     * POST of ONE row whose primary key the caller chose (a reserved id, a uuid
+     * made on the device): the values go through the same Form Request, policy
+     * and hooks as `insert()`, the key is set just before the INSERT (never
+     * taken from the values) and an existing row with that key is an error,
+     * never an overwrite.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public function insertWithKey(Request $base, OrionGateway $gateway, array $row, int|string $key): ?Model
+    {
+        return PendingKey::using($gateway->model(), $key, fn (): ?Model => $this->storeEntity($base, $gateway, $row));
     }
 
     /**

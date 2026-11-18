@@ -9,8 +9,8 @@ use SupabaseLaravel\Rls\RlsManager;
 
 /**
  * The ledger of handled mutations (`sync_mutations`): the idempotency of the
- * push. A row is written in the transaction of the update it records (so a
- * rolled-back update leaves no trace and the same id can be sent again), and
+ * push. A row is written in the transaction of the change it records (so a
+ * rolled-back change leaves no trace and the same id can be sent again), and
  * read as the service role (the table is not granted to the caller's role).
  *
  * An entry belongs to the caller that sent it. A caller who sends an id that
@@ -29,13 +29,13 @@ class MutationLedger
     }
 
     /**
-     * @return array{user: string, table: string, key: string, outcome: array<string, mixed>}|null
+     * @return array{user: string, table: string, key: string, kind: string, outcome: array<string, mixed>}|null
      */
     public function find(string $id): ?array
     {
-        /** @var object{user_id: string, table_name: string, row_key: string, outcome: string}|null $row */
+        /** @var object{user_id: string, table_name: string, row_key: string, kind: string, outcome: string}|null $row */
         $row = $this->rls->asService(fn (): ?object => $this->db()->selectOne(
-            'select user_id, table_name, row_key, outcome::text as outcome from public.sync_mutations where id = ?',
+            'select user_id, table_name, row_key, kind, outcome::text as outcome from public.sync_mutations where id = ?',
             [$id],
         ));
 
@@ -45,7 +45,7 @@ class MutationLedger
 
         $outcome = json_decode($row->outcome, true);
 
-        return ['user' => $row->user_id, 'table' => $row->table_name, 'key' => $row->row_key, 'outcome' => is_array($outcome) ? $outcome : []];
+        return ['user' => $row->user_id, 'table' => $row->table_name, 'key' => $row->row_key, 'kind' => $row->kind, 'outcome' => is_array($outcome) ? $outcome : []];
     }
 
     /**
@@ -55,12 +55,12 @@ class MutationLedger
      *
      * @param  array<string, mixed>  $outcome
      */
-    public function record(string $id, string $user, string $table, string $key, array $outcome): bool
+    public function record(string $id, string $user, string $table, string $key, array $outcome, string $kind = 'update'): bool
     {
         return (bool) $this->rls->asService(fn (): int => $this->db()->affectingStatement(
-            'insert into public.sync_mutations (id, user_id, table_name, row_key, outcome)
-             values (?, ?, ?, ?, ?::jsonb) on conflict (id) do nothing',
-            [$id, $user, $table, $key, (string) json_encode($outcome, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)],
+            'insert into public.sync_mutations (id, user_id, table_name, row_key, kind, outcome)
+             values (?, ?, ?, ?, ?, ?::jsonb) on conflict (id) do nothing',
+            [$id, $user, $table, $key, $kind, (string) json_encode($outcome, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)],
         ));
     }
 

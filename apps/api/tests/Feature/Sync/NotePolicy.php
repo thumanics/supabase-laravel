@@ -22,6 +22,16 @@ class NotePolicy
         return true;
     }
 
+    public function create(?User $user): bool
+    {
+        return true;
+    }
+
+    public function delete(?User $user, Note $model): bool
+    {
+        return true;
+    }
+
     /** A note titled "frozen" can be seen but not changed. */
     public function update(?User $user, Note $model): bool
     {

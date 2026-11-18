@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SupabaseLaravel\Sync\Push;
 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use SupabaseLaravel\Rest\Exceptions\ErrorTranslator;
@@ -22,7 +25,9 @@ use SupabaseLaravel\Rest\Registry\ResourceRegistry;
 use SupabaseLaravel\Rest\Support\Representation;
 use SupabaseLaravel\Rls\RlsManager;
 use SupabaseLaravel\Sync\Pull\TableReader;
+use SupabaseLaravel\Sync\Reserve\IdBlocks;
 use SupabaseLaravel\Sync\Schema\JournalSchema;
+use SupabaseLaravel\Sync\Support\PipelineRequest;
 use SupabaseLaravel\Sync\Support\SyncTables;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -79,6 +84,7 @@ class PushService
         private readonly OrionRequestFactory $requests,
         private readonly ErrorTranslator $translator,
         private readonly TableReader $tableReader,
+        private readonly IdBlocks $blocks,
     ) {}
 
     /**
@@ -115,23 +121,58 @@ class PushService
         /** @var array<string, string> $installed */
         $installed = $this->rls->asService(fn (): array => $this->schema->installed());
 
+        // Strictly in the order sent: a row created, edited, then deleted offline
+        // is applied in that order. An insert that did not apply leaves its key
+        // here, so that what follows on that key is told why (a dependency
+        // failure), not that the row is "gone".
         $results = [];
+        $failedInserts = [];
         foreach ($mutations as $mutation) {
-            $results[] = ['id' => $mutation->id] + $this->handle($request, $caller, $installed, $mutation);
+            $result = ['id' => $mutation->id] + $this->handle($request, $caller, $installed, $mutation, $failedInserts);
+            $results[] = $result;
+
+            if ($mutation->kind === Mutation::INSERT && $this->failed($result)) {
+                $failedInserts[$mutation->table."\0".$mutation->key] = $mutation->id;
+            }
         }
 
         return ['results' => $results];
     }
 
     /**
+     * Whether an answer is an insert that did not create the row.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    private function failed(array $result): bool
+    {
+        $status = $result['status'] ?? null;
+        if ($status === 'duplicate') {
+            $outcome = $result['outcome'] ?? null;
+            $status = is_array($outcome) ? ($outcome['status'] ?? null) : null;
+        }
+
+        return in_array($status, ['rejected', 'conflict'], true);
+    }
+
+    /**
      * @param  array<string, string>  $installed
+     * @param  array<string, string>  $failedInserts  `table\0key` => id of the insert of this batch that did not apply
      * @return array<string, mixed>
      */
-    private function handle(Request $request, string $caller, array $installed, Mutation $mutation): array
+    private function handle(Request $request, string $caller, array $installed, Mutation $mutation, array $failedInserts): array
     {
         $known = $this->ledger->find($mutation->id);
         if ($known !== null) {
             return $this->replay($request, $caller, $installed, $mutation, $known);
+        }
+
+        // A row whose creation was not accepted is not there to be edited or
+        // deleted: said as such (the device undoes the whole chain), decided
+        // from this batch alone, so not ledgered.
+        $dependency = $failedInserts[$mutation->table."\0".$mutation->key] ?? null;
+        if ($dependency !== null && $mutation->kind !== Mutation::INSERT) {
+            return $this->rejected(new RestException(409, 'SYNC070', 'This change depends on a creation that was not accepted.', $dependency, 'The row was never created: undo the changes made to it.'));
         }
 
         // The allow-list first, before anything is built for the table.
@@ -140,17 +181,24 @@ class PushService
             if (! $this->pushTables->accepts($mutation->table)) {
                 throw new RestException(403, 'SYNC020', "The table '{$mutation->table}' is read-only for synchronisation.", null, 'Only some tables accept changes made offline.');
             }
+            if (! $this->pushTables->allows($mutation->table, $mutation->kind)) {
+                throw new RestException(403, 'SYNC021', "The table '{$mutation->table}' does not accept this kind of change ({$mutation->kind}).", null, 'Only some tables accept creations and deletions made offline.');
+            }
         } catch (RestException $exception) {
             // Decided from the mutation alone: a replay gets the same answer, no ledger entry.
             return $this->rejected($exception);
         }
 
         $definition = $this->registry->find($mutation->table) ?? throw RestException::tableNotFound($mutation->table);
-        $base = $this->mutationRequest($request);
+        $base = $this->mutationRequest($request, $mutation->kind);
         $outcome = null;
 
         $response = $this->pipeline->run($base, $definition, function (OrionGateway $gateway) use ($base, $caller, $mutation, &$outcome): Response {
-            $outcome = $this->apply($base, $gateway, $caller, $mutation);
+            $outcome = match ($mutation->kind) {
+                Mutation::INSERT => $this->applyInsert($base, $gateway, $caller, $mutation),
+                Mutation::DELETE => $this->applyDelete($base, $gateway, $caller, $mutation),
+                default => $this->apply($base, $gateway, $caller, $mutation),
+            };
 
             return new JsonResponse(null, 200);
         });
@@ -174,6 +222,11 @@ class PushService
             $error = new RestException(500, 'SYNC004', 'A hook of the table answered instead of the update.');
         }
         if ($error instanceof PushRefusal) {
+            if ($error->errorCode === 'SYNC053' && $mutation->kind === Mutation::INSERT && ctype_digit($mutation->key)) {
+                // The savepoint undid the spend of the id: spend it again, outside it, so that it is never offered again.
+                $this->blocks->spend($caller, $mutation->table, (int) $mutation->key);
+            }
+
             return $this->rejected($error);
         }
         if ($error !== null) {
@@ -304,11 +357,261 @@ class PushService
         }
 
         // In the savepoint of the update: both stay, or both go.
-        if (! $this->ledger->record($mutation->id, $caller, $table, $mutation->key, $outcome)) {
+        if (! $this->ledger->record($mutation->id, $caller, $table, $mutation->key, $outcome, Mutation::UPDATE)) {
             throw new MutationRaced;
         }
 
         return $outcome + ['row' => $row];
+    }
+
+    /**
+     * A row created offline, inside the mutation's savepoint, under the
+     * caller's role and claims.
+     *
+     * The key is the device's: a reserved integer (spent here, once, by the
+     * account that holds the block) or a UUID it generated. It is never taken
+     * from the values: the Form Request, the policy, the hooks and the fill
+     * rules are those of `POST /rest/v1/{table}`, and the key is set just
+     * before the INSERT (Writer::insertWithKey). An existing row with that key
+     * is an error, never an overwrite.
+     *
+     * @return array<string, mixed>
+     */
+    private function applyInsert(Request $request, OrionGateway $gateway, string $caller, Mutation $mutation): array
+    {
+        $model = $gateway->model();
+        $table = $mutation->table;
+
+        // Names first: nothing is looked up for a column that may not be set.
+        $writable = $this->pushTables->writable($table, $model);
+        foreach (array_keys($mutation->values) as $column) {
+            if (! in_array($column, $writable, true)) {
+                throw new PushRefusal(403, '42501', "permission denied to insert column {$table}.{$column}", null, 'This column cannot be set by a synchronised creation.');
+            }
+        }
+
+        $reserved = $this->reservesKeys($model);
+        $key = $this->insertKey($model, $mutation->key, $reserved);
+
+        // May this caller create rows of the table at all? Asked before the
+        // reservation or the key is looked at.
+        $gateway->authorize('create', $model::class);
+
+        // A request that handled this very id while this one was running.
+        if ($this->ledger->find($mutation->id) !== null) {
+            throw new MutationRaced;
+        }
+
+        if ($reserved && ! $this->blocks->spend($caller, $table, (int) $key)) {
+            // One answer for an id that was never reserved, is somebody else's,
+            // expired or was already spent: nothing says which.
+            throw new RestException(409, 'SYNC050', 'This identifier was not reserved for this account, or was already used.', null, 'Reserve identifiers again, then create the row with a new one.');
+        }
+
+        $entity = $this->writer->insertWithKey($request, $gateway, $mutation->values, $key);
+        if ($entity === null) {
+            // A hook of the table answered in place of the insert.
+            throw new PushRefusal(409, 'SYNC004', 'A hook of the table answered instead of the creation.');
+        }
+        if ((string) $entity->getKey() !== $mutation->key) {
+            // Never expected (another listener took the announced key, model events muted):
+            // this mutation only is refused, what was written goes with the savepoint.
+            throw new PushRefusal(409, 'SYNC053', 'The row could not be created with the announced key.', null, 'Reserve identifiers again, then create the row with a new one.');
+        }
+
+        $row = $this->representation->rows([$entity], [new SelectField('*')], $gateway->resourceClass(), $this->requests->forSerialization($request))[0] ?? [];
+
+        $outcome = ['status' => 'applied'];
+        // In the savepoint of the insert (and of the spent id): all stay, or all go.
+        if (! $this->ledger->record($mutation->id, $caller, $table, $mutation->key, $outcome, Mutation::INSERT)) {
+            throw new MutationRaced;
+        }
+
+        return $outcome + ['row' => $row];
+    }
+
+    /**
+     * A row deleted offline, inside the mutation's savepoint, under the
+     * caller's role and claims.
+     *
+     * What the caller cannot see does not exist for them (`gone`, one answer).
+     * What they see they may be refused to delete (`rejected`), and that is
+     * decided BEFORE `base` is compared with the row, so a caller who may not
+     * delete learns nothing from a conflict. When `base` is sent and the row
+     * differs on any column it names, nothing is deleted (`conflict`, with
+     * the row as the caller sees it). The delete itself is the Data API's
+     * (soft or hard, as the model does).
+     *
+     * @return array<string, mixed>
+     */
+    private function applyDelete(Request $request, OrionGateway $gateway, string $caller, Mutation $mutation): array
+    {
+        $model = $gateway->model();
+        $table = $mutation->table;
+
+        $primaryKey = $model->getKeyName();
+        if (! $this->wellFormedKey($model, $mutation->key)) {
+            return ['status' => 'gone', 'deterministic' => true];
+        }
+
+        $query = new RestQuery(
+            select: [new SelectField('*')],
+            filters: new LogicGroup('and', [new Condition($primaryKey, 'eq', $mutation->key)]),
+        );
+
+        // What the caller may see (Orion's `view`, Row Level Security): a row
+        // out of that is not there for them.
+        if ($this->reader->targets($request, $gateway, $query)->isEmpty()) {
+            return $this->alreadyDeleted($request, $gateway, $caller, $mutation);
+        }
+
+        $current = $model->newQuery()->whereKey($mutation->key)->lockForUpdate()->first();
+        if ($current === null) {
+            return ['status' => 'gone'];
+        }
+
+        // The delete authorization of the REST layer, BEFORE anything is
+        // compared or answered.
+        $gateway->authorize('delete', $current);
+
+        if ($this->ledger->find($mutation->id) !== null) {
+            throw new MutationRaced;
+        }
+
+        $serialization = $this->requests->forSerialization($request);
+        $resource = $gateway->resourceClass();
+        $server = $this->representation->rows([$current], [new SelectField('*')], $resource, $serialization)[0] ?? [];
+
+        $conflicts = $this->changedColumns($model, $current, $server, $mutation->base);
+        if ($conflicts !== []) {
+            return ['status' => 'conflict', 'columns' => $conflicts, 'server' => $server];
+        }
+
+        $this->writer->delete($request, $gateway, $query, new Preferences(['return' => 'representation', 'max-affected' => '1']), []);
+
+        $outcome = ['status' => 'applied'];
+        if (! $this->ledger->record($mutation->id, $caller, $table, $mutation->key, $outcome, Mutation::DELETE)) {
+            throw new MutationRaced;
+        }
+
+        return $outcome;
+    }
+
+    /**
+     * The columns of a delete's `base` that differ from the row now.
+     *
+     * The base is a snapshot of the row AS THE API RESOURCE SHOWED IT to the
+     * device, so it is compared with the current row in that same
+     * representation, key by key. Only REAL table columns are compared (not
+     * hidden, not the server-maintained timestamps): a key the Resource
+     * computes (a translated label, a derived value) or one the current
+     * representation lacks protects nothing and is ignored, never an error. A
+     * real column also counts as unchanged when the stored value (not its
+     * Resource spelling) equals the base, so a representation that depends on
+     * the request language cannot turn a delete into a conflict. A real edit
+     * by someone else changes a real column and still conflicts.
+     *
+     * @param  array<string, mixed>  $server  the row as the Resource shows it now
+     * @param  array<string, scalar|null>  $base
+     * @return list<string>
+     */
+    private function changedColumns(Model $model, Model $current, array $server, array $base): array
+    {
+        $columns = $this->pushTables->known($model);
+        $volatile = [$model->getCreatedAtColumn(), $model->getUpdatedAtColumn(), 'deleted_at'];
+
+        $changed = [];
+        foreach ($base as $column => $value) {
+            if (! in_array($column, $columns, true) || in_array($column, $volatile, true) || ! array_key_exists($column, $server)) {
+                continue;
+            }
+            if (! Values::same($server[$column], $value) && ! Values::same($current->getAttribute($column), $value)) {
+                $changed[] = $column;
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
+     * No row the caller may see: a row that does not exist, that they cannot
+     * see, and one that was never theirs are one answer (`gone`) ... except a
+     * row of a soft-deleting table that is already in the trash and that the
+     * caller may see and delete: deleting it again is `applied` (nothing to
+     * do), so that a replay by another device is quiet.
+     *
+     * @return array<string, mixed>
+     */
+    private function alreadyDeleted(Request $request, OrionGateway $gateway, string $caller, Mutation $mutation): array
+    {
+        $model = $gateway->model();
+        if (! in_array(SoftDeletes::class, class_uses_recursive($model), true)) {
+            return ['status' => 'gone'];
+        }
+
+        $trashed = $model->newQuery()->withoutGlobalScope(SoftDeletingScope::class)->whereKey($mutation->key)->first();
+        if (! $trashed instanceof Model || ! method_exists($trashed, 'trashed') || ! $trashed->trashed()) {
+            return ['status' => 'gone'];
+        }
+        if (! $gateway->allows('show', $trashed) || ! $gateway->allows('delete', $trashed)) {
+            return ['status' => 'gone'];
+        }
+        if ($this->ledger->find($mutation->id) !== null) {
+            throw new MutationRaced;
+        }
+
+        $outcome = ['status' => 'applied', 'noop' => true];
+        if (! $this->ledger->record($mutation->id, $caller, $mutation->table, $mutation->key, $outcome, Mutation::DELETE)) {
+            throw new MutationRaced;
+        }
+
+        return $outcome;
+    }
+
+    /**
+     * Whether the table's keys are handed out by the server (an integer
+     * sequence, reserved in blocks) rather than made on the device (UUID).
+     */
+    private function reservesKeys(Model $model): bool
+    {
+        return $model->getKeyType() === 'int' && $model->getIncrementing();
+    }
+
+    /**
+     * The key of an insert, checked for its form BEFORE anything is looked up:
+     * a reserved integer, or a canonical UUID v4 / v7 (lower case) made on the
+     * device. Anything else is refused, never coerced.
+     *
+     * @throws PushRefusal
+     */
+    private function insertKey(Model $model, string $key, bool $reserved): int|string
+    {
+        if ($reserved) {
+            if (preg_match('/^[1-9]\d{0,17}$/', $key) !== 1) {
+                throw new PushRefusal(400, 'SYNC051', 'The key of a created row must be one of the identifiers reserved for the account.', null, 'Reserve identifiers, then use one of them.');
+            }
+
+            return (int) $key;
+        }
+
+        if ($model->getIncrementing() || $model->getKeyType() !== 'string' || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $key) !== 1) {
+            throw new PushRefusal(400, 'SYNC051', 'The key of a created row must be a UUID (version 4 or 7) made on the device.', null, 'Generate a canonical lower-case UUID.');
+        }
+
+        return $key;
+    }
+
+    /**
+     * Whether `$key` has the shape of a key of this table at all (an integer,
+     * or a canonical UUID of any version); one that has not can match nothing.
+     */
+    private function wellFormedKey(Model $model, string $key): bool
+    {
+        if ($model->getKeyType() === 'int') {
+            return preg_match('/^\d{1,18}$/', $key) === 1;
+        }
+
+        return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $key) === 1;
     }
 
     /**
@@ -321,7 +624,11 @@ class PushService
      */
     private function settle(Request $request, string $caller, array $installed, Mutation $mutation, array $outcome): array
     {
-        if (($outcome['status'] ?? null) !== 'applied' && ! $this->ledger->record($mutation->id, $caller, $mutation->table, $mutation->key, $outcome)) {
+        // The ledger keeps the verdict, never row data: what a conflict showed of the
+        // server's row is read again, as the caller may see it THEN, on a replay.
+        $stored = $outcome;
+        unset($stored['server']);
+        if (($outcome['status'] ?? null) !== 'applied' && ! $this->ledger->record($mutation->id, $caller, $mutation->table, $mutation->key, $stored, $mutation->kind)) {
             $raced = $this->ledger->find($mutation->id);
             if ($raced !== null) {
                 return $this->replay($request, $caller, $installed, $mutation, $raced);
@@ -333,21 +640,30 @@ class PushService
 
     /**
      * @param  array<string, string>  $installed
-     * @param  array{user: string, table: string, key: string, outcome: array<string, mixed>}  $known
+     * @param  array{user: string, table: string, key: string, kind: string, outcome: array<string, mixed>}  $known
      * @return array<string, mixed>
      */
     private function replay(Request $request, string $caller, array $installed, Mutation $mutation, array $known): array
     {
         // An id of somebody else, or one reused for another row: the same
         // refusal, which says nothing about the other entry.
-        if ($known['user'] !== $caller || $known['table'] !== $mutation->table || $known['key'] !== $mutation->key) {
+        if ($known['user'] !== $caller || $known['table'] !== $mutation->table || $known['key'] !== $mutation->key || $known['kind'] !== $mutation->kind) {
             return $this->rejected(new RestException(409, 'SYNC010', 'This mutation id cannot be used.', null, 'Use a new id for every mutation.'));
         }
 
         $outcome = $known['outcome'];
         unset($outcome['row']);
-        if (($outcome['status'] ?? null) === 'applied') {
+        if (($outcome['status'] ?? null) === 'applied' && $mutation->kind !== Mutation::DELETE) {
             $outcome['row'] = $this->currentRow($request, $installed, $mutation);
+        }
+        if (($outcome['status'] ?? null) === 'conflict') {
+            // null: the row is no longer visible to the caller.
+            $row = $this->currentRow($request, $installed, $mutation);
+            $outcome['server'] = match (true) {
+                $row === null => null,
+                $mutation->kind === Mutation::DELETE => $row,
+                default => array_intersect_key($row, $mutation->changes),
+            };
         }
 
         return ['status' => 'duplicate', 'outcome' => $outcome];
@@ -390,20 +706,16 @@ class PushService
     }
 
     /**
-     * The caller's request as a PATCH of the primary, with nothing of the
-     * push's own body or query string.
+     * The caller's request as the Data API request of the mutation's kind
+     * (PATCH, POST, DELETE), with nothing of the push's own body or query
+     * string.
      */
-    private function mutationRequest(Request $base): Request
+    private function mutationRequest(Request $base, string $kind): Request
     {
-        $request = $base->duplicate([], []);
-        $request->setMethod('PATCH');
-        $request->server->set('REQUEST_METHOD', 'PATCH');
-        $request->server->set('QUERY_STRING', '');
-        $request->setJson($request->request);
-
-        $request->headers->remove('Range');
-        $request->headers->set('Prefer', 'return=representation');
-
-        return $request;
+        return PipelineRequest::as($base, match ($kind) {
+            Mutation::INSERT => 'POST',
+            Mutation::DELETE => 'DELETE',
+            default => 'PATCH',
+        });
     }
 }

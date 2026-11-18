@@ -178,13 +178,14 @@ describe('OutboxService', () => {
     await seed();
     window.dispatchEvent(new Event('offline'));
 
-    const insert = await firstValueFrom(db.from('categories').insert({ name: 'x' } as never));
-    const remove = await firstValueFrom(db.from('categories').delete().eq('id', 1));
+    const upsert = await firstValueFrom(db.from('categories').upsert({ name: 'x' } as never));
+    const remove = await firstValueFrom(db.from('categories').delete().eq('id', 99));
+    const removeMany = await firstValueFrom(db.from('categories').delete().gt('id', 0));
     const many = await firstValueFrom(db.from('categories').update({ name: 'x' } as never).gt('id', 0));
     const otherTable = await firstValueFrom(db.from('countries').update({ name: 'x' } as never).eq('id', 1));
     const unknownRow = await edit(99, { name: 'x' });
 
-    for (const answer of [insert, remove, many, otherTable, unknownRow]) {
+    for (const answer of [upsert, remove, removeMany, many, otherTable, unknownRow]) {
       expect(answer.status).toBe(0);
       expect(answer.error?.message).toBe('offline.online_only');
     }

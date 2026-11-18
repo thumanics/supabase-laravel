@@ -1,5 +1,6 @@
 import { EnvironmentProviders, inject, isDevMode, makeEnvironmentProviders, provideAppInitializer } from '@angular/core';
 import { AuthClient } from '../auth-client';
+import { IdPoolService } from './id-pool.service';
 import { OfflineCache } from './offline-cache.service';
 import { OfflineSessionService } from './offline-session.service';
 import { PushService } from './push.service';
@@ -29,6 +30,8 @@ export function provideOfflineSupport(): EnvironmentProviders {
       inject(SyncService);
       // Sends what was edited without a network, once the server is reachable and the session confirmed.
       inject(PushService);
+      // Keeps a reserve of ids to create rows with while offline (refilled while online).
+      inject(IdPoolService);
 
       auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_OUT') {

@@ -14,6 +14,7 @@ use SupabaseLaravel\Sync\Console\InstallCommand;
 use SupabaseLaravel\Sync\Console\PruneCommand;
 use SupabaseLaravel\Sync\Http\Controllers\PullController;
 use SupabaseLaravel\Sync\Http\Controllers\PushController;
+use SupabaseLaravel\Sync\Http\Controllers\ReserveController;
 use SupabaseLaravel\Sync\Push\PushTables;
 
 /**
@@ -50,6 +51,9 @@ class SyncServiceProvider extends ServiceProvider
         RateLimiter::for('sync-push', fn (Request $request): Limit => Limit::perMinute(max(1, (int) config('sync.push.rate_limit', 30)))
             ->by('sync-push|'.($request->user()?->getAuthIdentifier() ?: 'guest|'.$request->ip())));
 
+        RateLimiter::for('sync-reserve', fn (Request $request): Limit => Limit::perMinute(max(1, (int) config('sync.reserve.rate_limit', 10)))
+            ->by('sync-reserve|'.($request->user()?->getAuthIdentifier() ?: 'guest|'.$request->ip())));
+
         if (config('sync.enabled') && ! $this->app->routesAreCached()) {
             $this->registerRoute($router);
             $this->registerCors();
@@ -57,7 +61,7 @@ class SyncServiceProvider extends ServiceProvider
     }
 
     /**
-     * GET /{prefix}/pull and POST /{prefix}/push. In order: error shape, the endpoint's own
+     * GET /{prefix}/pull, POST /{prefix}/push and POST /{prefix}/reserve. In order: error shape, the endpoint's own
      * middleware, its rate limit, then the Data API's authenticated stack and
      * Row Level Security: every table of the pull is read under the caller's
      * role and claims.
@@ -85,6 +89,16 @@ class SyncServiceProvider extends ServiceProvider
                     // OTP gates): a refused account never reaches a mutation.
                     ...(array) config('rest.auth_middleware', []),
                     'throttle:sync-push',
+                    ...(array) config('rest.rls_middleware', []),
+                ]);
+
+            // Identifiers for the rows a device creates offline: same stack, its own limiter.
+            $router->post($prefix.'/reserve', ReserveController::class)
+                ->name('sync.reserve')
+                ->middleware([
+                    ...(array) config('sync.middleware', []),
+                    ...(array) config('rest.auth_middleware', []),
+                    'throttle:sync-reserve',
                     ...(array) config('rest.rls_middleware', []),
                 ]);
         }

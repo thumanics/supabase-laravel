@@ -6,13 +6,29 @@ namespace SupabaseLaravel\Sync\Push;
 
 /**
  * One mutation of a push, as the client sent it and after the controller
- * checked its shape (see PushRequest).
+ * checked its shape (see PushPayload).
+ *
+ *  - `update`: `changes` (column => wanted value) and `base` (column => the
+ *    value the device had when it edited);
+ *  - `insert`: `values` of the new row; `key` is the identifier the device
+ *    chose (a reserved integer, or a UUID it generated);
+ *  - `delete`: `base`, optional, the values the device had of the row; when
+ *    given and the server's row differs, nothing is deleted.
  */
 final class Mutation
 {
+    public const UPDATE = 'update';
+
+    public const INSERT = 'insert';
+
+    public const DELETE = 'delete';
+
+    public const KINDS = [self::UPDATE, self::INSERT, self::DELETE];
+
     /**
-     * @param  array<string, scalar|null>  $changes  column => the value the client wants
-     * @param  array<string, scalar|null>  $base  column => the value the client had when it edited
+     * @param  array<string, scalar|null>  $changes
+     * @param  array<string, scalar|null>  $base
+     * @param  array<string, scalar|null>  $values
      */
     public function __construct(
         public readonly string $id,
@@ -20,5 +36,7 @@ final class Mutation
         public readonly string $key,
         public readonly array $changes,
         public readonly array $base,
+        public readonly string $kind = self::UPDATE,
+        public readonly array $values = [],
     ) {}
 }

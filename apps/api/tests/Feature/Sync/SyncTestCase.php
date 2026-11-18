@@ -43,6 +43,8 @@ abstract class SyncTestCase extends TestCase
 
     public const LOCKED = 'offline_locked';
 
+    public const ITEMS = 'offline_items';
+
     /** @var list<int> */
     private array $userIds = [];
 
@@ -66,9 +68,19 @@ abstract class SyncTestCase extends TestCase
                 'filterable' => ['id'],
                 'sortable' => ['id'],
             ]);
-            $app['config']->set('sync.tables', [...$app['config']->get('sync.tables'), self::NOTES, self::LOCKED]);
+            $app['config']->set('rest.resources.'.self::ITEMS, [
+                'model' => Item::class,
+                'policy' => ItemPolicy::class,
+                'request' => OrionRequest::class,
+                'resource' => OrionResource::class,
+                'filterable' => ['id', 'owner_id', 'name'],
+                'sortable' => ['id'],
+            ]);
+            $app['config']->set('sync.tables', [...$app['config']->get('sync.tables'), self::NOTES, self::LOCKED, self::ITEMS]);
             // The notes accept pushed updates, but not of `owner_id` (writable for the model, not for the push).
-            $app['config']->set('sync.push.tables.'.self::NOTES, ['columns' => ['title', 'secret'], 'last_write_wins' => false]);
+            $app['config']->set('sync.push.tables.'.self::NOTES, ['columns' => ['title', 'secret'], 'last_write_wins' => false, 'operations' => ['update', 'delete']]);
+            // The one table with a UUID key: everything is allowed, the owner policy of the database decides.
+            $app['config']->set('sync.push.tables.'.self::ITEMS, ['columns' => ['name', 'owner_id'], 'last_write_wins' => false, 'operations' => ['update', 'insert', 'delete']]);
         });
         $app->make(ConsoleKernel::class)->bootstrap();
 
@@ -104,6 +116,21 @@ abstract class SyncTestCase extends TestCase
                 ->to('authenticated')
                 ->usingAndCheck('(select auth.uid()) = owner_id');
         });
+        Schema::dropIfExists(self::ITEMS);
+        Schema::create(self::ITEMS, function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->unsignedBigInteger('owner_id');
+            $table->string('name', 50);
+            $table->timestamps();
+            $table->softDeletes();
+
+            $table->enableRowLevelSecurity();
+            $table->grantTo(['anon', 'authenticated']);
+            $table->policy('offline_items_owner')
+                ->for('all')
+                ->to('authenticated')
+                ->usingAndCheck('(select auth.uid()) = owner_id');
+        });
         Schema::dropIfExists(self::LOCKED);
         Schema::create(self::LOCKED, function (Blueprint $table): void {
             $table->id();
@@ -112,6 +139,7 @@ abstract class SyncTestCase extends TestCase
         });
         app(JournalSchema::class)->install(self::NOTES);
         app(JournalSchema::class)->install(self::LOCKED);
+        app(JournalSchema::class)->install(self::ITEMS);
 
         $this->resetJournal();
     }
@@ -128,6 +156,7 @@ abstract class SyncTestCase extends TestCase
 
         Schema::dropIfExists(self::NOTES);
         Schema::dropIfExists(self::LOCKED);
+        Schema::dropIfExists(self::ITEMS);
         Category::query()->where('name', 'like', 'sync-test-%')->delete();
         if ($this->userIds !== []) {
             DB::table('model_has_roles')->whereIn('model_id', $this->userIds)->delete();
@@ -143,6 +172,7 @@ abstract class SyncTestCase extends TestCase
     {
         DB::statement('truncate table sync_changes restart identity');
         DB::statement('truncate table sync_mutations');
+        DB::statement('truncate table sync_id_blocks');
         DB::table('sync_meta')->where('key', 'pruned_through')->delete();
     }
 
