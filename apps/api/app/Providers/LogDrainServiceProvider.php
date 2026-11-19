@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Services\Sms\DispatchingSmsSender;
 use App\Services\Studio\LogDrains\DestinationGuard;
 use App\Services\Studio\LogDrains\DnsHostResolver;
 use App\Services\Studio\LogDrains\HostResolver;
@@ -12,6 +13,7 @@ use App\Services\Studio\LogDrains\OutboundUrlPinning;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Activitylog\Models\Activity;
 use SupabaseLaravel\Auth\Contracts\OutboundUrlGuard;
+use SupabaseLaravel\Auth\Contracts\SmsSender;
 use SupabaseLaravel\Auth\Models\AuditLog;
 use Throwable;
 
@@ -30,6 +32,8 @@ class LogDrainServiceProvider extends ServiceProvider
         // Addresses called by packages/auth (the SMS gateway): same rules,
         // checked and pinned when the request leaves.
         $this->app->bind(OutboundUrlGuard::class, OutboundUrlPinning::class);
+        // Sign-in codes and alerts go through the SMS log and the provider order (Studio > SMS).
+        $this->app->bind(SmsSender::class, DispatchingSmsSender::class);
     }
 
     public function boot(): void

@@ -28,6 +28,8 @@ use App\Http\Controllers\ModuleRecordController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PhoenixAuthController;
 use App\Http\Controllers\RolesController;
+use App\Http\Controllers\Sms\GatewayWebhookController;
+use App\Http\Controllers\Sms\TwilioWebhookController;
 use App\Http\Controllers\Studio\AdvisorController;
 use App\Http\Controllers\Studio\AlertChannelsController;
 use App\Http\Controllers\Studio\AlertRulesController;
@@ -43,6 +45,7 @@ use App\Http\Controllers\Studio\PlatformFeaturesController;
 use App\Http\Controllers\Studio\PlatformSettingsController;
 use App\Http\Controllers\Studio\PolicyController;
 use App\Http\Controllers\Studio\ReportsController;
+use App\Http\Controllers\Studio\SmsController;
 use App\Http\Controllers\Studio\SqlController;
 use App\Http\Controllers\UserCountryController;
 use App\Http\Controllers\UserLanguageController;
@@ -98,6 +101,12 @@ Route::get('/backup/archives/{name}/download', [BackupArchiveController::class, 
 // Prometheus exposition: no session, a bearer token (config studio.reports.token)
 // and a 404 while none is set. Never counted in the traffic report.
 Route::get('/metrics', MetricsController::class)->middleware(['throttle:120,1', 'feature:metrics'])->name('metrics');
+
+// Delivery reports of the SMS providers (Studio > SMS): no session, the request is
+// signed (HMAC of the gateway, X-Twilio-Signature) and the route is a 404 while no
+// key is configured.
+Route::post('/sms/webhooks/android-gateway', GatewayWebhookController::class)->middleware('throttle:120,1')->name('sms.webhooks.android-gateway');
+Route::post('/sms/webhooks/twilio', TwilioWebhookController::class)->middleware('throttle:120,1')->name('sms.webhooks.twilio');
 
 // Uptime monitors: public, throttled, no secret; 200 (ok, degraded) or 503 (down).
 // Never counted in the traffic report (studio.reports.ignored_routes: health*).
@@ -226,6 +235,13 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             Route::post('/studio/alerts/silences', [AlertSilencesController::class, 'store'])->name('studio.alerts.silences.store');
             Route::delete('/studio/alerts/silences/{silence}', [AlertSilencesController::class, 'destroy'])->whereNumber('silence')->name('studio.alerts.silences.destroy');
         });
+
+        // Studio > SMS: provider status, log, test message and webhook registration
+        // (the last two need a recent authentication).
+        Route::get('/studio/sms', [SmsController::class, 'index'])->middleware('throttle:30,1')->name('studio.sms.index');
+        Route::get('/studio/sms/messages', [SmsController::class, 'messages'])->middleware('throttle:60,1')->name('studio.sms.messages');
+        Route::post('/studio/sms/test', [SmsController::class, 'test'])->middleware(['auth.reauth', 'throttle:5,1'])->name('studio.sms.test');
+        Route::post('/studio/sms/webhook/register', [SmsController::class, 'registerWebhook'])->middleware(['auth.reauth', 'throttle:10,1'])->name('studio.sms.webhook');
 
         // Studio > Configuration: platform settings changed from the UI instead
         // of the .env (platform_settings). Writes need a recent authentication.

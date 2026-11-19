@@ -30,6 +30,14 @@ export interface PlatformFeature {
   admin_only?: boolean;
   /** Where an `auth` switch is set. */
   link: string | null;
+  /** Read-only state of the SMS sign-in switch (providers and the counts of 24 hours), null for the others. */
+  detail?: {
+    providers: { name: string; configured: boolean }[];
+    sent_24h: number;
+    delivered_24h: number;
+    failed_24h: number;
+    screen: string;
+  } | null;
 }
 
 /** Studio maintenance card: `GET/PUT /api/studio/maintenance`. */

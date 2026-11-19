@@ -201,6 +201,7 @@
     "offline-sync": "Sincronização",
     "studio-log-drains": "Registos externos",
     "studio-alerts": "Alertas",
+    "studio-sms": "SMS",
     "studio-features": "Módulos da plataforma"
   },
   "settings_page": {
@@ -2661,6 +2662,10 @@
       "sms_twilio_auth_token": "Token de autenticação Twilio",
       "sms_twilio_from": "Número remetente Twilio",
       "sms_twilio_messaging_service_sid": "SID do serviço de mensagens Twilio",
+      "sms_providers": "Fornecedores por ordem (lista separada por vírgulas)",
+      "sms_global_hourly_cap": "Mensagens por hora, no total (0: sem limite)",
+      "sms_retention_days": "Dias de conservação do registo de SMS",
+      "sms_webhook_signing_key": "Chave de assinatura dos relatórios do gateway",
       "backup_schedule_enabled": "Cópias de segurança agendadas",
       "backup_run_at": "Hora da cópia de segurança",
       "backup_clean_at": "Hora da limpeza",
@@ -3590,6 +3595,9 @@
     "soft": "Funciona melhor com:",
     "open": "Abrir o ecrã",
     "to_authentication": "Abrir Autenticação",
+    "sms_status": "Últimas 24 h: {{sent}} enviadas, {{delivered}} entregues, {{failed}} falhadas.",
+    "sms_screen": "Abrir SMS",
+    "sms_provider_missing": "não configurado",
     "turn_off": "Desativar",
     "confirm_title": "Desativar «{{name}}»?",
     "confirm_off": "{{effect}} Os seus dados são conservados: ao reativar o módulo, tudo volta.",
@@ -3685,6 +3693,89 @@
       }
     }
   },
+  "studio_sms": {
+    "title": "SMS",
+    "configuration": "Credenciais e definições",
+    "lead": "Os fornecedores são tentados por esta ordem: {{order}}. O registo guarda os números mascarados e é limpo após {{days}} dias; o texto de um código de início de sessão nunca é guardado.",
+    "cap": "No máximo {{cap}} mensagens por hora no total.",
+    "signin_off": "O início de sessão por SMS está desativado em Autenticação: apenas os alertas e os testes usam os fornecedores.",
+    "configuration_missing": "Não configurado",
+    "position": "Fornecedor {{n}}",
+    "health": {
+      "ok": "A funcionar",
+      "warn": "Degradado",
+      "down": "Inacessível",
+      "not_configured": "Não configurado"
+    },
+    "providers": {
+      "android_gateway": "Gateway Android",
+      "twilio": "Twilio",
+      "log": "Registo (desenvolvimento)"
+    },
+    "device": {
+      "online": "Telemóvel online, visto {{date}}",
+      "offline": "Telemóvel offline, visto pela última vez {{date}}",
+      "unknown": "Estado do telemóvel desconhecido"
+    },
+    "counts": {
+      "sent": "Enviados 24 h",
+      "delivered": "Entregues 24 h",
+      "failed": "Falhas 24 h",
+      "rate": "Taxa de falha"
+    },
+    "last_success": "Último sucesso",
+    "last_failure": "Última falha",
+    "webhook": {
+      "title": "Relatórios de entrega",
+      "help": "O gateway avisa a aplicação quando uma mensagem é enviada, entregue ou falha. O registo envia-lhe este endereço e uma chave de assinatura.",
+      "key_set": "Existe uma chave de assinatura configurada.",
+      "key_missing": "Ainda sem chave de assinatura: os relatórios são recusados até o webhook ser registado.",
+      "register": "Registar o webhook",
+      "rotate": "Nova chave",
+      "done": "Webhook registado no gateway.",
+      "pushed": "O gateway recebeu a chave de assinatura.",
+      "not_pushed": "O gateway recusou a chave: introduza-a na aplicação do telemóvel (Definições, Webhooks, Chave de assinatura).",
+      "key_once": "Chave de assinatura, mostrada uma única vez:"
+    },
+    "test": {
+      "title": "SMS de teste",
+      "help": "Envia uma mensagem curta para o número introduzido, pelos fornecedores por ordem. Exige uma autenticação recente.",
+      "phone": "Número (formato internacional)",
+      "invalid": "Use o formato internacional, por exemplo +33612345678.",
+      "send": "Enviar um SMS de teste",
+      "ok": "Mensagem entregue a {{provider}}.",
+      "failed": "A mensagem não foi enviada."
+    },
+    "log": {
+      "title": "Mensagens",
+      "status": "Estado",
+      "purpose": "Utilização",
+      "provider": "Fornecedor",
+      "recipient": "Número",
+      "date": "Data",
+      "detail": "Detalhe",
+      "attempts": "{{n}} tentativas",
+      "empty": "Nenhuma mensagem corresponde.",
+      "previous": "Anterior",
+      "next": "Seguinte",
+      "page": "Página {{page}} de {{last}} ({{total}})"
+    },
+    "status": {
+      "queued": "Em fila",
+      "sent": "Enviada",
+      "delivered": "Entregue",
+      "failed": "Falhou"
+    },
+    "purpose": {
+      "otp": "Código de início de sessão",
+      "alert": "Alerta",
+      "test": "Teste",
+      "other": "Outro"
+    },
+    "errors": {
+      "throttled": "Demasiadas tentativas: aguarde um minuto."
+    }
+  },
   "studio_alerts": {
     "title": "Alertas",
     "lead": "Vigia as métricas da API, da base de dados, das tarefas e das cópias de segurança. Uma regra dispara quando a sua condição se mantém durante o tempo pedido e avisa os seus canais; é resolvida quando a condição desaparece.",
@@ -3736,7 +3827,9 @@
       "replica_lag_seconds": "Atraso da réplica",
       "backup_age_hours": "Idade da última cópia de segurança",
       "log_drain_failures": "Falhas consecutivas das exportações de registos",
-      "realtime_outbox_pending": "Eventos em tempo real pendentes"
+      "realtime_outbox_pending": "Eventos em tempo real pendentes",
+      "sms_failure_rate": "Percentagem de SMS falhados",
+      "sms_gateway_offline_minutes": "Gateway de SMS offline (minutos)"
     },
     "rules": {
       "add": "Adicionar uma regra",

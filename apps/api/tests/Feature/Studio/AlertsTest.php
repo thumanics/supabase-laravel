@@ -87,21 +87,23 @@ class AlertsTest extends AuthTestCase
         $this->send($this->device, 'POST', self::URL.'/silences', ['until' => now()->addDay()->toIso8601String(), 'reason' => 'x'])->assertForbidden();
     }
 
-    public function test_the_migration_seeds_six_rules_and_an_in_app_channel(): void
+    public function test_the_migration_seeds_the_default_rules_and_an_in_app_channel(): void
     {
         $this->actAs('admin');
 
         $response = $this->send($this->device, 'GET', self::URL)->assertOk()
-            ->assertJsonCount(6, 'data.rules')
+            ->assertJsonCount(8, 'data.rules')
             ->assertJsonCount(1, 'data.channels')
             ->assertJsonPath('data.channels.0.type', 'in_app')
             ->assertJsonPath('data.meta.retention_days', 90);
 
         $this->assertCount(count(MetricCatalogue::keys()), $response->json('data.meta.metrics'));
-        $this->assertSame(14, count(MetricCatalogue::keys()));
-        $this->assertTrue(collect($response->json('data.rules'))->every(fn (array $rule): bool => $rule['enabled']));
+        $this->assertSame(16, count(MetricCatalogue::keys()));
+        $this->assertTrue(collect($response->json('data.rules'))->take(6)->every(fn (array $rule): bool => $rule['enabled']));
+        // The two rules about the text messages wait for an administrator to switch them on.
+        $this->assertTrue(collect($response->json('data.rules'))->slice(6)->every(fn (array $rule): bool => ! $rule['enabled']));
         $names = collect($response->json('data.rules'))->pluck('metric')->all();
-        $this->assertSame(['api_5xx_rate', 'api_p95_latency_ms', 'db_connections_percent', 'failed_jobs', 'backup_age_hours', 'replica_lag_seconds'], $names);
+        $this->assertSame(['api_5xx_rate', 'api_p95_latency_ms', 'db_connections_percent', 'failed_jobs', 'backup_age_hours', 'replica_lag_seconds', 'sms_failure_rate', 'sms_gateway_offline_minutes'], $names);
     }
 
     public function test_a_rule_is_created_updated_and_deleted_with_an_audit_trail(): void
@@ -548,7 +550,7 @@ class AlertsTest extends AuthTestCase
 
         $response = $this->send($this->device, 'GET', self::URL.'/metrics')->assertOk();
 
-        $this->assertCount(14, $response->json('data'));
+        $this->assertCount(16, $response->json('data'));
         $this->assertSame(42.0, (float) $response->json('data.0.value'));
         $this->assertSame('%', $response->json('data.0.unit'));
     }

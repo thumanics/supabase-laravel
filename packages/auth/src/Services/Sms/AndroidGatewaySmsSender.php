@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace SupabaseLaravel\Auth\Services\Sms;
 
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as HttpFactory;
-use RuntimeException;
 use SupabaseLaravel\Auth\Contracts\OutboundUrlGuard;
-use SupabaseLaravel\Auth\Contracts\SmsSender;
+use SupabaseLaravel\Auth\Contracts\TrackedSmsSender;
+use SupabaseLaravel\Auth\Exceptions\SmsDeliveryFailed;
 
 /**
  * A phone of yours as the gateway: the open-source "SMS Gateway for
@@ -22,7 +23,7 @@ use SupabaseLaravel\Auth\Contracts\SmsSender;
  *    {server}/api/3rdparty/v1/messages, the phone fetches the message from
  *    there (`path` in the config).
  */
-class AndroidGatewaySmsSender implements SmsSender
+class AndroidGatewaySmsSender implements TrackedSmsSender
 {
     public function __construct(
         private readonly HttpFactory $http,
@@ -32,6 +33,15 @@ class AndroidGatewaySmsSender implements SmsSender
 
     public function send(string $phone, string $message): void
     {
+        $this->sendTracked($phone, $message);
+    }
+
+    /**
+     * Returns the `id` the gateway gave the message (the `messageId` of its
+     * webhooks `sms:sent`, `sms:delivered` and `sms:failed`).
+     */
+    public function sendTracked(string $phone, string $message, ?string $messageId = null): ?string
+    {
         $url = rtrim((string) $this->config->get('supabase-auth.sms.android_gateway.url'), '/');
         $username = (string) $this->config->get('supabase-auth.sms.android_gateway.username');
         $password = (string) $this->config->get('supabase-auth.sms.android_gateway.password');
@@ -39,7 +49,7 @@ class AndroidGatewaySmsSender implements SmsSender
         $sim = (int) $this->config->get('supabase-auth.sms.android_gateway.sim_number', 0);
 
         if ($url === '' || $username === '' || $password === '') {
-            throw new RuntimeException('The Android SMS gateway is not configured (URL, username and password are required).');
+            throw new SmsDeliveryFailed('The Android SMS gateway is not configured (URL, username and password are required).');
         }
 
         $endpoint = $url.'/'.ltrim($path, '/');
@@ -48,22 +58,39 @@ class AndroidGatewaySmsSender implements SmsSender
         // redirected, so the credentials only go to the checked host.
         $options = $this->guard?->options($endpoint) ?? [];
 
-        $response = $this->http
-            ->withBasicAuth($username, $password)
-            ->withoutRedirecting()
-            ->withOptions($options)
-            ->asJson()
-            ->timeout((int) $this->config->get('supabase-auth.sms.timeout', 10))
-            ->post($endpoint, array_filter([
-                'textMessage' => ['text' => $message],
-                'phoneNumbers' => [$phone],
-                // A code nobody can use any more is not worth sending late.
-                'ttl' => max(60, (int) $this->config->get('supabase-auth.sms.ttl_seconds', 300)),
-                'simNumber' => $sim >= 1 && $sim <= 3 ? $sim : null,
-            ]));
-
-        if ($response->failed()) {
-            throw new RuntimeException('The Android SMS gateway refused the message (HTTP '.$response->status().').');
+        try {
+            $response = $this->http
+                ->withBasicAuth($username, $password)
+                ->withoutRedirecting()
+                ->withOptions($options)
+                ->asJson()
+                ->timeout((int) $this->config->get('supabase-auth.sms.timeout', 10))
+                ->post($endpoint, array_filter([
+                    'id' => $messageId,
+                    // The webhooks sms:sent, sms:delivered and sms:failed (Studio > SMS).
+                    'withDeliveryReport' => true,
+                    'textMessage' => ['text' => $message],
+                    'phoneNumbers' => [$phone],
+                    // A code nobody can use any more is not worth sending late.
+                    'ttl' => max(60, (int) $this->config->get('supabase-auth.sms.ttl_seconds', 300)),
+                    'simNumber' => $sim >= 1 && $sim <= 3 ? $sim : null,
+                ]));
+        } catch (ConnectionException) {
+            throw new SmsDeliveryFailed('The Android SMS gateway could not be reached.', null, true);
         }
+
+        // The same id was already accepted (an earlier attempt that timed out): nothing more to send.
+        if ($response->status() === 409 && $messageId !== null) {
+            return $messageId;
+        }
+
+        // A 3xx is a refusal (redirects are never followed), not a success.
+        if ($response->failed() || $response->status() >= 300) {
+            throw SmsDeliveryFailed::forStatus('The Android SMS gateway', $response->status());
+        }
+
+        $id = $response->json('id');
+
+        return is_string($id) && $id !== '' ? $id : null;
     }
 }

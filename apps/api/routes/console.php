@@ -77,3 +77,6 @@ Schedule::command('logs:drain')->everyMinute()->withoutOverlapping(5)
 // backups, log drains), keeps their state and notifies the channels. The time
 // of the last run is what /api/health reports as the scheduler.
 Schedule::command('alerts:evaluate')->everyMinute()->withoutOverlapping(5);
+
+// Studio > SMS: the log of the text messages is kept studio.sms.retention_days (30).
+Schedule::command('sms:prune')->dailyAt('03:45');

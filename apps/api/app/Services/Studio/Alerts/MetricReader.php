@@ -7,6 +7,9 @@ namespace App\Services\Studio\Alerts;
 use App\Actions\Backups\ListBackupArchives;
 use App\Http\Controllers\Studio\DatabaseStatusController;
 use App\Models\LogDrain;
+use App\Models\SmsMessage;
+use App\Services\Sms\SmsHealth;
+use App\Services\Sms\SmsProviders;
 use App\Services\Studio\DatabaseBackups;
 use App\Services\Studio\DatabaseProbe;
 use App\Services\Studio\Reports\DatabaseReport;
@@ -74,6 +77,8 @@ class MetricReader
                 'backup_age_hours' => $this->backupAge(),
                 'log_drain_failures' => $this->drainFailures(),
                 'realtime_outbox_pending' => $this->outbox(),
+                'sms_failure_rate' => $this->smsFailureRate($windowMinutes),
+                'sms_gateway_offline_minutes' => $this->smsGatewayOffline(),
                 default => $this->unknown(),
             };
         } catch (Throwable) {
@@ -289,5 +294,41 @@ class MetricReader
         return ($report['available'] ?? false) && is_numeric($report['pending'] ?? null)
             ? $this->value((float) $report['pending'])
             : $this->unknown();
+    }
+
+    /**
+     * Share of the messages that failed among those judged (sent, delivered,
+     * failed) over the window, from the SMS log.
+     *
+     * @return array{status: string, value: float|null}
+     */
+    private function smsFailureRate(int $minutes): array
+    {
+        $counts = SmsMessage::query()->since(now()->subMinutes($minutes))
+            ->where('status', '!=', SmsMessage::QUEUED)
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+        $total = (int) $counts->sum();
+
+        return $this->value($total > 0 ? (int) ($counts[SmsMessage::FAILED] ?? 0) * 100 / $total : 0.0);
+    }
+
+    /**
+     * Minutes since the phone of the Android gateway was last seen (or the
+     * gateway last worked); 0 while it is online; not applicable without a
+     * configured gateway.
+     *
+     * @return array{status: string, value: float|null}
+     */
+    private function smsGatewayOffline(): array
+    {
+        if (! app(SmsProviders::class)->configured(SmsProviders::ANDROID_GATEWAY)) {
+            return $this->notApplicable();
+        }
+
+        $minutes = app(SmsHealth::class)->gatewayOfflineMinutes();
+
+        return $minutes === null ? $this->unknown() : $this->value($minutes);
     }
 }

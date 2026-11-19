@@ -213,6 +213,7 @@
     "offline-sync": "Synchronisation",
     "studio-log-drains": "Journaux externes",
     "studio-alerts": "Alertes",
+    "studio-sms": "SMS",
     "studio-features": "Modules de la plateforme"
   },
   "settings_page": {
@@ -2661,6 +2662,10 @@
       "sms_twilio_auth_token": "Jeton d’authentification Twilio",
       "sms_twilio_from": "Numéro expéditeur Twilio",
       "sms_twilio_messaging_service_sid": "SID du service de messagerie Twilio",
+      "sms_providers": "Fournisseurs dans l’ordre (liste séparée par des virgules)",
+      "sms_global_hourly_cap": "Messages par heure, tous usages (0 : sans limite)",
+      "sms_retention_days": "Jours de conservation du journal SMS",
+      "sms_webhook_signing_key": "Clé de signature des rapports de la passerelle",
       "backup_schedule_enabled": "Sauvegardes planifiées",
       "backup_run_at": "Heure de la sauvegarde",
       "backup_clean_at": "Heure du nettoyage",
@@ -3590,6 +3595,9 @@
     "soft": "Fonctionne mieux avec :",
     "open": "Ouvrir l’écran",
     "to_authentication": "Ouvrir Authentification",
+    "sms_status": "Dernières 24 h : {{sent}} envoyés, {{delivered}} remis, {{failed}} en échec.",
+    "sms_screen": "Ouvrir SMS",
+    "sms_provider_missing": "non configuré",
     "turn_off": "Désactiver",
     "confirm_title": "Désactiver « {{name}} » ?",
     "confirm_off": "{{effect}} Vos données sont conservées : en réactivant le module, tout revient.",
@@ -3685,6 +3693,89 @@
       }
     }
   },
+  "studio_sms": {
+    "title": "SMS",
+    "configuration": "Identifiants et réglages",
+    "lead": "Les fournisseurs sont essayés dans cet ordre : {{order}}. Le journal garde les numéros masqués et est purgé après {{days}} jours ; le texte d’un code de connexion n’est jamais conservé.",
+    "cap": "Au plus {{cap}} messages par heure au total.",
+    "signin_off": "La connexion par SMS est désactivée dans Authentification : seuls les alertes et les tests utilisent les fournisseurs.",
+    "configuration_missing": "Non configuré",
+    "position": "Fournisseur {{n}}",
+    "health": {
+      "ok": "Fonctionne",
+      "warn": "Dégradé",
+      "down": "Injoignable",
+      "not_configured": "Non configuré"
+    },
+    "providers": {
+      "android_gateway": "Passerelle Android",
+      "twilio": "Twilio",
+      "log": "Journal (développement)"
+    },
+    "device": {
+      "online": "Téléphone en ligne, vu {{date}}",
+      "offline": "Téléphone hors ligne, vu pour la dernière fois {{date}}",
+      "unknown": "État du téléphone inconnu"
+    },
+    "counts": {
+      "sent": "Envoyés 24 h",
+      "delivered": "Remis 24 h",
+      "failed": "Échecs 24 h",
+      "rate": "Taux d’échec"
+    },
+    "last_success": "Dernier succès",
+    "last_failure": "Dernier échec",
+    "webhook": {
+      "title": "Rapports de livraison",
+      "help": "La passerelle prévient l’application quand un message est envoyé, remis ou en échec. L’enregistrement lui transmet cette adresse et une clé de signature.",
+      "key_set": "Une clé de signature est configurée.",
+      "key_missing": "Pas encore de clé de signature : les rapports sont refusés tant que le webhook n’est pas enregistré.",
+      "register": "Enregistrer le webhook",
+      "rotate": "Nouvelle clé",
+      "done": "Webhook enregistré sur la passerelle.",
+      "pushed": "La passerelle a reçu la clé de signature.",
+      "not_pushed": "La passerelle a refusé la clé : saisissez-la dans l’application du téléphone (Paramètres, Webhooks, Clé de signature).",
+      "key_once": "Clé de signature, affichée une seule fois :"
+    },
+    "test": {
+      "title": "SMS de test",
+      "help": "Envoie un court message au numéro saisi, par les fournisseurs dans l’ordre. Demande une authentification récente.",
+      "phone": "Numéro (format international)",
+      "invalid": "Utilisez le format international, par exemple +33612345678.",
+      "send": "Envoyer un SMS de test",
+      "ok": "Message confié à {{provider}}.",
+      "failed": "Le message n’a pas été envoyé."
+    },
+    "log": {
+      "title": "Messages",
+      "status": "Statut",
+      "purpose": "Usage",
+      "provider": "Fournisseur",
+      "recipient": "Numéro",
+      "date": "Date",
+      "detail": "Détail",
+      "attempts": "{{n}} tentatives",
+      "empty": "Aucun message ne correspond.",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "page": "Page {{page}} sur {{last}} ({{total}})"
+    },
+    "status": {
+      "queued": "En attente",
+      "sent": "Envoyé",
+      "delivered": "Remis",
+      "failed": "Échec"
+    },
+    "purpose": {
+      "otp": "Code de connexion",
+      "alert": "Alerte",
+      "test": "Test",
+      "other": "Autre"
+    },
+    "errors": {
+      "throttled": "Trop de tentatives : patientez une minute."
+    }
+  },
   "studio_alerts": {
     "title": "Alertes",
     "lead": "Surveille les métriques de l’API, de la base, des tâches et des sauvegardes. Une règle se déclenche quand sa condition tient pendant la durée demandée, puis prévient ses canaux ; elle est résolue quand la condition disparaît.",
@@ -3736,7 +3827,9 @@
       "replica_lag_seconds": "Retard de la réplique",
       "backup_age_hours": "Âge de la dernière sauvegarde",
       "log_drain_failures": "Échecs consécutifs des exports de journaux",
-      "realtime_outbox_pending": "Évènements temps réel en attente"
+      "realtime_outbox_pending": "Évènements temps réel en attente",
+      "sms_failure_rate": "Part de SMS en échec",
+      "sms_gateway_offline_minutes": "Passerelle SMS hors ligne (minutes)"
     },
     "rules": {
       "add": "Ajouter une règle",

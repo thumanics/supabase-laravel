@@ -1,0 +1,251 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_sms.title' | translate }}</h1>
+    <span class="sp-grow"></span>
+    <a mat-stroked-button routerLink="/index/studio/configuration" data-testid="sms-configuration-link">
+      {{ 'studio_sms.configuration' | translate }}
+    </a>
+    <button mat-stroked-button type="button" data-testid="sms-refresh" [disabled]="loading()" (click)="load(true)">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert" data-testid="sms-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
+  }
+
+  @if (overview(); as data) {
+    <div class="sp-stack">
+      <p class="sp-note" data-testid="sms-lead">
+        {{ 'studio_sms.lead' | translate: { order: data.meta.order.join(' → '), days: data.meta.retention_days } }}
+        @if (data.meta.global_hourly_cap > 0) {
+          {{ 'studio_sms.cap' | translate: { cap: data.meta.global_hourly_cap } }}
+        }
+      </p>
+      @if (!data.meta.sms_enabled) {
+        <p class="sp-note" data-testid="sms-signin-off">{{ 'studio_sms.signin_off' | translate }}</p>
+      }
+
+      <div class="sm-cards" data-testid="sms-providers">
+        @for (provider of data.providers; track provider.name) {
+          <section class="sm-card" [attr.data-testid]="'provider-' + provider.name">
+            <div class="sm-card__head">
+              <h2 class="sp-section__title m-0">{{ 'studio_sms.providers.' + provider.name | translate }}</h2>
+              @if (provider.position) {
+                <span class="sp-pill" data-testid="provider-position">{{ 'studio_sms.position' | translate: { n: provider.position } }}</span>
+              }
+              <span class="sp-grow"></span>
+              <span class="sp-pill" [class]="healthTone(provider)" data-testid="provider-health">
+                {{ 'studio_sms.health.' + health(provider) | translate }}
+              </span>
+            </div>
+
+            @if (provider.name === 'android_gateway' && provider.configured) {
+              <div class="sp-row__help" data-testid="provider-device">
+                @if (provider.device_last_seen; as seen) {
+                  {{ (provider.device_online ? 'studio_sms.device.online' : 'studio_sms.device.offline') | translate: { date: (seen | date: 'medium') } }}
+                } @else {
+                  {{ 'studio_sms.device.unknown' | translate }}
+                }
+              </div>
+            }
+
+            <div class="sm-stats" data-testid="provider-counts">
+              <div>
+                <div class="sp-muted sp-small">{{ 'studio_sms.counts.sent' | translate }}</div>
+                <div class="sm-stat__value">{{ provider.sent_24h }}</div>
+              </div>
+              <div>
+                <div class="sp-muted sp-small">{{ 'studio_sms.counts.delivered' | translate }}</div>
+                <div class="sm-stat__value">{{ provider.delivered_24h }}</div>
+              </div>
+              <div>
+                <div class="sp-muted sp-small">{{ 'studio_sms.counts.failed' | translate }}</div>
+                <div class="sm-stat__value">{{ provider.failed_24h }}</div>
+              </div>
+              <div>
+                <div class="sp-muted sp-small">{{ 'studio_sms.counts.rate' | translate }}</div>
+                <div class="sm-stat__value">
+                  @if (provider.failure_rate_24h !== null) {
+                    <span class="sp-pill" [class]="failureTone(provider.failure_rate_24h)" data-testid="provider-rate">{{ provider.failure_rate_24h }} %</span>
+                  } @else {
+                    —
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="sp-muted sp-small">
+              {{ 'studio_sms.last_success' | translate }}:
+              {{ provider.last_success_at ? (provider.last_success_at | date: 'medium') : '—' }}
+              · {{ 'studio_sms.last_failure' | translate }}:
+              {{ provider.last_failure_at ? (provider.last_failure_at | date: 'medium') : '—' }}
+            </div>
+            @if (provider.last_error; as lastError) {
+              <div class="sp-muted sp-small" data-testid="provider-error">{{ lastError }}</div>
+            }
+          </section>
+        }
+      </div>
+
+      <section class="sp-section" aria-labelledby="sm-webhook">
+        <div>
+          <h2 id="sm-webhook" class="sp-section__title">{{ 'studio_sms.webhook.title' | translate }}</h2>
+          <div class="sp-row__help">{{ 'studio_sms.webhook.help' | translate }}</div>
+        </div>
+        <div class="sp-row">
+          <div class="sp-row__text">
+            <div class="sm-key" data-testid="sms-webhook-url">{{ data.meta.webhook_url }}</div>
+            <div class="sp-row__help">
+              {{ (data.meta.webhook_configured ? 'studio_sms.webhook.key_set' : 'studio_sms.webhook.key_missing') | translate }}
+            </div>
+          </div>
+          <button mat-flat-button color="primary" type="button" data-testid="sms-register-webhook" [disabled]="registering()" (click)="registerWebhook()">
+            {{ 'studio_sms.webhook.register' | translate }}
+          </button>
+          @if (data.meta.webhook_configured) {
+            <button mat-stroked-button type="button" data-testid="sms-rotate-webhook" [disabled]="registering()" (click)="registerWebhook(true)">
+              {{ 'studio_sms.webhook.rotate' | translate }}
+            </button>
+          }
+        </div>
+        @if (webhookResult(); as result) {
+          <p class="sp-note" data-testid="sms-webhook-result">
+            {{ (result.key_pushed ? 'studio_sms.webhook.pushed' : 'studio_sms.webhook.not_pushed') | translate }}
+          </p>
+        }
+        @if (shownKey(); as key) {
+          <div class="sp-note" role="status" data-testid="sms-signing-key">
+            <p class="m-0">{{ 'studio_sms.webhook.key_once' | translate }}</p>
+            <p class="sm-key m-0 font-medium">{{ key }}</p>
+            <button mat-button type="button" data-testid="sms-key-dismiss" (click)="dismissKey()">{{ 'studio_ops.common.close' | translate }}</button>
+          </div>
+        }
+      </section>
+
+      <section class="sp-section" aria-labelledby="sm-test">
+        <div>
+          <h2 id="sm-test" class="sp-section__title">{{ 'studio_sms.test.title' | translate }}</h2>
+          <div class="sp-row__help">{{ 'studio_sms.test.help' | translate }}</div>
+        </div>
+        <div class="sm-bar" style="padding: 0">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_sms.test.phone' | translate }}</mat-label>
+            <input matInput type="tel" autocomplete="off" placeholder="+33612345678" data-testid="sms-test-phone" [value]="phone()" (input)="setPhone($event)" />
+          </mat-form-field>
+          <button mat-flat-button color="primary" type="button" data-testid="sms-test-send" [disabled]="!phoneValid() || testing()" (click)="sendTest()">
+            {{ 'studio_sms.test.send' | translate }}
+          </button>
+        </div>
+        @if (phone() && !phoneValid()) {
+          <p class="sp-row__help" data-testid="sms-test-invalid">{{ 'studio_sms.test.invalid' | translate }}</p>
+        }
+        @if (testResult(); as result) {
+          <p class="sp-note" role="status" data-testid="sms-test-result">
+            @if (result.ok) {
+              {{ 'studio_sms.test.ok' | translate: { provider: result.provider } }}
+            } @else {
+              {{ 'studio_sms.test.failed' | translate }} {{ result.error }}
+            }
+          </p>
+        }
+      </section>
+
+      <section class="sp-section" aria-labelledby="sm-log">
+        <div>
+          <h2 id="sm-log" class="sp-section__title">{{ 'studio_sms.log.title' | translate }}</h2>
+        </div>
+        <div class="sm-bar" style="padding: 0">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_sms.log.status' | translate }}</mat-label>
+            <mat-select data-testid="sms-filter-status" [value]="filters().status" (selectionChange)="setFilter({ status: $event.value })">
+              <mat-option value="">{{ 'studio_ops.common.all' | translate }}</mat-option>
+              @for (status of statuses; track status) {
+                <mat-option [value]="status">{{ 'studio_sms.status.' + status | translate }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_sms.log.purpose' | translate }}</mat-label>
+            <mat-select data-testid="sms-filter-purpose" [value]="filters().purpose" (selectionChange)="setFilter({ purpose: $event.value })">
+              <mat-option value="">{{ 'studio_ops.common.all' | translate }}</mat-option>
+              @for (purpose of purposes; track purpose) {
+                <mat-option [value]="purpose">{{ 'studio_sms.purpose.' + purpose | translate }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_ops.common.from' | translate }}</mat-label>
+            <input matInput type="date" data-testid="sms-filter-from" [value]="filters().from" (change)="setDate('from', $event)" />
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_ops.common.to' | translate }}</mat-label>
+            <input matInput type="date" data-testid="sms-filter-to" [value]="filters().to" (change)="setDate('to', $event)" />
+          </mat-form-field>
+          <button mat-button type="button" data-testid="sms-filter-reset" (click)="resetFilters()">{{ 'studio_ops.common.reset' | translate }}</button>
+        </div>
+
+        @if (logError(); as failure) {
+          <p role="alert" class="sp-alert" data-testid="sms-log-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
+        }
+
+        @if (page(); as log) {
+          @if (log.items.length === 0) {
+            <p class="sp-note" data-testid="sms-empty">{{ 'studio_sms.log.empty' | translate }}</p>
+          } @else {
+            <div class="sp-scroll">
+              <table class="sp-table" data-testid="sms-table" [attr.aria-label]="'studio_sms.log.title' | translate">
+                <thead>
+                  <tr>
+                    <th>{{ 'studio_sms.log.date' | translate }}</th>
+                    <th>{{ 'studio_sms.log.recipient' | translate }}</th>
+                    <th>{{ 'studio_sms.log.purpose' | translate }}</th>
+                    <th>{{ 'studio_sms.log.provider' | translate }}</th>
+                    <th>{{ 'studio_sms.log.status' | translate }}</th>
+                    <th>{{ 'studio_sms.log.detail' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (message of log.items; track message.id) {
+                    <tr [attr.data-testid]="'sms-' + message.id">
+                      <td class="whitespace-nowrap">{{ message.created_at | date: 'medium' }}</td>
+                      <td class="whitespace-nowrap" data-testid="sms-recipient">{{ message.recipient }}</td>
+                      <td>{{ 'studio_sms.purpose.' + message.purpose | translate }}</td>
+                      <td>{{ 'studio_sms.providers.' + message.provider | translate }}</td>
+                      <td>
+                        <span class="sp-pill" [class]="statusTone(message.status)">{{ 'studio_sms.status.' + message.status | translate }}</span>
+                      </td>
+                      <td>
+                        @if (message.error) {
+                          <div class="sp-small">{{ message.error }}</div>
+                        }
+                        @if (message.body) {
+                          <div class="sp-muted sp-small">{{ message.body }}</div>
+                        }
+                        @if (message.attempts > 1) {
+                          <div class="sp-muted sp-small">{{ 'studio_sms.log.attempts' | translate: { n: message.attempts } }}</div>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="sm-bar" style="padding: 0">
+              <button mat-button type="button" data-testid="sms-previous" [disabled]="log.meta.page <= 1" (click)="goTo(log.meta.page - 1)">
+                {{ 'studio_sms.log.previous' | translate }}
+              </button>
+              <span class="sp-muted sp-small">{{ 'studio_sms.log.page' | translate: { page: log.meta.page, last: log.meta.last_page, total: log.meta.total } }}</span>
+              <button mat-button type="button" data-testid="sms-next" [disabled]="log.meta.page >= log.meta.last_page" (click)="goTo(log.meta.page + 1)">
+                {{ 'studio_sms.log.next' | translate }}
+              </button>
+            </div>
+          }
+        }
+      </section>
+    </div>
+  }
+</div>

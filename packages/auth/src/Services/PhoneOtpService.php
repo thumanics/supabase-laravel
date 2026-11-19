@@ -10,6 +10,7 @@ use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Database\Eloquent\Model;
+use SupabaseLaravel\Auth\Contracts\PurposeAwareSmsSender;
 use SupabaseLaravel\Auth\Contracts\SmsSender;
 use SupabaseLaravel\Auth\Support\Users;
 
@@ -85,11 +86,20 @@ class PhoneOtpService
             'attempts' => 0,
         ], $ttl);
 
-        $this->sender->send($phone, str_replace(
+        $text = str_replace(
             [':code', ':app', ':minutes'],
             [$code, (string) $this->config->get('app.name', 'App'), (string) intdiv($ttl, 60)],
             (string) $this->config->get('supabase-auth.sms.template', ':app: your code is :code (valid :minutes min).'),
-        ));
+        );
+
+        // A sender that logs messages is told this one is a sign-in code, which it must never keep.
+        if ($this->sender instanceof PurposeAwareSmsSender) {
+            $this->sender->sendFor('otp', $phone, $text);
+
+            return;
+        }
+
+        $this->sender->send($phone, $text);
     }
 
     /**

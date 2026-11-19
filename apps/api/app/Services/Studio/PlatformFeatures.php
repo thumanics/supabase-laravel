@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Studio;
 
 use App\Models\PlatformSetting;
+use App\Models\SmsMessage;
+use App\Services\Sms\SmsProviders;
 use Illuminate\Contracts\Config\Repository as Config;
 use SupabaseLaravel\Auth\Settings\AuthSettings;
 
@@ -342,6 +344,7 @@ class PlatformFeatures
                 'icon' => $def['icon'],
                 'admin_only' => $def['admin_only'],
                 'link' => null,
+                'detail' => null,
             ];
         }
 
@@ -362,6 +365,7 @@ class PlatformFeatures
                 'icon' => $icons[$key],
                 'admin_only' => false,
                 'link' => self::AUTH_SCREEN,
+                'detail' => $key === 'sms_signin' ? $this->smsDetail() : null,
             ];
         }
 
@@ -379,10 +383,39 @@ class PlatformFeatures
                 'icon' => ['rest' => 'api', 'auth' => 'lock', 'rls' => 'policy', 'studio' => 'dashboard_customize'][$key],
                 'admin_only' => false,
                 'link' => null,
+                'detail' => null,
             ];
         }
 
         return $items;
+    }
+
+    /**
+     * What the SMS sign-in switch shows besides its state (read only, from the
+     * log: no provider is called): the providers in order with their
+     * credentials, and the messages of the last 24 hours. The details are in
+     * Studio > SMS.
+     *
+     * @return array{providers: list<array{name: string, configured: bool}>, sent_24h: int, delivered_24h: int, failed_24h: int, screen: string}
+     */
+    private function smsDetail(): array
+    {
+        $providers = app(SmsProviders::class);
+        $counts = [];
+
+        try {
+            $counts = SmsMessage::query()->since(now()->subDay())->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->all();
+        } catch (\Throwable) {
+            // The log is not migrated yet.
+        }
+
+        return [
+            'providers' => array_map(static fn (string $name): array => ['name' => $name, 'configured' => $providers->configured($name)], $providers->order()),
+            'sent_24h' => (int) ($counts[SmsMessage::SENT] ?? 0),
+            'delivered_24h' => (int) ($counts[SmsMessage::DELIVERED] ?? 0),
+            'failed_24h' => (int) ($counts[SmsMessage::FAILED] ?? 0),
+            'screen' => '/index/studio/sms',
+        ];
     }
 
     /**

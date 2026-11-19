@@ -98,6 +98,15 @@
                   <div class="sp-row__text">
                     <div>{{ 'studio_features.bricks.' + feature.key + '.name' | translate }}</div>
                     <div class="sp-row__help">{{ 'studio_features.bricks.' + feature.key + '.description' | translate }}</div>
+                    @if (feature.detail; as detail) {
+                      <div class="sp-row__help" [attr.data-testid]="'detail-' + feature.key">
+                        @for (provider of detail.providers; track provider.name) {
+                          {{ 'studio_sms.providers.' + provider.name | translate }}@if (!provider.configured) { ({{ 'studio_features.sms_provider_missing' | translate }}) }@if (!$last) { → }
+                        }
+                        · {{ 'studio_features.sms_status' | translate: { sent: detail.sent_24h, delivered: detail.delivered_24h, failed: detail.failed_24h } }}
+                        <a [routerLink]="detail.screen" data-testid="detail-link">{{ 'studio_features.sms_screen' | translate }}</a>
+                      </div>
+                    }
                   </div>
                   <span class="sp-pill" [class.sp-pill--ok]="feature.enabled">
                     {{ (feature.enabled ? 'studio_features.state.on' : 'studio_features.state.off') | translate }}

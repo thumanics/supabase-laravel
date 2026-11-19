@@ -24,6 +24,8 @@ return [
         'backup_age_hours' => 'Idade da última cópia de segurança',
         'log_drain_failures' => 'Falhas consecutivas das exportações de registos',
         'realtime_outbox_pending' => 'Eventos em tempo real pendentes',
+        'sms_failure_rate' => 'Percentagem de SMS falhados',
+        'sms_gateway_offline_minutes' => 'Gateway de SMS offline (minutos)',
     ],
 
     'rule_name_taken' => 'Outra regra já tem este nome.',

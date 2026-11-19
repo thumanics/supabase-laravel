@@ -31,6 +31,8 @@ final class MetricCatalogue
             'backup_age_hours' => ['unit' => 'h', 'windowed' => false, 'group' => 'database'],
             'log_drain_failures' => ['unit' => '', 'windowed' => false, 'group' => 'platform'],
             'realtime_outbox_pending' => ['unit' => '', 'windowed' => false, 'group' => 'platform'],
+            'sms_failure_rate' => ['unit' => '%', 'windowed' => true, 'group' => 'platform'],
+            'sms_gateway_offline_minutes' => ['unit' => 'min', 'windowed' => false, 'group' => 'platform'],
         ];
     }
 

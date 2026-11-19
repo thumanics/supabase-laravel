@@ -275,4 +275,35 @@ return [
         'queue_stale_minutes' => 10,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | SMS (Studio > SMS)
+    |--------------------------------------------------------------------------
+    |
+    | Every text message (sign-in codes, alerts, tests) goes through
+    | App\Services\Sms\SmsDispatcher, which keeps a log (sms_messages: the
+    | number masked and hashed, never the body of a code) and tries the
+    | providers in `providers` order (comma list of android_gateway, twilio,
+    | log; empty: the driver of supabase-auth.sms). `retention_days`: age of
+    | the log that is purged. `global_hourly_cap`: messages accepted per hour,
+    | all purposes together, to protect the SIM card (0: no limit).
+    | `recipient_hourly_cap`: per number. `webhook_signing_key`: HMAC key of
+    | the delivery reports of the Android gateway (kept encrypted by
+    | PlatformSettings, never returned). `webhook_tolerance`: accepted age of
+    | a report in seconds. `health_ttl`: seconds a status is cached. A phone
+    | that was not seen for `device_offline_minutes` is offline.
+    |
+    */
+
+    'sms' => [
+        'providers' => env('STUDIO_SMS_PROVIDERS'),
+        'retention_days' => (int) env('STUDIO_SMS_RETENTION_DAYS', 30),
+        'global_hourly_cap' => (int) env('STUDIO_SMS_GLOBAL_HOURLY_CAP', 120),
+        'recipient_hourly_cap' => 10,
+        'webhook_signing_key' => env('SMS_GATEWAY_SIGNING_KEY'),
+        'webhook_tolerance' => 300,
+        'health_ttl' => 60,
+        'device_offline_minutes' => 10,
+    ],
+
 ];

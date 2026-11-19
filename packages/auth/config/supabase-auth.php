@@ -223,6 +223,8 @@ return [
             'auth_token' => env('TWILIO_AUTH_TOKEN'),
             'from' => env('TWILIO_FROM'),
             'messaging_service_sid' => env('TWILIO_MESSAGING_SERVICE_SID'),
+            // Optional: the public URL of POST /api/sms/webhooks/twilio (delivery reports).
+            'status_callback' => env('TWILIO_STATUS_CALLBACK'),
         ],
         // Driver `android_gateway`: a phone running "SMS Gateway for Android"
         // in local server mode (https://docs.sms-gate.app); the message

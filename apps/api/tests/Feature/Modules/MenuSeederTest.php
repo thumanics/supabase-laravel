@@ -108,7 +108,7 @@ class MenuSeederTest extends TestCase
             'studio-tables', 'studio-sql', 'studio-storage', 'studio-vector', 'studio-policies', 'studio-sso',
             'studio-database', 'studio-connections', 'studio-advisor', 'studio-reports', 'studio-log-drains',
         ], $grouped['Données']);
-        $this->assertSame(['users', 'roles', 'permissions', 'studio-auth'], $grouped['Accès']);
+        $this->assertSame(['users', 'roles', 'permissions', 'studio-auth', 'studio-sms'], $grouped['Accès']);
         $this->assertSame(['studio-realtime', 'studio-cron', 'studio-webhooks'], $grouped['Automatisation']);
         $this->assertSame('/index/studio/ops/auth-settings', Menu::query()->where('slug', 'studio-auth')->value('route'));
     }

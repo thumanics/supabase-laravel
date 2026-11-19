@@ -55,6 +55,8 @@ class PlatformSettings
 
     public const METRICS_TOKEN = 'metrics_token';
 
+    public const SMS_SIGNING_KEY = 'sms_webhook_signing_key';
+
     /** @var list<string> */
     public const GROUPS = ['captcha', 'sms', 'backups', 'graphql', 'sync', 'metrics', 'log_drains', 'sql', 'rest', 'cron', 'alerts'];
 
@@ -106,6 +108,10 @@ class PlatformSettings
             'sms_twilio_auth_token' => ['sms', 'supabase-auth.sms.twilio.auth_token', 'secret', $request],
             'sms_twilio_from' => ['sms', 'supabase-auth.sms.twilio.from', 'string', $request, ['rules' => ['regex:/^\+?[0-9]{3,20}$/']]],
             'sms_twilio_messaging_service_sid' => ['sms', 'supabase-auth.sms.twilio.messaging_service_sid', 'string', $request, ['rules' => ['regex:/^[A-Za-z0-9]{1,64}$/']]],
+            'sms_providers' => ['sms', 'studio.sms.providers', 'string', $request, ['rules' => ['regex:/^(android_gateway|twilio|log)(,(android_gateway|twilio|log))*$/']]],
+            'sms_global_hourly_cap' => ['sms', 'studio.sms.global_hourly_cap', 'int', $request, ['min' => 0, 'max' => 100000]],
+            'sms_retention_days' => ['sms', 'studio.sms.retention_days', 'int', $scheduler, ['min' => 1, 'max' => 365]],
+            self::SMS_SIGNING_KEY => ['sms', 'studio.sms.webhook_signing_key', 'secret', $request],
 
             // Backups (the schedule is read by routes/console.php at every tick).
             'backup_schedule_enabled' => ['backups', 'backup.schedule.enabled', 'bool', $scheduler],

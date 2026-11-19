@@ -213,6 +213,7 @@
     "offline-sync": "Synchronisation",
     "studio-log-drains": "Log drains",
     "studio-alerts": "Alerts",
+    "studio-sms": "SMS",
     "studio-features": "Platform features"
   },
   "settings_page": {
@@ -2662,6 +2663,10 @@
       "sms_twilio_auth_token": "Twilio auth token",
       "sms_twilio_from": "Twilio sender number",
       "sms_twilio_messaging_service_sid": "Twilio messaging service SID",
+      "sms_providers": "Providers in order (comma list)",
+      "sms_global_hourly_cap": "Messages per hour, all together (0: no limit)",
+      "sms_retention_days": "Days the SMS log is kept",
+      "sms_webhook_signing_key": "Signing key of the gateway reports",
       "backup_schedule_enabled": "Scheduled backups",
       "backup_run_at": "Backup time",
       "backup_clean_at": "Cleanup time",
@@ -3591,6 +3596,9 @@
     "soft": "Works better with:",
     "open": "Open the screen",
     "to_authentication": "Open Authentication",
+    "sms_status": "Last 24 h: {{sent}} sent, {{delivered}} delivered, {{failed}} failed.",
+    "sms_screen": "Open SMS",
+    "sms_provider_missing": "not configured",
     "turn_off": "Turn off",
     "confirm_title": "Turn off “{{name}}”?",
     "confirm_off": "{{effect}} Your data is kept: turning the module back on brings everything back.",
@@ -3686,6 +3694,89 @@
       }
     }
   },
+  "studio_sms": {
+    "title": "SMS",
+    "configuration": "Credentials and settings",
+    "lead": "Providers are tried in this order: {{order}}. The log keeps the numbers masked and is purged after {{days}} days; the body of a sign-in code is never kept.",
+    "cap": "At most {{cap}} messages per hour in all.",
+    "signin_off": "SMS sign-in is switched off in Authentication: only alerts and tests use the providers.",
+    "configuration_missing": "Not configured",
+    "position": "Provider {{n}}",
+    "health": {
+      "ok": "Working",
+      "warn": "Degraded",
+      "down": "Unreachable",
+      "not_configured": "Not configured"
+    },
+    "providers": {
+      "android_gateway": "Android gateway",
+      "twilio": "Twilio",
+      "log": "Log (development)"
+    },
+    "device": {
+      "online": "Phone online, seen {{date}}",
+      "offline": "Phone offline, last seen {{date}}",
+      "unknown": "Phone status unknown"
+    },
+    "counts": {
+      "sent": "Sent 24 h",
+      "delivered": "Delivered 24 h",
+      "failed": "Failed 24 h",
+      "rate": "Failure rate"
+    },
+    "last_success": "Last success",
+    "last_failure": "Last failure",
+    "webhook": {
+      "title": "Delivery reports",
+      "help": "The gateway tells the application when a message is sent, delivered or failed. Registering sends this address and a signing key to the gateway.",
+      "key_set": "A signing key is configured.",
+      "key_missing": "No signing key yet: reports are refused until the webhook is registered.",
+      "register": "Register the webhook",
+      "rotate": "New key",
+      "done": "Webhook registered on the gateway.",
+      "pushed": "The gateway has the signing key.",
+      "not_pushed": "The gateway refused to take the key: enter it in the phone application (Settings, Webhooks, Signing Key).",
+      "key_once": "Signing key, shown only once:"
+    },
+    "test": {
+      "title": "Test message",
+      "help": "Sends a short message to the number typed, through the providers in order. Needs a recent authentication.",
+      "phone": "Number (international format)",
+      "invalid": "Use the international format, like +33612345678.",
+      "send": "Send a test SMS",
+      "ok": "Message handed to {{provider}}.",
+      "failed": "The message was not sent."
+    },
+    "log": {
+      "title": "Messages",
+      "status": "Status",
+      "purpose": "Purpose",
+      "provider": "Provider",
+      "recipient": "Number",
+      "date": "Date",
+      "detail": "Detail",
+      "attempts": "{{n}} attempts",
+      "empty": "No message matches.",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{page}} of {{last}} ({{total}})"
+    },
+    "status": {
+      "queued": "Queued",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "failed": "Failed"
+    },
+    "purpose": {
+      "otp": "Sign-in code",
+      "alert": "Alert",
+      "test": "Test",
+      "other": "Other"
+    },
+    "errors": {
+      "throttled": "Too many attempts: wait a minute."
+    }
+  },
   "studio_alerts": {
     "title": "Alerts",
     "lead": "Watches the metrics of the API, the database, the jobs and the backups. A rule fires when its condition holds for the requested time, then notifies its channels; it resolves when the condition clears.",
@@ -3737,7 +3828,9 @@
       "replica_lag_seconds": "Replica lag",
       "backup_age_hours": "Age of the last backup",
       "log_drain_failures": "Consecutive log drain failures",
-      "realtime_outbox_pending": "Pending realtime events"
+      "realtime_outbox_pending": "Pending realtime events",
+      "sms_failure_rate": "Share of failed text messages",
+      "sms_gateway_offline_minutes": "Text message gateway offline (minutes)"
     },
     "rules": {
       "add": "Add a rule",

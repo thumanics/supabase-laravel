@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use RuntimeException;
+use SupabaseLaravel\Auth\Contracts\PurposeAwareSmsSender;
 use SupabaseLaravel\Auth\Contracts\SmsSender;
 use Throwable;
 
@@ -29,7 +30,8 @@ use Throwable;
  * - webhook: JSON shaped by the preset (generic, Slack, Teams, Discord); the
  *   URL is a secret (kept encrypted), checked by DestinationGuard at every
  *   call, the validated address is pinned, redirects are never followed;
- * - sms: through the SmsSender of the authentication package;
+ * - sms: through the SmsSender of the application (SmsDispatcher: logged,
+ *   queued, retried, in the provider order; purpose `alert`);
  * - in_app: a database + broadcast notification for each administrator.
  *
  * @phpstan-type Message array{kind: string, rule: string, rule_id: int|null, severity: string, metric: string, metric_label: string, value: float|null, threshold: float|null, comparator: string, unit: string, window: int, at: string, title: string, text: string}
@@ -185,12 +187,16 @@ class AlertNotifier
         }
 
         $text = Str::limit('['.Str::upper($message['kind'] === 'test' ? 'test' : $message['severity']).'] '.$message['text'], 300, '…');
-        $sender = app(SmsSender::class);
+        $sender = $this->smsSender();
         $failures = 0;
 
         foreach ($phones as $phone) {
             try {
-                $sender->send($phone, $text);
+                if ($sender instanceof PurposeAwareSmsSender) {
+                    $sender->sendFor('alert', $phone, $text);
+                } else {
+                    $sender->send($phone, $text);
+                }
             } catch (Throwable) {
                 $failures++;
             }
@@ -199,6 +205,11 @@ class AlertNotifier
         if ($failures > 0) {
             throw new RuntimeException("SMS failed for {$failures} of ".count($phones).' number(s).');
         }
+    }
+
+    private function smsSender(): SmsSender
+    {
+        return app(SmsSender::class);
     }
 
     /**
