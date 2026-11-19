@@ -228,6 +228,27 @@ class SmsTest extends AuthTestCase
         $dispatcher->send('+33644444444', 'e', SmsMessage::OTP);
     }
 
+    public function test_a_flood_of_sign_in_codes_never_blocks_alerts_or_other_messages(): void
+    {
+        $this->fakeHttp(['*' => fn (Request $r) => Http::response(['id' => $r['id'] ?? uniqid()], 202)]);
+        config(['studio.sms.global_hourly_cap' => 1, 'studio.sms.recipient_hourly_cap' => 1]);
+        $dispatcher = app(SmsDispatcher::class);
+
+        // Anyone can ask for codes: they use up the code budget only.
+        $dispatcher->send('+33655555555', 'code', SmsMessage::OTP);
+        try {
+            $dispatcher->send('+33655555555', 'code', SmsMessage::OTP);
+            $this->fail('The code budget is 1.');
+        } catch (SmsRateLimited) {
+            // Expected.
+        }
+
+        // The same number still gets an alert, a test and another message.
+        $this->assertNotSame(SmsMessage::FAILED, $dispatcher->send('+33655555555', 'outage', SmsMessage::ALERT)->refresh()->status);
+        $this->assertNotSame(SmsMessage::FAILED, $dispatcher->send('+33655555555', 'test', SmsMessage::TEST)->refresh()->status);
+        $this->assertNotSame('rate_limited', $dispatcher->send('+33655555555', 'notice', SmsMessage::OTHER)->refresh()->error);
+    }
+
     public function test_the_delivery_reports_need_the_signature_and_a_fresh_timestamp(): void
     {
         $message = $this->sentMessage();

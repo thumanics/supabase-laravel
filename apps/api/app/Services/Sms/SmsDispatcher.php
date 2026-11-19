@@ -173,19 +173,35 @@ class SmsDispatcher
         return Str::limit(trim($text), 200, '…');
     }
 
+    /**
+     * The caps protect the SIM from what anyone can trigger (sign-in codes,
+     * other application messages). Each purpose has its own budgets, so
+     * that a flood of anonymous code requests never uses up the allowance
+     * of the other messages; alerts (the platform's own, to the numbers an
+     * administrator chose) and tests (an administrator, behind reauth and a
+     * throttle) are never capped here: an outage must still be reported.
+     */
     private function limited(SmsMessage $message): bool
     {
+        if (! $this->capped($message)) {
+            return false;
+        }
+
         $global = (int) $this->config->get('studio.sms.global_hourly_cap', 0);
         $recipient = (int) $this->config->get('studio.sms.recipient_hourly_cap', 0);
 
-        return ($global > 0 && RateLimiter::tooManyAttempts(self::GLOBAL_KEY, $global))
+        return ($global > 0 && RateLimiter::tooManyAttempts($this->globalKey($message), $global))
             || ($recipient > 0 && RateLimiter::tooManyAttempts($this->recipientKey($message), $recipient));
     }
 
     private function hit(SmsMessage $message): void
     {
+        if (! $this->capped($message)) {
+            return;
+        }
+
         if ((int) $this->config->get('studio.sms.global_hourly_cap', 0) > 0) {
-            RateLimiter::hit(self::GLOBAL_KEY, 3600);
+            RateLimiter::hit($this->globalKey($message), 3600);
         }
 
         if ((int) $this->config->get('studio.sms.recipient_hourly_cap', 0) > 0) {
@@ -193,8 +209,18 @@ class SmsDispatcher
         }
     }
 
+    private function capped(SmsMessage $message): bool
+    {
+        return ! in_array($message->purpose, [SmsMessage::ALERT, SmsMessage::TEST], true);
+    }
+
+    private function globalKey(SmsMessage $message): string
+    {
+        return self::GLOBAL_KEY.'.'.$message->purpose;
+    }
+
     private function recipientKey(SmsMessage $message): string
     {
-        return 'studio.sms.cap.to.'.$message->recipient_hash;
+        return 'studio.sms.cap.to.'.$message->purpose.'.'.$message->recipient_hash;
     }
 }
