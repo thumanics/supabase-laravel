@@ -7,6 +7,7 @@ use App\Http\Resources\Collections\MenuCollection;
 use App\Http\Resources\MenuResource;
 use App\Models\Menu;
 use App\Policies\MenuPolicy;
+use App\Services\Studio\PlatformFeatures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Orion\Http\Controllers\Controller;
@@ -144,6 +145,13 @@ class ManageMenuController extends Controller
             })
             ->orderBy('order')
             ->get();
+
+        // The entries of a platform brick that an administrator turned off
+        // (Studio > Modules de la plateforme) leave the sidebar.
+        $hidden = app(PlatformFeatures::class)->hiddenMenuSlugs();
+        if ($hidden !== []) {
+            $menus = $menus->reject(fn (Menu $menu): bool => in_array($menu->slug, $hidden, true))->values();
+        }
 
         return response()->json([
             'data' => MenuResource::collection($menus),

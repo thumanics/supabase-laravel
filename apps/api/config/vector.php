@@ -59,7 +59,7 @@ return [
     'routes' => [
         'enabled' => true,
         'prefix' => 'vector/v1',
-        'middleware' => ['api', 'auth:sanctum', 'user.is.blocked', 'otp.verified'],
+        'middleware' => ['api', 'feature:vector', 'auth:sanctum', 'user.is.blocked', 'otp.verified'],
     ],
 
     'admin_roles' => ['admin'],

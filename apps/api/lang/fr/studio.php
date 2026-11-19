@@ -57,4 +57,7 @@ return [
     'log_drain_url_forbidden' => 'Cette adresse (lien local ou métadonnées du cloud) est toujours refusée.',
     'platform_settings_secret_again' => 'L\'adresse change : saisissez de nouveau le mot de passe, il n\'est jamais envoyé à une adresse pour laquelle il n\'a pas été saisi.',
     'log_drain_url_private' => 'Cette adresse est sur un réseau privé : STUDIO_LOG_DRAINS_ALLOW_PRIVATE est désactivé.',
+    'feature_not_switchable' => 'Ce module ne se règle pas ici : un module du socle est toujours actif, les connexions SMS, par clé d\'accès et SSO se règlent dans Authentification.',
+    'feature_has_dependents' => 'Impossible de désactiver ce module : d\'autres modules actifs en dépendent (:features). Désactivez-les aussi.',
+    'feature_requires_disabled' => 'Impossible d\'activer ce module : il a besoin de modules désactivés (:features). Activez-les aussi.',
 ];

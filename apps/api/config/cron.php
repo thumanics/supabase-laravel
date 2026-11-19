@@ -27,7 +27,7 @@ return [
     'routes' => [
         'enabled' => true,
         'prefix' => env('CRON_PREFIX', 'api/cron'),
-        'middleware' => ['api'],
+        'middleware' => ['api', 'feature:cron'],
         'auth_middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'otp.verified'],
     ],
 

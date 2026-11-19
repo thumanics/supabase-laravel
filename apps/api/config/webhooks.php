@@ -41,6 +41,6 @@ return [
     'routes' => [
         'enabled' => true,
         'prefix' => 'api/webhooks',
-        'middleware' => ['api', 'auth:sanctum', 'user.is.blocked', 'verified', 'otp.verified', 'language'],
+        'middleware' => ['api', 'feature:webhooks', 'auth:sanctum', 'user.is.blocked', 'verified', 'otp.verified', 'language'],
     ],
 ];

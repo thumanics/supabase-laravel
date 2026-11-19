@@ -5,6 +5,7 @@ use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\CacheResponse;
 use App\Http\Middleware\CheckUserIsBlocked;
 use App\Http\Middleware\EnsureEmailIsVerified;
+use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureOtpIsVerified;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\ExtendSessionForRememberedUsers;
@@ -74,6 +75,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
             'user.is.blocked' => CheckUserIsBlocked::class,
             'isadmin' => EnsureUserIsAdmin::class,
+            'feature' => EnsureFeatureEnabled::class,
         ]);
 
         // CSRF stays enforced on the API: the Angular front primes /sanctum/csrf-cookie

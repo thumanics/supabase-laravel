@@ -25,7 +25,7 @@ return [
 
     'prefix' => 'sync/v1',
 
-    'middleware' => ['rest.errors', 'api'],
+    'middleware' => ['rest.errors', 'api', 'feature:sync'],
 
     // Requests per minute and per caller, on top of the `api` limiter.
     'rate_limit' => (int) env('SYNC_RATE_LIMIT', 120),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Http\Middleware\ApplyPlatformSettings;
+use App\Services\Studio\PlatformFeatures;
 use App\Services\Studio\PlatformSettings;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
@@ -30,6 +31,7 @@ class PlatformSettingsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(PlatformSettings::class);
+        $this->app->singleton(PlatformFeatures::class);
 
         $this->app->booting(function (): void {
             $this->applyAtBoot();

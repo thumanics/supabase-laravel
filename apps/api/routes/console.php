@@ -1,11 +1,16 @@
 <?php
 
 use App\Jobs\ProcessSendEmailToAllUsers;
+use App\Services\Studio\PlatformFeatures;
 use Illuminate\Foundation\Console\ClosureCommand;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Laravel\Telescope\TelescopeServiceProvider;
+
+// Studio > Modules de la plateforme: a command of a brick that an administrator
+// turned off is skipped (data stays). The check runs at every tick.
+$brick = static fn (string $key): Closure => static fn (): bool => app(PlatformFeatures::class)->enabled($key);
 
 Artisan::command('inspire', function () {
     /** @var ClosureCommand $this */
@@ -25,7 +30,7 @@ if (app()->providerIsLoaded(TelescopeServiceProvider::class)) {
 // supabase-storage.links.pruned_buckets that no entity links any more
 // (users.photo replaced or cleared, upload never attached) are removed
 // after supabase-storage.links.orphan_ttl_hours.
-Schedule::command('storage:prune-orphans')->hourly();
+Schedule::command('storage:prune-orphans')->hourly()->when($brick('storage'));
 // Horizon metrics (throughput, runtime per job and per queue) are sampled by
 // this snapshot; without it the Metrics tab stays empty. Redis only: the
 // command needs the Horizon Redis store (tests and `sync` setups skip it).
@@ -36,7 +41,7 @@ Schedule::command('horizon:snapshot')->everyFiveMinutes()
 // registered by SupabaseLaravel\Cron\Scheduling\ScheduleRegistrar when the
 // scheduler is resolved: nothing to declare here. Their run history is
 // pruned daily (cron.retention_days).
-Schedule::command('cron:prune')->dailyAt('03:30');
+Schedule::command('cron:prune')->dailyAt('03:30')->when($brick('cron'));
 // Scheduled backups (config/backup.php `schedule`): clean the old archives
 // first (retention of config `cleanup`), then dump the database (and the
 // files unless BACKUP_ONLY_DB) to the backup disk. Restoring: docs/RESTAURATION.md.
@@ -50,23 +55,23 @@ if ((bool) config('backup.schedule.enabled')) {
         ->runInBackground();
 }
 
-Schedule::command('webhooks:prune')->dailyAt('03:00');
+Schedule::command('webhooks:prune')->dailyAt('03:00')->when($brick('webhooks'));
 
 // Studio > Reports: the counters of the API traffic that the middleware
 // RecordApiMetrics keeps in the cache go to studio_metric_buckets once a
 // minute, and the buckets older than studio.reports.retention_days are purged.
 Schedule::command('studio:metrics-flush')->everyMinute()->withoutOverlapping(5)
-    ->when(fn (): bool => (bool) config('studio.reports.enabled', true));
+    ->when($brick('metrics'));
 
 // packages/sync: journal entries older than sync.retention_days (35) go; a
 // client whose cursor is older is told to start again.
-Schedule::command('sync:prune')->dailyAt('03:15');
+Schedule::command('sync:prune')->dailyAt('03:15')->when($brick('sync'));
 
 // Studio > Log drains: ships the buffered logs, activity and auth audit
 // entries to the enabled drains (batch per drain, backoff after a failure),
 // trims the buffer to studio.log_drains.buffer_max and purges what was shipped.
 Schedule::command('logs:drain')->everyMinute()->withoutOverlapping(5)
-    ->when(fn (): bool => (bool) config('studio.log_drains.enabled', true));
+    ->when($brick('log_drains'));
 
 // Studio > Alerts: evaluates the rules (metrics of the reports, database,
 // backups, log drains), keeps their state and notifies the channels. The time

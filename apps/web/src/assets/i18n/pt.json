@@ -200,7 +200,8 @@
     "studio-reports": "Relatórios",
     "offline-sync": "Sincronização",
     "studio-log-drains": "Registos externos",
-    "studio-alerts": "Alertas"
+    "studio-alerts": "Alertas",
+    "studio-features": "Módulos da plataforma"
   },
   "settings_page": {
     "sections": {
@@ -3468,6 +3469,121 @@
       "bucket": "Bucket",
       "objects": "Objetos",
       "size": "Tamanho"
+    }
+  },
+  "studio_features": {
+    "title": "Módulos da plataforma",
+    "lead": "Ative ou desative cada peça da plataforma. Uma peça desativada responde 404, os seus menus desaparecem e as suas tarefas agendadas param; os dados são conservados.",
+    "sections": {
+      "bricks": "Peças",
+      "auth": "Inícios de sessão (definidos em Autenticação)",
+      "core": "Base"
+    },
+    "auth_lead": "Estes inícios de sessão definem-se em Autenticação: aqui só se mostra o estado.",
+    "core_lead": "Sempre ativos, não se podem desativar.",
+    "core_badge": "Base",
+    "state": {
+      "on": "Ativo",
+      "off": "Desativado"
+    },
+    "locked": "Desativado pelo ambiente (.env)",
+    "requires": "Precisa de:",
+    "soft": "Funciona melhor com:",
+    "open": "Abrir o ecrã",
+    "to_authentication": "Abrir Autenticação",
+    "turn_off": "Desativar",
+    "confirm_title": "Desativar «{{name}}»?",
+    "confirm_off": "{{effect}} Os seus dados são conservados: ao reativar o módulo, tudo volta.",
+    "confirm_also": "Também serão desativados: {{names}}.",
+    "switched_on": "«{{name}}» está ativo.",
+    "switched_off": "«{{name}}» está desativado.",
+    "errors": {
+      "reauthentication_required": "Confirme a sua palavra-passe e tente novamente."
+    },
+    "bricks": {
+      "graphql": {
+        "name": "GraphQL",
+        "description": "Ponto de acesso GraphQL (/graphql/v1) sobre a API de dados.",
+        "effect": "O ponto de acesso GraphQL responde 404."
+      },
+      "realtime": {
+        "name": "Tempo real",
+        "description": "Difusão em direto das alterações e das mensagens por websocket.",
+        "effect": "As ligações em tempo real, a autenticação dos websockets e a difusão das alterações param, e o ecrã Tempo real desaparece."
+      },
+      "storage": {
+        "name": "Armazenamento",
+        "description": "Buckets e ficheiros (/storage/v1), ligações assinadas e políticas.",
+        "effect": "Os ficheiros deixam de ser acessíveis pela API, e o ecrã Armazenamento desaparece."
+      },
+      "vector": {
+        "name": "Vetores",
+        "description": "Embeddings pgvector e pesquisa por semelhança.",
+        "effect": "A API de vetores responde 404 e o ecrã Vetores desaparece."
+      },
+      "cron": {
+        "name": "Tarefas agendadas",
+        "description": "Tarefas cron da plataforma e histórico das suas execuções.",
+        "effect": "A API das tarefas agendadas responde 404, as tarefas deixam de correr e o ecrã desaparece."
+      },
+      "webhooks": {
+        "name": "Webhooks",
+        "description": "Webhooks de saída acionados pelas alterações de dados.",
+        "effect": "A API dos webhooks responde 404, nenhuma entrega é enviada e o ecrã desaparece."
+      },
+      "chat": {
+        "name": "Mensagens",
+        "description": "Canais, mensagens diretas, ficheiros e menções.",
+        "effect": "As mensagens respondem 404 e saem do menu."
+      },
+      "sync": {
+        "name": "Modo offline",
+        "description": "Sincronização dos dados guardados no dispositivo (/sync/v1).",
+        "effect": "A sincronização responde 404: os dispositivos já não leem nem enviam alterações, e a entrada Sincronização desaparece."
+      },
+      "log_drains": {
+        "name": "Registos externos",
+        "description": "Exportação dos registos, da atividade e da auditoria para HTTP, Loki, Sentry ou S3.",
+        "effect": "A exportação para e o ecrã Registos externos desaparece."
+      },
+      "metrics": {
+        "name": "Relatórios e métricas",
+        "description": "Tráfego da API, base de dados, filas e exportação Prometheus.",
+        "effect": "Os relatórios e a exportação Prometheus respondem 404 e a contagem do tráfego para."
+      },
+      "alerts": {
+        "name": "Alertas",
+        "description": "Regras, canais de notificação, histórico e silêncios.",
+        "effect": "A avaliação das regras e as notificações param, e o ecrã Alertas desaparece."
+      },
+      "sms_signin": {
+        "name": "Início de sessão por SMS",
+        "description": "Código de utilização única enviado por SMS."
+      },
+      "passkeys": {
+        "name": "Chaves de acesso",
+        "description": "Início de sessão sem palavra-passe com chave de acesso (WebAuthn)."
+      },
+      "sso": {
+        "name": "Início de sessão único (SSO)",
+        "description": "Início de sessão através de um fornecedor de identidade externo."
+      },
+      "rest": {
+        "name": "API de dados (REST)",
+        "description": "Leitura e escrita das tabelas."
+      },
+      "auth": {
+        "name": "Autenticação",
+        "description": "Contas, sessões, palavras-passe e autenticação de dois fatores."
+      },
+      "rls": {
+        "name": "Segurança por linha (RLS)",
+        "description": "Políticas de acesso aplicadas linha a linha."
+      },
+      "studio": {
+        "name": "Studio",
+        "description": "Este espaço de administração."
+      }
     }
   },
   "studio_alerts": {

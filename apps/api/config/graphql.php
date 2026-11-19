@@ -21,7 +21,7 @@ return [
 
     'path' => 'graphql/v1',
 
-    'middleware' => ['api'],
+    'middleware' => ['api', 'feature:graphql'],
 
     // Requests per minute and per caller, on top of the `api` limiter.
     'rate_limit' => (int) env('GRAPHQL_RATE_LIMIT', 120),

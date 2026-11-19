@@ -212,7 +212,8 @@
     "studio-reports": "Reports",
     "offline-sync": "Synchronisation",
     "studio-log-drains": "Log drains",
-    "studio-alerts": "Alerts"
+    "studio-alerts": "Alerts",
+    "studio-features": "Platform features"
   },
   "settings_page": {
     "sections": {
@@ -3469,6 +3470,121 @@
       "bucket": "Bucket",
       "objects": "Objects",
       "size": "Size"
+    }
+  },
+  "studio_features": {
+    "title": "Platform features",
+    "lead": "Turn each brick of the platform on or off. A brick that is off answers 404, its menus disappear and its scheduled tasks stop; its data is kept.",
+    "sections": {
+      "bricks": "Bricks",
+      "auth": "Sign-in methods (set in Authentication)",
+      "core": "Core"
+    },
+    "auth_lead": "These sign-in methods are set in Authentication: only their state is shown here.",
+    "core_lead": "Always on, they cannot be turned off.",
+    "core_badge": "Core",
+    "state": {
+      "on": "On",
+      "off": "Off"
+    },
+    "locked": "Off because of the environment (.env)",
+    "requires": "Needs:",
+    "soft": "Works better with:",
+    "open": "Open the screen",
+    "to_authentication": "Open Authentication",
+    "turn_off": "Turn off",
+    "confirm_title": "Turn off “{{name}}”?",
+    "confirm_off": "{{effect}} Your data is kept: turning the module back on brings everything back.",
+    "confirm_also": "These will be turned off too: {{names}}.",
+    "switched_on": "“{{name}}” is on.",
+    "switched_off": "“{{name}}” is off.",
+    "errors": {
+      "reauthentication_required": "Confirm your password, then try again."
+    },
+    "bricks": {
+      "graphql": {
+        "name": "GraphQL",
+        "description": "GraphQL endpoint (/graphql/v1) on top of the data API.",
+        "effect": "The GraphQL endpoint answers 404."
+      },
+      "realtime": {
+        "name": "Realtime",
+        "description": "Live broadcast of changes and messages over websockets.",
+        "effect": "Realtime connections, websocket authentication and the broadcast of changes stop, and the Realtime screen disappears."
+      },
+      "storage": {
+        "name": "Storage",
+        "description": "Buckets and files (/storage/v1), signed links and policies.",
+        "effect": "Files are no longer reachable through the API, and the Storage screen disappears."
+      },
+      "vector": {
+        "name": "Vectors",
+        "description": "pgvector embeddings and similarity search.",
+        "effect": "The vector API answers 404 and the Vectors screen disappears."
+      },
+      "cron": {
+        "name": "Scheduled tasks",
+        "description": "The platform’s cron tasks and the history of their runs.",
+        "effect": "The scheduled tasks API answers 404, tasks no longer run and the screen disappears."
+      },
+      "webhooks": {
+        "name": "Webhooks",
+        "description": "Outgoing webhooks fired by data changes.",
+        "effect": "The webhooks API answers 404, no delivery is sent any more and the screen disappears."
+      },
+      "chat": {
+        "name": "Chat",
+        "description": "Channels, direct messages, files and mentions.",
+        "effect": "The chat answers 404 and leaves the menu."
+      },
+      "sync": {
+        "name": "Offline mode",
+        "description": "Synchronisation of the data kept on the device (/sync/v1).",
+        "effect": "Synchronisation answers 404: devices can no longer read or send changes, and the Synchronisation entry disappears."
+      },
+      "log_drains": {
+        "name": "Log drains",
+        "description": "Export of the logs, activity and audit trail to HTTP, Loki, Sentry or S3.",
+        "effect": "The export stops and the Log drains screen disappears."
+      },
+      "metrics": {
+        "name": "Reports and metrics",
+        "description": "API traffic, database, queues and Prometheus export.",
+        "effect": "The reports and the Prometheus export answer 404 and traffic counting stops."
+      },
+      "alerts": {
+        "name": "Alerts",
+        "description": "Rules, notification channels, history and silences.",
+        "effect": "Rule evaluation and notifications stop, and the Alerts screen disappears."
+      },
+      "sms_signin": {
+        "name": "SMS sign-in",
+        "description": "One-time code sent by SMS."
+      },
+      "passkeys": {
+        "name": "Passkeys",
+        "description": "Passwordless sign-in with a passkey (WebAuthn)."
+      },
+      "sso": {
+        "name": "Single sign-on (SSO)",
+        "description": "Sign-in through an external identity provider."
+      },
+      "rest": {
+        "name": "Data API (REST)",
+        "description": "Reading and writing the tables."
+      },
+      "auth": {
+        "name": "Authentication",
+        "description": "Accounts, sessions, passwords and two-factor authentication."
+      },
+      "rls": {
+        "name": "Row-level security (RLS)",
+        "description": "Access policies applied row by row."
+      },
+      "studio": {
+        "name": "Studio",
+        "description": "This administration area."
+      }
     }
   },
   "studio_alerts": {

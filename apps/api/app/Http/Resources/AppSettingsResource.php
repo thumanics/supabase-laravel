@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\Studio\PlatformFeatures;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
@@ -38,6 +39,9 @@ class AppSettingsResource extends JsonResource
             // Public too: the guest forms render the CAPTCHA of the provider chosen
             // in the studio. The site key is public by design; the secret never leaves the server.
             'captcha' => app(CaptchaManager::class)->publicConfig(),
+            // Public too: the bricks that are on, so that the front hides the links
+            // and guards the routes of those that are off (an off brick answers 404).
+            'features' => app(PlatformFeatures::class)->enabledKeys(),
             'translations' => [
                 'site_description' => [
                     'fr' => __('app_settings.site_description', [], 'fr'),

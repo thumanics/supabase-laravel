@@ -21,6 +21,8 @@ export interface Setting {
     captcha?: CaptchaPublicConfig;
     /** Vex theme of the application, without the `vex-theme-` prefix (absent on an older API). */
     site_theme?: string;
+    /** The platform bricks that are on (Studio › Modules de la plateforme); absent on an older API. */
+    features?: string[];
 
   }
   export interface SettingModel {

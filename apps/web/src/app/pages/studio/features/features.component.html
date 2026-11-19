@@ -1,0 +1,122 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_features.title' | translate }}</h1>
+    <span class="sp-grow"></span>
+    <button mat-stroked-button type="button" data-testid="features-refresh" [disabled]="loading() || busy() !== null" (click)="load()">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+  </header>
+
+  @if (loading() || busy() !== null) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  <div class="sp-settings">
+    @if (loadError(); as error) {
+      <section class="sp-section">
+        <div role="alert" class="sp-box">
+          <span class="sp-alert flex-auto p-0">{{ 'studio_ops.common.load_error' | translate }} {{ error.message }}</span>
+          <button mat-stroked-button type="button" (click)="load()">{{ 'studio_ops.common.retry' | translate }}</button>
+        </div>
+      </section>
+    }
+
+    <section class="sp-section" aria-labelledby="ft-bricks">
+      <div>
+        <h2 id="ft-bricks" class="sp-section__title">{{ 'studio_features.sections.bricks' | translate }}</h2>
+        <div class="sp-row__help">{{ 'studio_features.lead' | translate }}</div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        @for (feature of bricks(); track feature.key) {
+          <article class="border rounded-md p-5 flex flex-col gap-3" [attr.data-testid]="'feature-' + feature.key">
+            <div class="flex items-start gap-3">
+              <mat-icon aria-hidden="true">{{ feature.icon }}</mat-icon>
+              <div class="flex-auto">
+                <h3 class="font-medium m-0">{{ 'studio_features.bricks.' + feature.key + '.name' | translate }}</h3>
+                <p class="sp-row__help m-0">{{ 'studio_features.bricks.' + feature.key + '.description' | translate }}</p>
+              </div>
+              <mat-slide-toggle
+                [checked]="feature.enabled"
+                [disabled]="busy() !== null"
+                [attr.data-testid]="'switch-' + feature.key"
+                [aria-label]="'studio_features.bricks.' + feature.key + '.name' | translate"
+                (change)="toggle(feature, $event)"></mat-slide-toggle>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="sp-pill" [class.sp-pill--ok]="feature.enabled" [attr.data-testid]="'state-' + feature.key">
+                {{ (feature.enabled ? 'studio_features.state.on' : 'studio_features.state.off') | translate }}
+              </span>
+              @if (feature.locked) {
+                <span class="sp-pill sp-pill--warn" [attr.data-testid]="'locked-' + feature.key">{{ 'studio_features.locked' | translate }}</span>
+              }
+            </div>
+
+            @if (feature.requires.length > 0) {
+              <div class="sp-row__help" [attr.data-testid]="'requires-' + feature.key">
+                {{ 'studio_features.requires' | translate }}
+                @for (key of feature.requires; track key) {
+                  <span class="sp-pill">{{ 'studio_features.bricks.' + key + '.name' | translate }}</span>
+                }
+              </div>
+            }
+            @if (feature.soft.length > 0) {
+              <div class="sp-row__help" [attr.data-testid]="'soft-' + feature.key">
+                {{ 'studio_features.soft' | translate }}
+                @for (key of feature.soft; track key) {
+                  <span class="sp-pill">{{ 'studio_features.bricks.' + key + '.name' | translate }}</span>
+                }
+              </div>
+            }
+
+            @if (feature.route; as route) {
+              <div>
+                <a mat-button class="sp-compact" [routerLink]="route" [attr.data-testid]="'open-' + feature.key">
+                  {{ 'studio_features.open' | translate }}
+                </a>
+              </div>
+            }
+          </article>
+        }
+      </div>
+    </section>
+
+    <section class="sp-section" aria-labelledby="ft-auth" data-testid="features-auth">
+      <div>
+        <h2 id="ft-auth" class="sp-section__title">{{ 'studio_features.sections.auth' | translate }}</h2>
+        <div class="sp-row__help">{{ 'studio_features.auth_lead' | translate }}</div>
+      </div>
+      @for (feature of auth(); track feature.key) {
+        <div class="sp-row" [attr.data-testid]="'feature-' + feature.key">
+          <div class="sp-row__text">
+            <div>{{ 'studio_features.bricks.' + feature.key + '.name' | translate }}</div>
+            <div class="sp-row__help">{{ 'studio_features.bricks.' + feature.key + '.description' | translate }}</div>
+          </div>
+          <span class="sp-pill" [class.sp-pill--ok]="feature.enabled">
+            {{ (feature.enabled ? 'studio_features.state.on' : 'studio_features.state.off') | translate }}
+          </span>
+          @if (feature.link; as link) {
+            <a mat-button class="sp-compact" [routerLink]="link" [attr.data-testid]="'auth-link-' + feature.key">{{ 'studio_features.to_authentication' | translate }}</a>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="sp-section" aria-labelledby="ft-core" data-testid="features-core">
+      <div>
+        <h2 id="ft-core" class="sp-section__title">{{ 'studio_features.sections.core' | translate }}</h2>
+        <div class="sp-row__help">{{ 'studio_features.core_lead' | translate }}</div>
+      </div>
+      @for (feature of core(); track feature.key) {
+        <div class="sp-row" [attr.data-testid]="'feature-' + feature.key">
+          <div class="sp-row__text">
+            <div>{{ 'studio_features.bricks.' + feature.key + '.name' | translate }}</div>
+            <div class="sp-row__help">{{ 'studio_features.bricks.' + feature.key + '.description' | translate }}</div>
+          </div>
+          <span class="sp-pill">{{ 'studio_features.core_badge' | translate }}</span>
+        </div>
+      }
+    </section>
+  </div>
+</div>

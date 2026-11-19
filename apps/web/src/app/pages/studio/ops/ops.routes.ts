@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { featureGuard } from '../../../guards/feature.guard';
 
 /**
  * Studio › operations (`/index/studio/ops`): auth settings, unified
@@ -38,10 +39,14 @@ export const opsRoutes: Routes = [
       },
       {
         path: 'cron',
+        canActivate: [featureGuard],
+        data: { feature: 'cron' },
         loadComponent: () => import('./cron/cron.component').then((m) => m.CronComponent)
       },
       {
         path: 'webhooks',
+        canActivate: [featureGuard],
+        data: { feature: 'webhooks' },
         loadComponent: () => import('./webhooks/webhooks.component').then((m) => m.WebhooksComponent)
       }
     ]

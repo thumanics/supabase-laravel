@@ -33,6 +33,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 import { SearchModalComponent } from '../sidenav/search-modal/search-modal.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { FeatureFlagsService } from 'src/app/core/features/feature-flags.service';
 
 @Component({
   selector: 'vex-toolbar',
@@ -64,6 +65,7 @@ export class ToolbarComponent implements OnInit {
   private readonly snackbar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
   private readonly translate = inject(TranslateService);
+  private readonly featureFlags = inject(FeatureFlagsService);
 
   @HostBinding('class.shadow-b')
   showShadow: boolean = false;
@@ -146,13 +148,18 @@ export class ToolbarComponent implements OnInit {
   }
 
   /** Shortcuts of the "Add" button: the screens where each thing is created. */
-  readonly addShortcuts = [
+  private readonly allAddShortcuts: { labelKey: string; icon: string; route: string; feature?: string }[] = [
     { labelKey: 'toolbar.add.user', icon: 'mat:person_add', route: '/index/users' },
     { labelKey: 'toolbar.add.row', icon: 'mat:table_rows', route: '/index/studio/tables' },
-    { labelKey: 'toolbar.add.file', icon: 'mat:upload_file', route: '/index/studio/storage' },
-    { labelKey: 'toolbar.add.cron', icon: 'mat:schedule', route: '/index/studio/ops/cron' },
-    { labelKey: 'toolbar.add.webhook', icon: 'mat:link', route: '/index/studio/ops/webhooks' }
+    { labelKey: 'toolbar.add.file', icon: 'mat:upload_file', route: '/index/studio/storage', feature: 'storage' },
+    { labelKey: 'toolbar.add.cron', icon: 'mat:schedule', route: '/index/studio/ops/cron', feature: 'cron' },
+    { labelKey: 'toolbar.add.webhook', icon: 'mat:link', route: '/index/studio/ops/webhooks', feature: 'webhooks' }
   ];
+
+  /** The shortcuts whose platform brick is on (Studio › Modules de la plateforme). */
+  get addShortcuts(): { labelKey: string; icon: string; route: string; feature?: string }[] {
+    return this.allAddShortcuts.filter((shortcut) => !shortcut.feature || this.featureFlags.isEnabled(shortcut.feature));
+  }
 
   getUserNtofication() {
     this.user = this.authService.user;

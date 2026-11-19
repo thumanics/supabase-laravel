@@ -38,6 +38,7 @@ use App\Http\Controllers\Studio\DatabaseBackupController;
 use App\Http\Controllers\Studio\DatabaseStatusController;
 use App\Http\Controllers\Studio\LogDrainsController;
 use App\Http\Controllers\Studio\MetricsController;
+use App\Http\Controllers\Studio\PlatformFeaturesController;
 use App\Http\Controllers\Studio\PlatformSettingsController;
 use App\Http\Controllers\Studio\PolicyController;
 use App\Http\Controllers\Studio\ReportsController;
@@ -95,20 +96,20 @@ Route::get('/backup/archives/{name}/download', [BackupArchiveController::class, 
 
 // Prometheus exposition: no session, a bearer token (config studio.reports.token)
 // and a 404 while none is set. Never counted in the traffic report.
-Route::get('/metrics', MetricsController::class)->middleware('throttle:120,1')->name('metrics');
+Route::get('/metrics', MetricsController::class)->middleware(['throttle:120,1', 'feature:metrics'])->name('metrics');
 
 // Uptime monitors: public, throttled, no secret; 200 (ok, degraded) or 503 (down).
 // Never counted in the traffic report (studio.reports.ignored_routes: health*).
 Route::get('/health', HealthController::class)->middleware('throttle:60,1')->name('health');
 
-Broadcast::routes(['middleware' => ['auth:sanctum', 'user.is.blocked', 'otp.verified']]);
+Broadcast::routes(['middleware' => ['feature:realtime', 'auth:sanctum', 'user.is.blocked', 'otp.verified']]);
 // Pusher user authentication (/api/broadcasting/user-auth), same gates: binds
 // the socket to the account so that blocking it can terminate its connections.
-Broadcast::userRoutes(['middleware' => ['auth:sanctum', 'user.is.blocked', 'otp.verified']]);
+Broadcast::userRoutes(['middleware' => ['feature:realtime', 'auth:sanctum', 'user.is.blocked', 'otp.verified']]);
 // The same question asked by a client of the Phoenix realtime server: a
 // token listing the channels it may join (PhoenixBroadcaster::authorize).
 Route::post('/broadcasting/phoenix', PhoenixAuthController::class)
-    ->middleware(['auth:sanctum', 'user.is.blocked', 'otp.verified', 'throttle:120,1'])
+    ->middleware(['feature:realtime', 'auth:sanctum', 'user.is.blocked', 'otp.verified', 'throttle:120,1'])
     ->name('broadcasting.phoenix');
 
 /*
@@ -196,12 +197,12 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
         Route::delete('/studio/advisor/dismissals', [AdvisorController::class, 'restore'])->middleware('throttle:60,1')->name('studio.advisor.restore');
 
         // Studio > Reports: API traffic, database, jobs and realtime health.
-        Route::get('/studio/reports', [ReportsController::class, 'show'])->middleware('throttle:30,1')->name('studio.reports.show');
+        Route::get('/studio/reports', [ReportsController::class, 'show'])->middleware(['feature:metrics', 'throttle:30,1'])->name('studio.reports.show');
 
         // Studio > Log drains: export of the logs, activity and audit trail to
         // HTTP, Loki, Sentry or S3. Writes and the test need a recent authentication.
-        Route::get('/studio/log-drains', [LogDrainsController::class, 'index'])->name('studio.log-drains.index');
-        Route::middleware(['auth.reauth', 'throttle:60,1'])->group(function () {
+        Route::get('/studio/log-drains', [LogDrainsController::class, 'index'])->middleware('feature:log_drains')->name('studio.log-drains.index');
+        Route::middleware(['feature:log_drains', 'auth.reauth', 'throttle:60,1'])->group(function () {
             Route::post('/studio/log-drains', [LogDrainsController::class, 'store'])->name('studio.log-drains.store');
             Route::put('/studio/log-drains/{drain}', [LogDrainsController::class, 'update'])->whereNumber('drain')->name('studio.log-drains.update');
             Route::delete('/studio/log-drains/{drain}', [LogDrainsController::class, 'destroy'])->whereNumber('drain')->name('studio.log-drains.destroy');
@@ -210,10 +211,10 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
 
         // Studio > Alerts: rules, channels, history and silences. The writes and
         // the channel test need a recent authentication.
-        Route::get('/studio/alerts', [AlertsController::class, 'index'])->name('studio.alerts.index');
-        Route::get('/studio/alerts/metrics', [AlertsController::class, 'metrics'])->middleware('throttle:30,1')->name('studio.alerts.metrics');
-        Route::get('/studio/alerts/events', [AlertsController::class, 'events'])->middleware('throttle:60,1')->name('studio.alerts.events');
-        Route::middleware(['auth.reauth', 'throttle:60,1'])->group(function () {
+        Route::get('/studio/alerts', [AlertsController::class, 'index'])->middleware('feature:alerts')->name('studio.alerts.index');
+        Route::get('/studio/alerts/metrics', [AlertsController::class, 'metrics'])->middleware(['feature:alerts', 'throttle:30,1'])->name('studio.alerts.metrics');
+        Route::get('/studio/alerts/events', [AlertsController::class, 'events'])->middleware(['feature:alerts', 'throttle:60,1'])->name('studio.alerts.events');
+        Route::middleware(['feature:alerts', 'auth.reauth', 'throttle:60,1'])->group(function () {
             Route::post('/studio/alerts/rules', [AlertRulesController::class, 'store'])->name('studio.alerts.rules.store');
             Route::put('/studio/alerts/rules/{rule}', [AlertRulesController::class, 'update'])->whereNumber('rule')->name('studio.alerts.rules.update');
             Route::delete('/studio/alerts/rules/{rule}', [AlertRulesController::class, 'destroy'])->whereNumber('rule')->name('studio.alerts.rules.destroy');
@@ -232,6 +233,12 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             Route::put('/studio/platform-settings', [PlatformSettingsController::class, 'update'])->name('studio.platform-settings.update');
             Route::post('/studio/platform-settings/metrics-token', [PlatformSettingsController::class, 'rotateMetricsToken'])->name('studio.platform-settings.metrics-token');
         });
+
+        // Studio > Modules de la plateforme: the bricks an administrator turns on
+        // or off (PlatformFeatures). Writes need a recent authentication.
+        Route::get('/studio/features', [PlatformFeaturesController::class, 'index'])->name('studio.features.index');
+        Route::put('/studio/features/{feature}', [PlatformFeaturesController::class, 'update'])
+            ->middleware(['auth.reauth', 'throttle:30,1'])->name('studio.features.update');
 
         // Dashboard: key figures, sign-ins per day, state of the services.
         Route::get('/admin/dashboard', DashboardController::class)->name('admin.dashboard');
@@ -314,7 +321,7 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
 */
 Route::prefix('chat')
     ->name('chat.')
-    ->middleware(['auth:sanctum', 'user.is.blocked', 'verified', 'otp.verified', 'language', 'rls'])
+    ->middleware(['feature:chat', 'auth:sanctum', 'user.is.blocked', 'verified', 'otp.verified', 'language', 'rls'])
     ->group(function () {
         Route::get('users', [ChannelController::class, 'users'])->name('users');
         Route::get('realtime', RealtimeTokenController::class)->name('realtime');

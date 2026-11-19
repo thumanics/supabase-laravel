@@ -1,6 +1,7 @@
 import { VexRoutes } from '@vex/interfaces/vex-route.interface';
 import { usersResolver } from '../users/users.resolver';
 import { permissionGuard } from '../../guards/permission.guard';
+import { featureGuard } from '../../guards/feature.guard';
 import { Authority } from 'src/static-data/authority.constants';
 
 const settingsRoute: VexRoutes = [
@@ -23,6 +24,8 @@ const settingsRoute: VexRoutes = [
     // What the local copy (offline reading) holds. Open to every signed-in user:
     // the copy is that user's own.
     path: 'sync',
+    canActivate: [featureGuard],
+    data: { feature: 'sync' },
     loadComponent: () =>
       import('./sync/sync-settings.component').then((m) => m.SyncSettingsComponent)
   },

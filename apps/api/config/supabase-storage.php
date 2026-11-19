@@ -29,7 +29,7 @@ return [
     'routes' => [
         'enabled' => true,
         'prefix' => env('SUPABASE_STORAGE_PREFIX', 'storage/v1'),
-        'middleware' => ['api'],
+        'middleware' => ['api', 'feature:storage'],
         'auth_middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'otp.verified'],
     ],
 

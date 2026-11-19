@@ -223,12 +223,23 @@ class PlatformSettings
      */
     public function overrides(): array
     {
+        return array_intersect_key($this->rows(), self::registry());
+    }
+
+    /**
+     * Every stored row, whatever its key (the registry's, and the `feature_*`
+     * rows of PlatformFeatures), cached.
+     *
+     * @return array<string, string|null>
+     */
+    public function rows(): array
+    {
         try {
             $cached = $this->cache->get(self::CACHE_KEY);
 
             if (is_array($cached)) {
                 /** @var array<string, string|null> $cached */
-                return array_intersect_key($cached, self::registry());
+                return $cached;
             }
 
             if (! Schema::hasTable(self::TABLE)) {
@@ -239,7 +250,7 @@ class PlatformSettings
             $stored = PlatformSetting::query()->pluck('value', 'key')->all();
             $this->cache->put(self::CACHE_KEY, $stored, self::CACHE_TTL);
 
-            return array_intersect_key($stored, self::registry());
+            return $stored;
         } catch (Throwable) {
             return [];
         }
@@ -275,6 +286,10 @@ class PlatformSettings
                     unset($this->originals[$key]);
                     $graphql = $graphql || $def['group'] === 'graphql';
                 }
+            }
+
+            if (! $restartOnly) {
+                app(PlatformFeatures::class)->apply($this->rows());
             }
 
             if ($graphql) {

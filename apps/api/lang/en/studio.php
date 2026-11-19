@@ -57,4 +57,7 @@ return [
     'log_drain_url_forbidden' => 'This address (link-local or cloud metadata) is always refused.',
     'platform_settings_secret_again' => 'The address changes: type the password again, it is never sent to an address it was not typed for.',
     'log_drain_url_private' => 'This address is on a private network: STUDIO_LOG_DRAINS_ALLOW_PRIVATE is off.',
+    'feature_not_switchable' => 'This module is not set here: a core module is always on, SMS, passkey and SSO sign-in are set in Authentication.',
+    'feature_has_dependents' => 'This module cannot be turned off: other modules that are on depend on it (:features). Turn them off too.',
+    'feature_requires_disabled' => 'This module cannot be turned on: it needs modules that are off (:features). Turn them on too.',
 ];

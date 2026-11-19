@@ -3,6 +3,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ChangePasswordComponent } from 'src/app/auth/change-password/change-password.component';
 import { ChangeLanguagueComponent } from 'src/app/shared/change-languague/change-languague.component';
 import { AuthService } from 'src/app/services/auth-service';
+import { FeatureFlagsService } from 'src/app/core/features/feature-flags.service';
 import { Authority } from 'src/static-data/authority.constants';
 import { BackupComponent } from '../../backup/backup.component';
 import { OtpStatusComponent } from '../../ui/otp-status/otp-status.component';
@@ -35,6 +36,7 @@ export interface SettingsCard {
 export class SettingsCardsService {
   private readonly authService = inject(AuthService);
   private readonly translate = inject(TranslateService);
+  private readonly featureFlags = inject(FeatureFlagsService);
 
 
   /**
@@ -50,14 +52,18 @@ export class SettingsCardsService {
         section: 'preferences',
         layout: 'row'
       },
-      {
-        icon: 'sync',
-        title: this.translate.instant('offline.entry.title'),
-        description: this.translate.instant('offline.entry.subtitle'),
-        component: SyncSettingsEntryComponent,
-        section: 'preferences',
-        layout: 'row'
-      },
+      ...(this.featureFlags.isEnabled('sync')
+        ? [
+            {
+              icon: 'sync',
+              title: this.translate.instant('offline.entry.title'),
+              description: this.translate.instant('offline.entry.subtitle'),
+              component: SyncSettingsEntryComponent,
+              section: 'preferences' as const,
+              layout: 'row' as const
+            }
+          ]
+        : []),
       {
         icon: 'lock',
         title: this.translate.instant('card.password.title'),

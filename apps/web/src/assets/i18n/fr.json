@@ -212,7 +212,8 @@
     "studio-reports": "Rapports",
     "offline-sync": "Synchronisation",
     "studio-log-drains": "Journaux externes",
-    "studio-alerts": "Alertes"
+    "studio-alerts": "Alertes",
+    "studio-features": "Modules de la plateforme"
   },
   "settings_page": {
     "sections": {
@@ -3468,6 +3469,121 @@
       "bucket": "Bucket",
       "objects": "Objets",
       "size": "Taille"
+    }
+  },
+  "studio_features": {
+    "title": "Modules de la plateforme",
+    "lead": "Activez ou désactivez chaque brique de la plateforme. Une brique désactivée répond 404, ses menus disparaissent et ses tâches planifiées s’arrêtent ; ses données sont conservées.",
+    "sections": {
+      "bricks": "Briques",
+      "auth": "Connexions (réglées dans Authentification)",
+      "core": "Socle"
+    },
+    "auth_lead": "Ces connexions se règlent dans Authentification : ici, seul leur état est affiché.",
+    "core_lead": "Toujours actifs, ils ne se désactivent pas.",
+    "core_badge": "Socle",
+    "state": {
+      "on": "Actif",
+      "off": "Désactivé"
+    },
+    "locked": "Désactivé par l’environnement (.env)",
+    "requires": "Nécessite :",
+    "soft": "Fonctionne mieux avec :",
+    "open": "Ouvrir l’écran",
+    "to_authentication": "Ouvrir Authentification",
+    "turn_off": "Désactiver",
+    "confirm_title": "Désactiver « {{name}} » ?",
+    "confirm_off": "{{effect}} Vos données sont conservées : en réactivant le module, tout revient.",
+    "confirm_also": "Seront aussi désactivés : {{names}}.",
+    "switched_on": "« {{name}} » est activé.",
+    "switched_off": "« {{name}} » est désactivé.",
+    "errors": {
+      "reauthentication_required": "Confirmez votre mot de passe puis réessayez."
+    },
+    "bricks": {
+      "graphql": {
+        "name": "GraphQL",
+        "description": "Point d’accès GraphQL (/graphql/v1) au-dessus de l’API de données.",
+        "effect": "Le point d’accès GraphQL répond 404."
+      },
+      "realtime": {
+        "name": "Temps réel",
+        "description": "Diffusion des changements et des messages en direct par websocket.",
+        "effect": "Les connexions temps réel, l’authentification des websockets et la diffusion des changements s’arrêtent, et l’écran Temps réel disparaît."
+      },
+      "storage": {
+        "name": "Stockage",
+        "description": "Buckets et fichiers (/storage/v1), liens signés et politiques.",
+        "effect": "Les fichiers ne sont plus accessibles par l’API, et l’écran Stockage disparaît."
+      },
+      "vector": {
+        "name": "Vecteurs",
+        "description": "Embeddings pgvector et recherche par similarité.",
+        "effect": "L’API de vecteurs répond 404 et l’écran Vecteurs disparaît."
+      },
+      "cron": {
+        "name": "Tâches planifiées",
+        "description": "Tâches cron de la plateforme et historique de leurs exécutions.",
+        "effect": "L’API des tâches planifiées répond 404, les tâches ne s’exécutent plus et l’écran disparaît."
+      },
+      "webhooks": {
+        "name": "Webhooks",
+        "description": "Webhooks sortants déclenchés par les changements de données.",
+        "effect": "L’API des webhooks répond 404, plus aucune livraison n’est envoyée et l’écran disparaît."
+      },
+      "chat": {
+        "name": "Messagerie",
+        "description": "Canaux, messages directs, fichiers et mentions.",
+        "effect": "La messagerie répond 404 et disparaît du menu."
+      },
+      "sync": {
+        "name": "Mode hors ligne",
+        "description": "Synchronisation des données de l’appareil (/sync/v1).",
+        "effect": "La synchronisation répond 404 : les appareils ne peuvent plus lire ni envoyer de modifications, et l’entrée Synchronisation disparaît."
+      },
+      "log_drains": {
+        "name": "Journaux externes",
+        "description": "Export des journaux, de l’activité et de l’audit vers HTTP, Loki, Sentry ou S3.",
+        "effect": "L’export s’arrête et l’écran Journaux externes disparaît."
+      },
+      "metrics": {
+        "name": "Rapports et métriques",
+        "description": "Trafic de l’API, base de données, files et export Prometheus.",
+        "effect": "Les rapports et l’export Prometheus répondent 404 et le comptage du trafic s’arrête."
+      },
+      "alerts": {
+        "name": "Alertes",
+        "description": "Règles, canaux de notification, historique et silences.",
+        "effect": "L’évaluation des règles et les notifications s’arrêtent, et l’écran Alertes disparaît."
+      },
+      "sms_signin": {
+        "name": "Connexion par SMS",
+        "description": "Code à usage unique envoyé par SMS."
+      },
+      "passkeys": {
+        "name": "Clés d’accès",
+        "description": "Connexion sans mot de passe par clé d’accès (WebAuthn)."
+      },
+      "sso": {
+        "name": "Connexion unique (SSO)",
+        "description": "Connexion par un fournisseur d’identité externe."
+      },
+      "rest": {
+        "name": "API de données (REST)",
+        "description": "Lecture et écriture des tables."
+      },
+      "auth": {
+        "name": "Authentification",
+        "description": "Comptes, sessions, mots de passe et double authentification."
+      },
+      "rls": {
+        "name": "Sécurité des lignes (RLS)",
+        "description": "Politiques d’accès appliquées ligne par ligne."
+      },
+      "studio": {
+        "name": "Studio",
+        "description": "Cet espace d’administration."
+      }
     }
   },
   "studio_alerts": {

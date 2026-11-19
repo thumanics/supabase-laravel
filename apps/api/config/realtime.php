@@ -98,7 +98,7 @@ return [
     'routes' => [
         'enabled' => true,
         'prefix' => 'realtime/v1',
-        'middleware' => ['api', 'auth:sanctum', 'user.is.blocked', 'otp.verified'],
+        'middleware' => ['api', 'feature:realtime', 'auth:sanctum', 'user.is.blocked', 'otp.verified'],
     ],
     /*
     |--------------------------------------------------------------------------

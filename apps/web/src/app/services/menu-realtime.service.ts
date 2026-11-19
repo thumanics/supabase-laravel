@@ -78,7 +78,8 @@ export class MenuRealtimeService {
       });
   }
 
-  private reloadMenus(): void {
+  /** Reads the sidebar again (GET /api/user-menus). */
+  public reloadMenus(): void {
     const userRoles = this.authService.getRolesNames();
     if (userRoles && userRoles.length > 0) {
       const unreadCount$ = this.websocketService.unreadCountNotificationSubject;

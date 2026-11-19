@@ -4,6 +4,7 @@ import { modulesResolver } from './core/modules/modules.resolver';
 import { authGuard } from './guards/auth.guard';
 import { otpGuard } from './guards/otp.guard';
 import { menuGuard } from './guards/menu.guard';
+import { featureGuard } from './guards/feature.guard';
 import { LayoutComponent } from './layouts/layout/layout.component';
 import { VexRoutes } from '@vex/interfaces/vex-route.interface';
 import { permissionGuard } from './guards/permission.guard';
@@ -173,6 +174,8 @@ export const appRoutes: VexRoutes = [
         // Chat (phase 10): every signed-in account talks; the API decides,
         // row by row, which channels and messages it may read.
         path: 'chat',
+        canActivate: [featureGuard],
+        data: { feature: 'chat' },
         loadChildren: () => import('./pages/chat/chat.routes')
       },
       {
@@ -202,7 +205,7 @@ export const appRoutes: VexRoutes = [
         path: 'settings',
         loadChildren: () => import('./pages/settings/settings-routes')
       },
-      { path: 'studio/storage', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/storage/storage.routes') },
+      { path: 'studio/storage', canActivate: [permissionGuard, featureGuard], data: { feature: 'storage', permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/storage/storage.routes') },
       {
         path: 'managemenu',
         canActivate: [permissionGuard],
@@ -226,15 +229,16 @@ export const appRoutes: VexRoutes = [
           )
       },
       // Studio screens of the bricks that had no interface: admin only, lazy.
-      { path: 'studio/realtime', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/realtime/realtime.routes') },
-      { path: 'studio/vector', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/vector/vector.routes') },
+      { path: 'studio/realtime', canActivate: [permissionGuard, featureGuard], data: { feature: 'realtime', permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/realtime/realtime.routes') },
+      { path: 'studio/vector', canActivate: [permissionGuard, featureGuard], data: { feature: 'vector', permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/vector/vector.routes') },
       { path: 'studio/policies', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/policies/policies.routes') },
       { path: 'studio/connections', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/connections/connections.routes') },
       { path: 'studio/advisor', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/advisor/advisor.routes') },
-      { path: 'studio/reports', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/reports/reports.routes') },
+      { path: 'studio/reports', canActivate: [permissionGuard, featureGuard], data: { feature: 'metrics', permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/reports/reports.routes') },
       { path: 'studio/configuration', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/configuration/configuration.routes') },
-      { path: 'studio/log-drains',canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/log-drains/log-drains.routes') },
-      { path: 'studio/alerts', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/alerts/alerts.routes') },
+      { path: 'studio/log-drains', canActivate: [permissionGuard, featureGuard], data: { feature: 'log_drains', permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/log-drains/log-drains.routes') },
+      { path: 'studio/alerts', canActivate: [permissionGuard, featureGuard], data: { feature: 'alerts', permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/alerts/alerts.routes') },
+      { path: 'studio/features', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/features/features.routes') },
       { path: 'studio/sql', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/sql/sql.routes') },
       { path: 'studio/backups', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/backups/backups.routes') },
       // The backup card used to be reached as `backup`: it now lives in the studio.
