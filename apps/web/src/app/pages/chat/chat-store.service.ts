@@ -428,17 +428,17 @@ export class ChatStore implements OnDestroy {
   }
 
   /**
-   * Sends a message with an id chosen here. Online it goes at once; when the server cannot be reached (or there is
-   * no network) it waits in the queue under the SAME id: the server keeps the id, so a message whose answer was lost
-   * is found again, never posted twice. An answer of the server that REFUSES the message (not a network failure) is
+   * Sends a message with a client id chosen here. Online it goes at once; when the server cannot be reached (or there
+   * is no network) it waits in the queue under the SAME client id: the server remembers it, so a message whose answer
+   * was lost is found again, never posted twice (the id of the message itself is made by the server). An answer of the server that REFUSES the message (not a network failure) is
    * returned and nothing is queued.
    */
   private async post(channel: ChatChannel, input: ChatMessageInput): Promise<OpsError | null> {
     const id = this.offline.newId();
     if (!this.connectivity.offline()) {
-      const { data, error } = await this.api.send(channel.id, { ...input, id, ...(input.attachments ? { attachments: input.attachments.map(({ bucket, path, name }) => ({ bucket, path, name })) } : {}) });
+      const { data, error } = await this.api.send(channel.id, { ...input, client_id: id, ...(input.attachments ? { attachments: input.attachments.map(({ bucket, path, name }) => ({ bucket, path, name })) } : {}) });
       if (data) {
-        // The realtime copy of this message is merged by id: no duplicate.
+        // The realtime copy of this message is merged by id and by client id: no duplicate.
         this.applyMessage(data, true);
         void this.offline.saveMessages(channel.id, [data]);
         return null;
@@ -753,6 +753,7 @@ export class ChatStore implements OnDestroy {
     }
     const message = this.withAuthor({
       id: record.id,
+      client_id: record.client_id ?? null,
       channel_id: record.channel_id,
       user_id: record.user_id,
       author: null,
@@ -848,7 +849,7 @@ export class ChatStore implements OnDestroy {
 
     if (isActive && message.parent_id === null) {
       const before = this.stored().length;
-      const present = this.stored().some((existing) => existing.id === message.id);
+      const present = this.stored().some((existing) => this.sameMessage(existing, message));
       if (present || isNew) {
         this.stored.update((messages) => this.merge(messages, [message]));
       }
@@ -859,7 +860,7 @@ export class ChatStore implements OnDestroy {
     }
 
     if (message.parent_id !== null && this.threadRoot()?.id === message.parent_id) {
-      const present = this.storedReplies().some((existing) => existing.id === message.id);
+      const present = this.storedReplies().some((existing) => this.sameMessage(existing, message));
       if (present || isNew) {
         this.storedReplies.update((replies) => this.merge(replies, [message]));
       }
@@ -901,11 +902,24 @@ export class ChatStore implements OnDestroy {
   // Helpers
   // ---------------------------------------------------------------------
 
-  /** Merges by id (the newer copy wins) and keeps the list oldest first. */
+  /** The same message: the same id, or the one a device knew under its client id before the server named it. */
+  private sameMessage(existing: ChatMessage, message: ChatMessage): boolean {
+    return existing.id === message.id || (!!message.client_id && (existing.id === message.client_id || (existing.client_id === message.client_id && existing.user_id === message.user_id)));
+  }
+
+  /** Merges by id, then by client id (the newer copy wins) and keeps the list oldest first. */
   private merge(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
     const byId = new Map(current.map((message) => [message.id, message]));
     incoming.forEach((message) => {
-      const existing = byId.get(message.id);
+      let existing = byId.get(message.id);
+      if (existing === undefined && message.client_id) {
+        // The same message known under another id (a copy made while it waited under its client id).
+        const twin = [...byId.values()].find((candidate) => candidate.id === message.client_id || (candidate.client_id === message.client_id && candidate.user_id === message.user_id));
+        if (twin !== undefined) {
+          byId.delete(twin.id);
+          existing = twin;
+        }
+      }
       byId.set(message.id, existing ? { ...existing, ...message, author: message.author ?? existing.author } : message);
     });
     return [...byId.values()].sort((a, b) => compareIds(a.id, b.id));

@@ -30,6 +30,7 @@ class MessageResource extends JsonResource
 
         return [
             'id' => $message->id,
+            'client_id' => $message->client_id,
             'channel_id' => $message->channel_id,
             'user_id' => $message->user_id,
             'author' => $author === null ? null : [

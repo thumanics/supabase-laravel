@@ -117,7 +117,7 @@ describe('ChatConversationComponent', () => {
     await settle();
 
     expect(files.upload).toHaveBeenCalledWith('c1', []);
-    expect(api.send).toHaveBeenCalledWith('c1', { body: 'new one', attachments: [], mentions: [], id: jasmine.any(String) as unknown as string });
+    expect(api.send).toHaveBeenCalledWith('c1', { body: 'new one', attachments: [], mentions: [], client_id: jasmine.any(String) as unknown as string });
     expect((byTestId('composer-input') as HTMLTextAreaElement).value).toBe('');
     expect(root.querySelectorAll('vex-chat-message').length).toBe(3);
   });
@@ -135,7 +135,7 @@ describe('ChatConversationComponent', () => {
       body: 'with a file',
       attachments: [{ bucket: 'chat-attachments', path: 'c1/x-a.txt', name: 'a.txt' }],
       mentions: [],
-      id: jasmine.any(String) as unknown as string
+      client_id: jasmine.any(String) as unknown as string
     });
     expect(snackbar.open).toHaveBeenCalled();
     expect((byTestId('composer-input') as HTMLTextAreaElement).value).toBe('with a file');

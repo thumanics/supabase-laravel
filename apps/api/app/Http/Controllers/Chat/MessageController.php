@@ -160,13 +160,13 @@ class MessageController extends Controller
         ]);
 
         if ($clientId !== null) {
-            $message->id = $clientId;
+            $message->client_id = $clientId;
 
             try {
                 // A savepoint: a refused insert must not abort the request's transaction.
                 DB::transaction(fn () => $message->save());
             } catch (UniqueConstraintViolationException) {
-                // The same id again: our own message (two sends racing, or a replay after a lost answer), or somebody else's.
+                // The same client id again: two sends racing, or a replay after a lost answer.
                 $known = $this->replay($model, $author->id, $clientId);
 
                 if ($known === null) {
@@ -185,19 +185,19 @@ class MessageController extends Controller
     }
 
     /**
-     * The message this account already wrote under that client id in this
-     * channel (a replay: the answer was lost), or null when the id is free.
-     * An id held by another account or another channel is never revealed: 409.
+     * The message this account already wrote under that client id (a replay: the answer was
+     * lost), or null when the id is new. The client id is the author's own, so another account's
+     * never matches; one used for another channel is refused (409, like any taken id).
      */
     private function replay(Channel $channel, int $userId, string $clientId): ?Message
     {
-        $existing = Message::query()->find($clientId);
+        $existing = Message::query()->where('user_id', $userId)->where('client_id', $clientId)->first();
 
         if ($existing === null) {
             return null;
         }
 
-        if ($existing->user_id !== $userId || $existing->channel_id !== $channel->id) {
+        if ($existing->channel_id !== $channel->id) {
             abort(409, __('chat.id_taken'));
         }
 

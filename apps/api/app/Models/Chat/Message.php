@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, list<int>>|null $reactions
  * @property int $reply_count
  * @property Carbon|null $last_reply_at
+ * @property string|null $client_id
  * @property Carbon|null $edited_at
  * @property Carbon|null $pinned_at
  * @property int|null $pinned_by

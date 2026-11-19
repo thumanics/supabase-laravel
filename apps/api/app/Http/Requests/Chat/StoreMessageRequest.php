@@ -7,7 +7,7 @@ namespace App\Http\Requests\Chat;
 use SupabaseLaravel\Storage\Rules\StorageObjectRef;
 
 /**
- * POST /api/chat/channels/{channel}/messages {id?, body?, parent_id?, reply_to_id?, attachments?, mentions?}
+ * POST /api/chat/channels/{channel}/messages {client_id?, body?, parent_id?, reply_to_id?, attachments?, mentions?}
  * PATCH /api/chat/messages/{message} {body, mentions?}
  *
  * The body is stored as written (plain text, line breaks kept) and shown
@@ -29,7 +29,8 @@ class StoreMessageRequest extends ChatRequest
         $only = $creating ? 'sometimes' : 'prohibited';
 
         return [
-            'id' => [$only, 'nullable', 'uuid', fn (string $attribute, mixed $value, \Closure $fail) => $this->assertClientId($value, $fail)],
+            'id' => ['prohibited'],
+            'client_id' => [$only, 'nullable', 'uuid'],
             'body' => [$creating ? 'required_without:attachments' : 'required', 'nullable', 'string', 'max:'.(int) config('chat.messages.max_length', 4000)],
             'parent_id' => [$only, 'nullable', 'uuid'],
             'reply_to_id' => [$only, 'nullable', 'uuid'],
@@ -47,42 +48,27 @@ class StoreMessageRequest extends ChatRequest
 
     protected function prepareForValidation(): void
     {
+        // One release of grace: a message queued on a device before `client_id` existed is replayed under `id`.
+        if ($this->isMethod('POST') && $this->has('id') && ! $this->has('client_id')) {
+            $this->merge(['client_id' => $this->input('id')]);
+            $this->getInputSource()->remove('id');
+        }
+
         if (is_string($this->input('body'))) {
             $this->merge(['body' => trim($this->input('body'))]);
         }
     }
 
     /**
-     * The id a device chose for a message it wrote without a network (a UUID v7, like the
-     * server's own): sending it again after a lost answer finds the same message.
+     * The identifier a device chose for a message it wrote without a network: it only recognises
+     * a replay (sending it again after a lost answer finds the same message). It never becomes the
+     * message's id, which orders the history and the read markers and is always made by the server.
      */
     public function clientId(): ?string
     {
-        $id = $this->validated('id');
+        $id = $this->validated('client_id');
 
         return is_string($id) && $id !== '' ? strtolower($id) : null;
-    }
-
-    /**
-     * Ids sort like time (history pages, read markers): a client id must be a v7 whose clock is
-     * plausible, so that nobody can place a message at the end of time (and push every read
-     * marker past the real messages) or bury it in the far past.
-     */
-    private function assertClientId(mixed $value, \Closure $fail): void
-    {
-        if (! is_string($value) || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', $value) !== 1) {
-            $fail(__('chat.id_invalid'));
-
-            return;
-        }
-
-        $milliseconds = hexdec(substr(str_replace('-', '', $value), 0, 12));
-        $now = (int) (microtime(true) * 1000);
-        $oldest = $now - (int) config('chat.offline.max_age_days', 45) * 86_400_000;
-
-        if ($milliseconds > $now + 300_000 || $milliseconds < $oldest) {
-            $fail(__('chat.id_invalid'));
-        }
     }
 
     public function body(): ?string

@@ -131,8 +131,8 @@ describe('ChatStore', () => {
     expect(await store.send({ body: 'mine' })).toBeNull();
     emitMessage('INSERT', mine);
 
-    // The id is chosen here, so that a send repeated after a lost answer is the same message.
-    expect(api.send).toHaveBeenCalledWith('c1', { body: 'mine', id: jasmine.stringMatching(/^[0-9a-f-]{36}$/) });
+    // The client id is chosen here, so that a send repeated after a lost answer is the same message.
+    expect(api.send).toHaveBeenCalledWith('c1', { body: 'mine', client_id: jasmine.stringMatching(/^[0-9a-f-]{36}$/) });
     expect(store.messages().map((item) => item.id)).toEqual([messageId(1), messageId(3)]);
   });
 
@@ -316,7 +316,7 @@ describe('ChatStore', () => {
       expect(shown?.id).toBe(queued[0].id);
     });
 
-    it('queues it under the SAME id when the network failed while it was going', async () => {
+    it('queues it under the SAME client id when the network failed while it was going', async () => {
       await store.start();
       await store.open('c1');
       api.send.and.resolveTo(networkDown());
@@ -324,7 +324,7 @@ describe('ChatStore', () => {
 
       expect(await store.send({ body: 'lost' })).toBeNull();
 
-      const sent = api.send.calls.mostRecent().args[1].id;
+      const sent = api.send.calls.mostRecent().args[1].client_id;
       expect((queueSend.calls.mostRecent().args[0] as { id: string }).id).toBe(sent as string);
     });
 
@@ -430,6 +430,44 @@ describe('ChatStore', () => {
 
       expect(store.messages().filter((item) => item.id === messageId(40)).length).toBe(1);
       expect(store.messages().find((item) => item.id === messageId(40))?.local).toBeUndefined();
+    });
+
+    it('shows the echo of an own pending message once: the realtime copy has another id but the same client id', async () => {
+      await store.start();
+      await store.open('c1');
+      offline.entries.set([pendingEntry(messageId(40), 'waiting')]);
+      expect(store.messages().map((item) => item.id)).toEqual([messageId(1), messageId(40)]);
+
+      emitMessage('INSERT', message({ id: messageId(77), client_id: messageId(40), user_id: 1, body: 'waiting' }));
+
+      expect(store.messages().map((item) => item.id)).toEqual([messageId(1), messageId(77)]);
+      expect(store.messages()[1].local).toBeUndefined();
+
+      // The queue empties afterwards (the entry settles): still one message, in the same place.
+      offline.entries.set([]);
+      expect(store.messages().map((item) => item.id)).toEqual([messageId(1), messageId(77)]);
+    });
+
+    it('swaps the pending message for the server one when the queue applies it, keeping it last', async () => {
+      await store.start();
+      await store.open('c1');
+      offline.entries.set([pendingEntry(messageId(40), 'waiting')]);
+
+      offline.applied.next(message({ id: messageId(80), client_id: messageId(40), user_id: 1, body: 'waiting' }));
+      offline.entries.set([]);
+
+      expect(store.messages().map((item) => item.id)).toEqual([messageId(1), messageId(80)]);
+      expect(store.messages()[1].client_id).toBe(messageId(40));
+    });
+
+    it('does not keep two copies of a message known under its client id and then under its own id', async () => {
+      api.messages.and.resolveTo(ok({ items: [message({ id: messageId(40), client_id: messageId(40), user_id: 1 })], hasMore: false }));
+      await store.start();
+      await store.open('c1');
+
+      emitMessage('UPDATE', message({ id: messageId(90), client_id: messageId(40), user_id: 1, body: 'server copy' }));
+
+      expect(store.messages().map((item) => item.id)).toEqual([messageId(90)]);
     });
   });
 });

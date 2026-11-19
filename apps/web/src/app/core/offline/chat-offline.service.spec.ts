@@ -48,7 +48,7 @@ describe('ChatOfflineService', () => {
     api = jasmine.createSpyObj<ChatApiService>('ChatApiService', ['channels', 'messages', 'send', 'edit', 'remove', 'markRead']);
     api.channels.and.returnValue(ok([channel({ id: 'c1' })]));
     api.messages.and.returnValue(ok({ items: [], hasMore: false, cursor: null }));
-    api.send.and.callFake((channelId: string, input) => ok(message({ id: input.id ?? 'x', channel_id: channelId, body: input.body ?? null, created_at: new Date().toISOString() })));
+    api.send.and.callFake((channelId: string, input) => ok(message({ id: serverOf(input.client_id), client_id: input.client_id ?? null, channel_id: channelId, body: input.body ?? null, created_at: new Date().toISOString() })));
     api.edit.and.callFake((id: string, body: string) => ok(message({ id, body, edited_at: '2026-11-19T10:00:00Z' })));
     api.remove.and.callFake((id: string) => ok(message({ id, body: null, deleted_at: '2026-11-19T10:00:00Z' })));
     api.markRead.and.callFake((channelId: string, id?: string) => ok({ channel_id: channelId, last_read_message_id: id ?? null }));
@@ -68,11 +68,12 @@ describe('ChatOfflineService', () => {
     service = TestBed.inject(ChatOfflineService);
   };
 
+  const serverOf = (clientId: string | undefined): string => `server-${clientId ?? 'x'}`;
   const flush = () => service.flush(cache.captureOwner()!);
   const queue = (id: string, channelId = 'c1', body: string | null = 'hi', extra: Partial<ChatDraft> = {}) =>
     service.queueSend({ id, channelId, channelName: channelId === 'c1' ? 'general' : 'random', draft: draft(body, extra) });
   const entries = () => store.listChatQueue('user-a');
-  const sentIds = () => api.send.calls.allArgs().map(([, input]) => input.id);
+  const sentIds = () => api.send.calls.allArgs().map(([, input]) => input.client_id);
 
   afterEach(async () => {
     await cache.idle();
@@ -129,11 +130,59 @@ describe('ChatOfflineService', () => {
       const result = await flush();
 
       expect(sentIds()).toEqual([a, b, c]);
-      expect(api.send.calls.argsFor(0)).toEqual(['c1', jasmine.objectContaining({ id: a, body: 'one' })]);
+      expect(api.send.calls.argsFor(0)).toEqual(['c1', jasmine.objectContaining({ client_id: a, body: 'one' })]);
       expect(result).toEqual({ clear: true, handled: 3 });
       expect(await entries()).toEqual([]);
       // What the server answered is kept for reading offline.
-      expect((await service.localMessages('c1')).map((item) => item.id).sort()).toEqual([a, c].sort());
+      expect((await service.localMessages('c1')).map((item) => item.id).sort()).toEqual([serverOf(a), serverOf(c)].sort());
+    });
+
+    it('swaps the pending message for the one the server made: new id, same client id, nothing left in the queue', async () => {
+      const a = service.newId();
+      await queue(a, 'c1', 'one');
+      const seen: ChatMessage[] = [];
+      service.applied.subscribe((item) => seen.push(item));
+
+      await flush();
+
+      expect(seen.map((item) => [item.id, item.client_id])).toEqual([[serverOf(a), a]]);
+      expect(await entries()).toEqual([]);
+      const kept = await service.localMessages('c1');
+      expect(kept.map((item) => item.id)).toEqual([serverOf(a)]);
+      expect(overlayMessages(kept, service.entries(), 'c1', null).map((item) => item.id)).toEqual([serverOf(a)]);
+    });
+
+    it('points what was queued about a pending message at the server id once it is known', async () => {
+      const a = service.newId();
+      await queue(a, 'c1', 'root');
+      const reply = service.newId();
+      await queue(reply, 'c1', 'reply', { parent_id: a, reply_to_id: a });
+      await store.addChatEntry({
+        id: 'edit-1', userId: 'user-a', kind: 'edit', channelId: 'c1', channelName: 'general', messageId: a,
+        draft: draft('root, fixed'), state: 'pending', attempts: 0, createdAt: 3, lastError: null
+      });
+      await store.addChatEntry({
+        id: 'delete-1', userId: 'user-a', kind: 'delete', channelId: 'c1', channelName: 'general', messageId: a,
+        draft: null, state: 'pending', attempts: 0, createdAt: 4, lastError: null
+      });
+
+      await flush();
+
+      expect(api.send.calls.argsFor(1)).toEqual(['c1', jasmine.objectContaining({ client_id: reply, parent_id: serverOf(a), reply_to_id: serverOf(a) })]);
+      expect(api.edit).toHaveBeenCalledOnceWith(serverOf(a), 'root, fixed');
+      expect(api.remove).toHaveBeenCalledOnceWith(serverOf(a));
+    });
+
+    it('queues an edit made on a message still shown under its client id, once the server answered, under the server id', async () => {
+      const a = service.newId();
+      await queue(a, 'c1', 'one');
+      await flush();
+
+      await service.queueEdit({ channelId: 'c1', channelName: 'general', messageId: a, body: 'later', mentions: [] });
+      await service.queueDelete({ channelId: 'c1', channelName: 'general', messageId: a });
+
+      const waiting = await entries();
+      expect(waiting.map((item) => [item.kind, item.messageId])).toEqual([['delete', serverOf(a)]]);
     });
 
     it('stops the entries of a channel behind one that must wait, and goes on with the other channels', async () => {
@@ -142,7 +191,7 @@ describe('ChatOfflineService', () => {
       await queue(a2, 'c1');
       await queue(b1, 'c2');
       let busy = true;
-      api.send.and.callFake((channelId: string, input) => (busy && input.id === a1 ? refused(429) : ok(message({ id: input.id ?? 'x', channel_id: channelId }))));
+      api.send.and.callFake((channelId: string, input) => (busy && input.client_id === a1 ? refused(429) : ok(message({ id: serverOf(input.client_id), client_id: input.client_id ?? null, channel_id: channelId }))));
 
       const first = await flush();
 
@@ -180,7 +229,7 @@ describe('ChatOfflineService', () => {
       api.send.and.returnValue(refused(0, 'offline'));
       await flush();
       // Second try: the server answers the message it already holds.
-      api.send.and.callFake((channelId: string, input) => ok(message({ id: input.id ?? 'x', channel_id: channelId })));
+      api.send.and.callFake((channelId: string, input) => ok(message({ id: serverOf(input.client_id), client_id: input.client_id ?? null, channel_id: channelId })));
 
       await flush();
 
@@ -218,7 +267,7 @@ describe('ChatOfflineService', () => {
       await queue(id);
       api.send.and.returnValue(refused(404, 'Channel not found.'));
       await flush();
-      api.send.and.callFake((channelId: string, input) => ok(message({ id: input.id ?? 'x', channel_id: channelId })));
+      api.send.and.callFake((channelId: string, input) => ok(message({ id: serverOf(input.client_id), client_id: input.client_id ?? null, channel_id: channelId })));
 
       expect(await service.retry(id)).toBeTrue();
       expect((await entries())[0].state).toBe('pending');
@@ -288,7 +337,7 @@ describe('ChatOfflineService', () => {
       await flush();
 
       expect(api.edit).not.toHaveBeenCalled();
-      expect(api.send).toHaveBeenCalledOnceWith('c1', jasmine.objectContaining({ id, body: 'second' }));
+      expect(api.send).toHaveBeenCalledOnceWith('c1', jasmine.objectContaining({ client_id: id, body: 'second' }));
     });
 
     it('drops a message that was never sent when it is deleted', async () => {
@@ -400,7 +449,7 @@ describe('ChatOfflineService', () => {
       await store.finishUpload('user-a', 'up-1');
       await flush();
 
-      expect(api.send).toHaveBeenCalledOnceWith('c1', jasmine.objectContaining({ id, attachments: [{ bucket: 'chat-attachments', path: 'c1/abc-photo.png', name: 'photo.png' }] }));
+      expect(api.send).toHaveBeenCalledOnceWith('c1', jasmine.objectContaining({ client_id: id, attachments: [{ bucket: 'chat-attachments', path: 'c1/abc-photo.png', name: 'photo.png' }] }));
       expect(await entries()).toEqual([]);
     });
 
@@ -594,7 +643,7 @@ describe('ChatOfflineService', () => {
 
       await flush();
 
-      expect(seen).toEqual([id]);
+      expect(seen).toEqual([serverOf(id)]);
     });
   });
 
@@ -695,22 +744,41 @@ describe('overlayMessages', () => {
     ...overrides
   });
 
-  it('puts a pending message among the others by id, only in its own channel and thread', () => {
+  it('puts a pending message after what the server holds, only in its own channel and thread', () => {
     const held = [message({ id: messageId(1) }), message({ id: messageId(90) })];
 
-    expect(overlayMessages(held, [entry({})], 'c1', null).map((item) => item.id)).toEqual([messageId(1), messageId(50), messageId(90)]);
+    // It sorts at the time the server will receive it: after everything known, whatever its client id says.
+    expect(overlayMessages(held, [entry({})], 'c1', null).map((item) => item.id)).toEqual([messageId(1), messageId(90), messageId(50)]);
     expect(overlayMessages(held, [entry({})], 'c2', null).map((item) => item.id)).toEqual([messageId(1), messageId(90)]);
     expect(overlayMessages(held, [entry({ draft: draft('r', { parent_id: messageId(1) }) })], 'c1', null).length).toBe(2);
     expect(overlayMessages([], [entry({ draft: draft('r', { parent_id: messageId(1) }) })], 'c1', messageId(1)).length).toBe(1);
   });
 
   it('does not show a message twice once the server has it (realtime brought it before the queue emptied)', () => {
-    const echoed = message({ id: messageId(50), body: 'pending' });
+    const echoed = message({ id: messageId(70), client_id: messageId(50), body: 'pending' });
 
     const shown = overlayMessages([echoed], [entry({})], 'c1', null);
 
-    expect(shown.length).toBe(1);
+    expect(shown.map((item) => item.id)).toEqual([messageId(70)]);
     expect(shown[0].local).toBeUndefined();
+  });
+
+  it('keeps the waiting messages in the order they were written, behind the server ones', () => {
+    const first = entry({ id: messageId(60), messageId: messageId(60), createdAt: 1000 });
+    const second = entry({ id: messageId(55), messageId: messageId(55), createdAt: 2000 });
+
+    const shown = overlayMessages([message({ id: messageId(1) })], [second, first], 'c1', null);
+
+    expect(shown.map((item) => item.id)).toEqual([messageId(1), messageId(60), messageId(55)]);
+    expect(shown[1].client_id).toBe(messageId(60));
+  });
+
+  it('applies an edit or a deletion queued under the client id to the message the server now holds', () => {
+    const held = message({ id: messageId(70), client_id: messageId(50), body: 'sent' });
+    const edit = entry({ id: 'e1', kind: 'edit', messageId: messageId(50), draft: draft('fixed') });
+
+    expect(overlayMessages([held], [edit], 'c1', null)[0].body).toBe('fixed');
+    expect(overlayMessages([held], [entry({ id: 'd1', kind: 'delete', messageId: messageId(50), draft: null })], 'c1', null)[0].deleted_at).not.toBeNull();
   });
 
   it('keeps the body as plain text (nothing in it is interpreted)', () => {

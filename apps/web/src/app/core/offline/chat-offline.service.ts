@@ -100,7 +100,7 @@ export class ChatOfflineService {
     return this.loaded && this.entries().length === 0;
   }
 
-  /** An id for a message about to be written (the same one is used for the first try and for every later one). */
+  /** A client id for a message about to be written (the same one is used for the first try and for every later one). */
   newId(): string {
     return newMessageId(this.cache.timestamp());
   }
@@ -225,7 +225,9 @@ export class ChatOfflineService {
         outcome = 'merged';
         return;
       }
-      const edit = entries.find((entry) => entry.kind === 'edit' && entry.messageId === args.messageId && entry.state !== 'sending');
+      // The server may have answered since the screen showed the message: it is then known under its own id.
+      const messageId = await this.serverId(owner.userId, args.channelId, args.messageId);
+      const edit = entries.find((entry) => entry.kind === 'edit' && entry.messageId === messageId && entry.state !== 'sending');
       const draft = this.editDraft(owner.userId, args.body, args.mentions);
       if (edit !== undefined) {
         await this.store.updateChatEntry(owner.userId, edit.id, (entry) => ({ ...entry, draft, state: 'pending', attempts: 0, lastError: null }));
@@ -236,7 +238,7 @@ export class ChatOfflineService {
           kind: 'edit',
           channelId: args.channelId,
           channelName: args.channelName,
-          messageId: args.messageId,
+          messageId,
           draft,
           state: 'pending',
           attempts: 0,
@@ -265,17 +267,18 @@ export class ChatOfflineService {
         outcome = 'dropped';
         return;
       }
-      for (const edit of entries.filter((entry) => entry.kind === 'edit' && entry.messageId === args.messageId && entry.state !== 'sending')) {
+      const messageId = await this.serverId(owner.userId, args.channelId, args.messageId);
+      for (const edit of entries.filter((entry) => entry.kind === 'edit' && entry.messageId === messageId && entry.state !== 'sending')) {
         await this.store.updateChatEntry(owner.userId, edit.id, () => null);
       }
-      if (!entries.some((entry) => entry.kind === 'delete' && entry.messageId === args.messageId)) {
+      if (!entries.some((entry) => entry.kind === 'delete' && entry.messageId === messageId)) {
         await this.store.addChatEntry({
           id: crypto.randomUUID(),
           userId: owner.userId,
           kind: 'delete',
           channelId: args.channelId,
           channelName: args.channelName,
-          messageId: args.messageId,
+          messageId,
           draft: null,
           state: 'pending',
           attempts: 0,
@@ -287,6 +290,15 @@ export class ChatOfflineService {
     });
     await this.refresh();
     return outcome;
+  }
+
+  /**
+   * The id the server gave to a message the device knew under its client id (a message written without a network,
+   * answered since): the copy holds it with both ids. Any other id is returned as it is.
+   */
+  private async serverId(userId: string, channelId: string, messageId: string): Promise<string> {
+    const known = await this.store.listChatMessages(userId, channelId).catch(() => [] as ChatMessage[]);
+    return known.find((message) => message.client_id === messageId && message.id !== messageId)?.id ?? messageId;
   }
 
   /**
@@ -407,8 +419,10 @@ export class ChatOfflineService {
     return { clear, handled };
   }
 
-  private async deliver(owner: CopyOwner, entry: ChatQueueEntry): Promise<'done' | 'later' | 'network'> {
+  private async deliver(owner: CopyOwner, queued: ChatQueueEntry): Promise<'done' | 'later' | 'network'> {
     const { userId } = owner;
+    // Read again: an answer to an earlier entry of this run may have re-pointed this one at a server id.
+    const entry = (await this.store.listChatQueue(userId).catch(() => [])).find((candidate) => candidate.id === queued.id) ?? queued;
     if (entry.kind === 'send') {
       const waiting = await this.attachmentGate(userId, entry);
       if (waiting === 'wait') {
@@ -422,8 +436,10 @@ export class ChatOfflineService {
     await this.write(owner, entry.id, { state: 'sending', attempts: entry.attempts + 1 });
 
     const draft = entry.draft;
+    // An edit, a deletion or a marker queued under the client id of a message the server holds by now.
+    const target = entry.kind === 'send' ? entry.messageId : await this.serverId(owner.userId, entry.channelId, entry.messageId);
     if (entry.kind === 'read') {
-      const read = await this.api.markRead(entry.channelId, entry.messageId);
+      const read = await this.api.markRead(entry.channelId, target);
       if (read.error === null) {
         await this.settle(owner, entry, null);
         return 'done';
@@ -435,7 +451,7 @@ export class ChatOfflineService {
     switch (entry.kind) {
       case 'send':
         result = await this.api.send(entry.channelId, {
-          id: entry.id,
+          client_id: entry.id,
           body: draft?.body ?? null,
           attachments: (draft?.attachments ?? []).map(({ bucket, path, name }) => ({ bucket, path, name })),
           mentions: draft?.mentions ?? [],
@@ -444,10 +460,10 @@ export class ChatOfflineService {
         });
         break;
       case 'edit':
-        result = await this.api.edit(entry.messageId, draft?.body ?? '');
+        result = await this.api.edit(target, draft?.body ?? '');
         break;
       default:
-        result = await this.api.remove(entry.messageId);
+        result = await this.api.remove(target);
     }
 
     if (result.error === null) {
@@ -524,10 +540,39 @@ export class ChatOfflineService {
       await this.store.updateChatEntry(owner.userId, entry.id, () => null);
       if (message !== null) {
         await this.store.putChatMessages(owner.userId, message.channel_id, [message], { ...this.window(), bumpReplies: false });
+        if (entry.kind === 'send' && message.id !== entry.id) {
+          await this.repoint(owner.userId, entry.id, message.id);
+        }
       }
     });
     if (message !== null) {
       this.applied.next(message);
+    }
+  }
+
+  /**
+   * The server named a message that waited under its client id: whatever was queued about it (an edit, a deletion, a
+   * read marker, a reply or a quote still waiting in the queue) now points at the server id.
+   */
+  private async repoint(userId: string, clientId: string, serverId: string): Promise<void> {
+    for (const waiting of await this.store.listChatQueue(userId)) {
+      const draft = waiting.draft;
+      const touchesDraft = waiting.kind === 'send' && draft !== null && (draft.parent_id === clientId || draft.reply_to_id === clientId);
+      if (waiting.messageId !== clientId && !touchesDraft) {
+        continue;
+      }
+      await this.store.updateChatEntry(userId, waiting.id, (current) => ({
+        ...current,
+        messageId: current.kind !== 'send' && current.messageId === clientId ? serverId : current.messageId,
+        draft:
+          current.draft === null
+            ? null
+            : {
+                ...current.draft,
+                parent_id: current.draft.parent_id === clientId ? serverId : current.draft.parent_id,
+                reply_to_id: current.draft.reply_to_id === clientId ? serverId : current.draft.reply_to_id
+              }
+      }));
     }
   }
 

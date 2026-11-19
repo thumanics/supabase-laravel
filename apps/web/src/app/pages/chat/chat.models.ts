@@ -80,7 +80,13 @@ export interface ChatQuote {
 }
 
 export interface ChatMessage {
+  /** Made by the server when it receives the message; it orders the history and the read markers. */
   id: string;
+  /**
+   * The identifier the author device chose for it (a message written without a network is shown under it until the
+   * server answers); null for a message sent from a screen that does not choose one.
+   */
+  client_id?: string | null;
   channel_id: string;
   user_id: number | null;
   author: ChatProfile | null;
@@ -125,8 +131,8 @@ export interface ChatMessagePage {
 }
 
 export interface ChatMessageInput {
-  /** Chosen on the device (a UUID v7): the server keeps it, and a second send of it finds the same message. */
-  id?: string;
+  /** Chosen on the device (a UUID): the server remembers it, and a second send of it finds the same message. */
+  client_id?: string;
   body?: string | null;
   parent_id?: string | null;
   reply_to_id?: string | null;

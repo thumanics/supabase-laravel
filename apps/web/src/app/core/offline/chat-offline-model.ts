@@ -84,14 +84,20 @@ export interface ChatDraft {
 export interface ChatQueueEntry {
   /** Order of recording (key of the store). */
   seq?: number;
-  /** `send`: the id of the new message (chosen on the device, the server keeps it); other kinds: a UUID of its own. */
+  /**
+   * `send`: the CLIENT id of the new message (chosen on the device, sent as `client_id`: it only lets the server
+   * recognise a replay; the message gets its own id from the server); other kinds: a UUID of its own.
+   */
   id: string;
   userId: string;
   kind: ChatEntryKind;
   channelId: string;
   /** The name of the channel when it was queued, for the screens that list the queue. */
   channelName: string | null;
-  /** The message the entry is about (`read`: the last one read). */
+  /**
+   * The message the entry is about (`read`: the last one read). For a message that was still pending when the entry
+   * was queued it is the client id, re-pointed to the server id once known.
+   */
   messageId: string;
   /** `send`: the whole message; `edit`: the new text. */
   draft: ChatDraft | null;
@@ -120,9 +126,9 @@ export const EMPTY_CURSOR: ChatCursor = { updatedAt: '1970-01-01T00:00:00.000Z',
 let lastMillis = 0;
 
 /**
- * A UUID v7 (48 bits of time, then random): the shape of the ids the server makes, which sort like time. The server
- * keeps it when it is plausible (a v7 whose clock is within a few minutes ahead and 45 days back), so the time is the
- * trusted one the caller passes (`OfflineCache.timestamp`). Two ids of the same device never repeat nor go backwards.
+ * A UUID v7 (48 bits of time, then random) used as the CLIENT id of a message: the server never keeps it as the
+ * message id (that one orders the history and the read markers, so it is made on receipt), it only remembers it to
+ * recognise a replay. Two ids of the same device never repeat nor go backwards.
  */
 export function newMessageId(now: number): string {
   lastMillis = Math.max(now, lastMillis + 1);
@@ -138,7 +144,7 @@ export function newMessageId(now: number): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-/** Message ids are UUID v7: comparing them compares the time they were written. */
+/** Message ids are UUID v7 made by the server: comparing them compares the time it received them. */
 export function compareMessageIds(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
@@ -152,6 +158,7 @@ export function pendingMessage(entry: ChatQueueEntry): ChatMessage | null {
   const at = new Date(entry.createdAt).toISOString();
   return {
     id: entry.id,
+    client_id: entry.id,
     channel_id: entry.channelId,
     user_id: draft.userId,
     author: draft.author,
@@ -181,7 +188,11 @@ function localOf(entry: ChatQueueEntry): ChatLocalState {
  * The messages of a conversation as the person must see them: what the server holds (`base`), with what is still
  * waiting laid over it - the messages written without a network (clock icon), the edits and the deletions of the
  * person's own messages. Only the entries of this conversation (`parentId`: null = the channel, an id = that thread).
- * Sorted like the server sorts (by id, which is the time the message was written).
+ * What the server holds is sorted like the server sorts (by id, the time it received each message); what is still
+ * waiting comes after it, in the order it was written: that is where the server will put it. A waiting message the
+ * server already holds (its realtime copy came first) is not shown twice: they are the same message when the
+ * `client_id` of the server one is the id of the waiting one. An edit or a deletion queued under the client id of a
+ * message the server now holds applies to that message.
  */
 export function overlayMessages(base: readonly ChatMessage[], entries: readonly ChatQueueEntry[], channelId: string, parentId: string | null): ChatMessage[] {
   const mine = entries.filter((entry) => entry.channelId === channelId);
@@ -195,23 +206,32 @@ export function overlayMessages(base: readonly ChatMessage[], entries: readonly 
     }
   }
 
-  const byId = new Map<string, ChatMessage>();
+  const held = new Set<string>();
+  const shown: ChatMessage[] = [];
   for (const message of base) {
-    const deletion = deletions.get(message.id);
-    const edit = edits.get(message.id);
+    held.add(message.id);
+    if (message.client_id) {
+      held.add(message.client_id);
+    }
+    const deletion = deletions.get(message.id) ?? (message.client_id ? deletions.get(message.client_id) : undefined);
+    const edit = edits.get(message.id) ?? (message.client_id ? edits.get(message.client_id) : undefined);
     if (deletion !== undefined) {
-      byId.set(message.id, { ...message, body: null, attachments: [], mentions: [], pinned_at: null, deleted_at: new Date(deletion.createdAt).toISOString(), local: localOf(deletion) });
+      shown.push({ ...message, body: null, attachments: [], mentions: [], pinned_at: null, deleted_at: new Date(deletion.createdAt).toISOString(), local: localOf(deletion) });
     } else if (edit !== undefined && edit.draft !== null && message.deleted_at === null) {
-      byId.set(message.id, { ...message, body: edit.draft.body, mentions: edit.draft.mentions, edited_at: new Date(edit.createdAt).toISOString(), local: localOf(edit) });
+      shown.push({ ...message, body: edit.draft.body, mentions: edit.draft.mentions, edited_at: new Date(edit.createdAt).toISOString(), local: localOf(edit) });
     } else {
-      byId.set(message.id, message);
+      shown.push(message);
     }
   }
+  shown.sort((a, b) => compareMessageIds(a.id, b.id));
+
+  const waiting: ChatMessage[] = [];
   for (const entry of mine) {
     const pending = pendingMessage(entry);
-    if (pending !== null && pending.parent_id === parentId && !byId.has(pending.id)) {
-      byId.set(pending.id, pending);
+    if (pending !== null && pending.parent_id === parentId && !held.has(pending.id)) {
+      waiting.push(pending);
     }
   }
-  return [...byId.values()].sort((a, b) => compareMessageIds(a.id, b.id));
+  waiting.sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? '') || compareMessageIds(a.id, b.id));
+  return [...shown, ...waiting];
 }
