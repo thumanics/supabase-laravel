@@ -106,7 +106,7 @@ class CaptchaTest extends AuthTestCase
         $this->assertSame(['algorithm', 'challenge', 'maxnumber', 'salt', 'signature'], collect($body)->keys()->sort()->values()->all());
         $this->assertSame('SHA-256', $body['algorithm']);
         $this->assertSame(300, $body['maxnumber']);
-        $this->assertMatchesRegularExpression('/^[0-9a-f]{24}\?expires=\d+$/', $body['salt']);
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{24}\?expires=\d+&$/', $body['salt']);
         $this->assertGreaterThan(time(), (int) substr($body['salt'], strpos($body['salt'], '=') + 1));
     }
 
@@ -152,7 +152,7 @@ class CaptchaTest extends AuthTestCase
         $forged['signature'] = str_repeat('0', 64);
 
         // An easy challenge of the attacker's own: hash is right, the signature is not ours.
-        $own = ['algorithm' => 'SHA-256', 'salt' => 'abc?expires='.(time() + 300), 'maxnumber' => 1];
+        $own = ['algorithm' => 'SHA-256', 'salt' => 'abc?expires='.(time() + 300).'&', 'maxnumber' => 1];
         $own['challenge'] = hash('sha256', $own['salt'].'0');
         $own['signature'] = $challenge['signature'];
 
@@ -167,6 +167,28 @@ class CaptchaTest extends AuthTestCase
 
         $this->postJson('/auth/v1/magiclink', ['email' => 'm4@example.com'], ['X-Captcha-Token' => 'not base64 {'])
             ->assertStatus(422)->assertJsonPath('code', 'captcha_invalid');
+    }
+
+    public function test_digits_moved_from_the_number_to_the_expiry_are_refused(): void
+    {
+        $this->enable();
+        $challenge = $this->getJson('/auth/v1/captcha/challenge')->assertOk()->json();
+        $genuine = json_decode((string) base64_decode($this->solve($challenge)), true);
+
+        // Same hash, expiry pushed far ahead: salt "…?expires=N" + "7" and the
+        // number without its first digit (or the closing `&` dropped).
+        $forged = $genuine;
+        $digits = (string) $genuine['number'];
+        $forged['salt'] = rtrim($genuine['salt'], '&').'&'.substr($digits, 0, 1);
+        $forged['number'] = (int) (substr($digits, 1) === '' ? 0 : substr($digits, 1));
+        $withoutClose = $genuine;
+        $withoutClose['salt'] = rtrim($genuine['salt'], '&');
+
+        foreach ([$forged, $withoutClose] as $payload) {
+            $this->postJson('/api/forgot-password', ['email' => 'nobody@example.com'], ['X-Captcha-Token' => base64_encode((string) json_encode($payload))])
+                ->assertStatus(422)
+                ->assertJsonPath('code', 'captcha_invalid');
+        }
     }
 
     public function test_an_expired_challenge_is_refused(): void

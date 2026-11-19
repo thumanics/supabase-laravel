@@ -13,7 +13,7 @@ async function sha256Hex(text: string): Promise<string> {
 }
 
 async function challengeFor(secret: number, maxnumber: number): Promise<PowChallenge> {
-  const salt = `0123456789abcdef01234567?expires=${Math.floor(Date.now() / 1000) + 300}`;
+  const salt = `0123456789abcdef01234567?expires=${Math.floor(Date.now() / 1000) + 300}&`;
   return {
     algorithm: 'SHA-256',
     challenge: await sha256Hex(salt + secret),
@@ -37,7 +37,7 @@ describe('proof of work solver', () => {
   });
 
   it('reads the expiry out of the salt', () => {
-    expect(powExpiry('abc?expires=1893456000')).toBe(1893456000);
+    expect(powExpiry('abc?expires=1893456000&')).toBe(1893456000);
     expect(powExpiry('abc')).toBeNull();
     expect(powExpiry('abc?expires=soon')).toBeNull();
   });

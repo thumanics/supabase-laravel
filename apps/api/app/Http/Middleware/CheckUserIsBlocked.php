@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckUserIsBlocked
@@ -34,17 +33,10 @@ class CheckUserIsBlocked
             return $this->blocked();
         }
 
-        // Sign-in of a blocked account: said only to who also sends the right
-        // password. Answering on the e-mail alone told anybody which accounts
-        // exist and are blocked.
-        if ($user === null && $request->filled('email') && $request->filled('password')) {
-            $candidate = User::where('email', $request->input('email'))->first();
-
-            if ($candidate && $candidate->isBlocked() && Hash::check((string) $request->input('password'), (string) $candidate->password)) {
-                return $this->blocked();
-            }
-        }
-
+        // The sign-in of a blocked account is refused by the login itself
+        // (AuthenticateController), after the login limiter and the CAPTCHA:
+        // checking the password here, before both, made an unthrottled
+        // password oracle for blocked accounts.
         return $next($request);
     }
 

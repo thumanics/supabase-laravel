@@ -16,8 +16,8 @@ use BenBjurstrom\Otpz\Exceptions\OtpThrottleException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use SupabaseLaravel\Auth\Services\MfaService;
-use SupabaseLaravel\Auth\Support\AccountBan;
 use SupabaseLaravel\Auth\Settings\AuthSettings;
+use SupabaseLaravel\Auth\Support\AccountBan;
 
 class AuthenticateController extends Controller
 {
@@ -53,6 +53,15 @@ class AuthenticateController extends Controller
             $this->abandonLogin($request);
 
             return ResponseServer::loginFailed();
+        }
+
+        // A blocked account: said only to who knows its password, and only
+        // here, behind the login limiter and the CAPTCHA (the middleware used
+        // to check the password itself, before both: an unthrottled oracle).
+        if ($user->isBlocked()) {
+            $this->abandonLogin($request);
+
+            return response()->json(['message' => __('user.message_blocked'), 'is_blocked' => true], 403);
         }
 
         if (! $user->hasVerifiedEmail()) {

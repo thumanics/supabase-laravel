@@ -39,7 +39,10 @@ final class PowCaptcha implements CaptchaVerifier
     public function issue(): array
     {
         $maxnumber = $this->maxnumber();
-        $salt = bin2hex(random_bytes(12)).'?expires='.(now()->getTimestamp() + $this->ttl());
+        // The `&` closes the expiry: without it the digits of the expiry and
+        // those of the number run together, and a solver could move digits
+        // from one to the other (same hash) to push the expiry centuries ahead.
+        $salt = bin2hex(random_bytes(12)).'?expires='.(now()->getTimestamp() + $this->ttl()).'&';
         $challenge = hash('sha256', $salt.random_int(0, $maxnumber));
 
         return [
@@ -64,7 +67,13 @@ final class PowCaptcha implements CaptchaVerifier
             return false;
         }
 
-        if (! preg_match('/\?expires=(\d{1,12})$/', $salt, $match) || (int) $match[1] < now()->getTimestamp()) {
+        $now = now()->getTimestamp();
+        if (! preg_match('/\?expires=(\d{1,12})&$/', $salt, $match)) {
+            return false;
+        }
+        $expires = (int) $match[1];
+        // Never in the past, never further than a challenge we issue now.
+        if ($expires < $now || $expires > $now + $this->ttl()) {
             return false;
         }
 
@@ -73,7 +82,8 @@ final class PowCaptcha implements CaptchaVerifier
         }
 
         // Single use, atomic: only the first request to add the mark passes.
-        return $this->cache->add('supabase-auth.captcha.pow.'.hash('sha256', $challenge), 1, max(1, (int) $match[1] - now()->getTimestamp()));
+        // The mark lives until the challenge expires, at most one TTL.
+        return $this->cache->add('supabase-auth.captcha.pow.'.hash('sha256', $challenge), 1, max(1, min($this->ttl(), $expires - $now)));
     }
 
     /**

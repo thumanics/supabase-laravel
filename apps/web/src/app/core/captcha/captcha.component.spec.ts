@@ -16,7 +16,7 @@ import { PowChallenge } from './pow-solver';
 const URL = 'http://auth.test/auth/v1';
 
 async function challengeFor(secret: number, maxnumber = 200): Promise<PowChallenge> {
-  const salt = `abcdefabcdefabcdefabcdef?expires=${Math.floor(Date.now() / 1000) + 300}`;
+  const salt = `abcdefabcdefabcdefabcdef?expires=${Math.floor(Date.now() / 1000) + 300}&`;
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + secret));
   return {
     algorithm: 'SHA-256',

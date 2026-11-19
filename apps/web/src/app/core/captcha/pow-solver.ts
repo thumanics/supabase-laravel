@@ -132,8 +132,8 @@ export function encodePowToken(challenge: PowChallenge, number: number): string 
   return btoa(JSON.stringify({ ...challenge, number }));
 }
 
-/** Unix time (seconds) at which a challenge expires, read from its salt (`...?expires=<unix>`). */
+/** Unix time (seconds) at which a challenge expires, read from its salt (`...?expires=<unix>&`). */
 export function powExpiry(salt: string): number | null {
-  const match = /\?expires=(\d{1,12})$/.exec(salt);
+  const match = /\?expires=(\d{1,12})&?$/.exec(salt);
   return match ? Number(match[1]) : null;
 }
