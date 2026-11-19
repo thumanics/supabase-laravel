@@ -170,6 +170,18 @@ class AdvisorTest extends TestCase
         $this->assertSame('warning', $this->finding('secret_columns', 'public.adv_accounts', refresh: true)['severity']);
     }
 
+    public function test_an_internal_laravel_table_is_not_reported_for_its_secret_columns(): void
+    {
+        $this->signIn('admin');
+        DB::unprepared("do \$\$ begin if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if; end \$\$");
+        DB::unprepared('create table adv_resets (email text primary key, token text)');
+        DB::unprepared('grant select on table adv_resets to anon');
+        config(['rls.grants.internal' => ['adv_resets']]);
+
+        // Laravel reads it under the request's role: revoking would break it.
+        $this->assertNull($this->findingOrNull('secret_columns', 'public.adv_resets', refresh: true));
+    }
+
     public function test_a_security_definer_function_without_search_path_is_reported(): void
     {
         $this->signIn('admin');
