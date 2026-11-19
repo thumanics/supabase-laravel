@@ -2947,7 +2947,8 @@
       "delete_confirm": "Eliminar o armazenamento «{{name}}» e esquecer as suas credenciais? As cópias já guardadas lá não são apagadas, mas deixam de ser listadas aqui.",
       "created": "Armazenamento remoto adicionado. O serviço de cópias de segurança aplica-o em cerca de um minuto.",
       "saved": "Armazenamento remoto guardado. O serviço de cópias de segurança aplica-o em cerca de um minuto.",
-      "switched_on": "Armazenamento remoto ativado.",
+      "switched_all": "«{{name}}» está aberto a todos.",
+    "switched_admins": "«{{name}}» está reservado aos administradores.",
       "switched_off": "Armazenamento remoto desativado.",
       "deleted": "Armazenamento remoto eliminado.",
       "columns": {
@@ -3529,6 +3530,16 @@
       "dismiss": "Fechar o aviso"
     }
   },
+  "maintenance_settings": {
+    "title": "Manutenção",
+    "back": "Voltar às definições",
+    "entry": {
+      "title": "Manutenção",
+      "subtitle": "Cortar o acesso dos utilizadores durante uma intervenção",
+      "description": "Ative ou anuncie uma manutenção: os utilizadores não administradores veem uma página de manutenção, os administradores mantêm o acesso a tudo.",
+      "open": "Abrir a manutenção"
+    }
+  },
   "studio_features": {
     "title": "Módulos da plataforma",
     "tabs": {
@@ -3562,7 +3573,7 @@
       "lead": "Só leitura: os módulos acessíveis, o menu e o que está oculto para um perfil, tal como a API os calcula.",
       "role": "Perfil",
       "bricks": "Módulos",
-      "bricks_help": "Um módulo é acessível se estiver ativo e, quando é reservado aos administradores, se o perfil for administrador.",
+      "bricks_help": "Um módulo é acessível se não estiver desligado e, quando é reservado aos administradores (por natureza ou durante uma correção), se o perfil for administrador.",
       "reachable": "Acessível",
       "unreachable": "Inacessível",
       "sidebar": "Menu lateral",
@@ -3574,10 +3585,11 @@
       "reason": {
         "brick_off": "Módulo desativado",
         "admin_only": "Reservado aos administradores",
+        "admins_only_now": "Reservado aos administradores por agora",
         "role_not_allowed": "Perfil não autorizado"
       }
     },
-    "lead": "Ative ou desative cada peça da plataforma. Uma peça desativada responde 404, os seus menus desaparecem e as suas tarefas agendadas param; os dados são conservados.",
+    "lead": "Escolha quem pode usar cada módulo: todos, só os administradores (durante uma correção) ou ninguém. Um módulo desligado responde 404, os seus menus desaparecem e as suas tarefas agendadas param; os dados são conservados.",
     "sections": {
       "bricks": "Peças",
       "auth": "Inícios de sessão (definidos em Autenticação)",
@@ -3588,8 +3600,18 @@
     "core_badge": "Base",
     "state": {
       "on": "Ativo",
-      "off": "Desativado"
+      "off": "Desativado",
+      "all": "Aberto a todos",
+      "admins": "Só administradores"
     },
+    "audience": {
+      "all": "Toda a gente",
+      "admins": "Administradores",
+      "off": "Desligado"
+    },
+    "admins_hint": "Reservado aos administradores (em correção)",
+    "confirm_admins_title": "Reservar «{{name}}» aos administradores?",
+    "confirm_admins": "Os utilizadores deixam de ver este módulo: {{effect}} Os administradores mantêm-no para o testar, as tarefas agendadas continuam e os seus dados são conservados.",
     "locked": "Desativado pelo ambiente (.env)",
     "requires": "Precisa de:",
     "soft": "Funciona melhor com:",

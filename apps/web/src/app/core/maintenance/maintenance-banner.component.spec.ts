@@ -61,7 +61,7 @@ describe('MaintenanceBannerComponent', () => {
 
     expect(find('maintenance-admin-banner')).not.toBeNull();
     expect(find('maintenance-admin-until')).not.toBeNull();
-    expect(find('maintenance-admin-link')?.getAttribute('href')).toBe('/index/studio/features');
+    expect(find('maintenance-admin-link')?.getAttribute('href')).toBe('/index/settings/maintenance');
     expect(find('maintenance-notice')).toBeNull();
   });
 

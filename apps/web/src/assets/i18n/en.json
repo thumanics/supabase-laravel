@@ -2948,7 +2948,8 @@
       "delete_confirm": "Delete the storage \"{{name}}\" and forget its credentials? The backups already stored there are not deleted, but they will no longer be listed here.",
       "created": "Remote storage added. The backup service picks it up within about a minute.",
       "saved": "Remote storage saved. The backup service picks it up within about a minute.",
-      "switched_on": "Remote storage switched on.",
+      "switched_all": "“{{name}}” is open to everyone.",
+    "switched_admins": "“{{name}}” is reserved for administrators.",
       "switched_off": "Remote storage switched off.",
       "deleted": "Remote storage deleted.",
       "columns": {
@@ -3530,6 +3531,16 @@
       "dismiss": "Dismiss the notice"
     }
   },
+  "maintenance_settings": {
+    "title": "Maintenance",
+    "back": "Back to settings",
+    "entry": {
+      "title": "Maintenance",
+      "subtitle": "Cut access for users during an intervention",
+      "description": "Turn on or announce a maintenance: non-administrator users see a maintenance page, administrators keep access to everything.",
+      "open": "Open the maintenance"
+    }
+  },
   "studio_features": {
     "title": "Platform features",
     "tabs": {
@@ -3563,7 +3574,7 @@
       "lead": "Read only: the modules a role reaches, its menu and what is hidden from it, as the API works it out.",
       "role": "Role",
       "bricks": "Modules",
-      "bricks_help": "A module is reachable when it is on and, if it is reserved for administrators, the role is administrator.",
+      "bricks_help": "A module is reachable when it is not off and, when it is reserved to administrators (by nature or while it is fixed), when the role is administrator.",
       "reachable": "Reachable",
       "unreachable": "Not reachable",
       "sidebar": "Sidebar",
@@ -3575,10 +3586,11 @@
       "reason": {
         "brick_off": "Module turned off",
         "admin_only": "Administrators only",
+        "admins_only_now": "Reserved for administrators for now",
         "role_not_allowed": "Role not allowed"
       }
     },
-    "lead": "Turn each brick of the platform on or off. A brick that is off answers 404, its menus disappear and its scheduled tasks stop; its data is kept.",
+    "lead": "Choose who can use each brick: everyone, administrators only (while it is being fixed) or nobody. A brick that is off answers 404, its menus disappear and its scheduled tasks stop; its data is kept.",
     "sections": {
       "bricks": "Bricks",
       "auth": "Sign-in methods (set in Authentication)",
@@ -3589,8 +3601,18 @@
     "core_badge": "Core",
     "state": {
       "on": "On",
+      "off": "Off",
+      "all": "Open to everyone",
+      "admins": "Administrators only"
+    },
+    "audience": {
+      "all": "Everyone",
+      "admins": "Administrators",
       "off": "Off"
     },
+    "admins_hint": "Reserved for administrators (being fixed)",
+    "confirm_admins_title": "Reserve “{{name}}” for administrators?",
+    "confirm_admins": "Users no longer see this module: {{effect}} Administrators keep it to test it, scheduled tasks keep running and your data is kept.",
     "locked": "Off because of the environment (.env)",
     "requires": "Needs:",
     "soft": "Works better with:",

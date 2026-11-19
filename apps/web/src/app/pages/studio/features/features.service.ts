@@ -2,6 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { OPS_API_URL, OpsResult, runOps } from '../ops/ops-http';
 
+/** Audience of a brick: everyone, administrators only (while it is fixed), nobody (data kept). */
+export type FeatureState = 'all' | 'admins' | 'off';
+
+/** From the most closed to the most open. */
+export const FEATURE_STATES: FeatureState[] = ['off', 'admins', 'all'];
+
 /** `brick` is switchable here, `auth` is set in Authentication, `core` is always on. */
 export type FeatureKind = 'brick' | 'auth' | 'core';
 
@@ -12,7 +18,11 @@ export type FeatureKind = 'brick' | 'auth' | 'core';
 export interface PlatformFeature {
   key: string;
   kind: FeatureKind;
+  /** Not off. */
   enabled: boolean;
+  state: FeatureState;
+  /** The states the brick offers: an admin screen has `admins` and `off` only. */
+  states: FeatureState[];
   /** On here, yet off in the environment (.env): the brick does nothing until it is changed there. */
   locked: boolean;
   /** Bricks that must be on (hard). */
@@ -40,7 +50,7 @@ export interface PlatformFeature {
   } | null;
 }
 
-/** Studio maintenance card: `GET/PUT /api/studio/maintenance`. */
+/** Maintenance (Settings › Maintenance): `GET/PUT /api/studio/maintenance`. */
 export interface MaintenanceSettings {
   /** Switched on by hand. */
   enabled: boolean;
@@ -67,13 +77,14 @@ export interface MaintenanceUpdate {
 }
 
 /** Why a brick or an entry is hidden from a role. */
-export type HiddenReason = 'brick_off' | 'admin_only' | 'role_not_allowed';
+export type HiddenReason = 'brick_off' | 'admin_only' | 'admins_only_now' | 'role_not_allowed';
 
 export interface RoleBrick {
   key: string;
   icon: string;
   route: string | null;
   enabled: boolean;
+  state?: FeatureState;
   admin_only: boolean;
   /** On, and not reserved to administrators when the role is not one. */
   reachable: boolean;
@@ -130,9 +141,9 @@ export class FeaturesService {
     return runOps(this.http.get<{ data: PlatformFeaturesState }>(this.url), (body) => body.data);
   }
 
-  /** `cascade`: also switch the bricks that depend on it (off) or that it needs (on). */
-  set(key: string, enabled: boolean, cascade: boolean): Promise<OpsResult<PlatformFeaturesState>> {
-    return runOps(this.http.put<{ data: PlatformFeaturesState }>(`${this.url}/${encodeURIComponent(key)}`, { enabled, cascade }), (body) => body.data);
+  /** `cascade`: also move the bricks that depend on it (lowering) or that it needs (opening). */
+  set(key: string, state: FeatureState, cascade: boolean): Promise<OpsResult<PlatformFeaturesState>> {
+    return runOps(this.http.put<{ data: PlatformFeaturesState }>(`${this.url}/${encodeURIComponent(key)}`, { state, cascade }), (body) => body.data);
   }
 
   loadMaintenance(): Promise<OpsResult<MaintenanceSettings>> {

@@ -100,7 +100,7 @@ Route::get('/backup/archives/{name}/download', [BackupArchiveController::class, 
 
 // Prometheus exposition: no session, a bearer token (config studio.reports.token)
 // and a 404 while none is set. Never counted in the traffic report.
-Route::get('/metrics', MetricsController::class)->middleware(['throttle:120,1', 'feature:metrics'])->name('metrics');
+Route::get('/metrics', MetricsController::class)->middleware(['throttle:120,1', 'feature:metrics,machine'])->name('metrics');
 
 // Delivery reports of the SMS providers (Studio > SMS): no session, the request is
 // signed (HMAC of the gateway, X-Twilio-Signature) and the route is a 404 while no

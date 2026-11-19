@@ -20,6 +20,7 @@ class AppSettingsResource extends JsonResource
     public function toArray(Request $request): array
     {
         $disk = 'apps';
+        $administrator = PlatformFeatures::isAdministrator($request);
 
         return [
             'site_name' => $this->site_name,
@@ -40,9 +41,12 @@ class AppSettingsResource extends JsonResource
             // Public too: the guest forms render the CAPTCHA of the provider chosen
             // in the studio. The site key is public by design; the secret never leaves the server.
             'captcha' => app(CaptchaManager::class)->publicConfig(),
-            // Public too: the bricks that are on, so that the front hides the links
-            // and guards the routes of those that are off (an off brick answers 404).
-            'features' => app(PlatformFeatures::class)->enabledKeys(),
+            // Public too: the bricks the CURRENT caller may use (a brick that is off,
+            // or reserved to administrators for a visitor, answers 404 and is left out),
+            // so that the front hides the links and guards the routes.
+            'features' => app(PlatformFeatures::class)->availableKeys($administrator),
+            // Administrators only: the state of every brick (all, admins, off).
+            'feature_states' => $this->when($administrator, fn (): array => app(PlatformFeatures::class)->states()),
             // Public too: the maintenance (on, or announced), so that the front
             // shows its page or its banner. Nothing but `active: false` otherwise.
             'maintenance' => app(MaintenanceMode::class)->publicState(app()->getLocale()),

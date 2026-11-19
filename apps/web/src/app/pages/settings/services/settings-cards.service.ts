@@ -8,6 +8,7 @@ import { Authority } from 'src/static-data/authority.constants';
 import { BackupComponent } from '../../backup/backup.component';
 import { OtpStatusComponent } from '../../ui/otp-status/otp-status.component';
 import { ModulesAdminEntryComponent } from '../../modules-admin/modules-admin-entry/modules-admin-entry.component';
+import { MaintenanceEntryComponent } from '../maintenance/maintenance-entry.component';
 import { MfaTotpSettingsComponent } from '../mfa-totp/mfa-totp-settings.component';
 import { PasskeysSettingsComponent } from '../passkeys/passkeys-settings.component';
 import { PhoneSettingsComponent } from '../phone/phone-settings.component';
@@ -125,6 +126,14 @@ export class SettingsCardsService {
         title: this.translate.instant('modules.entry.title'),
         description: this.translate.instant('modules.entry.subtitle'),
         component: ModulesAdminEntryComponent,
+        section: 'administration',
+        layout: 'row'
+      },
+      {
+        icon: 'construction',
+        title: this.translate.instant('maintenance_settings.entry.title'),
+        description: this.translate.instant('maintenance_settings.entry.subtitle'),
+        component: MaintenanceEntryComponent,
         section: 'administration',
         layout: 'row'
       }

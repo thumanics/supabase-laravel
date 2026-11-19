@@ -19,6 +19,8 @@ use Spatie\Permission\Models\Role;
  * Why a brick or an entry is missing, in this order:
  * - `brick_off`: an administrator turned the brick off;
  * - `admin_only`: the brick is for administrators and the role is not;
+ * - `admins_only_now`: a brick for every role that an administrator reserved
+ *   to the administrators for the moment (state `admins`);
  * - `role_not_allowed`: the brick is reachable but its sidebar entries do not
  *   list the role.
  */
@@ -27,6 +29,8 @@ class RoleFeaturePreview
     public const BRICK_OFF = 'brick_off';
 
     public const ADMIN_ONLY = 'admin_only';
+
+    public const ADMINS_ONLY_NOW = 'admins_only_now';
 
     public const ROLE_NOT_ALLOWED = 'role_not_allowed';
 
@@ -55,21 +59,24 @@ class RoleFeaturePreview
         $allowed = $this->sidebar->allowedFor([$role]);
         $menus = $this->sidebar->forRoles([$role]);
         $shown = $menus->pluck('slug')->all();
-        $hiddenSlugs = $this->features->hiddenMenuSlugs();
+        $administrator = $role === self::ADMIN_ROLE;
+        $hiddenSlugs = $this->features->hiddenMenuSlugs($administrator);
 
         $bricks = [];
         $hidden = [];
 
         foreach (PlatformFeatures::catalogue() as $key => $def) {
             $enabled = $this->features->enabled($key);
+            $state = $this->features->state($key);
             $adminOnly = (bool) $def['admin_only'];
-            $reachable = $enabled && (! $adminOnly || $role === self::ADMIN_ROLE);
+            $reachable = $this->features->availableTo($key, $administrator);
             $entries = Menu::query()->whereIn('slug', (array) $def['menus'])->pluck('slug')->all();
             $inSidebar = array_intersect($entries, $shown) !== [];
 
             $reason = match (true) {
                 ! $enabled => self::BRICK_OFF,
-                $adminOnly && $role !== self::ADMIN_ROLE => self::ADMIN_ONLY,
+                $adminOnly && ! $administrator => self::ADMIN_ONLY,
+                $state === PlatformFeatures::ADMINS && ! $administrator => self::ADMINS_ONLY_NOW,
                 $entries !== [] && ! $inSidebar => self::ROLE_NOT_ALLOWED,
                 default => null,
             };
@@ -79,6 +86,7 @@ class RoleFeaturePreview
                 'icon' => $def['icon'],
                 'route' => $def['route'],
                 'enabled' => $enabled,
+                'state' => $state,
                 'admin_only' => $adminOnly,
                 'reachable' => $reachable,
                 'in_sidebar' => $inSidebar,
@@ -92,7 +100,8 @@ class RoleFeaturePreview
 
         foreach ($allowed as $menu) {
             if (in_array($menu->slug, $hiddenSlugs, true)) {
-                $hidden[] = ['kind' => 'menu', 'key' => $menu->slug, 'brick' => PlatformFeatures::brickOfMenu($menu->slug), 'reason' => self::BRICK_OFF];
+                $brick = PlatformFeatures::brickOfMenu($menu->slug);
+                $hidden[] = ['kind' => 'menu', 'key' => $menu->slug, 'brick' => $brick, 'reason' => $this->menuReason($brick)];
             }
         }
 
@@ -104,6 +113,18 @@ class RoleFeaturePreview
             'groups' => $this->groups($menus),
             'hidden' => $hidden,
         ];
+    }
+
+    /**
+     * Why the entries of a brick are hidden from a non-administrator.
+     */
+    private function menuReason(?string $brick): string
+    {
+        return match (true) {
+            $brick === null || ! $this->features->enabled($brick) => self::BRICK_OFF,
+            (bool) PlatformFeatures::catalogue()[$brick]['admin_only'] => self::ADMIN_ONLY,
+            default => self::ADMINS_ONLY_NOW,
+        };
     }
 
     /**

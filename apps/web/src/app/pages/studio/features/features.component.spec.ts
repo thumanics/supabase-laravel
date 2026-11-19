@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSlideToggleChange } from '@angular/material/slide-toggle';
+import { MatButtonToggleChange } from '@angular/material/button-toggle';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -15,8 +15,7 @@ import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
 import { SettingsService } from 'src/app/services/settings.service';
 import { OPS_API_URL } from '../ops/ops-http';
 import { FeaturesComponent } from './features.component';
-import { MaintenanceService } from 'src/app/core/maintenance/maintenance.service';
-import { FeaturesService, MaintenanceSettings, PlatformFeature, PlatformFeaturesState, RolePreview } from './features.service';
+import { FeatureState, FeaturesService, MaintenanceSettings, PlatformFeature, PlatformFeaturesState, RolePreview } from './features.service';
 
 const URL = 'http://api.test/api/studio/features';
 
@@ -24,6 +23,8 @@ const feature = (overrides: Partial<PlatformFeature>): PlatformFeature => ({
   key: 'graphql',
   kind: 'brick',
   enabled: true,
+  state: 'all',
+  states: ['all', 'admins', 'off'],
   locked: false,
   requires: [],
   soft: [],
@@ -83,10 +84,10 @@ describe('FeaturesService', () => {
     http.expectOne(URL).flush({ data: state() });
     expect((await loaded).data?.features.length).toBe(7);
 
-    const switched = service.set('realtime', false, true);
+    const switched = service.set('realtime', 'off', true);
     const put = http.expectOne(`${URL}/realtime`);
     expect(put.request.method).toBe('PUT');
-    expect(put.request.body).toEqual({ enabled: false, cascade: true });
+    expect(put.request.body).toEqual({ state: 'off', cascade: true });
     put.flush({ data: state({ changed: ['realtime', 'chat'] }) });
     expect((await switched).data?.changed).toEqual(['realtime', 'chat']);
     http.verify();
@@ -118,7 +119,7 @@ describe('FeaturesService', () => {
 
   it('resolves a refusal to an error with its code', async () => {
     const http = TestBed.inject(HttpTestingController);
-    const pending = TestBed.inject(FeaturesService).set('realtime', false, false);
+    const pending = TestBed.inject(FeaturesService).set('realtime', 'off', false);
     http.expectOne(`${URL}/realtime`).flush({ message: 'dependents', code: 'feature_has_dependents', features: ['chat'] }, { status: 422, statusText: 'Unprocessable' });
 
     const { data, error } = await pending;
@@ -152,6 +153,12 @@ describe('FeatureFlagsService', () => {
     expect(settings.setting?.features).toEqual(['storage']);
     expect(flags.isEnabled('chat')).toBeFalse();
   });
+
+  it('keeps the states of the bricks (administrators) with the list', () => {
+    settings.setting = { features: ['chat'] } as unknown as Setting;
+    TestBed.inject(FeatureFlagsService).adopt(['chat'], { chat: 'admins' });
+    expect(settings.setting?.feature_states).toEqual({ chat: 'admins' });
+  });
 });
 
 describe('FeaturesComponent', () => {
@@ -163,7 +170,7 @@ describe('FeaturesComponent', () => {
   let menus: { reloadMenus: jasmine.Spy };
 
   const element = (testId: string): HTMLElement | null => fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
-  const change = (checked: boolean, source = { checked: !checked }): MatSlideToggleChange => ({ checked, source } as unknown as MatSlideToggleChange);
+  const change = (value: FeatureState): MatButtonToggleChange => ({ value, source: { buttonToggleGroup: { value: null } } } as unknown as MatButtonToggleChange);
 
   const create = async (): Promise<void> => {
     fixture = TestBed.createComponent(FeaturesComponent);
@@ -194,7 +201,6 @@ describe('FeaturesComponent', () => {
         { provide: ReauthService, useValue: { run: (call: () => Promise<unknown>) => call() } },
         { provide: FeatureFlagsService, useValue: flags },
         { provide: MenuRealtimeService, useValue: menus },
-        { provide: MaintenanceService, useValue: { refresh: () => Promise.resolve() } },
         { provide: MatDialog, useValue: { open: confirm } }
       ]
     }).compileComponents();
@@ -217,11 +223,11 @@ describe('FeaturesComponent', () => {
     expect(element('switch-rest')).toBeNull();
   });
 
-  it('has the maintenance card on top and a second tab, "what each role sees", opened on demand', async () => {
+  it('no longer hosts the maintenance card (Settings does) and has a second tab, "what each role sees", opened on demand', async () => {
     await create();
 
-    expect(element('maintenance-card')).not.toBeNull();
-    expect(api.loadMaintenance).toHaveBeenCalledTimes(1);
+    expect(element('maintenance-card')).toBeNull();
+    expect(api.loadMaintenance).not.toHaveBeenCalled();
     expect(element('role-preview')).toBeNull();
     expect(api.preview).not.toHaveBeenCalled();
 
@@ -236,60 +242,92 @@ describe('FeaturesComponent', () => {
     expect(element('role-preview')).not.toBeNull();
   });
 
-  it('asks for a confirmation before turning a brick off, then reloads the sidebar and the flags', async () => {
+  it('offers a three-way control, two ways for an administrator screen, and a hint when a brick is reserved for now', async () => {
+    api.load.and.resolveTo({
+      data: state({
+        features: [
+          feature({ key: 'storage', state: 'admins' }),
+          feature({ key: 'webhooks', state: 'admins', states: ['admins', 'off'], admin_only: true }),
+          feature({ key: 'graphql' })
+        ]
+      }),
+      error: null
+    });
     await create();
 
-    await component.toggle(component.features()[0], change(false));
+    expect(element('audience-graphql-all')).not.toBeNull();
+    expect(element('audience-graphql-admins')).not.toBeNull();
+    expect(element('audience-graphql-off')).not.toBeNull();
+    expect(element('audience-webhooks-all')).toBeNull();
+    expect(element('audience-webhooks-off')).not.toBeNull();
+    expect(element('admins-hint-storage')).not.toBeNull();
+    expect(element('admins-hint-webhooks')).toBeNull();
+    expect(element('admins-hint-graphql')).toBeNull();
+  });
+
+  it('asks for a confirmation before lowering a brick, then reloads the sidebar and the flags', async () => {
+    await create();
+
+    await component.setState(component.features()[0], change('off'));
 
     expect(confirm).toHaveBeenCalledTimes(1);
-    expect(api.set).toHaveBeenCalledOnceWith('graphql', false, false);
+    expect(api.set).toHaveBeenCalledOnceWith('graphql', 'off', false);
     expect(flags.adopt).toHaveBeenCalled();
     expect(menus.reloadMenus).toHaveBeenCalled();
+  });
+
+  it('confirms too when a brick goes to administrators only', async () => {
+    await create();
+
+    await component.setState(component.features()[0], change('admins'));
+
+    expect((confirm.calls.mostRecent().args[1] as { data: { title: string } }).data.title).toBe('studio_features.confirm_admins_title');
+    expect(api.set).toHaveBeenCalledOnceWith('graphql', 'admins', false);
   });
 
   it('does nothing when the confirmation is refused', async () => {
     confirm.and.returnValue({ afterClosed: () => of(false) });
     await create();
 
-    await component.toggle(component.features()[0], change(false));
+    await component.setState(component.features()[0], change('off'));
 
     expect(api.set).not.toHaveBeenCalled();
     expect(menus.reloadMenus).not.toHaveBeenCalled();
   });
 
-  it('lists the dependent bricks in the confirmation and switches them with it', async () => {
+  it('lists the dependent bricks in the confirmation and lowers them with it', async () => {
     await create();
     const realtime = component.features().find((item) => item.key === 'realtime') as PlatformFeature;
 
-    await component.toggle(realtime, change(false));
+    await component.setState(realtime, change('admins'));
 
     const config = confirm.calls.mostRecent().args[1] as { data: { message: string } };
     expect(config.data.message).toContain('studio_features.confirm_also');
-    expect(api.set).toHaveBeenCalledOnceWith('realtime', false, true);
+    expect(api.set).toHaveBeenCalledOnceWith('realtime', 'admins', true);
   });
 
-  it('turns a brick on without a confirmation, with its requirements when they are off', async () => {
+  it('opens a brick without a confirmation, with its requirements when they are lower', async () => {
     api.load.and.resolveTo({
-      data: state({ features: state().features.map((item) => (['realtime', 'chat'].includes(item.key) ? { ...item, enabled: false } : item)) }),
+      data: state({ features: state().features.map((item) => (['realtime', 'chat'].includes(item.key) ? { ...item, state: 'admins' as FeatureState } : item)) }),
       error: null
     });
     await create();
     const chat = component.features().find((item) => item.key === 'chat') as PlatformFeature;
 
-    await component.toggle(chat, change(true));
+    await component.setState(chat, change('all'));
 
     expect(confirm).not.toHaveBeenCalled();
-    expect(api.set).toHaveBeenCalledOnceWith('chat', true, true);
+    expect(api.set).toHaveBeenCalledOnceWith('chat', 'all', true);
   });
 
   it('keeps the state and shows the error when the API refuses', async () => {
     api.set.and.resolveTo({ data: null, error: { code: 'feature_has_dependents', message: 'refused', status: 422, details: null } });
     await create();
 
-    await component.toggle(component.features()[0], change(false));
+    await component.setState(component.features()[0], change('off'));
 
     expect(flags.adopt).not.toHaveBeenCalled();
     expect(menus.reloadMenus).not.toHaveBeenCalled();
-    expect(component.features()[0].enabled).toBeTrue();
+    expect(component.features()[0].state).toBe('all');
   });
 });

@@ -8,7 +8,9 @@ use App\Models\PlatformSetting;
 use App\Models\SmsMessage;
 use App\Services\Sms\SmsProviders;
 use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Http\Request;
 use SupabaseLaravel\Auth\Settings\AuthSettings;
+use Throwable;
 
 /**
  * The bricks of the platform (GraphQL, realtime, storage, chat...) an
@@ -23,6 +25,16 @@ use SupabaseLaravel\Auth\Settings\AuthSettings;
  *   (and, when the package has one, into its own `enabled` flag) by
  *   PlatformSettings::apply() on every request and at console boot.
  *
+ * Each brick has an audience, its state: `all` (every signed-in role),
+ * `admins` (administrators only: the cut-for-users-while-it-is-fixed state)
+ * or `off` (nobody, data kept). A brick that is an admin screen by nature
+ * (`admin_only`) offers `admins` and `off`; its `all` is `admins`. The state is
+ * the JSON text of the row `feature_<key>`; the rows written before the states
+ * existed hold a boolean (true: the default open state of the brick, false:
+ * `off`) and are still read. A brick reusing a Configuration setting is `off`
+ * exactly when that setting is false. A brick is never more open than the
+ * bricks it requires.
+ *
  * Off means: the route middleware `feature:<key>` answers 404 on the next
  * request (no restart), the scheduled commands skip, the menu entries leave
  * /api/user-menus and the front hides the links. Data is never deleted. The
@@ -32,6 +44,15 @@ use SupabaseLaravel\Auth\Settings\AuthSettings;
 class PlatformFeatures
 {
     public const ROW_PREFIX = 'feature_';
+
+    public const ALL = 'all';
+
+    public const ADMINS = 'admins';
+
+    public const OFF = 'off';
+
+    /** From the most open to the closed one. */
+    public const STATES = [self::ALL, self::ADMINS, self::OFF];
 
     public const AUTH_SCREEN = '/index/studio/ops/auth-settings';
 
@@ -129,6 +150,11 @@ class PlatformFeatures
         return null;
     }
 
+    public static function isAdminOnly(string $key): bool
+    {
+        return (bool) (self::catalogue()[$key]['admin_only'] ?? false);
+    }
+
     public static function exists(string $key): bool
     {
         return array_key_exists($key, self::catalogue());
@@ -137,7 +163,8 @@ class PlatformFeatures
     /**
      * Copies the stored `feature_*` rows into the config. Called by
      * PlatformSettings::apply(); the bricks that reuse a Configuration
-     * setting are already applied by it.
+     * setting are already applied by it. The package flag is cut only by
+     * `off`: `admins` keeps the brick running (jobs, schedule, sockets).
      *
      * @param  array<string, string|null>  $rows
      */
@@ -148,8 +175,7 @@ class PlatformFeatures
                 continue;
             }
 
-            $on = ! array_key_exists(self::ROW_PREFIX.$key, $rows)
-                || filter_var(json_decode((string) $rows[self::ROW_PREFIX.$key], true), FILTER_VALIDATE_BOOLEAN);
+            $on = $this->stateFromRows($key, $rows) !== self::OFF;
 
             $this->config->set('features.'.$key, $on);
 
@@ -170,26 +196,91 @@ class PlatformFeatures
     }
 
     /**
-     * Is the brick on for this request? A core brick always is; an unknown
-     * key too (nothing to gate).
+     * The audience of the brick for this request: all, admins or off. A core
+     * brick or an unknown key is open to all (nothing to gate).
      */
-    public function enabled(string $key): bool
+    public function state(string $key): string
     {
-        $def = self::catalogue()[$key] ?? null;
-
-        if ($def === null) {
-            return true;
-        }
-
-        if ($def['setting'] !== null) {
-            return (bool) $this->config->get((string) $def['flag'], true);
-        }
-
-        return (bool) $this->config->get('features.'.$key, true);
+        return isset(self::catalogue()[$key]) ? $this->stateFromRows($key, $this->settings->rows()) : self::ALL;
     }
 
     /**
-     * The keys of the bricks that are on.
+     * The states the brick offers, most open first.
+     *
+     * @return list<string>
+     */
+    public static function statesOf(string $key): array
+    {
+        return ((bool) (self::catalogue()[$key]['admin_only'] ?? false)) ? [self::ADMINS, self::OFF] : self::STATES;
+    }
+
+    /**
+     * The state as the brick can hold it: `all` of an admin screen is `admins`.
+     */
+    public static function normalize(string $key, string $state): string
+    {
+        return $state === self::ALL && (bool) (self::catalogue()[$key]['admin_only'] ?? false) ? self::ADMINS : $state;
+    }
+
+    /**
+     * The state a legacy on/off switch means.
+     */
+    public static function fromBoolean(string $key, bool $enabled): string
+    {
+        return $enabled ? self::normalize($key, self::ALL) : self::OFF;
+    }
+
+    /**
+     * Openness of a state, to compare: all 2, admins 1, off 0.
+     */
+    public static function rank(string $state): int
+    {
+        return match ($state) {
+            self::ALL => 2,
+            self::ADMINS => 1,
+            default => 0,
+        };
+    }
+
+    /**
+     * Is the brick running (not off)? The scheduler, the package flags and
+     * the dependencies ask this; who may reach it is availableTo().
+     */
+    public function enabled(string $key): bool
+    {
+        return $this->state($key) !== self::OFF;
+    }
+
+    /**
+     * May this caller use the brick: everyone when `all`, administrators when
+     * `admins`, nobody when `off`.
+     */
+    public function availableTo(string $key, bool $administrator): bool
+    {
+        return match ($this->state($key)) {
+            self::ALL => true,
+            self::ADMINS => $administrator,
+            default => false,
+        };
+    }
+
+    /**
+     * Is the caller an administrator (Sanctum guard: session, JWT or token)?
+     * Any error means no, like EnforceMaintenance.
+     */
+    public static function isAdministrator(Request $request): bool
+    {
+        try {
+            $user = $request->user('sanctum');
+
+            return $user !== null && method_exists($user, 'hasRole') && $user->hasRole(RoleFeaturePreview::ADMIN_ROLE);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * The keys of the bricks that are not off.
      *
      * @return list<string>
      */
@@ -199,21 +290,95 @@ class PlatformFeatures
     }
 
     /**
-     * Sidebar slugs to hide because their brick is off.
+     * The keys of the bricks this kind of caller may use.
      *
      * @return list<string>
      */
-    public function hiddenMenuSlugs(): array
+    public function availableKeys(bool $administrator): array
+    {
+        return array_values(array_filter(array_keys(self::catalogue()), fn (string $key): bool => $this->availableTo($key, $administrator)));
+    }
+
+    /**
+     * The state of every brick (for the administrators only).
+     *
+     * @return array<string, string>
+     */
+    public function states(): array
+    {
+        $states = [];
+
+        foreach (array_keys(self::catalogue()) as $key) {
+            $states[$key] = $this->state($key);
+        }
+
+        return $states;
+    }
+
+    /**
+     * Sidebar slugs to hide from this kind of caller.
+     *
+     * @return list<string>
+     */
+    public function hiddenMenuSlugs(bool $administrator = false): array
     {
         $hidden = [];
 
         foreach (self::catalogue() as $key => $def) {
-            if (! $this->enabled($key)) {
+            if (! $this->availableTo($key, $administrator)) {
                 $hidden = array_merge($hidden, (array) $def['menus']);
             }
         }
 
         return array_values(array_unique($hidden));
+    }
+
+    /**
+     * @param  array<string, string|null>  $rows
+     */
+    private function stateFromRows(string $key, array $rows): string
+    {
+        $def = self::catalogue()[$key];
+        $open = self::normalize($key, self::ALL);
+        $stored = $this->decodeRow($rows[self::ROW_PREFIX.$key] ?? null);
+
+        if ($def['setting'] !== null) {
+            // The Configuration setting is the switch: off exactly when false.
+            if (! (bool) $this->config->get((string) $def['flag'], true)) {
+                return self::OFF;
+            }
+
+            return in_array($stored, [self::ALL, self::ADMINS], true) ? self::normalize($key, (string) $stored) : $open;
+        }
+
+        return match ($stored) {
+            null, 'on' => $open,
+            self::OFF => self::OFF,
+            default => self::normalize($key, $stored),
+        };
+    }
+
+    /**
+     * all | admins | off from the stored text, `on` for a legacy `true`, null
+     * for no row or one that means nothing.
+     */
+    private function decodeRow(?string $raw): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+
+        $value = json_decode($raw, true);
+
+        if (is_string($value) && in_array($value, self::STATES, true)) {
+            return $value;
+        }
+
+        if (is_bool($value)) {
+            return $value ? 'on' : self::OFF;
+        }
+
+        return null;
     }
 
     /**
@@ -275,50 +440,80 @@ class PlatformFeatures
     }
 
     /**
-     * Turns a brick on or off, with the bricks that depend on it (off) or
-     * that it needs (on) when $cascade is set; otherwise those make it fail.
+     * Gives a brick a state. A brick is never more open than what it
+     * requires: opening it raises the bricks it needs, closing it lowers the
+     * bricks that need it, when $cascade is set; otherwise those make it fail.
      *
-     * @return list<string> the keys whose state changed
+     * @return array<string, array{from: string, to: string}> what changed, per brick
      *
      * @throws FeatureConflict
      */
-    public function switch(string $key, bool $enabled, bool $cascade = false, ?int $updatedBy = null): array
+    public function switch(string $key, string $state, bool $cascade = false, ?int $updatedBy = null): array
     {
-        $related = $enabled
-            ? array_values(array_filter($this->requirements($key), fn (string $other): bool => ! $this->enabled($other)))
-            : $this->enabledDependents($key);
+        $state = self::normalize($key, $state);
+        $raise = [];
+        $lower = [];
 
-        if ($related !== [] && ! $cascade) {
-            throw new FeatureConflict($enabled ? FeatureConflict::REQUIRES : FeatureConflict::DEPENDENTS, $related);
-        }
+        foreach ($this->requirements($key) as $required) {
+            $target = self::normalize($required, $state);
 
-        $targets = array_values(array_filter(
-            array_merge([$key], $related),
-            fn (string $other): bool => $this->enabled($other) !== $enabled,
-        ));
-
-        $values = [];
-        foreach ($targets as $target) {
-            $setting = self::catalogue()[$target]['setting'];
-
-            if ($setting !== null) {
-                $values[(string) $setting] = $enabled;
-            } else {
-                PlatformSetting::query()->updateOrCreate(
-                    ['key' => self::ROW_PREFIX.$target],
-                    ['value' => (string) json_encode($enabled), 'updated_by' => $updatedBy],
-                );
+            if (self::rank($this->state($required)) < self::rank($target)) {
+                $raise[$required] = $target;
             }
         }
 
-        if ($values !== []) {
-            $this->settings->update($values, [], [], $updatedBy);
-        } else {
-            $this->settings->flush();
-            $this->settings->apply();
+        foreach ($this->dependents($key) as $dependent) {
+            if (self::rank($this->state($dependent)) > self::rank($state)) {
+                $lower[$dependent] = self::normalize($dependent, $state);
+            }
         }
 
-        return $targets;
+        $related = $raise + $lower;
+
+        if ($related !== [] && ! $cascade) {
+            throw new FeatureConflict($raise !== [] ? FeatureConflict::REQUIRES : FeatureConflict::DEPENDENTS, array_keys($related));
+        }
+
+        $changes = [];
+        foreach ([$key => $state] + $related as $target => $to) {
+            $from = $this->state($target);
+
+            if ($from !== $to) {
+                $changes[$target] = ['from' => $from, 'to' => $to];
+            }
+        }
+
+        $values = [];
+        foreach ($changes as $target => $change) {
+            $setting = self::catalogue()[$target]['setting'];
+
+            if ($setting !== null) {
+                $values[(string) $setting] = $change['to'] !== self::OFF;
+
+                if ($change['to'] === self::OFF) {
+                    // The Configuration setting says it: no second source of truth.
+                    PlatformSetting::query()->where('key', self::ROW_PREFIX.$target)->delete();
+
+                    continue;
+                }
+            }
+
+            PlatformSetting::query()->updateOrCreate(
+                ['key' => self::ROW_PREFIX.$target],
+                ['value' => (string) json_encode($change['to']), 'updated_by' => $updatedBy],
+            );
+        }
+
+        $this->settings->flush();
+
+        if ($values !== []) {
+            $this->settings->update($values, [], [], $updatedBy);
+        }
+
+        $this->settings->flush();
+        $this->settings->apply();
+
+        return $changes;
     }
 
     /**
@@ -335,6 +530,8 @@ class PlatformFeatures
                 'key' => $key,
                 'kind' => 'brick',
                 'enabled' => $this->enabled($key),
+                'state' => $this->state($key),
+                'states' => self::statesOf($key),
                 'locked' => $this->lockedByEnvironment($key),
                 'requires' => $def['requires'],
                 'soft' => $def['soft'],
@@ -356,6 +553,8 @@ class PlatformFeatures
                 'key' => $key,
                 'kind' => 'auth',
                 'enabled' => (bool) $auth->get($authKey),
+                'state' => $auth->get($authKey) ? self::ALL : self::OFF,
+                'states' => [],
                 'locked' => false,
                 'requires' => [],
                 'soft' => [],
@@ -374,6 +573,8 @@ class PlatformFeatures
                 'key' => $key,
                 'kind' => 'core',
                 'enabled' => true,
+                'state' => self::ALL,
+                'states' => [],
                 'locked' => false,
                 'requires' => [],
                 'soft' => [],
@@ -405,7 +606,7 @@ class PlatformFeatures
 
         try {
             $counts = SmsMessage::query()->since(now()->subDay())->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->all();
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // The log is not migrated yet.
         }
 

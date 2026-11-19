@@ -12,8 +12,6 @@
   }
 
   <div class="sp-settings">
-    <vex-maintenance-card />
-
     <mat-tab-group animationDuration="0ms" data-testid="features-tabs">
       <mat-tab [label]="'studio_features.tabs.modules' | translate">
         <ng-template matTabContent>
@@ -42,18 +40,29 @@
                         <h3 class="font-medium m-0">{{ 'studio_features.bricks.' + feature.key + '.name' | translate }}</h3>
                         <p class="sp-row__help m-0">{{ 'studio_features.bricks.' + feature.key + '.description' | translate }}</p>
                       </div>
-                      <mat-slide-toggle
-                        [checked]="feature.enabled"
-                        [disabled]="busy() !== null"
-                        [attr.data-testid]="'switch-' + feature.key"
-                        [aria-label]="'studio_features.bricks.' + feature.key + '.name' | translate"
-                        (change)="toggle(feature, $event)"></mat-slide-toggle>
                     </div>
 
+                    <mat-button-toggle-group
+                      class="self-start"
+                      [value]="feature.state"
+                      [disabled]="busy() !== null"
+                      [attr.data-testid]="'audience-' + feature.key"
+                      [attr.aria-label]="'studio_features.bricks.' + feature.key + '.name' | translate"
+                      (change)="setState(feature, $event)">
+                      @for (option of feature.states; track option) {
+                        <mat-button-toggle [value]="option" [attr.data-testid]="'audience-' + feature.key + '-' + option">
+                          {{ 'studio_features.audience.' + option | translate }}
+                        </mat-button-toggle>
+                      }
+                    </mat-button-toggle-group>
+
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="sp-pill" [class.sp-pill--ok]="feature.enabled" [attr.data-testid]="'state-' + feature.key">
-                        {{ (feature.enabled ? 'studio_features.state.on' : 'studio_features.state.off') | translate }}
+                      <span class="sp-pill" [class.sp-pill--ok]="feature.state === 'all'" [class.sp-pill--warn]="feature.state === 'admins'" [attr.data-testid]="'state-' + feature.key">
+                        {{ 'studio_features.state.' + feature.state | translate }}
                       </span>
+                      @if (feature.state === 'admins' && !feature.admin_only) {
+                        <span class="sp-pill sp-pill--warn" [attr.data-testid]="'admins-hint-' + feature.key">{{ 'studio_features.admins_hint' | translate }}</span>
+                      }
                       @if (feature.locked) {
                         <span class="sp-pill sp-pill--warn" [attr.data-testid]="'locked-' + feature.key">{{ 'studio_features.locked' | translate }}</span>
                       }

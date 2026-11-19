@@ -49,4 +49,12 @@ describe('settings routing', () => {
     expect(modules.canActivate).toContain(permissionGuard);
     expect(requiredRoles(modules)).toEqual([Authority.ADMIN]);
   });
+
+  it('moved the maintenance to the settings, for admins only', () => {
+    const maintenance = findChild(settingsRoute, 'maintenance');
+
+    expect(maintenance.canActivate).toContain(permissionGuard);
+    expect(requiredRoles(maintenance)).toEqual([Authority.ADMIN]);
+    expect(maintenance.loadComponent).toBeDefined();
+  });
 });

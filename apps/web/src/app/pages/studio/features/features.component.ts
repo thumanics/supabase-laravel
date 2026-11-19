@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
@@ -14,25 +14,25 @@ import { FeatureFlagsService } from 'src/app/core/features/feature-flags.service
 import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../ui/confirm-dialog-component/confirm-dialog-component.component';
 import { OpsError } from '../ops/ops-http';
-import { FeaturesService, PlatformFeature, PlatformFeaturesState } from './features.service';
-import { MaintenanceCardComponent } from './maintenance-card.component';
+import { FEATURE_STATES, FeatureState, FeaturesService, PlatformFeature, PlatformFeaturesState } from './features.service';
 import { RolePreviewComponent } from './role-preview.component';
 
 /**
  * Studio › Modules de la plateforme: a card per brick of the platform
- * (GraphQL, realtime, storage, chat...) with its switch, its dependencies and
- * the link to its own screen. Turning one off asks for a confirmation that
- * says what disappears (the data is kept) and which dependent bricks go with
- * it; the sidebar, the links and the route guards follow at once. The SMS,
+ * (GraphQL, realtime, storage, chat...) with its audience (a three-way
+ * control: everyone, administrators only, off), its dependencies and the link
+ * to its own screen. Lowering the audience asks for a confirmation that says
+ * what disappears (the data is kept) and which dependent bricks go with it;
+ * the sidebar, the links and the route guards follow at once. The SMS,
  * passkey and SSO sign-in are shown but set in Authentication; the core of
- * the platform is shown as always on. On top, the Maintenance card
- * (MaintenanceCardComponent); a second tab, "what each role sees"
- * (RolePreviewComponent), shows read-only what a role reaches.
+ * the platform is shown as always on. A second tab, "what each role sees"
+ * (RolePreviewComponent), shows read-only what a role reaches. The
+ * maintenance moved to Settings › Maintenance.
  */
 @Component({
   selector: 'vex-studio-features',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MaintenanceCardComponent, MatButtonModule, MatIconModule, MatProgressBarModule, MatSlideToggleModule, MatTabsModule, RolePreviewComponent, RouterLink, TranslateModule],
+  imports: [MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, MatTabsModule, RolePreviewComponent, RouterLink, TranslateModule],
   templateUrl: './features.component.html'
 })
 export class FeaturesComponent implements OnInit {
@@ -73,32 +73,42 @@ export class FeaturesComponent implements OnInit {
     return this.translate.instant(`studio_features.bricks.${key}.name`);
   }
 
-  /** The bricks that are on and need `feature`, directly or not. */
-  enabledDependents(feature: PlatformFeature): PlatformFeature[] {
-    return this.features().filter((other) => other.kind === 'brick' && other.enabled && feature.dependents.includes(other.key));
+  /** The bricks that need `feature` and are more open than `target` (they are lowered with it). */
+  dependentsAbove(feature: PlatformFeature, target: FeatureState): PlatformFeature[] {
+    return this.features().filter((other) => other.kind === 'brick' && feature.dependents.includes(other.key) && this.rank(other.state) > this.rank(target));
   }
 
-  /** The bricks `feature` needs, directly or not, that are off. */
-  disabledRequirements(feature: PlatformFeature): PlatformFeature[] {
-    return this.features().filter((other) => feature.requires.includes(other.key) && !other.enabled);
+  /** The bricks `feature` needs that are less open than `target` (they are opened with it). */
+  requirementsBelow(feature: PlatformFeature, target: FeatureState): PlatformFeature[] {
+    return this.features().filter((other) => feature.requires.includes(other.key) && this.rank(other.state) < this.rank(this.normalize(other, target)));
   }
 
-  async toggle(feature: PlatformFeature, change: MatSlideToggleChange): Promise<void> {
-    const enable = change.checked;
-    // The switch follows the state of the API, not the click.
-    change.source.checked = feature.enabled;
+  rank(state: FeatureState): number {
+    return FEATURE_STATES.indexOf(state);
+  }
 
-    if (this.busy() !== null) {
+  /** An admin screen holds `admins` where `all` is asked. */
+  private normalize(feature: PlatformFeature, state: FeatureState): FeatureState {
+    return state === 'all' && feature.admin_only ? 'admins' : state;
+  }
+
+  async setState(feature: PlatformFeature, change: MatButtonToggleChange): Promise<void> {
+    const target = change.value as FeatureState;
+    // The control follows the state of the API, not the click.
+    change.source.buttonToggleGroup.value = feature.state;
+
+    if (target === feature.state || this.busy() !== null) {
       return;
     }
 
-    const related = enable ? this.disabledRequirements(feature) : this.enabledDependents(feature);
-    if (!enable && !(await this.confirmOff(feature, related))) {
+    const lowering = this.rank(target) < this.rank(feature.state);
+    const related = lowering ? this.dependentsAbove(feature, target) : this.requirementsBelow(feature, target);
+    if (lowering && !(await this.confirmLower(feature, target, related))) {
       return;
     }
 
     this.busy.set(feature.key);
-    const { data, error } = await this.reauth.run(() => this.api.set(feature.key, enable, related.length > 0));
+    const { data, error } = await this.reauth.run(() => this.api.set(feature.key, target, related.length > 0));
     this.busy.set(null);
 
     if (error || !data) {
@@ -107,35 +117,36 @@ export class FeaturesComponent implements OnInit {
     }
 
     this.adopt(data);
-    this.snackbar.open(
-      this.translate.instant(enable ? 'studio_features.switched_on' : 'studio_features.switched_off', { name: this.nameOf(feature.key) }),
-      undefined,
-      { duration: 4000 }
-    );
+    this.snackbar.open(this.translate.instant(`studio_features.switched_${target}`, { name: this.nameOf(feature.key) }), undefined, { duration: 4000 });
   }
 
   private adopt(state: PlatformFeaturesState): void {
     this.features.set(state.features);
-    this.flags.adopt(state.features.filter((feature) => feature.kind === 'brick' && feature.enabled).map((feature) => feature.key));
+    const bricks = state.features.filter((feature) => feature.kind === 'brick');
+    this.flags.adopt(
+      bricks.filter((feature) => feature.enabled).map((feature) => feature.key),
+      Object.fromEntries(bricks.map((feature) => [feature.key, feature.state]))
+    );
     // The sidebar drops (or gets back) the entries of the bricks that changed.
     this.menus.reloadMenus();
   }
 
-  private async confirmOff(feature: PlatformFeature, dependents: PlatformFeature[]): Promise<boolean> {
+  private async confirmLower(feature: PlatformFeature, target: FeatureState, dependents: PlatformFeature[]): Promise<boolean> {
     const name = this.nameOf(feature.key);
     const effect = this.translate.instant(`studio_features.bricks.${feature.key}.effect`);
     const also =
       dependents.length > 0
         ? ` ${this.translate.instant('studio_features.confirm_also', { names: dependents.map((other) => this.nameOf(other.key)).join(', ') })}`
         : '';
+    const toAdmins = target === 'admins';
 
     return !!(await firstValueFrom(
       this.dialog
         .open<ConfirmDialogComponent, ConfirmDialogData, boolean>(ConfirmDialogComponent, {
           data: {
-            title: this.translate.instant('studio_features.confirm_title', { name }),
-            message: `${this.translate.instant('studio_features.confirm_off', { effect })}${also}`,
-            confirmLabel: this.translate.instant('studio_features.turn_off')
+            title: this.translate.instant(toAdmins ? 'studio_features.confirm_admins_title' : 'studio_features.confirm_title', { name }),
+            message: `${this.translate.instant(toAdmins ? 'studio_features.confirm_admins' : 'studio_features.confirm_off', { effect })}${also}`,
+            confirmLabel: this.translate.instant(toAdmins ? 'studio_features.state.admins' : 'studio_features.turn_off')
           }
         })
         .afterClosed()

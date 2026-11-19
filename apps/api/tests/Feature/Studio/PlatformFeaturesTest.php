@@ -243,7 +243,8 @@ class PlatformFeaturesTest extends AuthTestCase
         $guest = ['jar' => []];
         $features = fn (): array => $this->send($guest, 'GET', '/api/settings')->assertOk()->json('features');
 
-        $this->assertEqualsCanonicalizing(array_keys(PlatformFeatures::catalogue()), $features());
+        $userFacing = array_keys(array_filter(PlatformFeatures::catalogue(), fn (array $def): bool => ! $def['admin_only']));
+        $this->assertEqualsCanonicalizing($userFacing, $features(), 'an administrator screen is not a visitor brick');
 
         $this->actAs('admin');
         $this->toggle('webhooks', false)->assertOk();
@@ -299,7 +300,10 @@ class PlatformFeaturesTest extends AuthTestCase
         $this->assertSame('webhooks', $activity->getExtraProperty('feature'));
         $this->assertFalse($activity->getExtraProperty('enabled'));
 
-        $this->assertSame('false', DB::table('platform_settings')->where('key', 'feature_webhooks')->value('value'));
+        $this->assertSame('"off"', DB::table('platform_settings')->where('key', 'feature_webhooks')->value('value'));
+        $this->assertSame('webhooks', $activity->getExtraProperty('changes') ? array_key_first($activity->getExtraProperty('changes')) : null);
+        $this->assertSame('admins', $activity->getExtraProperty('old_state'));
+        $this->assertSame('off', $activity->getExtraProperty('new_state'));
         $this->assertTrue(DB::getSchemaBuilder()->hasTable('webhooks'), 'the tables of a brick stay');
     }
 

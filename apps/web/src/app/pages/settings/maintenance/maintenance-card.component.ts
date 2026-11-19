@@ -9,8 +9,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ReauthService } from 'src/app/auth/sign-in/reauth.service';
 import { MaintenanceService } from 'src/app/core/maintenance/maintenance.service';
-import { OpsError } from '../ops/ops-http';
-import { FeaturesService, MaintenanceSettings, MaintenanceUpdate } from './features.service';
+import { OpsError } from '../../studio/ops/ops-http';
+import { FeaturesService, MaintenanceSettings, MaintenanceUpdate } from '../../studio/features/features.service';
 
 /** An ISO instant as the value of an `<input type="datetime-local">` (local time, minutes). */
 export function toLocalInput(iso: string | null): string {
@@ -35,7 +35,7 @@ export function fromLocalInput(value: string | null | undefined): string | null 
 }
 
 /**
- * Studio › Modules de la plateforme › "Maintenance": the switch of the
+ * Settings › Maintenance (administrators, `/index/settings/maintenance`): the switch of the
  * maintenance mode, its message (one text, or one per language), the planned
  * end and, optionally, an announced start (a banner for everybody before it,
  * and the maintenance turns on by itself at that time). The API refuses every

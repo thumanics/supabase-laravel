@@ -35,7 +35,7 @@ const DISMISSED_KEY = 'maintenance_notice_dismissed';
           <span data-testid="maintenance-admin-until">{{ 'maintenance.until' | translate: { date: (until | date: 'medium') } }}</span>
         }
         <span class="flex-auto"></span>
-        <a routerLink="/index/studio/features" class="underline" data-testid="maintenance-admin-link">{{ 'maintenance.banner.turn_off' | translate }}</a>
+        <a routerLink="/index/settings/maintenance" class="underline" data-testid="maintenance-admin-link">{{ 'maintenance.banner.turn_off' | translate }}</a>
       </div>
     } @else if (maintenance.announced() && !dismissed()) {
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-foreground px-6 py-2 text-sm" role="status" data-testid="maintenance-notice">

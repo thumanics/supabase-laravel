@@ -2947,7 +2947,8 @@
       "delete_confirm": "Supprimer le stockage « {{name}} » et oublier ses identifiants ? Les sauvegardes déjà stockées là-bas ne sont pas supprimées, mais elles ne seront plus listées ici.",
       "created": "Stockage distant ajouté. Le service de sauvegarde le prend en compte en une minute environ.",
       "saved": "Stockage distant enregistré. Le service de sauvegarde le prend en compte en une minute environ.",
-      "switched_on": "Stockage distant activé.",
+      "switched_all": "« {{name}} » est ouvert à tout le monde.",
+    "switched_admins": "« {{name}} » est réservé aux administrateurs.",
       "switched_off": "Stockage distant désactivé.",
       "deleted": "Stockage distant supprimé.",
       "columns": {
@@ -3529,6 +3530,16 @@
       "dismiss": "Fermer l’annonce"
     }
   },
+  "maintenance_settings": {
+    "title": "Maintenance",
+    "back": "Retour aux paramètres",
+    "entry": {
+      "title": "Maintenance",
+      "subtitle": "Couper l’accès aux utilisateurs pendant une intervention",
+      "description": "Activez ou annoncez une maintenance : les utilisateurs non administrateurs voient une page de maintenance, les administrateurs gardent l’accès à tout.",
+      "open": "Ouvrir la maintenance"
+    }
+  },
   "studio_features": {
     "title": "Modules de la plateforme",
     "tabs": {
@@ -3562,7 +3573,7 @@
       "lead": "Lecture seule : les modules accessibles, le menu et ce qui est masqué pour un rôle, tels que l’API les calcule.",
       "role": "Rôle",
       "bricks": "Modules",
-      "bricks_help": "Un module est accessible s’il est actif et, quand il est réservé aux administrateurs, si le rôle est administrateur.",
+      "bricks_help": "Un module est accessible s’il n’est pas coupé et, quand il est réservé aux administrateurs (par nature ou le temps d’une correction), si le rôle est administrateur.",
       "reachable": "Accessible",
       "unreachable": "Inaccessible",
       "sidebar": "Menu latéral",
@@ -3574,10 +3585,11 @@
       "reason": {
         "brick_off": "Module désactivé",
         "admin_only": "Réservé aux administrateurs",
+        "admins_only_now": "Réservé aux administrateurs pour le moment",
         "role_not_allowed": "Rôle non autorisé"
       }
     },
-    "lead": "Activez ou désactivez chaque brique de la plateforme. Une brique désactivée répond 404, ses menus disparaissent et ses tâches planifiées s’arrêtent ; ses données sont conservées.",
+    "lead": "Choisissez pour chaque brique qui y a accès : tout le monde, les administrateurs seulement (le temps d’une correction) ou personne. Une brique coupée répond 404, ses menus disparaissent et ses tâches planifiées s’arrêtent ; ses données sont conservées.",
     "sections": {
       "bricks": "Briques",
       "auth": "Connexions (réglées dans Authentification)",
@@ -3588,8 +3600,18 @@
     "core_badge": "Socle",
     "state": {
       "on": "Actif",
-      "off": "Désactivé"
+      "off": "Désactivé",
+      "all": "Ouvert à tous",
+      "admins": "Administrateurs seulement"
     },
+    "audience": {
+      "all": "Tout le monde",
+      "admins": "Administrateurs",
+      "off": "Coupé"
+    },
+    "admins_hint": "Réservé aux administrateurs (en cours de correction)",
+    "confirm_admins_title": "Réserver « {{name}} » aux administrateurs ?",
+    "confirm_admins": "Les utilisateurs ne voient plus ce module : {{effect}} Les administrateurs le gardent pour le tester, les tâches planifiées continuent et vos données sont conservées.",
     "locked": "Désactivé par l’environnement (.env)",
     "requires": "Nécessite :",
     "soft": "Fonctionne mieux avec :",

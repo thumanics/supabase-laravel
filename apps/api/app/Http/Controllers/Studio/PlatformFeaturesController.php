@@ -17,12 +17,15 @@ use Illuminate\Validation\Rule;
  * administrator turns on or off (see PlatformFeatures).
  *
  * - GET /api/studio/features         every brick, its state, its dependencies
- * - PUT /api/studio/features/{key}   `enabled` (bool), `cascade` (bool, default false)
+ * - PUT /api/studio/features/{key}   `state` (all|admins|off; the legacy `enabled` bool
+ *                                    still works), `cascade` (bool, default false)
  * - GET /api/studio/features/preview `role`: what that role reaches and sees (read only)
  *
  * Administrators only (route group); writes need a recent authentication.
- * Turning a brick off while another one that is on needs it, or on while one
- * it needs is off, is a 422 listing those bricks; `cascade` switches them too.
+ * A brick is never more open than the bricks it needs: lowering one that others
+ * need, or opening one whose requirements are lower, is a 422 listing those
+ * bricks; `cascade` moves them too. An admin screen (admin_only) takes `admins`
+ * and `off` only (`all` means `admins`).
  * The authentication switches (SMS, passkeys, SSO) and the core bricks are
  * not switchable here (422). Data is never deleted.
  */
@@ -53,7 +56,8 @@ class PlatformFeaturesController extends Controller
     public function update(Request $request, PlatformFeatures $features, string $feature): JsonResponse
     {
         $data = $request->validate([
-            'enabled' => ['required', 'boolean'],
+            'state' => ['required_without:enabled', Rule::in(PlatformFeatures::STATES)],
+            'enabled' => ['required_without:state', 'boolean'],
             'cascade' => ['sometimes', 'boolean'],
         ]);
 
@@ -71,9 +75,9 @@ class PlatformFeaturesController extends Controller
         $userId = $request->user()?->getAuthIdentifier();
 
         try {
-            $changed = $features->switch(
+            $changes = $features->switch(
                 $feature,
-                (bool) $data['enabled'],
+                (string) ($data['state'] ?? PlatformFeatures::fromBoolean($feature, (bool) $data['enabled'])),
                 (bool) ($data['cascade'] ?? false),
                 is_numeric($userId) ? (int) $userId : null,
             );
@@ -88,10 +92,18 @@ class PlatformFeaturesController extends Controller
         activity('studio')
             ->causedBy($request->user())
             ->event('platform_features.updated')
-            ->withProperties(['feature' => $feature, 'enabled' => (bool) $data['enabled'], 'changed' => $changed, 'ip' => $request->ip()])
+            ->withProperties([
+                'feature' => $feature,
+                'old_state' => $changes[$feature]['from'] ?? $features->state($feature),
+                'new_state' => $features->state($feature),
+                'enabled' => $features->enabled($feature),
+                'changed' => array_keys($changes),
+                'changes' => $changes,
+                'ip' => $request->ip(),
+            ])
             ->log('studio platform features');
 
-        return $this->answer($features, $changed);
+        return $this->answer($features, array_keys($changes));
     }
 
     /**

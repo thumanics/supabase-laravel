@@ -30,6 +30,18 @@ const settingsRoute: VexRoutes = [
       import('./sync/sync-settings.component').then((m) => m.SyncSettingsComponent)
   },
   {
+    // The maintenance mode (moved here from Studio › Modules de la plateforme).
+    path: 'maintenance',
+    canActivate: [permissionGuard],
+    data: {
+      permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' }
+    },
+    loadComponent: () =>
+      import('./maintenance/maintenance-settings.component').then(
+        (m) => m.MaintenanceSettingsComponent
+      )
+  },
+  {
     // Administration of the runtime modules. The parent `settings` route is
     // open to every authenticated user (regular users manage their language,
     // password and 2FA there), so this child guards itself for ADMIN only.

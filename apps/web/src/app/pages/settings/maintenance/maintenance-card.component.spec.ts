@@ -5,7 +5,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateModule } from '@ngx-translate/core';
 import { ReauthService } from 'src/app/auth/sign-in/reauth.service';
 import { MaintenanceService } from 'src/app/core/maintenance/maintenance.service';
-import { FeaturesService, MaintenanceSettings } from './features.service';
+import { FeaturesService, MaintenanceSettings } from '../../studio/features/features.service';
 import { MaintenanceCardComponent, fromLocalInput, toLocalInput } from './maintenance-card.component';
 
 const off: MaintenanceSettings = {

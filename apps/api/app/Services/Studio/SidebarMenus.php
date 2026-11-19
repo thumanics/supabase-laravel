@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 /**
  * What the sidebar gets for a set of roles: the menu entries whose `roles`
  * contain one of them, minus the entries of a platform brick an administrator
- * turned off. The one code path of GET /api/user-menus and of the role
+ * turned off, or reserved to administrators when the roles hold none. The one code path of GET /api/user-menus and of the role
  * preview of Studio > Modules de la plateforme.
  */
 class SidebarMenus
@@ -25,7 +25,7 @@ class SidebarMenus
      */
     public function forRoles(array $roles): Collection
     {
-        $hidden = $this->features->hiddenMenuSlugs();
+        $hidden = $this->features->hiddenMenuSlugs(in_array(RoleFeaturePreview::ADMIN_ROLE, $roles, true));
         $menus = $this->allowedFor($roles);
 
         if ($hidden !== []) {
