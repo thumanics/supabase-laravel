@@ -46,6 +46,20 @@
   padding: 10px 24px;
 }
 
+// The loading bar of a screen (`@if (loading()) { <mat-progress-bar> }`
+// right under the header or a filter bar): laid over the bottom edge of the
+// block above it, the full width of the page, taking no height, so that the
+// content does not move when it appears and disappears.
+.sp-page > mat-progress-bar,
+.sp-page > .mat-mdc-progress-bar {
+  flex: none;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin-top: calc(-1 * var(--mdc-linear-progress-track-height, 4px));
+  margin-bottom: 0;
+}
+
 .sp-title {
   font-size: 15px;
   font-weight: 600;
