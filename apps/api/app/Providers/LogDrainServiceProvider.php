@@ -8,8 +8,10 @@ use App\Services\Studio\LogDrains\DestinationGuard;
 use App\Services\Studio\LogDrains\DnsHostResolver;
 use App\Services\Studio\LogDrains\HostResolver;
 use App\Services\Studio\LogDrains\LogDrainBuffer;
+use App\Services\Studio\LogDrains\OutboundUrlPinning;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Activitylog\Models\Activity;
+use SupabaseLaravel\Auth\Contracts\OutboundUrlGuard;
 use SupabaseLaravel\Auth\Models\AuditLog;
 use Throwable;
 
@@ -25,6 +27,9 @@ class LogDrainServiceProvider extends ServiceProvider
     {
         $this->app->bind(HostResolver::class, DnsHostResolver::class);
         $this->app->bind(DestinationGuard::class, fn ($app): DestinationGuard => new DestinationGuard($app->make(HostResolver::class)));
+        // Addresses called by packages/auth (the SMS gateway): same rules,
+        // checked and pinned when the request leaves.
+        $this->app->bind(OutboundUrlGuard::class, OutboundUrlPinning::class);
     }
 
     public function boot(): void

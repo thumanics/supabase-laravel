@@ -37,17 +37,40 @@ final class LogRedactor
 
     public static function text(string $text): string
     {
-        $text = (string) DatabaseProbe::redact(mb_scrub($text, 'UTF-8'));
+        // Bounded first, so that no pass below works on an unbounded input.
+        $text = mb_scrub($text, 'UTF-8');
+        $cut = mb_strlen($text) > self::MAX_STRING;
+        $text = $cut ? mb_substr($text, 0, self::MAX_STRING) : $text;
+
+        $text = DatabaseProbe::redact($text);
         // "(Connection: x, SQL: select ... 'a@b.c')" carries the bindings, and the
         // PostgreSQL "DETAIL: Key (email)=(a@b.c) ..." carries a value too.
-        $text = preg_replace('/(\(Connection:[^)]*?)\bSQL:.*\)/s', '$1SQL: '.self::MASK.')', $text) ?? $text;
-        $text = preg_replace('/\bDETAIL:.*$/m', 'DETAIL: '.self::MASK, $text) ?? $text;
-        $text = preg_replace('/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/=-]{8,}/i', '$1 '.self::MASK, $text) ?? $text;
+        $text = self::replace('/(\(Connection:[^)]*?)\bSQL:.*\)/s', '$1SQL: '.self::MASK.')', $text);
+        $text = self::replace('/\bDETAIL:.*$/m', 'DETAIL: '.self::MASK, $text);
+        $text = self::replace('/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/=-]{8,}/i', '$1 '.self::MASK, $text);
         // Any query parameter whose name contains a secret-looking word
-        // (x-api-key, dd-api-key, refresh_token, token_hash, code, X-Amz-Signature...).
-        $text = preg_replace('/([?&][^=&\s"\'#]*(?:token|secret|pass|key|sig|code|auth|session|credential)[^=&\s"\'#]*=)[^&\s"\'#]+/i', '$1'.self::MASK, $text) ?? $text;
+        // (x-api-key, dd-api-key, refresh_token, token_hash, code, X-Amz-Signature...):
+        // the name is matched linearly, then judged on its own.
+        if ($text !== null) {
+            $text = preg_replace_callback(
+                '/([?&])([^=&\s"\'#]{1,200})=([^&\s"\'#]*)/',
+                static fn (array $m): string => $m[1].$m[2].'='.(preg_match('/token|secret|pass|key|sig|code|auth|session|credential/i', $m[2]) === 1 ? self::MASK : $m[3]),
+                $text,
+            );
+        }
 
-        return mb_strlen($text) > self::MAX_STRING ? mb_substr($text, 0, self::MAX_STRING).'…' : $text;
+        // A pass that failed (backtracking or invalid input) masks everything:
+        // never export a text that could not be redacted.
+        if ($text === null) {
+            return self::MASK;
+        }
+
+        return $cut ? $text.'…' : $text;
+    }
+
+    private static function replace(string $pattern, string $replacement, ?string $text): ?string
+    {
+        return $text === null ? null : preg_replace($pattern, $replacement, $text);
     }
 
     /**

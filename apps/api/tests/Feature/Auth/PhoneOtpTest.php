@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Services\Studio\LogDrains\HostResolver;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
@@ -128,6 +129,14 @@ class PhoneOtpTest extends AuthTestCase
 
     public function test_the_android_gateway_driver_posts_the_message_to_the_phone(): void
     {
+        // No real DNS in tests: every name resolves to a public address.
+        $this->app->instance(HostResolver::class, new class implements HostResolver
+        {
+            public function resolve(string $host): array
+            {
+                return ['93.184.216.34'];
+            }
+        });
         Http::fake(['192.168.1.50:8080/*' => Http::response(['id' => 'm1', 'state' => 'Pending'], 202)]);
         config(['supabase-auth.sms.android_gateway' => ['url' => 'http://192.168.1.50:8080/', 'username' => 'sms', 'password' => 'pw', 'sim_number' => null]]);
 
@@ -148,6 +157,22 @@ class PhoneOtpTest extends AuthTestCase
         config(['supabase-auth.sms.android_gateway.url' => null]);
         $this->expectException(\RuntimeException::class);
         app(AndroidGatewaySmsSender::class)->send('+221700000000', 'x');
+    }
+
+    public function test_the_android_gateway_is_checked_when_the_message_leaves(): void
+    {
+        Http::fake();
+        config(['supabase-auth.sms.android_gateway' => ['url' => 'http://169.254.169.254', 'username' => 'sms', 'password' => 'pw', 'sim_number' => null]]);
+
+        try {
+            app(AndroidGatewaySmsSender::class)->send('+221700000000', 'Your code is 123456');
+            $this->fail('A metadata address must be refused.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('refused', $e->getMessage());
+        }
+
+        // Nothing left, so the credentials went nowhere.
+        Http::assertNothingSent();
     }
 
     public function test_the_twilio_driver_posts_the_message_with_the_account_credentials(): void

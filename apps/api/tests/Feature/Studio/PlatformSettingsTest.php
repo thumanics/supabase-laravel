@@ -416,6 +416,12 @@ class PlatformSettingsTest extends AuthTestCase
         $this->write(['sms_gateway_url' => 'http://192.168.1.50:3080'])
             ->assertStatus(422)->assertJsonValidationErrors('settings.sms_gateway_password');
 
+        // A password that the same request resets or clears is not "typed again".
+        $this->send($this->device, 'PUT', self::URL, [
+            'settings' => ['sms_gateway_url' => 'http://192.168.1.50:3080', 'sms_gateway_password' => 'typed-again-for-it'],
+            'reset' => ['sms_gateway_password'],
+        ])->assertStatus(422)->assertJsonValidationErrors('settings.sms_gateway_password');
+
         $this->write(['sms_gateway_url' => 'http://192.168.1.50:3080', 'sms_gateway_password' => 'typed-again-for-it'])->assertOk();
     }
 

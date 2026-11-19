@@ -88,10 +88,14 @@ class PlatformSettingsRequest extends FormRequest
         $newUrl = $settings['sms_gateway_url'] ?? null;
         $current = (string) config('supabase-auth.sms.android_gateway.url', '');
         $password = $settings['sms_gateway_password'] ?? null;
+        // Typed again means a new value that is actually stored: not one that
+        // the same request resets to the .env value or clears.
+        $untouched = array_merge((array) $this->input('reset', []), (array) $this->input('clear', []));
+        $typed = is_string($password) && trim($password) !== '' && ! in_array('sms_gateway_password', $untouched, true);
 
         if (is_string($newUrl) && rtrim(trim($newUrl), '/') !== rtrim($current, '/')
             && (string) config('supabase-auth.sms.android_gateway.password', '') !== ''
-            && (! is_string($password) || $password === '')) {
+            && ! $typed) {
             $validator->errors()->add('settings.sms_gateway_password', __('studio.platform_settings_secret_again'));
         }
     }

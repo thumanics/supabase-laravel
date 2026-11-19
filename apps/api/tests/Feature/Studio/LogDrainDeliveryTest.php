@@ -737,6 +737,12 @@ class LogDrainDeliveryTest extends TestCase
         }
         $this->assertStringContainsString('state=ok', $text);
         $this->assertStringContainsString('page=2', $text);
+
+        // A huge text is cut before the passes and still redacted.
+        $long = LogRedactor::text(str_repeat('a', 50000).' ?token=zzz '.str_repeat('b', 50000));
+        $this->assertLessThanOrEqual(4001, mb_strlen($long));
+        $this->assertStringNotContainsString('zzz', $long);
+        $this->assertStringContainsString('?'.str_repeat('a', 10), LogRedactor::text('?'.str_repeat('a', 300).'=v'));
     }
 
     public function test_the_model_does_not_mass_assign_its_key_or_secrets(): void

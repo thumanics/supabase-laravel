@@ -7,6 +7,7 @@ namespace SupabaseLaravel\Auth\Services\Sms;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use RuntimeException;
+use SupabaseLaravel\Auth\Contracts\OutboundUrlGuard;
 use SupabaseLaravel\Auth\Contracts\SmsSender;
 
 /**
@@ -26,6 +27,7 @@ class AndroidGatewaySmsSender implements SmsSender
     public function __construct(
         private readonly HttpFactory $http,
         private readonly Repository $config,
+        private readonly ?OutboundUrlGuard $guard = null,
     ) {}
 
     public function send(string $phone, string $message): void
@@ -40,11 +42,19 @@ class AndroidGatewaySmsSender implements SmsSender
             throw new RuntimeException('The Android SMS gateway is not configured (URL, username and password are required).');
         }
 
+        $endpoint = $url.'/'.ltrim($path, '/');
+
+        // Checked (and pinned) when sent, not only when saved; never
+        // redirected, so the credentials only go to the checked host.
+        $options = $this->guard?->options($endpoint) ?? [];
+
         $response = $this->http
             ->withBasicAuth($username, $password)
+            ->withoutRedirecting()
+            ->withOptions($options)
             ->asJson()
             ->timeout((int) $this->config->get('supabase-auth.sms.timeout', 10))
-            ->post($url.'/'.ltrim($path, '/'), array_filter([
+            ->post($endpoint, array_filter([
                 'textMessage' => ['text' => $message],
                 'phoneNumbers' => [$phone],
                 // A code nobody can use any more is not worth sending late.
