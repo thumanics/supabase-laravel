@@ -46,28 +46,39 @@ if [ "$SSL_MODE" != off ]; then
   cert="${POSTGRES_TLS_CERT:-}"
   key="${POSTGRES_TLS_KEY:-}"
 
+  # The TLS directory lives in the data volume, which the postgres user
+  # controls: every file operation there runs AS postgres (never as root),
+  # so a link planted in it can never make root read, chmod or overwrite
+  # another file of the container.
+  as_pg() { gosu postgres "$@"; }
+
+  if [ -L "$TLS_DIR" ]; then
+    echo "network-policy: $TLS_DIR is a symbolic link, refused" >&2
+    exit 1
+  fi
+  as_pg mkdir -p "$TLS_DIR"
+  as_pg chmod 700 "$TLS_DIR"
+
   if [ -z "$cert" ] || [ -z "$key" ]; then
     cert="$TLS_DIR/server.crt"
     key="$TLS_DIR/server.key"
-    if [ ! -s "$cert" ] || [ ! -s "$key" ]; then
+    if [ -L "$cert" ] || [ -L "$key" ] || [ ! -s "$cert" ] || [ ! -s "$key" ]; then
       echo "network-policy: making a self-signed certificate"
-      mkdir -p "$TLS_DIR"
-      openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
-        -keyout "$key" -out "$cert" -subj "/CN=postgres" >/dev/null 2>&1
+      as_pg rm -f "$cert" "$key"
+      as_pg sh -c 'umask 077; openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -keyout "$1" -out "$2" -subj "/CN=postgres" >/dev/null 2>&1' sh "$key" "$cert"
     fi
   else
-    # A mounted key belongs to root and is readable by all: PostgreSQL
-    # refuses that, so it gets a private copy.
-    mkdir -p "$TLS_DIR"
-    cp "$cert" "$TLS_DIR/mounted.crt"
-    cp "$key" "$TLS_DIR/mounted.key"
+    # A mounted key may belong to root and be readable by all: PostgreSQL
+    # refuses that, so postgres gets a private copy. Root only READS the
+    # mounted files (paths chosen by the operator); postgres writes the copy.
+    as_pg rm -f "$TLS_DIR/mounted.crt" "$TLS_DIR/mounted.key"
+    as_pg sh -c 'umask 022; cat > "$1"' sh "$TLS_DIR/mounted.crt" < "$cert"
+    as_pg sh -c 'umask 077; cat > "$1"' sh "$TLS_DIR/mounted.key" < "$key"
     cert="$TLS_DIR/mounted.crt"
     key="$TLS_DIR/mounted.key"
   fi
 
-  chown -R postgres:postgres "$TLS_DIR"
-  chmod 700 "$TLS_DIR"
-  chmod 600 "$key"
+  as_pg chmod 600 "$key"
   POSTGRES_TLS_ARGS="-c ssl=on -c ssl_cert_file=$cert -c ssl_key_file=$key -c ssl_min_protocol_version=TLSv1.2"
 
   if [ "$SSL_MODE" = require ]; then
