@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Supabase Laravel">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3a3c"/>
+      <stop offset="1" stop-color="#0b0b0c"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded square, continuous corners -->
+  <path fill="url(#tile)" d="M256 0c113 0 168 0 207 39s49 94 49 217-10 178-49 217-94 39-207 39-168 0-207-39S0 369 0 256 10 78 49 39 143 0 256 0z"/>
+  <path fill="url(#sheen)" d="M256 0c113 0 168 0 207 39s49 94 49 217-10 178-49 217-94 39-207 39-168 0-207-39S0 369 0 256 10 78 49 39 143 0 256 0z"/>
+  <!-- Mark: a single continuous S, round ends -->
+  <path fill="none" stroke="#ffffff" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"
+        d="M338 168c-14-30-48-44-86-44-50 0-84 26-84 64 0 84 172 52 172 136 0 40-36 64-88 64-40 0-74-15-88-46"/>
+</svg>

@@ -119,7 +119,7 @@ class sendEmailNotification extends Notification implements ShouldQueue
                 // and followed by the login button.
                 'rawCode' => $this->type === 'account_created',
                 'textBtn' => $textBtn,
-                'logo' => $this->logo->site_logo ?? config('app.url_frontend').'assets/img/logo/logo.svg',
+                'logo' => $this->logo->site_logo ?? config('app.url_frontend').'assets/img/logo/logo.png',
             ];
         } else {
             $parameter = [
@@ -128,7 +128,7 @@ class sendEmailNotification extends Notification implements ShouldQueue
                 'text' => $text,
                 'code' => $this->code,
                 'textBtn' => $textBtn,
-                'logo' => $this->logo->site_logo ?? config('app.url_frontend').'assets/img/logo/logo.svg',
+                'logo' => $this->logo->site_logo ?? config('app.url_frontend').'assets/img/logo/logo.png',
             ];
         }
 

@@ -8,13 +8,12 @@
         <div class="pb-4 flex flex-col items-center justify-center">
           @if (authService.image$ | async; as site_logo) {
             <div
-              class="fill-current text-center rounded-full overflow-hidden w-28 h-28"
-              style="border-radius: 50%">
+              class="fill-current text-center overflow-hidden w-28 h-28">
               <img
                 class="w-full h-full"
                 [src]="site_logo"
                 alt="Logo"
-                style="object-fit: cover" />
+                style="object-fit: contain" />
             </div>
           }
         </div>
