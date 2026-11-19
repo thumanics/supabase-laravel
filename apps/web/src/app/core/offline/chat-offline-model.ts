@@ -206,15 +206,19 @@ export function overlayMessages(base: readonly ChatMessage[], entries: readonly 
     }
   }
 
+  // The queue is the current user's: a client id names one of their entries
+  // only on a message of their own (another member could pick the same value).
+  const self = mine.length > 0 ? String(mine[0].userId) : null;
   const held = new Set<string>();
   const shown: ChatMessage[] = [];
   for (const message of base) {
     held.add(message.id);
-    if (message.client_id) {
-      held.add(message.client_id);
+    const ownClient = message.client_id && self !== null && String(message.user_id) === self ? message.client_id : null;
+    if (ownClient) {
+      held.add(ownClient);
     }
-    const deletion = deletions.get(message.id) ?? (message.client_id ? deletions.get(message.client_id) : undefined);
-    const edit = edits.get(message.id) ?? (message.client_id ? edits.get(message.client_id) : undefined);
+    const deletion = deletions.get(message.id) ?? (ownClient ? deletions.get(ownClient) : undefined);
+    const edit = edits.get(message.id) ?? (ownClient ? edits.get(ownClient) : undefined);
     if (deletion !== undefined) {
       shown.push({ ...message, body: null, attachments: [], mentions: [], pinned_at: null, deleted_at: new Date(deletion.createdAt).toISOString(), local: localOf(deletion) });
     } else if (edit !== undefined && edit.draft !== null && message.deleted_at === null) {

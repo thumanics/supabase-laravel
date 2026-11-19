@@ -298,7 +298,8 @@ export class ChatOfflineService {
    */
   private async serverId(userId: string, channelId: string, messageId: string): Promise<string> {
     const known = await this.store.listChatMessages(userId, channelId).catch(() => [] as ChatMessage[]);
-    return known.find((message) => message.client_id === messageId && message.id !== messageId)?.id ?? messageId;
+    // Only one of the user's own messages: another member's message could carry the same client id.
+    return known.find((message) => message.client_id === messageId && message.id !== messageId && String(message.user_id) === String(userId))?.id ?? messageId;
   }
 
   /**

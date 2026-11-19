@@ -56,7 +56,7 @@ describe('ChatOfflineService', () => {
       providers: [
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        { provide: AuthClient, useValue: { user: signal({ id: 'user-a' }) } },
+        { provide: AuthClient, useValue: { user: signal({ id: '2' }) } },
         { provide: TranslateService, useValue: { instant: (key: string) => key } },
         { provide: ChatApiService, useValue: api },
         { provide: CHAT_OFFLINE_CONFIG, useValue: config },
@@ -72,7 +72,7 @@ describe('ChatOfflineService', () => {
   const flush = () => service.flush(cache.captureOwner()!);
   const queue = (id: string, channelId = 'c1', body: string | null = 'hi', extra: Partial<ChatDraft> = {}) =>
     service.queueSend({ id, channelId, channelName: channelId === 'c1' ? 'general' : 'random', draft: draft(body, extra) });
-  const entries = () => store.listChatQueue('user-a');
+  const entries = () => store.listChatQueue('2');
   const sentIds = () => api.send.calls.allArgs().map(([, input]) => input.client_id);
 
   afterEach(async () => {
@@ -84,7 +84,7 @@ describe('ChatOfflineService', () => {
   describe('writing without a network', () => {
     beforeEach(async () => {
       setup();
-      await cache.bindUser('user-a');
+      await cache.bindUser('2');
     });
 
     it('keeps a message in the queue with the id chosen on the device, and shows it as pending', async () => {
@@ -95,7 +95,7 @@ describe('ChatOfflineService', () => {
       const [kept] = await entries();
       expect(kept.id).toBe(id);
       expect(kept.state).toBe('pending');
-      expect(kept.userId).toBe('user-a');
+      expect(kept.userId).toBe('2');
       // The id is a UUID v7: the server keeps it and it sorts like the time it was written.
       expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 
@@ -158,11 +158,11 @@ describe('ChatOfflineService', () => {
       const reply = service.newId();
       await queue(reply, 'c1', 'reply', { parent_id: a, reply_to_id: a });
       await store.addChatEntry({
-        id: 'edit-1', userId: 'user-a', kind: 'edit', channelId: 'c1', channelName: 'general', messageId: a,
+        id: 'edit-1', userId: '2', kind: 'edit', channelId: 'c1', channelName: 'general', messageId: a,
         draft: draft('root, fixed'), state: 'pending', attempts: 0, createdAt: 3, lastError: null
       });
       await store.addChatEntry({
-        id: 'delete-1', userId: 'user-a', kind: 'delete', channelId: 'c1', channelName: 'general', messageId: a,
+        id: 'delete-1', userId: '2', kind: 'delete', channelId: 'c1', channelName: 'general', messageId: a,
         draft: null, state: 'pending', attempts: 0, createdAt: 4, lastError: null
       });
 
@@ -241,7 +241,7 @@ describe('ChatOfflineService', () => {
   describe('refusals', () => {
     beforeEach(async () => {
       setup();
-      await cache.bindUser('user-a');
+      await cache.bindUser('2');
     });
 
     it('marks a message "not sent" when the server refuses it (removed from the channel), and never retries it by itself', async () => {
@@ -326,7 +326,7 @@ describe('ChatOfflineService', () => {
   describe('edits, deletions and read markers', () => {
     beforeEach(async () => {
       setup();
-      await cache.bindUser('user-a');
+      await cache.bindUser('2');
     });
 
     it('puts the new text of a message that was never sent into that message', async () => {
@@ -394,7 +394,7 @@ describe('ChatOfflineService', () => {
     });
 
     it('keeps ONE read marker per channel, the latest, sends it once and zeroes the counter at once', async () => {
-      await cache.commit(cache.captureOwner(), () => store.replaceChatChannels('user-a', [channel({ id: 'c1', unread_count: 5 })], 1).then(() => undefined));
+      await cache.commit(cache.captureOwner(), () => store.replaceChatChannels('2', [channel({ id: 'c1', unread_count: 5 })], 1).then(() => undefined));
 
       await service.queueRead({ channelId: 'c1', channelName: 'general', messageId: messageId(5) });
       await service.queueRead({ channelId: 'c1', channelName: 'general', messageId: messageId(9) });
@@ -413,7 +413,7 @@ describe('ChatOfflineService', () => {
   describe('attachments', () => {
     const upload = (state: QueuedUpload['state'], lastError: QueuedUpload['lastError'] = null): QueuedUpload => ({
       id: 'up-1',
-      userId: 'user-a',
+      userId: '2',
       bucket: 'chat-attachments',
       path: 'c1/abc-photo.png',
       name: 'photo.png',
@@ -431,7 +431,7 @@ describe('ChatOfflineService', () => {
 
     beforeEach(async () => {
       setup();
-      await cache.bindUser('user-a');
+      await cache.bindUser('2');
     });
 
     it('waits for the file in the upload queue, then sends the message naming it', async () => {
@@ -446,7 +446,7 @@ describe('ChatOfflineService', () => {
       expect((await entries())[0].state).toBe('pending');
 
       // The file went up: it leaves the upload queue.
-      await store.finishUpload('user-a', 'up-1');
+      await store.finishUpload('2', 'up-1');
       await flush();
 
       expect(api.send).toHaveBeenCalledOnceWith('c1', jasmine.objectContaining({ client_id: id, attachments: [{ bucket: 'chat-attachments', path: 'c1/abc-photo.png', name: 'photo.png' }] }));
@@ -494,7 +494,7 @@ describe('ChatOfflineService', () => {
 
     beforeEach(async () => {
       setup();
-      await cache.bindUser('user-a');
+      await cache.bindUser('2');
       await service.remember();
     });
 
@@ -650,7 +650,7 @@ describe('ChatOfflineService', () => {
   describe('the window kept on the device', () => {
     beforeEach(async () => {
       setup({ ...CHAT_OFFLINE_DEFAULTS, maxMessagesPerChannel: 3 });
-      await cache.bindUser('user-a');
+      await cache.bindUser('2');
     });
 
     it('keeps the newest messages of a channel up to the limit, with their replies, and no older', async () => {
@@ -685,7 +685,7 @@ describe('ChatOfflineService', () => {
   describe('the chat is cleared like the other local stores', () => {
     beforeEach(async () => {
       setup();
-      await cache.bindUser('user-a');
+      await cache.bindUser('2');
       await service.remember();
       await service.saveChannels([channel({ id: 'c1' })]);
       await service.saveMessages('c1', [message({ id: messageId(1), created_at: new Date().toISOString() })]);
@@ -695,28 +695,28 @@ describe('ChatOfflineService', () => {
     it('a sign-out empties the copy and keeps what was never sent, for its user', async () => {
       await cache.onSignedOut();
 
-      expect(await store.listChatChannels('user-a')).toEqual([]);
-      expect(await store.listChatMessages('user-a', 'c1')).toEqual([]);
+      expect(await store.listChatChannels('2')).toEqual([]);
+      expect(await store.listChatMessages('2', 'c1')).toEqual([]);
       expect(await store.getMeta('sync:chat')).toBeUndefined();
-      expect((await store.listChatQueue('user-a')).length).toBe(1);
+      expect((await store.listChatQueue('2')).length).toBe(1);
     });
 
     it('a confirmed sign-out (the outbox is cleared) empties the queue too', async () => {
       await cache.onSignedOut();
 
-      await store.clearOutbox('user-a');
+      await store.clearOutbox('2');
 
-      expect(await store.listChatQueue('user-a')).toEqual([]);
+      expect(await store.listChatQueue('2')).toEqual([]);
     });
 
     it('another account taking the device over finds none of it, copy or queue', async () => {
       await cache.bindUser('user-b');
 
-      expect(await store.listChatChannels('user-a')).toEqual([]);
-      expect(await store.listChatMessages('user-a', 'c1')).toEqual([]);
+      expect(await store.listChatChannels('2')).toEqual([]);
+      expect(await store.listChatMessages('2', 'c1')).toEqual([]);
       expect(await store.listChatQueue('user-b')).toEqual([]);
       // The queue of the first account stays its own: the second one never sends it.
-      expect(await store.listChatQueue('user-a')).not.toEqual([]);
+      expect(await store.listChatQueue('2')).not.toEqual([]);
     });
 
     it('is counted in the storage summary', async () => {
@@ -731,7 +731,7 @@ describe('ChatOfflineService', () => {
 describe('overlayMessages', () => {
   const entry = (overrides: Partial<ChatQueueEntry>): ChatQueueEntry => ({
     id: messageId(50),
-    userId: 'user-a',
+    userId: '2',
     kind: 'send',
     channelId: 'c1',
     channelName: 'general',
@@ -779,6 +779,17 @@ describe('overlayMessages', () => {
 
     expect(overlayMessages([held], [edit], 'c1', null)[0].body).toBe('fixed');
     expect(overlayMessages([held], [entry({ id: 'd1', kind: 'delete', messageId: messageId(50), draft: null })], 'c1', null)[0].deleted_at).not.toBeNull();
+  });
+
+  it('never takes another member\'s message for one of mine because it carries the same client id', () => {
+    // Another member picked the client id of my waiting message: it neither hides it nor gets my edit.
+    const spoof = message({ id: messageId(80), client_id: messageId(50), user_id: 3, body: 'spoof' });
+    const edit = entry({ id: 'e1', kind: 'edit', messageId: messageId(50), draft: draft('fixed') });
+
+    const shown = overlayMessages([spoof], [entry({}), edit], 'c1', null);
+
+    expect(shown.find((item) => item.id === messageId(80))?.body).toBe('spoof');
+    expect(shown.some((item) => item.id === messageId(50) && item.local !== undefined)).toBeTrue();
   });
 
   it('keeps the body as plain text (nothing in it is interpreted)', () => {

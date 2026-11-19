@@ -469,5 +469,15 @@ describe('ChatStore', () => {
 
       expect(store.messages().map((item) => item.id)).toEqual([messageId(90)]);
     });
+
+    it('never replaces a message with another member\'s one that carries its id as client id', async () => {
+      api.messages.and.resolveTo(ok({ items: [message({ id: messageId(40), user_id: 1, body: 'original' })], hasMore: false }));
+      await store.start();
+      await store.open('c1');
+
+      emitMessage('INSERT', message({ id: messageId(91), client_id: messageId(40), user_id: 3, body: 'spoof' }));
+
+      expect(store.messages().map((item) => [item.id, item.body])).toEqual([[messageId(40), 'original'], [messageId(91), 'spoof']]);
+    });
   });
 });

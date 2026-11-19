@@ -904,7 +904,7 @@ export class ChatStore implements OnDestroy {
 
   /** The same message: the same id, or the one a device knew under its client id before the server named it. */
   private sameMessage(existing: ChatMessage, message: ChatMessage): boolean {
-    return existing.id === message.id || (!!message.client_id && (existing.id === message.client_id || (existing.client_id === message.client_id && existing.user_id === message.user_id)));
+    return existing.id === message.id || (!!message.client_id && existing.user_id === message.user_id && ((existing.id === message.client_id && !!existing.local) || existing.client_id === message.client_id));
   }
 
   /** Merges by id, then by client id (the newer copy wins) and keeps the list oldest first. */
@@ -914,7 +914,9 @@ export class ChatStore implements OnDestroy {
       let existing = byId.get(message.id);
       if (existing === undefined && message.client_id) {
         // The same message known under another id (a copy made while it waited under its client id).
-        const twin = [...byId.values()].find((candidate) => candidate.id === message.client_id || (candidate.client_id === message.client_id && candidate.user_id === message.user_id));
+        // Same author only, and a bare client id only on a pending copy: another member could pick the same value.
+        const twin = [...byId.values()].find((candidate) => candidate.user_id === message.user_id
+          && ((candidate.id === message.client_id && !!candidate.local) || candidate.client_id === message.client_id));
         if (twin !== undefined) {
           byId.delete(twin.id);
           existing = twin;
