@@ -23,6 +23,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, merge } from 'rxjs';
 import { VEX_THEMES } from '@vex/config/config.token';
 import { VexConfigService } from '@vex/config/vex-config.service';
+import { CaptchaProvider } from 'src/app/core/captcha/captcha.types';
 import { Setting } from 'src/app/interfaces/setting';
 import { SettingsService } from 'src/app/services/settings.service';
 import { OpsError, toOpsError } from '../ops-http';
@@ -94,8 +95,14 @@ export class AuthSettingsComponent implements OnInit {
     'mfa_required_for_admins',
     'passkeys_enabled',
     'sms_enabled',
-    'sso_enabled'
+    'sso_enabled',
+    'captcha_enabled'
   ] as const;
+  protected readonly captchaProviders: CaptchaProvider[] = [
+    'pow',
+    'turnstile',
+    'hcaptcha'
+  ];
   protected readonly appTextKeys = [
     'site_name',
     'site_subtitle',
@@ -147,6 +154,10 @@ export class AuthSettingsComponent implements OnInit {
       }))
     );
   });
+  /** At least one third-party CAPTCHA lacks its keys on the server. */
+  readonly captchaKeysMissing = computed(() =>
+    (this.meta()?.captcha?.providers ?? []).some((item) => !item.configured)
+  );
   readonly overridden = computed(
     () => new Set<string>(this.meta()?.overridden ?? [])
   );
@@ -157,6 +168,8 @@ export class AuthSettingsComponent implements OnInit {
     passkeys_enabled: [false],
     sms_enabled: [false],
     sso_enabled: [false],
+    captcha_enabled: [false],
+    captcha_provider: ['pow' as CaptchaProvider],
     password_min_length: [12, this.range('password_min_length')],
     session_idle_minutes: [120, this.range('session_idle_minutes')],
     session_max_minutes: this.fb.control<number | null>(null, [
@@ -195,7 +208,20 @@ export class AuthSettingsComponent implements OnInit {
     this.formTick();
     return (
       (this.authForm.dirty && this.authForm.invalid) ||
-      (this.appForm.dirty && this.appForm.invalid)
+      (this.appForm.dirty && this.appForm.invalid) ||
+      this.captchaBlocked()
+    );
+  });
+  /**
+   * A third-party CAPTCHA the server holds no keys for would refuse every
+   * sign-in: it cannot be chosen, nor switched on (the API refuses it too).
+   */
+  readonly captchaBlocked = computed(() => {
+    this.formTick();
+    const { captcha_enabled, captcha_provider } = this.authForm.controls;
+    return (
+      (captcha_provider.dirty || (captcha_enabled.dirty && captcha_enabled.value)) &&
+      !this.captchaConfigured(captcha_provider.value)
     );
   });
   readonly saving = computed(() => this.savingAuth() || this.savingApp());
@@ -317,8 +343,16 @@ export class AuthSettingsComponent implements OnInit {
             passkey: data.values.passkeys_enabled,
             sms: data.values.sms_enabled,
             sso: data.values.sso_enabled
+          },
+          captcha: {
+            enabled: data.values.captcha_enabled,
+            provider: data.values.captcha_provider,
+            site_key: shared.captcha?.site_key ?? null
           }
         };
+        if (data.values.captcha_provider !== 'pow') {
+          void this.refreshPublicCaptcha();
+        }
       }
     }
     this.notify('studio_ops.auth.saved');
@@ -421,6 +455,31 @@ export class AuthSettingsComponent implements OnInit {
       );
     } finally {
       this.savingApp.set(false);
+    }
+  }
+
+  /** The provider can be used: the proof of work always, the others once the server holds their keys. */
+  protected captchaConfigured(provider: CaptchaProvider): boolean {
+    if (provider === 'pow') {
+      return true;
+    }
+    // An API that does not say is trusted: it refuses (422) what it cannot do.
+    return (
+      this.meta()?.captcha?.providers.find((item) => item.name === provider)
+        ?.configured ?? true
+    );
+  }
+
+  /** The public site key comes from the public settings, not from the admin ones. */
+  private async refreshPublicCaptcha(): Promise<void> {
+    try {
+      const fresh = await firstValueFrom(this.appSettings.getSettings());
+      const shared = this.appSettings.setting;
+      if (shared && fresh.captcha) {
+        this.appSettings.setting = { ...shared, captcha: fresh.captcha };
+      }
+    } catch {
+      // The next page load reads it.
     }
   }
 

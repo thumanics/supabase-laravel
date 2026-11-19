@@ -84,10 +84,12 @@
                         [fields]="loginfields"
                         [model]="loginModel"></formly-form>
                     </div>
+                    <!-- CAPTCHA (rien tant qu'un administrateur ne l'active pas) -->
+                    <vex-captcha (token)="captcha.token.set($event)" />
                     <!-- Bouton de connexion -->
                     <button
                       (click)="send()"
-                      [disabled]="loginFormGroup.invalid"
+                      [disabled]="loginFormGroup.invalid || !captcha.ready()"
                       color="primary"
                       class="w-full"
                       mat-raised-button>

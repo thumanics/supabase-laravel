@@ -102,6 +102,40 @@
                 [aria-label]="'studio_ops.auth.fields.' + key | translate"></mat-slide-toggle>
             </div>
           }
+          <div class="sp-row" data-testid="captcha-provider-row">
+            <div class="sp-row__text">
+              <div>{{ 'studio_ops.auth.fields.captcha_provider' | translate }}</div>
+              <div class="sp-row__help">{{ 'studio_ops.auth.hints.captcha_provider' | translate }}</div>
+              @if (captchaBlocked() || captchaKeysMissing()) {
+                <div class="sp-row__help" data-testid="captcha-env">
+                  {{ 'studio_ops.auth.captcha.env_hint' | translate }}
+                  @for (name of meta()?.captcha?.env ?? []; track name) {
+                    <code class="mr-1">{{ name }}</code>
+                  }
+                </div>
+              }
+              @if (errorOf('captcha_provider') ?? errorOf('captcha_enabled'); as message) {
+                <p role="alert" class="sp-alert p-0 m-0">{{ message }}</p>
+              } @else if (captchaBlocked()) {
+                <p role="alert" class="sp-alert p-0 m-0" data-testid="captcha-blocked">
+                  {{ 'studio_ops.auth.captcha.not_configured' | translate }}
+                </p>
+              }
+            </div>
+            <mat-form-field subscriptSizing="dynamic" class="w-64 max-w-full">
+              <mat-label>{{ 'studio_ops.auth.fields.captcha_provider' | translate }}</mat-label>
+              <mat-select formControlName="captcha_provider" data-testid="captcha-provider">
+                @for (name of captchaProviders; track name) {
+                  <mat-option [value]="name">
+                    {{ 'studio_ops.auth.captcha.' + name | translate }}
+                    @if (!captchaConfigured(name)) {
+                      · {{ 'studio_ops.auth.captcha.not_configured' | translate }}
+                    }
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
         </section>
 
         <section class="sp-section" aria-labelledby="studio-ops-providers-title" data-testid="providers">

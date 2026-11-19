@@ -1680,7 +1680,9 @@
         "session_max_minutes": "Duração máxima da sessão (minutos)",
         "jwt_ttl_seconds": "Duração do token de acesso (segundos)",
         "refresh_ttl_minutes": "Duração do token de atualização (minutos)",
-        "external_providers": "Fornecedores OAuth"
+        "external_providers": "Fornecedores OAuth",
+        "captcha_enabled": "Proteger os formulários públicos com um CAPTCHA",
+        "captcha_provider": "Fornecedor do CAPTCHA"
       },
       "providers": {
         "configured": "Configurado",
@@ -1701,7 +1703,9 @@
         "jwt_ttl_seconds": "Clientes móveis e API.",
         "refresh_ttl_minutes": "Rotação a cada utilização.",
         "external_providers": "Todos os fornecedores suportados. Um fornecedor pode ser ativado depois de as credenciais estarem definidas no servidor.",
-        "no_provider": "Este servidor não suporta nenhum fornecedor OAuth."
+        "no_provider": "Este servidor não suporta nenhum fornecedor OAuth.",
+        "captcha_enabled": "Início de sessão, registo, palavra-passe esquecida, ligação mágica, código por SMS e reenvio do e-mail de verificação.",
+        "captcha_provider": "Prova de trabalho: alojada por si, sem terceiros. O Turnstile e o hCaptcha precisam de CAPTCHA_SITE_KEY e CAPTCHA_SECRET no servidor."
       },
       "app_fields": {
         "site_theme": "Tema de cores",
@@ -1718,7 +1722,15 @@
         "access": "Criação de contas e acesso",
         "limits": "Palavras-passe, sessões e tokens"
       },
-      "reset_hint": "Os valores da configuração são repostos; nada é guardado antes de «Guardar»."
+      "reset_hint": "Os valores da configuração são repostos; nada é guardado antes de «Guardar».",
+      "captcha": {
+        "pow": "Prova de trabalho (autoalojada)",
+        "turnstile": "Cloudflare Turnstile",
+        "hcaptcha": "hCaptcha",
+        "configured": "Chaves definidas",
+        "not_configured": "Chaves em falta",
+        "env_hint": "Variáveis a definir no servidor:"
+      }
     },
     "jobs": {
       "title": "Histórico de jobs",
@@ -2384,7 +2396,10 @@
       "webauthn_unavailable": "As chaves de acesso não podem ser usadas nesta página (ligação não segura ou outro domínio).",
       "webauthn_failed": "O dispositivo não conseguiu concluir a operação. Tente novamente.",
       "rate_limited": "Demasiadas tentativas. Aguarde um minuto antes de tentar novamente.",
-      "generic": "Ocorreu um erro. Tente novamente."
+      "generic": "Ocorreu um erro. Tente novamente.",
+      "captcha_required": "Conclua a verificação.",
+      "captcha_invalid": "A verificação falhou ou expirou. Tente novamente.",
+      "captcha_unavailable": "O serviço de verificação está indisponível. Tente novamente mais tarde."
     }
   },
   "sso_callback": {
@@ -3005,5 +3020,13 @@
   "module_offline": {
     "queued": "Guardado neste dispositivo: será enviado quando a rede voltar.",
     "unavailable": "Sem rede: os registos deste módulo ainda não foram copiados para este dispositivo."
+  },
+  "captcha": {
+    "label": "Verificação anti-robô",
+    "verifying": "A verificar…",
+    "verified": "Verificado",
+    "offline": "É necessária uma ligação para a verificação.",
+    "error": "A verificação falhou.",
+    "retry": "Tentar novamente"
   }
 }

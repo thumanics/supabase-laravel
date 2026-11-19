@@ -1681,7 +1681,9 @@
         "session_max_minutes": "Maximum session lifetime (minutes)",
         "jwt_ttl_seconds": "Access token lifetime (seconds)",
         "refresh_ttl_minutes": "Refresh token lifetime (minutes)",
-        "external_providers": "OAuth providers"
+        "external_providers": "OAuth providers",
+        "captcha_enabled": "Protect the public forms with a CAPTCHA",
+        "captcha_provider": "CAPTCHA provider"
       },
       "providers": {
         "configured": "Configured",
@@ -1702,7 +1704,9 @@
         "jwt_ttl_seconds": "Mobile and API clients.",
         "refresh_ttl_minutes": "Rotated on every use.",
         "external_providers": "Every supported provider. A provider can be enabled once its credentials are set on the server.",
-        "no_provider": "This server supports no OAuth provider."
+        "no_provider": "This server supports no OAuth provider.",
+        "captcha_enabled": "Sign-in, sign-up, forgot password, magic link, code by text message and resend of the verification e-mail.",
+        "captcha_provider": "Proof of work: self-hosted, no third party. Turnstile and hCaptcha need CAPTCHA_SITE_KEY and CAPTCHA_SECRET on the server."
       },
       "app_fields": {
         "site_theme": "Colour theme",
@@ -1719,7 +1723,15 @@
         "access": "Sign-ups and access",
         "limits": "Passwords, sessions and tokens"
       },
-      "reset_hint": "The configuration values are restored; nothing is stored before \"Save\"."
+      "reset_hint": "The configuration values are restored; nothing is stored before \"Save\".",
+      "captcha": {
+        "pow": "Proof of work (self-hosted)",
+        "turnstile": "Cloudflare Turnstile",
+        "hcaptcha": "hCaptcha",
+        "configured": "Keys set",
+        "not_configured": "Keys missing",
+        "env_hint": "Variables to set on the server:"
+      }
     },
     "jobs": {
       "title": "Job history",
@@ -2385,7 +2397,10 @@
       "webauthn_unavailable": "Passkeys cannot be used on this page (insecure connection or another domain).",
       "webauthn_failed": "The device could not complete the operation. Try again.",
       "rate_limited": "Too many attempts. Wait a minute before trying again.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "captcha_required": "Please complete the verification.",
+      "captcha_invalid": "The verification failed or expired. Try again.",
+      "captcha_unavailable": "The verification service is unavailable. Try again later."
     }
   },
   "sso_callback": {
@@ -3006,5 +3021,13 @@
   "module_offline": {
     "queued": "Saved on this device: it will be sent when the network is back.",
     "unavailable": "Offline: the records of this module are not copied to this device yet."
+  },
+  "captcha": {
+    "label": "Anti-robot check",
+    "verifying": "Verifying…",
+    "verified": "Verified",
+    "offline": "A connection is needed for the check.",
+    "error": "The check failed.",
+    "retry": "Try again"
   }
 }

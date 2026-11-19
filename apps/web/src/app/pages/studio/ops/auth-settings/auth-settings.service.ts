@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { AUTH_URL } from 'src/app/core/auth-client';
+import { CaptchaProvider } from 'src/app/core/captcha/captcha.types';
 import { OpsResult, runOps } from '../ops-http';
 
 /**
@@ -16,6 +17,8 @@ export interface AuthSettingsValues {
   passkeys_enabled: boolean;
   sms_enabled: boolean;
   sso_enabled: boolean;
+  captcha_enabled: boolean;
+  captcha_provider: CaptchaProvider;
   session_idle_minutes: number;
   session_max_minutes: number | null;
   jwt_ttl_seconds: number;
@@ -44,6 +47,8 @@ export interface AuthSettingsMeta {
   providers?: AuthSettingsProvider[];
   /** False when laravel/socialite is missing on the server: the OAuth routes answer 404. */
   socialite_installed?: boolean;
+  /** Which CAPTCHA providers the server can use (absent on an older API); never a key. */
+  captcha?: { providers: { name: CaptchaProvider; configured: boolean }[]; env: string[] };
 }
 
 /** Body of the PUT: the changed values, and the keys whose override is removed. */

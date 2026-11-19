@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { Router } from '@angular/router';
 import { credentialsFormLogin } from '../interfaces/Credentials-form-login';
+import { captchaOptions } from '../core/captcha/captcha.types';
 
 export interface AdminUser {
   id: number;
@@ -37,10 +38,11 @@ export class AdminAuthService {
     });
   }
 
-  login(credentials: credentialsFormLogin): Observable<AdminLoginResponse> {
+  login(credentials: credentialsFormLogin, captchaToken?: string | null): Observable<AdminLoginResponse> {
     return this.http
       .post<AdminLoginResponse>(`${this.apiUrl}/admin/login`, credentials, {
-        withCredentials: true
+        withCredentials: true,
+        ...captchaOptions(captchaToken)
       })
       .pipe(
         tap((response) => {

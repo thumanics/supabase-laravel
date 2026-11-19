@@ -6,6 +6,7 @@ import { PendingSignOutService } from '../offline/pending-signout.service';
 import { SessionSnapshotService } from '../offline/session-snapshot.service';
 import { AuthBroadcast } from './auth-broadcast';
 import { AUTH_BROADCAST_CHANNEL, AUTH_STATUS_URL, AUTH_URL } from './auth-client.config';
+import { captchaOptions } from '../captcha/captcha.types';
 import { runAuthRequest, toAuthError } from './auth-http';
 import { AuthAdminApi } from './auth-admin-api';
 import { AuthMfaApi } from './auth-mfa-api';
@@ -296,8 +297,8 @@ export class AuthClient implements OnDestroy {
    * text message. The answer is the same whether the number is known or
    * not; 404 `disabled` when the server has the method turned off.
    */
-  signInWithOtp(params: { phone: string }): Promise<AuthResult<{ message: string }>> {
-    return runAuthRequest(this.http.post<{ message?: string }>(`${this.url}/otp`, { phone: params.phone }), (res) => ({
+  signInWithOtp(params: { phone: string; captchaToken?: string | null }): Promise<AuthResult<{ message: string }>> {
+    return runAuthRequest(this.http.post<{ message?: string }>(`${this.url}/otp`, { phone: params.phone }, captchaOptions(params.captchaToken)), (res) => ({
       message: res.message ?? ''
     }));
   }

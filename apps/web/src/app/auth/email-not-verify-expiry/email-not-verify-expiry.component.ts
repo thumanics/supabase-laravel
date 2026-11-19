@@ -22,6 +22,8 @@ import {
 import { Router } from '@angular/router';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
+import { CaptchaComponent } from 'src/app/core/captcha/captcha.component';
+import { CaptchaGate } from 'src/app/core/captcha/captcha-gate';
 import { credentialsFormForgot } from 'src/app/interfaces/Credentials-form-forgot';
 import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -35,7 +37,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [fadeInUp400ms],
-  imports: [AuthShellComponent, 
+  imports: [AuthShellComponent, CaptchaComponent, 
     MatButtonModule,
     MatIconModule,
     MatSnackBarModule,
@@ -62,6 +64,8 @@ export class EmailNotVerifyExpiryComponent {
 
   // Services
   private readonly authService = inject(AuthService);
+  /** The CAPTCHA of the resend (one token per request). */
+  protected readonly captcha = new CaptchaGate();
   private readonly snackbar = inject(MatSnackBar);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
@@ -94,7 +98,7 @@ export class EmailNotVerifyExpiryComponent {
       email: this.emailControl.value || ''
     };
 
-    this.authService.ResenderVerificationEmail(form).subscribe({
+    this.authService.ResenderVerificationEmail(form, this.captcha.value()).subscribe({
       next: (response) => {
         this.isLoading.set(false);
         this.isSuccess.set(true);

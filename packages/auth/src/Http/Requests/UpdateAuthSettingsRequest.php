@@ -6,6 +6,7 @@ namespace SupabaseLaravel\Auth\Http\Requests;
 
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use SupabaseLaravel\Auth\Services\Captcha\CaptchaManager;
 use SupabaseLaravel\Auth\Settings\AuthSettings;
 
 /**
@@ -30,6 +31,8 @@ class UpdateAuthSettingsRequest extends AuthSettingsRequest
             AuthSettings::PASSKEYS_ENABLED => ['sometimes', 'boolean'],
             AuthSettings::SMS_ENABLED => ['sometimes', 'boolean'],
             AuthSettings::SSO_ENABLED => ['sometimes', 'boolean'],
+            AuthSettings::CAPTCHA_ENABLED => ['sometimes', 'boolean'],
+            AuthSettings::CAPTCHA_PROVIDER => ['sometimes', 'string', Rule::in(CaptchaManager::PROVIDERS)],
             AuthSettings::SESSION_IDLE_MINUTES => ['sometimes', 'integer', 'min:5', 'max:525600'],
             AuthSettings::SESSION_MAX_MINUTES => ['sometimes', 'nullable', 'integer', 'min:5', 'max:525600'],
             AuthSettings::JWT_TTL_SECONDS => ['sometimes', 'integer', 'min:60', 'max:86400'],
@@ -72,6 +75,37 @@ class UpdateAuthSettingsRequest extends AuthSettingsRequest
                     $validator->errors()->add(
                         AuthSettings::SESSION_MAX_MINUTES,
                         'The maximum lifetime of a session must not be shorter than its idle timeout.',
+                    );
+                }
+            },
+            // A third-party CAPTCHA without its keys would refuse every sign-in
+            // (it fails closed): it cannot be chosen, nor switched on.
+            function (Validator $validator): void {
+                $keys = [AuthSettings::CAPTCHA_ENABLED, AuthSettings::CAPTCHA_PROVIDER, 'reset', 'reset.*'];
+                if ($validator->errors()->hasAny($keys)) {
+                    return;
+                }
+
+                $settings = app(AuthSettings::class);
+                $reset = $this->resetKeys();
+                $current = array_merge($settings->all(), array_intersect_key($settings->defaults(), array_flip($reset)));
+                $sent = fn (string $key): bool => $this->exists($key) && ! in_array($key, $reset, true);
+
+                $provider = CaptchaManager::normalizeProvider($sent(AuthSettings::CAPTCHA_PROVIDER)
+                    ? $this->input(AuthSettings::CAPTCHA_PROVIDER)
+                    : $current[AuthSettings::CAPTCHA_PROVIDER]);
+                $enabled = $sent(AuthSettings::CAPTCHA_ENABLED)
+                    ? $this->boolean(AuthSettings::CAPTCHA_ENABLED)
+                    : (bool) $current[AuthSettings::CAPTCHA_ENABLED];
+
+                if (! CaptchaManager::needsKeys($provider) || app(CaptchaManager::class)->configured($provider)) {
+                    return;
+                }
+
+                if ($sent(AuthSettings::CAPTCHA_PROVIDER) || ($sent(AuthSettings::CAPTCHA_ENABLED) && $enabled)) {
+                    $validator->errors()->add(
+                        $sent(AuthSettings::CAPTCHA_PROVIDER) ? AuthSettings::CAPTCHA_PROVIDER : AuthSettings::CAPTCHA_ENABLED,
+                        "The {$provider} CAPTCHA needs CAPTCHA_SITE_KEY and CAPTCHA_SECRET in the environment of the server.",
                     );
                 }
             },

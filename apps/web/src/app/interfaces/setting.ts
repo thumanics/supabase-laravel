@@ -2,6 +2,7 @@ import { Validators } from "@angular/forms";
 import { FormlyFieldConfig } from "@ngx-formly/core";
 import { TranslateService } from "@ngx-translate/core";
 import { environment } from "src/environments/environment";
+import { CaptchaPublicConfig } from "../core/captcha/captcha.types";
 
 export interface Setting {
     site_name: string;
@@ -16,6 +17,8 @@ export interface Setting {
     signup_enabled?: boolean;
     /** The sign-in methods switched on besides the password (absent on an older API). */
     sign_in_methods?: { passkey: boolean; sms: boolean; sso: boolean };
+    /** The CAPTCHA of the guest forms (absent on an older API). */
+    captcha?: CaptchaPublicConfig;
     /** Vex theme of the application, without the `vex-theme-` prefix (absent on an older API). */
     site_theme?: string;
 

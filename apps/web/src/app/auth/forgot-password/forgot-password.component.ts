@@ -4,7 +4,8 @@ import {
   ChangeDetectorRef,
   Component,
   OnInit,
-  inject
+  inject,
+  viewChild
 } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -22,6 +23,8 @@ import { FormlyMatInputModule } from '@ngx-formly/material/input';
 import { FormlyMatToggleModule } from '@ngx-formly/material/toggle';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
+import { CaptchaComponent } from 'src/app/core/captcha/captcha.component';
+import { CaptchaGate } from 'src/app/core/captcha/captcha-gate';
 import { credentialsFormForgot } from 'src/app/interfaces/Credentials-form-forgot';
 import { forgotFormFomlyfields } from 'src/app/interfaces/User';
 import { EmailNotVerifiedComponent } from '../email-not-verified/email-not-verified.component';
@@ -48,13 +51,17 @@ import { SharedModule } from 'src/app/shared/shared.module';
     FormlyMatCheckboxModule,
     FormlyMatToggleModule,
     LoadingSpinnerComponent,
-    SharedModule
+    SharedModule,
+    CaptchaComponent
   ]
 })
 export class ForgotPasswordComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly snackbar = inject(MatSnackBar);
   private readonly cd = inject(ChangeDetectorRef);
+  private readonly captchaView = viewChild(CaptchaComponent);
+  /** The CAPTCHA of the form (one token per request). */
+  protected readonly captcha = new CaptchaGate();
 
   forgotFormGroup = new FormGroup({});
   forgotModel: credentialsFormForgot = {
@@ -79,7 +86,7 @@ export class ForgotPasswordComponent implements OnInit {
     this.isLoading = true;
     this.mailmessage = '';
 
-    this.authService.forgotPassword(this.forgotModel).subscribe({
+    this.authService.forgotPassword(this.forgotModel, this.captcha.value()).subscribe({
       next: (response) => {
         this.isLoading = false;
         this.showMessage(response.message);
@@ -90,6 +97,7 @@ export class ForgotPasswordComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         this.isLoading = false;
         this.mailmessage = error.error.message;
+        this.captchaView()?.reset();
         this.showMessage(error.error.message);
 
         if (error.error.email_verified !== undefined) {

@@ -32,6 +32,8 @@ import { PostLoginRedirect } from '../sign-in/post-login-redirect.service';
 import { isMethodDisabled, signInErrorKey } from '../sign-in/sign-in-errors';
 import { SmsSignInComponent } from '../sign-in/sms-sign-in.component';
 import { SsoSignInComponent } from '../sign-in/sso-sign-in.component';
+import { CaptchaComponent } from 'src/app/core/captcha/captcha.component';
+import { CaptchaGate } from 'src/app/core/captcha/captcha-gate';
 import { credentialsFormLogin } from 'src/app/interfaces/Credentials-form-login';
 import { loginFormFormlyFields } from 'src/app/interfaces/User';
 import { Setting } from 'src/app/interfaces/setting';
@@ -69,7 +71,8 @@ type SignInMethod = 'password' | 'sms' | 'sso';
     AsyncPipe,
     SharedModule,
     SmsSignInComponent,
-    SsoSignInComponent
+    SsoSignInComponent,
+    CaptchaComponent
   ]
 })
 export class LoginComponent implements OnInit {
@@ -83,6 +86,8 @@ export class LoginComponent implements OnInit {
   private readonly adminAuthService = inject(AdminAuthService);
   private readonly postLogin = inject(PostLoginRedirect);
   private readonly passkeys = inject(PasskeyService);
+  /** The CAPTCHA of the password form (the token is spent by one request, then a new one is solved). */
+  protected readonly captcha = new CaptchaGate();
 
   // Signals pour l'état du composant
   readonly inputType = signal<string>('password');
@@ -165,7 +170,7 @@ export class LoginComponent implements OnInit {
     }
 
     // Sinon, utiliser le service d'authentification normal
-    this.authService.login(this.loginModel).subscribe({
+    this.authService.login(this.loginModel, this.captcha.value()).subscribe({
       next: (response) => {
         this.showMessage(response.message);
 
@@ -265,13 +270,14 @@ export class LoginComponent implements OnInit {
   }
 
   private sendLoginWithAdmin(): void {
+    const captchaToken = this.captcha.value();
     // Récupérer le token CSRF puis effectuer la connexion admin
     this.adminAuthService
       .getCsrfToken()
       .pipe(
         // An owed sign-out is replayed first (see AuthService.beforeSignIn).
         switchMap(() => this.authService.beforeSignIn()),
-        switchMap(() => this.adminAuthService.login(this.loginModel))
+        switchMap(() => this.adminAuthService.login(this.loginModel, captchaToken))
       )
       .subscribe({
         next: (response) => {

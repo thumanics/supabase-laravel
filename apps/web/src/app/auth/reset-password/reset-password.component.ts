@@ -3,6 +3,7 @@ import {
   Component,
   OnInit,
   inject,
+  viewChild,
   ChangeDetectionStrategy
 } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -25,6 +26,8 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { scaleIn400ms } from '@vex/animations/scale-in.animation';
 import { stagger80ms } from '@vex/animations/stagger.animation';
 import { AuthService } from 'src/app/services/auth-service';
+import { CaptchaComponent } from 'src/app/core/captcha/captcha.component';
+import { CaptchaGate } from 'src/app/core/captcha/captcha-gate';
 import { ParamsPassword } from 'src/app/interfaces/Params-password';
 import { passwordFormlyFields, PasswordModel } from 'src/app/interfaces/User';
 import { credentialsFormForgot } from 'src/app/interfaces/Credentials-form-forgot';
@@ -37,7 +40,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
   animations: [stagger80ms, fadeInUp400ms, scaleIn400ms, fadeInRight400ms],
   styleUrl: '../auth.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [AuthShellComponent, 
+  imports: [AuthShellComponent, CaptchaComponent, 
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
@@ -57,6 +60,9 @@ import { SharedModule } from 'src/app/shared/shared.module';
 export class ResetPasswordComponent implements OnInit {
   private readonly snackbar = inject(MatSnackBar);
   private readonly authService = inject(AuthService);
+  private readonly captchaView = viewChild(CaptchaComponent);
+  /** The CAPTCHA of the resend (one token per request). */
+  protected readonly captcha = new CaptchaGate();
   private readonly activatedRoute = inject(ActivatedRoute);
 
   /** Group bound to <formly-form>; passwordFormlyFields carries the rules (PASSWORD_MIN_LENGTH, format, match). */
@@ -135,7 +141,7 @@ export class ResetPasswordComponent implements OnInit {
       email: this.params.email
     };
 
-    this.authService.forgotPassword(resendData).subscribe({
+    this.authService.forgotPassword(resendData, this.captcha.value()).subscribe({
       next: (response) => {
         this.isLoading2 = false;
         this.isTokenValid = false;
@@ -146,6 +152,7 @@ export class ResetPasswordComponent implements OnInit {
         this.isLoading2 = false;
         this.isLoading = false;
         this.mailmessage = error.error.message;
+        this.captchaView()?.reset();
         this.showMessage(error.error.message);
       }
     });

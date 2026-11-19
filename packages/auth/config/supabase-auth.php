@@ -44,6 +44,39 @@ return [
         'cache_ttl_seconds' => 300,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | CAPTCHA on the public forms (alias `auth.captcha`)
+    |--------------------------------------------------------------------------
+    | Sign-in with a password, sign-up, forgot password, magic link, code by
+    | text message, resend of the verification e-mail. Off by default;
+    | `enabled` and `provider` are also editable by an administrator
+    | (auth_settings), the rest is environment only.
+    |
+    | `pow` (default): a proof of work solved by the browser, self-hosted, no
+    | third party (the ALTCHA scheme): GET /auth/v1/captcha/challenge, the
+    | browser finds the secret number below `maxnumber` and sends it back.
+    | `turnstile` / `hcaptcha`: verified against their siteverify endpoint
+    | with CAPTCHA_SECRET; CAPTCHA_SITE_KEY is public (shown to the front).
+    | `fail_open`: let the request through when the provider cannot be
+    | reached (default: refuse it, 503 `captcha_unavailable`).
+    */
+    'captcha' => [
+        'enabled' => (bool) env('AUTH_CAPTCHA_ENABLED', false),
+        'provider' => env('AUTH_CAPTCHA_PROVIDER', 'pow'),
+        'site_key' => env('CAPTCHA_SITE_KEY'),
+        'secret' => env('CAPTCHA_SECRET'),
+        'fail_open' => (bool) env('CAPTCHA_FAIL_OPEN', false),
+        'timeout' => 5,
+        'pow' => [
+            // The browser tries up to this many numbers (about half on
+            // average): 50 000 is about a second on a phone.
+            'maxnumber' => (int) env('CAPTCHA_POW_MAXNUMBER', 50000),
+            // Lifetime of a challenge, and of its single-use mark.
+            'ttl_seconds' => (int) env('CAPTCHA_POW_TTL', 300),
+        ],
+    ],
+
     // Roles (spatie/laravel-permission `hasAnyRole`) that may read and change
     // the settings above, and that `mfa_required_for_admins` applies to.
     'admin_roles' => ['admin'],

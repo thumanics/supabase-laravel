@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
+use SupabaseLaravel\Auth\Services\Captcha\CaptchaManager;
 use SupabaseLaravel\Auth\Settings\AuthSettings;
 
 class AppSettingsResource extends JsonResource
@@ -34,6 +35,9 @@ class AppSettingsResource extends JsonResource
             'signup_enabled' => app(AuthSettings::class)->signupEnabled(),
             // Public too: the login page only offers the methods that are on.
             'sign_in_methods' => app(AuthSettings::class)->signInMethods(),
+            // Public too: the guest forms render the CAPTCHA of the provider chosen
+            // in the studio. The site key is public by design; the secret never leaves the server.
+            'captcha' => app(CaptchaManager::class)->publicConfig(),
             'translations' => [
                 'site_description' => [
                     'fr' => __('app_settings.site_description', [], 'fr'),

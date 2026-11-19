@@ -16,6 +16,8 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatStepperModule } from '@angular/material/stepper';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
+import { CaptchaComponent } from 'src/app/core/captcha/captcha.component';
+import { CaptchaGate } from 'src/app/core/captcha/captcha-gate';
 import { credentialsFormForgot } from 'src/app/interfaces/Credentials-form-forgot';
 import { TranslateModule } from '@ngx-translate/core';
 import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
@@ -26,7 +28,7 @@ import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-s
   styleUrls: ['../auth.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush, // Changé à OnPush car nous utilisons des Signals
   animations: [fadeInUp400ms],
-  imports: [AuthShellComponent, 
+  imports: [AuthShellComponent, CaptchaComponent, 
     MatButtonModule,
     MatIconModule,
     MatSnackBarModule,
@@ -84,6 +86,8 @@ export class EmailNotVerifiedComponent implements OnInit {
 
   // Services
   private readonly authService = inject(AuthService);
+  /** The CAPTCHA of the resend (one token per request). */
+  protected readonly captcha = new CaptchaGate();
   private readonly snackbar = inject(MatSnackBar);
 
   ngOnInit(): void {}
@@ -95,7 +99,7 @@ export class EmailNotVerifiedComponent implements OnInit {
       email: this._email()
     };
 
-    this.authService.ResenderVerificationEmail(form).subscribe({
+    this.authService.ResenderVerificationEmail(form, this.captcha.value()).subscribe({
       next: (response) => {
         this.isLoading.set(false);
         this._isSuccess.set(true);

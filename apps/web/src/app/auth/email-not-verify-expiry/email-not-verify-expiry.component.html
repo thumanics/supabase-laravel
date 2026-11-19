@@ -42,9 +42,10 @@
                   </mat-error>
                 }
               </mat-form-field>
+              <vex-captcha class="block mb-3" (token)="captcha.token.set($event)" />
               <button
                 type="submit"
-                [disabled]="emailForm.invalid"
+                [disabled]="emailForm.invalid || !captcha.ready()"
                 color="primary"
                 mat-raised-button
                 class="w-full">

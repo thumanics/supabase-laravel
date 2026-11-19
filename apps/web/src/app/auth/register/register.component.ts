@@ -25,6 +25,8 @@ import { stagger80ms } from '@vex/animations/stagger.animation';
 import { scaleIn400ms } from '@vex/animations/scale-in.animation';
 import { fadeInRight400ms } from '@vex/animations/fade-in-right.animation';
 import { AuthService } from 'src/app/services/auth-service';
+import { CaptchaComponent } from 'src/app/core/captcha/captcha.component';
+import { CaptchaGate } from 'src/app/core/captcha/captcha-gate';
 import {
   accountFormlyFields,
   AccountModel,
@@ -54,7 +56,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
     MatProgressSpinnerModule,
     FormlyModule,
     AsyncPipe,
-    SharedModule
+    SharedModule,
+    CaptchaComponent
   ]
 })
 export class RegisterComponent {
@@ -93,6 +96,9 @@ export class RegisterComponent {
   isSmallScreen$: Observable<boolean>;
 
   readonly stepper = viewChild<MatStepper>('stepper');
+  private readonly captchaView = viewChild(CaptchaComponent);
+  /** The CAPTCHA of the sign-up (one token per request). */
+  protected readonly captcha = new CaptchaGate();
 
   constructor() {
     this.isSmallScreen$ = this.breakpointObserver
@@ -115,7 +121,7 @@ export class RegisterComponent {
 
     this.isLoading = true;
     this.errorMessages = [];
-    this.authService.register(this.user).subscribe({
+    this.authService.register(this.user, this.captcha.value()).subscribe({
       next: (response) => {
         this.isLoading = false;
         this.sucess = true;
@@ -125,6 +131,7 @@ export class RegisterComponent {
       error: (error: HttpErrorResponse) => {
         this.isLoading = false;
         this.processError(error);
+        this.captchaView()?.reset();
       }
     });
   }

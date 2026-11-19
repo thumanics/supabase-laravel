@@ -22,7 +22,10 @@ const KNOWN_CODES = [
   'network_error',
   'webauthn_exists',
   'webauthn_unavailable',
-  'webauthn_failed'
+  'webauthn_failed',
+  'captcha_required',
+  'captcha_invalid',
+  'captcha_unavailable'
 ];
 
 /**

@@ -20,6 +20,7 @@ import { Menu } from '../interfaces/Menu';
 import { WebsocketService } from './websocket.service';
 import { clearRedirectUrl } from '../guards/auth.guard';
 import { AuthClient, AuthSession, AuthStateChange } from '../core/auth-client';
+import { captchaOptions } from '../core/captcha/captcha.types';
 
 /**
  * Legacy facade of the authentication, kept for compatibility.
@@ -118,10 +119,11 @@ export class AuthService {
     });
   }
 
-  register(userData: User): Observable<ResponseGlobalServer> {
+  register(userData: User, captchaToken?: string | null): Observable<ResponseGlobalServer> {
     return this.http.post<ResponseGlobalServer>(
       `${this.apiUrl}/register`,
-      userData
+      userData,
+      captchaOptions(captchaToken)
     );
   }
 
@@ -166,9 +168,9 @@ export class AuthService {
     );
   }
 
-  login(credentials: credentialsFormLogin): Observable<ResponseGlobalServer> {
+  login(credentials: credentialsFormLogin, captchaToken?: string | null): Observable<ResponseGlobalServer> {
     return this.beforeSignIn()
-      .pipe(switchMap(() => this.http.post<ResponseGlobalServer>(`${this.apiUrl}/login`, credentials)))
+      .pipe(switchMap(() => this.http.post<ResponseGlobalServer>(`${this.apiUrl}/login`, credentials, captchaOptions(captchaToken))))
       .pipe(
         tap((response) => {
           // The "not logged in" state read by the login page's guard is stale:
@@ -331,20 +333,24 @@ export class AuthService {
   }
 
   forgotPassword(
-    email: credentialsFormForgot | null
+    email: credentialsFormForgot | null,
+    captchaToken?: string | null
   ): Observable<ResponseGlobalServer> {
     return this.http.post<ResponseGlobalServer>(
       `${this.apiUrl}/forgot-password`,
-      email
+      email,
+      captchaOptions(captchaToken)
     );
   }
 
   ResenderVerificationEmail(
-    credentials: credentialsFormForgot
+    credentials: credentialsFormForgot,
+    captchaToken?: string | null
   ): Observable<ResponseGlobalServer> {
     return this.http.post<ResponseGlobalServer>(
       `${this.apiUrl}/email/verification-resend`,
-      credentials
+      credentials,
+      captchaOptions(captchaToken)
     );
   }
 

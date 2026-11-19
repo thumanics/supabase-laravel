@@ -173,6 +173,7 @@
                             [form]="confirmFormGroup"
                             [model]="confirmModel"
                             [fields]="confirmFormFields"></formly-form>
+                          <vex-captcha (token)="captcha.token.set($event)" />
                         </div>
                         @if (!isLoading) {
                           <div
@@ -186,7 +187,7 @@
                               Previous
                             </button>
                             <button
-                              [disabled]="confirmFormGroup.invalid"
+                              [disabled]="confirmFormGroup.invalid || !captcha.ready()"
                               (click)="submit()"
                               color="primary"
                               mat-flat-button>

@@ -16,7 +16,8 @@ rendered permanently under the login / forgot-password forms). -->
         <div class="p-6 flex flex-col">
           @if (!isLoading()) {
             @if (!isSuccess) {
-              <button (click)="resend()" color="primary" mat-raised-button>
+              <vex-captcha class="mb-3" (token)="captcha.token.set($event)" />
+              <button (click)="resend()" [disabled]="!captcha.ready()" color="primary" mat-raised-button>
                 <span class="uppercase">{{
                   "email_resend.button" | translate
                 }}</span>

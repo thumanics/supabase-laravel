@@ -26,6 +26,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use SupabaseLaravel\Auth\Console\KeysCommand;
 use SupabaseLaravel\Auth\Console\PruneCommand;
+use SupabaseLaravel\Auth\Contracts\CaptchaVerifier;
 use SupabaseLaravel\Auth\Contracts\EmailOtpSender;
 use SupabaseLaravel\Auth\Contracts\SmsSender;
 use SupabaseLaravel\Auth\Contracts\WebAuthnFactor;
@@ -33,6 +34,7 @@ use SupabaseLaravel\Auth\Guards\JwtGuard;
 use SupabaseLaravel\Auth\Http\Middleware\ApplyAuthSettings;
 use SupabaseLaravel\Auth\Http\Middleware\AuthenticateSession;
 use SupabaseLaravel\Auth\Http\Middleware\EnsureAal2;
+use SupabaseLaravel\Auth\Http\Middleware\EnsureCaptcha;
 use SupabaseLaravel\Auth\Http\Middleware\EnsureRecentAuthentication;
 use SupabaseLaravel\Auth\Http\Middleware\EnsureSignupEnabled;
 use SupabaseLaravel\Auth\Listeners\EndSessionOnLogout;
@@ -40,6 +42,8 @@ use SupabaseLaravel\Auth\Listeners\RecordAuthEvents;
 use SupabaseLaravel\Auth\Listeners\StartSessionOnLogin;
 use SupabaseLaravel\Auth\Services\AuditLogger;
 use SupabaseLaravel\Auth\Services\BanService;
+use SupabaseLaravel\Auth\Services\Captcha\CaptchaManager;
+use SupabaseLaravel\Auth\Services\Captcha\PowCaptcha;
 use SupabaseLaravel\Auth\Services\Hibp;
 use SupabaseLaravel\Auth\Services\InvitationService;
 use SupabaseLaravel\Auth\Services\Jwt;
@@ -90,6 +94,11 @@ class AuthServiceProvider extends ServiceProvider
             };
         });
         $this->app->bind(EmailOtpSender::class, OtpzEmailOtpSender::class);
+        // The CAPTCHA of the public forms: the verifier is the provider chosen
+        // in the settings, resolved at each use.
+        $this->app->singleton(PowCaptcha::class);
+        $this->app->singleton(CaptchaManager::class);
+        $this->app->bind(CaptchaVerifier::class, fn ($app): CaptchaVerifier => $app->make(CaptchaManager::class)->verifier());
         $this->app->singleton(PasskeyService::class);
         $this->app->singleton(SsoService::class);
         $this->app->singleton(OidcClient::class);
@@ -117,6 +126,7 @@ class AuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('auth.aal2', EnsureAal2::class);
         $router->aliasMiddleware('auth.reauth', EnsureRecentAuthentication::class);
         $router->aliasMiddleware('auth.signup', EnsureSignupEnabled::class);
+        $router->aliasMiddleware('auth.captcha', EnsureCaptcha::class);
 
         // Every /api request (and every /auth/v1 one): load the device
         // session, enforce its expiry, expose auth.session_id / auth.aal.
@@ -221,6 +231,8 @@ class AuthServiceProvider extends ServiceProvider
         // or signed); the limit keeps one address from making the server
         // call the providers in a loop.
         RateLimiter::for('supabase-auth.sso', fn (Request $request) => Limit::perMinute(30)->by('sb-sso|'.$request->ip()));
+        // A challenge costs the server a hash and nothing to ask for.
+        RateLimiter::for('supabase-auth.captcha', fn (Request $request) => Limit::perMinute(60)->by('sb-captcha|'.$request->ip()));
         RateLimiter::for('supabase-auth.magiclink', fn (Request $request) => Limit::perMinute(3)->by('sb-magic|'.$byEmailAndIp($request)));
     }
 

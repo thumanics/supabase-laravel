@@ -1,7 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateModule } from '@ngx-translate/core';
+import { signal } from '@angular/core';
+import { ConnectivityService } from 'src/app/core/offline/connectivity.service';
 import { AuthClient, AuthError, AuthResult } from 'src/app/core/auth-client';
+import { CaptchaService } from 'src/app/core/captcha/captcha.service';
 import { SMS_RESEND_SECONDS, SMS_THROTTLED_SECONDS, normalizePhone, normalizeSmsCode, signInErrorKey } from './sign-in-errors';
 import { SmsSignInComponent } from './sms-sign-in.component';
 
@@ -34,6 +37,48 @@ describe('sign-in by text message', () => {
       expect(signInErrorKey(new AuthError('', 500, 'whatever'))).toBe('sign_in.errors.generic');
       // A passkey prompt the person closed is not an error to show.
       expect(signInErrorKey(new AuthError('', 0, 'webauthn_cancelled'))).toBeNull();
+    });
+  });
+
+  describe('SmsSignInComponent with the CAPTCHA on', () => {
+    it('keeps the button off until a token is ready and sends the token with the code request', async () => {
+      const auth = jasmine.createSpyObj<Pick<AuthClient, 'signInWithOtp' | 'verifyPhoneOtp'>>('AuthClient', ['signInWithOtp', 'verifyPhoneOtp']);
+      auth.signInWithOtp.and.callFake(() => ok({ message: 'sent' }));
+      const challenge = { algorithm: 'SHA-256', challenge: 'x', salt: 's', maxnumber: 1, signature: 'sig' };
+      const captcha = {
+        required: signal(true),
+        provider: signal('pow'),
+        siteKey: signal(null),
+        fetchChallenge: () => Promise.resolve(challenge),
+        solve: () => ({ result: Promise.resolve(1), cancel: () => undefined, token: Promise.resolve('solved-token') })
+      };
+
+      await TestBed.configureTestingModule({
+        imports: [SmsSignInComponent, TranslateModule.forRoot()],
+        providers: [
+          provideNoopAnimations(),
+          { provide: AuthClient, useValue: auth },
+          { provide: CaptchaService, useValue: captcha },
+          { provide: ConnectivityService, useValue: { online: signal(true) } }
+        ]
+      }).compileComponents();
+      const fixture = TestBed.createComponent(SmsSignInComponent);
+      fixture.detectChanges();
+      const send = (): HTMLButtonElement => fixture.nativeElement.querySelector('[data-testid="sms-send"]');
+      const input = fixture.nativeElement.querySelector('[data-testid="sms-phone"]') as HTMLInputElement;
+      input.value = '+33612345678';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      expect(send().disabled).toBeTrue();
+
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      fixture.detectChanges();
+      expect(send().disabled).toBeFalse();
+
+      await fixture.componentInstance.send();
+      expect(auth.signInWithOtp).toHaveBeenCalledOnceWith({ phone: '+33612345678', captchaToken: 'solved-token' });
     });
   });
 
@@ -97,7 +142,7 @@ describe('sign-in by text message', () => {
       await component.send();
       await settle();
 
-      expect(auth.signInWithOtp).toHaveBeenCalledOnceWith({ phone: '+33612345678' });
+      expect(auth.signInWithOtp).toHaveBeenCalledOnceWith({ phone: '+33612345678', captchaToken: null });
       expect(component.step()).toBe('code');
       expect(component.sentTo()).toBe('+33612345678');
       const code = element('sms-code') as HTMLInputElement;

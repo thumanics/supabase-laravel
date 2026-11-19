@@ -21,6 +21,8 @@ const SETTINGS: AuthSettingsValues = {
   passkeys_enabled: false,
   sms_enabled: false,
   sso_enabled: false,
+  captcha_enabled: false,
+  captcha_provider: 'pow',
   session_idle_minutes: 120,
   session_max_minutes: null,
   jwt_ttl_seconds: 3600,

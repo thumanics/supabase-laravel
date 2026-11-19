@@ -22,6 +22,8 @@ const VALUES: AuthSettingsValues = {
   passkeys_enabled: false,
   sms_enabled: false,
   sso_enabled: false,
+  captcha_enabled: false,
+  captcha_provider: 'pow',
   session_idle_minutes: 120,
   session_max_minutes: null,
   jwt_ttl_seconds: 3600,
@@ -36,7 +38,21 @@ const PROVIDERS: AuthSettingsProvider[] = [
 
 const state = (values: Partial<AuthSettingsValues> = {}, overridden: (keyof AuthSettingsValues)[] = []): AuthSettingsState => ({
   values: { ...VALUES, ...values },
-  meta: { defaults: VALUES, overridden, available_providers: ['github'], providers: PROVIDERS, socialite_installed: true }
+  meta: {
+    defaults: VALUES,
+    overridden,
+    available_providers: ['github'],
+    providers: PROVIDERS,
+    socialite_installed: true,
+    captcha: {
+      providers: [
+        { name: 'pow', configured: true },
+        { name: 'turnstile', configured: false },
+        { name: 'hcaptcha', configured: true }
+      ],
+      env: ['CAPTCHA_SITE_KEY', 'CAPTCHA_SECRET']
+    }
+  }
 });
 
 const APP_SETTINGS = {
@@ -202,6 +218,33 @@ describe('AuthSettingsComponent', () => {
     expect(toggle('google').disabled).toBeTrue();
     expect(host.querySelector('[data-testid="no-provider"]')).toBeNull();
     expect(host.querySelector('[data-testid="socialite-missing"]')).toBeNull();
+  });
+
+  it('switches the CAPTCHA on and picks its provider; a provider without keys cannot be saved', async () => {
+    await create();
+    auth.update.and.resolveTo({ data: state({ captcha_enabled: true, captcha_provider: 'hcaptcha' }, ['captcha_enabled', 'captcha_provider']), error: null });
+
+    // Turnstile has no keys on the server: the choice is refused, nothing is sent.
+    component.authForm.controls.captcha_provider.setValue('turnstile');
+    component.authForm.controls.captcha_provider.markAsDirty();
+    fixture.detectChanges();
+    expect(component.captchaBlocked()).toBeTrue();
+    expect(component.invalid()).toBeTrue();
+    expect(fixture.nativeElement.querySelector('[data-testid="captcha-blocked"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="captcha-env"]').textContent).toContain('CAPTCHA_SECRET');
+    expect(fixture.nativeElement.querySelector('[data-testid="save-auth"]').disabled).toBeTrue();
+
+    component.authForm.controls.captcha_provider.setValue('hcaptcha');
+    component.authForm.controls.captcha_enabled.setValue(true);
+    component.authForm.controls.captcha_enabled.markAsDirty();
+    fixture.detectChanges();
+    expect(component.captchaBlocked()).toBeFalse();
+
+    (app as unknown as { setting: Setting | null }).setting = APP_SETTINGS;
+    await component.save();
+    expect(auth.update).toHaveBeenCalledOnceWith({ captcha_enabled: true, captcha_provider: 'hcaptcha' });
+    // The guest pages follow without a reload.
+    expect(app.getSettings).toHaveBeenCalledTimes(3);
   });
 
   it('enabling a provider sends external_providers through the single Save', async () => {

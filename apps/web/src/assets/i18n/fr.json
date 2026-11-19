@@ -1680,7 +1680,9 @@
         "session_max_minutes": "Durée maximale d'une session (minutes)",
         "jwt_ttl_seconds": "Durée du jeton d'accès (secondes)",
         "refresh_ttl_minutes": "Durée du jeton de rafraîchissement (minutes)",
-        "external_providers": "Fournisseurs OAuth"
+        "external_providers": "Fournisseurs OAuth",
+        "captcha_enabled": "Protéger les formulaires publics par un CAPTCHA",
+        "captcha_provider": "Fournisseur du CAPTCHA"
       },
       "providers": {
         "configured": "Configuré",
@@ -1701,7 +1703,9 @@
         "jwt_ttl_seconds": "Clients mobiles et API.",
         "refresh_ttl_minutes": "Rotation à chaque usage.",
         "external_providers": "Tous les fournisseurs pris en charge. Un fournisseur s'active une fois ses identifiants renseignés sur le serveur.",
-        "no_provider": "Aucun fournisseur OAuth n'est pris en charge par ce serveur."
+        "no_provider": "Aucun fournisseur OAuth n'est pris en charge par ce serveur.",
+        "captcha_enabled": "Connexion, inscription, mot de passe oublié, lien magique, code par SMS et renvoi du courriel de vérification.",
+        "captcha_provider": "Preuve de travail : hébergée chez vous, sans tiers. Turnstile et hCaptcha demandent CAPTCHA_SITE_KEY et CAPTCHA_SECRET sur le serveur."
       },
       "app_fields": {
         "site_theme": "Thème de couleur",
@@ -1718,7 +1722,15 @@
         "access": "Inscriptions et accès",
         "limits": "Mots de passe, sessions et jetons"
       },
-      "reset_hint": "Les valeurs de la configuration sont reprises ; rien n'est enregistré avant « Enregistrer »."
+      "reset_hint": "Les valeurs de la configuration sont reprises ; rien n'est enregistré avant « Enregistrer ».",
+      "captcha": {
+        "pow": "Preuve de travail (auto-hébergée)",
+        "turnstile": "Cloudflare Turnstile",
+        "hcaptcha": "hCaptcha",
+        "configured": "Clés configurées",
+        "not_configured": "Clés manquantes",
+        "env_hint": "Variables à définir sur le serveur :"
+      }
     },
     "jobs": {
       "title": "Historique des jobs",
@@ -2384,7 +2396,10 @@
       "webauthn_unavailable": "Les clés d'accès ne sont pas utilisables sur cette page (connexion non sécurisée ou autre domaine).",
       "webauthn_failed": "L'appareil n'a pas pu terminer l'opération. Réessayez.",
       "rate_limited": "Trop de tentatives. Patientez une minute avant de réessayer.",
-      "generic": "Une erreur est survenue. Réessayez."
+      "generic": "Une erreur est survenue. Réessayez.",
+      "captcha_required": "Veuillez effectuer la vérification.",
+      "captcha_invalid": "La vérification a échoué ou a expiré. Réessayez.",
+      "captcha_unavailable": "Le service de vérification est indisponible. Réessayez plus tard."
     }
   },
   "sso_callback": {
@@ -3005,5 +3020,13 @@
   "module_offline": {
     "queued": "Enregistré sur cet appareil : l’enregistrement sera envoyé au retour du réseau.",
     "unavailable": "Hors ligne : les enregistrements de ce module ne sont pas encore copiés sur cet appareil."
+  },
+  "captcha": {
+    "label": "Vérification anti-robot",
+    "verifying": "Vérification…",
+    "verified": "Vérifié",
+    "offline": "Connexion requise pour la vérification.",
+    "error": "La vérification a échoué.",
+    "retry": "Réessayer"
   }
 }

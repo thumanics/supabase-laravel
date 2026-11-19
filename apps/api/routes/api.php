@@ -51,18 +51,18 @@ use Spatie\Permission\Models\Role;
 */
 Route::group(['middleware' => ['language', 'user.is.blocked']], function () {
     Route::post('login', [AuthenticateController::class, 'login'])
-        ->middleware(['isadmin:user', 'throttle:login'])
+        ->middleware(['isadmin:user', 'throttle:login', 'auth.captcha'])
         ->defaults('expected_role', 'user');
     Route::post('admin/login', [AuthenticateController::class, 'login'])
-        ->middleware(['isadmin:admin', 'throttle:login'])
+        ->middleware(['isadmin:admin', 'throttle:login', 'auth.captcha'])
         ->defaults('expected_role', 'admin');
     // `auth.signup`: refused (403 signup_disabled) when an administrator closed
     // the sign-ups (packages/auth settings).
-    Route::post('register', [RegisterController::class, 'store'])->middleware(['auth.signup', 'throttle:register']);
+    Route::post('register', [RegisterController::class, 'store'])->middleware(['auth.signup', 'throttle:register', 'auth.captcha']);
 
-    Route::post('forgot-password', [ForgotPasswordController::class, 'index'])->middleware('throttle:password-reset');
+    Route::post('forgot-password', [ForgotPasswordController::class, 'index'])->middleware(['throttle:password-reset', 'auth.captcha']);
     Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])->middleware('throttle:password-reset')->name('password-reset');
-    Route::post('/email/verification-resend', [AuthenticateController::class, 'resendVerificationEmail'])->middleware('throttle:password-reset');
+    Route::post('/email/verification-resend', [AuthenticateController::class, 'resendVerificationEmail'])->middleware(['throttle:password-reset', 'auth.captcha']);
     Route::get('/email/verify/{id}/{hash}/{uuid}', [EmailVerifyController::class, 'verify'])->name('email.verify');
 
     // Public branding (name, logo, description) consumed by the login screen.

@@ -7,6 +7,7 @@ use SupabaseLaravel\Auth\Http\Controllers\AdminInviteController;
 use SupabaseLaravel\Auth\Http\Controllers\AdminSessionController;
 use SupabaseLaravel\Auth\Http\Controllers\AdminSsoProviderController;
 use SupabaseLaravel\Auth\Http\Controllers\AuthSettingsController;
+use SupabaseLaravel\Auth\Http\Controllers\CaptchaController;
 use SupabaseLaravel\Auth\Http\Controllers\ExternalProviderController;
 use SupabaseLaravel\Auth\Http\Controllers\FactorController;
 use SupabaseLaravel\Auth\Http\Controllers\JwksController;
@@ -26,12 +27,15 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
     ->group(function () {
         // ---- Public -----------------------------------------------------------
         Route::get('/.well-known/jwks.json', JwksController::class)->name('jwks');
-        Route::post('/token', TokenController::class)->middleware('throttle:supabase-auth.token')->name('token');
-        Route::post('/magiclink', [MagicLinkController::class, 'send'])->middleware('throttle:supabase-auth.magiclink')->name('magiclink');
+        // Public forms: `auth.captcha` asks for a CAPTCHA token once an administrator
+        // turned it on (the refresh of a session never needs one).
+        Route::get('/captcha/challenge', [CaptchaController::class, 'challenge'])->middleware('throttle:supabase-auth.captcha')->name('captcha.challenge');
+        Route::post('/token', TokenController::class)->middleware(['throttle:supabase-auth.token', 'auth.captcha:password-grant'])->name('token');
+        Route::post('/magiclink', [MagicLinkController::class, 'send'])->middleware(['throttle:supabase-auth.magiclink', 'auth.captcha'])->name('magiclink');
         Route::post('/verify', [MagicLinkController::class, 'verify'])->middleware('throttle:supabase-auth.token')->name('verify');
         Route::get('/authorize', [ExternalProviderController::class, 'authorize'])->name('authorize');
         Route::get('/callback/{provider}', [ExternalProviderController::class, 'callback'])->name('callback');
-        Route::post('/otp', [PhoneOtpController::class, 'send'])->middleware('throttle:supabase-auth.sms')->name('otp');
+        Route::post('/otp', [PhoneOtpController::class, 'send'])->middleware(['throttle:supabase-auth.sms', 'auth.captcha'])->name('otp');
         Route::post('/otp/verify', [PhoneOtpController::class, 'verify'])->middleware('throttle:supabase-auth.sms-verify')->name('otp.verify');
         Route::post('/passkeys/sign-in/options', [PasskeyController::class, 'signInOptions'])->middleware('throttle:supabase-auth.passkey')->name('passkeys.sign-in.options');
         Route::post('/passkeys/sign-in', [PasskeyController::class, 'signIn'])->middleware('throttle:supabase-auth.passkey')->name('passkeys.sign-in');

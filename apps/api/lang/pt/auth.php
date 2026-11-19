@@ -36,4 +36,9 @@ return [
     'account_blocked_notice' => 'A sua conta foi bloqueada.',
     'account_unblocked_notice' => 'A sua conta foi desbloqueada.',
 
+    // CAPTCHA dos formulários públicos (packages/auth, middleware auth.captcha)
+    'captcha_required' => 'Conclua a verificação.',
+    'captcha_invalid' => 'A verificação falhou ou expirou. Tente novamente.',
+    'captcha_unavailable' => 'O serviço de verificação está indisponível. Tente novamente mais tarde.',
+
 ];
