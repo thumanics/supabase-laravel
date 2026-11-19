@@ -20,6 +20,33 @@ class MenuSeederTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * A fresh install (migrate:fresh --seed) has the sidebar of a migrated
+     * one: every menu migration finds its entries already seeded and adds
+     * nothing. A new screen forgotten in MenuSeeder fails here.
+     */
+    public function test_a_fresh_seed_already_has_every_entry_the_menu_migrations_add(): void
+    {
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'api']);
+        foreach (array_keys(CategorySeeder::GROUPS) as $order => $name) {
+            Category::create(['name' => $name, 'order' => $order + 1]);
+        }
+        $this->seed(MenuSeeder::class);
+
+        $before = Menu::query()->orderBy('slug')->get(['slug', 'route', 'category_id', 'order'])->toArray();
+        $this->assertSame(count($before), count(array_unique(array_column($before, 'order'))), 'Two built-in entries share an order.');
+
+        $migrations = glob(database_path('migrations/*_menu*.php')) ?: [];
+        $migrations = array_filter($migrations, static fn (string $file): bool => ! str_contains($file, 'create_menus_table')
+            && ! str_contains($file, 'add_category_to_menus') && ! str_contains($file, 'add_order_to_menus') && ! str_contains($file, 'group_sidebar_menus'));
+        $this->assertGreaterThanOrEqual(12, count($migrations));
+
+        foreach ($migrations as $file) {
+            (require $file)->up();
+            $this->assertSame($before, Menu::query()->orderBy('slug')->get(['slug', 'route', 'category_id', 'order'])->toArray(), basename($file).' added or changed an entry.');
+        }
+    }
+
     public function test_reseeding_keeps_module_menus_and_restores_the_built_in_entries(): void
     {
         Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'api']);
@@ -77,7 +104,10 @@ class MenuSeederTest extends TestCase
             ->groupBy(fn (Menu $menu): string => $menu->category->name)
             ->map(fn ($menus): array => $menus->pluck('slug')->all());
 
-        $this->assertSame(['studio-tables', 'studio-storage', 'studio-vector'], $grouped['Données']);
+        $this->assertSame([
+            'studio-tables', 'studio-sql', 'studio-storage', 'studio-vector', 'studio-policies', 'studio-sso',
+            'studio-database', 'studio-connections', 'studio-advisor', 'studio-reports', 'studio-log-drains',
+        ], $grouped['Données']);
         $this->assertSame(['users', 'roles', 'permissions', 'studio-auth'], $grouped['Accès']);
         $this->assertSame(['studio-realtime', 'studio-cron', 'studio-webhooks'], $grouped['Automatisation']);
         $this->assertSame('/index/studio/ops/auth-settings', Menu::query()->where('slug', 'studio-auth')->value('route'));
