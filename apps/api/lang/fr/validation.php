@@ -196,4 +196,7 @@ return [
 
     'attributes' => [],
 
+    // Runtime module file fields (ModuleRecordValidator).
+    'module_file_not_readable' => 'Vous ne pouvez joindre qu’un fichier que vous avez envoyé ou que vous pouvez déjà lire.',
+
 ];

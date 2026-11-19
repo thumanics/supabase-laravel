@@ -196,4 +196,7 @@ return [
 
     'attributes' => [],
 
+    // Runtime module file fields (ModuleRecordValidator).
+    'module_file_not_readable' => 'Só pode anexar um ficheiro que enviou ou que já pode ler.',
+
 ];

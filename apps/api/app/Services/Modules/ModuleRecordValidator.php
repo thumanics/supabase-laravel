@@ -5,6 +5,7 @@ namespace App\Services\Modules;
 use App\Models\Module;
 use App\Models\ModuleRecord;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +20,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ModuleRecordValidator
 {
+    private const FILE_BUCKET = 'module-files';
+
     /**
      * @param  array<string, mixed>  $payload  the raw field values sent by the client
      * @return array<string, mixed> the sanitised document to persist
@@ -46,8 +49,9 @@ class ModuleRecordValidator
             $this->attributes($module)
         );
 
-        $validator->after(function ($validator) use ($module, $merged, $existing) {
+        $validator->after(function ($validator) use ($module, $merged, $existing, $current) {
             $this->assertUniqueValues($validator, $module, $merged, $existing);
+            $this->assertFileReferences($validator, $module, $merged, $current);
         });
 
         $validator->validate();
@@ -226,6 +230,52 @@ class ModuleRecordValidator
         }
 
         return $values;
+    }
+
+    /**
+     * A `file` field may name `module-files/<object>` only when the object is the caller's own, or one the caller
+     * already reads through a record of a module open to them (copying a reference between records), or when the
+     * caller is an administrator. An object that does not exist yet (an upload still queued on a device) is let
+     * through: it is judged when it is read (public.module_file_readable_by()). A value the record already holds
+     * is left alone.
+     *
+     * @param  array<string, mixed>  $document
+     * @param  array<string, mixed>  $current
+     */
+    private function assertFileReferences($validator, Module $module, array $document, array $current): void
+    {
+        $user = request()->user();
+
+        if ($user === null || DB::connection()->getDriverName() !== 'pgsql' || $user->hasRole('admin')) {
+            return;
+        }
+
+        $prefix = self::FILE_BUCKET.'/';
+
+        foreach ($module->fieldMap() as $key => $field) {
+            $value = $document[$key] ?? null;
+
+            if (($field['type'] ?? null) !== 'file' || ! is_string($value) || ! str_starts_with($value, $prefix) || strlen($value) === strlen($prefix)) {
+                continue;
+            }
+
+            if (($current[$key] ?? null) === $value) {
+                continue;
+            }
+
+            $name = substr($value, strlen($prefix));
+            $owner = DB::table('storage_objects')->where('bucket_id', self::FILE_BUCKET)->where('name', $name)->value('owner_id');
+
+            if ($owner === null || (string) $owner === (string) $user->getKey()) {
+                continue;
+            }
+
+            $readable = DB::selectOne('select public.module_file_readable_by(?, ?, ?) as ok', [self::FILE_BUCKET, $name, (string) $user->getKey()]);
+
+            if (! (bool) ($readable->ok ?? false)) {
+                $validator->errors()->add($key, __('validation.module_file_not_readable'));
+            }
+        }
     }
 
     /**

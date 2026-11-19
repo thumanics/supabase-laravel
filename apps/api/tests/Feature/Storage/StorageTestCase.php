@@ -70,6 +70,7 @@ abstract class StorageTestCase extends TestCase
         foreach (['select', 'insert', 'update'] as $command) {
             Rls::dropPolicy('storage_objects', "chat_attachments_{$command}_member");
         }
+        Rls::dropPolicy('storage_objects', 'module_files_select_record_reader');
 
         Role::findOrCreate('user', 'api');
         Role::findOrCreate('admin', 'api');
