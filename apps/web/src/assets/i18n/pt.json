@@ -199,7 +199,8 @@
     "studio-advisor": "Conselheiro",
     "studio-reports": "Relatórios",
     "offline-sync": "Sincronização",
-    "studio-log-drains": "Registos externos"
+    "studio-log-drains": "Registos externos",
+    "studio-alerts": "Alertas"
   },
   "settings_page": {
     "sections": {
@@ -2604,6 +2605,10 @@
       "cron": {
         "title": "Tarefas agendadas",
         "hint": "Histórico das execuções cron."
+      },
+      "alerts": {
+        "title": "Alertas",
+        "hint": "Avaliação das regras e duração do histórico. As regras, canais e silêncios gerem-se em Alertas."
       }
     },
     "fields": {
@@ -2655,7 +2660,9 @@
       "sql_max_rows": "Linhas máximas devolvidas",
       "sql_timeout_ms": "Tempo máximo de uma consulta (ms)",
       "rest_read_primary_after_write_seconds": "Leitura no primário após uma escrita (segundos)",
-      "cron_retention_days": "Retenção do histórico das tarefas cron (dias)"
+      "cron_retention_days": "Retenção do histórico das tarefas cron (dias)",
+      "alerts_enabled": "Avaliar as regras de alerta a cada minuto",
+      "alerts_retention_days": "Conservação do histórico de alertas (dias)"
     },
     "source": {
       "default": "predefinido (.env)",
@@ -3461,6 +3468,202 @@
       "bucket": "Bucket",
       "objects": "Objetos",
       "size": "Tamanho"
+    }
+  },
+  "studio_alerts": {
+    "title": "Alertas",
+    "lead": "Vigia as métricas da API, da base de dados, das tarefas e das cópias de segurança. Uma regra dispara quando a sua condição se mantém durante o tempo pedido e avisa os seus canais; é resolvida quando a condição desaparece.",
+    "last_run": "Última avaliação: {{date}}.",
+    "never_run": "Ainda não houve nenhuma avaliação: verifique se o agendador está a correr (alerts:evaluate).",
+    "feature_off": "A avaliação dos alertas está desativada nesta instalação (STUDIO_ALERTS).",
+    "banner": "{{count}} alerta(s) ativo(s):",
+    "tabs": {
+      "rules": "Regras",
+      "channels": "Canais",
+      "history": "Histórico",
+      "silences": "Silêncios"
+    },
+    "states": {
+      "ok": "OK",
+      "pending": "Pendente",
+      "firing": "Disparada",
+      "unknown": "Desconhecida",
+      "na": "Não aplicável",
+      "disabled": "Desativada"
+    },
+    "severities": {
+      "info": "Info",
+      "warning": "Aviso",
+      "critical": "Crítica"
+    },
+    "columns": {
+      "rule": "Regra",
+      "state": "Estado",
+      "value": "Valor / limite",
+      "enabled": "Ativa",
+      "channel": "Canal",
+      "target": "Destino",
+      "date": "Data",
+      "event": "Evento",
+      "detail": "Detalhe"
+    },
+    "metrics": {
+      "api_5xx_rate": "Taxa de erros 5xx da API",
+      "api_4xx_rate": "Taxa de erros 4xx da API",
+      "api_p95_latency_ms": "Latência p95 da API",
+      "api_requests_per_minute": "Pedidos da API por minuto",
+      "db_connections_percent": "Ligações à base de dados usadas",
+      "db_cache_hit_percent": "Taxa de cache da base de dados",
+      "db_size_gb": "Tamanho da base de dados",
+      "db_deadlocks": "Bloqueios mútuos da base de dados",
+      "failed_jobs": "Tarefas falhadas",
+      "pending_jobs_max": "Tarefas pendentes (fila mais cheia)",
+      "replica_lag_seconds": "Atraso da réplica",
+      "backup_age_hours": "Idade da última cópia de segurança",
+      "log_drain_failures": "Falhas consecutivas das exportações de registos",
+      "realtime_outbox_pending": "Eventos em tempo real pendentes"
+    },
+    "rules": {
+      "add": "Adicionar uma regra",
+      "empty": "Nenhuma regra de alerta.",
+      "created": "Regra adicionada.",
+      "saved": "Regra guardada.",
+      "deleted": "Regra eliminada.",
+      "switched_on": "Regra ativada.",
+      "switched_off": "Regra desativada.",
+      "delete_confirm": "Eliminar a regra «{{name}}»?",
+      "toggle": "Ativar a regra {{name}}",
+      "window_for": "em {{window}} min, mantida {{for}} avaliação(ões)",
+      "silenced": "Notificações em silêncio",
+      "no_value": "Ainda sem valor",
+      "evaluated": "Avaliada em {{date}}",
+      "current_value": "Valor atual: {{value}}",
+      "current_loading": "A ler o valor atual…",
+      "dialog": {
+        "add_title": "Nova regra",
+        "edit_title": "Editar a regra"
+      },
+      "fields": {
+        "name": "Nome",
+        "metric": "Métrica",
+        "comparator": "Comparador",
+        "threshold": "Limite",
+        "severity": "Gravidade",
+        "window": "Janela (min)",
+        "for": "Manutenção (avaliações)",
+        "repeat": "Repetição (min)",
+        "channels": "Canais",
+        "notes": "Notas",
+        "enabled": "Regra ativa"
+      },
+      "hints": {
+        "window": "O valor é calculado nos últimos N minutos.",
+        "for": "Avaliações consecutivas antes de disparar (0: logo).",
+        "repeat": "0: não notificar de novo.",
+        "channels": "Sem canal: a regra é avaliada sem avisar ninguém."
+      }
+    },
+    "channels": {
+      "add": "Adicionar um canal",
+      "empty": "Nenhum canal de notificação.",
+      "created": "Canal adicionado.",
+      "saved": "Canal guardado.",
+      "deleted": "Canal eliminado.",
+      "delete_confirm": "Eliminar o canal «{{name}}»?",
+      "toggle": "Ativar o canal {{name}}",
+      "test": "Enviar um teste",
+      "test_ok": "Mensagem de teste enviada.",
+      "test_failed": "O teste falhou.",
+      "test_failed_detail": "O teste falhou: {{message}}",
+      "last_test_ok": "Último teste bem-sucedido em {{date}}",
+      "last_test_failed": "Último teste falhado em {{date}}",
+      "secret_configured": "Endereço secreto guardado",
+      "in_app_help": "Uma notificação na aplicação para cada administrador, em tempo real.",
+      "types": {
+        "email": "E-mail",
+        "webhook": "Webhook",
+        "sms": "SMS",
+        "in_app": "Na aplicação"
+      },
+      "types_help": {
+        "email": "Um e-mail é enviado a cada destinatário.",
+        "webhook": "Uma mensagem JSON é enviada para o endereço indicado.",
+        "sms": "Um SMS é enviado pelo serviço SMS da plataforma.",
+        "in_app": "Os administradores recebem uma notificação."
+      },
+      "presets": {
+        "generic": "Genérico (JSON)",
+        "slack": "Slack",
+        "teams": "Microsoft Teams",
+        "discord": "Discord"
+      },
+      "dialog": {
+        "add_title": "Novo canal",
+        "edit_title": "Editar o canal"
+      },
+      "fields": {
+        "name": "Nome",
+        "type": "Tipo",
+        "recipients": "Destinatários",
+        "phones": "Números",
+        "preset": "Formato",
+        "url": "Endereço do webhook",
+        "header_name": "Cabeçalho HTTP (nome)",
+        "header_value": "Cabeçalho HTTP (valor)",
+        "enabled": "Canal ativo"
+      },
+      "hints": {
+        "recipients": "Um por linha ou separados por vírgulas.",
+        "phones": "Formato internacional: +33612345678, um por linha.",
+        "url": "O endereço é cifrado e nunca mais é mostrado.",
+        "url_keep": "Endereço guardado: deixe vazio para o manter.",
+        "header_name": "Opcional, por exemplo Authorization.",
+        "secret": "Valor secreto, cifrado.",
+        "secret_keep": "Valor guardado: deixe vazio para o manter."
+      },
+      "errors": {
+        "recipients": "Endereços de e-mail inválidos.",
+        "phones": "Números inválidos (+33612345678).",
+        "url": "Endereço http(s) inválido.",
+        "header_name": "Nome de cabeçalho inválido."
+      }
+    },
+    "history": {
+      "type": "Tipo",
+      "severity": "Gravidade",
+      "rule": "Regra",
+      "any": "Todos",
+      "empty": "Nenhum evento.",
+      "retention": "O histórico é conservado {{days}} dias.",
+      "previous": "Anterior",
+      "next": "Seguinte",
+      "page": "Página {{page}} de {{last}} ({{total}} eventos)"
+    },
+    "events": {
+      "fired": "Disparada",
+      "resolved": "Resolvida",
+      "notified": "Notificado",
+      "notify_failed": "Falha de notificação"
+    },
+    "silences": {
+      "add": "Silenciar",
+      "empty": "Nenhum silêncio em curso.",
+      "empty_help": "Um silêncio suprime as notificações de uma regra (ou de todas) durante uma manutenção; os eventos continuam registados.",
+      "created": "Silêncio criado.",
+      "ended": "Silêncio terminado.",
+      "end": "Terminar",
+      "all_rules": "Todas as regras",
+      "rule": "Regra",
+      "until": "Até",
+      "until_help": "Hora local. No máximo um ano.",
+      "reason": "Motivo",
+      "hours": "{{count}} h",
+      "dialog_title": "Silenciar"
+    },
+    "errors": {
+      "reauthentication_required": "É necessária uma autenticação recente: introduza a palavra-passe e tente de novo.",
+      "invalid": "Alguns campos foram recusados.",
+      "number": "Introduza um número válido."
     }
   },
   "studio_log_drains": {

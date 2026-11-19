@@ -211,7 +211,8 @@
     "studio-advisor": "Advisor",
     "studio-reports": "Reports",
     "offline-sync": "Synchronisation",
-    "studio-log-drains": "Log drains"
+    "studio-log-drains": "Log drains",
+    "studio-alerts": "Alerts"
   },
   "settings_page": {
     "sections": {
@@ -2605,6 +2606,10 @@
       "cron": {
         "title": "Scheduled tasks",
         "hint": "History of the cron runs."
+      },
+      "alerts": {
+        "title": "Alerts",
+        "hint": "Rule evaluation and how long the history is kept. Rules, channels and silences are managed in Alerts."
       }
     },
     "fields": {
@@ -2656,7 +2661,9 @@
       "sql_max_rows": "Maximum rows returned",
       "sql_timeout_ms": "Query timeout (ms)",
       "rest_read_primary_after_write_seconds": "Read from the primary after a write (seconds)",
-      "cron_retention_days": "Cron run history retention (days)"
+      "cron_retention_days": "Cron run history retention (days)",
+      "alerts_enabled": "Evaluate the alert rules every minute",
+      "alerts_retention_days": "Alert history retention (days)"
     },
     "source": {
       "default": "default (.env)",
@@ -3462,6 +3469,202 @@
       "bucket": "Bucket",
       "objects": "Objects",
       "size": "Size"
+    }
+  },
+  "studio_alerts": {
+    "title": "Alerts",
+    "lead": "Watches the metrics of the API, the database, the jobs and the backups. A rule fires when its condition holds for the requested time, then notifies its channels; it resolves when the condition clears.",
+    "last_run": "Last evaluation: {{date}}.",
+    "never_run": "No evaluation has run yet: check that the scheduler is running (alerts:evaluate).",
+    "feature_off": "Alert evaluation is switched off on this installation (STUDIO_ALERTS).",
+    "banner": "{{count}} alert(s) firing:",
+    "tabs": {
+      "rules": "Rules",
+      "channels": "Channels",
+      "history": "History",
+      "silences": "Silences"
+    },
+    "states": {
+      "ok": "OK",
+      "pending": "Pending",
+      "firing": "Firing",
+      "unknown": "Unknown",
+      "na": "Not applicable",
+      "disabled": "Disabled"
+    },
+    "severities": {
+      "info": "Info",
+      "warning": "Warning",
+      "critical": "Critical"
+    },
+    "columns": {
+      "rule": "Rule",
+      "state": "State",
+      "value": "Value / threshold",
+      "enabled": "Enabled",
+      "channel": "Channel",
+      "target": "Target",
+      "date": "Date",
+      "event": "Event",
+      "detail": "Detail"
+    },
+    "metrics": {
+      "api_5xx_rate": "API 5xx error rate",
+      "api_4xx_rate": "API 4xx error rate",
+      "api_p95_latency_ms": "API p95 latency",
+      "api_requests_per_minute": "API requests per minute",
+      "db_connections_percent": "Database connections used",
+      "db_cache_hit_percent": "Database cache hit ratio",
+      "db_size_gb": "Database size",
+      "db_deadlocks": "Database deadlocks",
+      "failed_jobs": "Failed jobs",
+      "pending_jobs_max": "Pending jobs (busiest queue)",
+      "replica_lag_seconds": "Replica lag",
+      "backup_age_hours": "Age of the last backup",
+      "log_drain_failures": "Consecutive log drain failures",
+      "realtime_outbox_pending": "Pending realtime events"
+    },
+    "rules": {
+      "add": "Add a rule",
+      "empty": "No alert rule.",
+      "created": "Rule added.",
+      "saved": "Rule saved.",
+      "deleted": "Rule deleted.",
+      "switched_on": "Rule enabled.",
+      "switched_off": "Rule disabled.",
+      "delete_confirm": "Delete the rule “{{name}}”?",
+      "toggle": "Enable the rule {{name}}",
+      "window_for": "over {{window}} min, held {{for}} evaluation(s)",
+      "silenced": "Notifications silenced",
+      "no_value": "No value yet",
+      "evaluated": "Evaluated {{date}}",
+      "current_value": "Current value: {{value}}",
+      "current_loading": "Reading the current value…",
+      "dialog": {
+        "add_title": "New rule",
+        "edit_title": "Edit the rule"
+      },
+      "fields": {
+        "name": "Name",
+        "metric": "Metric",
+        "comparator": "Comparator",
+        "threshold": "Threshold",
+        "severity": "Severity",
+        "window": "Window (min)",
+        "for": "Hold (evaluations)",
+        "repeat": "Repeat (min)",
+        "channels": "Channels",
+        "notes": "Notes",
+        "enabled": "Rule enabled"
+      },
+      "hints": {
+        "window": "The value is computed over the last N minutes.",
+        "for": "Consecutive evaluations before it fires (0: at once).",
+        "repeat": "0: do not notify again.",
+        "channels": "No channel: the rule is evaluated without telling anyone."
+      }
+    },
+    "channels": {
+      "add": "Add a channel",
+      "empty": "No notification channel.",
+      "created": "Channel added.",
+      "saved": "Channel saved.",
+      "deleted": "Channel deleted.",
+      "delete_confirm": "Delete the channel “{{name}}”?",
+      "toggle": "Enable the channel {{name}}",
+      "test": "Send a test",
+      "test_ok": "Test message sent.",
+      "test_failed": "The test failed.",
+      "test_failed_detail": "The test failed: {{message}}",
+      "last_test_ok": "Last test succeeded on {{date}}",
+      "last_test_failed": "Last test failed on {{date}}",
+      "secret_configured": "Secret address stored",
+      "in_app_help": "An in-app notification for each administrator, in real time.",
+      "types": {
+        "email": "E-mail",
+        "webhook": "Webhook",
+        "sms": "SMS",
+        "in_app": "In-app"
+      },
+      "types_help": {
+        "email": "An e-mail is sent to each recipient.",
+        "webhook": "A JSON message is posted to the given address.",
+        "sms": "An SMS is sent by the platform SMS service.",
+        "in_app": "Administrators get a notification."
+      },
+      "presets": {
+        "generic": "Generic (JSON)",
+        "slack": "Slack",
+        "teams": "Microsoft Teams",
+        "discord": "Discord"
+      },
+      "dialog": {
+        "add_title": "New channel",
+        "edit_title": "Edit the channel"
+      },
+      "fields": {
+        "name": "Name",
+        "type": "Type",
+        "recipients": "Recipients",
+        "phones": "Numbers",
+        "preset": "Format",
+        "url": "Webhook address",
+        "header_name": "HTTP header (name)",
+        "header_value": "HTTP header (value)",
+        "enabled": "Channel enabled"
+      },
+      "hints": {
+        "recipients": "One per line or comma separated.",
+        "phones": "International format: +33612345678, one per line.",
+        "url": "The address is encrypted and never shown again.",
+        "url_keep": "Address stored: leave empty to keep it.",
+        "header_name": "Optional, for example Authorization.",
+        "secret": "Secret value, encrypted.",
+        "secret_keep": "Value stored: leave empty to keep it."
+      },
+      "errors": {
+        "recipients": "Invalid e-mail addresses.",
+        "phones": "Invalid numbers (+33612345678).",
+        "url": "Invalid http(s) address.",
+        "header_name": "Invalid header name."
+      }
+    },
+    "history": {
+      "type": "Type",
+      "severity": "Severity",
+      "rule": "Rule",
+      "any": "Any",
+      "empty": "No event.",
+      "retention": "The history is kept {{days}} days.",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{page}} of {{last}} ({{total}} events)"
+    },
+    "events": {
+      "fired": "Fired",
+      "resolved": "Resolved",
+      "notified": "Notified",
+      "notify_failed": "Notification failed"
+    },
+    "silences": {
+      "add": "Silence",
+      "empty": "No silence in effect.",
+      "empty_help": "A silence suppresses the notifications of a rule (or of all) during a maintenance; the events are still recorded.",
+      "created": "Silence created.",
+      "ended": "Silence ended.",
+      "end": "End",
+      "all_rules": "All rules",
+      "rule": "Rule",
+      "until": "Until",
+      "until_help": "Local time. One year at most.",
+      "reason": "Reason",
+      "hours": "{{count}} h",
+      "dialog_title": "Silence"
+    },
+    "errors": {
+      "reauthentication_required": "A recent sign-in is required: enter your password then try again.",
+      "invalid": "Some fields were refused.",
+      "number": "Enter a valid number."
     }
   },
   "studio_log_drains": {

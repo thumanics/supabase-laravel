@@ -268,7 +268,7 @@ class DatabaseStatusController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function readConnection(): array
+    public function readConnection(): array
     {
         /** @var array<string, mixed>|null $read */
         $read = config('database.connections.'.self::READ_CONNECTION);

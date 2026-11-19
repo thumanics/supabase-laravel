@@ -1,0 +1,363 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_alerts.title' | translate }}</h1>
+    <span class="sp-grow"></span>
+    <button mat-stroked-button type="button" data-testid="alerts-refresh" [disabled]="loading()" (click)="load()">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+    @switch (tab()) {
+      @case (0) {
+        <button mat-flat-button color="primary" type="button" data-testid="rule-add" (click)="editRule(null)">
+          <mat-icon>add</mat-icon>
+          {{ 'studio_alerts.rules.add' | translate }}
+        </button>
+      }
+      @case (1) {
+        <button mat-flat-button color="primary" type="button" data-testid="channel-add" (click)="editChannel(null)">
+          <mat-icon>add</mat-icon>
+          {{ 'studio_alerts.channels.add' | translate }}
+        </button>
+      }
+      @case (3) {
+        <button mat-flat-button color="primary" type="button" data-testid="silence-add" (click)="addSilence()">
+          <mat-icon>add</mat-icon>
+          {{ 'studio_alerts.silences.add' | translate }}
+        </button>
+      }
+    }
+  </header>
+
+  @if (loading() && !overview()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert" data-testid="alerts-error">
+      {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}
+    </p>
+  }
+
+  @if (overview(); as data) {
+    <div class="sp-stack">
+      @if (firing().length > 0) {
+        <div role="alert" class="sp-alert al-banner" data-testid="alerts-banner">
+          <strong>{{ 'studio_alerts.banner' | translate: { count: firing().length } }}</strong>
+          @for (rule of firing(); track rule.id) {
+            <span class="ml-2">{{ rule.name }}{{ $last ? '' : ',' }}</span>
+          }
+        </div>
+      }
+
+      <div class="al-lead">
+        <p class="sp-row__help m-0">{{ 'studio_alerts.lead' | translate }}</p>
+        <p class="sp-row__help m-0 mt-1" data-testid="alerts-last-run">
+          @if (data.meta.last_run_at; as last) {
+            {{ 'studio_alerts.last_run' | translate: { date: (last | date: 'medium') } }}
+          } @else {
+            {{ 'studio_alerts.never_run' | translate }}
+          }
+        </p>
+        @if (!data.meta.enabled) {
+          <p role="alert" class="sp-alert p-0 m-0 mt-1" data-testid="alerts-disabled">{{ 'studio_alerts.feature_off' | translate }}</p>
+        }
+      </div>
+
+      <mat-tab-group [selectedIndex]="tab()" (selectedIndexChange)="tab.set($event)" animationDuration="0ms">
+        <mat-tab [label]="'studio_alerts.tabs.rules' | translate">
+          <div class="al-box mt-4">
+            @if (data.rules.length === 0) {
+              <div class="p-5" data-testid="rules-empty">
+                <p class="m-0 font-medium">{{ 'studio_alerts.rules.empty' | translate }}</p>
+              </div>
+            } @else {
+              <div class="sp-scroll">
+                <table class="sp-table sp-table--flush" data-testid="rules-table" [attr.aria-label]="'studio_alerts.tabs.rules' | translate">
+                  <thead>
+                    <tr>
+                      <th>{{ 'studio_alerts.columns.rule' | translate }}</th>
+                      <th>{{ 'studio_alerts.columns.state' | translate }}</th>
+                      <th>{{ 'studio_alerts.columns.value' | translate }}</th>
+                      <th>{{ 'studio_alerts.columns.enabled' | translate }}</th>
+                      <th class="text-right">{{ 'studio_ops.common.actions' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (rule of data.rules; track rule.id) {
+                      <tr [attr.data-testid]="'rule-row-' + rule.id">
+                        <td>
+                          <div class="font-medium break-words">{{ rule.name }}</div>
+                          <div class="sp-muted sp-small">
+                            {{ 'studio_alerts.metrics.' + rule.metric | translate }} {{ conditionText(rule) }}
+                            · {{ 'studio_alerts.rules.window_for' | translate: { window: rule.window_minutes, for: rule.for_minutes } }}
+                          </div>
+                          <div class="sp-muted sp-small">
+                            <span class="sp-pill" [class]="severityOf(rule.severity)">{{ 'studio_alerts.severities.' + rule.severity | translate }}</span>
+                            @for (id of rule.channels; track id) {
+                              <span class="ml-1">{{ channelName(id) }}{{ $last ? '' : ',' }}</span>
+                            }
+                          </div>
+                        </td>
+                        <td>
+                          <span class="sp-pill" [class]="stateTone(rule.status.display)" data-testid="rule-state">
+                            {{ 'studio_alerts.states.' + rule.status.display | translate }}
+                          </span>
+                          @if (rule.silenced) {
+                            <div class="sp-muted sp-small mt-1" data-testid="rule-silenced">{{ 'studio_alerts.rules.silenced' | translate }}</div>
+                          }
+                        </td>
+                        <td>
+                          <div data-testid="rule-value">
+                            @if (rule.status.last_value !== null) {
+                              <span class="al-mono">{{ rule.status.last_value }}{{ rule.unit ? ' ' + rule.unit : '' }}</span>
+                              <span class="sp-muted"> / {{ conditionText(rule) }}</span>
+                            } @else {
+                              <span class="sp-muted">{{ 'studio_alerts.rules.no_value' | translate }}</span>
+                            }
+                          </div>
+                          @if (rule.status.last_evaluated_at; as at) {
+                            <div class="sp-muted sp-small">{{ 'studio_alerts.rules.evaluated' | translate: { date: (at | date: 'medium') } }}</div>
+                          }
+                        </td>
+                        <td>
+                          <mat-slide-toggle
+                            data-testid="rule-toggle"
+                            [checked]="rule.enabled"
+                            [disabled]="busy() === 'rule-' + rule.id"
+                            [attr.aria-label]="'studio_alerts.rules.toggle' | translate: { name: rule.name }"
+                            (change)="setRuleEnabled(rule, $event)" />
+                        </td>
+                        <td class="text-right whitespace-nowrap">
+                          <button mat-icon-button type="button" data-testid="rule-silence" [attr.aria-label]="'studio_alerts.silences.add' | translate" [matTooltip]="'studio_alerts.silences.add' | translate" (click)="addSilence(rule)">
+                            <mat-icon>notifications_paused</mat-icon>
+                          </button>
+                          <button mat-icon-button type="button" data-testid="rule-edit" [disabled]="busy() === 'rule-' + rule.id" [attr.aria-label]="'studio_ops.common.edit' | translate" [matTooltip]="'studio_ops.common.edit' | translate" (click)="editRule(rule)">
+                            <mat-icon>edit</mat-icon>
+                          </button>
+                          <button mat-icon-button type="button" data-testid="rule-delete" [disabled]="busy() === 'rule-' + rule.id" [attr.aria-label]="'studio_ops.common.delete' | translate" [matTooltip]="'studio_ops.common.delete' | translate" (click)="removeRule(rule)">
+                            <mat-icon>delete</mat-icon>
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        </mat-tab>
+
+        <mat-tab [label]="'studio_alerts.tabs.channels' | translate">
+          <div class="al-box mt-4">
+            @if (data.channels.length === 0) {
+              <div class="p-5" data-testid="channels-empty">
+                <p class="m-0 font-medium">{{ 'studio_alerts.channels.empty' | translate }}</p>
+              </div>
+            } @else {
+              <div class="sp-scroll">
+                <table class="sp-table sp-table--flush" data-testid="channels-table" [attr.aria-label]="'studio_alerts.tabs.channels' | translate">
+                  <thead>
+                    <tr>
+                      <th>{{ 'studio_alerts.columns.channel' | translate }}</th>
+                      <th>{{ 'studio_alerts.columns.target' | translate }}</th>
+                      <th>{{ 'studio_alerts.columns.enabled' | translate }}</th>
+                      <th class="text-right">{{ 'studio_ops.common.actions' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (channel of data.channels; track channel.id) {
+                      <tr [attr.data-testid]="'channel-row-' + channel.id">
+                        <td>
+                          <div class="font-medium break-words">{{ channel.name }}</div>
+                          <div class="sp-muted sp-small">{{ 'studio_alerts.channels.types.' + channel.type | translate }}</div>
+                        </td>
+                        <td>
+                          <div class="al-mono break-all" data-testid="channel-target">
+                            @switch (channel.type) {
+                              @case ('email') {
+                                {{ (channel.settings.recipients ?? []).join(', ') }}
+                              }
+                              @case ('sms') {
+                                {{ (channel.settings.phones ?? []).join(', ') }}
+                              }
+                              @case ('webhook') {
+                                {{ channel.settings.host }} · {{ 'studio_alerts.channels.presets.' + (channel.settings.preset ?? 'generic') | translate }}
+                              }
+                              @default {
+                                {{ 'studio_alerts.channels.in_app_help' | translate }}
+                              }
+                            }
+                          </div>
+                          @if (channel.secrets_configured.length > 0) {
+                            <div class="sp-muted sp-small" data-testid="channel-secrets">{{ 'studio_alerts.channels.secret_configured' | translate }}</div>
+                          }
+                          @if (tests()[channel.id]; as result) {
+                            <div class="sp-small mt-1 break-words" [class.sp-alert]="!result.ok" [class.p-0]="!result.ok" [attr.role]="result.ok ? null : 'alert'" data-testid="channel-test-result">
+                              {{ result.ok ? ('studio_alerts.channels.test_ok' | translate) : ('studio_alerts.channels.test_failed_detail' | translate: { message: result.message }) }}
+                            </div>
+                          } @else if (channel.last_test_at) {
+                            <div class="sp-muted sp-small" data-testid="channel-last-test">
+                              {{ (channel.last_test_ok ? 'studio_alerts.channels.last_test_ok' : 'studio_alerts.channels.last_test_failed') | translate: { date: (channel.last_test_at | date: 'medium') } }}
+                            </div>
+                          }
+                        </td>
+                        <td>
+                          <mat-slide-toggle
+                            data-testid="channel-toggle"
+                            [checked]="channel.enabled"
+                            [disabled]="busy() === 'channel-' + channel.id"
+                            [attr.aria-label]="'studio_alerts.channels.toggle' | translate: { name: channel.name }"
+                            (change)="setChannelEnabled(channel, $event)" />
+                        </td>
+                        <td class="text-right whitespace-nowrap">
+                          <button mat-stroked-button class="sp-compact" type="button" data-testid="channel-test" [disabled]="busy() === 'channel-' + channel.id" (click)="testChannel(channel)">
+                            {{ 'studio_alerts.channels.test' | translate }}
+                          </button>
+                          <button mat-icon-button type="button" data-testid="channel-edit" [disabled]="busy() === 'channel-' + channel.id" [attr.aria-label]="'studio_ops.common.edit' | translate" [matTooltip]="'studio_ops.common.edit' | translate" (click)="editChannel(channel)">
+                            <mat-icon>edit</mat-icon>
+                          </button>
+                          <button mat-icon-button type="button" data-testid="channel-delete" [disabled]="busy() === 'channel-' + channel.id" [attr.aria-label]="'studio_ops.common.delete' | translate" [matTooltip]="'studio_ops.common.delete' | translate" (click)="removeChannel(channel)">
+                            <mat-icon>delete</mat-icon>
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        </mat-tab>
+
+        <mat-tab [label]="'studio_alerts.tabs.history' | translate">
+          <div class="al-filters">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ 'studio_alerts.history.type' | translate }}</mat-label>
+              <mat-select data-testid="filter-type" [value]="eventFilters().type" (selectionChange)="setFilter({ type: $event.value })">
+                <mat-option value="">{{ 'studio_alerts.history.any' | translate }}</mat-option>
+                @for (type of eventTypes; track type) {
+                  <mat-option [value]="type">{{ 'studio_alerts.events.' + type | translate }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ 'studio_alerts.history.severity' | translate }}</mat-label>
+              <mat-select data-testid="filter-severity" [value]="eventFilters().severity" (selectionChange)="setFilter({ severity: $event.value })">
+                <mat-option value="">{{ 'studio_alerts.history.any' | translate }}</mat-option>
+                @for (severity of severities; track severity) {
+                  <mat-option [value]="severity">{{ 'studio_alerts.severities.' + severity | translate }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ 'studio_alerts.history.rule' | translate }}</mat-label>
+              <mat-select data-testid="filter-rule" [value]="eventFilters().rule_id" (selectionChange)="setFilter({ rule_id: $event.value })">
+                <mat-option [value]="null">{{ 'studio_alerts.history.any' | translate }}</mat-option>
+                @for (rule of data.rules; track rule.id) {
+                  <mat-option [value]="rule.id">{{ rule.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+          @if (eventsError(); as failure) {
+            <p role="alert" class="sp-alert" data-testid="events-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
+          }
+          <div class="al-box mt-4">
+            @if (events(); as page) {
+              @if (page.items.length === 0) {
+                <div class="p-5" data-testid="events-empty">
+                  <p class="m-0 font-medium">{{ 'studio_alerts.history.empty' | translate }}</p>
+                  <p class="sp-row__help m-0">{{ 'studio_alerts.history.retention' | translate: { days: data.meta.retention_days } }}</p>
+                </div>
+              } @else {
+                <div class="sp-scroll">
+                  <table class="sp-table sp-table--flush" data-testid="events-table" [attr.aria-label]="'studio_alerts.tabs.history' | translate">
+                    <thead>
+                      <tr>
+                        <th>{{ 'studio_alerts.columns.date' | translate }}</th>
+                        <th>{{ 'studio_alerts.columns.event' | translate }}</th>
+                        <th>{{ 'studio_alerts.columns.rule' | translate }}</th>
+                        <th>{{ 'studio_alerts.columns.value' | translate }}</th>
+                        <th>{{ 'studio_alerts.columns.detail' | translate }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (event of page.items; track event.id) {
+                        <tr [attr.data-testid]="'event-row-' + event.id">
+                          <td class="whitespace-nowrap">{{ event.created_at | date: 'medium' }}</td>
+                          <td><span class="sp-pill" [class]="eventTone(event.type)">{{ 'studio_alerts.events.' + event.type | translate }}</span></td>
+                          <td>
+                            <div class="break-words">{{ event.rule_name }}</div>
+                            <div class="sp-muted sp-small">{{ 'studio_alerts.severities.' + event.severity | translate }}</div>
+                          </td>
+                          <td class="al-mono">
+                            @if (event.value !== null) {
+                              {{ event.value }} / {{ event.threshold }}
+                            }
+                          </td>
+                          <td class="break-words">
+                            @if (event.channel_name) {
+                              <span>{{ event.channel_name }}</span>
+                            }
+                            @if (event.detail) {
+                              <span class="sp-muted"> {{ event.detail }}</span>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <div class="flex items-center gap-2 p-3" data-testid="events-pager">
+                  <button mat-stroked-button class="sp-compact" type="button" data-testid="events-prev" [disabled]="page.meta.page <= 1" (click)="goToPage(page.meta.page - 1)">
+                    {{ 'studio_alerts.history.previous' | translate }}
+                  </button>
+                  <span class="sp-muted sp-small">{{ 'studio_alerts.history.page' | translate: { page: page.meta.page, last: page.meta.last_page, total: page.meta.total } }}</span>
+                  <button mat-stroked-button class="sp-compact" type="button" data-testid="events-next" [disabled]="page.meta.page >= page.meta.last_page" (click)="goToPage(page.meta.page + 1)">
+                    {{ 'studio_alerts.history.next' | translate }}
+                  </button>
+                </div>
+              }
+            }
+          </div>
+        </mat-tab>
+
+        <mat-tab [label]="'studio_alerts.tabs.silences' | translate">
+          <div class="al-box mt-4">
+            @if (data.silences.length === 0) {
+              <div class="p-5" data-testid="silences-empty">
+                <p class="m-0 font-medium">{{ 'studio_alerts.silences.empty' | translate }}</p>
+                <p class="sp-row__help m-0">{{ 'studio_alerts.silences.empty_help' | translate }}</p>
+              </div>
+            } @else {
+              <div class="sp-scroll">
+                <table class="sp-table sp-table--flush" data-testid="silences-table" [attr.aria-label]="'studio_alerts.tabs.silences' | translate">
+                  <thead>
+                    <tr>
+                      <th>{{ 'studio_alerts.columns.rule' | translate }}</th>
+                      <th>{{ 'studio_alerts.silences.until' | translate }}</th>
+                      <th>{{ 'studio_alerts.silences.reason' | translate }}</th>
+                      <th class="text-right">{{ 'studio_ops.common.actions' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (silence of data.silences; track silence.id) {
+                      <tr [attr.data-testid]="'silence-row-' + silence.id">
+                        <td>{{ ruleName(silence.rule_id) }}</td>
+                        <td class="whitespace-nowrap">{{ silence.until | date: 'medium' }}</td>
+                        <td class="break-words">{{ silence.reason }}</td>
+                        <td class="text-right">
+                          <button mat-stroked-button class="sp-compact" type="button" data-testid="silence-end" [disabled]="busy() === 'silence-' + silence.id" (click)="endSilence(silence)">
+                            {{ 'studio_alerts.silences.end' | translate }}
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+    </div>
+  }
+</div>

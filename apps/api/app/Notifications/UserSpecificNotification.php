@@ -98,6 +98,12 @@ class UserSpecificNotification extends Notification implements ShouldQueue
                 $baseData['model_type'] = $this->payloadData['user_block_status'] ?? null;
                 break;
 
+            case 'alert':
+                $baseData['message'] = $this->payloadData['message'] ?? $baseData['message'];
+                $baseData['notification_type'] = 'alert';
+                $baseData['model_type'] = $this->payloadData['rule'] ?? null;
+                break;
+
             case 'string':
                 $baseData['message'] = $this->payloadData['message'];
                 $baseData['notification_type'] = 'simple_text_legacy';

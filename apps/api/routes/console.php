@@ -67,3 +67,8 @@ Schedule::command('sync:prune')->dailyAt('03:15');
 // trims the buffer to studio.log_drains.buffer_max and purges what was shipped.
 Schedule::command('logs:drain')->everyMinute()->withoutOverlapping(5)
     ->when(fn (): bool => (bool) config('studio.log_drains.enabled', true));
+
+// Studio > Alerts: evaluates the rules (metrics of the reports, database,
+// backups, log drains), keeps their state and notifies the channels. The time
+// of the last run is what /api/health reports as the scheduler.
+Schedule::command('alerts:evaluate')->everyMinute()->withoutOverlapping(5);

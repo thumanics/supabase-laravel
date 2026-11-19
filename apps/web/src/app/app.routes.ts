@@ -234,6 +234,7 @@ export const appRoutes: VexRoutes = [
       { path: 'studio/reports', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/reports/reports.routes') },
       { path: 'studio/configuration', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/configuration/configuration.routes') },
       { path: 'studio/log-drains',canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/log-drains/log-drains.routes') },
+      { path: 'studio/alerts', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/alerts/alerts.routes') },
       { path: 'studio/sql', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/sql/sql.routes') },
       { path: 'studio/backups', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/backups/backups.routes') },
       // The backup card used to be reached as `backup`: it now lives in the studio.

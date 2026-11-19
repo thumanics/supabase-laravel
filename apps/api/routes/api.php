@@ -20,6 +20,7 @@ use App\Http\Controllers\Chat\RealtimeTokenController;
 use App\Http\Controllers\CountryController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FileUploadController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\JobStatusController;
 use App\Http\Controllers\ManageMenuController;
 use App\Http\Controllers\ModuleController;
@@ -28,6 +29,10 @@ use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PhoenixAuthController;
 use App\Http\Controllers\RolesController;
 use App\Http\Controllers\Studio\AdvisorController;
+use App\Http\Controllers\Studio\AlertChannelsController;
+use App\Http\Controllers\Studio\AlertRulesController;
+use App\Http\Controllers\Studio\AlertsController;
+use App\Http\Controllers\Studio\AlertSilencesController;
 use App\Http\Controllers\Studio\ConnectionsController;
 use App\Http\Controllers\Studio\DatabaseBackupController;
 use App\Http\Controllers\Studio\DatabaseStatusController;
@@ -91,6 +96,10 @@ Route::get('/backup/archives/{name}/download', [BackupArchiveController::class, 
 // Prometheus exposition: no session, a bearer token (config studio.reports.token)
 // and a 404 while none is set. Never counted in the traffic report.
 Route::get('/metrics', MetricsController::class)->middleware('throttle:120,1')->name('metrics');
+
+// Uptime monitors: public, throttled, no secret; 200 (ok, degraded) or 503 (down).
+// Never counted in the traffic report (studio.reports.ignored_routes: health*).
+Route::get('/health', HealthController::class)->middleware('throttle:60,1')->name('health');
 
 Broadcast::routes(['middleware' => ['auth:sanctum', 'user.is.blocked', 'otp.verified']]);
 // Pusher user authentication (/api/broadcasting/user-auth), same gates: binds
@@ -197,6 +206,23 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             Route::put('/studio/log-drains/{drain}', [LogDrainsController::class, 'update'])->whereNumber('drain')->name('studio.log-drains.update');
             Route::delete('/studio/log-drains/{drain}', [LogDrainsController::class, 'destroy'])->whereNumber('drain')->name('studio.log-drains.destroy');
             Route::post('/studio/log-drains/{drain}/test', [LogDrainsController::class, 'test'])->whereNumber('drain')->name('studio.log-drains.test');
+        });
+
+        // Studio > Alerts: rules, channels, history and silences. The writes and
+        // the channel test need a recent authentication.
+        Route::get('/studio/alerts', [AlertsController::class, 'index'])->name('studio.alerts.index');
+        Route::get('/studio/alerts/metrics', [AlertsController::class, 'metrics'])->middleware('throttle:30,1')->name('studio.alerts.metrics');
+        Route::get('/studio/alerts/events', [AlertsController::class, 'events'])->middleware('throttle:60,1')->name('studio.alerts.events');
+        Route::middleware(['auth.reauth', 'throttle:60,1'])->group(function () {
+            Route::post('/studio/alerts/rules', [AlertRulesController::class, 'store'])->name('studio.alerts.rules.store');
+            Route::put('/studio/alerts/rules/{rule}', [AlertRulesController::class, 'update'])->whereNumber('rule')->name('studio.alerts.rules.update');
+            Route::delete('/studio/alerts/rules/{rule}', [AlertRulesController::class, 'destroy'])->whereNumber('rule')->name('studio.alerts.rules.destroy');
+            Route::post('/studio/alerts/channels', [AlertChannelsController::class, 'store'])->name('studio.alerts.channels.store');
+            Route::put('/studio/alerts/channels/{channel}', [AlertChannelsController::class, 'update'])->whereNumber('channel')->name('studio.alerts.channels.update');
+            Route::delete('/studio/alerts/channels/{channel}', [AlertChannelsController::class, 'destroy'])->whereNumber('channel')->name('studio.alerts.channels.destroy');
+            Route::post('/studio/alerts/channels/{channel}/test', [AlertChannelsController::class, 'test'])->whereNumber('channel')->name('studio.alerts.channels.test');
+            Route::post('/studio/alerts/silences', [AlertSilencesController::class, 'store'])->name('studio.alerts.silences.store');
+            Route::delete('/studio/alerts/silences/{silence}', [AlertSilencesController::class, 'destroy'])->whereNumber('silence')->name('studio.alerts.silences.destroy');
         });
 
         // Studio > Configuration: platform settings changed from the UI instead

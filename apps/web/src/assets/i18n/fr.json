@@ -211,7 +211,8 @@
     "studio-advisor": "Conseiller",
     "studio-reports": "Rapports",
     "offline-sync": "Synchronisation",
-    "studio-log-drains": "Journaux externes"
+    "studio-log-drains": "Journaux externes",
+    "studio-alerts": "Alertes"
   },
   "settings_page": {
     "sections": {
@@ -2604,6 +2605,10 @@
       "cron": {
         "title": "Tâches planifiées",
         "hint": "Historique des exécutions cron."
+      },
+      "alerts": {
+        "title": "Alertes",
+        "hint": "Évaluation des règles et durée de conservation de l’historique. Les règles, canaux et silences se gèrent dans Alertes."
       }
     },
     "fields": {
@@ -2655,7 +2660,9 @@
       "sql_max_rows": "Lignes maximales renvoyées",
       "sql_timeout_ms": "Délai maximal d’une requête (ms)",
       "rest_read_primary_after_write_seconds": "Lecture sur le primaire après une écriture (secondes)",
-      "cron_retention_days": "Conservation de l’historique des tâches cron (jours)"
+      "cron_retention_days": "Conservation de l’historique des tâches cron (jours)",
+      "alerts_enabled": "Évaluer les règles d’alerte chaque minute",
+      "alerts_retention_days": "Conservation de l’historique des alertes (jours)"
     },
     "source": {
       "default": "par défaut (.env)",
@@ -3461,6 +3468,202 @@
       "bucket": "Bucket",
       "objects": "Objets",
       "size": "Taille"
+    }
+  },
+  "studio_alerts": {
+    "title": "Alertes",
+    "lead": "Surveille les métriques de l’API, de la base, des tâches et des sauvegardes. Une règle se déclenche quand sa condition tient pendant la durée demandée, puis prévient ses canaux ; elle est résolue quand la condition disparaît.",
+    "last_run": "Dernière évaluation : {{date}}.",
+    "never_run": "Aucune évaluation n’a encore eu lieu : vérifiez que le planificateur tourne (alerts:evaluate).",
+    "feature_off": "L’évaluation des alertes est désactivée sur cette installation (STUDIO_ALERTS).",
+    "banner": "{{count}} alerte(s) en cours :",
+    "tabs": {
+      "rules": "Règles",
+      "channels": "Canaux",
+      "history": "Historique",
+      "silences": "Silences"
+    },
+    "states": {
+      "ok": "OK",
+      "pending": "En attente",
+      "firing": "Déclenchée",
+      "unknown": "Inconnue",
+      "na": "Sans objet",
+      "disabled": "Désactivée"
+    },
+    "severities": {
+      "info": "Info",
+      "warning": "Avertissement",
+      "critical": "Critique"
+    },
+    "columns": {
+      "rule": "Règle",
+      "state": "État",
+      "value": "Valeur / seuil",
+      "enabled": "Active",
+      "channel": "Canal",
+      "target": "Destination",
+      "date": "Date",
+      "event": "Évènement",
+      "detail": "Détail"
+    },
+    "metrics": {
+      "api_5xx_rate": "Taux d’erreurs 5xx de l’API",
+      "api_4xx_rate": "Taux d’erreurs 4xx de l’API",
+      "api_p95_latency_ms": "Latence p95 de l’API",
+      "api_requests_per_minute": "Requêtes de l’API par minute",
+      "db_connections_percent": "Connexions à la base utilisées",
+      "db_cache_hit_percent": "Taux de cache de la base",
+      "db_size_gb": "Taille de la base",
+      "db_deadlocks": "Interblocages de la base",
+      "failed_jobs": "Tâches en échec",
+      "pending_jobs_max": "Tâches en attente (file la plus chargée)",
+      "replica_lag_seconds": "Retard de la réplique",
+      "backup_age_hours": "Âge de la dernière sauvegarde",
+      "log_drain_failures": "Échecs consécutifs des exports de journaux",
+      "realtime_outbox_pending": "Évènements temps réel en attente"
+    },
+    "rules": {
+      "add": "Ajouter une règle",
+      "empty": "Aucune règle d’alerte.",
+      "created": "Règle ajoutée.",
+      "saved": "Règle enregistrée.",
+      "deleted": "Règle supprimée.",
+      "switched_on": "Règle activée.",
+      "switched_off": "Règle désactivée.",
+      "delete_confirm": "Supprimer la règle « {{name}} » ?",
+      "toggle": "Activer la règle {{name}}",
+      "window_for": "sur {{window}} min, tenue {{for}} évaluation(s)",
+      "silenced": "Notifications en silence",
+      "no_value": "Pas encore de valeur",
+      "evaluated": "Évaluée le {{date}}",
+      "current_value": "Valeur actuelle : {{value}}",
+      "current_loading": "Valeur actuelle en cours de lecture…",
+      "dialog": {
+        "add_title": "Nouvelle règle",
+        "edit_title": "Modifier la règle"
+      },
+      "fields": {
+        "name": "Nom",
+        "metric": "Métrique",
+        "comparator": "Comparateur",
+        "threshold": "Seuil",
+        "severity": "Gravité",
+        "window": "Fenêtre (min)",
+        "for": "Tenue (évaluations)",
+        "repeat": "Répétition (min)",
+        "channels": "Canaux",
+        "notes": "Notes",
+        "enabled": "Règle active"
+      },
+      "hints": {
+        "window": "La valeur est calculée sur les N dernières minutes.",
+        "for": "Évaluations consécutives avant de se déclencher (0 : tout de suite).",
+        "repeat": "0 : ne pas renotifier.",
+        "channels": "Aucun canal : la règle est évaluée sans prévenir personne."
+      }
+    },
+    "channels": {
+      "add": "Ajouter un canal",
+      "empty": "Aucun canal de notification.",
+      "created": "Canal ajouté.",
+      "saved": "Canal enregistré.",
+      "deleted": "Canal supprimé.",
+      "delete_confirm": "Supprimer le canal « {{name}} » ?",
+      "toggle": "Activer le canal {{name}}",
+      "test": "Envoyer un test",
+      "test_ok": "Message de test envoyé.",
+      "test_failed": "Le test a échoué.",
+      "test_failed_detail": "Le test a échoué : {{message}}",
+      "last_test_ok": "Dernier test réussi le {{date}}",
+      "last_test_failed": "Dernier test échoué le {{date}}",
+      "secret_configured": "Adresse secrète enregistrée",
+      "in_app_help": "Notification dans l’application pour chaque administrateur, en temps réel.",
+      "types": {
+        "email": "E-mail",
+        "webhook": "Webhook",
+        "sms": "SMS",
+        "in_app": "Dans l’application"
+      },
+      "types_help": {
+        "email": "Un e-mail est envoyé à chaque destinataire.",
+        "webhook": "Un message JSON est envoyé à l’adresse indiquée.",
+        "sms": "Un SMS est envoyé par le service SMS de la plateforme.",
+        "in_app": "Les administrateurs reçoivent une notification."
+      },
+      "presets": {
+        "generic": "Générique (JSON)",
+        "slack": "Slack",
+        "teams": "Microsoft Teams",
+        "discord": "Discord"
+      },
+      "dialog": {
+        "add_title": "Nouveau canal",
+        "edit_title": "Modifier le canal"
+      },
+      "fields": {
+        "name": "Nom",
+        "type": "Type",
+        "recipients": "Destinataires",
+        "phones": "Numéros",
+        "preset": "Format",
+        "url": "Adresse du webhook",
+        "header_name": "En-tête HTTP (nom)",
+        "header_value": "En-tête HTTP (valeur)",
+        "enabled": "Canal actif"
+      },
+      "hints": {
+        "recipients": "Un par ligne ou séparés par des virgules.",
+        "phones": "Format international : +33612345678, un par ligne.",
+        "url": "L’adresse est chiffrée et ne sera plus jamais affichée.",
+        "url_keep": "Adresse enregistrée : laissez vide pour la conserver.",
+        "header_name": "Optionnel, par exemple Authorization.",
+        "secret": "Valeur secrète, chiffrée.",
+        "secret_keep": "Valeur enregistrée : laissez vide pour la conserver."
+      },
+      "errors": {
+        "recipients": "Adresses e-mail invalides.",
+        "phones": "Numéros invalides (+33612345678).",
+        "url": "Adresse http(s) invalide.",
+        "header_name": "Nom d’en-tête invalide."
+      }
+    },
+    "history": {
+      "type": "Type",
+      "severity": "Gravité",
+      "rule": "Règle",
+      "any": "Tous",
+      "empty": "Aucun évènement.",
+      "retention": "L’historique est conservé {{days}} jours.",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "page": "Page {{page}} sur {{last}} ({{total}} évènements)"
+    },
+    "events": {
+      "fired": "Déclenchée",
+      "resolved": "Résolue",
+      "notified": "Notifié",
+      "notify_failed": "Échec de notification"
+    },
+    "silences": {
+      "add": "Mettre en silence",
+      "empty": "Aucun silence en cours.",
+      "empty_help": "Un silence supprime les notifications d’une règle (ou de toutes) pendant une maintenance ; les évènements restent enregistrés.",
+      "created": "Silence créé.",
+      "ended": "Silence terminé.",
+      "end": "Terminer",
+      "all_rules": "Toutes les règles",
+      "rule": "Règle",
+      "until": "Jusqu’au",
+      "until_help": "Heure locale. Un an au plus.",
+      "reason": "Motif",
+      "hours": "{{count}} h",
+      "dialog_title": "Mettre en silence"
+    },
+    "errors": {
+      "reauthentication_required": "Une authentification récente est nécessaire : saisissez votre mot de passe puis recommencez.",
+      "invalid": "Certains champs sont refusés.",
+      "number": "Saisissez un nombre valide."
     }
   },
   "studio_log_drains": {

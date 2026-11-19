@@ -63,6 +63,12 @@ export class ToolbarNotificationsDropdownComponent implements OnInit {
       });
   }
   onNotificationClick(notification: Notifications) {
+    if (notification.data.notification_type === 'alert') {
+      // Studio > Alerts notification: open the screen of the rules.
+      this.markAsRead(notification);
+      this.router.navigate(['index/studio/alerts']);
+      return;
+    }
     if (
       notification.data.notification_type === 'user' ||
       notification.data.notification_type === 'setting' ||

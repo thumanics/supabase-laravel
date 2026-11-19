@@ -1,0 +1,116 @@
+<h2 mat-dialog-title data-testid="rule-dialog-title">
+  {{ (editing ? 'studio_alerts.rules.dialog.edit_title' : 'studio_alerts.rules.dialog.add_title') | translate }}
+</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <mat-dialog-content class="flex flex-col gap-1">
+    @if (formError(); as message) {
+      <p role="alert" class="sp-alert p-0 mb-3" data-testid="rule-form-error">{{ message | translate }}</p>
+    }
+
+    <mat-form-field subscriptSizing="dynamic" class="mb-3">
+      <mat-label>{{ 'studio_alerts.rules.fields.name' | translate }}</mat-label>
+      <input matInput formControlName="name" maxlength="120" autocomplete="off" cdkFocusInitial data-testid="rule-name" />
+      <mat-hint>{{ errorOf('name') }}</mat-hint>
+      <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field subscriptSizing="dynamic" class="mb-3">
+      <mat-label>{{ 'studio_alerts.rules.fields.metric' | translate }}</mat-label>
+      <mat-select formControlName="metric" data-testid="rule-metric" (selectionChange)="metricChanged()">
+        @for (metric of data.metrics; track metric.key) {
+          <mat-option [value]="metric.key">
+            {{ 'studio_alerts.metrics.' + metric.key | translate }}
+            @if (metric.unit) {
+              ({{ metric.unit }})
+            }
+            @if (valueOf(metric.key); as reading) {
+              @if (reading.status === 'value') {
+                · {{ reading.value }}
+              }
+            }
+          </mat-option>
+        }
+      </mat-select>
+      <mat-hint data-testid="rule-metric-current">
+        @if (current(); as reading) {
+          @if (reading.status === 'value') {
+            {{ 'studio_alerts.rules.current_value' | translate: { value: reading.value + (reading.unit ? ' ' + reading.unit : '') } }}
+          } @else {
+            {{ 'studio_alerts.states.' + reading.status | translate }}
+          }
+        } @else {
+          {{ 'studio_alerts.rules.current_loading' | translate }}
+        }
+      </mat-hint>
+    </mat-form-field>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-x-4">
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_alerts.rules.fields.comparator' | translate }}</mat-label>
+        <mat-select formControlName="comparator" data-testid="rule-comparator">
+          @for (comparator of comparators; track comparator) {
+            <mat-option [value]="comparator">{{ comparator }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_alerts.rules.fields.threshold' | translate }}@if (selected()?.unit) { ({{ selected()?.unit }}) }</mat-label>
+        <input matInput type="number" step="any" formControlName="threshold" data-testid="rule-threshold" />
+        <mat-hint>{{ errorOf('threshold') }}</mat-hint>
+        <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_alerts.rules.fields.severity' | translate }}</mat-label>
+        <mat-select formControlName="severity" data-testid="rule-severity">
+          @for (severity of severities; track severity) {
+            <mat-option [value]="severity">{{ 'studio_alerts.severities.' + severity | translate }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-x-4">
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_alerts.rules.fields.window' | translate }}</mat-label>
+        <input matInput type="number" min="1" max="1440" formControlName="window_minutes" data-testid="rule-window" />
+        <mat-hint>{{ errorOf('window_minutes') ?? ('studio_alerts.rules.hints.window' | translate) }}</mat-hint>
+        <mat-error>{{ 'studio_alerts.errors.number' | translate }}</mat-error>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_alerts.rules.fields.for' | translate }}</mat-label>
+        <input matInput type="number" min="0" max="1440" formControlName="for_minutes" data-testid="rule-for" />
+        <mat-hint>{{ errorOf('for_minutes') ?? ('studio_alerts.rules.hints.for' | translate) }}</mat-hint>
+        <mat-error>{{ 'studio_alerts.errors.number' | translate }}</mat-error>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_alerts.rules.fields.repeat' | translate }}</mat-label>
+        <input matInput type="number" min="0" max="10080" formControlName="repeat_minutes" data-testid="rule-repeat" />
+        <mat-hint>{{ errorOf('repeat_minutes') ?? ('studio_alerts.rules.hints.repeat' | translate) }}</mat-hint>
+        <mat-error>{{ 'studio_alerts.errors.number' | translate }}</mat-error>
+      </mat-form-field>
+    </div>
+
+    <mat-form-field subscriptSizing="dynamic" class="mb-3">
+      <mat-label>{{ 'studio_alerts.rules.fields.channels' | translate }}</mat-label>
+      <mat-select formControlName="channels" multiple data-testid="rule-channels">
+        @for (channel of data.channels; track channel.id) {
+          <mat-option [value]="channel.id">{{ channel.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>{{ errorOf('channels.0') ?? ('studio_alerts.rules.hints.channels' | translate) }}</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field subscriptSizing="dynamic" class="mb-3">
+      <mat-label>{{ 'studio_alerts.rules.fields.notes' | translate }}</mat-label>
+      <textarea matInput rows="2" formControlName="notes" maxlength="1000" data-testid="rule-notes"></textarea>
+    </mat-form-field>
+
+    <mat-slide-toggle formControlName="enabled" data-testid="rule-enabled">{{ 'studio_alerts.rules.fields.enabled' | translate }}</mat-slide-toggle>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close [disabled]="saving()" data-testid="rule-cancel">{{ 'studio_ops.common.cancel' | translate }}</button>
+    <button mat-flat-button color="primary" type="submit" [disabled]="saving()" data-testid="rule-save">{{ 'studio_ops.common.save' | translate }}</button>
+  </mat-dialog-actions>
+</form>

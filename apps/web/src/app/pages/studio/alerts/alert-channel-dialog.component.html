@@ -1,0 +1,91 @@
+<h2 mat-dialog-title data-testid="channel-dialog-title">
+  {{ (editing ? 'studio_alerts.channels.dialog.edit_title' : 'studio_alerts.channels.dialog.add_title') | translate }}
+</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <mat-dialog-content class="flex flex-col gap-1">
+    @if (formError(); as message) {
+      <p role="alert" class="sp-alert p-0 mb-3" data-testid="channel-form-error">{{ message | translate }}</p>
+    }
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_alerts.channels.fields.name' | translate }}</mat-label>
+        <input matInput formControlName="name" maxlength="80" autocomplete="off" cdkFocusInitial data-testid="channel-name" />
+        <mat-hint>{{ errorOf('name') }}</mat-hint>
+        <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_alerts.channels.fields.type' | translate }}</mat-label>
+        <mat-select formControlName="type" data-testid="channel-type" (selectionChange)="refresh()">
+          @for (option of types; track option) {
+            <mat-option [value]="option">{{ 'studio_alerts.channels.types.' + option | translate }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>{{ errorOf('type') ?? ('studio_alerts.channels.types_help.' + type() | translate) }}</mat-hint>
+      </mat-form-field>
+    </div>
+
+    @switch (type()) {
+      @case ('email') {
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
+          <mat-label>{{ 'studio_alerts.channels.fields.recipients' | translate }}</mat-label>
+          <textarea matInput rows="3" formControlName="recipients" spellcheck="false" placeholder="ops@example.com" data-testid="channel-recipients"></textarea>
+          <mat-hint>{{ errorOf('recipients') ?? ('studio_alerts.channels.hints.recipients' | translate) }}</mat-hint>
+          <mat-error>{{ 'studio_alerts.channels.errors.recipients' | translate }}</mat-error>
+        </mat-form-field>
+      }
+      @case ('sms') {
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
+          <mat-label>{{ 'studio_alerts.channels.fields.phones' | translate }}</mat-label>
+          <textarea matInput rows="3" formControlName="phones" spellcheck="false" placeholder="+33612345678" data-testid="channel-phones"></textarea>
+          <mat-hint>{{ errorOf('phones') ?? ('studio_alerts.channels.hints.phones' | translate) }}</mat-hint>
+          <mat-error>{{ 'studio_alerts.channels.errors.phones' | translate }}</mat-error>
+        </mat-form-field>
+      }
+      @case ('webhook') {
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
+          <mat-label>{{ 'studio_alerts.channels.fields.preset' | translate }}</mat-label>
+          <mat-select formControlName="preset" data-testid="channel-preset">
+            @for (preset of presets; track preset) {
+              <mat-option [value]="preset">{{ 'studio_alerts.channels.presets.' + preset | translate }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
+          <mat-label>{{ 'studio_alerts.channels.fields.url' | translate }}</mat-label>
+          <input matInput type="password" formControlName="url" maxlength="2048" autocomplete="new-password" spellcheck="false" placeholder="https://hooks.example.com/…" data-testid="channel-url" />
+          <mat-hint data-testid="channel-url-hint">
+            {{ errorOf('url') ?? ((configured('url') ? 'studio_alerts.channels.hints.url_keep' : 'studio_alerts.channels.hints.url') | translate) }}
+          </mat-hint>
+          <mat-error>{{ 'studio_alerts.channels.errors.url' | translate }}</mat-error>
+        </mat-form-field>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_alerts.channels.fields.header_name' | translate }}</mat-label>
+            <input matInput formControlName="header_name" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Authorization" data-testid="channel-header-name" />
+            <mat-hint>{{ errorOf('header_name') ?? ('studio_alerts.channels.hints.header_name' | translate) }}</mat-hint>
+            <mat-error>{{ 'studio_alerts.channels.errors.header_name' | translate }}</mat-error>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_alerts.channels.fields.header_value' | translate }}</mat-label>
+            <input matInput type="password" formControlName="header_value" maxlength="4096" autocomplete="new-password" data-testid="channel-header-value" />
+            <mat-hint>
+              {{ errorOf('header_value') ?? ((configured('header_value') ? 'studio_alerts.channels.hints.secret_keep' : 'studio_alerts.channels.hints.secret') | translate) }}
+            </mat-hint>
+          </mat-form-field>
+        </div>
+      }
+      @default {
+        <p class="sp-row__help m-0 mb-3" data-testid="channel-in-app-help">{{ 'studio_alerts.channels.in_app_help' | translate }}</p>
+      }
+    }
+
+    <mat-slide-toggle formControlName="enabled" data-testid="channel-enabled">{{ 'studio_alerts.channels.fields.enabled' | translate }}</mat-slide-toggle>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close [disabled]="saving()" data-testid="channel-cancel">{{ 'studio_ops.common.cancel' | translate }}</button>
+    <button mat-flat-button color="primary" type="submit" [disabled]="saving()" data-testid="channel-save">{{ 'studio_ops.common.save' | translate }}</button>
+  </mat-dialog-actions>
+</form>

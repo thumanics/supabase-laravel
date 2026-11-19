@@ -243,8 +243,36 @@ return [
         'timeout' => 5,
         'settle_seconds' => (int) env('STUDIO_LOG_DRAINS_SETTLE', 5),
         'allow_private_networks' => (bool) env('STUDIO_LOG_DRAINS_ALLOW_PRIVATE', true),
-        'redact_keys' => '/pass(word|wd)?|secret|token|authorization|cookie|api[_-]?key|private[_-]?key|credential|bearer|otp|code_hash|signature|dsn/i',
+        'redact_keys' => '/pass(word|wd)?|secret|token|authorization|cookie|api[_-]?key|private[_-]?key|credential|bearer|otp|code_hash|signature|dsn|^code$|session/i',
         'max_backoff_seconds' => 3600,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Alerts (Studio > Alerts, /api/studio/alerts, /api/health)
+    |--------------------------------------------------------------------------
+    |
+    | The command `alerts:evaluate`, scheduled every minute, judges every
+    | enabled rule (alert_rules) against the metrics of Studio > Reports, the
+    | database status and the log drains, keeps its state (alert_states) and
+    | notifies the channels (alert_channels: e-mail, webhook, SMS, in-app).
+    | `enabled`: switch the evaluation off (STUDIO_ALERTS). `retention_days`:
+    | age of the history (alert_events) that is purged. `timeout`: seconds
+    | for connecting to and waiting for a webhook. Webhook addresses follow
+    | the SSRF rules of the log drains (DestinationGuard, including
+    | studio.log_drains.allow_private_networks).
+    | `heartbeat_max_age`: seconds after which /api/health reports the
+    | scheduler stale. `queue_stale_minutes`: age of the oldest waiting job
+    | after which /api/health reports the queue as not consumed.
+    |
+    */
+
+    'alerts' => [
+        'enabled' => (bool) env('STUDIO_ALERTS', true),
+        'retention_days' => (int) env('STUDIO_ALERTS_RETENTION_DAYS', 90),
+        'timeout' => 5,
+        'heartbeat_max_age' => 180,
+        'queue_stale_minutes' => 10,
     ],
 
 ];

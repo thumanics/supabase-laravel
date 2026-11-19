@@ -56,7 +56,7 @@ class PlatformSettings
     public const METRICS_TOKEN = 'metrics_token';
 
     /** @var list<string> */
-    public const GROUPS = ['captcha', 'sms', 'backups', 'graphql', 'sync', 'metrics', 'log_drains', 'sql', 'rest', 'cron'];
+    public const GROUPS = ['captcha', 'sms', 'backups', 'graphql', 'sync', 'metrics', 'log_drains', 'sql', 'rest', 'cron', 'alerts'];
 
     /** @var array<string, array<string, mixed>>|null */
     private static ?array $registry = null;
@@ -153,6 +153,10 @@ class PlatformSettings
             'sql_timeout_ms' => ['sql', 'studio.sql.timeout_ms', 'int', $request, ['min' => 100, 'max' => 120000]],
             'rest_read_primary_after_write_seconds' => ['rest', 'rest.read_primary_after_write_seconds', 'int', $request, ['min' => 0, 'max' => 3600]],
             'cron_retention_days' => ['cron', 'cron.retention_days', 'int', $scheduler, ['min' => 1, 'max' => 3650]],
+
+            // Alerts (the rules, channels and silences are managed in their own screen).
+            'alerts_enabled' => ['alerts', 'studio.alerts.enabled', 'bool', $scheduler],
+            'alerts_retention_days' => ['alerts', 'studio.alerts.retention_days', 'int', $scheduler, ['min' => 1, 'max' => 3650]],
         ];
 
         $registry = [];
