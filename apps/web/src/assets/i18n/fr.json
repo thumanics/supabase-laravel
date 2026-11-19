@@ -207,7 +207,8 @@
     "studio-sso": "Fournisseurs SSO",
     "studio-database": "Base de données",
     "studio-connections": "Connexions",
-    "studio-advisor": "Conseiller"
+    "studio-advisor": "Conseiller",
+    "studio-reports": "Rapports"
   },
   "settings_page": {
     "sections": {
@@ -3195,6 +3196,103 @@
         "title": "Taux de cache faible",
         "detail": "Seulement {{percent}} % des blocs viennent de la mémoire (shared_buffers vaut {{shared_buffers}})."
       }
+    }
+  },
+  "studio_reports": {
+    "title": "Rapports et métriques",
+    "generated_at": "Mis à jour à {{time}}",
+    "auto_refresh": "Actualiser toutes les 30 s",
+    "unavailable": "Ce bloc ne peut pas être lu.",
+    "period": {
+      "label": "Période",
+      "1h": "1 heure",
+      "24h": "24 heures",
+      "7d": "7 jours"
+    },
+    "unit": {
+      "minute": "minute",
+      "hour": "heure"
+    },
+    "series": {
+      "requests": "Requêtes",
+      "errors_5xx": "Erreurs 5xx",
+      "errors_4xx": "Erreurs 4xx",
+      "p95": "p95",
+      "p50": "p50"
+    },
+    "reasons": {
+      "insufficient_privilege": "le rôle de base de données de l'API ne peut pas le lire.",
+      "timeout": "la base a mis trop de temps à répondre.",
+      "unsupported": "ce serveur ne le fournit pas.",
+      "unreachable": "le serveur ne répond pas.",
+      "extension_missing": "l'extension pg_stat_statements n'est pas installée.",
+      "not_loaded": "l'extension est installée mais pas chargée.",
+      "error": "la requête a échoué."
+    },
+    "traffic": {
+      "title": "Trafic de l'API",
+      "disabled": "L'enregistrement est désactivé (STUDIO_METRICS_ENABLED).",
+      "empty": "Aucune requête enregistrée sur cette période pour l'instant. Les compteurs sont ajoutés au rapport chaque minute.",
+      "requests": "Requêtes",
+      "per_minute": "Requêtes par minute",
+      "error_rate_4xx": "Erreurs client (4xx)",
+      "error_rate_5xx": "Erreurs serveur (5xx)",
+      "p50": "Latence p50",
+      "p95": "Latence p95",
+      "chart_requests": "Requêtes par {{unit}}",
+      "chart_errors": "Erreurs par {{unit}}",
+      "chart_latency": "Latence (estimée)",
+      "top_count": "Routes les plus sollicitées",
+      "top_p95": "Routes les plus lentes (p95)",
+      "top_5xx": "Routes en erreur 5xx",
+      "no_routes": "Aucune route."
+    },
+    "database": {
+      "title": "Base de données",
+      "size": "Taille",
+      "connections": "Connexions",
+      "cache_hit": "Taux de cache",
+      "committed": "Transactions validées",
+      "rolled_back": "Transactions annulées",
+      "deadlocks": "Interblocages",
+      "temp": "Fichiers temporaires",
+      "tables": "Plus grosses tables (index et toast compris)",
+      "statements": "Requêtes les plus lentes",
+      "no_statements": "Aucune requête enregistrée pour le moment."
+    },
+    "jobs": {
+      "title": "Tâches, temps réel et stockage",
+      "failed": "Tâches en échec (période)",
+      "pending": "Tâches en attente",
+      "realtime": "Boîte d’envoi du temps réel",
+      "outbox_pending": "Boîte d’envoi : en attente",
+      "outbox_failed": "Boîte d’envoi : abandonnées",
+      "outbox_published": "Boîte d’envoi : publiées",
+      "pending_queues": "Tâches en attente par file",
+      "failed_queues": "Tâches en échec par file (période)",
+      "buckets": "Buckets de stockage",
+      "none": "Rien à signaler."
+    },
+    "columns": {
+      "route": "Route",
+      "requests": "Requêtes",
+      "p95": "p95",
+      "errors_5xx": "5xx",
+      "table": "Table",
+      "total": "Total",
+      "indexes": "Index",
+      "toast": "Toast",
+      "rows": "Lignes",
+      "query": "Requête",
+      "calls": "Appels",
+      "mean": "Moyenne",
+      "total_time": "Total",
+      "queue": "File",
+      "pending": "En attente",
+      "failed": "En échec",
+      "bucket": "Bucket",
+      "objects": "Objets",
+      "size": "Taille"
     }
   }
 }

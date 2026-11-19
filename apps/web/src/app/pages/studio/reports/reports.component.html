@@ -1,0 +1,397 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_reports.title' | translate }}</h1>
+    @if (report(); as data) {
+      <span class="sp-muted sp-small" data-testid="reports-generated-at">
+        {{ 'studio_reports.generated_at' | translate: { time: (data.generated_at | date: 'mediumTime') } }}
+      </span>
+    }
+    <span class="sp-grow"></span>
+    <div class="sp-filters" style="padding: 0" role="group" [attr.aria-label]="'studio_reports.period.label' | translate">
+      @for (option of periods; track option) {
+        <button
+          type="button"
+          class="sp-filter"
+          [class.is-active]="period() === option"
+          [attr.aria-pressed]="period() === option"
+          [attr.data-testid]="'reports-period-' + option"
+          (click)="setPeriod(option)">
+          {{ 'studio_reports.period.' + option | translate }}
+        </button>
+      }
+    </div>
+    <mat-slide-toggle
+      data-testid="reports-auto-refresh"
+      [checked]="autoRefresh()"
+      (change)="setAutoRefresh($event.checked)">
+      {{ 'studio_reports.auto_refresh' | translate }}
+    </mat-slide-toggle>
+    <button mat-stroked-button type="button" data-testid="reports-refresh" [disabled]="loading()" (click)="load()">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert" data-testid="reports-error">
+      {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}
+    </p>
+  }
+
+  @if (report(); as data) {
+    <div class="sp-stack">
+      <!-- API traffic -->
+      <section class="rp-section" data-testid="reports-traffic">
+        <h2 class="rp-section__title">{{ 'studio_reports.traffic.title' | translate }}</h2>
+        @if (!data.traffic.available) {
+          <p class="sp-note" data-testid="reports-traffic-unavailable">
+            {{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.traffic.reason ?? 'error') | translate }}
+          </p>
+        } @else if (!data.traffic.enabled) {
+          <p class="sp-note" data-testid="reports-traffic-disabled">{{ 'studio_reports.traffic.disabled' | translate }}</p>
+        } @else if (data.traffic.totals; as totals) {
+          <div class="rp-tiles" data-testid="reports-traffic-tiles">
+            <div class="rp-stat">
+              <span class="sp-muted sp-small">{{ 'studio_reports.traffic.requests' | translate }}</span>
+              <span class="rp-stat__value" data-testid="traffic-requests">{{ formatCount(totals.requests) }}</span>
+            </div>
+            <div class="rp-stat">
+              <span class="sp-muted sp-small">{{ 'studio_reports.traffic.per_minute' | translate }}</span>
+              <span class="rp-stat__value" data-testid="traffic-per-minute">{{ totals.requests_per_minute }}</span>
+            </div>
+            <div class="rp-stat">
+              <span class="sp-muted sp-small">{{ 'studio_reports.traffic.error_rate_4xx' | translate }}</span>
+              <span class="rp-stat__value">
+                <span class="sp-pill" [class]="errorTone(totals.error_rate_4xx, 5, 20)" data-testid="traffic-rate-4xx">
+                  {{ formatPercent(totals.error_rate_4xx, 2) }}
+                </span>
+              </span>
+            </div>
+            <div class="rp-stat">
+              <span class="sp-muted sp-small">{{ 'studio_reports.traffic.error_rate_5xx' | translate }}</span>
+              <span class="rp-stat__value">
+                <span class="sp-pill" [class]="errorTone(totals.error_rate_5xx, 0.5, 2)" data-testid="traffic-rate-5xx">
+                  {{ formatPercent(totals.error_rate_5xx, 2) }}
+                </span>
+              </span>
+            </div>
+            <div class="rp-stat">
+              <span class="sp-muted sp-small">{{ 'studio_reports.traffic.p50' | translate }}</span>
+              <span class="rp-stat__value" data-testid="traffic-p50">{{ formatMs(totals.p50_ms) }}</span>
+            </div>
+            <div class="rp-stat">
+              <span class="sp-muted sp-small">{{ 'studio_reports.traffic.p95' | translate }}</span>
+              <span class="rp-stat__value" data-testid="traffic-p95">{{ formatMs(totals.p95_ms) }}</span>
+            </div>
+          </div>
+
+          @if (totals.requests === 0) {
+            <p class="sp-note" data-testid="reports-traffic-empty">{{ 'studio_reports.traffic.empty' | translate }}</p>
+          } @else {
+            <div class="rp-charts" data-testid="reports-charts">
+              <div class="rp-card">
+                <h3 class="rp-card__title">{{ 'studio_reports.traffic.chart_requests' | translate: { unit: ('studio_reports.unit.' + unit() | translate) } }}</h3>
+                <vex-chart [options]="requestsOptions()" [series]="requestsSeries()" />
+              </div>
+              <div class="rp-card">
+                <h3 class="rp-card__title">{{ 'studio_reports.traffic.chart_errors' | translate: { unit: ('studio_reports.unit.' + unit() | translate) } }}</h3>
+                <vex-chart [options]="errorsOptions()" [series]="errorsSeries()" />
+              </div>
+              <div class="rp-card">
+                <h3 class="rp-card__title">{{ 'studio_reports.traffic.chart_latency' | translate }}</h3>
+                <vex-chart [options]="latencyOptions()" [series]="latencySeries()" />
+              </div>
+            </div>
+
+            @if (data.traffic.top; as top) {
+              <div class="rp-tables rp-tables--three">
+                <div class="rp-card" data-testid="reports-top-count">
+                  <h3 class="rp-card__title">{{ 'studio_reports.traffic.top_count' | translate }}</h3>
+                  <ng-container [ngTemplateOutlet]="routesTable" [ngTemplateOutletContext]="{ rows: top.by_count }" />
+                </div>
+                <div class="rp-card" data-testid="reports-top-p95">
+                  <h3 class="rp-card__title">{{ 'studio_reports.traffic.top_p95' | translate }}</h3>
+                  <ng-container [ngTemplateOutlet]="routesTable" [ngTemplateOutletContext]="{ rows: top.by_p95 }" />
+                </div>
+                <div class="rp-card" data-testid="reports-top-5xx">
+                  <h3 class="rp-card__title">{{ 'studio_reports.traffic.top_5xx' | translate }}</h3>
+                  <ng-container [ngTemplateOutlet]="routesTable" [ngTemplateOutletContext]="{ rows: top.errors_5xx }" />
+                </div>
+              </div>
+            }
+          }
+        }
+      </section>
+
+      <!-- Database -->
+      <section class="rp-section" data-testid="reports-database">
+        <h2 class="rp-section__title">{{ 'studio_reports.database.title' | translate }}</h2>
+        @if (data.database.overview.available) {
+          @let db = data.database.overview;
+          <div class="rp-tiles" data-testid="reports-database-tiles">
+            <div class="rp-stat">
+              <span class="sp-muted sp-small">{{ 'studio_reports.database.size' | translate }}</span>
+              <span class="rp-stat__value" data-testid="db-size">{{ formatBytes(db.size_bytes) }}</span>
+            </div>
+            <div class="rp-stat">
+              <span class="sp-muted sp-small">{{ 'studio_reports.database.connections' | translate }}</span>
+              <span class="rp-stat__value" data-testid="db-connections">{{ db.connections }} / {{ db.max_connections }}</span>
+            </div>
+            <div class="rp-stat">
+              <span class="sp-muted sp-small">{{ 'studio_reports.database.cache_hit' | translate }}</span>
+              <span class="rp-stat__value">
+                <span class="sp-pill" [class]="cacheTone(db.cache_hit_ratio)" data-testid="db-cache">{{ formatRatio(db.cache_hit_ratio) }}</span>
+              </span>
+            </div>
+            <div class="rp-stat">
+              <span class="sp-muted sp-small">{{ 'studio_reports.database.committed' | translate }}</span>
+              <span class="rp-stat__value" data-testid="db-committed">{{ formatCount(db.transactions_committed) }}</span>
+            </div>
+            <div class="rp-stat">
+              <span class="sp-muted sp-small">{{ 'studio_reports.database.rolled_back' | translate }}</span>
+              <span class="rp-stat__value" data-testid="db-rolled-back">{{ formatCount(db.transactions_rolled_back) }}</span>
+            </div>
+            <div class="rp-stat">
+              <span class="sp-muted sp-small">{{ 'studio_reports.database.deadlocks' | translate }}</span>
+              <span class="rp-stat__value" data-testid="db-deadlocks">{{ db.deadlocks }}</span>
+            </div>
+            <div class="rp-stat">
+              <span class="sp-muted sp-small">{{ 'studio_reports.database.temp' | translate }}</span>
+              <span class="rp-stat__value" data-testid="db-temp">{{ formatBytes(db.temp_bytes) }}</span>
+            </div>
+          </div>
+        } @else {
+          <p class="sp-note" data-testid="reports-database-unavailable">
+            {{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.database.overview.reason ?? 'error') | translate }}
+          </p>
+        }
+
+        <div class="rp-tables rp-tables--two">
+          <div class="rp-card" data-testid="reports-tables">
+            <h3 class="rp-card__title">{{ 'studio_reports.database.tables' | translate }}</h3>
+            @if (!data.database.tables.available) {
+              <p class="sp-note">
+                {{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.database.tables.reason ?? 'error') | translate }}
+              </p>
+            } @else {
+              <div class="sp-scroll">
+                <table class="sp-table" [attr.aria-label]="'studio_reports.database.tables' | translate">
+                  <thead>
+                    <tr>
+                      <th>{{ 'studio_reports.columns.table' | translate }}</th>
+                      <th class="rp-num">{{ 'studio_reports.columns.total' | translate }}</th>
+                      <th class="rp-num">{{ 'studio_reports.columns.indexes' | translate }}</th>
+                      <th class="rp-num">{{ 'studio_reports.columns.toast' | translate }}</th>
+                      <th class="rp-num">{{ 'studio_reports.columns.rows' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of data.database.tables.items; track row.schema + '.' + row.table) {
+                      <tr data-testid="reports-table-row">
+                        <td class="rp-mono">{{ row.schema }}.{{ row.table }}</td>
+                        <td class="rp-num">{{ formatBytes(row.total_bytes) }}</td>
+                        <td class="rp-num">{{ formatBytes(row.index_bytes) }}</td>
+                        <td class="rp-num">{{ formatBytes(row.toast_bytes) }}</td>
+                        <td class="rp-num">{{ formatCount(row.row_estimate) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+
+          <div class="rp-card" data-testid="reports-statements">
+            <h3 class="rp-card__title">{{ 'studio_reports.database.statements' | translate }}</h3>
+            @if (!data.database.statements.available) {
+              <p class="sp-note" data-testid="reports-statements-unavailable">
+                {{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.database.statements.reason ?? 'error') | translate }}
+                @if (data.database.statements.hint) {
+                  <code class="rp-mono rp-sql">{{ data.database.statements.hint }}</code>
+                }
+              </p>
+            } @else if (data.database.statements.items.length === 0) {
+              <p class="sp-note">{{ 'studio_reports.database.no_statements' | translate }}</p>
+            } @else {
+              <div class="sp-scroll">
+                <table class="sp-table" [attr.aria-label]="'studio_reports.database.statements' | translate">
+                  <thead>
+                    <tr>
+                      <th>{{ 'studio_reports.columns.query' | translate }}</th>
+                      <th class="rp-num">{{ 'studio_reports.columns.calls' | translate }}</th>
+                      <th class="rp-num">{{ 'studio_reports.columns.mean' | translate }}</th>
+                      <th class="rp-num">{{ 'studio_reports.columns.total_time' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of data.database.statements.items; track row.queryid) {
+                      <tr data-testid="reports-statement-row">
+                        <td><code class="rp-mono rp-sql" [attr.title]="row.query">{{ row.query }}</code></td>
+                        <td class="rp-num">{{ formatCount(row.calls) }}</td>
+                        <td class="rp-num">{{ formatMs(row.mean_ms) }}</td>
+                        <td class="rp-num">{{ formatMs(row.total_ms) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- Jobs, realtime and storage -->
+      <section class="rp-section" data-testid="reports-jobs">
+        <h2 class="rp-section__title">{{ 'studio_reports.jobs.title' | translate }}</h2>
+        <div class="rp-tiles" data-testid="reports-jobs-tiles">
+          <div class="rp-stat">
+            <span class="sp-muted sp-small">{{ 'studio_reports.jobs.failed' | translate }}</span>
+            <span class="rp-stat__value" data-testid="jobs-failed">
+              @if (data.jobs.failed.available) {
+                <span class="sp-pill" [class]="data.jobs.failed.total > 0 ? 'sp-pill--danger' : 'sp-pill--ok'">{{ data.jobs.failed.total }}</span>
+              } @else {
+                —
+              }
+            </span>
+          </div>
+          <div class="rp-stat">
+            <span class="sp-muted sp-small">{{ 'studio_reports.jobs.pending' | translate }}</span>
+            <span class="rp-stat__value" data-testid="jobs-pending">{{ data.jobs.pending.available ? data.jobs.pending.total : '—' }}</span>
+          </div>
+          <div class="rp-stat">
+            <span class="sp-muted sp-small">{{ 'studio_reports.jobs.outbox_pending' | translate }}</span>
+            <span class="rp-stat__value" data-testid="outbox-pending">{{ data.jobs.realtime.available ? data.jobs.realtime.pending : '—' }}</span>
+          </div>
+          <div class="rp-stat">
+            <span class="sp-muted sp-small">{{ 'studio_reports.jobs.outbox_failed' | translate }}</span>
+            <span class="rp-stat__value" data-testid="outbox-failed">{{ data.jobs.realtime.available ? data.jobs.realtime.failed : '—' }}</span>
+          </div>
+          <div class="rp-stat">
+            <span class="sp-muted sp-small">{{ 'studio_reports.jobs.outbox_published' | translate }}</span>
+            <span class="rp-stat__value" data-testid="outbox-published">{{ data.jobs.realtime.available ? data.jobs.realtime.published : '—' }}</span>
+          </div>
+        </div>
+        @if (!data.jobs.realtime.available) {
+          <p class="sp-note" data-testid="reports-realtime-unavailable">
+            {{ 'studio_reports.jobs.realtime' | translate }}: {{ 'studio_reports.reasons.' + (data.jobs.realtime.reason ?? 'error') | translate }}
+          </p>
+        }
+
+        <div class="rp-tables rp-tables--three">
+          <div class="rp-card" data-testid="reports-pending-queues">
+            <h3 class="rp-card__title">{{ 'studio_reports.jobs.pending_queues' | translate }}</h3>
+            @if (!data.jobs.pending.available) {
+              <p class="sp-note">{{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.jobs.pending.reason ?? 'error') | translate }}</p>
+            } @else if (data.jobs.pending.queues.length === 0) {
+              <p class="sp-note">{{ 'studio_reports.jobs.none' | translate }}</p>
+            } @else {
+              <table class="sp-table" [attr.aria-label]="'studio_reports.jobs.pending_queues' | translate">
+                <thead>
+                  <tr>
+                    <th>{{ 'studio_reports.columns.queue' | translate }}</th>
+                    <th class="rp-num">{{ 'studio_reports.columns.pending' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of data.jobs.pending.queues; track row.queue) {
+                    <tr>
+                      <td class="rp-mono">{{ row.queue }}</td>
+                      <td class="rp-num">{{ row.pending }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+
+          <div class="rp-card" data-testid="reports-failed-queues">
+            <h3 class="rp-card__title">{{ 'studio_reports.jobs.failed_queues' | translate }}</h3>
+            @if (!data.jobs.failed.available) {
+              <p class="sp-note">{{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.jobs.failed.reason ?? 'error') | translate }}</p>
+            } @else if (data.jobs.failed.queues.length === 0) {
+              <p class="sp-note">{{ 'studio_reports.jobs.none' | translate }}</p>
+            } @else {
+              <table class="sp-table" [attr.aria-label]="'studio_reports.jobs.failed_queues' | translate">
+                <thead>
+                  <tr>
+                    <th>{{ 'studio_reports.columns.queue' | translate }}</th>
+                    <th class="rp-num">{{ 'studio_reports.columns.failed' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of data.jobs.failed.queues; track row.queue) {
+                    <tr>
+                      <td class="rp-mono">{{ row.queue }}</td>
+                      <td class="rp-num">{{ row.failed }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+
+          <div class="rp-card" data-testid="reports-buckets">
+            <h3 class="rp-card__title">{{ 'studio_reports.jobs.buckets' | translate }}</h3>
+            @if (!data.jobs.storage.available) {
+              <p class="sp-note">{{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.jobs.storage.reason ?? 'error') | translate }}</p>
+            } @else if (data.jobs.storage.items.length === 0) {
+              <p class="sp-note">{{ 'studio_reports.jobs.none' | translate }}</p>
+            } @else {
+              <table class="sp-table" [attr.aria-label]="'studio_reports.jobs.buckets' | translate">
+                <thead>
+                  <tr>
+                    <th>{{ 'studio_reports.columns.bucket' | translate }}</th>
+                    <th class="rp-num">{{ 'studio_reports.columns.objects' | translate }}</th>
+                    <th class="rp-num">{{ 'studio_reports.columns.size' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of data.jobs.storage.items; track row.bucket) {
+                    <tr>
+                      <td class="rp-mono">{{ row.bucket }}</td>
+                      <td class="rp-num">{{ formatCount(row.objects) }}</td>
+                      <td class="rp-num">{{ formatBytes(row.bytes) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+  } @else if (!loading() && !error()) {
+    <p class="sp-note" data-testid="reports-empty-state">{{ 'studio_reports.unavailable' | translate }}</p>
+  }
+</div>
+
+<ng-template #routesTable let-rows="rows">
+  @if (rows.length === 0) {
+    <p class="sp-note">{{ 'studio_reports.traffic.no_routes' | translate }}</p>
+  } @else {
+    <div class="sp-scroll">
+      <table class="sp-table" [attr.aria-label]="'studio_reports.traffic.top_count' | translate">
+        <thead>
+          <tr>
+            <th>{{ 'studio_reports.columns.route' | translate }}</th>
+            <th class="rp-num">{{ 'studio_reports.columns.requests' | translate }}</th>
+            <th class="rp-num">{{ 'studio_reports.columns.p95' | translate }}</th>
+            <th class="rp-num">{{ 'studio_reports.columns.errors_5xx' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows; track row.route) {
+            <tr data-testid="reports-route-row">
+              <td class="rp-mono">{{ row.route }}</td>
+              <td class="rp-num">{{ formatCount(row.requests) }}</td>
+              <td class="rp-num">{{ formatMs(row.p95_ms) }}</td>
+              <td class="rp-num">{{ row.errors_5xx }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</ng-template>

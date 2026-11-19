@@ -31,7 +31,9 @@ use App\Http\Controllers\Studio\AdvisorController;
 use App\Http\Controllers\Studio\ConnectionsController;
 use App\Http\Controllers\Studio\DatabaseBackupController;
 use App\Http\Controllers\Studio\DatabaseStatusController;
+use App\Http\Controllers\Studio\MetricsController;
 use App\Http\Controllers\Studio\PolicyController;
+use App\Http\Controllers\Studio\ReportsController;
 use App\Http\Controllers\Studio\SqlController;
 use App\Http\Controllers\UserCountryController;
 use App\Http\Controllers\UserLanguageController;
@@ -83,6 +85,10 @@ Route::get('/backup/archives/{name}/download', [BackupArchiveController::class, 
     ->where('name', '[A-Za-z0-9][A-Za-z0-9._-]*')
     ->middleware(['signed', 'throttle:30,1'])
     ->name('backup.archives.download');
+
+// Prometheus exposition: no session, a bearer token (config studio.reports.token)
+// and a 404 while none is set. Never counted in the traffic report.
+Route::get('/metrics', MetricsController::class)->middleware('throttle:120,1')->name('metrics');
 
 Broadcast::routes(['middleware' => ['auth:sanctum', 'user.is.blocked', 'otp.verified']]);
 // Pusher user authentication (/api/broadcasting/user-auth), same gates: binds
@@ -177,6 +183,9 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
         Route::get('/studio/advisor', [AdvisorController::class, 'index'])->middleware('throttle:30,1')->name('studio.advisor.index');
         Route::post('/studio/advisor/dismissals', [AdvisorController::class, 'dismiss'])->middleware('throttle:60,1')->name('studio.advisor.dismiss');
         Route::delete('/studio/advisor/dismissals', [AdvisorController::class, 'restore'])->middleware('throttle:60,1')->name('studio.advisor.restore');
+
+        // Studio > Reports: API traffic, database, jobs and realtime health.
+        Route::get('/studio/reports', [ReportsController::class, 'show'])->middleware('throttle:30,1')->name('studio.reports.show');
 
         // Dashboard: key figures, sign-ins per day, state of the services.
         Route::get('/admin/dashboard', DashboardController::class)->name('admin.dashboard');

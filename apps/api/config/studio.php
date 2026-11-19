@@ -166,4 +166,39 @@ return [
         'cache_hit_min_blocks' => 10000,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Reports and metrics (Studio > Reports, /api/studio/reports, /api/metrics)
+    |--------------------------------------------------------------------------
+    |
+    | `enabled` (STUDIO_METRICS_ENABLED): record the traffic of the `api`
+    | group. A request only increments a few counters of the cache (store
+    | `cache_store`, the default one when empty: use Redis in production) for
+    | its minute; the command studio:metrics-flush, scheduled every minute,
+    | adds the finished minutes to studio_metric_buckets and purges the rows
+    | older than `retention_days`. A route is counted by its name, by its
+    | URI pattern when it has none, never by its raw path.
+    | `ignored_routes`: route names / URI patterns (Str::is) never recorded.
+    | `latency_bounds_ms`: upper bounds of the latency histogram (one more
+    | bucket holds the slower requests); the table has one column per bucket,
+    | so changing the number of bounds needs a migration.
+    | `token` (STUDIO_METRICS_TOKEN): bearer token of GET /api/metrics
+    | (Prometheus). Empty: the endpoint answers 404.
+    | `queues`: queues whose pending jobs are counted when the queue is not
+    | the database one.
+    |
+    */
+
+    'reports' => [
+        'enabled' => (bool) env('STUDIO_METRICS_ENABLED', true),
+        'cache_store' => env('STUDIO_METRICS_CACHE_STORE'),
+        'retention_days' => (int) env('STUDIO_METRICS_RETENTION_DAYS', 14),
+        'flush_lookback_minutes' => 5,
+        'ignored_routes' => ['studio.reports.*', 'metrics', 'up', 'health*'],
+        'latency_bounds_ms' => [5, 10, 25, 50, 100, 250, 500, 1000, 2500],
+        'timeout_ms' => 5000,
+        'token' => (string) env('STUDIO_METRICS_TOKEN', ''),
+        'queues' => ['default', 'high', 'low', 'mail', 'notifications', 'media_queue', 'files', 'webhooks', 'cron', 'embeddings'],
+    ],
+
 ];

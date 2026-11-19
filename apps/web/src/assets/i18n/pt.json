@@ -195,7 +195,8 @@
     "studio-sso": "Fornecedores SSO",
     "studio-database": "Base de dados",
     "studio-connections": "Ligações",
-    "studio-advisor": "Conselheiro"
+    "studio-advisor": "Conselheiro",
+    "studio-reports": "Relatórios"
   },
   "settings_page": {
     "sections": {
@@ -3195,6 +3196,103 @@
         "title": "Taxa de cache baixa",
         "detail": "Só {{percent}} % dos blocos vêm da memória (shared_buffers é {{shared_buffers}})."
       }
+    }
+  },
+  "studio_reports": {
+    "title": "Relatórios e métricas",
+    "generated_at": "Atualizado às {{time}}",
+    "auto_refresh": "Atualizar a cada 30 s",
+    "unavailable": "Este bloco não pode ser lido.",
+    "period": {
+      "label": "Período",
+      "1h": "1 hora",
+      "24h": "24 horas",
+      "7d": "7 dias"
+    },
+    "unit": {
+      "minute": "minuto",
+      "hour": "hora"
+    },
+    "series": {
+      "requests": "Pedidos",
+      "errors_5xx": "Erros 5xx",
+      "errors_4xx": "Erros 4xx",
+      "p95": "p95",
+      "p50": "p50"
+    },
+    "reasons": {
+      "insufficient_privilege": "o perfil da base de dados da API não o pode ler.",
+      "timeout": "a base de dados demorou demasiado a responder.",
+      "unsupported": "este servidor não o disponibiliza.",
+      "unreachable": "o servidor não responde.",
+      "extension_missing": "a extensão pg_stat_statements não está instalada.",
+      "not_loaded": "a extensão está instalada mas não está carregada.",
+      "error": "a consulta falhou."
+    },
+    "traffic": {
+      "title": "Tráfego da API",
+      "disabled": "O registo está desativado (STUDIO_METRICS_ENABLED).",
+      "empty": "Ainda não há pedidos registados neste período. Os contadores são adicionados ao relatório a cada minuto.",
+      "requests": "Pedidos",
+      "per_minute": "Pedidos por minuto",
+      "error_rate_4xx": "Erros do cliente (4xx)",
+      "error_rate_5xx": "Erros do servidor (5xx)",
+      "p50": "Latência p50",
+      "p95": "Latência p95",
+      "chart_requests": "Pedidos por {{unit}}",
+      "chart_errors": "Erros por {{unit}}",
+      "chart_latency": "Latência (estimada)",
+      "top_count": "Rotas mais solicitadas",
+      "top_p95": "Rotas mais lentas (p95)",
+      "top_5xx": "Rotas com erro 5xx",
+      "no_routes": "Nenhuma rota."
+    },
+    "database": {
+      "title": "Base de dados",
+      "size": "Tamanho",
+      "connections": "Ligações",
+      "cache_hit": "Taxa de cache",
+      "committed": "Transações confirmadas",
+      "rolled_back": "Transações revertidas",
+      "deadlocks": "Bloqueios mútuos",
+      "temp": "Ficheiros temporários",
+      "tables": "Maiores tabelas (com índices e toast)",
+      "statements": "Consultas mais lentas",
+      "no_statements": "Ainda não há consultas registadas."
+    },
+    "jobs": {
+      "title": "Tarefas, tempo real e armazenamento",
+      "failed": "Tarefas falhadas (período)",
+      "pending": "Tarefas em espera",
+      "realtime": "Caixa de saída do tempo real",
+      "outbox_pending": "Caixa de saída: em espera",
+      "outbox_failed": "Caixa de saída: abandonadas",
+      "outbox_published": "Caixa de saída: publicadas",
+      "pending_queues": "Tarefas em espera por fila",
+      "failed_queues": "Tarefas falhadas por fila (período)",
+      "buckets": "Buckets de armazenamento",
+      "none": "Nada a assinalar."
+    },
+    "columns": {
+      "route": "Rota",
+      "requests": "Pedidos",
+      "p95": "p95",
+      "errors_5xx": "5xx",
+      "table": "Tabela",
+      "total": "Total",
+      "indexes": "Índices",
+      "toast": "Toast",
+      "rows": "Linhas",
+      "query": "Consulta",
+      "calls": "Chamadas",
+      "mean": "Média",
+      "total_time": "Total",
+      "queue": "Fila",
+      "pending": "Em espera",
+      "failed": "Falhadas",
+      "bucket": "Bucket",
+      "objects": "Objetos",
+      "size": "Tamanho"
     }
   }
 }

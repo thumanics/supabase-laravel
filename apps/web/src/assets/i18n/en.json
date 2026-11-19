@@ -207,7 +207,8 @@
     "studio-sso": "SSO providers",
     "studio-database": "Database",
     "studio-connections": "Connections",
-    "studio-advisor": "Advisor"
+    "studio-advisor": "Advisor",
+    "studio-reports": "Reports"
   },
   "settings_page": {
     "sections": {
@@ -3196,6 +3197,103 @@
         "title": "Low cache hit ratio",
         "detail": "Only {{percent}} % of the blocks come from memory (shared_buffers is {{shared_buffers}})."
       }
+    }
+  },
+  "studio_reports": {
+    "title": "Reports and metrics",
+    "generated_at": "Updated at {{time}}",
+    "auto_refresh": "Refresh every 30 s",
+    "unavailable": "This block cannot be read.",
+    "period": {
+      "label": "Period",
+      "1h": "1 hour",
+      "24h": "24 hours",
+      "7d": "7 days"
+    },
+    "unit": {
+      "minute": "minute",
+      "hour": "hour"
+    },
+    "series": {
+      "requests": "Requests",
+      "errors_5xx": "Errors 5xx",
+      "errors_4xx": "Errors 4xx",
+      "p95": "p95",
+      "p50": "p50"
+    },
+    "reasons": {
+      "insufficient_privilege": "the database role of the API may not read it.",
+      "timeout": "the database took too long to answer.",
+      "unsupported": "this server does not provide it.",
+      "unreachable": "the server does not answer.",
+      "extension_missing": "the extension pg_stat_statements is not installed.",
+      "not_loaded": "the extension is installed but not loaded.",
+      "error": "the query failed."
+    },
+    "traffic": {
+      "title": "API traffic",
+      "disabled": "Recording is switched off (STUDIO_METRICS_ENABLED).",
+      "empty": "No request recorded for this period yet. The counters are added to the report every minute.",
+      "requests": "Requests",
+      "per_minute": "Requests per minute",
+      "error_rate_4xx": "Client errors (4xx)",
+      "error_rate_5xx": "Server errors (5xx)",
+      "p50": "Latency p50",
+      "p95": "Latency p95",
+      "chart_requests": "Requests per {{unit}}",
+      "chart_errors": "Errors per {{unit}}",
+      "chart_latency": "Latency (estimated)",
+      "top_count": "Busiest routes",
+      "top_p95": "Slowest routes (p95)",
+      "top_5xx": "Routes returning 5xx",
+      "no_routes": "No route."
+    },
+    "database": {
+      "title": "Database",
+      "size": "Size",
+      "connections": "Connections",
+      "cache_hit": "Cache hit ratio",
+      "committed": "Transactions committed",
+      "rolled_back": "Transactions rolled back",
+      "deadlocks": "Deadlocks",
+      "temp": "Temporary files",
+      "tables": "Biggest tables (with indexes and toast)",
+      "statements": "Slowest statements",
+      "no_statements": "No statement recorded yet."
+    },
+    "jobs": {
+      "title": "Jobs, realtime and storage",
+      "failed": "Failed jobs (period)",
+      "pending": "Jobs waiting",
+      "realtime": "Realtime outbox",
+      "outbox_pending": "Outbox: pending",
+      "outbox_failed": "Outbox: abandoned",
+      "outbox_published": "Outbox: published",
+      "pending_queues": "Waiting jobs per queue",
+      "failed_queues": "Failed jobs per queue (period)",
+      "buckets": "Storage buckets",
+      "none": "Nothing."
+    },
+    "columns": {
+      "route": "Route",
+      "requests": "Requests",
+      "p95": "p95",
+      "errors_5xx": "5xx",
+      "table": "Table",
+      "total": "Total",
+      "indexes": "Indexes",
+      "toast": "Toast",
+      "rows": "Rows",
+      "query": "Statement",
+      "calls": "Calls",
+      "mean": "Mean",
+      "total_time": "Total",
+      "queue": "Queue",
+      "pending": "Waiting",
+      "failed": "Failed",
+      "bucket": "Bucket",
+      "objects": "Objects",
+      "size": "Size"
     }
   }
 }

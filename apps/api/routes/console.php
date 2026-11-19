@@ -52,6 +52,12 @@ if ((bool) config('backup.schedule.enabled')) {
 
 Schedule::command('webhooks:prune')->dailyAt('03:00');
 
+// Studio > Reports: the counters of the API traffic that the middleware
+// RecordApiMetrics keeps in the cache go to studio_metric_buckets once a
+// minute, and the buckets older than studio.reports.retention_days are purged.
+Schedule::command('studio:metrics-flush')->everyMinute()->withoutOverlapping(5)
+    ->when(fn (): bool => (bool) config('studio.reports.enabled', true));
+
 // packages/sync: journal entries older than sync.retention_days (35) go; a
 // client whose cursor is older is told to start again.
 Schedule::command('sync:prune')->dailyAt('03:15');
