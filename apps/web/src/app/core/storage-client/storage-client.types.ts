@@ -125,9 +125,10 @@ export interface ResumableUploadOptions extends FileOptions {
   /** Bytes per PATCH; must not exceed the server chunk limit (6 MB by default). */
   chunkSize?: number;
   onProgress?: (uploaded: number, total: number) => void;
-  /** Resume a previous upload (its Location URL). */
+  /** Resume a previous upload (its Location URL). When the server no longer knows it, a new one is started. */
   uploadUrl?: string;
-}
+  /** Called with the Location of an upload as soon as the server created it (keep it to resume after an interruption). */
+  onUploadUrl?: (uploadUrl: string) => void;}
 
 export type FileBody = Blob | File | ArrayBuffer | ArrayBufferView | string;
 

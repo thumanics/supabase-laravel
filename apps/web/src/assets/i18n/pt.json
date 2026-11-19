@@ -2787,23 +2787,23 @@
         "lsn": "Enviado → repetido"
       }
     },
-      "network": {
-        "title": "Rede e TLS",
-        "server_ssl": "TLS no servidor (ssl)",
-        "session_ssl": "TLS da sessão da API",
-        "on": "Ativado",
-        "off": "Desativado",
-        "hba_title": "Regras de acesso (pg_hba.conf)",
-        "hba_privilege_help": "Lê-las requer um superutilizador ou o papel pg_read_all_settings.",
-        "columns": {
-          "type": "Tipo",
-          "database": "Base de dados",
-          "user": "Utilizador",
-          "address": "Endereço",
-          "method": "Método"
-        },
-        "how": "Para as alterar, edite as variáveis abaixo no .env da stack {{directory}} e reinicie-a:"
+    "network": {
+      "title": "Rede e TLS",
+      "server_ssl": "TLS no servidor (ssl)",
+      "session_ssl": "TLS da sessão da API",
+      "on": "Ativado",
+      "off": "Desativado",
+      "hba_title": "Regras de acesso (pg_hba.conf)",
+      "hba_privilege_help": "Lê-las requer um superutilizador ou o papel pg_read_all_settings.",
+      "columns": {
+        "type": "Tipo",
+        "database": "Base de dados",
+        "user": "Utilizador",
+        "address": "Endereço",
+        "method": "Método"
       },
+      "how": "Para as alterar, edite as variáveis abaixo no .env da stack {{directory}} e reinicie-a:"
+    },
     "read": {
       "title": "Ligação de leitura",
       "not_configured": "Não configurada",
@@ -3046,7 +3046,9 @@
       "create_conflict": "A linha não pôde ser criada.",
       "malformed": "O servidor não conseguiu ler esta alteração.",
       "too_big": "A alteração é demasiado grande.",
-      "table_forbidden": "Já não tem acesso a esta tabela."
+      "table_forbidden": "Já não tem acesso a esta tabela.",
+      "upload_failed": "O ficheiro foi recusado pelo servidor: {{message}}",
+      "upload_cancelled": "O ficheiro foi abandonado, esta alteração não pode ser enviada."
     },
     "banner": {
       "pending": "{{count}} alteração(ões) à espera de sincronização",
@@ -3194,7 +3196,9 @@
       "full": "O armazenamento deste dispositivo está cheio: as novas alterações offline são recusadas. Volte a ligar-se para enviar o que está em espera.",
       "degraded_caches": "Espaço insuficiente: as cópias por consulta foram apagadas.",
       "degraded_history": "Espaço insuficiente: o histórico de envios foi apagado.",
-      "degraded_table": "Espaço insuficiente: a cópia de \"{{table}}\" foi apagada e será copiada de novo mais tarde."
+      "degraded_table": "Espaço insuficiente: a cópia de \"{{table}}\" foi apagada e será copiada de novo mais tarde.",
+      "uploads": "Ficheiros a aguardar: {{size}}",
+      "files": "Ficheiros offline: {{size}}"
     }
   },
   "module_offline": {
@@ -3901,6 +3905,41 @@
       "url": "O endereço tem de ser um URL http ou https completo.",
       "header_name": "O nome do cabeçalho só contém letras, dígitos e hífenes.",
       "bucket": "O nome do bucket tem 3 a 63 letras minúsculas, dígitos, pontos ou hífenes."
+    }
+  },
+  "files": {
+    "waiting": "A aguardar envio",
+    "open": "Abrir",
+    "available_offline": "Disponível offline",
+    "queued_notice": "«{{filename}}» fica guardado neste dispositivo e será enviado quando a rede voltar.",
+    "error": {
+      "too_large": "Este ficheiro ({{size}}) excede os {{max}} que podem aguardar pela rede. Não foi guardado.",
+      "queue_full": "Demasiados ficheiros aguardam pela rede ({{queued}} de {{max}}). Volte a ligar para os enviar. Este ficheiro não foi guardado.",
+      "no_room": "Este dispositivo já não tem espaço para guardar o ficheiro. Não foi guardado.",
+      "no_session": "Inicie sessão para guardar um ficheiro para mais tarde. Não foi guardado.",
+      "write": "Não foi possível escrever o ficheiro neste dispositivo. Não foi guardado.",
+      "not_plain": "Só um ficheiro do armazenamento pode ser guardado offline.",
+      "offline_needed": "Volte a ligar para tornar este ficheiro disponível offline.",
+      "not_available": "Este ficheiro não está disponível offline e o servidor não está acessível.",
+      "cache_too_large": "Este ficheiro ({{size}}) excede os {{max}} guardados offline."
+    },
+    "cancelled": "O ficheiro foi abandonado e não foi enviado.",
+    "uploads": {
+      "title": "Ficheiros a aguardar envio ({{count}})",
+      "empty": "Nenhum ficheiro aguarda pela rede.",
+      "state": {
+        "pending": "A aguardar",
+        "sending": "A enviar",
+        "failed": "Recusado"
+      },
+      "cancel": "Cancelar",
+      "dismiss": "Fechar",
+      "cancel_confirm": "Abandonar este ficheiro? Não será enviado e as alterações que o referem serão recusadas."
+    },
+    "kept": {
+      "title": "Ficheiros disponíveis offline ({{count}}, {{size}})",
+      "empty": "Nenhum ficheiro é guardado para leitura offline.",
+      "remove": "Remover"
     }
   }
 }

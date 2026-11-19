@@ -47,6 +47,9 @@ export interface StorageReport {
   byTable: Record<string, number>;
   outbox: number;
   pool: number;
+  /** Files waiting to be uploaded (own cap, never given up) and files kept offline (own cap, least recently used first). */
+  uploads: number;
+  files: number;
 }
 
 /** What was given up to make room, in the order it is given up. */
@@ -286,7 +289,9 @@ export class StorageBudgetService {
       quota,
       byTable: measure.byTable,
       outbox: measure.outbox,
-      pool: measure.pool
+      pool: measure.pool,
+      uploads: measure.uploads,
+      files: measure.files
     };
   }
 

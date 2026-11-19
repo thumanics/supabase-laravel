@@ -5,6 +5,7 @@ import { ServerClock } from './server-clock.service';
 import { StorageBudgetService } from './storage-budget.service';
 import { IdPoolService } from './id-pool.service';
 import { OfflineCache } from './offline-cache.service';
+import { OfflineFilesService } from './offline-files.service';
 import { OfflineSessionService } from './offline-session.service';
 import { ModuleAccessService } from '../modules/module-access.service';
 import { PushService } from './push.service';
@@ -46,6 +47,8 @@ export function provideOfflineSupport(): EnvironmentProviders {
       inject(PushService);
       // Keeps a reserve of ids to create rows with while offline (refilled while online).
       inject(IdPoolService);
+      // The files kept available offline are checked against the server's version when it comes back.
+      inject(OfflineFilesService);
 
       auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_OUT') {

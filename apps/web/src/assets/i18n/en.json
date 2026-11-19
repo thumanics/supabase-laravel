@@ -2788,23 +2788,23 @@
         "lsn": "Sent → replayed"
       }
     },
-      "network": {
-        "title": "Network and TLS",
-        "server_ssl": "TLS on the server (ssl)",
-        "session_ssl": "TLS of the API session",
-        "on": "On",
-        "off": "Off",
-        "hba_title": "Access rules (pg_hba.conf)",
-        "hba_privilege_help": "Reading them needs a superuser or the pg_read_all_settings role.",
-        "columns": {
-          "type": "Type",
-          "database": "Database",
-          "user": "User",
-          "address": "Address",
-          "method": "Method"
-        },
-        "how": "To change them, edit the variables below in the .env of the stack {{directory}}, then restart it:"
+    "network": {
+      "title": "Network and TLS",
+      "server_ssl": "TLS on the server (ssl)",
+      "session_ssl": "TLS of the API session",
+      "on": "On",
+      "off": "Off",
+      "hba_title": "Access rules (pg_hba.conf)",
+      "hba_privilege_help": "Reading them needs a superuser or the pg_read_all_settings role.",
+      "columns": {
+        "type": "Type",
+        "database": "Database",
+        "user": "User",
+        "address": "Address",
+        "method": "Method"
       },
+      "how": "To change them, edit the variables below in the .env of the stack {{directory}}, then restart it:"
+    },
     "read": {
       "title": "Read connection",
       "not_configured": "Not configured",
@@ -3047,7 +3047,9 @@
       "create_conflict": "The row could not be created.",
       "malformed": "The server could not read this change.",
       "too_big": "The change is too large.",
-      "table_forbidden": "You no longer have access to this table."
+      "table_forbidden": "You no longer have access to this table.",
+      "upload_failed": "The file was refused by the server: {{message}}",
+      "upload_cancelled": "The file was abandoned, this change cannot be sent."
     },
     "banner": {
       "pending": "{{count}} change(s) waiting to be synchronised",
@@ -3195,7 +3197,9 @@
       "full": "The storage of this device is full: new offline changes are refused. Reconnect to send what is waiting.",
       "degraded_caches": "Not enough room: the per-query copies were deleted.",
       "degraded_history": "Not enough room: the history of sent changes was deleted.",
-      "degraded_table": "Not enough room: the copy of \"{{table}}\" was deleted, it will be copied again later."
+      "degraded_table": "Not enough room: the copy of \"{{table}}\" was deleted, it will be copied again later.",
+      "uploads": "Files waiting: {{size}}",
+      "files": "Offline files: {{size}}"
     }
   },
   "module_offline": {
@@ -3902,6 +3906,41 @@
       "url": "The address must be a full http or https URL.",
       "header_name": "The header name holds letters, digits and hyphens only.",
       "bucket": "The bucket name has 3 to 63 lower case letters, digits, dots or hyphens."
+    }
+  },
+  "files": {
+    "waiting": "Waiting to be sent",
+    "open": "Open",
+    "available_offline": "Available offline",
+    "queued_notice": "\"{{filename}}\" is kept on this device and will be sent when the network is back.",
+    "error": {
+      "too_large": "This file ({{size}}) is larger than the {{max}} that can wait for the network. It was not kept.",
+      "queue_full": "Too many files are waiting for the network ({{queued}} of {{max}}). Reconnect so that they can be sent. This file was not kept.",
+      "no_room": "This device has no room left to keep the file. It was not kept.",
+      "no_session": "Sign in to keep a file for later. It was not kept.",
+      "write": "The file could not be written on this device. It was not kept.",
+      "not_plain": "Only a file of the storage can be kept offline.",
+      "offline_needed": "Reconnect to keep this file available offline.",
+      "not_available": "This file is not available offline and the server cannot be reached.",
+      "cache_too_large": "This file ({{size}}) is larger than the {{max}} kept offline."
+    },
+    "cancelled": "The file was abandoned and was not sent.",
+    "uploads": {
+      "title": "Files waiting to be sent ({{count}})",
+      "empty": "No file is waiting for the network.",
+      "state": {
+        "pending": "Waiting",
+        "sending": "Sending",
+        "failed": "Refused"
+      },
+      "cancel": "Cancel",
+      "dismiss": "Close",
+      "cancel_confirm": "Abandon this file? It will not be sent and the changes that refer to it will be refused."
+    },
+    "kept": {
+      "title": "Files available offline ({{count}}, {{size}})",
+      "empty": "No file is kept for offline reading.",
+      "remove": "Remove"
     }
   }
 }

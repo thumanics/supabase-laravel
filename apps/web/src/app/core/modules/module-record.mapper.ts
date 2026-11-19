@@ -6,6 +6,7 @@ import { GenericApiService } from 'src/app/services/generic-api.service';
 import { ResponseGenericApi } from 'src/app/interfaces/responseGenericApi';
 import { ResourceService } from 'src/app/shared/generic-resource-list/generic-method-interface';
 
+import { fileRefOf, fileValueOf } from './module-file-value';
 import type { ModuleRecordsOffline } from './module-records-offline.service';
 import {
   ModuleDefinition,
@@ -58,7 +59,7 @@ export function toRecordPayload(
   const data: Record<string, unknown> = {};
 
   (fields ?? []).forEach((field) => {
-    const value = model?.[field.key];
+    const value = field.type === 'file' ? fileValueOf(model?.[field.key]) : model?.[field.key];
     data[field.key] = value === undefined ? null : value;
   });
 
@@ -73,7 +74,7 @@ export function toFormModel(
   const model: Record<string, unknown> = {};
 
   (fields ?? []).forEach((field) => {
-    const value = row?.[field.key];
+    const value = field.type === 'file' ? fileRefOf(row?.[field.key]) : row?.[field.key];
     model[field.key] =
       value === undefined
         ? field.defaultValue === undefined

@@ -2787,23 +2787,23 @@
         "lsn": "Envoyé → rejoué"
       }
     },
-      "network": {
-        "title": "Réseau et TLS",
-        "server_ssl": "TLS sur le serveur (ssl)",
-        "session_ssl": "TLS de la session de l’API",
-        "on": "Activé",
-        "off": "Désactivé",
-        "hba_title": "Règles d’accès (pg_hba.conf)",
-        "hba_privilege_help": "Les lire demande un superutilisateur ou le rôle pg_read_all_settings.",
-        "columns": {
-          "type": "Type",
-          "database": "Base",
-          "user": "Utilisateur",
-          "address": "Adresse",
-          "method": "Méthode"
-        },
-        "how": "Pour les modifier, changez les variables ci-dessous dans le .env de la pile {{directory}}, puis redémarrez-la :"
+    "network": {
+      "title": "Réseau et TLS",
+      "server_ssl": "TLS sur le serveur (ssl)",
+      "session_ssl": "TLS de la session de l’API",
+      "on": "Activé",
+      "off": "Désactivé",
+      "hba_title": "Règles d’accès (pg_hba.conf)",
+      "hba_privilege_help": "Les lire demande un superutilisateur ou le rôle pg_read_all_settings.",
+      "columns": {
+        "type": "Type",
+        "database": "Base",
+        "user": "Utilisateur",
+        "address": "Adresse",
+        "method": "Méthode"
       },
+      "how": "Pour les modifier, changez les variables ci-dessous dans le .env de la pile {{directory}}, puis redémarrez-la :"
+    },
     "read": {
       "title": "Connexion de lecture",
       "not_configured": "Non configurée",
@@ -3046,7 +3046,9 @@
       "create_conflict": "La ligne n’a pas pu être créée.",
       "malformed": "Le serveur n’a pas pu lire cette modification.",
       "too_big": "La modification est trop volumineuse.",
-      "table_forbidden": "Vous n'avez plus accès à cette table."
+      "table_forbidden": "Vous n'avez plus accès à cette table.",
+      "upload_failed": "Le fichier a été refusé par le serveur : {{message}}",
+      "upload_cancelled": "Le fichier a été abandonné, cette modification ne peut pas être envoyée."
     },
     "banner": {
       "pending": "{{count}} modification(s) en attente de synchronisation",
@@ -3194,7 +3196,9 @@
       "full": "Le stockage de cet appareil est plein : les nouvelles modifications hors ligne sont refusées. Reconnectez-vous pour envoyer ce qui attend.",
       "degraded_caches": "Espace insuffisant : les copies par requête ont été supprimées.",
       "degraded_history": "Espace insuffisant : l'historique des envois a été supprimé.",
-      "degraded_table": "Espace insuffisant : la copie de « {{table}} » a été supprimée, elle sera recopiée plus tard."
+      "degraded_table": "Espace insuffisant : la copie de « {{table}} » a été supprimée, elle sera recopiée plus tard.",
+      "uploads": "Fichiers en attente : {{size}}",
+      "files": "Fichiers hors ligne : {{size}}"
     }
   },
   "module_offline": {
@@ -3901,6 +3905,41 @@
       "url": "L'adresse doit être une URL http ou https complète.",
       "header_name": "Le nom de l'en-tête ne contient que des lettres, des chiffres et des tirets.",
       "bucket": "Le nom du bucket compte 3 à 63 lettres minuscules, chiffres, points ou tirets."
+    }
+  },
+  "files": {
+    "waiting": "En attente d'envoi",
+    "open": "Ouvrir",
+    "available_offline": "Disponible hors ligne",
+    "queued_notice": "« {{filename}} » est gardé sur cet appareil : il sera envoyé au retour du réseau.",
+    "error": {
+      "too_large": "Ce fichier ({{size}}) dépasse les {{max}} qui peuvent attendre le réseau. Il n'a pas été gardé.",
+      "queue_full": "Trop de fichiers attendent le réseau ({{queued}} sur {{max}}). Reconnectez-vous pour les envoyer. Ce fichier n'a pas été gardé.",
+      "no_room": "Cet appareil n'a plus assez de place pour garder le fichier. Il n'a pas été gardé.",
+      "no_session": "Connectez-vous pour garder un fichier en attente. Il n'a pas été gardé.",
+      "write": "Le fichier n'a pas pu être écrit sur cet appareil. Il n'a pas été gardé.",
+      "not_plain": "Seul un fichier du stockage peut être gardé hors ligne.",
+      "offline_needed": "Reconnectez-vous pour rendre ce fichier disponible hors ligne.",
+      "not_available": "Ce fichier n'est pas disponible hors ligne et le serveur est injoignable.",
+      "cache_too_large": "Ce fichier ({{size}}) dépasse les {{max}} gardés hors ligne."
+    },
+    "cancelled": "Le fichier a été abandonné et n'a pas été envoyé.",
+    "uploads": {
+      "title": "Fichiers en attente d'envoi ({{count}})",
+      "empty": "Aucun fichier n'attend le réseau.",
+      "state": {
+        "pending": "En attente",
+        "sending": "Envoi en cours",
+        "failed": "Refusé"
+      },
+      "cancel": "Annuler",
+      "dismiss": "Fermer",
+      "cancel_confirm": "Abandonner ce fichier ? Il ne sera pas envoyé et les modifications qui y font référence seront refusées."
+    },
+    "kept": {
+      "title": "Fichiers disponibles hors ligne ({{count}}, {{size}})",
+      "empty": "Aucun fichier n'est gardé pour la lecture hors ligne.",
+      "remove": "Retirer"
     }
   }
 }

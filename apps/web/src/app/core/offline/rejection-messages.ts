@@ -34,6 +34,8 @@ const REASONS: Readonly<Record<string, string>> = {
   '57014': 'try_later',
   '53300': 'try_later',
   PGRST205: 'table_unknown',
+  upload_failed: 'upload_failed',
+  upload_cancelled: 'upload_cancelled',
   gone: 'gone',
   conflict: 'create_conflict',
   'HTTP 400': 'malformed',

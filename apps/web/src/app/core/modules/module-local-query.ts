@@ -1,4 +1,5 @@
 import { MODULE_COLUMN_PREFIX } from '../offline/outbox-model';
+import { fileValueOf } from './module-file-value';
 import { ModuleRow } from './module-record.mapper';
 import { ModuleDefinition, ModuleField } from './module.model';
 
@@ -28,7 +29,7 @@ const SEARCHABLE = ['text', 'textarea', 'email', 'url', 'phone', 'richtext', 'se
 export function toColumns(model: Record<string, unknown>, fields: ModuleField[]): Record<string, unknown> {
   const columns: Record<string, unknown> = {};
   for (const field of fields ?? []) {
-    const value = model?.[field.key];
+    const value = field.type === 'file' ? fileValueOf(model?.[field.key]) : model?.[field.key];
     columns[`${MODULE_COLUMN_PREFIX}${field.key}`] = value === undefined ? null : value;
   }
   return columns;

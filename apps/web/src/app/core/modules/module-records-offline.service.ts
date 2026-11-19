@@ -117,12 +117,13 @@ export class ModuleRecordsOffline {
       scope: module.slug,
       local: { module_id: module.id, created_by: Number(this.auth.user()?.id ?? 0) || null, created_at: now, updated_at: now }
     };
-    return this.run(null, network, () => this.outbox.submit(target, extra));
+    return this.run(null, network, () => this.outbox.submit(target, extra), [], changes);
   }
 
   update<T>(module: ModuleDefinition, row: ModuleRow, model: Record<string, unknown>, network: () => Observable<T>): Observable<T | QueuedChange> {
-    const target: QueueTarget = { kind: 'update', table: MODULE_RECORDS_TABLE, column: 'id', key: String(row.id), changes: toColumns(model, module.fields) };
-    return this.run(String(row.id), network, () => this.outbox.submit(target));
+    const changes = toColumns(model, module.fields);
+    const target: QueueTarget = { kind: 'update', table: MODULE_RECORDS_TABLE, column: 'id', key: String(row.id), changes };
+    return this.run(String(row.id), network, () => this.outbox.submit(target), undefined, changes);
   }
 
   remove<T>(ids: string[], network: () => Observable<T>): Observable<T | QueuedChange> {
@@ -145,10 +146,11 @@ export class ModuleRecordsOffline {
     key: string | null,
     network: () => Observable<T>,
     queue: () => Promise<Awaited<ReturnType<OutboxService['submit']>>>,
-    keys: string[] = key === null ? [] : [key]
+    keys: string[] = key === null ? [] : [key],
+    values: Record<string, unknown> = {}
   ): Observable<T | QueuedChange> {
     const queued = () => from(queue()).pipe(switchMap((answer) => this.answer(answer.error?.message ?? null)));
-    return from(this.mustQueue(keys)).pipe(
+    return from(this.mustQueue(keys, values)).pipe(
       switchMap((mustQueue) =>
         mustQueue
           ? queued()
@@ -163,14 +165,20 @@ export class ModuleRecordsOffline {
       : throwError(() => offlineError(failure));
   }
 
-  /** Offline, or the record already waits in the queue (a change goes behind it). */
-  private async mustQueue(keys: string[]): Promise<boolean> {
+  /**
+   * Offline, or the record already waits in the queue (a change goes behind it), or it names a file that is still on
+   * the device: the server must not hear of an object that does not exist yet, the change waits for the upload.
+   */
+  private async mustQueue(keys: string[], values: Record<string, unknown> = {}): Promise<boolean> {
     if (this.connectivity.offline()) {
       return true;
     }
     const userId = this.cache.currentUserId();
     if (userId === null) {
       return false;
+    }
+    if ((await this.outbox.dependenciesOf(userId, values)).length > 0) {
+      return true;
     }
     for (const key of keys) {
       if (await this.store.hasLiveEntry(userId, MODULE_RECORDS_TABLE, key).catch(() => false)) {

@@ -65,7 +65,8 @@ abstract class StorageTestCase extends TestCase
         // nothing yet: the bucket and the object policies the chat adds
         // (migration add_chat_reactions_and_attachments, covered by
         // tests/Feature/Chat) are put aside for the test.
-        DB::table('storage_buckets')->where('id', (string) config('chat.attachments.bucket'))->delete();
+        // The bucket of the module file fields (migration create_module_files_bucket, tests/Feature/Modules) too.
+        DB::table('storage_buckets')->whereIn('id', [(string) config('chat.attachments.bucket'), 'module-files'])->delete();
         foreach (['select', 'insert', 'update'] as $command) {
             Rls::dropPolicy('storage_objects', "chat_attachments_{$command}_member");
         }

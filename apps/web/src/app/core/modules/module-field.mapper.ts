@@ -1,6 +1,7 @@
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { TableColumn } from '@vex/interfaces/table-column.interface';
 
+import { MODULE_FILES_BUCKET, MODULE_FILES_FOLDER } from './module-file-value';
 import { ModuleField, ModuleFieldOption, ModuleFieldType } from './module.model';
 
 /**
@@ -63,7 +64,8 @@ function formlyTypeFor(field: ModuleField): FormlyTypeSpec {
     case 'richtext':
       return { type: 'quill-editor' };
     case 'file':
-      return { type: 'file' };
+      // Through the storage client: sent at once, or kept on the device until the network is back.
+      return { type: 'file', props: { storage: { bucket: MODULE_FILES_BUCKET, folder: MODULE_FILES_FOLDER } } };
     case 'text':
     default:
       return { type: 'input', props: { type: 'text' } };

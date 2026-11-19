@@ -86,6 +86,8 @@ export interface StorageUsage {
                 </li>
               }
               <li class="sp-pill" data-testid="storage-outbox">{{ 'offline.storage.outbox' | translate: { size: format(report.outbox) } }}</li>
+              <li class="sp-pill" data-testid="storage-uploads">{{ 'offline.storage.uploads' | translate: { size: format(report.uploads) } }}</li>
+              <li class="sp-pill" data-testid="storage-files">{{ 'offline.storage.files' | translate: { size: format(report.files) } }}</li>
               <li
                 class="sp-pill"
                 [class.sp-pill--ok]="budget.persisted() === true"

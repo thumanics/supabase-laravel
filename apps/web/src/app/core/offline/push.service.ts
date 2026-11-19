@@ -12,6 +12,7 @@ import { ConflictDetail, MODULE_RECORDS_TABLE, OutboxEntry, OutboxError, kindOf 
 import { OutboxService } from './outbox.service';
 import { PendingSignOutService } from './pending-signout.service';
 import { SYNC_API_URL, SyncService } from './sync.service';
+import { UploadQueueService } from './upload-queue.service';
 
 /** Mutations per request (the server takes 50). */
 export const PUSH_BATCH_SIZE = 20;
@@ -81,6 +82,7 @@ export class PushService {
   private readonly connectivity = inject(ConnectivityService);
   private readonly pendingSignOut = inject(PendingSignOutService);
   private readonly outbox = inject(OutboxService);
+  private readonly uploads = inject(UploadQueueService);
   private readonly sync = inject(SyncService);
   private readonly zone = inject(NgZone);
   private readonly clock = inject(ServerClock);
@@ -101,7 +103,7 @@ export class PushService {
   constructor() {
     // Something is waiting and the conditions changed (queued, back online, session confirmed...).
     effect(() => {
-      const waiting = this.outbox.pending().length;
+      const waiting = this.outbox.pending().length + this.uploads.pending().length;
       this.connectivity.online();
       const who = String(this.auth.user()?.id ?? '');
       this.auth.offlineSession();
@@ -126,7 +128,7 @@ export class PushService {
             this.cancelTimer();
             this.failures = 0;
           }
-          if (this.outbox.pending().length > 0) {
+          if (this.outbox.pending().length + this.uploads.pending().length > 0) {
             this.kick();
           }
         });
@@ -217,6 +219,10 @@ export class PushService {
     let sent = 0;
     this.isolating = false;
 
+    // The files chosen without a network go first (resumable upload): a change that names one waits for it.
+    // A network failure leaves them queued, and the changes that depend on them with them.
+    const filesSent = await this.uploads.flush(owner, () => this.canPush()).catch(() => false);
+
     for (let batches = 0; batches < 1000; batches++) {
       if (!this.canPush() || this.cache.captureOwner()?.userId !== userId) {
         break;
@@ -259,6 +265,10 @@ export class PushService {
     }
 
     await this.outbox.refresh();
+    if (!filesSent && this.uploads.pending().length > 0 && this.canPush()) {
+      this.failures++;
+      this.schedule();
+    }
     if (sent > 0) {
       // The server's own state, including what the others changed.
       await this.sync.syncAll();
@@ -411,7 +421,7 @@ export class PushService {
       this.timer = setTimeout(() => {
         this.timer = null;
         this.zone.run(() => {
-          if (this.canPush() && this.outbox.pending().length > 0) {
+          if (this.canPush() && this.outbox.pending().length + this.uploads.pending().length > 0) {
             void this.run();
           }
         });

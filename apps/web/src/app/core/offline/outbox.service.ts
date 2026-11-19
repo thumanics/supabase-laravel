@@ -22,6 +22,7 @@ import {
 } from './outbox-model';
 import { isTransientRejection } from './rejection-messages';
 import { parseSyncState } from './sync-state';
+import { UploadQueueService } from './upload-queue.service';
 
 /**
  * The tables whose single-row updates are queued when the server cannot be
@@ -88,6 +89,7 @@ export class OutboxService {
   private readonly auth = inject(AuthClient);
   private readonly injector = inject(Injector);
   private readonly budget = inject(StorageBudgetService);
+  private readonly uploads = inject(UploadQueueService);
 
   /** The entries of the signed-in user, in order of recording. */
   readonly entries = signal<OutboxEntry[]>([]);
@@ -124,7 +126,13 @@ export class OutboxService {
   readonly attention = computed(() => this.conflicts().length + this.rejected().length);
   readonly rejected = computed(() => this.entries().filter((entry) => entry.state === 'rejected'));
   /** Changes not yet on the server (what a sign-out would lose). */
-  readonly unsynced = computed(() => this.pending().length + this.stale().length + this.conflicts().length);
+  readonly unsynced = computed(() => this.pending().length + this.stale().length + this.conflicts().length + this.loneUploads());
+
+  /** Files waiting for the network that no change refers to (yet): a sign-out would lose them too. */
+  private readonly loneUploads = computed(() => {
+    const named = new Set(this.entries().flatMap((entry) => entry.dependsOn ?? []));
+    return this.uploads.pending().filter((upload) => !named.has(upload.id)).length;
+  });
 
   constructor() {
     // Follows the session and the copy (a queued edit, a settled one, a clear).
@@ -261,6 +269,25 @@ export class OutboxService {
     return this.queue(owner, request, target, extra);
   }
 
+  /**
+   * The ids of the queued files (`UploadQueueService`) a set of values names, written `<bucket>/<path>` (a value, or
+   * the items of a list). A change that names one must go through the queue even online, and waits for it.
+   */
+  async dependenciesOf(userId: string, values: Record<string, unknown>): Promise<string[]> {
+    const texts: string[] = [];
+    for (const value of Object.values(values)) {
+      for (const item of Array.isArray(value) ? value : [value]) {
+        if (typeof item === 'string' && item.includes('/')) {
+          texts.push(item);
+        }
+      }
+    }
+    if (texts.length === 0) {
+      return [];
+    }
+    return this.store.uploadIdsFor(userId, texts).catch(() => []);
+  }
+
   /** Whether the copy of a table is complete enough to queue changes against it (it has a base to compare with). */
   async canQueue(table: string): Promise<boolean> {
     try {
@@ -289,6 +316,9 @@ export class OutboxService {
     } = { update: { kind: 'missing' }, insert: { kind: 'empty' }, remove: { kind: 'missing' } };
     const primaryKey = parseSyncState(await this.store.getMeta(`${SYNC_META_PREFIX}${target.table}`).catch(() => undefined)).primaryKey;
 
+    // The files this change names that are still on the device: it is not sent before they were uploaded.
+    const dependsOn = target.kind === 'delete' ? [] : await this.dependenciesOf(owner.userId, target.changes);
+
     const kept = await this.cache
       .commit(owner, async () => {
         const common = { userId: owner.userId, table: target.table, newId: crypto.randomUUID(), now: this.cache.timestamp() };
@@ -300,12 +330,13 @@ export class OutboxService {
             uuid: crypto.randomUUID(),
             values: target.changes,
             local: extra?.local,
-            scope: extra?.scope
+            scope: extra?.scope,
+            dependsOn
           });
         } else if (target.kind === 'delete') {
           holder.remove = await this.store.stageDelete({ ...common, key: target.key });
         } else if (target.kind === 'update') {
-          holder.update = await this.store.stageUpdate({ ...common, key: target.key, changes: target.changes });
+          holder.update = await this.store.stageUpdate({ ...common, key: target.key, changes: target.changes, dependsOn });
         }
       })
       .catch(() => false);
@@ -414,7 +445,7 @@ export class OutboxService {
     const userId = this.cache.currentUserId();
     if (userId !== null) {
       await this.store.clearOutbox(userId).catch(() => undefined);
-      await this.refresh();
+      await Promise.all([this.refresh(), this.uploads.refresh()]);
     }
   }
 

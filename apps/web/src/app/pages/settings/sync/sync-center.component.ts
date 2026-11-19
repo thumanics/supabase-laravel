@@ -25,7 +25,11 @@ import {
   rowLabel,
   sameValue
 } from 'src/app/core/offline/outbox-model';
+import { OfflineFilesService } from 'src/app/core/offline/offline-files.service';
 import { PushService } from 'src/app/core/offline/push.service';
+import { formatBytes } from 'src/app/core/offline/storage-quota';
+import { UploadQueueService } from 'src/app/core/offline/upload-queue.service';
+import { QueuedUpload } from 'src/app/core/offline/upload-model';
 import { reasonKey } from 'src/app/core/offline/rejection-messages';
 import {
   ConfirmDialogComponent,
@@ -278,6 +282,77 @@ interface Draft {
         </div>
       }
 
+      <h3 class="m-0 text-sm" data-testid="uploads-title">{{ 'files.uploads.title' | translate: { count: uploads.uploads().length } }}</h3>
+      @if (uploads.uploads().length === 0) {
+        <p class="m-0 text-secondary text-sm" data-testid="uploads-empty">{{ 'files.uploads.empty' | translate }}</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="sp-table" data-testid="uploads-table">
+            <tbody>
+              @for (upload of uploads.uploads(); track upload.id) {
+                <tr [attr.data-testid]="'upload-' + upload.id">
+                  <td>{{ upload.name }}</td>
+                  <td>{{ format(upload.size) }}</td>
+                  <td>
+                    @if (upload.state !== 'failed') {
+                      <progress max="100" [value]="percent(upload)" data-testid="upload-progress" [attr.aria-label]="upload.name"></progress>
+                      {{ percent(upload) }} %
+                    }
+                  </td>
+                  <td>
+                    <span class="sp-pill" [class.sp-pill--warn]="upload.state !== 'failed'" [class.sp-pill--danger]="upload.state === 'failed'" data-testid="upload-state">
+                      {{ 'files.uploads.state.' + upload.state | translate }}
+                    </span>
+                    @if (upload.lastError; as failure) {
+                      <span class="text-secondary ml-2" data-testid="upload-error">{{ failure.message }}</span>
+                    }
+                  </td>
+                  <td>
+                    @if (upload.state === 'pending') {
+                      <button mat-stroked-button type="button" data-testid="upload-retry" [disabled]="push.running() || !connectivity.online()" (click)="push.sendNow()">
+                        {{ 'outbox.retry' | translate }}
+                      </button>
+                    }
+                    @if (upload.state === 'failed') {
+                      <button mat-stroked-button type="button" data-testid="upload-dismiss" (click)="uploads.dismiss(upload.id)">
+                        {{ 'files.uploads.dismiss' | translate }}
+                      </button>
+                    } @else {
+                      <button mat-stroked-button type="button" class="ml-2" data-testid="upload-cancel" (click)="cancelUpload(upload.id)">
+                        {{ 'files.uploads.cancel' | translate }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <h3 class="m-0 text-sm" data-testid="kept-title">{{ 'files.kept.title' | translate: { count: kept.files().length, size: format(kept.bytes()) } }}</h3>
+      @if (kept.files().length === 0) {
+        <p class="m-0 text-secondary text-sm" data-testid="kept-empty">{{ 'files.kept.empty' | translate }}</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="sp-table" data-testid="kept-table">
+            <tbody>
+              @for (file of kept.files(); track file.bucket + '/' + file.path) {
+                <tr data-testid="kept-item">
+                  <td>{{ file.name }}</td>
+                  <td>{{ format(file.size) }}</td>
+                  <td>
+                    <button mat-stroked-button type="button" data-testid="kept-remove" (click)="kept.remove(file.bucket, file.path)">
+                      {{ 'files.kept.remove' | translate }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
       <h3 class="m-0 text-sm" data-testid="history-title">{{ 'outbox.history.title' | translate: { count: outbox.history().length } }}</h3>
       @if (outbox.history().length === 0) {
         <p class="m-0 text-secondary text-sm" data-testid="history-empty">{{ 'outbox.history.empty' | translate }}</p>
@@ -439,7 +514,31 @@ export class SyncCenterComponent {
   protected readonly connectivity = inject(ConnectivityService);
   protected readonly account = inject(AccountStateService);
   protected readonly staleDays = OUTBOX_STALE_DAYS;
+  protected readonly uploads = inject(UploadQueueService);
+  protected readonly kept = inject(OfflineFilesService);
   private readonly dialog = inject(MatDialog);
+
+  protected format(bytes: number): string {
+    return formatBytes(bytes);
+  }
+
+  protected percent(upload: QueuedUpload): number {
+    return upload.size === 0 ? 0 : Math.min(100, Math.round((this.uploads.sentOf(upload) / upload.size) * 100));
+  }
+
+  /** Abandons a file that was not sent (asks first: the changes that name it are refused). */
+  protected async cancelUpload(id: string): Promise<void> {
+    const confirmed = await firstValueFrom(
+      this.dialog
+        .open<ConfirmDialogComponent, ConfirmDialogData, boolean>(ConfirmDialogComponent, {
+          data: { message: this.outbox.message('files.uploads.cancel_confirm') }
+        })
+        .afterClosed()
+    );
+    if (confirmed === true) {
+      await this.uploads.cancel(id);
+    }
+  }
 
   /** The choices being made, by entry then column. Lost with the screen: nothing is sent until "apply". */
   private readonly drafts = signal<Record<string, Record<string, Draft>>>({});

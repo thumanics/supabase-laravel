@@ -68,6 +68,11 @@ export interface OutboxEntry {
   sendAnyway?: boolean;
   /** Step 7, a creation of a table the application serves itself: the slug of the module the record belongs to. */
   scope?: string;
+  /**
+   * Files (ids of `QueuedUpload`) this change refers to: it is not sent before every one of them was uploaded.
+   * An id the queue no longer holds was uploaded; a refused or abandoned file refuses the change with its reason.
+   */
+  dependsOn?: string[];
 }
 
 export function kindOf(entry: OutboxEntry): OutboxKind {
@@ -372,6 +377,13 @@ export function normalizeEntry(raw: unknown): OutboxEntry | null {
   }
   if (value['previous'] !== undefined) {
     entry.previous = plain(value['previous']);
+  }
+  const waits = value['dependsOn'];
+  const ids = Array.isArray(waits) ? waits.filter((item): item is string => typeof item === 'string' && item !== '') : [];
+  if (ids.length > 0) {
+    entry.dependsOn = ids;
+  } else {
+    delete entry.dependsOn;
   }
   return entry;
 }

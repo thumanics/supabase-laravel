@@ -4,13 +4,16 @@ import {
   DestroyRef,
   OnInit,
   inject,
+  signal,
   viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import { MatButtonModule } from '@angular/material/button';
+import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { FieldType, FieldTypeConfig } from '@ngx-formly/core';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FilePondComponent, FilePondModule } from 'ngx-filepond';
 import * as FilePond from 'filepond';
 import {
@@ -25,10 +28,11 @@ import {
 import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
 import FilePondPluginImageExifOrientation from 'filepond-plugin-image-exif-orientation';
 import FilePondPluginImagePreview from 'filepond-plugin-image-preview';
+import { OfflineFilesService } from 'src/app/core/offline/offline-files.service';
+import { UploadQueueService } from 'src/app/core/offline/upload-queue.service';
 import {
   StorageClient,
-  StorageError,
-  StorageResult
+  StorageError
 } from 'src/app/core/storage-client';
 import {
   FilepondOptionsConfig,
@@ -110,7 +114,7 @@ const DEFAULT_RESUMABLE_FROM = 6 * 1024 * 1024;
  */
 @Component({
   selector: 'vex-formly-field-file',
-  imports: [FilePondModule, MatSnackBarModule],
+  imports: [FilePondModule, MatButtonModule, MatSlideToggleModule, MatSnackBarModule, TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="w-full" [style.max-width]="props['maxWidth'] || '100%'">
@@ -130,6 +134,25 @@ const DEFAULT_RESUMABLE_FROM = 6 * 1024 * 1024;
         (onremovefile)="onRemoveFile($event)"
         (onreorderfiles)="onReorderFiles()">
       </file-pond>
+      @if (storageMode && shown().length > 0) {
+        <ul class="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm" data-testid="file-offline-list">
+          @for (item of shown(); track item.path) {
+            <li class="flex flex-wrap items-center gap-2" [attr.data-testid]="'file-offline-' + item.path">
+              <span class="grow truncate">{{ item.name }}</span>
+              @if (isQueued(item)) {
+                <span class="sp-pill sp-pill--warn" data-testid="file-waiting">{{ 'files.waiting' | translate }}</span>
+              } @else {
+                <button mat-button type="button" data-testid="file-open" (click)="openRef(item)">{{ 'files.open' | translate }}</button>
+                <mat-slide-toggle
+                  data-testid="file-offline-toggle"
+                  [checked]="isAvailable(item)"
+                  (change)="toggleOffline(item, $event)"
+                >{{ 'files.available_offline' | translate }}</mat-slide-toggle>
+              }
+            </li>
+          }
+        </ul>
+      }
     </div>
   `
 })
@@ -140,6 +163,8 @@ export class FormlyFieldFileComponent
   private readonly translate = inject(TranslateService);
   private readonly snackbar = inject(MatSnackBar);
   private readonly storage = inject(StorageClient);
+  private readonly queue = inject(UploadQueueService);
+  private readonly offlineFiles = inject(OfflineFilesService);
 
   readonly pondComponent = viewChild<FilePondComponent>('pond');
 
@@ -152,7 +177,18 @@ export class FormlyFieldFileComponent
   pondFiles: FilePondInitialFile[] = [];
   private files: File[] = [];
   /** Storage mode: references of this bucket, in the order of the pond. */
-  private refs: StorageObjectRef[] = [];
+  private held: StorageObjectRef[] = [];
+  /** The same references, for the list under the pond ("available offline", "open"). */
+  protected readonly shown = signal<StorageObjectRef[]>([]);
+
+  private get refs(): StorageObjectRef[] {
+    return this.held;
+  }
+
+  private set refs(value: StorageObjectRef[]) {
+    this.held = value;
+    this.shown.set(value);
+  }
   /** Storage mode: items of the value this field does not manage (kept). */
   private foreign: unknown[] = [];
   /**
@@ -567,26 +603,27 @@ export class FormlyFieldFileComponent
 
       this.pending.add(actual);
 
-      const upload: Promise<StorageResult<unknown>> =
-        actual.size >= (config.resumableFrom ?? DEFAULT_RESUMABLE_FROM)
-          ? api.uploadResumable(path, actual, {
-              cacheControl: config.cacheControl,
-              signal: controller.signal,
-              onProgress: (uploaded, total) => progress(true, uploaded, total)
-            })
-          : api.upload(path, actual, {
-              cacheControl: config.cacheControl,
-              signal: controller.signal
-            });
+      // Online it is sent right away; without a network (or when the server cannot be reached) the file waits on
+      // the device, within the caps, and the form goes on with the same object name.
+      const upload = this.queue.upload(config.bucket, path, actual, {
+        cacheControl: config.cacheControl,
+        signal: controller.signal,
+        resumable: actual.size >= (config.resumableFrom ?? DEFAULT_RESUMABLE_FROM),
+        onProgress: (uploaded, total) => progress(true, uploaded, total)
+      });
 
       upload
-        .then(async ({ error: failure }) => {
+        .then(async ({ error: failure, queued }) => {
           this.pending.delete(actual);
 
           if (controller.signal.aborted) {
-            // Cancelled once the object was already written: nothing
-            // references it.
-            if (!failure) {
+            // Cancelled once the object was already written (or kept for later): nothing references it.
+            if (queued) {
+              const waiting = this.queue.find(config.bucket, path);
+              if (waiting) {
+                await this.queue.cancel(waiting.id);
+              }
+            } else if (!failure) {
               await api.remove([path]);
             }
             return;
@@ -598,6 +635,9 @@ export class FormlyFieldFileComponent
             return;
           }
 
+          if (queued) {
+            this.notify('files.queued_notice', { filename: actual.name });
+          }
           progress(true, actual.size, actual.size);
           const ref: StorageObjectRef = {
             bucket: config.bucket,
@@ -632,6 +672,15 @@ export class FormlyFieldFileComponent
     config: FileFieldStorageOptions
   ): RevertServerConfigFunction {
     return (path: string, load, error) => {
+      // A file that is still only on this device is simply abandoned: there is no object to delete yet.
+      const waiting = this.queue.find(config.bucket, path);
+      if (waiting) {
+        void this.queue.cancel(waiting.id).then(() => {
+          this.dropRef(path);
+          load();
+        });
+        return;
+      }
       this.storage
         .from(config.bucket)
         .remove([path])
@@ -649,13 +698,64 @@ export class FormlyFieldFileComponent
   /** Preview of a reference of the value (authenticated download). */
   private loadWith(config: FileFieldStorageOptions): LoadServerConfigFunction {
     return (path: string, load, error) => {
-      this.storage
-        .from(config.bucket)
-        .download(path)
-        .then(({ data, error: failure }) =>
-          data ? load(data) : error(failure?.message ?? 'not found')
-        );
+      // Offline, or a file not sent yet: what is on the device is shown.
+      void this.queue.blobOf(config.bucket, path).then(async (waiting) => {
+        if (waiting) {
+          load(waiting);
+          return;
+        }
+        const opened = await this.offlineFiles.open(config.bucket, path);
+        if (!opened.ok) {
+          error(opened.message);
+          return;
+        }
+        const blob = await fetch(opened.url).then((response) => response.blob());
+        this.offlineFiles.release(opened.url);
+        load(blob);
+      });
     };
+  }
+
+  /** The reference is a file still waiting for the network. */
+  protected isQueued(item: StorageObjectRef): boolean {
+    return this.queue.find(item.bucket, item.path) !== undefined;
+  }
+
+  protected isAvailable(item: StorageObjectRef): boolean {
+    return this.offlineFiles.isAvailable(item.bucket, item.path);
+  }
+
+  /** "Disponible hors ligne": keeps the bytes on the device, or lets them go. */
+  protected async toggleOffline(item: StorageObjectRef, event: MatSlideToggleChange): Promise<void> {
+    if (!event.checked) {
+      await this.offlineFiles.remove(item.bucket, item.path);
+      return;
+    }
+    const kept = await this.offlineFiles.keep(item.bucket, item.path, item.name);
+    if (!kept.ok) {
+      event.source.checked = false;
+      this.snackbar.open(kept.message, this.translate.instant('global.close'), { duration: 6000 });
+    }
+  }
+
+  /** Opens the file (from the device when it is kept and current, or offline). */
+  protected async openRef(item: StorageObjectRef): Promise<void> {
+    const opened = await this.offlineFiles.open(item.bucket, item.path);
+    if (!opened.ok) {
+      this.snackbar.open(opened.message, this.translate.instant('global.close'), { duration: 6000 });
+      return;
+    }
+    if (opened.inline) {
+      window.open(opened.url, '_blank', 'noopener');
+    } else {
+      // Not an inert type: saved, never shown on the application origin.
+      const link = document.createElement('a');
+      link.href = opened.url;
+      link.download = opened.name;
+      link.rel = 'noopener';
+      link.click();
+    }
+    setTimeout(() => this.offlineFiles.release(opened.url), 60_000);
   }
 
   private dropRef(path: string | null): void {

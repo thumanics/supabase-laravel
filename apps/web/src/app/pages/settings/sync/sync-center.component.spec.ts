@@ -11,6 +11,10 @@ import { OutboxService } from 'src/app/core/offline/outbox.service';
 import { HistoryItem, OUTBOX_GROUPS, OutboxEntry, isMerged } from 'src/app/core/offline/outbox-model';
 import { isTransientRejection } from 'src/app/core/offline/rejection-messages';
 import { PushService } from 'src/app/core/offline/push.service';
+import { OfflineFilesService } from 'src/app/core/offline/offline-files.service';
+import { UploadQueueService } from 'src/app/core/offline/upload-queue.service';
+import { QueuedUpload } from 'src/app/core/offline/upload-model';
+import { CachedFile } from 'src/app/core/offline/offline-store';
 import { SyncCenterComponent } from './sync-center.component';
 import { SyncSettingsEntryComponent } from './sync-settings-entry.component';
 
@@ -37,6 +41,11 @@ describe('SyncCenterComponent', () => {
   let outbox: Record<string, unknown>;
   let confirm: boolean;
   let sendNow: jasmine.Spy;
+  const uploads = signal<QueuedUpload[]>([]);
+  const kept = signal<CachedFile[]>([]);
+  let cancelUpload: jasmine.Spy;
+  let dismissUpload: jasmine.Spy;
+  let removeKept: jasmine.Spy;
 
   const q = <T extends Element>(selector: string): T | null => (fixture.nativeElement as HTMLElement).querySelector<T>(selector);
   const all = (selector: string): HTMLElement[] => [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(selector)];
@@ -64,6 +73,11 @@ describe('SyncCenterComponent', () => {
     history.set([]);
     confirm = true;
     sendNow = jasmine.createSpy('sendNow').and.resolveTo();
+    uploads.set([]);
+    kept.set([]);
+    cancelUpload = jasmine.createSpy('cancel').and.resolveTo(true);
+    dismissUpload = jasmine.createSpy('dismiss').and.resolveTo(true);
+    removeKept = jasmine.createSpy('remove').and.resolveTo();
     const by = (state: OutboxEntry['state']) => computed(() => entries().filter((candidate) => candidate.state === state));
     const conflicts = by('conflict');
     outbox = {
@@ -95,6 +109,8 @@ describe('SyncCenterComponent', () => {
         provideRouter([]),
         { provide: OutboxService, useValue: outbox },
         { provide: AccountStateService, useValue: { notice: signal(null) } },
+        { provide: UploadQueueService, useValue: { uploads, cancel: cancelUpload, dismiss: dismissUpload, sentOf: (upload: QueuedUpload) => upload.sent } },
+        { provide: OfflineFilesService, useValue: { files: kept, bytes: computed(() => kept().reduce((sum, file) => sum + file.size, 0)), remove: removeKept } },
         { provide: PushService, useValue: { running: signal(false), paused: signal(null), sendNow } },
         { provide: IdPoolService, useValue: { tables: signal([]), levels: signal({}) } },
         { provide: ConnectivityService, useValue: { online: signal(true) } },
@@ -386,5 +402,86 @@ describe('SyncCenterComponent', () => {
     expect(outbox['sendStale']).toHaveBeenCalledOnceWith('s1');
     expect(sendNow).toHaveBeenCalled();
     expect(all('[data-testid="stale-abandon"]').length).toBe(1);
+  });
+
+  describe('files', () => {
+    const upload = (extra: Partial<QueuedUpload> = {}): QueuedUpload => ({
+      id: 'u1',
+      userId: 'u',
+      bucket: 'module-files',
+      path: 'modules/x-photo.png',
+      name: 'photo.png',
+      size: 2048,
+      type: 'image/png',
+      blob: new Blob(['a']),
+      createdAt: 1,
+      state: 'pending',
+      sent: 1024,
+      uploadUrl: null,
+      attempts: 0,
+      lastError: null,
+      ...extra
+    });
+
+    it('lists the files waiting to be sent with their size, progress and state', async () => {
+      uploads.set([upload()]);
+      await settle();
+
+      expect(text('upload-u1')).toContain('photo.png');
+      expect(text('upload-u1')).toContain('2.0 KB');
+      expect(text('upload-u1')).toContain('50 %');
+      expect(q<HTMLProgressElement>('[data-testid="upload-progress"]')?.value).toBe(50);
+      expect(text('upload-state')).toBe('files.uploads.state.pending');
+    });
+
+    it('retries a waiting file by sending now, and cancels it after a confirmation', async () => {
+      uploads.set([upload({ lastError: { code: 'network', message: 'offline', details: null } })]);
+      await settle();
+      expect(text('upload-error')).toBe('offline');
+
+      q<HTMLButtonElement>('[data-testid="upload-retry"]')?.click();
+      expect(sendNow).toHaveBeenCalled();
+
+      q<HTMLButtonElement>('[data-testid="upload-cancel"]')?.click();
+      await settle();
+      expect(cancelUpload).toHaveBeenCalledOnceWith('u1');
+    });
+
+    it('does not cancel when the person says no', async () => {
+      confirm = false;
+      uploads.set([upload()]);
+      await settle();
+
+      q<HTMLButtonElement>('[data-testid="upload-cancel"]')?.click();
+      await settle();
+
+      expect(cancelUpload).not.toHaveBeenCalled();
+    });
+
+    it('shows a refused file with the server reason, and lets it be closed', async () => {
+      uploads.set([upload({ state: 'failed', lastError: { code: 'HTTP 413', message: 'too big', details: null } })]);
+      await settle();
+
+      expect(text('upload-state')).toBe('files.uploads.state.failed');
+      expect(text('upload-error')).toBe('too big');
+      expect(q('[data-testid="upload-retry"]')).toBeNull();
+      q<HTMLButtonElement>('[data-testid="upload-dismiss"]')?.click();
+      expect(dismissUpload).toHaveBeenCalledOnceWith('u1');
+    });
+
+    it('lists the files available offline with their size and removes one', async () => {
+      kept.set([{ bucket: 'module-files', path: 'modules/y.pdf', userId: 'u', version: 'v1', name: 'y.pdf', size: 3 * 1024 * 1024, type: 'application/pdf', blob: new Blob(['a']), savedAt: 1, usedAt: 1 }]);
+      await settle();
+
+      expect(all('[data-testid="kept-item"]').length).toBe(1);
+      expect(text('kept-item')).toContain('3.0 MB');
+      q<HTMLButtonElement>('[data-testid="kept-remove"]')?.click();
+      expect(removeKept).toHaveBeenCalledOnceWith('module-files', 'modules/y.pdf');
+    });
+
+    it('says so when nothing waits and nothing is kept', () => {
+      expect(q('[data-testid="uploads-empty"]')).not.toBeNull();
+      expect(q('[data-testid="kept-empty"]')).not.toBeNull();
+    });
   });
 });

@@ -185,9 +185,23 @@ export class StorageFileApi {
       let offset = 0;
 
       if (location) {
-        const head = await this.send(this.http.head(location, { headers: tus, observe: 'response' }), signal);
-        offset = Number(head.headers.get('Upload-Offset') ?? 0);
-      } else {
+        try {
+          const head = await this.send(this.http.head(location, { headers: tus, observe: 'response' }), signal);
+          offset = Number(head.headers.get('Upload-Offset') ?? 0);
+          if (offset > 0) {
+            options.onProgress?.(offset, file.size);
+          }
+        } catch (error) {
+          // The upload is gone on the server (expired, finished, terminated): start a new one from the first byte.
+          if (error instanceof HttpErrorResponse && (error.status === 404 || error.status === 410)) {
+            location = undefined;
+          } else {
+            throw error;
+          }
+        }
+      }
+
+      if (!location) {
         const metadata = [
           ['bucketName', this.bucketId],
           ['objectName', path],
@@ -210,6 +224,7 @@ export class StorageFileApi {
           signal
         );
         location = created.headers.get('Location') ?? '';
+        options.onUploadUrl?.(location);
       }
 
       while (offset < file.size) {
@@ -352,9 +367,9 @@ export class StorageFileApi {
   }
 
   /**
-   * Version 1 of the offline design (section 8.1, option A): a file is NOT queued on the device. An upload
-   * without a network is refused at once, with a message that says nothing was sent and nothing was kept, so that
-   * a file is never lost silently: the person tries again when the connection is back.
+   * This API never queues: an upload without a network is refused at once, with a message that says nothing was
+   * sent and nothing was kept. Keeping a file for later (design, section 8.1, option B) is `UploadQueueService`,
+   * which forms call instead; this refusal is what tells it the server cannot be reached.
    */
   private offline(): boolean {
     return typeof navigator !== 'undefined' && navigator.onLine === false;

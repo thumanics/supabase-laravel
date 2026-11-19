@@ -25,6 +25,7 @@ import {
   restoreColumns,
   sameValue
 } from './outbox-model';
+import { QueuedUpload, UPLOAD_CANCELLED_CODE, UPLOAD_FAILED_CODE, uploadBytes } from './upload-model';
 
 /** Name of the IndexedDB database holding the local copy. */
 export const OFFLINE_DB_NAME = new InjectionToken<string>('OFFLINE_DB_NAME', {
@@ -36,20 +37,22 @@ export const OFFLINE_DB_NAME = new InjectionToken<string>('OFFLINE_DB_NAME', {
  * Structure version of the local database. Raise it with a new entry of
  * `MIGRATIONS`, never by editing an existing one.
  */
-export const OFFLINE_DB_VERSION = 6;
+export const OFFLINE_DB_VERSION = 7;
 
 /** Every store the current structure has: checked when the database is opened. */
-export const OFFLINE_STORES = ['meta', 'queries', 'responses', 'rows', 'outbox', 'idpool', 'history'] as const;
+export const OFFLINE_STORES = ['meta', 'queries', 'responses', 'rows', 'outbox', 'idpool', 'history', 'uploads', 'files'] as const;
 
 /**
  * The stores that are NOT emptied with the copy: `meta` is cleaned key by key (it
  * holds the owner, the session snapshot and the clock) and `outbox` holds changes
  * that were never sent, kept for their user across an involuntary sign-out and
  * emptied only by a sign-out the person confirmed, the "clear" button, or an
- * account the server suspended (`OfflineStore.clearOutbox`). Every OTHER store,
- * including one added later, is emptied with the copy: forgetting it is not possible.
+ * account the server suspended (`OfflineStore.clearOutbox`). `uploads` holds the files
+ * those changes refer to: it lives and dies with the outbox (same user, same rules).
+ * Every OTHER store, including one added later, is emptied with the copy (`files`, the
+ * files kept "available offline", too): forgetting it is not possible.
  */
-export const KEPT_WITH_COPY: readonly string[] = ['meta', 'outbox'];
+export const KEPT_WITH_COPY: readonly string[] = ['meta', 'outbox', 'uploads'];
 
 /** The stores emptied by every clear of the copy. */
 const COPY_STORES = OFFLINE_STORES.filter((name) => !KEPT_WITH_COPY.includes(name));
@@ -117,6 +120,27 @@ export interface IdPoolItem {
   expiresAt: number;
 }
 
+/**
+ * A file the person asked to keep "available offline" (design, section 8.1, option C). Identified by
+ * the object (bucket, name) and the `version` the server gave it, NEVER by a signed URL (it expires): the
+ * bytes are read through the authenticated route and served from here when the network is not there.
+ */
+export interface CachedFile {
+  bucket: string;
+  path: string;
+  /** Who kept it: a copy is never served to somebody else. */
+  userId: string;
+  /** `storage_objects.version` at the time the bytes were read; a different one means the object changed. */
+  version: string;
+  name: string;
+  size: number;
+  type: string;
+  blob: Blob;
+  savedAt: number;
+  /** Last time it was opened: the order of the least-recently-used eviction. */
+  usedAt: number;
+}
+
 /** Prefix of the `meta` keys that hold the pull state of one table (JSON text, `SyncTableState`). */
 export const SYNC_META_PREFIX = 'sync:';
 
@@ -160,6 +184,18 @@ interface OfflineSchema extends DBSchema {
   history: {
     key: number;
     value: HistoryItem;
+    indexes: { 'by-user': string };
+  };
+  /** The files chosen without a network, waiting to be uploaded (design 8.1, B). Kept with the outbox, never in the copy. */
+  uploads: {
+    key: string;
+    value: QueuedUpload;
+    indexes: { 'by-user': string };
+  };
+  /** The files kept for reading offline (design 8.1, C). Cleared with the copy. */
+  files: {
+    key: [string, string];
+    value: CachedFile;
     indexes: { 'by-user': string };
   };
 }
@@ -207,6 +243,14 @@ const MIGRATIONS: Record<number, Upgrade> = {
   6: (db) => {
     const history = db.createObjectStore('history', { keyPath: 'seq', autoIncrement: true });
     history.createIndex('by-user', 'userId');
+  },
+  // Files: the queue of uploads (kept with the outbox) and the files available offline (cleared with the copy).
+  // Only new stores: nothing of the stores that hold the user's data is touched.
+  7: (db) => {
+    const uploads = db.createObjectStore('uploads', { keyPath: 'id' });
+    uploads.createIndex('by-user', 'userId');
+    const files = db.createObjectStore('files', { keyPath: ['bucket', 'path'] });
+    files.createIndex('by-user', 'userId');
   }
 };
 
@@ -534,6 +578,8 @@ export class OfflineStore {
     table: string;
     key: string;
     changes: Record<string, unknown>;
+    /** Queued files the new values refer to (the change waits for them). */
+    dependsOn?: string[];
     newId: string;
     now: number;
   }): Promise<
@@ -572,7 +618,7 @@ export class OfflineStore {
 
     if (open !== undefined && open.seq !== undefined && kindOf(open) === 'insert') {
       // The creation has not left yet: the edit is part of it.
-      const entry: OutboxEntry = { ...open, changes: { ...open.changes, ...changes } };
+      const entry: OutboxEntry = withDependencies({ ...open, changes: { ...open.changes, ...changes } }, args.dependsOn);
       await outbox.put(entry);
       await tx.done;
       return { kind: 'queued', row, entry };
@@ -599,7 +645,7 @@ export class OfflineStore {
         await tx.done;
         return { kind: 'noop', row };
       }
-      const entry: OutboxEntry = { ...open, changes: merged, base };
+      const entry: OutboxEntry = withDependencies({ ...open, changes: merged, base }, args.dependsOn);
       await outbox.put(entry);
       await tx.done;
       return { kind: 'queued', row, entry };
@@ -609,19 +655,22 @@ export class OfflineStore {
     for (const column of Object.keys(changes)) {
       base[column] = before[column] ?? null;
     }
-    const entry: OutboxEntry = {
-      id: args.newId,
-      userId: args.userId,
-      table: args.table,
-      key: args.key,
-      changes,
-      base,
-      createdAt: args.now,
-      attempts: 0,
-      lastError: null,
-      state: 'pending',
-      server: null
-    };
+    const entry: OutboxEntry = withDependencies(
+      {
+        id: args.newId,
+        userId: args.userId,
+        table: args.table,
+        key: args.key,
+        changes,
+        base,
+        createdAt: args.now,
+        attempts: 0,
+        lastError: null,
+        state: 'pending',
+        server: null
+      },
+      args.dependsOn
+    );
     const seq = await outbox.add(entry);
     await tx.done;
     return { kind: 'queued', row, entry: { ...entry, seq } };
@@ -650,6 +699,8 @@ export class OfflineStore {
     /** Columns of the local row that are not values to send (a record's `module_id`), and the `scope` to send. */
     local?: Record<string, unknown>;
     scope?: string;
+    /** Queued files the values refer to (the creation waits for them). */
+    dependsOn?: string[];
     newId: string;
     now: number;
   }): Promise<{ kind: 'empty' } | { kind: 'queued'; row: Record<string, unknown>; entry: OutboxEntry }> {
@@ -666,21 +717,24 @@ export class OfflineStore {
     }
     const row = { ...args.values, ...args.local, [args.primaryKey]: args.keyKind === 'int' ? Number(key) : key };
     await tx.objectStore('rows').put({ table: args.table, key, row });
-    const entry: OutboxEntry = {
-      id: args.newId,
-      userId: args.userId,
-      table: args.table,
-      key,
-      kind: 'insert',
-      ...(args.scope === undefined ? {} : { scope: args.scope }),
-      changes: { ...args.values },
-      base: {},
-      createdAt: args.now,
-      attempts: 0,
-      lastError: null,
-      state: 'pending',
-      server: null
-    };
+    const entry: OutboxEntry = withDependencies(
+      {
+        id: args.newId,
+        userId: args.userId,
+        table: args.table,
+        key,
+        kind: 'insert',
+        ...(args.scope === undefined ? {} : { scope: args.scope }),
+        changes: { ...args.values },
+        base: {},
+        createdAt: args.now,
+        attempts: 0,
+        lastError: null,
+        state: 'pending',
+        server: null
+      },
+      args.dependsOn
+    );
     const seq = await tx.objectStore('outbox').add(entry);
     await tx.done;
     return { kind: 'queued', row, entry: { ...entry, seq } };
@@ -819,13 +873,16 @@ export class OfflineStore {
   /** The next entries to send: `pending`, oldest first, at most `limit`; they become `sending`. */
   async takeBatch(userId: string, limit: number, now: number = Date.now()): Promise<OutboxEntry[]> {
     const db = await this.db();
-    const tx = db.transaction('outbox', 'readwrite');
+    const tx = db.transaction(['outbox', 'uploads'], 'readwrite');
+    const outbox = tx.objectStore('outbox');
+    // The files still on the device: a change that refers to one of them is not released before it was uploaded.
+    const waiting = new Set((await tx.objectStore('uploads').index('by-user').getAllKeys(userId)).map(String));
     const taken: OutboxEntry[] = [];
-    for (const entry of await tx.store.index('by-user').getAll(userId)) {
+    for (const entry of await outbox.index('by-user').getAll(userId)) {
       // A change older than the ledger retention waits for the person (`sendAnyway`): never sent blindly.
-      if (entry.state === 'pending' && taken.length < limit && !isStaleEntry(entry, now)) {
+      if (entry.state === 'pending' && taken.length < limit && !isStaleEntry(entry, now) && !(entry.dependsOn ?? []).some((id) => waiting.has(id))) {
         const next: OutboxEntry = { ...entry, state: 'sending', attempts: entry.attempts + 1 };
-        await tx.store.put(next);
+        await outbox.put(next);
         taken.push(next);
       }
     }
@@ -1198,12 +1255,19 @@ export class OfflineStore {
   /** Empties the outbox of one user, or of everybody (the "clear" button). */
   async clearOutbox(userId?: string): Promise<void> {
     const db = await this.db();
-    const tx = db.transaction('outbox', 'readwrite');
+    // The files that wait for those changes go with them: bytes of a person must not outlive their sign-out.
+    const tx = db.transaction(['outbox', 'uploads'], 'readwrite');
+    const outbox = tx.objectStore('outbox');
+    const uploads = tx.objectStore('uploads');
     if (userId === undefined) {
-      await tx.store.clear();
+      await outbox.clear();
+      await uploads.clear();
     } else {
-      for (const key of await tx.store.index('by-user').getAllKeys(userId)) {
-        await tx.store.delete(key);
+      for (const key of await outbox.index('by-user').getAllKeys(userId)) {
+        await outbox.delete(key);
+      }
+      for (const key of await uploads.index('by-user').getAllKeys(userId)) {
+        await uploads.delete(key);
       }
     }
     await tx.done;
@@ -1258,7 +1322,10 @@ export class OfflineStore {
     const history = (await db.getAll('history')).reduce((sum, entry) => sum + sizeOf(entry), 0);
     const pool = (await db.count('idpool')) * 64;
     const rows = Object.values(byTable).reduce((sum, bytes) => sum + bytes, 0);
-    return { total: rows + queries + responses + outbox + history + pool, rows, byTable, queries, responses, outbox, history, pool };
+    // The files weigh what they are (not what a JSON of them would): the queue (B) and the ones kept offline (C).
+    const uploads = (await db.getAll('uploads')).reduce((sum, entry) => sum + (entry.state === 'failed' ? 0 : fileBytes(entry)), 0);
+    const files = (await db.getAll('files')).reduce((sum, entry) => sum + fileBytes(entry), 0);
+    return { total: rows + queries + responses + outbox + history + pool + uploads + files, rows, byTable, queries, responses, outbox, history, pool, uploads, files };
   }
 
   /** The disposable caches: the per-query copy and the cached HTTP answers. First thing to give up. */
@@ -1391,16 +1458,159 @@ export class OfflineStore {
    */
   async purgeForeignOutbox(userId: string, olderThan: number): Promise<number> {
     const db = await this.db();
-    const tx = db.transaction('outbox', 'readwrite');
+    const tx = db.transaction(['outbox', 'uploads'], 'readwrite');
     let removed = 0;
-    for (const entry of await tx.store.getAll()) {
+    for (const entry of await tx.objectStore('outbox').getAll()) {
       if (entry.userId !== userId && entry.seq !== undefined && entry.createdAt < olderThan) {
-        await tx.store.delete(entry.seq);
+        await tx.objectStore('outbox').delete(entry.seq);
         removed++;
+      }
+    }
+    for (const upload of await tx.objectStore('uploads').getAll()) {
+      if (upload.userId !== userId && upload.createdAt < olderThan) {
+        await tx.objectStore('uploads').delete(upload.id);
       }
     }
     await tx.done;
     return removed;
+  }
+
+  // -------------------------------------------------------------------
+  // Files (design 8.1): the queue of uploads (B) and the files kept offline (C)
+  // -------------------------------------------------------------------
+
+  /** Adds a file to the queue of its user. */
+  async addUpload(upload: QueuedUpload): Promise<void> {
+    await (await this.db()).put('uploads', upload);
+  }
+
+  /** The files a user has queued, in order of choice. Records that are not uploads are left out. */
+  async listUploads(userId: string): Promise<QueuedUpload[]> {
+    const all = await (await this.db()).getAllFromIndex('uploads', 'by-user', userId);
+    return all.filter((upload) => typeof upload.id === 'string' && typeof upload.bucket === 'string' && typeof upload.path === 'string').sort((a, b) => a.createdAt - b.createdAt);
+  }
+
+  async getUpload(userId: string, id: string): Promise<QueuedUpload | undefined> {
+    const upload = await (await this.db()).get('uploads', id);
+    return upload !== undefined && upload.userId === userId ? upload : undefined;
+  }
+
+  /** Changes the fields of a queued file (progress, state, the TUS location). False when it is gone or not this user's. */
+  async patchUpload(userId: string, id: string, patch: Partial<Pick<QueuedUpload, 'state' | 'sent' | 'uploadUrl' | 'attempts' | 'lastError'>>): Promise<boolean> {
+    const tx = (await this.db()).transaction('uploads', 'readwrite');
+    const upload = await tx.store.get(id);
+    if (upload === undefined || upload.userId !== userId) {
+      await tx.done;
+      return false;
+    }
+    await tx.store.put({ ...upload, ...patch });
+    await tx.done;
+    return true;
+  }
+
+  /** Puts back to `pending` what a closed tab left `sending` (the upload resumes where the server stopped). */
+  async resetUploading(userId: string): Promise<void> {
+    const tx = (await this.db()).transaction('uploads', 'readwrite');
+    for (const upload of await tx.store.index('by-user').getAll(userId)) {
+      if (upload.state === 'sending') {
+        await tx.store.put({ ...upload, state: 'pending' });
+      }
+    }
+    await tx.done;
+  }
+
+  /** The file was uploaded: the bytes leave the device; the changes that waited for it are released. */
+  async finishUpload(userId: string, id: string): Promise<boolean> {
+    const tx = (await this.db()).transaction('uploads', 'readwrite');
+    const upload = await tx.store.get(id);
+    if (upload === undefined || upload.userId !== userId) {
+      await tx.done;
+      return false;
+    }
+    await tx.store.delete(id);
+    await tx.done;
+    return true;
+  }
+
+  /**
+   * The file will not be uploaded: the server refused it (`failed`: it stays in the queue as a message, bytes
+   * dropped) or the person abandoned it (`remove`: it is gone). Either way the changes that referred to it are
+   * refused with the reason, and their optimistic edits are rolled back like those of any refused change.
+   */
+  async refuseUpload(userId: string, id: string, error: OutboxError, mode: 'failed' | 'remove', now: number = Date.now()): Promise<boolean> {
+    const db = await this.db();
+    const tx = db.transaction('uploads', 'readwrite');
+    const upload = await tx.store.get(id);
+    if (upload === undefined || upload.userId !== userId) {
+      await tx.done;
+      return false;
+    }
+    if (mode === 'remove') {
+      await tx.store.delete(id);
+    } else {
+      // The message is kept, the bytes are not: nothing will ever send them.
+      await tx.store.put({ ...upload, blob: new Blob([]), state: 'failed', lastError: error });
+    }
+    await tx.done;
+    const code = mode === 'remove' ? UPLOAD_CANCELLED_CODE : UPLOAD_FAILED_CODE;
+    for (const entry of await this.listOutbox(userId)) {
+      if ((entry.dependsOn ?? []).includes(id) && entry.state !== 'rejected') {
+        await this.settle(userId, entry.id, { kind: 'rejected', error: { code, message: error.message, details: upload.name } }, now);
+      }
+    }
+    return true;
+  }
+
+  /** Drops a `failed` file once the person has read the message. */
+  async dismissUpload(userId: string, id: string): Promise<boolean> {
+    const upload = await this.getUpload(userId, id);
+    if (upload === undefined || upload.state !== 'failed') {
+      return false;
+    }
+    await (await this.db()).delete('uploads', id);
+    return true;
+  }
+
+  /** How many files and bytes a user has queued (`failed` ones hold no bytes). */
+  async uploadStats(userId: string): Promise<{ count: number; bytes: number }> {
+    const uploads = (await this.listUploads(userId)).filter((upload) => upload.state !== 'failed');
+    return { count: uploads.length, bytes: uploads.reduce((sum, upload) => sum + uploadBytes(upload), 0) };
+  }
+
+  /**
+   * The queued files of a user whose `<bucket>/<path>` text is one of `texts`, with the ids to wait for: how a
+   * change that names a file finds the file it depends on.
+   */
+  async uploadIdsFor(userId: string, texts: readonly string[]): Promise<string[]> {
+    const wanted = new Set(texts);
+    return (await this.listUploads(userId)).filter((upload) => upload.state !== 'failed' && wanted.has(`${upload.bucket}/${upload.path}`)).map((upload) => upload.id);
+  }
+
+  async getFile(bucket: string, path: string): Promise<CachedFile | undefined> {
+    return (await this.db()).get('files', [bucket, path]);
+  }
+
+  async putFile(file: CachedFile): Promise<void> {
+    await (await this.db()).put('files', file);
+  }
+
+  /** The files kept for reading offline by one user, the least recently used first. */
+  async listFiles(userId: string): Promise<CachedFile[]> {
+    const all = await (await this.db()).getAllFromIndex('files', 'by-user', userId);
+    return all.filter((file) => typeof file.bucket === 'string' && typeof file.path === 'string').sort((a, b) => a.usedAt - b.usedAt);
+  }
+
+  async touchFile(bucket: string, path: string, usedAt: number): Promise<void> {
+    const tx = (await this.db()).transaction('files', 'readwrite');
+    const file = await tx.store.get([bucket, path]);
+    if (file !== undefined) {
+      await tx.store.put({ ...file, usedAt });
+    }
+    await tx.done;
+  }
+
+  async removeFile(bucket: string, path: string): Promise<void> {
+    await (await this.db()).delete('files', [bucket, path]);
   }
 
   /** Closes the connection (tests). */
@@ -1492,6 +1702,10 @@ export interface StorageMeasure {
   outbox: number;
   history: number;
   pool: number;
+  /** Files waiting to be uploaded (their own cap, never given up). */
+  uploads: number;
+  /** Files kept "available offline" (their own cap, least recently used first). */
+  files: number;
 }
 
 function sizeOf(value: unknown): number {
@@ -1500,4 +1714,18 @@ function sizeOf(value: unknown): number {
   } catch {
     return 0;
   }
+}
+
+/** The entry, waiting for `ids` as well as for what it already waited for (nothing to add: the entry as it is). */
+function withDependencies(entry: OutboxEntry, ids: readonly string[] | undefined): OutboxEntry {
+  const all = [...new Set([...(entry.dependsOn ?? []), ...(ids ?? [])])];
+  if (all.length === 0) {
+    return entry;
+  }
+  return { ...entry, dependsOn: all };
+}
+
+/** Bytes a stored file stands for (a record that is not a file counts nothing). */
+function fileBytes(file: { size?: unknown }): number {
+  return typeof file.size === 'number' && Number.isFinite(file.size) ? file.size : 0;
 }
