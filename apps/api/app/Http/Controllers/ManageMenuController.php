@@ -7,7 +7,7 @@ use App\Http\Resources\Collections\MenuCollection;
 use App\Http\Resources\MenuResource;
 use App\Models\Menu;
 use App\Policies\MenuPolicy;
-use App\Services\Studio\PlatformFeatures;
+use App\Services\Studio\SidebarMenus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Orion\Http\Controllers\Controller;
@@ -126,7 +126,7 @@ class ManageMenuController extends Controller
         }
     }
 
-    public function getMenusForCurrentUser(): JsonResponse
+    public function getMenusForCurrentUser(SidebarMenus $sidebar): JsonResponse
     {
         $user = auth()->user();
 
@@ -136,22 +136,10 @@ class ManageMenuController extends Controller
 
         $userRoles = $user->roles->pluck('name')->toArray();
 
-        $menus = Menu::query()
-            ->with('category') // Eager load category relationship
-            ->where(function ($query) use ($userRoles) {
-                foreach ($userRoles as $role) {
-                    $query->orWhereJsonContains('roles', $role);
-                }
-            })
-            ->orderBy('order')
-            ->get();
-
-        // The entries of a platform brick that an administrator turned off
-        // (Studio > Modules de la plateforme) leave the sidebar.
-        $hidden = app(PlatformFeatures::class)->hiddenMenuSlugs();
-        if ($hidden !== []) {
-            $menus = $menus->reject(fn (Menu $menu): bool => in_array($menu->slug, $hidden, true))->values();
-        }
+        // Role filter, then the entries of a platform brick that an
+        // administrator turned off (Studio > Modules de la plateforme) leave
+        // the sidebar: the same code path as the role preview of the studio.
+        $menus = $sidebar->forRoles($userRoles);
 
         return response()->json([
             'data' => MenuResource::collection($menus),

@@ -60,4 +60,7 @@ return [
     'feature_not_switchable' => 'Ce module ne se règle pas ici : un module du socle est toujours actif, les connexions SMS, par clé d\'accès et SSO se règlent dans Authentification.',
     'feature_has_dependents' => 'Impossible de désactiver ce module : d\'autres modules actifs en dépendent (:features). Désactivez-les aussi.',
     'feature_requires_disabled' => 'Impossible d\'activer ce module : il a besoin de modules désactivés (:features). Activez-les aussi.',
+    'maintenance_default' => 'Le service est en maintenance. Merci de réessayer dans quelques instants.',
+    'maintenance_until_after' => 'La fin prévue doit être postérieure à maintenant et au début annoncé.',
+    'maintenance_start_past' => 'Le début annoncé doit être dans le futur.',
 ];

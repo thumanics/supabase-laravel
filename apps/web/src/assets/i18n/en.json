@@ -3476,8 +3476,68 @@
       "size": "Size"
     }
   },
+  "maintenance": {
+    "title": "Maintenance in progress",
+    "default_message": "The service is under maintenance. Please try again in a few moments.",
+    "until": "Planned end: {{date}}",
+    "retry_in": "Trying again in {{seconds}} s",
+    "retry_now": "Try again now",
+    "banner": {
+      "active": "Maintenance active",
+      "turn_off": "Turn it off",
+      "planned": "Maintenance planned",
+      "starts": "Starts: {{date}}",
+      "dismiss": "Dismiss the notice"
+    }
+  },
   "studio_features": {
     "title": "Platform features",
+    "tabs": {
+      "modules": "Modules",
+      "roles": "What each role sees"
+    },
+    "maintenance": {
+      "title": "Maintenance",
+      "lead": "During a maintenance, every request of a non-administrator gets a 503 answer and users see a maintenance page. Administrators keep access to everything and can sign in. Scheduled tasks and queues keep running.",
+      "state_on": "Maintenance active",
+      "state_planned": "Maintenance announced",
+      "state_off": "No maintenance",
+      "enabled": "Turn maintenance on",
+      "enabled_help": "Cuts access for every non-administrator user, right away.",
+      "message": "Message (all languages)",
+      "message_hint": "Used when there is no text for the person’s language.",
+      "message_fr": "Message in French",
+      "message_en": "Message in English",
+      "message_pt": "Message in Portuguese",
+      "until": "Planned end",
+      "until_hint": "Shown to users and sent in the Retry-After header. Optional.",
+      "scheduled_at": "Announced start",
+      "scheduled_at_hint": "A banner warns everybody; the maintenance starts by itself at that time. Optional.",
+      "save": "Save",
+      "saved_on": "Maintenance is active.",
+      "saved_planned": "Maintenance is announced.",
+      "saved_off": "Maintenance is off."
+    },
+    "preview": {
+      "title": "What each role sees",
+      "lead": "Read only: the modules a role reaches, its menu and what is hidden from it, as the API works it out.",
+      "role": "Role",
+      "bricks": "Modules",
+      "bricks_help": "A module is reachable when it is on and, if it is reserved for administrators, the role is administrator.",
+      "reachable": "Reachable",
+      "unreachable": "Not reachable",
+      "sidebar": "Sidebar",
+      "sidebar_help": "The list /api/user-menus returns for a user of this role, by category.",
+      "sidebar_empty": "No menu entry for this role.",
+      "no_category": "No category",
+      "hidden": "Hidden from this role",
+      "hidden_empty": "Nothing is hidden from this role.",
+      "reason": {
+        "brick_off": "Module turned off",
+        "admin_only": "Administrators only",
+        "role_not_allowed": "Role not allowed"
+      }
+    },
     "lead": "Turn each brick of the platform on or off. A brick that is off answers 404, its menus disappear and its scheduled tasks stop; its data is kept.",
     "sections": {
       "bricks": "Bricks",

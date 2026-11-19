@@ -3475,8 +3475,68 @@
       "size": "Taille"
     }
   },
+  "maintenance": {
+    "title": "Maintenance en cours",
+    "default_message": "Le service est en maintenance. Merci de réessayer dans quelques instants.",
+    "until": "Fin prévue : {{date}}",
+    "retry_in": "Nouvelle tentative dans {{seconds}} s",
+    "retry_now": "Réessayer maintenant",
+    "banner": {
+      "active": "Maintenance active",
+      "turn_off": "La désactiver",
+      "planned": "Maintenance prévue",
+      "starts": "Début : {{date}}",
+      "dismiss": "Fermer l’annonce"
+    }
+  },
   "studio_features": {
     "title": "Modules de la plateforme",
+    "tabs": {
+      "modules": "Modules",
+      "roles": "Ce que voit chaque rôle"
+    },
+    "maintenance": {
+      "title": "Maintenance",
+      "lead": "Pendant une maintenance, toute requête d’un non-administrateur reçoit une réponse 503 et les utilisateurs voient une page de maintenance. Les administrateurs gardent l’accès à tout et peuvent se connecter. Les tâches planifiées et les files continuent.",
+      "state_on": "Maintenance active",
+      "state_planned": "Maintenance annoncée",
+      "state_off": "Aucune maintenance",
+      "enabled": "Activer la maintenance",
+      "enabled_help": "Coupe l’accès à tous les utilisateurs non administrateurs, tout de suite.",
+      "message": "Message (toutes les langues)",
+      "message_hint": "Utilisé quand il n’y a pas de texte pour la langue de la personne.",
+      "message_fr": "Message en français",
+      "message_en": "Message en anglais",
+      "message_pt": "Message en portugais",
+      "until": "Fin prévue",
+      "until_hint": "Affichée aux utilisateurs et envoyée dans l’en-tête Retry-After. Facultative.",
+      "scheduled_at": "Début annoncé",
+      "scheduled_at_hint": "Une bannière prévient tout le monde ; la maintenance démarre seule à cette heure. Facultatif.",
+      "save": "Enregistrer",
+      "saved_on": "La maintenance est active.",
+      "saved_planned": "La maintenance est annoncée.",
+      "saved_off": "La maintenance est désactivée."
+    },
+    "preview": {
+      "title": "Ce que voit chaque rôle",
+      "lead": "Lecture seule : les modules accessibles, le menu et ce qui est masqué pour un rôle, tels que l’API les calcule.",
+      "role": "Rôle",
+      "bricks": "Modules",
+      "bricks_help": "Un module est accessible s’il est actif et, quand il est réservé aux administrateurs, si le rôle est administrateur.",
+      "reachable": "Accessible",
+      "unreachable": "Inaccessible",
+      "sidebar": "Menu latéral",
+      "sidebar_help": "La liste que /api/user-menus renvoie à un utilisateur de ce rôle, par catégorie.",
+      "sidebar_empty": "Aucune entrée de menu pour ce rôle.",
+      "no_category": "Sans catégorie",
+      "hidden": "Masqué pour ce rôle",
+      "hidden_empty": "Rien n’est masqué pour ce rôle.",
+      "reason": {
+        "brick_off": "Module désactivé",
+        "admin_only": "Réservé aux administrateurs",
+        "role_not_allowed": "Rôle non autorisé"
+      }
+    },
     "lead": "Activez ou désactivez chaque brique de la plateforme. Une brique désactivée répond 404, ses menus disparaissent et ses tâches planifiées s’arrêtent ; ses données sont conservées.",
     "sections": {
       "bricks": "Briques",

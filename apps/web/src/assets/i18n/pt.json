@@ -3475,8 +3475,68 @@
       "size": "Tamanho"
     }
   },
+  "maintenance": {
+    "title": "Manutenção em curso",
+    "default_message": "O serviço está em manutenção. Tente novamente dentro de alguns instantes.",
+    "until": "Fim previsto: {{date}}",
+    "retry_in": "Nova tentativa em {{seconds}} s",
+    "retry_now": "Tentar agora",
+    "banner": {
+      "active": "Manutenção ativa",
+      "turn_off": "Desativar",
+      "planned": "Manutenção prevista",
+      "starts": "Início: {{date}}",
+      "dismiss": "Fechar o aviso"
+    }
+  },
   "studio_features": {
     "title": "Módulos da plataforma",
+    "tabs": {
+      "modules": "Módulos",
+      "roles": "O que cada perfil vê"
+    },
+    "maintenance": {
+      "title": "Manutenção",
+      "lead": "Durante uma manutenção, qualquer pedido de um não administrador recebe uma resposta 503 e os utilizadores veem uma página de manutenção. Os administradores mantêm o acesso a tudo e podem iniciar sessão. As tarefas agendadas e as filas continuam.",
+      "state_on": "Manutenção ativa",
+      "state_planned": "Manutenção anunciada",
+      "state_off": "Sem manutenção",
+      "enabled": "Ativar a manutenção",
+      "enabled_help": "Corta o acesso a todos os utilizadores não administradores, de imediato.",
+      "message": "Mensagem (todos os idiomas)",
+      "message_hint": "Usada quando não há texto para o idioma da pessoa.",
+      "message_fr": "Mensagem em francês",
+      "message_en": "Mensagem em inglês",
+      "message_pt": "Mensagem em português",
+      "until": "Fim previsto",
+      "until_hint": "Mostrado aos utilizadores e enviado no cabeçalho Retry-After. Opcional.",
+      "scheduled_at": "Início anunciado",
+      "scheduled_at_hint": "Um aviso informa todos; a manutenção começa sozinha a essa hora. Opcional.",
+      "save": "Guardar",
+      "saved_on": "A manutenção está ativa.",
+      "saved_planned": "A manutenção está anunciada.",
+      "saved_off": "A manutenção está desativada."
+    },
+    "preview": {
+      "title": "O que cada perfil vê",
+      "lead": "Só leitura: os módulos acessíveis, o menu e o que está oculto para um perfil, tal como a API os calcula.",
+      "role": "Perfil",
+      "bricks": "Módulos",
+      "bricks_help": "Um módulo é acessível se estiver ativo e, quando é reservado aos administradores, se o perfil for administrador.",
+      "reachable": "Acessível",
+      "unreachable": "Inacessível",
+      "sidebar": "Menu lateral",
+      "sidebar_help": "A lista que /api/user-menus devolve a um utilizador deste perfil, por categoria.",
+      "sidebar_empty": "Nenhuma entrada de menu para este perfil.",
+      "no_category": "Sem categoria",
+      "hidden": "Oculto para este perfil",
+      "hidden_empty": "Nada está oculto para este perfil.",
+      "reason": {
+        "brick_off": "Módulo desativado",
+        "admin_only": "Reservado aos administradores",
+        "role_not_allowed": "Perfil não autorizado"
+      }
+    },
     "lead": "Ative ou desative cada peça da plataforma. Uma peça desativada responde 404, os seus menus desaparecem e as suas tarefas agendadas param; os dados são conservados.",
     "sections": {
       "bricks": "Peças",

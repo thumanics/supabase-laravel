@@ -49,6 +49,15 @@ export const appRoutes: VexRoutes = [
       )
   },
   {
+    // What a person refused by the maintenance of the platform sees (public:
+    // a visitor is refused too, only the administrators keep using the API).
+    path: 'maintenance',
+    loadComponent: () =>
+      import('./pages/maintenance/maintenance.component').then(
+        (m) => m.MaintenanceComponent
+      )
+  },
+  {
     path: 'user-blocked',
     canActivate: [],
     loadComponent: () =>

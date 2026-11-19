@@ -52,6 +52,8 @@ class PlatformFeatures
      *   switch (or null)
      * - `requires`: bricks that must be on, `soft`: bricks it works better with
      * - `menus`: sidebar slugs hidden while it is off, `route`: its own screen
+     * - `admin_only`: the brick is for administrators (its screens and routes
+     *   are in the `role:admin` group); the others serve every signed-in role
      *
      * @return array<string, array<string, mixed>>
      */
@@ -61,7 +63,7 @@ class PlatformFeatures
             return self::$catalogue;
         }
 
-        $brick = static fn (?string $setting, ?string $flag, array $menus, ?string $route, array $requires = [], array $soft = [], string $icon = 'extension'): array => [
+        $brick = static fn (?string $setting, ?string $flag, array $menus, ?string $route, array $requires = [], array $soft = [], string $icon = 'extension', bool $adminOnly = false): array => [
             'setting' => $setting,
             'flag' => $flag,
             'menus' => $menus,
@@ -69,20 +71,21 @@ class PlatformFeatures
             'requires' => $requires,
             'soft' => $soft,
             'icon' => $icon,
+            'admin_only' => $adminOnly,
         ];
 
         return self::$catalogue = [
             'graphql' => $brick('graphql_enabled', 'graphql.enabled', [], null, icon: 'account_tree'),
             'realtime' => $brick(null, 'realtime.enabled', ['studio-realtime'], '/index/studio/realtime', icon: 'bolt'),
             'storage' => $brick(null, null, ['studio-storage'], '/index/studio/storage', icon: 'folder_open'),
-            'vector' => $brick(null, 'vector.enabled', ['studio-vector'], '/index/studio/vector', icon: 'hub'),
-            'cron' => $brick(null, 'cron.enabled', ['studio-cron'], '/index/studio/ops/cron', icon: 'schedule'),
-            'webhooks' => $brick(null, 'webhooks.enabled', ['studio-webhooks'], '/index/studio/ops/webhooks', icon: 'link'),
+            'vector' => $brick(null, 'vector.enabled', ['studio-vector'], '/index/studio/vector', icon: 'hub', adminOnly: true),
+            'cron' => $brick(null, 'cron.enabled', ['studio-cron'], '/index/studio/ops/cron', icon: 'schedule', adminOnly: true),
+            'webhooks' => $brick(null, 'webhooks.enabled', ['studio-webhooks'], '/index/studio/ops/webhooks', icon: 'link', adminOnly: true),
             'chat' => $brick(null, null, ['chat'], '/index/chat', ['realtime', 'storage'], icon: 'forum'),
             'sync' => $brick('sync_enabled', 'sync.enabled', ['offline-sync'], '/index/settings/sync', [], ['realtime'], 'sync'),
-            'log_drains' => $brick(null, 'studio.log_drains.enabled', ['studio-log-drains'], '/index/studio/log-drains', icon: 'output'),
-            'metrics' => $brick('metrics_enabled', 'studio.reports.enabled', ['studio-reports'], '/index/studio/reports', icon: 'monitoring'),
-            'alerts' => $brick('alerts_enabled', 'studio.alerts.enabled', ['studio-alerts'], '/index/studio/alerts', ['metrics'], icon: 'notifications_active'),
+            'log_drains' => $brick(null, 'studio.log_drains.enabled', ['studio-log-drains'], '/index/studio/log-drains', icon: 'output', adminOnly: true),
+            'metrics' => $brick('metrics_enabled', 'studio.reports.enabled', ['studio-reports'], '/index/studio/reports', icon: 'monitoring', adminOnly: true),
+            'alerts' => $brick('alerts_enabled', 'studio.alerts.enabled', ['studio-alerts'], '/index/studio/alerts', ['metrics'], icon: 'notifications_active', adminOnly: true),
         ];
     }
 
@@ -108,6 +111,20 @@ class PlatformFeatures
             'passkeys' => AuthSettings::PASSKEYS_ENABLED,
             'sso' => AuthSettings::SSO_ENABLED,
         ];
+    }
+
+    /**
+     * The brick whose switch hides this sidebar entry, if any.
+     */
+    public static function brickOfMenu(string $slug): ?string
+    {
+        foreach (self::catalogue() as $key => $def) {
+            if (in_array($slug, $def['menus'], true)) {
+                return $key;
+            }
+        }
+
+        return null;
     }
 
     public static function exists(string $key): bool
@@ -323,6 +340,7 @@ class PlatformFeatures
                 'menus' => $def['menus'],
                 'route' => $def['route'],
                 'icon' => $def['icon'],
+                'admin_only' => $def['admin_only'],
                 'link' => null,
             ];
         }
@@ -342,6 +360,7 @@ class PlatformFeatures
                 'menus' => [],
                 'route' => null,
                 'icon' => $icons[$key],
+                'admin_only' => false,
                 'link' => self::AUTH_SCREEN,
             ];
         }
@@ -358,6 +377,7 @@ class PlatformFeatures
                 'menus' => [],
                 'route' => null,
                 'icon' => ['rest' => 'api', 'auth' => 'lock', 'rls' => 'policy', 'studio' => 'dashboard_customize'][$key],
+                'admin_only' => false,
                 'link' => null,
             ];
         }

@@ -1,0 +1,80 @@
+<section class="sp-section" aria-labelledby="ft-maintenance" data-testid="maintenance-card">
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="flex-auto">
+      <h2 id="ft-maintenance" class="sp-section__title">{{ 'studio_features.maintenance.title' | translate }}</h2>
+      <div class="sp-row__help">{{ 'studio_features.maintenance.lead' | translate }}</div>
+    </div>
+    @if (state(); as current) {
+      @if (current.active) {
+        <span class="sp-pill sp-pill--danger" data-testid="maintenance-state">{{ 'studio_features.maintenance.state_on' | translate }}</span>
+      } @else if (current.pending) {
+        <span class="sp-pill sp-pill--warn" data-testid="maintenance-state">{{ 'studio_features.maintenance.state_planned' | translate }}</span>
+      } @else {
+        <span class="sp-pill sp-pill--ok" data-testid="maintenance-state">{{ 'studio_features.maintenance.state_off' | translate }}</span>
+      }
+    }
+  </div>
+
+  @if (loading() || saving()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (loadError(); as error) {
+    <div role="alert" class="sp-box">
+      <span class="sp-alert flex-auto p-0">{{ 'studio_ops.common.load_error' | translate }} {{ error.message }}</span>
+      <button mat-stroked-button type="button" (click)="load()">{{ 'studio_ops.common.retry' | translate }}</button>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4">
+    <div class="sp-row">
+      <div class="sp-row__text">
+        <div>{{ 'studio_features.maintenance.enabled' | translate }}</div>
+        <div class="sp-row__help">{{ 'studio_features.maintenance.enabled_help' | translate }}</div>
+      </div>
+      <mat-slide-toggle formControlName="enabled" data-testid="maintenance-enabled" [aria-label]="'studio_features.maintenance.enabled' | translate"></mat-slide-toggle>
+    </div>
+
+    <div class="sp-fields">
+      <mat-form-field class="sp-field--full">
+        <mat-label>{{ 'studio_features.maintenance.message' | translate }}</mat-label>
+        <textarea matInput rows="2" maxlength="1000" formControlName="message" data-testid="maintenance-message"></textarea>
+        <mat-hint>{{ 'studio_features.maintenance.message_hint' | translate }}</mat-hint>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>{{ 'studio_features.maintenance.message_fr' | translate }}</mat-label>
+        <textarea matInput rows="2" maxlength="1000" formControlName="fr" data-testid="maintenance-message-fr"></textarea>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'studio_features.maintenance.message_en' | translate }}</mat-label>
+        <textarea matInput rows="2" maxlength="1000" formControlName="en" data-testid="maintenance-message-en"></textarea>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'studio_features.maintenance.message_pt' | translate }}</mat-label>
+        <textarea matInput rows="2" maxlength="1000" formControlName="pt" data-testid="maintenance-message-pt"></textarea>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>{{ 'studio_features.maintenance.until' | translate }}</mat-label>
+        <input matInput type="datetime-local" formControlName="until" data-testid="maintenance-until" />
+        <mat-hint>{{ 'studio_features.maintenance.until_hint' | translate }}</mat-hint>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'studio_features.maintenance.scheduled_at' | translate }}</mat-label>
+        <input matInput type="datetime-local" formControlName="scheduled_at" data-testid="maintenance-scheduled-at" />
+        <mat-hint>{{ 'studio_features.maintenance.scheduled_at_hint' | translate }}</mat-hint>
+      </mat-form-field>
+    </div>
+
+    @if (saveError(); as error) {
+      <div role="alert" class="sp-alert p-0" data-testid="maintenance-error">{{ error.message }}</div>
+    }
+
+    <div>
+      <button mat-flat-button color="primary" type="submit" data-testid="maintenance-save" [disabled]="saving() || loading()">
+        {{ 'studio_features.maintenance.save' | translate }}
+      </button>
+    </div>
+  </form>
+</section>

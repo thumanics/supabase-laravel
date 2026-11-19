@@ -486,7 +486,8 @@ function describe(error: unknown): string {
 }
 
 function retryAfterMs(error: unknown): number {
-  if (error instanceof HttpErrorResponse && error.status === 429) {
+  // 429 (too many requests) and 503 (a maintenance of the platform): the server says when to come back.
+  if (error instanceof HttpErrorResponse && (error.status === 429 || error.status === 503)) {
     const seconds = Number(error.headers.get('Retry-After'));
     return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds * 1000, PUSH_BACKOFF_CAP_MS) : 0;
   }

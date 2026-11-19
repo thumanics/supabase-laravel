@@ -15,7 +15,8 @@ import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
 import { SettingsService } from 'src/app/services/settings.service';
 import { OPS_API_URL } from '../ops/ops-http';
 import { FeaturesComponent } from './features.component';
-import { FeaturesService, PlatformFeature, PlatformFeaturesState } from './features.service';
+import { MaintenanceService } from 'src/app/core/maintenance/maintenance.service';
+import { FeaturesService, MaintenanceSettings, PlatformFeature, PlatformFeaturesState, RolePreview } from './features.service';
 
 const URL = 'http://api.test/api/studio/features';
 
@@ -48,6 +49,25 @@ const state = (overrides: Partial<PlatformFeaturesState> = {}): PlatformFeatures
   ...overrides
 });
 
+const maintenanceOff: MaintenanceSettings = {
+  enabled: false,
+  active: false,
+  pending: false,
+  message: null,
+  messages: { fr: null, en: null, pt: null },
+  until: null,
+  scheduled_at: null
+};
+
+const userPreview: RolePreview = {
+  roles: ['admin', 'user'],
+  role: 'user',
+  bricks: [],
+  menus: [],
+  groups: [],
+  hidden: []
+};
+
 describe('FeaturesService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -69,6 +89,30 @@ describe('FeaturesService', () => {
     expect(put.request.body).toEqual({ enabled: false, cascade: true });
     put.flush({ data: state({ changed: ['realtime', 'chat'] }) });
     expect((await switched).data?.changed).toEqual(['realtime', 'chat']);
+    http.verify();
+  });
+
+  it('loads and saves the maintenance, and previews a role', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    const service = TestBed.inject(FeaturesService);
+
+    const loaded = service.loadMaintenance();
+    http.expectOne('http://api.test/api/studio/maintenance').flush({ data: maintenanceOff });
+    expect((await loaded).data?.active).toBeFalse();
+
+    const update = { enabled: true, message: 'x', messages: { fr: null, en: null, pt: null }, until: null, scheduled_at: null };
+    const saved = service.saveMaintenance(update);
+    const put = http.expectOne('http://api.test/api/studio/maintenance');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual(update);
+    put.flush({ data: { ...maintenanceOff, enabled: true, active: true } });
+    expect((await saved).data?.active).toBeTrue();
+
+    const previewed = service.preview('user');
+    const get = http.expectOne((request) => request.url === `${URL}/preview`);
+    expect(get.request.params.get('role')).toBe('user');
+    get.flush({ data: userPreview });
+    expect((await previewed).data?.role).toBe('user');
     http.verify();
   });
 
@@ -113,7 +157,7 @@ describe('FeatureFlagsService', () => {
 describe('FeaturesComponent', () => {
   let fixture: ComponentFixture<FeaturesComponent>;
   let component: FeaturesComponent;
-  let api: { load: jasmine.Spy; set: jasmine.Spy };
+  let api: { load: jasmine.Spy; set: jasmine.Spy; loadMaintenance: jasmine.Spy; preview: jasmine.Spy };
   let confirm: jasmine.Spy;
   let flags: { adopt: jasmine.Spy };
   let menus: { reloadMenus: jasmine.Spy };
@@ -132,7 +176,9 @@ describe('FeaturesComponent', () => {
   beforeEach(async () => {
     api = {
       load: jasmine.createSpy('load').and.resolveTo({ data: state(), error: null }),
-      set: jasmine.createSpy('set').and.resolveTo({ data: state({ changed: ['graphql'] }), error: null })
+      set: jasmine.createSpy('set').and.resolveTo({ data: state({ changed: ['graphql'] }), error: null }),
+      loadMaintenance: jasmine.createSpy('loadMaintenance').and.resolveTo({ data: maintenanceOff, error: null }),
+      preview: jasmine.createSpy('preview').and.resolveTo({ data: userPreview, error: null })
     };
     confirm = jasmine.createSpy('open').and.returnValue({ afterClosed: () => of(true) });
     flags = { adopt: jasmine.createSpy('adopt') };
@@ -148,6 +194,7 @@ describe('FeaturesComponent', () => {
         { provide: ReauthService, useValue: { run: (call: () => Promise<unknown>) => call() } },
         { provide: FeatureFlagsService, useValue: flags },
         { provide: MenuRealtimeService, useValue: menus },
+        { provide: MaintenanceService, useValue: { refresh: () => Promise.resolve() } },
         { provide: MatDialog, useValue: { open: confirm } }
       ]
     }).compileComponents();
@@ -168,6 +215,25 @@ describe('FeaturesComponent', () => {
     expect(element('auth-link-sms_signin')).not.toBeNull();
     expect(element('feature-rest')?.textContent).toContain('studio_features.core_badge');
     expect(element('switch-rest')).toBeNull();
+  });
+
+  it('has the maintenance card on top and a second tab, "what each role sees", opened on demand', async () => {
+    await create();
+
+    expect(element('maintenance-card')).not.toBeNull();
+    expect(api.loadMaintenance).toHaveBeenCalledTimes(1);
+    expect(element('role-preview')).toBeNull();
+    expect(api.preview).not.toHaveBeenCalled();
+
+    const tabs = fixture.nativeElement.querySelectorAll('[role="tab"]') as NodeListOf<HTMLElement>;
+    expect(tabs.length).toBe(2);
+    tabs[1].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(api.preview).toHaveBeenCalledTimes(1);
+    expect(element('role-preview')).not.toBeNull();
   });
 
   it('asks for a confirmation before turning a brick off, then reloads the sidebar and the flags', async () => {

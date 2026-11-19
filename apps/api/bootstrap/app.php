@@ -4,6 +4,7 @@ use App\Helpers\ResponseServer;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\CacheResponse;
 use App\Http\Middleware\CheckUserIsBlocked;
+use App\Http\Middleware\EnforceMaintenance;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureOtpIsVerified;
@@ -14,6 +15,7 @@ use App\Http\Middleware\InvalidateMenuCache;
 use App\Http\Middleware\RecordApiMetrics;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -49,6 +51,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Traffic counters of Studio > Reports (cache only, off with
         // STUDIO_METRICS_ENABLED=false); first, so a throttled request counts too.
         $middleware->api(prepend: [RecordApiMetrics::class]);
+
+        // Maintenance mode (Studio > Modules de la plateforme): last of the
+        // group, so after the stateful session pipeline (the administrator is
+        // known) and before every route middleware (`auth`).
+        $middleware->api(append: [EnforceMaintenance::class]);
+        // The priority list would run `auth` first (a guest would get 401, not 503).
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: EnforceMaintenance::class);
 
         // Read the signed `auth_session_minutes` marker BEFORE StartSession so the
         // session handler is constructed with the per-user lifetime.

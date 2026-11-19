@@ -15,7 +15,7 @@ const READY = JSON.stringify({ epoch: 'e1', cursor: 'c', ready: true, primaryKey
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve));
 
 type Wire = { id: string; table: string; key: string; changes: Record<string, unknown>; base: Record<string, unknown> };
-type Answer = (mutations: Wire[], call: number) => PushResponse | { status: number; body?: unknown };
+type Answer = (mutations: Wire[], call: number) => PushResponse | { status: number; body?: unknown; headers?: Record<string, string> };
 
 describe('PushService', () => {
   let service: PushService;
@@ -73,7 +73,7 @@ describe('PushService', () => {
       if (answer.status === 0) {
         request.error(new ProgressEvent('error'), { status: 0 });
       } else {
-        request.flush(answer.body ?? { message: 'x' }, { status: answer.status, statusText: 'x' });
+        request.flush(answer.body ?? { message: 'x' }, { status: answer.status, statusText: 'x', headers: answer.headers });
       }
     } else {
       request.flush(answer);
@@ -232,6 +232,45 @@ describe('PushService', () => {
 
     expect(sent[0][0].id).toBe(sent[1][0].id);
     expect((await store.listOutbox('user-a'))[0].state).toBe('pending');
+  });
+
+  describe('during a maintenance of the platform (503 {maintenance: true})', () => {
+    const maintenance = { maintenance: true, message: 'Back soon', until: null };
+
+    it('keeps every pending change, the same ids, and does not pause the queue', async () => {
+      await seed();
+      await stage('1', { name: 'A2' });
+
+      await run(() => ({ status: 503, body: maintenance }));
+      await run(() => ({ status: 503, body: maintenance }));
+
+      expect(sent[0][0].id).toBe(sent[1][0].id);
+      const entries = await store.listOutbox('user-a');
+      expect(entries.length).toBe(1);
+      expect(entries[0].state).toBe('pending');
+      expect(service.paused()).toBeNull();
+      expect(await rowOf('1')).toEqual({ id: 1, name: 'A2', icon: 'x' }, 'the optimistic change is still shown');
+
+      // The maintenance is over: the same change goes through and settles.
+      await run((mutations) => ({ results: mutations.map((mutation) => applied(mutation, { id: 1, name: 'A2', icon: 'x' })) }));
+      expect(await store.listOutbox('user-a')).toEqual([]);
+    });
+
+    it('waits at least the Retry-After of the answer before trying again', async () => {
+      await seed();
+      await stage('1', { name: 'A2' });
+      const delays: number[] = [];
+      const real = window.setTimeout.bind(window);
+      spyOn(window, 'setTimeout').and.callFake(((handler: TimerHandler, delay?: number, ...args: unknown[]) => {
+        delays.push(delay ?? 0);
+        return real(handler, delay, ...args);
+      }) as typeof window.setTimeout);
+
+      await run(() => ({ status: 503, body: maintenance, headers: { 'Retry-After': '120' } }));
+
+      expect(Math.max(...delays)).toBeGreaterThanOrEqual(120_000);
+      expect((await store.listOutbox('user-a'))[0].state).toBe('pending');
+    });
   });
 
   it('rolls the optimistic change back and keeps the message when the server rejects it', async () => {

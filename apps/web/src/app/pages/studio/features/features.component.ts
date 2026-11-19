@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -14,6 +15,8 @@ import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../ui/confirm-dialog-component/confirm-dialog-component.component';
 import { OpsError } from '../ops/ops-http';
 import { FeaturesService, PlatformFeature, PlatformFeaturesState } from './features.service';
+import { MaintenanceCardComponent } from './maintenance-card.component';
+import { RolePreviewComponent } from './role-preview.component';
 
 /**
  * Studio › Modules de la plateforme: a card per brick of the platform
@@ -22,12 +25,14 @@ import { FeaturesService, PlatformFeature, PlatformFeaturesState } from './featu
  * says what disappears (the data is kept) and which dependent bricks go with
  * it; the sidebar, the links and the route guards follow at once. The SMS,
  * passkey and SSO sign-in are shown but set in Authentication; the core of
- * the platform is shown as always on.
+ * the platform is shown as always on. On top, the Maintenance card
+ * (MaintenanceCardComponent); a second tab, "what each role sees"
+ * (RolePreviewComponent), shows read-only what a role reaches.
  */
 @Component({
   selector: 'vex-studio-features',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, MatSlideToggleModule, RouterLink, TranslateModule],
+  imports: [MaintenanceCardComponent, MatButtonModule, MatIconModule, MatProgressBarModule, MatSlideToggleModule, MatTabsModule, RolePreviewComponent, RouterLink, TranslateModule],
   templateUrl: './features.component.html'
 })
 export class FeaturesComponent implements OnInit {

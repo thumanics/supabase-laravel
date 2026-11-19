@@ -26,8 +26,80 @@ export interface PlatformFeature {
   /** Its own screen. */
   route: string | null;
   icon: string;
+  /** For administrators only (its screens and routes are in the admin group). */
+  admin_only?: boolean;
   /** Where an `auth` switch is set. */
   link: string | null;
+}
+
+/** Studio maintenance card: `GET/PUT /api/studio/maintenance`. */
+export interface MaintenanceSettings {
+  /** Switched on by hand. */
+  enabled: boolean;
+  /** On at this instant (by hand, or an announced start that has come). */
+  active: boolean;
+  /** Announced and not started yet. */
+  pending: boolean;
+  /** One free text for every language. */
+  message: string | null;
+  messages: { fr: string | null; en: string | null; pt: string | null };
+  /** Planned end (ISO 8601). */
+  until: string | null;
+  /** Announced start (ISO 8601). */
+  scheduled_at: string | null;
+}
+
+/** What is sent when the card is saved: the whole state. */
+export interface MaintenanceUpdate {
+  enabled: boolean;
+  message: string | null;
+  messages: { fr: string | null; en: string | null; pt: string | null };
+  until: string | null;
+  scheduled_at: string | null;
+}
+
+/** Why a brick or an entry is hidden from a role. */
+export type HiddenReason = 'brick_off' | 'admin_only' | 'role_not_allowed';
+
+export interface RoleBrick {
+  key: string;
+  icon: string;
+  route: string | null;
+  enabled: boolean;
+  admin_only: boolean;
+  /** On, and not reserved to administrators when the role is not one. */
+  reachable: boolean;
+  /** One of its entries is in the sidebar of the role. */
+  in_sidebar: boolean;
+  reason: HiddenReason | null;
+}
+
+export interface RoleMenu {
+  id: number;
+  name: string;
+  slug: string;
+  icon: string | null;
+  route: string | null;
+  category_id: number | null;
+}
+
+export interface RoleHidden {
+  kind: 'brick' | 'menu';
+  key: string;
+  brick: string | null;
+  reason: HiddenReason;
+}
+
+/** `GET /api/studio/features/preview?role=`: what a role reaches and sees. */
+export interface RolePreview {
+  roles: string[];
+  role: string;
+  bricks: RoleBrick[];
+  /** The very list `/api/user-menus` returns for a user of that role. */
+  menus: RoleMenu[];
+  /** The sidebar by category, in the order of the categories. */
+  groups: { category: { id: number; slug: string; name: string; icon: string | null } | null; slugs: string[] }[];
+  hidden: RoleHidden[];
 }
 
 export interface PlatformFeaturesState {
@@ -44,6 +116,7 @@ export interface PlatformFeaturesState {
 export class FeaturesService {
   private readonly http = inject(HttpClient);
   private readonly url = `${inject(OPS_API_URL)}/studio/features`;
+  private readonly maintenanceUrl = `${inject(OPS_API_URL)}/studio/maintenance`;
 
   load(): Promise<OpsResult<PlatformFeaturesState>> {
     return runOps(this.http.get<{ data: PlatformFeaturesState }>(this.url), (body) => body.data);
@@ -52,5 +125,19 @@ export class FeaturesService {
   /** `cascade`: also switch the bricks that depend on it (off) or that it needs (on). */
   set(key: string, enabled: boolean, cascade: boolean): Promise<OpsResult<PlatformFeaturesState>> {
     return runOps(this.http.put<{ data: PlatformFeaturesState }>(`${this.url}/${encodeURIComponent(key)}`, { enabled, cascade }), (body) => body.data);
+  }
+
+  loadMaintenance(): Promise<OpsResult<MaintenanceSettings>> {
+    return runOps(this.http.get<{ data: MaintenanceSettings }>(this.maintenanceUrl), (body) => body.data);
+  }
+
+  saveMaintenance(update: MaintenanceUpdate): Promise<OpsResult<MaintenanceSettings>> {
+    return runOps(this.http.put<{ data: MaintenanceSettings }>(this.maintenanceUrl, update), (body) => body.data);
+  }
+
+  /** Without a role, the API answers for `user`. */
+  preview(role?: string): Promise<OpsResult<RolePreview>> {
+    const params = role ? { role } : undefined;
+    return runOps(this.http.get<{ data: RolePreview }>(`${this.url}/preview`, { params }), (body) => body.data);
   }
 }

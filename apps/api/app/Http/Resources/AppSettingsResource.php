@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\Studio\MaintenanceMode;
 use App\Services\Studio\PlatformFeatures;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -42,6 +43,9 @@ class AppSettingsResource extends JsonResource
             // Public too: the bricks that are on, so that the front hides the links
             // and guards the routes of those that are off (an off brick answers 404).
             'features' => app(PlatformFeatures::class)->enabledKeys(),
+            // Public too: the maintenance (on, or announced), so that the front
+            // shows its page or its banner. Nothing but `active: false` otherwise.
+            'maintenance' => app(MaintenanceMode::class)->publicState(app()->getLocale()),
             'translations' => [
                 'site_description' => [
                     'fr' => __('app_settings.site_description', [], 'fr'),

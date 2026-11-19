@@ -260,7 +260,8 @@ class GroupSidebarMenusMigrationTest extends TestCase
     {
         return Category::query()->orderBy('order')->get()
             ->mapWithKeys(fn (Category $category): array => [
-                $category->name => Menu::query()->where('category_id', $category->id)->orderBy('order')->pluck('slug')->all(),
+                // Ties (an administrator's entry at a built-in order) by id: stable across databases.
+                $category->name => Menu::query()->where('category_id', $category->id)->orderBy('order')->orderBy('id')->pluck('slug')->all(),
             ])->all();
     }
 

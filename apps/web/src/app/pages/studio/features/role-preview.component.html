@@ -1,0 +1,80 @@
+<section class="sp-section" aria-labelledby="ft-preview" data-testid="role-preview">
+  <div>
+    <h2 id="ft-preview" class="sp-section__title">{{ 'studio_features.preview.title' | translate }}</h2>
+    <div class="sp-row__help">{{ 'studio_features.preview.lead' | translate }}</div>
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (loadError(); as error) {
+    <div role="alert" class="sp-box">
+      <span class="sp-alert flex-auto p-0">{{ 'studio_ops.common.load_error' | translate }} {{ error.message }}</span>
+      <button mat-stroked-button type="button" (click)="load(role() ?? undefined)">{{ 'studio_ops.common.retry' | translate }}</button>
+    </div>
+  }
+
+  @if (preview(); as data) {
+    <div class="sp-fields">
+      <mat-form-field>
+        <mat-label>{{ 'studio_features.preview.role' | translate }}</mat-label>
+        <mat-select [value]="data.role" data-testid="preview-role" (selectionChange)="pick($event)">
+          @for (name of data.roles; track name) {
+            <mat-option [value]="name">{{ name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div class="border rounded-md p-5 flex flex-col gap-3" data-testid="preview-bricks">
+        <h3 class="font-medium m-0">{{ 'studio_features.preview.bricks' | translate }}</h3>
+        <div class="sp-row__help">{{ 'studio_features.preview.bricks_help' | translate }}</div>
+        @for (brick of data.bricks; track brick.key) {
+          <div class="flex items-center gap-3" [attr.data-testid]="'preview-brick-' + brick.key">
+            <mat-icon aria-hidden="true">{{ brick.icon }}</mat-icon>
+            <span class="flex-auto">{{ nameOf(brick.key) }}</span>
+            <span class="sp-pill" [class.sp-pill--ok]="brick.reachable" [attr.data-testid]="'preview-state-' + brick.key">
+              {{ (brick.reachable ? 'studio_features.preview.reachable' : 'studio_features.preview.unreachable') | translate }}
+            </span>
+            @if (brick.reason; as reason) {
+              <span class="sp-pill sp-pill--warn" [attr.data-testid]="'preview-reason-' + brick.key">{{ 'studio_features.preview.reason.' + reason | translate }}</span>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-col gap-6">
+        <div class="border rounded-md p-5 flex flex-col gap-3" data-testid="preview-sidebar">
+          <h3 class="font-medium m-0">{{ 'studio_features.preview.sidebar' | translate }}</h3>
+          <div class="sp-row__help">{{ 'studio_features.preview.sidebar_help' | translate }}</div>
+          @for (group of groups(); track group.slug) {
+            <div [attr.data-testid]="'preview-group-' + (group.slug ?? 'none')">
+              <div class="text-secondary text-xs uppercase mb-1">{{ group.label }}</div>
+              @for (menu of group.menus; track menu.slug) {
+                <div class="flex items-center gap-2 py-1" [attr.data-testid]="'preview-menu-' + menu.slug">
+                  <span>{{ menuLabel(menu) }}</span>
+                </div>
+              }
+            </div>
+          } @empty {
+            <div class="sp-row__help" data-testid="preview-sidebar-empty">{{ 'studio_features.preview.sidebar_empty' | translate }}</div>
+          }
+        </div>
+
+        <div class="border rounded-md p-5 flex flex-col gap-3" data-testid="preview-hidden">
+          <h3 class="font-medium m-0">{{ 'studio_features.preview.hidden' | translate }}</h3>
+          @for (item of data.hidden; track item.kind + item.key) {
+            <div class="flex items-center gap-3" [attr.data-testid]="'preview-hidden-' + item.kind + '-' + item.key">
+              <span class="flex-auto">{{ hiddenLabel(item.kind, item.key, item.brick) }}</span>
+              <span class="sp-pill sp-pill--warn">{{ 'studio_features.preview.reason.' + item.reason | translate }}</span>
+            </div>
+          } @empty {
+            <div class="sp-row__help" data-testid="preview-hidden-empty">{{ 'studio_features.preview.hidden_empty' | translate }}</div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</section>

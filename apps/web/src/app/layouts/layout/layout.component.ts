@@ -21,6 +21,7 @@ import { SearchComponent } from '../components/toolbar/search/search.component';
 import { VexProgressBarComponent } from '@vex/components/vex-progress-bar/vex-progress-bar.component';
 import { VexConfig } from '@vex/config/vex-config.interface';
 import { OfflineBannerComponent } from 'src/app/core/offline/offline-banner.component';
+import { MaintenanceBannerComponent } from 'src/app/core/maintenance/maintenance-banner.component';
 
 @Component({
   selector: 'vex-layout',
@@ -43,7 +44,8 @@ import { OfflineBannerComponent } from 'src/app/core/offline/offline-banner.comp
     RouterOutlet,
     SearchComponent,
     VexProgressBarComponent,
-    OfflineBannerComponent
+    OfflineBannerComponent,
+    MaintenanceBannerComponent
   ]
 })
 export class LayoutComponent {

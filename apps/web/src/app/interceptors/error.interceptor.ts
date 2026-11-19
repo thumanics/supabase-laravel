@@ -16,6 +16,7 @@ import { PendingSignOutService } from '../core/offline/pending-signout.service';
 import { refusalOf } from '../core/offline/account-state';
 import { AccountStateService } from '../core/offline/account-state.service';
 import { CopyOwner, OfflineCache } from '../core/offline/offline-cache.service';
+import { MaintenanceService, isMaintenanceRefusal } from '../core/maintenance/maintenance.service';
 import { isTrustedTarget } from './jwt.interceptor';
 
 /**
@@ -53,6 +54,7 @@ export class SessionErrorHandler {
   private readonly authClient = inject(AuthClient);
   private readonly pendingSignOut = inject(PendingSignOutService);
   private readonly account = inject(AccountStateService);
+  private readonly maintenance = inject(MaintenanceService);
 
   /** Legacy English text of the "account suspended" answer (kept for old APIs). */
   private readonly ACCOUNT_SUSPENDED_MESSAGE =
@@ -69,6 +71,14 @@ export class SessionErrorHandler {
    * (re-thrown), or EMPTY when the page is left for another one.
    */
   handle(url: string, error: HttpErrorResponse, owner: CopyOwner | null = null): Observable<never> {
+    // A maintenance (503 `{maintenance: true}` of the API itself): the person
+    // is sent to the maintenance screen; the error still goes on, so that the
+    // offline layer keeps what is pending, exactly as for a network failure.
+    if (isMaintenanceRefusal(error.status, error.error) && isTrustedTarget(url)) {
+      this.maintenance.enter(error.error);
+      return throwError(() => error);
+    }
+
     // Status 0 (and a gateway's 502/503/504) is a network failure, typically
     // the browser being offline: the server said nothing, so the session is
     // not judged. Never a sign-out, never a wipe of the session or of the

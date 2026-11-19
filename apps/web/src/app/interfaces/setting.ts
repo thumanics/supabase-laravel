@@ -23,6 +23,8 @@ export interface Setting {
     site_theme?: string;
     /** The platform bricks that are on (Studio › Modules de la plateforme); absent on an older API. */
     features?: string[];
+    /** The maintenance, on or announced (`active: false` when there is none); absent on an older API. */
+    maintenance?: { active: boolean; message: string | null; until: string | null; scheduled_at: string | null };
 
   }
   export interface SettingModel {

@@ -37,6 +37,7 @@ use App\Http\Controllers\Studio\ConnectionsController;
 use App\Http\Controllers\Studio\DatabaseBackupController;
 use App\Http\Controllers\Studio\DatabaseStatusController;
 use App\Http\Controllers\Studio\LogDrainsController;
+use App\Http\Controllers\Studio\MaintenanceController;
 use App\Http\Controllers\Studio\MetricsController;
 use App\Http\Controllers\Studio\PlatformFeaturesController;
 use App\Http\Controllers\Studio\PlatformSettingsController;
@@ -239,6 +240,14 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
         Route::get('/studio/features', [PlatformFeaturesController::class, 'index'])->name('studio.features.index');
         Route::put('/studio/features/{feature}', [PlatformFeaturesController::class, 'update'])
             ->middleware(['auth.reauth', 'throttle:30,1'])->name('studio.features.update');
+        // What a role reaches and sees (read only; same code path as /user-menus).
+        Route::get('/studio/features/preview', [PlatformFeaturesController::class, 'preview'])->name('studio.features.preview');
+
+        // Maintenance mode (EnforceMaintenance, in the `api` group): the state is
+        // read freely, a write needs a recent authentication.
+        Route::get('/studio/maintenance', [MaintenanceController::class, 'show'])->name('studio.maintenance.show');
+        Route::put('/studio/maintenance', [MaintenanceController::class, 'update'])
+            ->middleware(['auth.reauth', 'throttle:30,1'])->name('studio.maintenance.update');
 
         // Dashboard: key figures, sign-ins per day, state of the services.
         Route::get('/admin/dashboard', DashboardController::class)->name('admin.dashboard');

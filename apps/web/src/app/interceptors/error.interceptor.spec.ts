@@ -91,6 +91,29 @@ describe('errorInterceptor: offline', () => {
     });
   });
 
+  describe('a maintenance of the platform (503 {maintenance: true})', () => {
+    const body = { maintenance: true, message: 'Back soon', until: null, code: 'maintenance', details: null, hint: null };
+
+    it('sends the person to the maintenance screen, keeps the session, and still reports the 503 to the caller', async () => {
+      const result = firstValueFrom(http.get('/rest/v1/categories')).catch((error: { status: number }) => error.status);
+      controller.expectOne('/rest/v1/categories').flush(body, { status: 503, statusText: 'Service Unavailable' });
+
+      expect(await result).toBe(503);
+      expect(navigate).toHaveBeenCalledOnceWith(['/maintenance']);
+      expect(authClient.notifySignedOut).not.toHaveBeenCalled();
+      expect(flushPermissions).not.toHaveBeenCalled();
+    });
+
+    it('ignores a plain 503 and the same words from another host', () => {
+      http.get('/data').subscribe({ error: () => undefined });
+      controller.expectOne('/data').flush({ message: 'Service Unavailable' }, { status: 503, statusText: 'Service Unavailable' });
+      http.get('https://evil.example/x').subscribe({ error: () => undefined });
+      controller.expectOne('https://evil.example/x').flush(body, { status: 503, statusText: 'Service Unavailable' });
+
+      expect(navigate).not.toHaveBeenCalled();
+    });
+  });
+
   it('still signs out on a 401 of the server (control)', () => {
     http.get('/data').subscribe({ error: () => undefined });
     controller.expectOne('/data').flush({}, { status: 401, statusText: 'Unauthorized' });
