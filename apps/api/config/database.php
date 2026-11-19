@@ -118,7 +118,7 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
-            'sslmode' => 'prefer',
+            'sslmode' => env('DB_READ_SSLMODE') ?: env('DB_SSLMODE', 'prefer'),
         ],
 
         'pgsql' => [
@@ -133,7 +133,9 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
-            'sslmode' => 'prefer',
+            // require in production: the database refuses plain connections
+            // (production/postgres-ha, POSTGRES_SSL=require); prefer accepts both.
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
             // spatie/laravel-backup (backup:run) and backup:restore: directory
             // of pg_dump / psql when they are not in PATH (same major version
             // as the server: pg_dump 17 refuses a server 18), trailing slash

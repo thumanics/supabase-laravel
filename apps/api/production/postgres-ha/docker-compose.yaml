@@ -45,6 +45,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est obligatoire}
       POSTGRES_DB: ${POSTGRES_DB:-supabaselaravel}
+      # Network access and encryption (scripts/network-policy.sh).
+      POSTGRES_SSL: ${POSTGRES_SSL:-require}
+      POSTGRES_ALLOWED_CIDRS: ${POSTGRES_ALLOWED_CIDRS:-all}
+      POSTGRES_TLS_CERT: ${POSTGRES_TLS_CERT:-}
+      POSTGRES_TLS_KEY: ${POSTGRES_TLS_KEY:-}
       PGBACKREST_STANZA: main
       PGBACKREST_PG1_PATH: /var/lib/postgresql/18/docker
       PGBACKREST_PG1_SOCKET_PATH: /var/run/postgresql
@@ -147,6 +152,10 @@ services:
     environment:
       PRIMARY_HOST: postgres
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_SSL: ${POSTGRES_SSL:-require}
+      POSTGRES_ALLOWED_CIDRS: ${POSTGRES_ALLOWED_CIDRS:-all}
+      POSTGRES_TLS_CERT: ${POSTGRES_TLS_CERT:-}
+      POSTGRES_TLS_KEY: ${POSTGRES_TLS_KEY:-}
       REPLICA_RECLONE_AFTER_SECONDS: '${REPLICA_RECLONE_AFTER_SECONDS:-120}'
       REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?REPLICATION_PASSWORD est obligatoire}
     entrypoint: ['replica-entrypoint.sh']

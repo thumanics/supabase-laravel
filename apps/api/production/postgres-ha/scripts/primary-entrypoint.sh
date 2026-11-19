@@ -36,4 +36,8 @@ if [ -s "$REQUEST" ] && [ -s "${PGDATA:-/nonexistent}/PG_VERSION" ]; then
   rm -f "$CONTROL/restore.running"
 fi
 
-exec docker-entrypoint.sh "$@"
+# Access rules and TLS from the environment (network-policy.sh).
+. /usr/local/bin/network-policy.sh
+
+# shellcheck disable=SC2086 # the options are words on purpose
+exec docker-entrypoint.sh "$@" $POSTGRES_TLS_ARGS

@@ -12,4 +12,4 @@ RUN apt-get update \
 
 COPY pg_hba.conf /etc/postgresql/pg_hba.conf
 COPY scripts/ /usr/local/bin/
-RUN chmod +x /usr/local/bin/primary-entrypoint.sh /usr/local/bin/backup-loop.sh /usr/local/bin/replica-entrypoint.sh /usr/local/bin/restore-pitr.sh
+RUN chmod +x /usr/local/bin/network-policy.sh /usr/local/bin/primary-entrypoint.sh /usr/local/bin/backup-loop.sh /usr/local/bin/replica-entrypoint.sh /usr/local/bin/restore-pitr.sh

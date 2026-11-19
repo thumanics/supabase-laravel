@@ -80,5 +80,9 @@ if [ "$RECLONE_AFTER" -gt 0 ]; then
   ) &
 fi
 
+# Access rules and TLS from the environment, as on the primary.
+. /usr/local/bin/network-policy.sh
+
 # A standby archives nothing and takes no backup of its own.
-exec gosu postgres postgres -c hot_standby=on -c archive_mode=off -c hba_file=/etc/postgresql/pg_hba.conf
+# shellcheck disable=SC2086 # the options are words on purpose
+exec gosu postgres postgres -c hot_standby=on -c archive_mode=off -c hba_file=/etc/postgresql/pg_hba.conf $POSTGRES_TLS_ARGS
