@@ -22,9 +22,42 @@
     @apply font-medium;
   }
 
+  // Toggle groups: the generated theme leaves the state-layer opacities
+  // undefined, so the hover overlay showed at full opacity (a black button
+  // with unreadable text). A light hover, the indigo accent when selected.
+  .mat-button-toggle-group {
+    --mat-standard-button-toggle-hover-state-layer-opacity: 0.04;
+    --mat-standard-button-toggle-focus-state-layer-opacity: 0.08;
+    --mat-standard-button-toggle-selected-state-background-color: rgba(79, 70, 229, 0.1);
+    --mat-standard-button-toggle-selected-state-text-color: #4338ca;
+  }
+
+  .mat-button-toggle-appearance-standard:hover .mat-button-toggle-focus-overlay {
+    opacity: var(--mat-standard-button-toggle-hover-state-layer-opacity);
+  }
+
+  .mat-button-toggle-appearance-standard.cdk-keyboard-focused .mat-button-toggle-focus-overlay {
+    opacity: var(--mat-standard-button-toggle-focus-state-layer-opacity);
+  }
+
+  .mat-button-toggle-checked.mat-button-toggle-appearance-standard {
+    background-color: var(--mat-standard-button-toggle-selected-state-background-color);
+    color: var(--mat-standard-button-toggle-selected-state-text-color);
+
+    .mat-button-toggle-button {
+      color: inherit;
+    }
+  }
+
   .mat-mdc-icon-button {
     .mat-icon {
       @apply inline-flex items-center justify-center;
     }
   }
+}
+
+// Dark theme (the `dark` class of the layout): a lighter accent.
+.dark .mat-button-toggle-group {
+  --mat-standard-button-toggle-selected-state-background-color: rgba(129, 140, 248, 0.16);
+  --mat-standard-button-toggle-selected-state-text-color: #c7d2fe;
 }

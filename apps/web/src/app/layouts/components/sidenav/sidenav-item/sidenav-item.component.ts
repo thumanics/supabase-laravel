@@ -75,7 +75,52 @@ export class SidenavItemComponent implements OnInit, OnChanges {
     return `item-level-${this.level()}`;
   }
 
+  /**
+   * Routes of the other links of the menu: a link whose route is the start
+   * of a deeper one (Settings `/index/settings` and Synchronisation
+   * `/index/settings/sync`) is not highlighted while the deeper one is the
+   * current page. The most specific entry wins.
+   */
+  private allRoutes: string[] = [];
+  shadowed = false;
+
+  private updateShadowed(): void {
+    if (!this.isLink(this.item) || typeof this.item.route !== 'string') {
+      return;
+    }
+    const prefix = this.item.route.replace(/\/+$/, '') + '/';
+    const deeper = this.allRoutes.filter((route) => route.startsWith(prefix));
+    const next = deeper.some((route) => this.router.isActive(route, { paths: 'subset', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }));
+    if (next !== this.shadowed) {
+      this.shadowed = next;
+      this.cd.markForCheck();
+    }
+  }
+
+  private collectRoutes(items: NavigationItem[], into: string[] = []): string[] {
+    for (const item of items) {
+      if (this.isLink(item) && typeof item.route === 'string') {
+        into.push(item.route);
+      } else if ('children' in item && Array.isArray(item.children)) {
+        this.collectRoutes(item.children as NavigationItem[], into);
+      }
+    }
+    return into;
+  }
+
   ngOnInit() {
+    this.navigationService.items$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((items) => {
+      this.allRoutes = this.collectRoutes(items);
+      this.updateShadowed();
+    });
+
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.updateShadowed());
+
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),

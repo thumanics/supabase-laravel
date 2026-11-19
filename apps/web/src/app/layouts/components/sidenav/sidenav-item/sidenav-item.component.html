@@ -9,7 +9,7 @@
     }"
     matRipple
     matRippleColor="var(--vex-sidenav-item-ripple-color)"
-    routerLinkActive="vex-sidenav-item--active">
+    [routerLinkActive]="shadowed ? [] : 'vex-sidenav-item--active'">
     @if (level() === 0 && item.icon) {
       <mat-icon [svgIcon]="item.icon" class="vex-sidenav-item__icon"></mat-icon>
     }
