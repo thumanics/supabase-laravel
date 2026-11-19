@@ -1,5 +1,6 @@
 {
   "guest_pages": {
+    "register": "Créez votre compte en quelques étapes pour accéder à votre espace.",
     "login": "Connectez-vous pour retrouver votre espace.",
     "forgot_password": "Indiquez votre e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.",
     "reset_password": "Choisissez un nouveau mot de passe pour sécuriser votre compte.",
