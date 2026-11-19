@@ -2346,6 +2346,40 @@
     "empty": {
       "title": "Escolha uma conversa",
       "help": "Abra uma conversa da lista, crie um canal ou envie uma mensagem direta."
+    },
+    "offline": {
+      "pending": "À espera da rede",
+      "not_sent": "Não enviada",
+      "retry": "Tentar de novo",
+      "discard": "Apagar",
+      "older_needs_network": "As mensagens mais antigas precisam da rede.",
+      "copy": "Offline: está a ver a cópia guardada neste dispositivo. As suas mensagens seguem quando a rede voltar.",
+      "not_kept": "A mensagem não pôde ser guardada neste dispositivo.",
+      "online_only": "Esta ação precisa da rede.",
+      "reason": {
+        "403": "Já não faz parte deste canal ou já não pode escrever nele.",
+        "404": "Este canal ou esta mensagem já não existe.",
+        "409": "Este identificador de mensagem já está em uso.",
+        "413": "A mensagem ou o seu ficheiro é demasiado grande.",
+        "422": "O servidor recusou esta mensagem.",
+        "429": "Demasiadas mensagens enviadas: tente de novo daqui a pouco.",
+        "upload_failed": "O ficheiro anexado foi recusado."
+      },
+      "center": {
+        "title": "Conversas à espera de envio ({{count}})",
+        "empty": "Nenhuma mensagem de conversa está à espera da rede.",
+        "kind": {
+          "send": "Mensagem",
+          "edit": "Edição",
+          "delete": "Eliminação",
+          "read": "Lida"
+        },
+        "state": {
+          "pending": "À espera",
+          "sending": "A enviar",
+          "failed": "Não enviada"
+        }
+      }
     }
   },
   "sign_in": {
@@ -3198,7 +3232,8 @@
       "degraded_history": "Espaço insuficiente: o histórico de envios foi apagado.",
       "degraded_table": "Espaço insuficiente: a cópia de \"{{table}}\" foi apagada e será copiada de novo mais tarde.",
       "uploads": "Ficheiros a aguardar: {{size}}",
-      "files": "Ficheiros offline: {{size}}"
+      "files": "Ficheiros offline: {{size}}",
+      "chat": "Conversas: {{size}}"
     }
   },
   "module_offline": {

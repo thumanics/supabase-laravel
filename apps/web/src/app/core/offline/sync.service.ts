@@ -1,11 +1,12 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { DestroyRef, Injectable, InjectionToken, NgZone, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, InjectionToken, Injector, NgZone, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { AuthClient } from '../auth-client';
 import { DATA_API_URL } from '../data-client/data-client.service';
 import { parseContentRange } from '../data-client/query-string';
 import { AccountStateService } from './account-state.service';
+import { ChatOfflineService } from './chat-offline.service';
 import { ConnectivityService, isNetworkFailure } from './connectivity.service';
 import { CopyOwner, OFFLINE_TABLES, OfflineCache } from './offline-cache.service';
 import { formatList } from '../data-client/query-string';
@@ -127,6 +128,7 @@ export class SyncService {
   private readonly clock = inject(ServerClock);
   private readonly account = inject(AccountStateService);
   private readonly budget = inject(StorageBudgetService);
+  private readonly injector = inject(Injector);
 
   /** The tables that are synchronised (the ones the offline copy caches). */
   readonly tables: readonly string[] = OFFLINE_TABLES;
@@ -208,6 +210,9 @@ export class SyncService {
             }
           }
         } while (this.again && this.canRun());
+        if (only === undefined) {
+          await this.catchUpChat();
+        }
       } finally {
         this.current = null;
         this.running.set(false);
@@ -217,6 +222,19 @@ export class SyncService {
       }
     })();
     return this.current;
+  }
+
+  /**
+   * The chat is not a table of the journal (it is served by /api/chat, see ChatOfflineService): once the chat was
+   * opened on this device, a run of the synchronisation also catches its copy up (the channels the account still
+   * belongs to, the messages written or changed since). It never fails a run.
+   */
+  private async catchUpChat(): Promise<void> {
+    try {
+      await this.injector.get(ChatOfflineService).catchUp();
+    } catch {
+      // Not reachable now: the next run tries again.
+    }
   }
 
   /** Reloads the lines of the screen from the local store. */

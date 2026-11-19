@@ -2347,6 +2347,40 @@
     "empty": {
       "title": "Pick a conversation",
       "help": "Open a conversation of the list, create a channel or send a direct message."
+    },
+    "offline": {
+      "pending": "Waiting for the network",
+      "not_sent": "Not sent",
+      "retry": "Retry",
+      "discard": "Delete",
+      "older_needs_network": "Older messages need the network.",
+      "copy": "Offline: you are seeing the copy kept on this device. Your messages are sent when the network is back.",
+      "not_kept": "The message could not be kept on this device.",
+      "online_only": "This action needs the network.",
+      "reason": {
+        "403": "You are no longer a member of this channel or may no longer write in it.",
+        "404": "This channel or this message no longer exists.",
+        "409": "This message identifier is already used.",
+        "413": "The message or its file is too large.",
+        "422": "The server refused this message.",
+        "429": "Too many messages sent: try again in a moment.",
+        "upload_failed": "The attached file was refused."
+      },
+      "center": {
+        "title": "Chat waiting to be sent ({{count}})",
+        "empty": "No chat message is waiting for the network.",
+        "kind": {
+          "send": "Message",
+          "edit": "Edit",
+          "delete": "Deletion",
+          "read": "Read"
+        },
+        "state": {
+          "pending": "Waiting",
+          "sending": "Sending",
+          "failed": "Not sent"
+        }
+      }
     }
   },
   "sign_in": {
@@ -3199,7 +3233,8 @@
       "degraded_history": "Not enough room: the history of sent changes was deleted.",
       "degraded_table": "Not enough room: the copy of \"{{table}}\" was deleted, it will be copied again later.",
       "uploads": "Files waiting: {{size}}",
-      "files": "Offline files: {{size}}"
+      "files": "Offline files: {{size}}",
+      "chat": "Chat: {{size}}"
     }
   },
   "module_offline": {

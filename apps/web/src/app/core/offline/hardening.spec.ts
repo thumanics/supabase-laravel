@@ -587,7 +587,7 @@ describe('shared-device hygiene: every store of the database', () => {
     await cache.onSignedOut();
 
     // `meta` keeps nothing of the probe either (only the clock reading would stay), the outbox is kept for its user.
-    expect(notEmpty(await counts())).toEqual(['outbox', 'uploads']);
+    expect(notEmpty(await counts())).toEqual(['chat_queue', 'outbox', 'uploads']);
   });
 
   it('the sign-out the person confirms, and "clear the local copy", leave nothing at all', async () => {

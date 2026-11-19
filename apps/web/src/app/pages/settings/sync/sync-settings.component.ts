@@ -87,6 +87,7 @@ export interface StorageUsage {
               }
               <li class="sp-pill" data-testid="storage-outbox">{{ 'offline.storage.outbox' | translate: { size: format(report.outbox) } }}</li>
               <li class="sp-pill" data-testid="storage-uploads">{{ 'offline.storage.uploads' | translate: { size: format(report.uploads) } }}</li>
+              <li class="sp-pill" data-testid="storage-chat">{{ 'offline.storage.chat' | translate: { size: format(report.chat) } }}</li>
               <li class="sp-pill" data-testid="storage-files">{{ 'offline.storage.files' | translate: { size: format(report.files) } }}</li>
               <li
                 class="sp-pill"

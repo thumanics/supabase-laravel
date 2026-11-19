@@ -11,5 +11,7 @@ return [
     'cannot_invite' => 'Some of these accounts cannot be invited.',
     'keeps_owner' => 'A channel keeps at least one owner.',
     'no_reply' => 'This message cannot be replied to.',
+    'id_taken' => 'This message identifier is already used.',
+    'id_invalid' => 'The message identifier is not valid.',
     'too_many_reactions' => 'This message already carries too many different reactions.',
 ];

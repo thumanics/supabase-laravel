@@ -1,14 +1,18 @@
 import { TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
+import { ChatQueueEntry } from '../../core/offline/chat-offline-model';
+import { ChatOfflineService } from '../../core/offline/chat-offline.service';
+import { OpsError } from '../studio/ops/ops-http';
 import { RealtimeClient } from '../../core/realtime-client';
 import { ChatApiService } from './chat-api.service';
 import { ChatStore, TYPING_THROTTLE_MS, TYPING_TTL_MS } from './chat-store.service';
 import { ChatMessage } from './chat.models';
-import { FakeRealtimeClient, channel, member, message, messageId } from './chat.testing';
+import { FakeRealtimeClient, channel, fakeChatOffline, member, message, messageId } from './chat.testing';
 
 describe('ChatStore', () => {
   let store: ChatStore;
   let api: jasmine.SpyObj<ChatApiService>;
   let realtime: FakeRealtimeClient;
+  let offline: ReturnType<typeof fakeChatOffline>;
 
   const ok = <T>(data: T) => ({ data, error: null });
   /** A change of chat_messages as the outbox broadcasts it (no author). */
@@ -24,6 +28,7 @@ describe('ChatStore', () => {
       'channels', 'channel', 'messages', 'members', 'markRead', 'send', 'edit', 'remove', 'react', 'pin', 'pins'
     ]);
     realtime = new FakeRealtimeClient();
+    offline = fakeChatOffline();
 
     api.channels.and.resolveTo(ok([channel({ id: 'c1' }), channel({ id: 'c2', name: 'random' })]));
     api.messages.and.resolveTo(ok({ items: [message({ id: messageId(1) })], hasMore: false }));
@@ -32,12 +37,15 @@ describe('ChatStore', () => {
     api.markRead.and.resolveTo(ok({ channel_id: 'c1', last_read_message_id: null }));
 
     TestBed.configureTestingModule({
-      providers: [ChatStore, { provide: ChatApiService, useValue: api }, { provide: RealtimeClient, useValue: realtime }]
+      providers: [ChatStore, { provide: ChatApiService, useValue: api }, { provide: RealtimeClient, useValue: realtime }, { provide: ChatOfflineService, useValue: offline }]
     });
     store = TestBed.inject(ChatStore);
   });
 
-  afterEach(() => store.ngOnDestroy());
+  afterEach(() => {
+    window.dispatchEvent(new Event('online'));
+    store.ngOnDestroy();
+  });
 
   it('loads the conversations and subscribes once to the changes and the lobby', async () => {
     await store.start();
@@ -123,7 +131,8 @@ describe('ChatStore', () => {
     expect(await store.send({ body: 'mine' })).toBeNull();
     emitMessage('INSERT', mine);
 
-    expect(api.send).toHaveBeenCalledWith('c1', { body: 'mine' });
+    // The id is chosen here, so that a send repeated after a lost answer is the same message.
+    expect(api.send).toHaveBeenCalledWith('c1', { body: 'mine', id: jasmine.stringMatching(/^[0-9a-f-]{36}$/) });
     expect(store.messages().map((item) => item.id)).toEqual([messageId(1), messageId(3)]);
   });
 
@@ -245,5 +254,182 @@ describe('ChatStore', () => {
     expect(api.channel).toHaveBeenCalledWith('c9');
     expect(store.active()?.is_member).toBeFalse();
     expect(api.messages).not.toHaveBeenCalled();
+  });
+
+  describe('offline', () => {
+    const networkDown = () => ({ data: null, error: new OpsError('down', 0, 'network_error') });
+    const refusal = () => ({ data: null, error: new OpsError('Too long', 422, 'validation_failed') });
+    const pendingEntry = (id: string, body: string): ChatQueueEntry => ({
+      id,
+      userId: '1',
+      kind: 'send',
+      channelId: 'c1',
+      channelName: 'general',
+      messageId: id,
+      draft: { body, parent_id: null, reply_to_id: null, reply_to: null, attachments: [], mentions: [], author: null, userId: 1 },
+      state: 'pending',
+      attempts: 0,
+      createdAt: Date.parse('2026-11-19T10:00:00Z'),
+      lastError: null
+    });
+
+    it('shows the copy kept on the device when the server cannot be reached, and says older messages need the network', async () => {
+      api.channels.and.resolveTo(networkDown());
+      api.messages.and.resolveTo(networkDown());
+      api.pins.and.resolveTo(networkDown());
+      offline.localChannels = () => Promise.resolve([channel({ id: 'c1', name: 'kept' })]);
+      offline.localMessages = () => Promise.resolve([message({ id: messageId(1), body: 'kept one' }), message({ id: messageId(2), body: 'kept two' })]);
+
+      await store.start();
+      await store.open('c1');
+
+      expect(store.error()).toBeNull();
+      expect(store.channels().map((item) => item.name)).toEqual(['kept']);
+      expect(store.messages().map((item) => item.body)).toEqual(['kept one', 'kept two']);
+      expect(store.olderNeedsNetwork()).toBeTrue();
+    });
+
+    it('does not hide a real error when nothing is kept', async () => {
+      api.channels.and.resolveTo(networkDown());
+
+      await store.start();
+
+      expect(store.error()).not.toBeNull();
+    });
+
+    it('queues a message written offline under the id it will keep, and shows it as pending', async () => {
+      await store.start();
+      await store.open('c1');
+      window.dispatchEvent(new Event('offline'));
+      const queued: ChatQueueEntry[] = [];
+      spyOn(offline, 'queueSend').and.callFake((args: { id: string; draft: { body: string | null } }) => {
+        queued.push(pendingEntry(args.id, args.draft.body ?? ''));
+        offline.entries.set([...queued]);
+        return Promise.resolve({ id: args.id });
+      });
+
+      expect(await store.send({ body: 'written offline' })).toBeNull();
+
+      expect(api.send).not.toHaveBeenCalled();
+      const shown = store.messages().find((item) => item.body === 'written offline');
+      expect(shown?.local?.state).toBe('pending');
+      expect(shown?.id).toBe(queued[0].id);
+    });
+
+    it('queues it under the SAME id when the network failed while it was going', async () => {
+      await store.start();
+      await store.open('c1');
+      api.send.and.resolveTo(networkDown());
+      const queueSend = spyOn(offline, 'queueSend').and.resolveTo({ id: 'queued' });
+
+      expect(await store.send({ body: 'lost' })).toBeNull();
+
+      const sent = api.send.calls.mostRecent().args[1].id;
+      expect((queueSend.calls.mostRecent().args[0] as { id: string }).id).toBe(sent as string);
+    });
+
+    it('hands back an answer of the server that refuses the message, and queues nothing', async () => {
+      await store.start();
+      await store.open('c1');
+      api.send.and.resolveTo(refusal());
+      const queueSend = spyOn(offline, 'queueSend');
+
+      const error = await store.send({ body: 'x' });
+
+      expect(error?.status).toBe(422);
+      expect(queueSend).not.toHaveBeenCalled();
+    });
+
+    it('edits and deletes a message that was never sent in the queue, not on the server', async () => {
+      await store.start();
+      await store.open('c1');
+      offline.entries.set([pendingEntry(messageId(40), 'draft')]);
+      const pending = store.messages().find((item) => item.id === messageId(40))!;
+      const queueEdit = spyOn(offline, 'queueEdit').and.resolveTo('merged' as never);
+      const queueDelete = spyOn(offline, 'queueDelete').and.resolveTo('dropped' as never);
+
+      await store.edit(pending, 'better');
+      await store.remove(pending);
+
+      expect(api.edit).not.toHaveBeenCalled();
+      expect(api.remove).not.toHaveBeenCalled();
+      expect(queueEdit).toHaveBeenCalledWith(jasmine.objectContaining({ messageId: messageId(40), body: 'better' }) as never);
+      expect(queueDelete).toHaveBeenCalledWith(jasmine.objectContaining({ messageId: messageId(40) }) as never);
+    });
+
+    it('queues the edit of a sent message when the network is down', async () => {
+      await store.start();
+      await store.open('c1');
+      window.dispatchEvent(new Event('offline'));
+      const queueEdit = spyOn(offline, 'queueEdit').and.resolveTo('queued');
+
+      expect(await store.edit(store.messages()[0], 'changed')).toBeNull();
+
+      expect(api.edit).not.toHaveBeenCalled();
+      expect(queueEdit).toHaveBeenCalledWith(jasmine.objectContaining({ body: 'changed' }) as never);
+    });
+
+    it('queues the read marker instead of sending it, and zeroes the counter', async () => {
+      api.channels.and.resolveTo(ok([channel({ id: 'c1', unread_count: 3 })]));
+      await store.start();
+      window.dispatchEvent(new Event('offline'));
+      const queueRead = spyOn(offline, 'queueRead').and.resolveTo();
+      api.markRead.calls.reset();
+      api.messages.and.resolveTo({ data: null, error: new OpsError('down', 0, 'network_error') });
+      offline.localMessages = () => Promise.resolve([message({ id: messageId(1) })]);
+
+      await store.open('c1');
+
+      expect(api.markRead).not.toHaveBeenCalled();
+      expect(queueRead).toHaveBeenCalledWith({ channelId: 'c1', channelName: 'general', messageId: messageId(1) });
+      expect(store.active()?.unread_count).toBe(0);
+    });
+
+    it('says what a reaction needs instead of failing with a network error', async () => {
+      await store.start();
+      await store.open('c1');
+      window.dispatchEvent(new Event('offline'));
+
+      const error = await store.react(store.messages()[0], 'x');
+
+      expect(error?.code).toBe('offline');
+      expect(api.react).not.toHaveBeenCalled();
+    });
+
+    it('takes in what a catch-up put in the copy: the new message, the edit, and a channel left is closed', async () => {
+      await store.start();
+      await store.open('c1');
+      offline.localChannels = () => Promise.resolve([channel({ id: 'c1' })]);
+      offline.localMessages = () => Promise.resolve([message({ id: messageId(1), body: 'edited elsewhere' }), message({ id: messageId(2), body: 'arrived while away' })]);
+
+      offline.version.set(1);
+      TestBed.tick();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(store.messages().map((item) => item.body)).toEqual(['edited elsewhere', 'arrived while away']);
+
+      // The account was removed from c1 meanwhile: the sweep left only c2.
+      offline.localChannels = () => Promise.resolve([channel({ id: 'c2' })]);
+      offline.version.set(2);
+      TestBed.tick();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(store.channels().map((item) => item.id)).toEqual(['c2']);
+      expect(store.activeId()).toBeNull();
+    });
+
+    it('merges a message the realtime stream also brings, without a duplicate of the one that was waiting', async () => {
+      await store.start();
+      await store.open('c1');
+      offline.entries.set([pendingEntry(messageId(40), 'waiting')]);
+      expect(store.messages().length).toBe(2);
+
+      // The server accepted it: it arrives by realtime and from the answer, the queue empties.
+      emitMessage('INSERT', message({ id: messageId(40), user_id: 1, body: 'waiting' }));
+      offline.entries.set([]);
+
+      expect(store.messages().filter((item) => item.id === messageId(40)).length).toBe(1);
+      expect(store.messages().find((item) => item.id === messageId(40))?.local).toBeUndefined();
+    });
   });
 });

@@ -28,6 +28,8 @@ import {
 import { OfflineFilesService } from 'src/app/core/offline/offline-files.service';
 import { PushService } from 'src/app/core/offline/push.service';
 import { formatBytes } from 'src/app/core/offline/storage-quota';
+import { ChatQueueEntry } from 'src/app/core/offline/chat-offline-model';
+import { ChatOfflineService } from 'src/app/core/offline/chat-offline.service';
 import { UploadQueueService } from 'src/app/core/offline/upload-queue.service';
 import { QueuedUpload } from 'src/app/core/offline/upload-model';
 import { reasonKey } from 'src/app/core/offline/rejection-messages';
@@ -330,6 +332,43 @@ interface Draft {
         </div>
       }
 
+      <h3 class="m-0 text-sm" data-testid="chat-title">{{ 'chat.offline.center.title' | translate: { count: chatEntries().length } }}</h3>
+      @if (chatEntries().length === 0) {
+        <p class="m-0 text-secondary text-sm" data-testid="chat-empty">{{ 'chat.offline.center.empty' | translate }}</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="sp-table" data-testid="chat-table">
+            <tbody>
+              @for (entry of chatEntries(); track entry.id) {
+                <tr [attr.data-testid]="'chat-' + entry.id">
+                  <td data-testid="chat-channel">{{ entry.channelName ?? '—' }}</td>
+                  <td>{{ 'chat.offline.center.kind.' + entry.kind | translate }}</td>
+                  <td class="truncate" data-testid="chat-text">{{ chatText(entry) }}</td>
+                  <td>
+                    <span class="sp-pill" [class.sp-pill--warn]="entry.state !== 'failed'" [class.sp-pill--danger]="entry.state === 'failed'" data-testid="chat-state">
+                      {{ 'chat.offline.center.state.' + entry.state | translate }}
+                    </span>
+                    @if (entry.lastError; as failure) {
+                      <span class="text-secondary ml-2" data-testid="chat-error">{{ failure.message }}</span>
+                    }
+                  </td>
+                  <td>
+                    @if (entry.state === 'failed') {
+                      <button mat-stroked-button type="button" data-testid="chat-retry" [disabled]="!connectivity.online()" (click)="chat.retry(entry.id)">
+                        {{ 'outbox.retry' | translate }}
+                      </button>
+                      <button mat-stroked-button type="button" class="ml-2" data-testid="chat-discard" (click)="chat.discard(entry.id)">
+                        {{ 'chat.offline.discard' | translate }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
       <h3 class="m-0 text-sm" data-testid="kept-title">{{ 'files.kept.title' | translate: { count: kept.files().length, size: format(kept.bytes()) } }}</h3>
       @if (kept.files().length === 0) {
         <p class="m-0 text-secondary text-sm" data-testid="kept-empty">{{ 'files.kept.empty' | translate }}</p>
@@ -516,7 +555,18 @@ export class SyncCenterComponent {
   protected readonly staleDays = OUTBOX_STALE_DAYS;
   protected readonly uploads = inject(UploadQueueService);
   protected readonly kept = inject(OfflineFilesService);
+  protected readonly chat = inject(ChatOfflineService);
+  /** What was written, edited or deleted in the chat and is not on the server yet (the read markers are not listed). */
+  protected readonly chatEntries = computed(() => this.chat.entries().filter((entry) => entry.kind !== 'read'));
   private readonly dialog = inject(MatDialog);
+
+  /** The start of the text of a queued message, as plain text (it is interpolated, never bound as HTML). */
+  protected chatText(entry: ChatQueueEntry): string {
+    const body = entry.draft?.body ?? '';
+    const text = body.length > 80 ? `${body.slice(0, 80)}…` : body;
+    const files = entry.draft?.attachments.length ?? 0;
+    return files > 0 ? `${text} (+${files})`.trim() : text;
+  }
 
   protected format(bytes: number): string {
     return formatBytes(bytes);

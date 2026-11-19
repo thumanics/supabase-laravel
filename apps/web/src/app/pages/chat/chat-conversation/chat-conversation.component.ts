@@ -24,6 +24,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { ConfirmDialogComponent } from '../../ui/confirm-dialog-component/confirm-dialog-component.component';
+import { ChatOfflineService } from '../../../core/offline/chat-offline.service';
 import { ChatApiService } from '../chat-api.service';
 import { ChatComposerComponent, ChatComposerSubmit } from '../chat-composer/chat-composer.component';
 import { ChatChannelDialogComponent } from '../chat-dialogs/chat-channel-dialog.component';
@@ -59,6 +60,7 @@ import { ChatAttachment, ChatChannel, ChatMessage, ChatQuote, channelTitle, init
 })
 export class ChatConversationComponent {
   protected readonly store = inject(ChatStore);
+  protected readonly offline = inject(ChatOfflineService);
   private readonly api = inject(ChatApiService);
   private readonly files = inject(ChatFilesService);
   private readonly route = inject(ActivatedRoute);

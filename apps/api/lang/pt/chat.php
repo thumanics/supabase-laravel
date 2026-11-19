@@ -11,5 +11,7 @@ return [
     'cannot_invite' => 'Algumas destas contas não podem ser convidadas.',
     'keeps_owner' => 'Um canal mantém pelo menos um proprietário.',
     'no_reply' => 'Não é possível responder a esta mensagem.',
+    'id_taken' => 'Este identificador de mensagem já está em uso.',
+    'id_invalid' => 'O identificador da mensagem não é válido.',
     'too_many_reactions' => 'Esta mensagem já tem demasiadas reações diferentes.',
 ];

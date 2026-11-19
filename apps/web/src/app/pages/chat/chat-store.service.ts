@@ -1,5 +1,11 @@
 import { Injectable, Injector, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
+import { AuthClient } from '../../core/auth-client';
+import { ChatDraft, overlayMessages } from '../../core/offline/chat-offline-model';
+import { ChatOfflineService } from '../../core/offline/chat-offline.service';
+import { ConnectivityService } from '../../core/offline/connectivity.service';
+import { isOfflineFailure } from '../../core/offline/offline-errors';
 import { PostgresChangesPayload, RealtimeChannel, RealtimeClient } from '../../core/realtime-client';
 import { OpsError } from '../studio/ops/ops-http';
 import { ChatApiService } from './chat-api.service';
@@ -7,6 +13,7 @@ import { ChatFilesService } from './chat-files.service';
 import { ChatPhoenixService } from './chat-phoenix.service';
 import {
   CHAT_LOBBY_ROOM,
+  ChatAttachment,
   ChatChannel,
   ChatMember,
   ChatMemberRecord,
@@ -14,6 +21,7 @@ import {
   ChatMessageInput,
   ChatMessageRecord,
   ChatProfile,
+  channelTitle,
   chatRoom,
   compareIds
 } from './chat.models';
@@ -48,6 +56,8 @@ export class ChatStore implements OnDestroy {
   private readonly realtime = inject(RealtimeClient);
   private readonly injector = inject(Injector);
   private readonly phoenix = inject(ChatPhoenixService);
+  private readonly offline = inject(ChatOfflineService);
+  private readonly connectivity = inject(ConnectivityService);
 
   /** The rooms of the Phoenix server follow the channels of the account. */
   private readonly rooms = effect(() => {
@@ -55,6 +65,16 @@ export class ChatStore implements OnDestroy {
       .filter((channel) => channel.is_member)
       .map((channel) => channel.id);
     untracked(() => this.phoenix.sync(ids));
+  });
+
+  /** A catch-up (or a settled queue) changed the copy kept on the device: what is shown follows it. */
+  private readonly copyWatcher = effect(() => {
+    const version = this.offline.version();
+    untracked(() => {
+      if (version > 0 && this.started) {
+        void this.reloadFromCopy();
+      }
+    });
   });
 
   private readonly profiles = new Map<number, ChatProfile>();
@@ -72,15 +92,31 @@ export class ChatStore implements OnDestroy {
 
   readonly activeId = signal<string | null>(null);
   readonly active = computed(() => this.channels().find((channel) => channel.id === this.activeId()) ?? null);
-  /** Top-level messages of the open channel, oldest first. */
-  readonly messages = signal<ChatMessage[]>([]);
+  /** What the server (or, offline, the copy kept on the device) holds of the top-level messages of the open channel. */
+  private readonly stored = signal<ChatMessage[]>([]);
+  /**
+   * Top-level messages of the open channel, oldest first: what is stored, with what still waits to be sent laid over
+   * it (a message written without a network is there at once, `local.state` says it is pending or not sent).
+   */
+  readonly messages = computed(() => {
+    const id = this.activeId();
+    return id === null ? [] : overlayMessages(this.stored(), this.offline.entries(), id, null);
+  });
+  /** The device has no network: what is shown comes from the copy kept on it. */
+  readonly offlineMode = this.connectivity.offline;
+  /** The reader asked for messages older than the ones kept on the device, and there is no network. */
+  readonly olderNeedsNetwork = signal(false);
   readonly hasMore = signal(false);
   readonly loadingMessages = signal(false);
   readonly members = signal<ChatMember[]>([]);
 
   /** The open thread: its first message and the replies. */
   readonly threadRoot = signal<ChatMessage | null>(null);
-  readonly replies = signal<ChatMessage[]>([]);
+  private readonly storedReplies = signal<ChatMessage[]>([]);
+  readonly replies = computed(() => {
+    const root = this.threadRoot();
+    return root === null ? [] : overlayMessages(this.storedReplies(), this.offline.entries(), root.channel_id, root.id);
+  });
   /** What the right panel shows, if anything. */
   readonly panel = signal<ChatPanel | null>(null);
 
@@ -122,6 +158,8 @@ export class ChatStore implements OnDestroy {
       this.listen();
       // Also over the Phoenix server when the API has it on (no-op otherwise).
       void this.phoenix.connect((change) => this.onMessageChange(change));
+      // What the server accepted of the queue (a message, an edit, a deletion written offline).
+      this.subscriptions.add(this.offline.applied.subscribe((message) => this.applyMessage(message, true)));
     }
     await this.loadChannels();
   }
@@ -142,10 +180,57 @@ export class ChatStore implements OnDestroy {
     this.loading.set(true);
     const { data, error } = await this.api.channels();
     this.loading.set(false);
-    this.error.set(error);
     if (data) {
+      this.error.set(null);
       data.forEach((channel) => this.remember(channel.peer));
       this.channels.set(data);
+      // The copy of the device follows (and forgets the channels the account left): it is what an offline visit shows.
+      void this.offline.remember().then(() => this.offline.saveChannels(data));
+      return;
+    }
+    if (isOfflineFailure(error)) {
+      const kept = await this.offline.localChannels();
+      if (kept.length > 0) {
+        kept.forEach((channel) => this.remember(channel.peer));
+        this.channels.set(this.sortChannels(kept));
+        this.error.set(null);
+        return;
+      }
+    }
+    this.error.set(error);
+  }
+
+  /**
+   * The copy on the device was brought up to date by a catch-up (the channels the account still belongs to, the
+   * messages written or changed meanwhile): the list, the open conversation and its thread take it in. Messages
+   * already shown stay (the copy is merged by id); a channel the account left is closed.
+   */
+  private async reloadFromCopy(): Promise<void> {
+    const kept = await this.offline.localChannels();
+    if (kept.length === 0) {
+      await this.loadChannels();
+      return;
+    }
+    const active = this.activeId();
+    const wasMember = this.active()?.is_member === true;
+    this.channels.set(this.sortChannels(kept));
+    if (active === null) {
+      return;
+    }
+    if (!kept.some((channel) => channel.id === active)) {
+      if (wasMember) {
+        void this.open(null);
+      }
+      return;
+    }
+    const local = await this.offline.localMessages(active);
+    if (this.activeId() !== active) {
+      return;
+    }
+    this.stored.update((messages) => this.merge(messages, local.filter((message) => message.parent_id === null)));
+    const root = this.threadRoot();
+    if (root !== null) {
+      this.storedReplies.update((replies) => this.merge(replies, local.filter((message) => message.parent_id === root.id)));
     }
   }
 
@@ -160,7 +245,7 @@ export class ChatStore implements OnDestroy {
     }
     this.leaveRoom();
     this.activeId.set(channelId);
-    this.messages.set([]);
+    this.stored.set([]);
     this.members.set([]);
     this.hasMore.set(false);
     this.closePanel();
@@ -189,38 +274,74 @@ export class ChatStore implements OnDestroy {
 
   private async loadLatest(channelId: string): Promise<void> {
     this.loadingMessages.set(true);
+    this.olderNeedsNetwork.set(false);
     const { data, error } = await this.api.messages(channelId, { limit: PAGE_SIZE });
     if (this.activeId() !== channelId) {
       return;
     }
+    if (data) {
+      this.loadingMessages.set(false);
+      this.error.set(null);
+      data.items.forEach((message) => this.remember(message.author));
+      this.stored.set(data.items);
+      this.hasMore.set(data.hasMore);
+      void this.offline.saveMessages(channelId, data.items);
+      void this.markRead();
+      return;
+    }
+    if (isOfflineFailure(error)) {
+      // No network: the recent messages kept on the device (older ones need it).
+      const kept = (await this.offline.localMessages(channelId)).filter((message) => message.parent_id === null);
+      if (this.activeId() !== channelId) {
+        return;
+      }
+      this.loadingMessages.set(false);
+      if (kept.length > 0 || this.channels().some((channel) => channel.id === channelId)) {
+        kept.forEach((message) => this.remember(message.author));
+        this.error.set(null);
+        this.stored.set(kept.slice(-PAGE_SIZE));
+        this.hasMore.set(kept.length > PAGE_SIZE);
+        this.olderNeedsNetwork.set(kept.length <= PAGE_SIZE);
+        void this.markRead();
+        return;
+      }
+    }
     this.loadingMessages.set(false);
     this.error.set(error);
-    if (data) {
-      data.items.forEach((message) => this.remember(message.author));
-      this.messages.set(data.items);
-      this.hasMore.set(data.hasMore);
-      void this.markRead();
-    }
   }
 
   /** The page of history before the oldest message shown. */
   async loadOlder(): Promise<void> {
     const channelId = this.activeId();
-    const oldest = this.messages()[0];
+    const oldest = this.stored()[0];
     if (channelId === null || !oldest || !this.hasMore() || this.loadingMessages()) {
       return;
     }
     this.loadingMessages.set(true);
-    const { data } = await this.api.messages(channelId, { before: oldest.id, limit: PAGE_SIZE });
+    const { data, error } = await this.api.messages(channelId, { before: oldest.id, limit: PAGE_SIZE });
     if (this.activeId() !== channelId) {
       return;
     }
-    this.loadingMessages.set(false);
     if (data) {
+      this.loadingMessages.set(false);
       data.items.forEach((message) => this.remember(message.author));
-      this.messages.update((messages) => this.merge(messages, data.items));
+      this.stored.update((messages) => this.merge(messages, data.items));
       this.hasMore.set(data.hasMore);
+      void this.offline.saveMessages(channelId, data.items);
+      return;
     }
+    if (isOfflineFailure(error)) {
+      // What the device kept before the oldest message shown; beyond it, the network is needed.
+      const older = (await this.offline.localMessages(channelId)).filter((message) => message.parent_id === null && compareIds(message.id, oldest.id) < 0);
+      if (this.activeId() !== channelId) {
+        return;
+      }
+      const page = older.slice(-PAGE_SIZE);
+      this.stored.update((messages) => this.merge(messages, page));
+      this.hasMore.set(older.length > page.length);
+      this.olderNeedsNetwork.set(older.length <= page.length);
+    }
+    this.loadingMessages.set(false);
   }
 
   /** Reads the pinned messages of the channel (also those older than what is loaded). */
@@ -228,18 +349,21 @@ export class ChatStore implements OnDestroy {
     if (channelId === null) {
       return;
     }
-    const { data } = await this.api.pins(channelId);
+    const { data, error } = await this.api.pins(channelId);
     if (data && this.activeId() === channelId) {
       this.pinned.set(this.sortPins(data.filter((message) => message.deleted_at === null)));
+    } else if (isOfflineFailure(error) && this.activeId() === channelId) {
+      const kept = await this.offline.localMessages(channelId);
+      this.pinned.set(this.sortPins(kept.filter((message) => message.pinned_at != null && message.deleted_at === null)));
     }
   }
 
   /** Loads the older pages until the first message (the gallery shows the whole history). */
   async loadWholeHistory(maxPages = 40): Promise<void> {
     for (let page = 0; page < maxPages && this.hasMore(); page++) {
-      const before = this.messages().length;
+      const before = this.stored().length;
       await this.loadOlder();
-      if (this.messages().length === before) {
+      if (this.stored().length === before) {
         break;
       }
     }
@@ -267,8 +391,8 @@ export class ChatStore implements OnDestroy {
       data.forEach((member) => this.remember({ id: member.user_id, first_name: member.first_name, last_name: member.last_name }));
       this.members.set(data);
       // Names learnt late: give them to the messages that arrived without.
-      this.messages.update((messages) => messages.map((message) => this.withAuthor(message)));
-      this.replies.update((messages) => messages.map((message) => this.withAuthor(message)));
+      this.stored.update((messages) => messages.map((message) => this.withAuthor(message)));
+      this.storedReplies.update((messages) => messages.map((message) => this.withAuthor(message)));
     }
   }
 
@@ -281,7 +405,17 @@ export class ChatStore implements OnDestroy {
     if (channel.unread_count > 0) {
       this.patchChannel(channel.id, { unread_count: 0 });
     }
-    await this.api.markRead(channel.id);
+    // The latest message the server gave: what a marker queued without a network points at.
+    const latest = [...this.stored()].reverse().find((message) => message.local === undefined);
+    if (!this.connectivity.offline()) {
+      const { error } = await this.api.markRead(channel.id);
+      if (!isOfflineFailure(error)) {
+        return;
+      }
+    }
+    if (latest) {
+      await this.offline.queueRead({ channelId: channel.id, channelName: channelTitle(channel), messageId: latest.id });
+    }
   }
 
   // ---------------------------------------------------------------------
@@ -289,32 +423,130 @@ export class ChatStore implements OnDestroy {
   // ---------------------------------------------------------------------
 
   async send(input: ChatMessageInput): Promise<OpsError | null> {
-    const channelId = this.activeId();
-    if (channelId === null) {
-      return null;
+    const channel = this.active();
+    return channel === null ? null : this.post(channel, input);
+  }
+
+  /**
+   * Sends a message with an id chosen here. Online it goes at once; when the server cannot be reached (or there is
+   * no network) it waits in the queue under the SAME id: the server keeps the id, so a message whose answer was lost
+   * is found again, never posted twice. An answer of the server that REFUSES the message (not a network failure) is
+   * returned and nothing is queued.
+   */
+  private async post(channel: ChatChannel, input: ChatMessageInput): Promise<OpsError | null> {
+    const id = this.offline.newId();
+    if (!this.connectivity.offline()) {
+      const { data, error } = await this.api.send(channel.id, { ...input, id, ...(input.attachments ? { attachments: input.attachments.map(({ bucket, path, name }) => ({ bucket, path, name })) } : {}) });
+      if (data) {
+        // The realtime copy of this message is merged by id: no duplicate.
+        this.applyMessage(data, true);
+        void this.offline.saveMessages(channel.id, [data]);
+        return null;
+      }
+      if (!isOfflineFailure(error)) {
+        return error;
+      }
     }
-    const { data, error } = await this.api.send(channelId, input);
-    if (data) {
-      // The realtime copy of this message is merged by id: no duplicate.
-      this.applyMessage(data, true);
-    }
-    return error;
+    const kept = await this.offline.queueSend({ id, channelId: channel.id, channelName: channelTitle(channel), draft: this.draftOf(input) });
+    return kept === null ? new OpsError(this.say('chat.offline.not_kept', 'The message could not be kept on this device.'), 0, 'offline') : null;
   }
 
   async edit(message: ChatMessage, body: string): Promise<OpsError | null> {
-    return this.apply(await this.api.edit(message.id, body));
+    // A message that was never sent has no server copy to change: its text changes in the queue.
+    if (message.local === undefined && !this.connectivity.offline()) {
+      const result = await this.api.edit(message.id, body);
+      if (!isOfflineFailure(result.error)) {
+        return this.apply(result);
+      }
+    }
+    await this.offline.queueEdit({ channelId: message.channel_id, channelName: this.nameOfChannel(message.channel_id), messageId: message.id, body, mentions: message.mentions });
+    return null;
   }
 
   async remove(message: ChatMessage): Promise<OpsError | null> {
-    return this.apply(await this.api.remove(message.id));
+    if (message.local === undefined && !this.connectivity.offline()) {
+      const result = await this.api.remove(message.id);
+      if (!isOfflineFailure(result.error)) {
+        return this.apply(result);
+      }
+    }
+    await this.offline.queueDelete({ channelId: message.channel_id, channelName: this.nameOfChannel(message.channel_id), messageId: message.id });
+    return null;
   }
 
   async react(message: ChatMessage, emoji: string): Promise<OpsError | null> {
-    return this.apply(await this.api.react(message.id, emoji));
+    return this.onlineOnly(() => this.api.react(message.id, emoji));
   }
 
   async pin(message: ChatMessage, pinned: boolean): Promise<OpsError | null> {
-    return this.apply(await this.api.pin(message.id, pinned));
+    return this.onlineOnly(() => this.api.pin(message.id, pinned));
+  }
+
+  /** Reactions and pins are not queued: they say what they need instead of failing with a network error. */
+  private async onlineOnly(call: () => Promise<{ data: ChatMessage | null; error: OpsError | null }>): Promise<OpsError | null> {
+    if (this.connectivity.offline()) {
+      return new OpsError(this.say('chat.offline.online_only', 'This needs the network.'), 0, 'offline');
+    }
+    return this.apply(await call());
+  }
+
+  /** The message as the queue shows it before the server has it. */
+  private draftOf(input: ChatMessageInput): ChatDraft {
+    const quoted = input.reply_to_id ? [...this.stored(), ...this.storedReplies()].find((message) => message.id === input.reply_to_id) : undefined;
+    return {
+      body: input.body ?? null,
+      parent_id: input.parent_id ?? null,
+      reply_to_id: input.reply_to_id ?? null,
+      reply_to:
+        quoted === undefined
+          ? null
+          : {
+              id: quoted.id,
+              user_id: quoted.user_id,
+              author: quoted.author,
+              body: quoted.deleted_at ? null : (quoted.body ?? '').slice(0, 160),
+              has_attachments: quoted.attachments.length > 0,
+              deleted: quoted.deleted_at !== null
+            },
+      attachments: (input.attachments ?? []).map(
+        (attachment): ChatAttachment => ({ bucket: attachment.bucket, path: attachment.path, name: attachment.name, size: attachment.size ?? 0, type: attachment.type ?? '' })
+      ),
+      mentions: input.mentions ?? [],
+      author: this.viewer(),
+      userId: this.userId()
+    };
+  }
+
+  /** The signed-in account as the others see it (its own name, for the message it wrote without a network). */
+  private viewer(): ChatProfile | null {
+    const userId = this.userId();
+    if (userId === null) {
+      return null;
+    }
+    const known = this.profiles.get(userId);
+    if (known) {
+      return known;
+    }
+    try {
+      const user = this.injector.get(AuthClient).user();
+      return { id: userId, first_name: user?.first_name ?? null, last_name: user?.last_name ?? null };
+    } catch {
+      return { id: userId, first_name: null, last_name: null };
+    }
+  }
+
+  private nameOfChannel(channelId: string): string | null {
+    const channel = this.channels().find((candidate) => candidate.id === channelId);
+    return channel ? channelTitle(channel) : null;
+  }
+
+  private say(key: string, fallback: string): string {
+    try {
+      const text = this.injector.get(TranslateService).instant(key);
+      return text === key ? fallback : text;
+    } catch {
+      return fallback;
+    }
   }
 
   private apply(result: { data: ChatMessage | null; error: OpsError | null }): OpsError | null {
@@ -330,18 +562,22 @@ export class ChatStore implements OnDestroy {
 
   async openThread(root: ChatMessage): Promise<void> {
     this.threadRoot.set(root);
-    this.replies.set([]);
+    this.storedReplies.set([]);
     this.panel.set('thread');
-    const { data } = await this.api.messages(root.channel_id, { thread: root.id, limit: 100 });
+    const { data, error } = await this.api.messages(root.channel_id, { thread: root.id, limit: 100 });
     if (data && this.threadRoot()?.id === root.id) {
       data.items.forEach((message) => this.remember(message.author));
-      this.replies.update((current) => this.merge(current, data.items));
+      this.storedReplies.update((current) => this.merge(current, data.items));
+      void this.offline.saveMessages(root.channel_id, data.items);
+    } else if (isOfflineFailure(error) && this.threadRoot()?.id === root.id) {
+      const kept = (await this.offline.localMessages(root.channel_id)).filter((message) => message.parent_id === root.id);
+      this.storedReplies.update((current) => this.merge(current, kept));
     }
   }
 
   closeThread(): void {
     this.threadRoot.set(null);
-    this.replies.set([]);
+    this.storedReplies.set([]);
     if (this.panel() === 'thread') {
       this.panel.set(null);
     }
@@ -351,7 +587,7 @@ export class ChatStore implements OnDestroy {
   togglePanel(panel: Exclude<ChatPanel, 'thread'>): void {
     const next = this.panel() === panel ? null : panel;
     this.threadRoot.set(null);
-    this.replies.set([]);
+    this.storedReplies.set([]);
     this.panel.set(next);
   }
 
@@ -404,7 +640,7 @@ export class ChatStore implements OnDestroy {
 
   closePanel(): void {
     this.threadRoot.set(null);
-    this.replies.set([]);
+    this.storedReplies.set([]);
     this.panel.set(null);
   }
 
@@ -414,11 +650,8 @@ export class ChatStore implements OnDestroy {
     if (root === null) {
       return null;
     }
-    const { data, error } = await this.api.send(root.channel_id, { ...input, parent_id: root.id });
-    if (data) {
-      this.applyMessage(data, true);
-    }
-    return error;
+    const channel = this.channels().find((candidate) => candidate.id === root.channel_id);
+    return channel === undefined ? null : this.post(channel, { ...input, parent_id: root.id });
   }
 
   // ---------------------------------------------------------------------
@@ -550,6 +783,8 @@ export class ChatStore implements OnDestroy {
     }
 
     this.applyMessage(message, change.type === 'INSERT');
+    // What the realtime stream brings is kept for an offline visit too.
+    void this.offline.saveMessages(message.channel_id, [message]);
   }
 
   /** @internal A row of chat_members was inserted, updated or deleted. */
@@ -607,26 +842,26 @@ export class ChatStore implements OnDestroy {
     let added = false;
 
     if (isActive) {
-      const current = this.messages().find((existing) => existing.id === message.id);
+      const current = this.stored().find((existing) => existing.id === message.id);
       this.syncPin(current ? { ...current, ...message, author: message.author ?? current.author } : message);
     }
 
     if (isActive && message.parent_id === null) {
-      const before = this.messages().length;
-      const present = this.messages().some((existing) => existing.id === message.id);
+      const before = this.stored().length;
+      const present = this.stored().some((existing) => existing.id === message.id);
       if (present || isNew) {
-        this.messages.update((messages) => this.merge(messages, [message]));
+        this.stored.update((messages) => this.merge(messages, [message]));
       }
-      added = this.messages().length > before;
+      added = this.stored().length > before;
       if (this.threadRoot()?.id === message.id) {
-        this.threadRoot.set(this.messages().find((existing) => existing.id === message.id) ?? message);
+        this.threadRoot.set(this.stored().find((existing) => existing.id === message.id) ?? message);
       }
     }
 
     if (message.parent_id !== null && this.threadRoot()?.id === message.parent_id) {
-      const present = this.replies().some((existing) => existing.id === message.id);
+      const present = this.storedReplies().some((existing) => existing.id === message.id);
       if (present || isNew) {
-        this.replies.update((replies) => this.merge(replies, [message]));
+        this.storedReplies.update((replies) => this.merge(replies, [message]));
       }
     }
 

@@ -89,7 +89,7 @@ describe('ChatPanelComponent', () => {
     byTestId('composer-send')?.click();
     await settle();
 
-    expect(api.send).toHaveBeenCalledWith('c1', { body: 'mine', attachments: [], mentions: [], parent_id: rootMessage.id });
+    expect(api.send).toHaveBeenCalledWith('c1', { body: 'mine', attachments: [], mentions: [], parent_id: rootMessage.id, id: jasmine.any(String) as unknown as string });
     expect(root.querySelectorAll('vex-chat-message').length).toBe(3);
 
     byTestId('panel-close')?.click();

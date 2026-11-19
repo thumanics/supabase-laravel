@@ -5,6 +5,8 @@ import { provideRouter } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { AccountStateService } from 'src/app/core/offline/account-state.service';
+import { ChatQueueEntry } from 'src/app/core/offline/chat-offline-model';
+import { ChatOfflineService } from 'src/app/core/offline/chat-offline.service';
 import { ConnectivityService } from 'src/app/core/offline/connectivity.service';
 import { IdPoolService } from 'src/app/core/offline/id-pool.service';
 import { OutboxService } from 'src/app/core/offline/outbox.service';
@@ -46,6 +48,9 @@ describe('SyncCenterComponent', () => {
   let cancelUpload: jasmine.Spy;
   let dismissUpload: jasmine.Spy;
   let removeKept: jasmine.Spy;
+  const chatEntries = signal<ChatQueueEntry[]>([]);
+  let chatRetry: jasmine.Spy;
+  let chatDiscard: jasmine.Spy;
 
   const q = <T extends Element>(selector: string): T | null => (fixture.nativeElement as HTMLElement).querySelector<T>(selector);
   const all = (selector: string): HTMLElement[] => [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(selector)];
@@ -78,6 +83,9 @@ describe('SyncCenterComponent', () => {
     cancelUpload = jasmine.createSpy('cancel').and.resolveTo(true);
     dismissUpload = jasmine.createSpy('dismiss').and.resolveTo(true);
     removeKept = jasmine.createSpy('remove').and.resolveTo();
+    chatEntries.set([]);
+    chatRetry = jasmine.createSpy('retry').and.resolveTo(true);
+    chatDiscard = jasmine.createSpy('discard').and.resolveTo(true);
     const by = (state: OutboxEntry['state']) => computed(() => entries().filter((candidate) => candidate.state === state));
     const conflicts = by('conflict');
     outbox = {
@@ -111,6 +119,7 @@ describe('SyncCenterComponent', () => {
         { provide: AccountStateService, useValue: { notice: signal(null) } },
         { provide: UploadQueueService, useValue: { uploads, cancel: cancelUpload, dismiss: dismissUpload, sentOf: (upload: QueuedUpload) => upload.sent } },
         { provide: OfflineFilesService, useValue: { files: kept, bytes: computed(() => kept().reduce((sum, file) => sum + file.size, 0)), remove: removeKept } },
+        { provide: ChatOfflineService, useValue: { entries: chatEntries, retry: chatRetry, discard: chatDiscard } },
         { provide: PushService, useValue: { running: signal(false), paused: signal(null), sendNow } },
         { provide: IdPoolService, useValue: { tables: signal([]), levels: signal({}) } },
         { provide: ConnectivityService, useValue: { online: signal(true) } },
@@ -402,6 +411,58 @@ describe('SyncCenterComponent', () => {
     expect(outbox['sendStale']).toHaveBeenCalledOnceWith('s1');
     expect(sendNow).toHaveBeenCalled();
     expect(all('[data-testid="stale-abandon"]').length).toBe(1);
+  });
+
+  describe('chat', () => {
+    const chatEntry = (extra: Partial<ChatQueueEntry> = {}): ChatQueueEntry => ({
+      seq: 1,
+      id: 'cm1',
+      userId: 'u',
+      kind: 'send',
+      channelId: 'c1',
+      channelName: 'general',
+      messageId: 'cm1',
+      draft: { body: '<b>hello</b> team', parent_id: null, reply_to_id: null, reply_to: null, attachments: [], mentions: [], author: null, userId: 1 },
+      state: 'pending',
+      attempts: 0,
+      createdAt: 1,
+      lastError: null,
+      ...extra
+    });
+
+    it('lists the messages waiting to be sent with the name of their channel, as plain text', async () => {
+      chatEntries.set([chatEntry()]);
+      await settle();
+
+      expect(text('chat-cm1')).toContain('general');
+      // The text is shown as written: nothing of it is interpreted as markup.
+      expect(text('chat-text')).toBe('<b>hello</b> team');
+      expect(q('[data-testid="chat-cm1"] b')).toBeNull();
+      expect(q('[data-testid="chat-retry"]')).toBeNull();
+    });
+
+    it('does not list the read markers', async () => {
+      chatEntries.set([chatEntry({ kind: 'read', draft: null })]);
+      await settle();
+
+      expect(q('[data-testid="chat-empty"]')).not.toBeNull();
+    });
+
+    it('shows a message that was not sent with its reason, and retries or deletes it', async () => {
+      chatEntries.set([chatEntry({ state: 'failed', lastError: { code: '403', message: 'Join this channel first.', details: null } })]);
+      await settle();
+
+      expect(text('chat-error')).toBe('Join this channel first.');
+      q<HTMLButtonElement>('[data-testid="chat-retry"]')?.click();
+      q<HTMLButtonElement>('[data-testid="chat-discard"]')?.click();
+
+      expect(chatRetry).toHaveBeenCalledOnceWith('cm1');
+      expect(chatDiscard).toHaveBeenCalledOnceWith('cm1');
+    });
+
+    it('says so when nothing of the chat waits', () => {
+      expect(q('[data-testid="chat-empty"]')).not.toBeNull();
+    });
   });
 
   describe('files', () => {

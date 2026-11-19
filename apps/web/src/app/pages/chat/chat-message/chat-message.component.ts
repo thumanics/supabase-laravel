@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FileSizePipe } from '../../studio/storage/file-size.pipe';
 import { ChatThumbComponent, mediaKind } from '../chat-media/chat-thumb.component';
 import { ChatAttachment, ChatMessage, ChatQuote, initials, profileName } from '../chat.models';
@@ -52,6 +52,10 @@ export class ChatMessageComponent {
   /** The message this one answers, when it quotes one. */
   readonly quoted = input<ChatQuote | null>(null);
 
+  /** "Retry" / "Delete" on a message that was not sent (the id of its entry in the queue). */
+  readonly retryEntry = output<string>();
+  readonly discardEntry = output<string>();
+
   readonly react = output<string>();
   /** "Reply": quote this message in the next one. */
   readonly quote = output<void>();
@@ -68,12 +72,23 @@ export class ChatMessageComponent {
   private readonly menuTrigger = viewChild('menuTrigger', { read: MatMenuTrigger });
 
   private readonly clipboard = inject(Clipboard);
+  private readonly translate = inject(TranslateService);
 
   /** The row of reactions at the top of the message menu. */
   protected readonly menuReactions = QUICK_REACTIONS.slice(0, 6);
 
   protected readonly mine = computed(() => this.viewerId() !== null && this.message().user_id === this.viewerId());
   protected readonly deleted = computed(() => this.message().deleted_at !== null);
+  /** Why a message was not sent: what the server said, in the words of the person when the reason is a known one. */
+  protected readonly failure = computed(() => {
+    const local = this.message().local;
+    if (local === undefined || local.state !== 'failed') {
+      return '';
+    }
+    const key = `chat.offline.reason.${local.code ?? ''}`;
+    const known = this.translate.instant(key);
+    return known !== key ? known : (local.error ?? '');
+  });
   protected readonly authorName = computed(() => profileName(this.message().author));
   protected readonly avatar = computed(() => initials(this.authorName()));
   protected readonly canEdit = computed(() => this.mine() && !this.deleted());

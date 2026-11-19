@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { UploadQueueService } from '../../core/offline/upload-queue.service';
 import { StorageClient, StorageError } from '../../core/storage-client';
 import { ChatFilesService, safeFileName } from './chat-files.service';
 
@@ -13,7 +14,11 @@ describe('ChatFilesService', () => {
       download: jasmine.createSpy('download')
     };
     storage = { from: jasmine.createSpy('from').and.returnValue(bucket) };
-    TestBed.configureTestingModule({ providers: [{ provide: StorageClient, useValue: storage }] });
+    // The upload queue sends online exactly as the storage client does (and keeps the file when the network is down).
+    const queue = {
+      upload: async (_bucket: string, path: string, file: File) => ({ queued: false, error: (await bucket.upload(path, file, {})).error })
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: StorageClient, useValue: storage }, { provide: UploadQueueService, useValue: queue }] });
     service = TestBed.inject(ChatFilesService);
   });
 
@@ -28,11 +33,10 @@ describe('ChatFilesService', () => {
 
     const result = await service.upload('channel-1', [file]);
 
-    expect(storage.from).toHaveBeenCalledWith('chat-attachments');
     const [path, body] = bucket.upload.calls.mostRecent().args;
     expect(path).toMatch(/^channel-1\/[0-9a-f-]{36}-Mes_notes\.txt$/);
     expect(body).toBe(file);
-    expect(result).toEqual({ attachments: [{ bucket: 'chat-attachments', path, name: 'Mes notes.txt' }], error: null });
+    expect(result).toEqual({ attachments: [{ bucket: 'chat-attachments', path, name: 'Mes notes.txt', size: 5, type: 'text/plain' }], error: null });
   });
 
   it('stops at the first refused upload and reports it', async () => {

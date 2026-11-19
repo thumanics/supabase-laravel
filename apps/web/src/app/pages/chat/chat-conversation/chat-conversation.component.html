@@ -141,7 +141,13 @@
 
   @if (current.is_member) {
     <div class="chat-thread">
+    @if (store.offlineMode()) {
+      <p class="sp-muted m-0 px-6 py-1 text-xs" data-testid="offline-copy">{{ 'chat.offline.copy' | translate }}</p>
+    }
     <div #scroller class="chat-scroller" (scroll)="onScroll()" data-testid="messages">
+      @if (store.olderNeedsNetwork()) {
+        <p class="sp-muted py-2 text-center text-xs" data-testid="older-needs-network">{{ 'chat.offline.older_needs_network' | translate }}</p>
+      }
       @if (store.hasMore()) {
         <div class="py-2 text-center">
           <button mat-button type="button" class="sp-compact" (click)="store.loadOlder()" [disabled]="store.loadingMessages()" data-testid="load-older">
@@ -158,6 +164,8 @@
           [direct]="current.type === 'direct'"
           [quoted]="quoteOf(message)"
           (view)="view($event)"
+          (retryEntry)="offline.retry($event)"
+          (discardEntry)="offline.discard($event)"
           (react)="react(message, $event)"
           (quote)="startReply(message)"
           (jump)="store.jumpTo({ id: $event, parent_id: null })"

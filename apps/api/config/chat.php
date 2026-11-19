@@ -22,6 +22,12 @@ return [
         'rate_limit' => (int) env('CHAT_MESSAGE_RATE_LIMIT', 30),
     ],
 
+    // Messages written on a device without a network (a client-chosen UUID v7 id).
+    'offline' => [
+        // Oldest a client id may be: a device can hold a message for the length of a session (30 days).
+        'max_age_days' => (int) env('CHAT_OFFLINE_MAX_AGE_DAYS', 45),
+    ],
+
     'channels' => [
         // Accounts added to a channel by one request.
         'max_invites' => 50,

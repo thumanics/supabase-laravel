@@ -51,6 +51,8 @@ class MessageResource extends JsonResource
             'pinned_by' => $message->pinned_by,
             'deleted_at' => $message->deleted_at?->toIso8601String(),
             'created_at' => $message->created_at?->toIso8601String(),
+            // With milliseconds: the cursor of a catch-up (`changed_since`).
+            'updated_at' => $message->updated_at?->toJSON(),
         ];
     }
 

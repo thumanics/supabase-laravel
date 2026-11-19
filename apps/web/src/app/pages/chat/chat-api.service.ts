@@ -19,7 +19,7 @@ interface Wrapped<T> {
 
 interface MessageListing {
   data: ChatMessage[];
-  meta?: { has_more?: boolean };
+  meta?: { has_more?: boolean; cursor?: { updated_at: string | null; id: string } | null };
 }
 
 export interface ChatHistoryQuery {
@@ -27,6 +27,11 @@ export interface ChatHistoryQuery {
   after?: string;
   thread?: string;
   limit?: number;
+  /** Catch-up: what was written or changed after this instant (and, at that very instant, after `changed_after`). */
+  changed_since?: string;
+  changed_after?: string;
+  /** Also answer where a later catch-up starts. */
+  with_cursor?: boolean;
 }
 
 const unwrap = <T>(body: Wrapped<T>): T => body.data;
@@ -107,7 +112,7 @@ export class ChatApiService {
   messages(channelId: string, query: ChatHistoryQuery = {}): Promise<OpsResult<ChatMessagePage>> {
     return runOps(
       this.http.get<MessageListing>(`${this.base}/channels/${channelId}/messages`, { params: toParams({ ...query }) }),
-      (body) => ({ items: body.data ?? [], hasMore: body.meta?.has_more === true })
+      (body) => ({ items: body.data ?? [], hasMore: body.meta?.has_more === true, ...(body.meta !== undefined && 'cursor' in body.meta ? { cursor: body.meta.cursor ?? null } : {}) })
     );
   }
 

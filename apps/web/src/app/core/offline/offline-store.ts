@@ -25,6 +25,8 @@ import {
   restoreColumns,
   sameValue
 } from './outbox-model';
+import type { ChatChannel, ChatMessage } from '../../pages/chat/chat.models';
+import { ChatChannelRecord, ChatCursor, ChatMessageRow, ChatQueueEntry, compareMessageIds } from './chat-offline-model';
 import { QueuedUpload, UPLOAD_CANCELLED_CODE, UPLOAD_FAILED_CODE, uploadBytes } from './upload-model';
 
 /** Name of the IndexedDB database holding the local copy. */
@@ -37,10 +39,10 @@ export const OFFLINE_DB_NAME = new InjectionToken<string>('OFFLINE_DB_NAME', {
  * Structure version of the local database. Raise it with a new entry of
  * `MIGRATIONS`, never by editing an existing one.
  */
-export const OFFLINE_DB_VERSION = 7;
+export const OFFLINE_DB_VERSION = 8;
 
 /** Every store the current structure has: checked when the database is opened. */
-export const OFFLINE_STORES = ['meta', 'queries', 'responses', 'rows', 'outbox', 'idpool', 'history', 'uploads', 'files'] as const;
+export const OFFLINE_STORES = ['meta', 'queries', 'responses', 'rows', 'outbox', 'idpool', 'history', 'uploads', 'files', 'chat_channels', 'chat_messages', 'chat_queue'] as const;
 
 /**
  * The stores that are NOT emptied with the copy: `meta` is cleaned key by key (it
@@ -48,11 +50,13 @@ export const OFFLINE_STORES = ['meta', 'queries', 'responses', 'rows', 'outbox',
  * that were never sent, kept for their user across an involuntary sign-out and
  * emptied only by a sign-out the person confirmed, the "clear" button, or an
  * account the server suspended (`OfflineStore.clearOutbox`). `uploads` holds the files
- * those changes refer to: it lives and dies with the outbox (same user, same rules).
+ * those changes refer to: it lives and dies with the outbox (same user, same rules). `chat_queue` holds the chat
+ * messages written, edited or deleted without a network and the read markers: it lives and dies with the outbox too
+ * (the chat COPY, `chat_channels` / `chat_messages`, is emptied with the copy like every other store).
  * Every OTHER store, including one added later, is emptied with the copy (`files`, the
  * files kept "available offline", too): forgetting it is not possible.
  */
-export const KEPT_WITH_COPY: readonly string[] = ['meta', 'outbox', 'uploads'];
+export const KEPT_WITH_COPY: readonly string[] = ['meta', 'outbox', 'uploads', 'chat_queue'];
 
 /** The stores emptied by every clear of the copy. */
 const COPY_STORES = OFFLINE_STORES.filter((name) => !KEPT_WITH_COPY.includes(name));
@@ -198,6 +202,24 @@ interface OfflineSchema extends DBSchema {
     value: CachedFile;
     indexes: { 'by-user': string };
   };
+  /** The channels the account belongs to, with how far their messages are known (chat offline). Cleared with the copy. */
+  chat_channels: {
+    key: string;
+    value: ChatChannelRecord;
+    indexes: { 'by-user': string };
+  };
+  /** The recent messages of those channels. Cleared with the copy. */
+  chat_messages: {
+    key: string;
+    value: ChatMessageRow;
+    indexes: { 'by-channel': string; 'by-user': string };
+  };
+  /** What was done in the chat without a network, in order. Kept with the outbox, never in the copy. */
+  chat_queue: {
+    key: number;
+    value: ChatQueueEntry;
+    indexes: { 'by-id': string; 'by-user': string };
+  };
 }
 
 type Upgrade = (
@@ -251,6 +273,17 @@ const MIGRATIONS: Record<number, Upgrade> = {
     uploads.createIndex('by-user', 'userId');
     const files = db.createObjectStore('files', { keyPath: ['bucket', 'path'] });
     files.createIndex('by-user', 'userId');
+  },
+  // Chat offline: the copy of the channels and recent messages, and the queue of what was done without a network.
+  // Only new stores: nothing of the stores that hold the user's data is touched.
+  8: (db) => {
+    db.createObjectStore('chat_channels', { keyPath: 'id' }).createIndex('by-user', 'userId');
+    const messages = db.createObjectStore('chat_messages', { keyPath: 'id' });
+    messages.createIndex('by-channel', 'channelId');
+    messages.createIndex('by-user', 'userId');
+    const queue = db.createObjectStore('chat_queue', { keyPath: 'seq', autoIncrement: true });
+    queue.createIndex('by-id', 'id', { unique: true });
+    queue.createIndex('by-user', 'userId');
   }
 };
 
@@ -1256,13 +1289,18 @@ export class OfflineStore {
   async clearOutbox(userId?: string): Promise<void> {
     const db = await this.db();
     // The files that wait for those changes go with them: bytes of a person must not outlive their sign-out.
-    const tx = db.transaction(['outbox', 'uploads'], 'readwrite');
+    const tx = db.transaction(['outbox', 'uploads', 'chat_queue'], 'readwrite');
     const outbox = tx.objectStore('outbox');
     const uploads = tx.objectStore('uploads');
+    const chat = tx.objectStore('chat_queue');
     if (userId === undefined) {
       await outbox.clear();
       await uploads.clear();
+      await chat.clear();
     } else {
+      for (const key of await chat.index('by-user').getAllKeys(userId)) {
+        await chat.delete(key);
+      }
       for (const key of await outbox.index('by-user').getAllKeys(userId)) {
         await outbox.delete(key);
       }
@@ -1325,7 +1363,9 @@ export class OfflineStore {
     // The files weigh what they are (not what a JSON of them would): the queue (B) and the ones kept offline (C).
     const uploads = (await db.getAll('uploads')).reduce((sum, entry) => sum + (entry.state === 'failed' ? 0 : fileBytes(entry)), 0);
     const files = (await db.getAll('files')).reduce((sum, entry) => sum + fileBytes(entry), 0);
-    return { total: rows + queries + responses + outbox + history + pool + uploads + files, rows, byTable, queries, responses, outbox, history, pool, uploads, files };
+    // The chat: the copy of the channels and messages, and what waits to be sent.
+    const chat = [...(await db.getAll('chat_channels')), ...(await db.getAll('chat_messages')), ...(await db.getAll('chat_queue'))].reduce((sum, entry) => sum + sizeOf(entry), 0);
+    return { total: rows + queries + responses + outbox + history + pool + uploads + files + chat, rows, byTable, queries, responses, outbox, history, pool, uploads, files, chat };
   }
 
   /** The disposable caches: the per-query copy and the cached HTTP answers. First thing to give up. */
@@ -1458,8 +1498,13 @@ export class OfflineStore {
    */
   async purgeForeignOutbox(userId: string, olderThan: number): Promise<number> {
     const db = await this.db();
-    const tx = db.transaction(['outbox', 'uploads'], 'readwrite');
+    const tx = db.transaction(['outbox', 'uploads', 'chat_queue'], 'readwrite');
     let removed = 0;
+    for (const entry of await tx.objectStore('chat_queue').getAll()) {
+      if (entry.userId !== userId && entry.seq !== undefined && entry.createdAt < olderThan) {
+        await tx.objectStore('chat_queue').delete(entry.seq);
+      }
+    }
     for (const entry of await tx.objectStore('outbox').getAll()) {
       if (entry.userId !== userId && entry.seq !== undefined && entry.createdAt < olderThan) {
         await tx.objectStore('outbox').delete(entry.seq);
@@ -1614,6 +1659,176 @@ export class OfflineStore {
   }
 
   /** Closes the connection (tests). */
+  // -------------------------------------------------------------------
+  // Chat offline: the copy of the channels and recent messages, and the queue of what was done without a network
+  // -------------------------------------------------------------------
+
+  /**
+   * Keeps exactly these channels (the ones the account belongs to) for the user. A channel the device had and the
+   * server no longer lists (the account left it, was removed, the channel was deleted) goes with ALL its messages:
+   * the sweep of design 3.7. Returns the ids that were removed. The cursor of a channel that stays is kept.
+   */
+  async replaceChatChannels(userId: string, channels: readonly ChatChannel[], now: number): Promise<string[]> {
+    const db = await this.db();
+    const tx = db.transaction(['chat_channels', 'chat_messages'], 'readwrite');
+    const kept = new Set(channels.map((channel) => channel.id));
+    const known = await tx.objectStore('chat_channels').index('by-user').getAll(userId);
+    const removed: string[] = [];
+    for (const record of known) {
+      if (!kept.has(record.id)) {
+        removed.push(record.id);
+        await tx.objectStore('chat_channels').delete(record.id);
+        for (const key of await tx.objectStore('chat_messages').index('by-channel').getAllKeys(record.id)) {
+          await tx.objectStore('chat_messages').delete(key);
+        }
+      }
+    }
+    const before = new Map(known.map((record) => [record.id, record]));
+    for (const channel of channels) {
+      await tx.objectStore('chat_channels').put({ id: channel.id, userId, channel, cursor: before.get(channel.id)?.cursor ?? null, syncedAt: now });
+    }
+    await tx.done;
+    return removed;
+  }
+
+  async listChatChannels(userId: string): Promise<ChatChannelRecord[]> {
+    const all = await (await this.db()).getAllFromIndex('chat_channels', 'by-user', userId);
+    return all.filter((record) => typeof record.id === 'string' && typeof record.channel === 'object');
+  }
+
+  async getChatChannel(userId: string, id: string): Promise<ChatChannelRecord | undefined> {
+    const record = await (await this.db()).get('chat_channels', id);
+    return record !== undefined && record.userId === userId ? record : undefined;
+  }
+
+  /** Moves where the catch-up of a channel resumes (null: read the channel again from the start). */
+  async setChatCursor(userId: string, id: string, cursor: ChatCursor | null): Promise<void> {
+    const tx = (await this.db()).transaction('chat_channels', 'readwrite');
+    const record = await tx.store.get(id);
+    if (record !== undefined && record.userId === userId) {
+      await tx.store.put({ ...record, cursor });
+    }
+    await tx.done;
+  }
+
+  /** Changes fields of the kept copy of a channel (the unread counter after a read, the last message). */
+  async patchChatChannel(userId: string, id: string, patch: Partial<ChatChannel>): Promise<void> {
+    const tx = (await this.db()).transaction('chat_channels', 'readwrite');
+    const record = await tx.store.get(id);
+    if (record !== undefined && record.userId === userId) {
+      await tx.store.put({ ...record, channel: { ...record.channel, ...patch } });
+    }
+    await tx.done;
+  }
+
+  /**
+   * Keeps these messages of a channel (the newer copy of a message replaces the older one) and trims the channel to
+   * its window: at most `max` top-level messages, none older than `minTime` (epoch ms), and only the replies of a
+   * message that stays. `bumpReplies`: a reply seen for the first time raises the counter of its parent (a catch-up
+   * brings the reply, the parent did not change).
+   */
+  async putChatMessages(
+    userId: string,
+    channelId: string,
+    messages: readonly ChatMessage[],
+    window: { max: number; minTime: number; bumpReplies?: boolean }
+  ): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction('chat_messages', 'readwrite');
+    const store = tx.store;
+    const current = new Map<string, ChatMessage>();
+    for (const row of await store.index('by-channel').getAll(channelId)) {
+      if (row.userId === userId) {
+        current.set(row.id, row.message);
+      }
+    }
+    const incoming = new Set(messages.map((message) => message.id));
+    for (const message of messages) {
+      const clean: ChatMessage = { ...message };
+      delete clean.local;
+      const known = current.get(message.id);
+      current.set(message.id, known ? { ...known, ...clean, author: clean.author ?? known.author } : clean);
+      if (window.bumpReplies && known === undefined && message.parent_id !== null && !incoming.has(message.parent_id)) {
+        const parent = current.get(message.parent_id);
+        if (parent !== undefined) {
+          current.set(parent.id, { ...parent, reply_count: parent.reply_count + 1, last_reply_at: message.created_at ?? parent.last_reply_at });
+        }
+      }
+    }
+
+    const top = [...current.values()].filter((message) => message.parent_id === null).sort((a, b) => compareMessageIds(b.id, a.id));
+    const keep = new Set(top.filter((message, index) => index < window.max && !isOlderThan(message, window.minTime)).map((message) => message.id));
+    for (const message of current.values()) {
+      const stays = message.parent_id === null ? keep.has(message.id) : keep.has(message.parent_id);
+      if (stays) {
+        await store.put({ id: message.id, channelId, userId, message });
+      } else {
+        await store.delete(message.id);
+      }
+    }
+    await tx.done;
+  }
+
+  /** The messages kept for a channel (replies included), oldest first. */
+  async listChatMessages(userId: string, channelId: string): Promise<ChatMessage[]> {
+    const rows = await (await this.db()).getAllFromIndex('chat_messages', 'by-channel', channelId);
+    return rows
+      .filter((row) => row.userId === userId && typeof row.message === 'object')
+      .map((row) => row.message)
+      .sort((a, b) => compareMessageIds(a.id, b.id));
+  }
+
+  /** Forgets every message kept for a channel (its catch-up starts again from the latest ones). */
+  async clearChatMessages(userId: string, channelId: string): Promise<void> {
+    const tx = (await this.db()).transaction('chat_messages', 'readwrite');
+    for (const row of await tx.store.index('by-channel').getAll(channelId)) {
+      if (row.userId === userId) {
+        await tx.store.delete(row.id);
+      }
+    }
+    await tx.done;
+  }
+
+  /** The chat queue of a user, in order of recording. A record that is not an entry is left out. */
+  async listChatQueue(userId: string): Promise<ChatQueueEntry[]> {
+    const all = await (await this.db()).getAllFromIndex('chat_queue', 'by-user', userId);
+    return all.filter((entry) => typeof entry.id === 'string' && typeof entry.kind === 'string').sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
+  }
+
+  /** Adds an entry at the end of the queue. */
+  async addChatEntry(entry: ChatQueueEntry): Promise<void> {
+    await (await this.db()).add('chat_queue', entry);
+  }
+
+  /** Changes an entry of the queue of the user (it is read again inside the transaction). False when it is gone. */
+  async updateChatEntry(userId: string, id: string, change: (entry: ChatQueueEntry) => ChatQueueEntry | null): Promise<boolean> {
+    const tx = (await this.db()).transaction('chat_queue', 'readwrite');
+    const entry = await tx.store.index('by-id').get(id);
+    if (entry === undefined || entry.userId !== userId || entry.seq === undefined) {
+      await tx.done;
+      return false;
+    }
+    const next = change(entry);
+    if (next === null) {
+      await tx.store.delete(entry.seq);
+    } else {
+      await tx.store.put({ ...next, seq: entry.seq });
+    }
+    await tx.done;
+    return true;
+  }
+
+  /** We hold the lock: whatever is `sending` belongs to a request nobody waits for any more. */
+  async resetChatSending(userId: string): Promise<void> {
+    const tx = (await this.db()).transaction('chat_queue', 'readwrite');
+    for (const entry of await tx.store.index('by-user').getAll(userId)) {
+      if (entry.state === 'sending') {
+        await tx.store.put({ ...entry, state: 'pending' });
+      }
+    }
+    await tx.done;
+  }
+
   async close(): Promise<void> {
     const opening = this.opening;
     this.opening = null;
@@ -1627,6 +1842,12 @@ export class OfflineStore {
     await this.close();
     await deleteDB(this.name);
   }
+}
+
+/** Whether a message was written before `minTime` (epoch ms); one with no readable date is kept. */
+function isOlderThan(message: ChatMessage, minTime: number): boolean {
+  const at = message.created_at === null ? NaN : Date.parse(message.created_at);
+  return !Number.isNaN(at) && at < minTime;
 }
 
 /** The `rows` object store of a transaction, as far as `restore` needs it. */
@@ -1706,6 +1927,8 @@ export interface StorageMeasure {
   uploads: number;
   /** Files kept "available offline" (their own cap, least recently used first). */
   files: number;
+  /** The chat: channels and recent messages kept for reading offline, and what waits to be sent. */
+  chat: number;
 }
 
 function sizeOf(value: unknown): number {

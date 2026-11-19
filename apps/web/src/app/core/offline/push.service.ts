@@ -3,6 +3,7 @@ import { DestroyRef, Injectable, Injector, NgZone, effect, inject, signal, untra
 import { firstValueFrom } from 'rxjs';
 import { AuthClient } from '../auth-client';
 import { AccountStateService } from './account-state.service';
+import { ChatOfflineService } from './chat-offline.service';
 import { ServerClock } from './server-clock.service';
 import { ConnectivityService, isNetworkFailure } from './connectivity.service';
 import { OfflineCache } from './offline-cache.service';
@@ -83,6 +84,7 @@ export class PushService {
   private readonly pendingSignOut = inject(PendingSignOutService);
   private readonly outbox = inject(OutboxService);
   private readonly uploads = inject(UploadQueueService);
+  private readonly chat = inject(ChatOfflineService);
   private readonly sync = inject(SyncService);
   private readonly zone = inject(NgZone);
   private readonly clock = inject(ServerClock);
@@ -103,7 +105,7 @@ export class PushService {
   constructor() {
     // Something is waiting and the conditions changed (queued, back online, session confirmed...).
     effect(() => {
-      const waiting = this.outbox.pending().length + this.uploads.pending().length;
+      const waiting = this.outbox.pending().length + this.uploads.pending().length + this.chat.waiting();
       this.connectivity.online();
       const who = String(this.auth.user()?.id ?? '');
       this.auth.offlineSession();
@@ -128,7 +130,7 @@ export class PushService {
             this.cancelTimer();
             this.failures = 0;
           }
-          if (this.outbox.pending().length + this.uploads.pending().length > 0) {
+          if (this.outbox.pending().length + this.uploads.pending().length + this.chat.waiting() > 0) {
             this.kick();
           }
         });
@@ -222,6 +224,8 @@ export class PushService {
     // The files chosen without a network go first (resumable upload): a change that names one waits for it.
     // A network failure leaves them queued, and the changes that depend on them with them.
     const filesSent = await this.uploads.flush(owner, () => this.canPush()).catch(() => false);
+    // The chat goes next, in the order it was written, with the ids the device chose (a repeat never posts twice).
+    const chatSent = this.chat.quiet() ? { clear: true, handled: 0 } : await this.chat.flush(owner, () => this.canPush()).catch(() => ({ clear: false, handled: 0 }));
 
     for (let batches = 0; batches < 1000; batches++) {
       if (!this.canPush() || this.cache.captureOwner()?.userId !== userId) {
@@ -265,11 +269,11 @@ export class PushService {
     }
 
     await this.outbox.refresh();
-    if (!filesSent && this.uploads.pending().length > 0 && this.canPush()) {
+    if (((!filesSent && this.uploads.pending().length > 0) || (!chatSent.clear && this.chat.waiting() > 0)) && this.canPush()) {
       this.failures++;
       this.schedule();
     }
-    if (sent > 0) {
+    if (sent > 0 || chatSent.handled > 0) {
       // The server's own state, including what the others changed.
       await this.sync.syncAll();
     }

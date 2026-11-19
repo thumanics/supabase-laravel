@@ -70,11 +70,30 @@
       <time [attr.datetime]="message().created_at" [attr.title]="message().created_at | date: 'short'">
         {{ message().created_at | date: 'HH:mm' }}
       </time>
-      @if (mine() && !deleted()) {
+      @if (message().local; as local) {
+        @if (local.state === 'failed') {
+          <mat-icon class="chat-bubble__check text-warn" svgIcon="mat:error" [matTooltip]="'chat.offline.not_sent' | translate" data-testid="message-failed-icon"></mat-icon>
+        } @else {
+          <mat-icon class="chat-bubble__check" svgIcon="mat:schedule" [matTooltip]="'chat.offline.pending' | translate" data-testid="message-pending-icon"></mat-icon>
+        }
+      } @else if (mine() && !deleted()) {
         <mat-icon class="chat-bubble__check" svgIcon="mat:done_all" aria-hidden="true"></mat-icon>
       }
     </span>
   </div>
+
+  @if (message().local; as local) {
+    @if (local.state === 'failed') {
+      <div class="mt-1 flex flex-wrap items-center gap-2 text-xs" data-testid="message-failed">
+        <span class="text-warn font-medium">{{ 'chat.offline.not_sent' | translate }}</span>
+        <span class="sp-muted">{{ failure() }}</span>
+        <button type="button" class="sp-link" (click)="retryEntry.emit(local.entryId)" data-testid="message-retry">{{ 'chat.offline.retry' | translate }}</button>
+        <button type="button" class="sp-link" (click)="discardEntry.emit(local.entryId)" data-testid="message-discard">{{ 'chat.offline.discard' | translate }}</button>
+      </div>
+    } @else {
+      <p class="sp-muted mt-1 text-xs" data-testid="message-pending">{{ 'chat.offline.pending' | translate }}</p>
+    }
+  }
 
   @if (reactions().length > 0) {
     <div class="mt-1 flex flex-wrap gap-1" data-testid="message-reactions">
@@ -102,12 +121,14 @@
 
 <!-- Declared at the root of the template so the chevron inside the bubble can reach it. -->
 <mat-menu #moreMenu="matMenu" class="chat-message-menu" [xPosition]="mine() ? 'before' : 'after'">
-  <div class="chat-message-menu__reactions">
-    @for (emoji of menuReactions; track emoji) {
-      <button type="button" mat-menu-item class="chat-reaction-choice" (click)="react.emit(emoji)">{{ emoji }}</button>
-    }
-  </div>
-  @if (threads()) {
+  @if (!message().local) {
+    <div class="chat-message-menu__reactions">
+      @for (emoji of menuReactions; track emoji) {
+        <button type="button" mat-menu-item class="chat-reaction-choice" (click)="react.emit(emoji)">{{ emoji }}</button>
+      }
+    </div>
+  }
+  @if (threads() && !message().local) {
     <button mat-menu-item type="button" (click)="quote.emit()" data-testid="message-quote-action">
       <mat-icon svgIcon="mat:reply"></mat-icon>
       <span>{{ 'chat.message.quote' | translate }}</span>
@@ -123,7 +144,7 @@
       <span>{{ 'chat.message.copy' | translate }}</span>
     </button>
   }
-  @if (canPin()) {
+  @if (canPin() && !message().local) {
     <button mat-menu-item type="button" (click)="pin.emit(!message().pinned_at)" data-testid="message-pin">
       <mat-icon svgIcon="mat:push_pin"></mat-icon>
       <span>{{ (message().pinned_at ? 'chat.message.unpin' : 'chat.message.pin') | translate }}</span>

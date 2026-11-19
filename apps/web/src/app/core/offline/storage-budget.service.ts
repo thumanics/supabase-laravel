@@ -50,6 +50,8 @@ export interface StorageReport {
   /** Files waiting to be uploaded (own cap, never given up) and files kept offline (own cap, least recently used first). */
   uploads: number;
   files: number;
+  /** The chat kept on the device: channels, recent messages and what waits to be sent. */
+  chat: number;
 }
 
 /** What was given up to make room, in the order it is given up. */
@@ -291,7 +293,8 @@ export class StorageBudgetService {
       outbox: measure.outbox,
       pool: measure.pool,
       uploads: measure.uploads,
-      files: measure.files
+      files: measure.files,
+      chat: measure.chat
     };
   }
 

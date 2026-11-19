@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { Subject } from 'rxjs';
+import type { ChatQueueEntry } from '../../core/offline/chat-offline-model';
 import { ChatChannel, ChatMember, ChatMessage } from './chat.models';
 
 /** Fixtures and fakes shared by the chat specs. */
@@ -94,4 +95,26 @@ export class FakeRealtimeClient {
     }
     return existing;
   }
+}
+
+/** Stand-in for the ChatOfflineService in the specs that are not about the offline chat (nothing kept, nothing queued). */
+export function fakeChatOffline() {
+  let id = 0;
+  return {
+    entries: signal<ChatQueueEntry[]>([]),
+    version: signal(0),
+    applied: new Subject<ChatMessage>(),
+    newId: () => `0190b000-0000-7000-8000-${String(++id).padStart(12, '0')}`,
+    remember: () => Promise.resolve(),
+    saveChannels: () => Promise.resolve([] as string[]),
+    localChannels: () => Promise.resolve([] as ChatChannel[]),
+    saveMessages: () => Promise.resolve(),
+    localMessages: () => Promise.resolve([] as ChatMessage[]),
+    queueSend: (args: { id: string; draft: { body: string | null } }): Promise<{ id: string } | null> => Promise.resolve({ id: args.id }),
+    queueEdit: (_args: unknown): Promise<'merged' | 'queued' | 'none'> => Promise.resolve('queued'),
+    queueDelete: (_args: unknown): Promise<'dropped' | 'queued' | 'none'> => Promise.resolve('queued'),
+    queueRead: (_args: unknown): Promise<void> => Promise.resolve(),
+    retry: () => Promise.resolve(true),
+    discard: () => Promise.resolve(true)
+  };
 }

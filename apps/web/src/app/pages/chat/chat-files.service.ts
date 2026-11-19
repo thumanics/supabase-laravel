@@ -1,10 +1,12 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
+import { UploadQueueService } from '../../core/offline/upload-queue.service';
 import { StorageClient } from '../../core/storage-client';
 import { CHAT_BUCKET, ChatAttachment } from './chat.models';
 
 export interface ChatUploadResult {
-  attachments: Array<Pick<ChatAttachment, 'bucket' | 'path' | 'name'>>;
+  /** `size` and `type` are what the screen shows of a message that waits for the network. */
+  attachments: Array<Pick<ChatAttachment, 'bucket' | 'path' | 'name'> & Partial<Pick<ChatAttachment, 'size' | 'type'>>>;
   /** Message of the first upload that failed, null when all went through. */
   error: string | null;
 }
@@ -24,6 +26,9 @@ export function safeFileName(name: string): string {
  * a file is uploaded to `chat-attachments/{channel id}/{uuid}-{name}`, the
  * folder the storage policies open to the members of that channel, and
  * downloaded through the authenticated object route.
+ *
+ * Offline, the file is kept on the device (the upload queue, `UploadQueueService`) and the message that names it
+ * waits for it: the path is chosen here, so the message can refer to it at once.
  */
 /** Image types a channel accepts, and the extension their object gets. */
 export const AVATAR_TYPES: Readonly<Record<string, string>> = {
@@ -37,6 +42,7 @@ export const AVATAR_MAX_SIZE = 2 * 1024 * 1024;
 @Injectable({ providedIn: 'root' })
 export class ChatFilesService {
   private readonly storage = inject(StorageClient);
+  private readonly queue = inject(UploadQueueService);
   private readonly document = inject(DOCUMENT);
   private readonly urls = new Map<string, Promise<string | null>>();
 
@@ -45,11 +51,11 @@ export class ChatFilesService {
 
     for (const file of files) {
       const path = `${channelId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
-      const { error } = await this.storage.from(CHAT_BUCKET).upload(path, file, { contentType: file.type || undefined });
+      const { error } = await this.queue.upload(CHAT_BUCKET, path, file);
       if (error) {
         return { attachments, error: error.message };
       }
-      attachments.push({ bucket: CHAT_BUCKET, path, name: file.name.slice(0, 255) });
+      attachments.push({ bucket: CHAT_BUCKET, path, name: file.name.slice(0, 255), size: file.size, type: file.type });
     }
 
     return { attachments, error: null };

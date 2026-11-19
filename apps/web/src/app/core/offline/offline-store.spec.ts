@@ -195,7 +195,7 @@ describe('OfflineStore', () => {
   it('creates the meta, queries, responses, rows and outbox stores through the numbered migrations (and the pool of reserved ids)', async () => {
     await store.version();
     const raw = await openDB(name);
-    expect(Array.from(raw.objectStoreNames).sort()).toEqual(['files', 'history', 'idpool', 'meta', 'outbox', 'queries', 'responses', 'rows', 'uploads']);
+    expect(Array.from(raw.objectStoreNames).sort()).toEqual(['chat_channels', 'chat_messages', 'chat_queue', 'files', 'history', 'idpool', 'meta', 'outbox', 'queries', 'responses', 'rows', 'uploads']);
     raw.close();
   });
 
@@ -224,6 +224,33 @@ describe('OfflineStore', () => {
     expect((await store.listOutbox('user-a')).map((entry) => entry.id)).toEqual(['m1']);
     expect(await store.listUploads('user-a')).toEqual([]);
     expect(await store.listFiles('user-a')).toEqual([]);
+  });
+
+  it('migrates a version 7 database adding the chat stores and keeping the outbox, the files and the owner', async () => {
+    const old = await openDB(name, 7, {
+      upgrade: (db) => {
+        db.createObjectStore('meta');
+        db.createObjectStore('queries', { keyPath: 'key' }).createIndex('by-table', 'table');
+        db.createObjectStore('responses', { keyPath: 'key' }).createIndex('by-group', 'group');
+        db.createObjectStore('rows', { keyPath: ['table', 'key'] }).createIndex('by-table', 'table');
+        const outbox = db.createObjectStore('outbox', { keyPath: 'seq', autoIncrement: true });
+        outbox.createIndex('by-id', 'id', { unique: true });
+        outbox.createIndex('by-user', 'userId');
+        db.createObjectStore('idpool', { keyPath: ['userId', 'table', 'id'] }).createIndex('by-user', 'userId');
+        db.createObjectStore('history', { keyPath: 'seq', autoIncrement: true }).createIndex('by-user', 'userId');
+        db.createObjectStore('uploads', { keyPath: 'id' }).createIndex('by-user', 'userId');
+        db.createObjectStore('files', { keyPath: ['bucket', 'path'] }).createIndex('by-user', 'userId');
+      }
+    });
+    await old.put('meta', 'user-a', 'owner');
+    await old.add('outbox', { id: 'm1', userId: 'user-a', table: 'categories', key: '1', changes: { name: 'x' }, base: {}, createdAt: 1, attempts: 0, lastError: null, state: 'pending', server: null });
+    old.close();
+
+    expect(await store.version()).toBe(OFFLINE_DB_VERSION);
+    expect(await store.getMeta('owner')).toBe('user-a');
+    expect((await store.listOutbox('user-a')).map((entry) => entry.id)).toEqual(['m1']);
+    expect(await store.listChatChannels('user-a')).toEqual([]);
+    expect(await store.listChatQueue('user-a')).toEqual([]);
   });
 
   it('migrates a version 3 database adding the outbox and keeping its rows', async () => {

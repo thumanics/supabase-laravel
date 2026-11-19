@@ -2346,6 +2346,40 @@
     "empty": {
       "title": "Choisissez une conversation",
       "help": "Ouvrez une conversation de la liste, créez un canal ou envoyez un message direct."
+    },
+    "offline": {
+      "pending": "En attente du réseau",
+      "not_sent": "Non envoyé",
+      "retry": "Réessayer",
+      "discard": "Supprimer",
+      "older_needs_network": "Les messages plus anciens demandent le réseau.",
+      "copy": "Hors ligne : vous voyez la copie gardée sur cet appareil. Vos messages partiront au retour du réseau.",
+      "not_kept": "Le message n'a pas pu être gardé sur cet appareil.",
+      "online_only": "Cette action demande le réseau.",
+      "reason": {
+        "403": "Vous ne faites plus partie de ce canal ou n'avez plus le droit d'y écrire.",
+        "404": "Ce canal ou ce message n'existe plus.",
+        "409": "Cet identifiant de message est déjà utilisé.",
+        "413": "Le message ou son fichier est trop gros.",
+        "422": "Le serveur a refusé ce message.",
+        "429": "Trop de messages envoyés : réessayez dans un instant.",
+        "upload_failed": "Le fichier joint a été refusé."
+      },
+      "center": {
+        "title": "Discussions en attente ({{count}})",
+        "empty": "Aucun message de discussion n'attend le réseau.",
+        "kind": {
+          "send": "Message",
+          "edit": "Modification",
+          "delete": "Suppression",
+          "read": "Lu"
+        },
+        "state": {
+          "pending": "En attente",
+          "sending": "Envoi",
+          "failed": "Non envoyé"
+        }
+      }
     }
   },
   "sign_in": {
@@ -3198,7 +3232,8 @@
       "degraded_history": "Espace insuffisant : l'historique des envois a été supprimé.",
       "degraded_table": "Espace insuffisant : la copie de « {{table}} » a été supprimée, elle sera recopiée plus tard.",
       "uploads": "Fichiers en attente : {{size}}",
-      "files": "Fichiers hors ligne : {{size}}"
+      "files": "Fichiers hors ligne : {{size}}",
+      "chat": "Discussions : {{size}}"
     }
   },
   "module_offline": {

@@ -3,6 +3,8 @@
  * plain text: templates interpolate it, they never bind it as HTML.
  */
 
+import type { ChatLocalState } from '../../core/offline/chat-offline-model';
+
 export type ChatChannelType = 'public' | 'private' | 'direct';
 export type ChatRole = 'owner' | 'moderator' | 'member';
 
@@ -98,6 +100,10 @@ export interface ChatMessage {
   pinned_by: number | null;
   deleted_at: string | null;
   created_at: string | null;
+  /** Last change on the server, with milliseconds: the cursor of a catch-up. */
+  updated_at?: string | null;
+  /** Set on the way to the screen for a message (or an edit, a deletion) that is still waiting to be sent. Never stored. */
+  local?: ChatLocalState;
 }
 
 /** Row of chat_messages as the realtime outbox broadcasts it (no author). */
@@ -114,13 +120,18 @@ export interface ChatMemberRecord extends Record<string, unknown> {
 export interface ChatMessagePage {
   items: ChatMessage[];
   hasMore: boolean;
+  /** Only when it was asked for (`with_cursor`): the newest change of the channel when the page was read; null = none yet. */
+  cursor?: { updated_at: string | null; id: string } | null;
 }
 
 export interface ChatMessageInput {
+  /** Chosen on the device (a UUID v7): the server keeps it, and a second send of it finds the same message. */
+  id?: string;
   body?: string | null;
   parent_id?: string | null;
   reply_to_id?: string | null;
-  attachments?: Array<Pick<ChatAttachment, 'bucket' | 'path' | 'name'>>;
+  /** `size` and `type` are for the screen only (a message waiting to be sent shows them): they are not sent. */
+  attachments?: Array<Pick<ChatAttachment, 'bucket' | 'path' | 'name'> & Partial<Pick<ChatAttachment, 'size' | 'type'>>>;
   mentions?: number[];
 }
 
