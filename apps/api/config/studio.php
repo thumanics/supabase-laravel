@@ -1,5 +1,22 @@
 <?php
 
+use App\Services\Studio\Advisor\Rules\CacheHitRatioRule;
+use App\Services\Studio\Advisor\Rules\DeadTuplesRule;
+use App\Services\Studio\Advisor\Rules\DuplicateIndexRule;
+use App\Services\Studio\Advisor\Rules\ExtensionInPublicRule;
+use App\Services\Studio\Advisor\Rules\ForeignKeyWithoutIndexRule;
+use App\Services\Studio\Advisor\Rules\LoginWithoutPasswordRule;
+use App\Services\Studio\Advisor\Rules\OpenPolicyRule;
+use App\Services\Studio\Advisor\Rules\RlsDisabledRule;
+use App\Services\Studio\Advisor\Rules\RlsNoPolicyRule;
+use App\Services\Studio\Advisor\Rules\SecretColumnsRule;
+use App\Services\Studio\Advisor\Rules\SecurityDefinerRule;
+use App\Services\Studio\Advisor\Rules\SeqScanRule;
+use App\Services\Studio\Advisor\Rules\SlowStatementsRule;
+use App\Services\Studio\Advisor\Rules\SslOffRule;
+use App\Services\Studio\Advisor\Rules\SuperuserRolesRule;
+use App\Services\Studio\Advisor\Rules\UnusedIndexRule;
+
 return [
 
     /*
@@ -67,6 +84,86 @@ return [
     'database' => [
         'backup_settings_key' => (string) env('BACKUP_SETTINGS_KEY', ''),
         'restore_enabled' => (bool) env('STUDIO_DATABASE_RESTORE', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Connections (Studio > Connections, /api/studio/connections)
+    |--------------------------------------------------------------------------
+    |
+    | The sessions of the database (pg_stat_activity). An administrator who
+    | signed in recently may cancel the running query or terminate the
+    | connection of a client session. Always refused: the session of the
+    | request itself, the backends that are not clients (autovacuum,
+    | walsender, workers), the other sessions of the API itself (named by
+    | database.connections.pgsql.application_name, `laravel-api` by default:
+    | keep the two in step), and the sessions of the realtime server and of
+    | the backup / replication roles (the two patterns below, matched on the
+    | application_name and on the role name). An invalid pattern protects
+    | everything. Query texts are shown and logged with passwords masked.
+    |
+    | `allow_superuser_kill`: also accept the sessions of a superuser role.
+    |
+    */
+
+    'connections' => [
+        'allow_superuser_kill' => (bool) env('STUDIO_CONNECTIONS_ALLOW_SUPERUSER_KILL', false),
+        'protected_applications' => '/^laravel-api$|realtime|phoenix|pgbackrest|backup|replica|walsender|walreceiver|pg_basebackup|pg_receivewal|pg_rewind/i',
+        'protected_roles' => '/^(supabase_realtime_admin|realtime|replicator|replication|pgbackrest|backup|postgres_backup)/i',
+        'max_rows' => 500,
+        'timeout_ms' => 3000,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Advisor (Studio > Advisor, /api/studio/advisor)
+    |--------------------------------------------------------------------------
+    |
+    | Findings computed from the catalogs, never fixed by the page: the
+    | suggested SQL is only shown. `rules`: the classes (App\Services\Studio\
+    | Advisor\AdvisorRule) that run, add one here to add a rule. The result
+    | is cached `cache_seconds`; a rule that cannot run reports itself
+    | unavailable.
+    |
+    */
+
+    'advisor' => [
+        'cache_seconds' => 60,
+        'timeout_ms' => 8000,
+        'rules' => [
+            RlsDisabledRule::class,
+            RlsNoPolicyRule::class,
+            OpenPolicyRule::class,
+            SecretColumnsRule::class,
+            SecurityDefinerRule::class,
+            ExtensionInPublicRule::class,
+            LoginWithoutPasswordRule::class,
+            SuperuserRolesRule::class,
+            SslOffRule::class,
+            ForeignKeyWithoutIndexRule::class,
+            UnusedIndexRule::class,
+            DuplicateIndexRule::class,
+            SeqScanRule::class,
+            DeadTuplesRule::class,
+            SlowStatementsRule::class,
+            CacheHitRatioRule::class,
+        ],
+        // Superusers that are expected (any other one is reported).
+        'expected_superusers' => ['postgres', 'supabase_admin'],
+        // Tables whose name says the rows are private (an open policy there is critical).
+        'sensitive_tables' => '/user|account|password|token|session|secret|credential|key|payment|invoice|order|message|profile|member|customer|device|otp|login/i',
+        // Indexes smaller than this (bytes) are not worth reporting as unused.
+        'unused_index_min_bytes' => 1024 * 1024,
+        'seq_scan_min_rows' => 10000,
+        'seq_scan_min_scans' => 100,
+        'seq_scan_ratio' => 0.5,
+        'dead_tuples_min' => 1000,
+        'dead_tuples_ratio' => 0.1,
+        'never_vacuumed_min_rows' => 1000,
+        'slow_statement_ms' => 100,
+        'slow_statement_min_calls' => 5,
+        'cache_hit_min_ratio' => 0.99,
+        'cache_hit_min_blocks' => 10000,
     ],
 
 ];

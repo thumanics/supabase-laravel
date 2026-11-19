@@ -1,0 +1,185 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_connections.title' | translate }}</h1>
+    <span class="sp-grow"></span>
+    <button mat-stroked-button type="button" data-testid="connections-refresh" [disabled]="loading()" (click)="load()">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert" data-testid="connections-error">
+      {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}
+    </p>
+  }
+
+  @if (report(); as data) {
+    @if (!data.available || !data.summary) {
+      <p class="sp-note" data-testid="connections-unavailable">
+        {{ 'studio_connections.unavailable' | translate }}
+        {{ 'studio_database.reasons.' + (data.reason ?? 'error') | translate }}
+      </p>
+    } @else {
+      <div class="sp-stack">
+        <div class="cx-summary" data-testid="connections-summary">
+          <div class="cx-stat">
+            <span class="sp-muted sp-small">{{ 'studio_connections.summary.total' | translate }}</span>
+            <span class="cx-stat__value" data-testid="summary-total">{{ data.summary.total }}</span>
+          </div>
+          <div class="cx-stat">
+            <span class="sp-muted sp-small">{{ 'studio_connections.summary.active' | translate }}</span>
+            <span class="cx-stat__value" data-testid="summary-active">{{ data.summary.active }}</span>
+          </div>
+          <div class="cx-stat">
+            <span class="sp-muted sp-small">{{ 'studio_connections.summary.idle' | translate }}</span>
+            <span class="cx-stat__value" data-testid="summary-idle">{{ data.summary.idle }}</span>
+          </div>
+          <div class="cx-stat">
+            <span class="sp-muted sp-small">{{ 'studio_connections.summary.idle_in_transaction' | translate }}</span>
+            <span class="cx-stat__value" data-testid="summary-idle-tx">{{ data.summary.idle_in_transaction }}</span>
+          </div>
+          <div class="cx-stat">
+            <span class="sp-muted sp-small">{{ 'studio_connections.summary.waiting' | translate }}</span>
+            <span class="cx-stat__value" data-testid="summary-waiting">{{ data.summary.waiting }}</span>
+          </div>
+          <div class="cx-stat">
+            <span class="sp-muted sp-small">{{ 'studio_connections.summary.max' | translate }}</span>
+            <span class="cx-stat__value" data-testid="summary-max">{{ data.summary.max_connections }}</span>
+          </div>
+          <div class="cx-stat">
+            <span class="sp-muted sp-small">{{ 'studio_connections.summary.usage' | translate }}</span>
+            <span class="cx-stat__value">
+              <span class="sp-pill" [class]="usageTone(data.summary.usage_percent)" data-testid="summary-usage">
+                {{ data.summary.usage_percent ?? '—' }} %
+              </span>
+            </span>
+          </div>
+          <div class="cx-stat">
+            <span class="sp-muted sp-small">{{ 'studio_connections.summary.longest' | translate }}</span>
+            <span class="cx-stat__value" data-testid="summary-longest">{{ seconds(data.summary.longest_transaction_seconds) }}</span>
+          </div>
+        </div>
+
+        <div class="cx-bar">
+          <div class="sp-filters" style="padding: 0" role="group" [attr.aria-label]="'studio_connections.filters.label' | translate">
+            @for (option of filters; track option) {
+              <button
+                type="button"
+                class="sp-filter"
+                [class.is-active]="filter() === option"
+                [attr.aria-pressed]="filter() === option"
+                [attr.data-testid]="'connections-filter-' + option"
+                (click)="setFilter(option)">
+                {{ 'studio_connections.filters.' + option | translate }}
+              </button>
+            }
+          </div>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_connections.filters.application' | translate }}</mat-label>
+            <mat-select
+              data-testid="connections-application"
+              [value]="application()"
+              (selectionChange)="setApplication($event.value)">
+              <mat-option value="">{{ 'studio_connections.filters.any_application' | translate }}</mat-option>
+              @for (name of data.applications; track name) {
+                <mat-option [value]="name">{{ name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        @if (items().length === 0) {
+          <p class="sp-note" data-testid="connections-empty">{{ 'studio_connections.empty' | translate }}</p>
+        } @else {
+          <div class="sp-scroll" data-testid="connections-list">
+            <table class="sp-table" [attr.aria-label]="'studio_connections.title' | translate">
+              <thead>
+                <tr>
+                  <th>{{ 'studio_connections.columns.pid' | translate }}</th>
+                  <th>{{ 'studio_connections.columns.who' | translate }}</th>
+                  <th>{{ 'studio_connections.columns.state' | translate }}</th>
+                  <th>{{ 'studio_connections.columns.duration' | translate }}</th>
+                  <th>{{ 'studio_connections.columns.state_duration' | translate }}</th>
+                  <th>{{ 'studio_connections.columns.client' | translate }}</th>
+                  <th>{{ 'studio_connections.columns.blocked_by' | translate }}</th>
+                  <th>{{ 'studio_connections.columns.query' | translate }}</th>
+                  <th><span class="sr-only">{{ 'studio_connections.columns.actions' | translate }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of items(); track item.pid) {
+                  <tr [attr.data-testid]="'connection-' + item.pid">
+                    <td class="cx-mono whitespace-nowrap">{{ item.pid }}</td>
+                    <td>
+                      <div class="font-medium">{{ item.user ?? '—' }}</div>
+                      <div class="sp-muted sp-small">{{ item.application_name || '—' }} · {{ item.backend_type }}</div>
+                    </td>
+                    <td>
+                      <span class="sp-pill" [class]="stateTone(item.state)">{{ item.state ?? '—' }}</span>
+                      @if (waiting(item); as wait) {
+                        <div class="sp-muted sp-small">{{ wait }}</div>
+                      }
+                    </td>
+                    <td class="whitespace-nowrap">{{ seconds(item.query_seconds) }}</td>
+                    <td class="whitespace-nowrap">{{ seconds(item.state_seconds) }}</td>
+                    <td class="whitespace-nowrap">
+                      {{ item.client_addr ?? '—' }}
+                      @if (item.ssl !== null) {
+                        <mat-icon
+                          class="icon-sm align-middle"
+                          [matTooltip]="item.ssl ? (item.ssl_version ?? 'SSL') : ('studio_connections.no_ssl' | translate)"
+                          [attr.aria-label]="(item.ssl ? 'studio_connections.ssl' : 'studio_connections.no_ssl') | translate">
+                          {{ item.ssl ? 'lock' : 'lock_open' }}
+                        </mat-icon>
+                      }
+                    </td>
+                    <td class="cx-mono" data-testid="connection-blocked-by">
+                      @if (item.blocked) {
+                        <span class="sp-pill sp-pill--danger">{{ item.blocked_by.join(', ') }}</span>
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td>
+                      <code class="cx-mono cx-query" [attr.title]="item.query">{{ shortQuery(item.query) }}</code>
+                    </td>
+                    <td>
+                      <div class="cx-actions">
+                        <button
+                          mat-stroked-button
+                          class="sp-compact"
+                          type="button"
+                          data-testid="connection-cancel"
+                          [disabled]="item.protected_reason !== null || busy() !== null"
+                          [matTooltip]="item.protected_reason ? ('studio_connections.refusals.' + item.protected_reason | translate) : ''"
+                          (click)="kill(item, 'cancel')">
+                          {{ 'studio_connections.cancel' | translate }}
+                        </button>
+                        <button
+                          mat-flat-button
+                          color="warn"
+                          class="sp-compact"
+                          type="button"
+                          data-testid="connection-terminate"
+                          [disabled]="item.protected_reason !== null || busy() !== null"
+                          [matTooltip]="item.protected_reason ? ('studio_connections.refusals.' + item.protected_reason | translate) : ''"
+                          (click)="kill(item, 'terminate')">
+                          {{ 'studio_connections.terminate' | translate }}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    }
+  } @else if (!loading() && !error()) {
+    <p class="sp-note" data-testid="connections-empty-state">{{ 'studio_connections.empty' | translate }}</p>
+  }
+</div>

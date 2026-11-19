@@ -1,0 +1,152 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_advisor.title' | translate }}</h1>
+    @if (report(); as data) {
+      <span class="sp-muted sp-small" data-testid="advisor-checked-at">
+        {{ 'studio_advisor.checked_at' | translate: { time: (data.checked_at | date: 'mediumTime') } }}
+      </span>
+    }
+    <span class="sp-grow"></span>
+    <button mat-stroked-button type="button" data-testid="advisor-rerun" [disabled]="loading()" (click)="rerun()">
+      {{ 'studio_advisor.rerun' | translate }}
+    </button>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert" data-testid="advisor-error">
+      {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}
+    </p>
+  }
+
+  @if (report(); as data) {
+    <div class="sp-stack">
+      <div class="ad-summary" data-testid="advisor-summary">
+        @for (level of severities; track level) {
+          <span class="sp-pill" [class]="severityTone(level)" [attr.data-testid]="'advisor-count-' + level">
+            {{ 'studio_advisor.severity.' + level | translate }}: {{ count(level) }}
+          </span>
+        }
+      </div>
+
+      <div class="ad-filters">
+        <div class="sp-filters" role="group" [attr.aria-label]="'studio_advisor.filters.view' | translate">
+          <button
+            type="button"
+            class="sp-filter"
+            data-testid="advisor-view-open"
+            [class.is-active]="view() === 'open'"
+            [attr.aria-pressed]="view() === 'open'"
+            (click)="view.set('open')">
+            {{ 'studio_advisor.filters.open' | translate }}
+          </button>
+          <button
+            type="button"
+            class="sp-filter"
+            data-testid="advisor-view-dismissed"
+            [class.is-active]="view() === 'dismissed'"
+            [attr.aria-pressed]="view() === 'dismissed'"
+            (click)="view.set('dismissed')">
+            {{ 'studio_advisor.filters.dismissed' | translate }} ({{ data.summary.dismissed }})
+          </button>
+        </div>
+        <div class="sp-filters" role="group" [attr.aria-label]="'studio_advisor.filters.category' | translate">
+          <button type="button" class="sp-filter" [class.is-active]="category() === 'all'" [attr.aria-pressed]="category() === 'all'" (click)="category.set('all')">
+            {{ 'studio_advisor.filters.all' | translate }}
+          </button>
+          @for (option of categories; track option) {
+            <button
+              type="button"
+              class="sp-filter"
+              [attr.data-testid]="'advisor-category-' + option"
+              [class.is-active]="category() === option"
+              [attr.aria-pressed]="category() === option"
+              (click)="category.set(option)">
+              {{ 'studio_advisor.category.' + option | translate }}
+            </button>
+          }
+        </div>
+        <div class="sp-filters" role="group" [attr.aria-label]="'studio_advisor.filters.severity' | translate">
+          <button type="button" class="sp-filter" [class.is-active]="severity() === 'all'" [attr.aria-pressed]="severity() === 'all'" (click)="severity.set('all')">
+            {{ 'studio_advisor.filters.all' | translate }}
+          </button>
+          @for (option of severities; track option) {
+            <button
+              type="button"
+              class="sp-filter"
+              [attr.data-testid]="'advisor-severity-' + option"
+              [class.is-active]="severity() === option"
+              [attr.aria-pressed]="severity() === option"
+              (click)="severity.set(option)">
+              {{ 'studio_advisor.severity.' + option | translate }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (findings().length === 0) {
+        <p class="sp-note" data-testid="advisor-empty">
+          {{ (view() === 'dismissed' ? 'studio_advisor.empty_dismissed' : 'studio_advisor.empty') | translate }}
+        </p>
+      } @else {
+        <div class="ad-list" data-testid="advisor-list">
+          @for (finding of findings(); track findingKey(finding)) {
+            <section class="ad-card" data-testid="advisor-finding" [attr.data-rule]="finding.rule">
+              <div class="ad-card__head">
+                <span class="sp-pill" [class]="severityTone(finding.severity)" data-testid="advisor-finding-severity">
+                  {{ 'studio_advisor.severity.' + finding.severity | translate }}
+                </span>
+                <span class="sp-pill">{{ 'studio_advisor.category.' + finding.category | translate }}</span>
+                <h2 class="sp-section__title m-0">{{ 'studio_advisor.rules.' + finding.rule + '.title' | translate }}</h2>
+                <span class="sp-grow"></span>
+                <button
+                  mat-stroked-button
+                  class="sp-compact"
+                  type="button"
+                  data-testid="advisor-toggle"
+                  [disabled]="busy() !== null"
+                  (click)="toggle(finding)">
+                  {{ (finding.dismissed ? 'studio_advisor.show_again' : 'studio_advisor.dismiss') | translate }}
+                </button>
+              </div>
+              <div class="ad-object" data-testid="advisor-object">{{ finding.object }}</div>
+              <p class="m-0">{{ detailKey(finding) | translate: finding.params }}</p>
+              @if (finding.fix; as fix) {
+                <div class="ad-card__head">
+                  <span class="sp-muted sp-small">{{ 'studio_advisor.fix' | translate }}</span>
+                  <span class="sp-grow"></span>
+                  <button mat-stroked-button class="sp-compact" type="button" data-testid="advisor-copy" (click)="copy(finding)">
+                    <mat-icon>{{ copied() === findingKey(finding) ? 'check' : 'content_copy' }}</mat-icon>
+                    {{ (copied() === findingKey(finding) ? 'studio_advisor.copied' : 'studio_advisor.copy') | translate }}
+                  </button>
+                </div>
+                <pre class="ad-fix" data-testid="advisor-fix">{{ fix }}</pre>
+              }
+            </section>
+          }
+        </div>
+      }
+
+      @if (unavailable().length > 0) {
+        <section class="ad-rules" data-testid="advisor-unavailable">
+          <h2 class="sp-section__title">{{ 'studio_advisor.unavailable.title' | translate }}</h2>
+          <ul class="m-0 pl-5 flex flex-col gap-2 text-sm list-disc">
+            @for (rule of unavailable(); track rule.id) {
+              <li [attr.data-testid]="'advisor-unavailable-' + rule.id">
+                <strong>{{ 'studio_advisor.rules.' + rule.id + '.title' | translate }}</strong>
+                — {{ 'studio_advisor.unavailable.reasons.' + (rule.reason ?? 'error') | translate }}
+                @if (rule.hint) {
+                  <div class="sp-muted sp-small">{{ rule.hint }}</div>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  } @else if (!loading() && !error()) {
+    <p class="sp-note" data-testid="advisor-empty-state">{{ 'studio_advisor.empty' | translate }}</p>
+  }
+</div>

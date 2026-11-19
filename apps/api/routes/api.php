@@ -27,6 +27,8 @@ use App\Http\Controllers\ModuleRecordController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PhoenixAuthController;
 use App\Http\Controllers\RolesController;
+use App\Http\Controllers\Studio\AdvisorController;
+use App\Http\Controllers\Studio\ConnectionsController;
 use App\Http\Controllers\Studio\DatabaseBackupController;
 use App\Http\Controllers\Studio\DatabaseStatusController;
 use App\Http\Controllers\Studio\PolicyController;
@@ -162,6 +164,19 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             Route::delete('/studio/database/remotes/{remote}', [DatabaseBackupController::class, 'destroyRemote'])->whereNumber('remote')->name('studio.database.remotes.destroy');
             Route::post('/studio/database/restore', [DatabaseBackupController::class, 'restore'])->name('studio.database.restore');
         });
+
+        // Studio > Connections: the sessions of the database. Cancelling a
+        // query or terminating a connection needs a recent authentication.
+        Route::get('/studio/connections', [ConnectionsController::class, 'index'])->name('studio.connections.index');
+        Route::middleware(['auth.reauth', 'throttle:60,1'])->group(function () {
+            Route::post('/studio/connections/{pid}/cancel', [ConnectionsController::class, 'cancel'])->where('pid', '[0-9]{1,10}')->name('studio.connections.cancel');
+            Route::post('/studio/connections/{pid}/terminate', [ConnectionsController::class, 'terminate'])->where('pid', '[0-9]{1,10}')->name('studio.connections.terminate');
+        });
+
+        // Studio > Advisor: findings from the catalogs; dismissals hide a finding per object.
+        Route::get('/studio/advisor', [AdvisorController::class, 'index'])->middleware('throttle:30,1')->name('studio.advisor.index');
+        Route::post('/studio/advisor/dismissals', [AdvisorController::class, 'dismiss'])->middleware('throttle:60,1')->name('studio.advisor.dismiss');
+        Route::delete('/studio/advisor/dismissals', [AdvisorController::class, 'restore'])->middleware('throttle:60,1')->name('studio.advisor.restore');
 
         // Dashboard: key figures, sign-ins per day, state of the services.
         Route::get('/admin/dashboard', DashboardController::class)->name('admin.dashboard');

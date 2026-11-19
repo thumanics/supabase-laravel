@@ -193,7 +193,9 @@
     "studio-backups": "Cópias de segurança",
     "chat": "Mensagens",
     "studio-sso": "Fornecedores SSO",
-    "studio-database": "Base de dados"
+    "studio-database": "Base de dados",
+    "studio-connections": "Ligações",
+    "studio-advisor": "Conselheiro"
   },
   "settings_page": {
     "sections": {
@@ -3029,5 +3031,170 @@
     "offline": "É necessária uma ligação para a verificação.",
     "error": "A verificação falhou.",
     "retry": "Tentar novamente"
+  },
+  "studio_connections": {
+    "title": "Ligações à base de dados",
+    "unavailable": "As sessões não podem ser lidas.",
+    "empty": "Nenhuma sessão corresponde.",
+    "cancel": "Cancelar consulta",
+    "terminate": "Terminar ligação",
+    "ssl": "Ligação cifrada",
+    "no_ssl": "Não cifrada",
+    "done_cancel": "A consulta da ligação {{pid}} foi cancelada.",
+    "done_terminate": "A ligação {{pid}} foi terminada.",
+    "summary": {
+      "total": "Ligações",
+      "active": "Ativas",
+      "idle": "Inativas",
+      "idle_in_transaction": "Inativas em transação",
+      "waiting": "Em espera",
+      "max": "max_connections",
+      "usage": "Utilização",
+      "longest": "Transação mais longa"
+    },
+    "filters": {
+      "label": "Filtrar as sessões",
+      "all": "Todas",
+      "active": "Só ativas",
+      "idle_in_transaction": "Inativas em transação",
+      "blocked": "Bloqueadas",
+      "application": "Aplicação",
+      "any_application": "Todas as aplicações"
+    },
+    "columns": {
+      "pid": "PID",
+      "who": "Papel / aplicação",
+      "state": "Estado",
+      "duration": "Duração da consulta",
+      "state_duration": "Neste estado",
+      "client": "Cliente",
+      "blocked_by": "Bloqueada por",
+      "query": "Consulta",
+      "actions": "Ações"
+    },
+    "refusals": {
+      "own_backend": "É a ligação que o próprio Studio usa.",
+      "non_client_backend": "Um processo do servidor (autovacuum, replicação, worker), não um cliente.",
+      "protected_application": "Usada pelo servidor realtime, por uma cópia de segurança ou por uma réplica: protegida.",
+      "protected_role": "Este papel serve o servidor realtime, as cópias de segurança ou a replicação: protegido.",
+      "superuser": "Sessão de um superutilizador (só permitida com STUDIO_CONNECTIONS_ALLOW_SUPERUSER_KILL)."
+    },
+    "confirm": {
+      "title_cancel": "Cancelar esta consulta?",
+      "title_terminate": "Terminar esta ligação?",
+      "who": "Ligação {{pid}}, papel {{user}}, aplicação {{application}}",
+      "effect_cancel": "A consulta em curso é interrompida. A ligação continua aberta.",
+      "effect_terminate": "A ligação é fechada e a sua transação aberta é anulada. O cliente tem de voltar a ligar-se.",
+      "submit_cancel": "Cancelar a consulta",
+      "submit_terminate": "Terminar a ligação"
+    }
+  },
+  "studio_advisor": {
+    "title": "Conselheiro de segurança e desempenho",
+    "checked_at": "Analisado às {{time}}",
+    "rerun": "Repetir a análise",
+    "empty": "Nada a assinalar.",
+    "empty_dismissed": "Nenhuma deteção ocultada.",
+    "dismiss": "Ocultar",
+    "show_again": "Mostrar de novo",
+    "fix": "Correção sugerida (copie, reveja e execute você mesmo)",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "severity": {
+      "critical": "Crítico",
+      "warning": "Aviso",
+      "info": "Info"
+    },
+    "category": {
+      "security": "Segurança",
+      "performance": "Desempenho"
+    },
+    "filters": {
+      "view": "Deteções mostradas",
+      "open": "Em aberto",
+      "dismissed": "Ocultas",
+      "category": "Categoria",
+      "severity": "Gravidade",
+      "all": "Todas"
+    },
+    "unavailable": {
+      "title": "Verificações que não puderam correr",
+      "reasons": {
+        "insufficient_privilege": "o papel da base de dados da API não pode ler o que precisa.",
+        "timeout": "a base de dados demorou demasiado a responder.",
+        "unsupported": "este servidor não o fornece.",
+        "unreachable": "o servidor não responde.",
+        "extension_missing": "a extensão não está instalada.",
+        "not_loaded": "a extensão está instalada mas não carregada.",
+        "error": "a verificação falhou."
+      }
+    },
+    "rules": {
+      "rls_disabled": {
+        "title": "Segurança por linha desativada",
+        "detail": "A tabela {{table}} não tem segurança por linha: quem pode ler a tabela lê todas as linhas."
+      },
+      "rls_no_policy": {
+        "title": "RLS ativa, sem regra",
+        "detail": "A tabela {{table}} tem segurança por linha mas nenhuma regra: só o seu proprietário a pode ler ou escrever."
+      },
+      "open_policy": {
+        "title": "Regra aberta a todos",
+        "detail": "A regra {{policy}} de {{table}} deixa {{to}} ler todas as linhas (USING true) numa tabela que parece privada."
+      },
+      "secret_columns": {
+        "title": "Colunas secretas legíveis",
+        "detail": "As colunas {{columns}} de {{table}} podem ser lidas por {{roles}}."
+      },
+      "security_definer_search_path": {
+        "title": "SECURITY DEFINER sem search_path",
+        "detail": "A função {{function}} corre com os direitos do proprietário sem fixar o seu search_path: um chamador pode desviá-la."
+      },
+      "extension_in_public": {
+        "title": "Extensão em public",
+        "detail": "A extensão {{extension}} está instalada no esquema public, junto das suas tabelas."
+      },
+      "login_without_password": {
+        "title": "Papel de ligação sem palavra-passe",
+        "detail": "O papel {{role}} pode ligar-se e não tem palavra-passe."
+      },
+      "superuser_roles": {
+        "title": "Superutilizador inesperado",
+        "detail": "O papel {{role}} é superutilizador: contorna todas as permissões e regras."
+      },
+      "ssl_off": {
+        "title": "SSL desativado",
+        "detail": "O servidor não aceita ligações cifradas. Defina {{setting}} na pilha da base de dados."
+      },
+      "fk_without_index": {
+        "title": "Chave estrangeira sem índice",
+        "detail": "A chave estrangeira {{constraint}} de {{table}} ({{columns}}) não tem índice: as remoções no pai e as junções percorrem toda a tabela."
+      },
+      "unused_index": {
+        "title": "Índice não utilizado",
+        "detail": "O índice {{index}} de {{table}} nunca foi usado desde que as estatísticas foram repostas: só custa escritas e espaço."
+      },
+      "duplicate_index": {
+        "title": "Índice duplicado",
+        "detail": "Em {{table}}, {{duplicates}} repete(m) {{kept}}: um só índice basta."
+      },
+      "seq_scan_heavy": {
+        "title": "Sobretudo leituras sequenciais",
+        "detail": "{{table}} ({{rows}} linhas) é lida por varrimento sequencial em {{percent}} % dos casos ({{seq_scan}} varrimentos contra {{idx_scan}} por índice)."
+      },
+      "dead_tuples": {
+        "title": "Linhas mortas ou nunca limpa",
+        "detail_dead": "{{table}} tem {{dead}} linhas mortas ({{percent}} %): o vacuum está atrasado.",
+        "detail_never": "{{table}} ({{live}} linhas) nunca foi limpa nem analisada."
+      },
+      "slow_statements": {
+        "title": "Consulta lenta",
+        "detail": "Chamada {{calls}} vezes, {{mean_ms}} ms em média: {{query}}"
+      },
+      "cache_hit_ratio": {
+        "title": "Taxa de cache baixa",
+        "detail": "Só {{percent}} % dos blocos vêm da memória (shared_buffers é {{shared_buffers}})."
+      }
+    }
   }
 }

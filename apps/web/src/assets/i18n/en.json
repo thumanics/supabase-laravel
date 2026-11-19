@@ -205,7 +205,9 @@
     "studio-backups": "Backups",
     "chat": "Chat",
     "studio-sso": "SSO providers",
-    "studio-database": "Database"
+    "studio-database": "Database",
+    "studio-connections": "Connections",
+    "studio-advisor": "Advisor"
   },
   "settings_page": {
     "sections": {
@@ -3030,5 +3032,170 @@
     "offline": "A connection is needed for the check.",
     "error": "The check failed.",
     "retry": "Try again"
+  },
+  "studio_connections": {
+    "title": "Database connections",
+    "unavailable": "The sessions cannot be read.",
+    "empty": "No session matches.",
+    "cancel": "Cancel query",
+    "terminate": "Terminate",
+    "ssl": "Encrypted connection",
+    "no_ssl": "Not encrypted",
+    "done_cancel": "The query of connection {{pid}} was cancelled.",
+    "done_terminate": "Connection {{pid}} was terminated.",
+    "summary": {
+      "total": "Connections",
+      "active": "Active",
+      "idle": "Idle",
+      "idle_in_transaction": "Idle in transaction",
+      "waiting": "Waiting",
+      "max": "max_connections",
+      "usage": "Usage",
+      "longest": "Longest transaction"
+    },
+    "filters": {
+      "label": "Filter the sessions",
+      "all": "All",
+      "active": "Active only",
+      "idle_in_transaction": "Idle in transaction",
+      "blocked": "Blocked",
+      "application": "Application",
+      "any_application": "Any application"
+    },
+    "columns": {
+      "pid": "PID",
+      "who": "Role / application",
+      "state": "State",
+      "duration": "Query duration",
+      "state_duration": "In this state",
+      "client": "Client",
+      "blocked_by": "Blocked by",
+      "query": "Query",
+      "actions": "Actions"
+    },
+    "refusals": {
+      "own_backend": "This is the connection the Studio itself uses.",
+      "non_client_backend": "A server process (autovacuum, replication, worker), not a client.",
+      "protected_application": "Used by the realtime server, a backup or a replica: protected.",
+      "protected_role": "This role serves the realtime server, backups or replication: protected.",
+      "superuser": "Superuser session (allowed only with STUDIO_CONNECTIONS_ALLOW_SUPERUSER_KILL)."
+    },
+    "confirm": {
+      "title_cancel": "Cancel this query?",
+      "title_terminate": "Terminate this connection?",
+      "who": "Connection {{pid}}, role {{user}}, application {{application}}",
+      "effect_cancel": "The running query is stopped. The connection stays open.",
+      "effect_terminate": "The connection is closed and its open transaction is rolled back. The client has to reconnect.",
+      "submit_cancel": "Cancel the query",
+      "submit_terminate": "Terminate the connection"
+    }
+  },
+  "studio_advisor": {
+    "title": "Security and performance advisor",
+    "checked_at": "Analysed at {{time}}",
+    "rerun": "Analyse again",
+    "empty": "Nothing to report.",
+    "empty_dismissed": "No hidden finding.",
+    "dismiss": "Hide",
+    "show_again": "Show again",
+    "fix": "Suggested fix (copy it, review it, run it yourself)",
+    "copy": "Copy",
+    "copied": "Copied",
+    "severity": {
+      "critical": "Critical",
+      "warning": "Warning",
+      "info": "Info"
+    },
+    "category": {
+      "security": "Security",
+      "performance": "Performance"
+    },
+    "filters": {
+      "view": "Findings shown",
+      "open": "Open",
+      "dismissed": "Hidden",
+      "category": "Category",
+      "severity": "Severity",
+      "all": "All"
+    },
+    "unavailable": {
+      "title": "Checks that could not run",
+      "reasons": {
+        "insufficient_privilege": "the database role of the API may not read what it needs.",
+        "timeout": "the database took too long to answer.",
+        "unsupported": "this server does not provide it.",
+        "unreachable": "the server does not answer.",
+        "extension_missing": "the extension is not installed.",
+        "not_loaded": "the extension is installed but not loaded.",
+        "error": "the check failed."
+      }
+    },
+    "rules": {
+      "rls_disabled": {
+        "title": "Row level security is off",
+        "detail": "Table {{table}} has no row level security: whoever can read the table reads every row."
+      },
+      "rls_no_policy": {
+        "title": "RLS on, no policy",
+        "detail": "Table {{table}} has row level security but no policy: nobody except its owner can read or write it."
+      },
+      "open_policy": {
+        "title": "Policy open to everyone",
+        "detail": "Policy {{policy}} of {{table}} lets {{to}} read every row (USING true) on a table that looks private."
+      },
+      "secret_columns": {
+        "title": "Secret columns readable",
+        "detail": "Columns {{columns}} of {{table}} can be read by {{roles}}."
+      },
+      "security_definer_search_path": {
+        "title": "SECURITY DEFINER without search_path",
+        "detail": "Function {{function}} runs with its owner rights and does not fix its search_path: a caller can hijack it."
+      },
+      "extension_in_public": {
+        "title": "Extension in public",
+        "detail": "Extension {{extension}} is installed in the public schema, next to your tables."
+      },
+      "login_without_password": {
+        "title": "Login role without password",
+        "detail": "Role {{role}} can log in and has no password."
+      },
+      "superuser_roles": {
+        "title": "Unexpected superuser",
+        "detail": "Role {{role}} is a superuser: it bypasses every permission and policy."
+      },
+      "ssl_off": {
+        "title": "SSL is off",
+        "detail": "The server does not accept encrypted connections. Set {{setting}} on the database stack."
+      },
+      "fk_without_index": {
+        "title": "Foreign key without index",
+        "detail": "Foreign key {{constraint}} of {{table}} ({{columns}}) has no index: deletes on the parent and joins scan the whole table."
+      },
+      "unused_index": {
+        "title": "Unused index",
+        "detail": "Index {{index}} of {{table}} was never used since the statistics were reset: it only costs writes and space."
+      },
+      "duplicate_index": {
+        "title": "Duplicate index",
+        "detail": "On {{table}}, {{duplicates}} repeat(s) {{kept}}: one index is enough."
+      },
+      "seq_scan_heavy": {
+        "title": "Mostly sequential scans",
+        "detail": "{{table}} ({{rows}} rows) is read by sequential scan {{percent}} % of the time ({{seq_scan}} scans against {{idx_scan}} by index)."
+      },
+      "dead_tuples": {
+        "title": "Dead tuples or never vacuumed",
+        "detail_dead": "{{table}} holds {{dead}} dead rows ({{percent}} %): vacuum is late.",
+        "detail_never": "{{table}} ({{live}} rows) was never vacuumed nor analysed."
+      },
+      "slow_statements": {
+        "title": "Slow statement",
+        "detail": "Called {{calls}} times, {{mean_ms}} ms on average: {{query}}"
+      },
+      "cache_hit_ratio": {
+        "title": "Low cache hit ratio",
+        "detail": "Only {{percent}} % of the blocks come from memory (shared_buffers is {{shared_buffers}})."
+      }
+    }
   }
 }

@@ -119,6 +119,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_READ_SSLMODE') ?: env('DB_SSLMODE', 'prefer'),
+            'application_name' => env('DB_APPLICATION_NAME', 'laravel-api'),
         ],
 
         'pgsql' => [
@@ -136,6 +137,10 @@ return [
             // require in production: the database refuses plain connections
             // (production/postgres-ha, POSTGRES_SSL=require); prefer accepts both.
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Names the sessions of the API (requests, queue workers, scheduler,
+            // realtime:listen) in pg_stat_activity: Studio > Connections refuses
+            // to cancel or terminate them (studio.connections.protected_applications).
+            'application_name' => env('DB_APPLICATION_NAME', 'laravel-api'),
             // spatie/laravel-backup (backup:run) and backup:restore: directory
             // of pg_dump / psql when they are not in PATH (same major version
             // as the server: pg_dump 17 refuses a server 18), trailing slash
