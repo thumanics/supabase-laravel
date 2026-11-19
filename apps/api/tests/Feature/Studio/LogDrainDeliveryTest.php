@@ -721,6 +721,22 @@ class LogDrainDeliveryTest extends TestCase
 
         $this->assertRefused($guard, '64:ff9b::808:808', null, false);
         $this->assertRefused($guard, '::1', null, true);
+
+        // Transition ranges whose embedded IPv4 is not decoded: always refused.
+        foreach (['64:ff9b:1::a9fe:a9fe', '::ffff:0:a9fe:a9fe', '2001:0:4136:e378:8000:63bf:3fff:fdd2', '100::1', '2001:db8::1'] as $address) {
+            $this->assertRefused($guard, $address, 'forbidden', true);
+        }
+    }
+
+    public function test_secret_looking_query_parameters_are_masked(): void
+    {
+        $text = LogRedactor::text('GET https://x.example/cb?code=abc123&state=ok&dd-api-key=K1&token_hash=T2&X-Amz-Signature=S3&page=2');
+
+        foreach (['abc123', 'K1', 'T2', 'S3'] as $secret) {
+            $this->assertStringNotContainsString('='.$secret, $text);
+        }
+        $this->assertStringContainsString('state=ok', $text);
+        $this->assertStringContainsString('page=2', $text);
     }
 
     public function test_the_model_does_not_mass_assign_its_key_or_secrets(): void

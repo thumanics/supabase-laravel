@@ -43,7 +43,9 @@ final class LogRedactor
         $text = preg_replace('/(\(Connection:[^)]*?)\bSQL:.*\)/s', '$1SQL: '.self::MASK.')', $text) ?? $text;
         $text = preg_replace('/\bDETAIL:.*$/m', 'DETAIL: '.self::MASK, $text) ?? $text;
         $text = preg_replace('/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/=-]{8,}/i', '$1 '.self::MASK, $text) ?? $text;
-        $text = preg_replace('/([?&](?:access_token|token|api_key|apikey|password|secret|sig|signature)=)[^&\s"\']+/i', '$1'.self::MASK, $text) ?? $text;
+        // Any query parameter whose name contains a secret-looking word
+        // (x-api-key, dd-api-key, refresh_token, token_hash, code, X-Amz-Signature...).
+        $text = preg_replace('/([?&][^=&\s"\'#]*(?:token|secret|pass|key|sig|code|auth|session|credential)[^=&\s"\'#]*=)[^&\s"\'#]+/i', '$1'.self::MASK, $text) ?? $text;
 
         return mb_strlen($text) > self::MAX_STRING ? mb_substr($text, 0, self::MAX_STRING).'…' : $text;
     }

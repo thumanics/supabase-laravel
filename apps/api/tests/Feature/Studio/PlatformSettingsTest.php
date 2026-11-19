@@ -402,6 +402,23 @@ class PlatformSettingsTest extends AuthTestCase
         return $user;
     }
 
+    public function test_the_sms_gateway_address_is_guarded_and_a_new_one_needs_the_password_again(): void
+    {
+        $this->actAs('admin');
+        config([
+            'supabase-auth.sms.android_gateway.url' => 'http://192.168.1.13:3080',
+            'supabase-auth.sms.android_gateway.password' => 'stored-gateway-password',
+        ]);
+
+        $this->write(['sms_gateway_url' => 'http://169.254.169.254/latest'])
+            ->assertStatus(422)->assertJsonValidationErrors('settings.sms_gateway_url');
+
+        $this->write(['sms_gateway_url' => 'http://192.168.1.50:3080'])
+            ->assertStatus(422)->assertJsonValidationErrors('settings.sms_gateway_password');
+
+        $this->write(['sms_gateway_url' => 'http://192.168.1.50:3080', 'sms_gateway_password' => 'typed-again-for-it'])->assertOk();
+    }
+
     private function read(): TestResponse
     {
         return $this->send($this->device, 'GET', self::URL);

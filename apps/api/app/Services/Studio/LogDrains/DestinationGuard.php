@@ -24,6 +24,10 @@ final class DestinationGuard
         '0.0.0.0/8', '169.254.0.0/16', '224.0.0.0/4', '240.0.0.0/4',
         '100.100.100.200/32', '192.0.0.192/32',
         '::/128', 'fe80::/10', 'ff00::/8', 'fd00:ec2::254/128',
+        // Transition ranges whose embedded IPv4 is not judged above: local-use
+        // NAT64, SIIT IPv4-translated, Teredo (obfuscated v4), discard and
+        // documentation prefixes. No real destination lives there.
+        '64:ff9b:1::/48', '::ffff:0:0:0/96', '2001::/32', '100::/64', '2001:db8::/32',
     ];
 
     private const PRIVATE = [

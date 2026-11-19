@@ -287,6 +287,13 @@ class LogDrainRequest extends FormRequest
         $allowed = self::SECRETS[$type] ?? [];
         $secrets = $existing?->secretValues() ?? [];
 
+        // A new destination never inherits the stored credentials: pointing
+        // the drain somewhere else would otherwise send them there. They must
+        // be typed again along with the new URL / endpoint.
+        if ($existing !== null && $this->destinationChanged($existing)) {
+            $secrets = [];
+        }
+
         foreach ((array) $this->input('clear_secrets', []) as $name) {
             unset($secrets[(string) $name]);
         }
@@ -311,5 +318,22 @@ class LogDrainRequest extends FormRequest
         }
 
         return $secrets;
+    }
+
+    /**
+     * Whether this request moves the drain to another URL or S3 endpoint.
+     */
+    private function destinationChanged(LogDrain $existing): bool
+    {
+        $before = $existing->settings;
+        $after = $this->mergedSettings($existing);
+
+        foreach (['url', 'endpoint'] as $key) {
+            if (rtrim((string) ($before[$key] ?? ''), '/') !== rtrim((string) ($after[$key] ?? ''), '/')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

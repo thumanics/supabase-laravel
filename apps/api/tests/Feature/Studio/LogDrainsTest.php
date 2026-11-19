@@ -124,12 +124,17 @@ class LogDrainsTest extends AuthTestCase
         $this->actAs('admin');
         $id = (int) $this->send($this->device, 'POST', self::URL, $this->http())->assertCreated()->json('data.id');
 
-        $this->send($this->device, 'PUT', self::URL.'/'.$id, ['name' => 'Renamed', 'settings' => ['url' => 'https://collector.example.com/v2']])
-            ->assertOk()->assertJsonPath('data.name', 'Renamed')->assertJsonPath('data.settings.url', 'https://collector.example.com/v2')
-            ->assertJsonPath('data.secrets_configured', ['header_value']);
+        $this->send($this->device, 'PUT', self::URL.'/'.$id, ['name' => 'Renamed'])
+            ->assertOk()->assertJsonPath('data.name', 'Renamed')->assertJsonPath('data.secrets_configured', ['header_value']);
         $this->assertSame(self::SECRET, LogDrain::query()->find($id)->secretValues()['header_value']);
 
-        $this->send($this->device, 'PUT', self::URL.'/'.$id, ['secrets' => ['header_value' => 'rotated-value-456']])->assertOk();
+        // Another destination never inherits the stored credential.
+        $this->send($this->device, 'PUT', self::URL.'/'.$id, ['settings' => ['url' => 'https://collector.example.com/v2']])
+            ->assertStatus(422)->assertJsonValidationErrors('secrets.header_value');
+        $this->assertSame('https://collector.example.com/ingest', LogDrain::query()->find($id)->settings['url']);
+
+        $this->send($this->device, 'PUT', self::URL.'/'.$id, ['settings' => ['url' => 'https://collector.example.com/v2'], 'secrets' => ['header_value' => 'rotated-value-456']])
+            ->assertOk()->assertJsonPath('data.settings.url', 'https://collector.example.com/v2');
         $this->assertSame('rotated-value-456', LogDrain::query()->find($id)->secretValues()['header_value']);
 
         $this->send($this->device, 'PUT', self::URL.'/'.$id, ['settings' => ['header_name' => ''], 'clear_secrets' => ['header_value']])
