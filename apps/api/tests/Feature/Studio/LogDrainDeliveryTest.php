@@ -743,6 +743,14 @@ class LogDrainDeliveryTest extends TestCase
         $this->assertLessThanOrEqual(4001, mb_strlen($long));
         $this->assertStringNotContainsString('zzz', $long);
         $this->assertStringContainsString('?'.str_repeat('a', 10), LogRedactor::text('?'.str_repeat('a', 300).'=v'));
+
+        // An SQL text cut before its closing parenthesis keeps no binding.
+        $cutSql = LogRedactor::text(str_repeat('x', 3900).' (Connection: pgsql, SQL: insert into otps values (\'secret-otp-value\', '.str_repeat('1, ', 5000).')');
+        $this->assertStringNotContainsString('secret-otp-value', $cutSql);
+        $this->assertStringContainsString('SQL: ***', $cutSql);
+
+        // A token cut at the end of the text is masked too.
+        $this->assertStringNotContainsString('abc', LogRedactor::text('Authorization: Bearer abc'));
     }
 
     public function test_the_model_does_not_mass_assign_its_key_or_secrets(): void

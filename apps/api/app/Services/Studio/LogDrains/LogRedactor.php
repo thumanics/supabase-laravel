@@ -37,17 +37,19 @@ final class LogRedactor
 
     public static function text(string $text): string
     {
-        // Bounded first, so that no pass below works on an unbounded input.
+        // Bounded first (with a margin), so that no pass works on an unbounded
+        // input; the passes also treat the end of a cut text as the end of a
+        // construct (an SQL text, a token), and the final cut comes after them.
         $text = mb_scrub($text, 'UTF-8');
         $cut = mb_strlen($text) > self::MAX_STRING;
-        $text = $cut ? mb_substr($text, 0, self::MAX_STRING) : $text;
+        $text = mb_strlen($text) > 4 * self::MAX_STRING ? mb_substr($text, 0, 4 * self::MAX_STRING) : $text;
 
         $text = DatabaseProbe::redact($text);
         // "(Connection: x, SQL: select ... 'a@b.c')" carries the bindings, and the
         // PostgreSQL "DETAIL: Key (email)=(a@b.c) ..." carries a value too.
-        $text = self::replace('/(\(Connection:[^)]*?)\bSQL:.*\)/s', '$1SQL: '.self::MASK.')', $text);
+        $text = self::replace('/(\(Connection:[^)]*?)\bSQL:.*(?:\)|\z)/s', '$1SQL: '.self::MASK.')', $text);
         $text = self::replace('/\bDETAIL:.*$/m', 'DETAIL: '.self::MASK, $text);
-        $text = self::replace('/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/=-]{8,}/i', '$1 '.self::MASK, $text);
+        $text = self::replace('/\b(Bearer|Basic)\s+(?:[A-Za-z0-9._~+\/=-]{8,}|[A-Za-z0-9._~+\/=-]+\z)/i', '$1 '.self::MASK, $text);
         // Any query parameter whose name contains a secret-looking word
         // (x-api-key, dd-api-key, refresh_token, token_hash, code, X-Amz-Signature...):
         // the name is matched linearly, then judged on its own.
@@ -65,7 +67,7 @@ final class LogRedactor
             return self::MASK;
         }
 
-        return $cut ? $text.'…' : $text;
+        return $cut ? mb_substr($text, 0, self::MAX_STRING).'…' : $text;
     }
 
     private static function replace(string $pattern, string $replacement, ?string $text): ?string
