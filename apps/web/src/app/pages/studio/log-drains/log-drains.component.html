@@ -1,0 +1,159 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_log_drains.title' | translate }}</h1>
+    <span class="sp-grow"></span>
+    <button mat-stroked-button type="button" data-testid="drains-refresh" [disabled]="loading()" (click)="load()">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+    <button mat-flat-button color="primary" type="button" data-testid="drains-add" (click)="edit(null)">
+      <mat-icon>add</mat-icon>
+      {{ 'studio_log_drains.add' | translate }}
+    </button>
+  </header>
+
+  @if (loading() && !list()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert" data-testid="drains-error">
+      {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}
+    </p>
+  }
+
+  @if (list(); as data) {
+    <div class="sp-stack">
+      <div class="ld-lead">
+        <p class="sp-row__help m-0" data-testid="drains-lead">{{ 'studio_log_drains.lead' | translate }}</p>
+        <p class="sp-row__help m-0 mt-1" data-testid="drains-buffer">
+          {{ 'studio_log_drains.buffer' | translate: { events: data.meta.buffer.events, max: data.meta.buffer.max } }}
+          {{ (data.meta.allow_private_networks ? 'studio_log_drains.private_allowed' : 'studio_log_drains.private_refused') | translate }}
+        </p>
+        @if (!data.meta.enabled) {
+          <p role="alert" class="sp-alert p-0 m-0 mt-1" data-testid="drains-disabled">{{ 'studio_log_drains.feature_off' | translate }}</p>
+        }
+      </div>
+
+      <div class="ld-box">
+        @if (data.items.length === 0) {
+          <div class="flex flex-col gap-1 p-5" data-testid="drains-empty">
+            <p class="m-0 font-medium">{{ 'studio_log_drains.empty' | translate }}</p>
+            <p class="sp-row__help m-0">{{ 'studio_log_drains.empty_help' | translate }}</p>
+          </div>
+        } @else {
+          <div class="sp-scroll">
+            <table class="sp-table sp-table--flush" data-testid="drains-table" [attr.aria-label]="'studio_log_drains.title' | translate">
+              <thead>
+                <tr>
+                  <th>{{ 'studio_log_drains.columns.name' | translate }}</th>
+                  <th>{{ 'studio_log_drains.columns.target' | translate }}</th>
+                  <th>{{ 'studio_log_drains.columns.status' | translate }}</th>
+                  <th>{{ 'studio_log_drains.columns.enabled' | translate }}</th>
+                  <th class="text-right">{{ 'studio_ops.common.actions' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (drain of data.items; track drain.id) {
+                  <tr [attr.data-testid]="'drain-row-' + drain.id">
+                    <td>
+                      <div class="font-medium break-words">{{ drain.name }}</div>
+                      <div class="sp-muted sp-small">{{ 'studio_log_drains.types.' + drain.type | translate }}</div>
+                    </td>
+                    <td>
+                      @if (drainTarget(drain); as target) {
+                        <div class="ld-mono break-all">{{ target }}</div>
+                      }
+                      <div class="sp-muted sp-small" data-testid="drain-scope">
+                        @for (source of drain.sources; track source) {
+                          <span>{{ 'studio_log_drains.sources.' + source | translate }}{{ $last ? '' : ', ' }}</span>
+                        }
+                        ·
+                        {{ 'studio_log_drains.min_level_value' | translate: { level: ('studio_log_drains.levels.' + drain.min_level | translate) } }}
+                      </div>
+                      @if (drain.secrets_configured.length > 0) {
+                        <div class="sp-muted sp-small" data-testid="drain-secrets">{{ 'studio_log_drains.secret_configured' | translate }}</div>
+                      }
+                    </td>
+                    <td class="ld-status">
+                      <span class="sp-pill" [class]="drainTone(drain.status.state)" data-testid="drain-state">
+                        {{ 'studio_log_drains.states.' + drain.status.state | translate }}
+                      </span>
+                      <div class="sp-muted sp-small mt-1" data-testid="drain-last-success">
+                        @if (drain.status.last_success_at; as last) {
+                          {{ 'studio_log_drains.last_success' | translate: { date: (last | date: 'medium') } }}
+                        } @else {
+                          {{ 'studio_log_drains.never_delivered' | translate }}
+                        }
+                      </div>
+                      <div class="sp-muted sp-small" data-testid="drain-backlog">
+                        {{ 'studio_log_drains.backlog' | translate: { count: drain.status.backlog, delivered: drain.status.delivered_total } }}
+                      </div>
+                      @if (drain.status.last_error; as lastError) {
+                        <div role="alert" class="sp-alert p-0 m-0 mt-1 break-words" data-testid="drain-error">
+                          {{ lastError }}
+                        </div>
+                        @if (drain.status.next_attempt_at; as next) {
+                          <div class="sp-muted sp-small" data-testid="drain-next">
+                            {{ 'studio_log_drains.next_attempt' | translate: { date: (next | date: 'medium'), failures: drain.status.consecutive_failures } }}
+                          </div>
+                        }
+                      }
+                      @if (tests()[drain.id]; as result) {
+                        <div
+                          class="sp-small mt-1 break-words"
+                          [class.sp-alert]="!result.ok"
+                          [class.p-0]="!result.ok"
+                          [attr.role]="result.ok ? null : 'alert'"
+                          data-testid="drain-test-result">
+                          {{ result.ok ? ('studio_log_drains.test_ok' | translate) : ('studio_log_drains.test_failed_detail' | translate: { message: result.message }) }}
+                        </div>
+                      }
+                    </td>
+                    <td>
+                      <mat-slide-toggle
+                        data-testid="drain-toggle"
+                        [checked]="drain.enabled"
+                        [disabled]="busy() === drain.id"
+                        [attr.aria-label]="'studio_log_drains.toggle' | translate: { name: drain.name }"
+                        (change)="setEnabled(drain, $event)" />
+                    </td>
+                    <td class="text-right whitespace-nowrap">
+                      <button
+                        mat-stroked-button
+                        class="sp-compact"
+                        type="button"
+                        data-testid="drain-test"
+                        [disabled]="busy() === drain.id"
+                        (click)="test(drain)">
+                        {{ 'studio_log_drains.test' | translate }}
+                      </button>
+                      <button
+                        mat-icon-button
+                        type="button"
+                        data-testid="drain-edit"
+                        [disabled]="busy() === drain.id"
+                        [attr.aria-label]="'studio_ops.common.edit' | translate"
+                        [matTooltip]="'studio_ops.common.edit' | translate"
+                        (click)="edit(drain)">
+                        <mat-icon>edit</mat-icon>
+                      </button>
+                      <button
+                        mat-icon-button
+                        type="button"
+                        data-testid="drain-delete"
+                        [disabled]="busy() === drain.id"
+                        [attr.aria-label]="'studio_ops.common.delete' | translate"
+                        [matTooltip]="'studio_ops.common.delete' | translate"
+                        (click)="remove(drain)">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

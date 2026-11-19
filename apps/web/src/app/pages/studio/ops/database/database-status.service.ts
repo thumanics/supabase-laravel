@@ -204,6 +204,33 @@ export interface RestoreRequests extends Probe {
   items: RestoreRequest[];
 }
 
+/** TLS of the session the API reads with (pg_stat_ssl). */
+export interface NetworkSession extends Probe {
+  ssl: boolean | null;
+  version: string | null;
+  cipher: string | null;
+  bits: number | null;
+}
+
+/** One rule of pg_hba.conf (pg_hba_file_rules). */
+export interface HbaRule {
+  line: number;
+  type: string | null;
+  database: string | null;
+  user: string | null;
+  address: string | null;
+  method: string | null;
+}
+
+/** Network and TLS of the server, read only. */
+export interface NetworkStatus {
+  server: Probe & { ssl: boolean | null };
+  session: NetworkSession;
+  /** Needs a superuser: otherwise `available` is false with a reason. */
+  hba: Probe & { items: HbaRule[] };
+  how: { env: string[]; directory: string };
+}
+
 export interface DatabaseStatus {
   checked_at: string;
   primary: PrimaryStatus;
@@ -214,6 +241,8 @@ export interface DatabaseStatus {
   backups: BackupsStatus;
   remotes: RemotesSummary;
   restore_requests: RestoreRequests;
+  /** Absent on an API older than Studio > Configuration. */
+  network?: NetworkStatus;
 }
 
 /** The word to type before a restore is asked. */

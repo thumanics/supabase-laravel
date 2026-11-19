@@ -197,6 +197,16 @@ const status = (overrides: Partial<DatabaseStatus> = {}): DatabaseStatus => ({
   backups: backups(),
   remotes: summary(),
   restore_requests: { enabled: true, available: true, reason: null, items: [] },
+  network: {
+    server: { available: true, reason: null, ssl: true },
+    session: { available: true, reason: null, ssl: true, version: 'TLSv1.3', cipher: 'TLS_AES_256_GCM_SHA384', bits: 256 },
+    hba: {
+      available: true,
+      reason: null,
+      items: [{ line: 1, type: 'hostssl', database: 'all', user: 'all', address: '10.0.0.0/8', method: 'scram-sha-256' }]
+    },
+    how: { env: ['POSTGRES_ALLOWED_CIDRS', 'POSTGRES_SSL'], directory: 'apps/api/production/postgres-ha' }
+  },
   ...overrides
 });
 
@@ -739,6 +749,37 @@ describe('DatabaseStatusComponent', () => {
     expect(snackbar.open.calls.mostRecent().args[0]).toContain('No backup reaches that far back.');
     expect(element('database-pitr-running')).toBeNull();
     expect(component.targetInput()).not.toBe('');
+
+    discardPeriodicTasks();
+  }));
+
+  it('shows the network and TLS block, read only', fakeAsync(() => {
+    create();
+
+    expect(element('database-network-server')?.textContent).toContain('studio_database.network.on');
+    expect(element('database-network-session')?.textContent).toContain('TLSv1.3');
+    expect(element('database-network-hba')?.querySelectorAll('tbody tr').length).toBe(1);
+    expect(element('database-network-hba')?.textContent).toContain('hostssl');
+    expect(element('database-network-how')?.textContent).toContain('POSTGRES_ALLOWED_CIDRS');
+    expect(element('database-network-how')?.textContent).toContain('POSTGRES_SSL');
+
+    discardPeriodicTasks();
+  }));
+
+  it('says the access rules are unavailable without the privilege', fakeAsync(() => {
+    api.status.and.resolveTo({
+      data: status({
+        network: {
+          ...status().network!,
+          hba: { available: false, reason: 'insufficient_privilege', items: [] }
+        }
+      }),
+      error: null
+    });
+    create();
+
+    expect(element('database-network-hba')).toBeNull();
+    expect(element('database-network-hba-unavailable')?.textContent).toContain('studio_database.reasons.insufficient_privilege');
 
     discardPeriodicTasks();
   }));

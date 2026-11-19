@@ -1,5 +1,6 @@
 <?php
 
+use App\Logging\LogDrainHandler;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -54,7 +55,9 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'daily')),
+            // `log_drain` is always last: it only appends to the buffer of Studio > Log
+            // drains (nothing when no drain is enabled) and never throws.
+            'channels' => array_values(array_unique([...explode(',', (string) env('LOG_STACK', 'daily')), 'log_drain'])),
             'ignore_exceptions' => false,
         ],
 
@@ -116,6 +119,12 @@ return [
             'driver' => 'errorlog',
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
+        ],
+
+        'log_drain' => [
+            'driver' => 'monolog',
+            'handler' => LogDrainHandler::class,
+            'level' => 'debug',
         ],
 
         'null' => [

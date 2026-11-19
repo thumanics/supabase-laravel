@@ -61,3 +61,9 @@ Schedule::command('studio:metrics-flush')->everyMinute()->withoutOverlapping(5)
 // packages/sync: journal entries older than sync.retention_days (35) go; a
 // client whose cursor is older is told to start again.
 Schedule::command('sync:prune')->dailyAt('03:15');
+
+// Studio > Log drains: ships the buffered logs, activity and auth audit
+// entries to the enabled drains (batch per drain, backoff after a failure),
+// trims the buffer to studio.log_drains.buffer_max and purges what was shipped.
+Schedule::command('logs:drain')->everyMinute()->withoutOverlapping(5)
+    ->when(fn (): bool => (bool) config('studio.log_drains.enabled', true));

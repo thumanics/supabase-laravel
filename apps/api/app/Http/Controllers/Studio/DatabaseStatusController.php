@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Studio;
 
 use App\Http\Controllers\Controller;
 use App\Services\Studio\DatabaseBackups;
+use App\Services\Studio\DatabaseProbe;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use PDO;
@@ -55,6 +56,7 @@ class DatabaseStatusController extends Controller
                 'replicas' => $this->replicas(),
                 'read_connection' => $this->readConnection(),
                 'restore' => $this->restore($archiving['restorable_until'] ?? null),
+                'network' => $this->network(),
                 'backups' => $backups->backups(),
                 'remotes' => $backups->remotesSummary(),
                 'restore_requests' => $backups->restoreRequests(),
@@ -339,6 +341,82 @@ class DatabaseStatusController extends Controller
                 'docker compose stop postgres postgres-backup postgres-replica',
                 $command,
                 'docker compose up -d postgres postgres-backup',
+            ],
+        ];
+    }
+
+    /**
+     * Network and TLS, read only: whether the server has ssl on, the TLS of
+     * this very session, and the rules of pg_hba.conf when the role may read
+     * them (superuser, or EXECUTE on pg_hba_file_rules()). Each part is probed
+     * on its own; the texts of the catalogs are scrubbed.
+     *
+     * @return array<string, mixed>
+     */
+    private function network(): array
+    {
+        $server = ['available' => false, 'reason' => 'error', 'ssl' => null];
+        $session = ['available' => false, 'reason' => 'error', 'ssl' => null, 'version' => null, 'cipher' => null, 'bits' => null];
+        $hba = ['available' => false, 'reason' => 'error', 'items' => []];
+
+        try {
+            $row = $this->rows(null, "select current_setting('ssl') as ssl")[0] ?? null;
+            $server = ['available' => $row !== null, 'reason' => null, 'ssl' => $row === null ? null : $row->ssl === 'on'];
+        } catch (Throwable $e) {
+            $server['reason'] = $this->reason($e);
+        }
+
+        try {
+            $row = $this->rows(null, 'select ssl, version, cipher, bits from pg_stat_ssl where pid = pg_backend_pid()')[0] ?? null;
+            $session = [
+                'available' => true,
+                'reason' => null,
+                'ssl' => $row !== null && (bool) $row->ssl,
+                'version' => $row === null ? null : DatabaseProbe::clean($row->version),
+                'cipher' => $row === null ? null : DatabaseProbe::clean($row->cipher),
+                'bits' => $row === null || $row->bits === null ? null : (int) $row->bits,
+            ];
+        } catch (Throwable $e) {
+            $session['reason'] = $this->reason($e);
+        }
+
+        try {
+            $rows = $this->rows(null, <<<'SQL'
+                select line_number,
+                       type,
+                       array_to_string(database, ',') as database,
+                       array_to_string(user_name, ',') as user_name,
+                       address,
+                       netmask,
+                       auth_method
+                from pg_hba_file_rules
+                where error is null
+                order by line_number
+                limit 200
+                SQL);
+            $hba = [
+                'available' => true,
+                'reason' => null,
+                'items' => array_map(static fn (object $row): array => [
+                    'line' => (int) $row->line_number,
+                    'type' => DatabaseProbe::clean($row->type),
+                    'database' => DatabaseProbe::clean($row->database),
+                    'user' => DatabaseProbe::clean($row->user_name),
+                    'address' => DatabaseProbe::clean($row->address === null ? null : trim($row->address.' '.($row->netmask ?? ''))),
+                    'method' => DatabaseProbe::clean($row->auth_method),
+                ], $rows),
+            ];
+        } catch (Throwable $e) {
+            $hba['reason'] = $this->reason($e);
+        }
+
+        return [
+            'server' => $server,
+            'session' => $session,
+            'hba' => $hba,
+            'how' => [
+                'env' => ['POSTGRES_ALLOWED_CIDRS', 'POSTGRES_SSL'],
+                'directory' => 'apps/api/production/postgres-ha',
             ],
         ];
     }

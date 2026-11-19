@@ -29,6 +29,7 @@
         <env name="DB_USERNAME" value="postgres"/>
         <env name="DB_PASSWORD" value="postgres"/>
         <env name="DB_DATABASE" value="app_test"/>
+        <env name="STUDIO_LOG_DRAINS_CONNECTION" value="pgsql"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="PUSHER_VERIFY_TLS" value="true"/>

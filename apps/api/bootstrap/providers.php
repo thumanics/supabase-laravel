@@ -5,6 +5,8 @@ use App\Providers\AuthServiceProvider;
 use App\Providers\BroadcastServiceProvider;
 use App\Providers\EventServiceProvider;
 use App\Providers\HorizonServiceProvider;
+use App\Providers\LogDrainServiceProvider;
+use App\Providers\PlatformSettingsServiceProvider;
 use App\Providers\TelescopeServiceProvider;
 use Imtigger\LaravelJobStatus\LaravelJobStatusBusServiceProvider;
 use SupabaseLaravel\Auth\AuthServiceProvider as SupabaseAuthServiceProvider;
@@ -23,6 +25,8 @@ return [
     BroadcastServiceProvider::class,
     EventServiceProvider::class,
     HorizonServiceProvider::class,
+    LogDrainServiceProvider::class,
+    PlatformSettingsServiceProvider::class,
     TelescopeServiceProvider::class,
     LaravelJobStatusBusServiceProvider::class,
     RlsServiceProvider::class,

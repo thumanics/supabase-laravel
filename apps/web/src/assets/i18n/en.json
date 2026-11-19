@@ -203,12 +203,15 @@
     "studio-policies": "Row policies",
     "studio-sql": "SQL editor",
     "studio-backups": "Backups",
+    "studio-configuration": "Configuration",
     "chat": "Chat",
     "studio-sso": "SSO providers",
     "studio-database": "Database",
     "studio-connections": "Connections",
     "studio-advisor": "Advisor",
-    "studio-reports": "Reports"
+    "studio-reports": "Reports",
+    "offline-sync": "Synchronisation",
+    "studio-log-drains": "Log drains"
   },
   "settings_page": {
     "sections": {
@@ -2553,6 +2556,154 @@
       "edit_title": "Edit the identity provider"
     }
   },
+  "studio_configuration": {
+    "title": "Configuration",
+    "pending_one": "{{count}} unsaved change",
+    "pending_other": "{{count}} unsaved changes",
+    "saved": "Configuration saved.",
+    "invalid": "Some values are refused: check the highlighted fields.",
+    "reset": "Back to default",
+    "reset_pending": "back to default on save",
+    "captcha_link": "Captcha switch and provider: Authentication",
+    "groups": {
+      "captcha": {
+        "title": "Captcha",
+        "hint": "Keys and proof-of-work limits. The switch and the provider are in Authentication."
+      },
+      "sms": {
+        "title": "SMS gateway",
+        "hint": "Android gateway and Twilio, used to send sign-in codes by SMS."
+      },
+      "backups": {
+        "title": "Backups",
+        "hint": "Schedule, retention and notifications of the scheduled backups."
+      },
+      "graphql": {
+        "title": "GraphQL",
+        "hint": "The GraphQL endpoint and its safeguards."
+      },
+      "sync": {
+        "title": "Offline sync",
+        "hint": "Synchronisation of the local copy, sending of local changes and their limits."
+      },
+      "metrics": {
+        "title": "Metrics",
+        "hint": "Recording for the Reports screen and the Prometheus endpoint."
+      },
+      "log_drains": {
+        "title": "Log drains",
+        "hint": "Limits of the log export. The destinations are managed in Log drains."
+      },
+      "sql": {
+        "title": "SQL console",
+        "hint": "Limits of the SQL editor."
+      },
+      "rest": {
+        "title": "Data API",
+        "hint": "Reads after a write when a read replica is used."
+      },
+      "cron": {
+        "title": "Scheduled tasks",
+        "hint": "History of the cron runs."
+      }
+    },
+    "fields": {
+      "captcha_site_key": "Site key",
+      "captcha_secret": "Secret key",
+      "captcha_pow_maxnumber": "Proof-of-work maximum number",
+      "captcha_pow_ttl": "Challenge lifetime (seconds)",
+      "captcha_fail_open": "Let requests through when the provider is unreachable",
+      "sms_gateway_url": "Gateway URL",
+      "sms_gateway_path": "Gateway path",
+      "sms_gateway_username": "Gateway username",
+      "sms_gateway_password": "Gateway password",
+      "sms_gateway_sim": "SIM card (1 to 3)",
+      "sms_twilio_account_sid": "Twilio account SID",
+      "sms_twilio_auth_token": "Twilio auth token",
+      "sms_twilio_from": "Twilio sender number",
+      "sms_twilio_messaging_service_sid": "Twilio messaging service SID",
+      "backup_schedule_enabled": "Scheduled backups",
+      "backup_run_at": "Backup time",
+      "backup_clean_at": "Cleanup time",
+      "backup_keep_all_days": "Keep every backup (days)",
+      "backup_keep_daily_days": "Keep daily backups (days)",
+      "backup_keep_weekly_weeks": "Keep weekly backups (weeks)",
+      "backup_keep_monthly_months": "Keep monthly backups (months)",
+      "backup_keep_yearly_years": "Keep yearly backups (years)",
+      "backup_max_megabytes": "Maximum storage (MB)",
+      "backup_notification_email": "Notification e-mail",
+      "backup_only_db": "Database only (no files)",
+      "backup_archive_password": "Archive password",
+      "graphql_enabled": "GraphQL endpoint enabled",
+      "graphql_introspection": "Introspection enabled",
+      "graphql_max_depth": "Maximum query depth (0 = unlimited)",
+      "graphql_max_complexity": "Maximum query complexity (0 = unlimited)",
+      "graphql_rate_limit": "Requests per minute",
+      "sync_enabled": "Offline sync enabled",
+      "sync_push_enabled": "Sending local changes enabled",
+      "sync_rate_limit": "Pull requests per minute",
+      "sync_push_rate_limit": "Push requests per minute",
+      "sync_reserve_rate_limit": "Id reservations per minute",
+      "sync_push_max_ledger_rows": "Maximum ledger rows per user",
+      "sync_retention_days": "Journal retention (days)",
+      "sync_push_retention_days": "Push ledger retention (days)",
+      "sync_reserve_ttl_days": "Id reservation lifetime (days)",
+      "metrics_enabled": "Record API metrics",
+      "metrics_retention_days": "Metrics retention (days)",
+      "metrics_token": "Prometheus token",
+      "log_drains_allow_private": "Allow destinations on private networks",
+      "log_drains_buffer_max": "Buffer size (events)",
+      "sql_max_rows": "Maximum rows returned",
+      "sql_timeout_ms": "Query timeout (ms)",
+      "rest_read_primary_after_write_seconds": "Read from the primary after a write (seconds)",
+      "cron_retention_days": "Cron run history retention (days)"
+    },
+    "source": {
+      "default": "default (.env)",
+      "studio": "changed in the studio"
+    },
+    "effect": {
+      "request": "applied on the next request",
+      "scheduler": "applied on the next scheduler run",
+      "restart": "needs a restart of the server and the workers"
+    },
+    "secret": {
+      "configured": "configured",
+      "not_configured": "not configured",
+      "keep": "leave empty to keep it",
+      "placeholder_set": "••••••••",
+      "clear": "Remove",
+      "clear_pending": "removed on save"
+    },
+    "token": {
+      "generate": "Generate a new token",
+      "title": "New Prometheus token",
+      "confirm": "The current token stops working at once: update the scrape configuration of Prometheus afterwards.",
+      "shown_once": "Copy this token now: it is shown only once and cannot be read again.",
+      "label": "Token",
+      "usage": "Send it as a Bearer token to /api/metrics.",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "env": {
+      "title": "Kept in the environment",
+      "intro": "These values are read from the server environment (.env) and cannot be changed here.",
+      "groups": {
+        "database": "Database connection",
+        "keys": "Encryption keys",
+        "safety": "Safety switches"
+      },
+      "database_reason": "Changing them would cut the application off from its own database.",
+      "database_how": "Edit DB_HOST, DB_PORT, DB_SSLMODE, DB_READ_HOST, DB_READ_PORT and REST_READ_CONNECTION in the .env, then restart.",
+      "keys_reason": "They protect every encrypted value, including the secrets stored here. They are never shown.",
+      "keys_how": "Change APP_KEY and BACKUP_SETTINGS_KEY in the .env only; a new APP_KEY makes the stored secrets unreadable.",
+      "safety_reason": "Deliberately not editable from the interface, so that a stolen administrator session cannot switch them on.",
+      "safety_how": "Set STUDIO_SQL_WRITES, STUDIO_POLICY_WRITES, STUDIO_DATABASE_RESTORE or STUDIO_CONNECTIONS_ALLOW_SUPERUSER_KILL in the .env, then restart.",
+      "on": "On",
+      "off": "Off",
+      "not_set": "not set"
+    }
+  },
   "studio_database": {
     "title": "Database: replica and point-in-time restore",
     "tabs": {
@@ -2629,6 +2780,23 @@
         "lsn": "Sent → replayed"
       }
     },
+      "network": {
+        "title": "Network and TLS",
+        "server_ssl": "TLS on the server (ssl)",
+        "session_ssl": "TLS of the API session",
+        "on": "On",
+        "off": "Off",
+        "hba_title": "Access rules (pg_hba.conf)",
+        "hba_privilege_help": "Reading them needs a superuser or the pg_read_all_settings role.",
+        "columns": {
+          "type": "Type",
+          "database": "Database",
+          "user": "User",
+          "address": "Address",
+          "method": "Method"
+        },
+        "how": "To change them, edit the variables below in the .env of the stack {{directory}}, then restart it:"
+      },
     "read": {
       "title": "Read connection",
       "not_configured": "Not configured",
@@ -3294,6 +3462,127 @@
       "bucket": "Bucket",
       "objects": "Objects",
       "size": "Size"
+    }
+  },
+  "studio_log_drains": {
+    "title": "Log drains",
+    "lead": "Ships the application logs, the activity log and the sign-in audit trail to another system: HTTP, Grafana Loki, Sentry or S3 files. Nothing is sent during a request: events go through a buffer that is shipped every minute.",
+    "buffer": "Buffer: {{events}} event(s) out of {{max}} at most (the oldest are dropped beyond).",
+    "private_allowed": "Destinations on a private network are accepted.",
+    "private_refused": "Destinations on a private network are refused (STUDIO_LOG_DRAINS_ALLOW_PRIVATE).",
+    "feature_off": "Log export is switched off on this installation (STUDIO_LOG_DRAINS).",
+    "add": "Add a destination",
+    "empty": "No destination is configured.",
+    "empty_help": "Add a destination to ship the logs to Loki, Sentry, an HTTP URL or an S3 bucket.",
+    "created": "Destination added.",
+    "saved": "Destination saved.",
+    "deleted": "Destination deleted.",
+    "switched_on": "Destination switched on.",
+    "switched_off": "Destination switched off.",
+    "toggle": "Switch {{name}} on or off",
+    "test": "Send a test event",
+    "test_ok": "The test event was accepted by the destination.",
+    "test_failed": "The test event failed.",
+    "test_failed_detail": "The test event failed: {{message}}",
+    "delete_confirm": "Delete the destination \"{{name}}\"? Logs that were not shipped yet will no longer be sent to it.",
+    "secret_configured": "Secret stored",
+    "min_level_value": "level {{level}} and above",
+    "last_success": "Last delivery: {{date}}",
+    "never_delivered": "No successful delivery yet.",
+    "backlog": "Waiting: {{count}} · delivered: {{delivered}}",
+    "next_attempt": "Next try at {{date}} ({{failures}} failure(s) in a row).",
+    "columns": {
+      "name": "Name",
+      "target": "Destination",
+      "status": "Status",
+      "enabled": "On"
+    },
+    "states": {
+      "disabled": "Switched off",
+      "idle": "Waiting for a delivery",
+      "ok": "Working",
+      "failing": "Failing"
+    },
+    "types": {
+      "http": "HTTP JSON",
+      "loki": "Grafana Loki",
+      "sentry": "Sentry",
+      "s3": "S3 files"
+    },
+    "types_help": {
+      "http": "A JSON array of events POSTed to a URL, with an optional header.",
+      "loki": "Loki push API, with the labels app, env, source and level.",
+      "sentry": "Errors only, from a DSN, without the Sentry SDK.",
+      "s3": "One ndjson.gz file per delivery, in an S3-compatible bucket."
+    },
+    "sources": {
+      "application": "Application",
+      "activity": "Activity log",
+      "auth": "Sign-ins (audit)"
+    },
+    "levels": {
+      "debug": "debug",
+      "info": "info",
+      "notice": "notice",
+      "warning": "warning",
+      "error": "error",
+      "critical": "critical",
+      "alert": "alert",
+      "emergency": "emergency"
+    },
+    "auth": {
+      "none": "None",
+      "basic": "Basic (user and password)",
+      "bearer": "Bearer token"
+    },
+    "fields": {
+      "name": "Name",
+      "type": "Type",
+      "enabled": "Switched on",
+      "sources": "Sources",
+      "min_level": "Minimum level (application)",
+      "url": "URL",
+      "header_name": "Header name",
+      "header_value": "Header value",
+      "auth": "Authentication",
+      "username": "User name",
+      "password": "Password",
+      "token": "Token",
+      "tenant": "Tenant (X-Scope-OrgID)",
+      "dsn": "Sentry DSN",
+      "endpoint": "Endpoint",
+      "region": "Region",
+      "bucket": "Bucket",
+      "key": "Access key",
+      "secret": "Secret key",
+      "path_style": "Path-style addressing"
+    },
+    "hints": {
+      "url": "The http(s) address that receives the JSON array.",
+      "loki_url": "Address of Loki; /loki/api/v1/push is added when missing.",
+      "header_name": "For example Authorization or X-Api-Key.",
+      "secret": "Encrypted, never shown afterwards.",
+      "secret_keep": "Stored: leave empty to keep it.",
+      "tenant": "Optional, for a multi-tenant Loki.",
+      "dsn": "https://key@host/project-id. Encrypted, never shown afterwards.",
+      "endpoint": "Empty for Amazon S3; otherwise the address of the compatible service.",
+      "path_style": "Switch on for MinIO and most S3-compatible services.",
+      "sources_all": "The application (Monolog), the Studio activity log and the sign-in audit trail.",
+      "sources_sentry": "Sentry only receives the errors of the application.",
+      "sources_required": "Choose at least one source.",
+      "min_level": "Applies to the application logs; the other sources are sent in full.",
+      "enabled": "A switched-off destination receives nothing; switched on again, it restarts from the new events."
+    },
+    "dialog": {
+      "add_title": "Add a destination",
+      "edit_title": "Change the destination"
+    },
+    "errors": {
+      "invalid": "Some fields are not valid.",
+      "reauthentication_required": "Action cancelled: confirm your password to continue.",
+      "url": "The address must be a full http or https URL.",
+      "header_name": "The header name holds letters, digits and hyphens only.",
+      "bucket": "The bucket name has 3 to 63 lower case letters, digits, dots or hyphens."
     }
   }
 }

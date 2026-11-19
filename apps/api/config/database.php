@@ -122,6 +122,31 @@ return [
             'application_name' => env('DB_APPLICATION_NAME', 'laravel-api'),
         ],
 
+        // Studio > Log drains: the buffer of the log handler is written on its
+        // own session (studio.log_drains.connection). It is never inside the
+        // transaction of a request (a request that fails and rolls back still
+        // leaves its log behind), never under the role of a row level security
+        // request (SET LOCAL ROLE has no privilege on the buffer), and a failure
+        // of the handler cannot abort the transaction of the caller.
+        'pgsql_log' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5432'),
+            'database' => env('DB_DATABASE', 'laravel'),
+            'username' => env('DB_USERNAME', 'root'),
+            'password' => env('DB_PASSWORD', ''),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'application_name' => env('DB_APPLICATION_NAME', 'laravel-api'),
+            // pdo_pgsql turns PDO::ATTR_TIMEOUT into the libpq connect_timeout (the
+            // Laravel connector has no connect_timeout key): a dead server must not
+            // hold a request that only wanted to log.
+            'options' => extension_loaded('pdo_pgsql') ? [PDO::ATTR_TIMEOUT => 2] : [],
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),

@@ -201,4 +201,50 @@ return [
         'queues' => ['default', 'high', 'low', 'mail', 'notifications', 'media_queue', 'files', 'webhooks', 'cron', 'embeddings'],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Log drains (Studio > Log drains, /api/studio/log-drains)
+    |--------------------------------------------------------------------------
+    |
+    | Export of the application logs (a Monolog handler on the default stack),
+    | of the activity log and of the authentication audit trail to HTTP, Grafana
+    | Loki, Sentry or an S3 bucket. Nothing is sent on the request path: records
+    | are appended to the table log_drain_events (only while an enabled drain
+    | wants them) and the command `logs:drain`, scheduled every minute, ships
+    | them. Secrets are encrypted with the application key (APP_KEY) and never
+    | returned by the API.
+    |
+    | `connection`: the database connection of the buffer and of the drains: its
+    | own session (`pgsql_log`), so that a log written under the role of a row
+    | level security request, or in a transaction that rolls back, is neither
+    | refused nor lost, and never aborts the transaction of the caller. Tests use
+    | the default connection.
+    | `buffer_max`: the most events the buffer keeps; the oldest are dropped.
+    | `batch_size`: events per drain and per run (Sentry sends one request per
+    | event: 50). `timeout`: seconds for connecting and for the answer.
+    | `allow_private_networks`: accept destinations on private addresses
+    | (10/8, 172.16/12, 192.168/16, loopback, 100.64/10, fc00::/7). Loki and
+    | collectors usually sit on the LAN, hence true by default; set false
+    | (STUDIO_LOG_DRAINS_ALLOW_PRIVATE) when the destinations are all public.
+    | Link-local and cloud metadata addresses (169.254.0.0/16, fe80::/10,
+    | fd00:ec2::254, ...) are refused whatever this says. The host is resolved
+    | and every address checked, at save time and at each delivery; redirects
+    | are never followed.
+    | `redact_keys`: context keys whose value is masked before the export.
+    | `max_backoff_seconds`: ceiling of the exponential backoff after a failure.
+    |
+    */
+
+    'log_drains' => [
+        'enabled' => (bool) env('STUDIO_LOG_DRAINS', true),
+        'connection' => env('STUDIO_LOG_DRAINS_CONNECTION', 'pgsql_log'),
+        'buffer_max' => (int) env('STUDIO_LOG_DRAINS_BUFFER_MAX', 50000),
+        'batch_size' => 500,
+        'timeout' => 5,
+        'settle_seconds' => (int) env('STUDIO_LOG_DRAINS_SETTLE', 5),
+        'allow_private_networks' => (bool) env('STUDIO_LOG_DRAINS_ALLOW_PRIVATE', true),
+        'redact_keys' => '/pass(word|wd)?|secret|token|authorization|cookie|api[_-]?key|private[_-]?key|credential|bearer|otp|code_hash|signature|dsn/i',
+        'max_backoff_seconds' => 3600,
+    ],
+
 ];

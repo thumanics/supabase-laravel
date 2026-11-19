@@ -191,12 +191,15 @@
     "studio-policies": "Regras RLS",
     "studio-sql": "Editor SQL",
     "studio-backups": "Cópias de segurança",
+    "studio-configuration": "Configuração",
     "chat": "Mensagens",
     "studio-sso": "Fornecedores SSO",
     "studio-database": "Base de dados",
     "studio-connections": "Ligações",
     "studio-advisor": "Conselheiro",
-    "studio-reports": "Relatórios"
+    "studio-reports": "Relatórios",
+    "offline-sync": "Sincronização",
+    "studio-log-drains": "Registos externos"
   },
   "settings_page": {
     "sections": {
@@ -2552,6 +2555,154 @@
       "edit_title": "Editar o fornecedor de identidade"
     }
   },
+  "studio_configuration": {
+    "title": "Configuração",
+    "pending_one": "{{count}} alteração por guardar",
+    "pending_other": "{{count}} alterações por guardar",
+    "saved": "Configuração guardada.",
+    "invalid": "Alguns valores foram recusados: verifique os campos assinalados.",
+    "reset": "Voltar ao valor predefinido",
+    "reset_pending": "volta ao valor predefinido ao guardar",
+    "captcha_link": "Ativação e fornecedor do captcha: Autenticação",
+    "groups": {
+      "captcha": {
+        "title": "Captcha",
+        "hint": "Chaves e limites da prova de trabalho. A ativação e o fornecedor ficam em Autenticação."
+      },
+      "sms": {
+        "title": "Gateway SMS",
+        "hint": "Gateway Android e Twilio, usados para enviar os códigos de início de sessão por SMS."
+      },
+      "backups": {
+        "title": "Cópias de segurança",
+        "hint": "Agendamento, retenção e notificações das cópias agendadas."
+      },
+      "graphql": {
+        "title": "GraphQL",
+        "hint": "O endpoint GraphQL e as suas salvaguardas."
+      },
+      "sync": {
+        "title": "Sincronização offline",
+        "hint": "Sincronização da cópia local, envio das alterações locais e respetivos limites."
+      },
+      "metrics": {
+        "title": "Métricas",
+        "hint": "Registo para o ecrã Relatórios e o endpoint Prometheus."
+      },
+      "log_drains": {
+        "title": "Exportação de registos",
+        "hint": "Limites da exportação de registos. Os destinos geridos em Exportação de registos."
+      },
+      "sql": {
+        "title": "Consola SQL",
+        "hint": "Limites do editor SQL."
+      },
+      "rest": {
+        "title": "API de dados",
+        "hint": "Leituras após uma escrita quando se usa uma réplica de leitura."
+      },
+      "cron": {
+        "title": "Tarefas agendadas",
+        "hint": "Histórico das execuções cron."
+      }
+    },
+    "fields": {
+      "captcha_site_key": "Chave do site",
+      "captcha_secret": "Chave secreta",
+      "captcha_pow_maxnumber": "Número máximo da prova de trabalho",
+      "captcha_pow_ttl": "Duração de um desafio (segundos)",
+      "captcha_fail_open": "Deixar passar se o fornecedor estiver inacessível",
+      "sms_gateway_url": "URL do gateway",
+      "sms_gateway_path": "Caminho do gateway",
+      "sms_gateway_username": "Utilizador do gateway",
+      "sms_gateway_password": "Palavra-passe do gateway",
+      "sms_gateway_sim": "Cartão SIM (1 a 3)",
+      "sms_twilio_account_sid": "SID da conta Twilio",
+      "sms_twilio_auth_token": "Token de autenticação Twilio",
+      "sms_twilio_from": "Número remetente Twilio",
+      "sms_twilio_messaging_service_sid": "SID do serviço de mensagens Twilio",
+      "backup_schedule_enabled": "Cópias de segurança agendadas",
+      "backup_run_at": "Hora da cópia de segurança",
+      "backup_clean_at": "Hora da limpeza",
+      "backup_keep_all_days": "Manter todas as cópias (dias)",
+      "backup_keep_daily_days": "Manter uma cópia por dia (dias)",
+      "backup_keep_weekly_weeks": "Manter uma cópia por semana (semanas)",
+      "backup_keep_monthly_months": "Manter uma cópia por mês (meses)",
+      "backup_keep_yearly_years": "Manter uma cópia por ano (anos)",
+      "backup_max_megabytes": "Armazenamento máximo (MB)",
+      "backup_notification_email": "E-mail de notificação",
+      "backup_only_db": "Apenas a base de dados (sem ficheiros)",
+      "backup_archive_password": "Palavra-passe do arquivo",
+      "graphql_enabled": "Endpoint GraphQL ativado",
+      "graphql_introspection": "Introspeção ativada",
+      "graphql_max_depth": "Profundidade máxima de uma consulta (0 = ilimitada)",
+      "graphql_max_complexity": "Complexidade máxima de uma consulta (0 = ilimitada)",
+      "graphql_rate_limit": "Pedidos por minuto",
+      "sync_enabled": "Sincronização offline ativada",
+      "sync_push_enabled": "Envio das alterações locais ativado",
+      "sync_rate_limit": "Pedidos de leitura por minuto",
+      "sync_push_rate_limit": "Pedidos de envio por minuto",
+      "sync_reserve_rate_limit": "Reservas de identificadores por minuto",
+      "sync_push_max_ledger_rows": "Linhas máximas do registo por utilizador",
+      "sync_retention_days": "Retenção do diário (dias)",
+      "sync_push_retention_days": "Retenção do registo de envio (dias)",
+      "sync_reserve_ttl_days": "Duração de uma reserva de identificadores (dias)",
+      "metrics_enabled": "Registar as métricas da API",
+      "metrics_retention_days": "Retenção das métricas (dias)",
+      "metrics_token": "Token Prometheus",
+      "log_drains_allow_private": "Permitir destinos em redes privadas",
+      "log_drains_buffer_max": "Tamanho do buffer (eventos)",
+      "sql_max_rows": "Linhas máximas devolvidas",
+      "sql_timeout_ms": "Tempo máximo de uma consulta (ms)",
+      "rest_read_primary_after_write_seconds": "Leitura no primário após uma escrita (segundos)",
+      "cron_retention_days": "Retenção do histórico das tarefas cron (dias)"
+    },
+    "source": {
+      "default": "predefinido (.env)",
+      "studio": "alterado no studio"
+    },
+    "effect": {
+      "request": "aplicado no pedido seguinte",
+      "scheduler": "aplicado na próxima execução do agendador",
+      "restart": "requer o reinício do servidor e dos workers"
+    },
+    "secret": {
+      "configured": "configurado",
+      "not_configured": "não configurado",
+      "keep": "deixe vazio para o manter",
+      "placeholder_set": "••••••••",
+      "clear": "Remover",
+      "clear_pending": "removido ao guardar"
+    },
+    "token": {
+      "generate": "Gerar um novo token",
+      "title": "Novo token Prometheus",
+      "confirm": "O token atual deixa de funcionar de imediato: atualize depois a configuração do Prometheus.",
+      "shown_once": "Copie este token agora: só é mostrado uma vez e não poderá ser lido novamente.",
+      "label": "Token",
+      "usage": "Envie-o como token Bearer para /api/metrics.",
+      "copy": "Copiar",
+      "copied": "Copiado"
+    },
+    "env": {
+      "title": "Mantido no ambiente",
+      "intro": "Estes valores são lidos do ambiente do servidor (.env) e não se alteram aqui.",
+      "groups": {
+        "database": "Ligação à base de dados",
+        "keys": "Chaves de cifragem",
+        "safety": "Interruptores de segurança"
+      },
+      "database_reason": "Alterá-los cortaria a aplicação da sua própria base de dados.",
+      "database_how": "Edite DB_HOST, DB_PORT, DB_SSLMODE, DB_READ_HOST, DB_READ_PORT e REST_READ_CONNECTION no .env e reinicie.",
+      "keys_reason": "Protegem todos os valores cifrados, incluindo os segredos guardados aqui. Nunca são mostradas.",
+      "keys_how": "Altere APP_KEY e BACKUP_SETTINGS_KEY apenas no .env; uma nova APP_KEY torna ilegíveis os segredos guardados.",
+      "safety_reason": "Deliberadamente não editáveis a partir da interface, para que uma sessão de administrador roubada não os possa ativar.",
+      "safety_how": "Defina STUDIO_SQL_WRITES, STUDIO_POLICY_WRITES, STUDIO_DATABASE_RESTORE ou STUDIO_CONNECTIONS_ALLOW_SUPERUSER_KILL no .env e reinicie.",
+      "on": "Ativado",
+      "off": "Desativado",
+      "not_set": "não definido"
+    }
+  },
   "studio_database": {
     "title": "Base de dados: réplica e restauro para um instante",
     "tabs": {
@@ -2628,6 +2779,23 @@
         "lsn": "Enviado → repetido"
       }
     },
+      "network": {
+        "title": "Rede e TLS",
+        "server_ssl": "TLS no servidor (ssl)",
+        "session_ssl": "TLS da sessão da API",
+        "on": "Ativado",
+        "off": "Desativado",
+        "hba_title": "Regras de acesso (pg_hba.conf)",
+        "hba_privilege_help": "Lê-las requer um superutilizador ou o papel pg_read_all_settings.",
+        "columns": {
+          "type": "Tipo",
+          "database": "Base de dados",
+          "user": "Utilizador",
+          "address": "Endereço",
+          "method": "Método"
+        },
+        "how": "Para as alterar, edite as variáveis abaixo no .env da stack {{directory}} e reinicie-a:"
+      },
     "read": {
       "title": "Ligação de leitura",
       "not_configured": "Não configurada",
@@ -3293,6 +3461,127 @@
       "bucket": "Bucket",
       "objects": "Objetos",
       "size": "Tamanho"
+    }
+  },
+  "studio_log_drains": {
+    "title": "Registos externos",
+    "lead": "Envia os registos da aplicação, o registo de atividade e a pista de auditoria dos inícios de sessão para outro sistema: HTTP, Grafana Loki, Sentry ou ficheiros S3. Nada é enviado durante um pedido: os eventos passam por um buffer enviado a cada minuto.",
+    "buffer": "Buffer: {{events}} evento(s) em {{max}} no máximo (os mais antigos são eliminados além disso).",
+    "private_allowed": "Os destinos numa rede privada são aceites.",
+    "private_refused": "Os destinos numa rede privada são recusados (STUDIO_LOG_DRAINS_ALLOW_PRIVATE).",
+    "feature_off": "A exportação dos registos está desativada nesta instalação (STUDIO_LOG_DRAINS).",
+    "add": "Adicionar um destino",
+    "empty": "Nenhum destino está configurado.",
+    "empty_help": "Adicione um destino para enviar os registos para o Loki, o Sentry, um URL HTTP ou um bucket S3.",
+    "created": "Destino adicionado.",
+    "saved": "Destino guardado.",
+    "deleted": "Destino eliminado.",
+    "switched_on": "Destino ativado.",
+    "switched_off": "Destino desativado.",
+    "toggle": "Ativar ou desativar {{name}}",
+    "test": "Enviar um evento de teste",
+    "test_ok": "O evento de teste foi aceite pelo destino.",
+    "test_failed": "O evento de teste falhou.",
+    "test_failed_detail": "O evento de teste falhou: {{message}}",
+    "delete_confirm": "Eliminar o destino \"{{name}}\"? Os registos ainda não enviados deixarão de lhe ser enviados.",
+    "secret_configured": "Segredo guardado",
+    "min_level_value": "nível {{level}} e acima",
+    "last_success": "Último envio: {{date}}",
+    "never_delivered": "Nenhum envio bem-sucedido.",
+    "backlog": "Em espera: {{count}} · enviados: {{delivered}}",
+    "next_attempt": "Nova tentativa às {{date}} ({{failures}} falha(s) seguidas).",
+    "columns": {
+      "name": "Nome",
+      "target": "Destino",
+      "status": "Estado",
+      "enabled": "Ativo"
+    },
+    "states": {
+      "disabled": "Desativado",
+      "idle": "À espera de envio",
+      "ok": "A funcionar",
+      "failing": "Com falhas"
+    },
+    "types": {
+      "http": "HTTP JSON",
+      "loki": "Grafana Loki",
+      "sentry": "Sentry",
+      "s3": "Ficheiros S3"
+    },
+    "types_help": {
+      "http": "Uma matriz JSON de eventos enviada em POST, com um cabeçalho opcional.",
+      "loki": "API push do Loki, com as etiquetas app, env, source e level.",
+      "sentry": "Apenas erros, a partir de um DSN, sem o SDK do Sentry.",
+      "s3": "Um ficheiro ndjson.gz por envio, num bucket compatível com S3."
+    },
+    "sources": {
+      "application": "Aplicação",
+      "activity": "Registo de atividade",
+      "auth": "Inícios de sessão (auditoria)"
+    },
+    "levels": {
+      "debug": "debug",
+      "info": "info",
+      "notice": "notice",
+      "warning": "warning",
+      "error": "error",
+      "critical": "critical",
+      "alert": "alert",
+      "emergency": "emergency"
+    },
+    "auth": {
+      "none": "Nenhuma",
+      "basic": "Básica (utilizador e palavra-passe)",
+      "bearer": "Token Bearer"
+    },
+    "fields": {
+      "name": "Nome",
+      "type": "Tipo",
+      "enabled": "Ativado",
+      "sources": "Origens",
+      "min_level": "Nível mínimo (aplicação)",
+      "url": "URL",
+      "header_name": "Nome do cabeçalho",
+      "header_value": "Valor do cabeçalho",
+      "auth": "Autenticação",
+      "username": "Nome de utilizador",
+      "password": "Palavra-passe",
+      "token": "Token",
+      "tenant": "Inquilino (X-Scope-OrgID)",
+      "dsn": "DSN do Sentry",
+      "endpoint": "Ponto de acesso",
+      "region": "Região",
+      "bucket": "Bucket",
+      "key": "Chave de acesso",
+      "secret": "Chave secreta",
+      "path_style": "Endereçamento por caminho"
+    },
+    "hints": {
+      "url": "O endereço http(s) que recebe a matriz JSON.",
+      "loki_url": "Endereço do Loki; /loki/api/v1/push é acrescentado se faltar.",
+      "header_name": "Por exemplo Authorization ou X-Api-Key.",
+      "secret": "Cifrado, nunca mostrado depois.",
+      "secret_keep": "Guardado: deixe vazio para o manter.",
+      "tenant": "Opcional, para um Loki com vários inquilinos.",
+      "dsn": "https://chave@anfitrião/id-do-projeto. Cifrado, nunca mostrado depois.",
+      "endpoint": "Vazio para o Amazon S3; caso contrário o endereço do serviço compatível.",
+      "path_style": "Ative para o MinIO e a maioria dos serviços compatíveis com S3.",
+      "sources_all": "A aplicação (Monolog), o registo de atividade do Studio e a pista de auditoria dos inícios de sessão.",
+      "sources_sentry": "O Sentry só recebe os erros da aplicação.",
+      "sources_required": "Escolha pelo menos uma origem.",
+      "min_level": "Aplica-se aos registos da aplicação; as outras origens são enviadas por inteiro.",
+      "enabled": "Um destino desativado não recebe nada; reativado, recomeça a partir dos novos eventos."
+    },
+    "dialog": {
+      "add_title": "Adicionar um destino",
+      "edit_title": "Alterar o destino"
+    },
+    "errors": {
+      "invalid": "Alguns campos não são válidos.",
+      "reauthentication_required": "Ação cancelada: confirme a sua palavra-passe para continuar.",
+      "url": "O endereço tem de ser um URL http ou https completo.",
+      "header_name": "O nome do cabeçalho só contém letras, dígitos e hífenes.",
+      "bucket": "O nome do bucket tem 3 a 63 letras minúsculas, dígitos, pontos ou hífenes."
     }
   }
 }

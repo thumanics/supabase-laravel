@@ -274,6 +274,84 @@
           }
         </section>
 
+        <!-- Network and TLS, read only -->
+        @if (state.network; as network) {
+          <section class="db-card db-card--wide" aria-labelledby="database-network-title" data-testid="database-network">
+            <div class="db-card__head">
+              <h2 id="database-network-title" class="sp-section__title">{{ 'studio_database.network.title' | translate }}</h2>
+            </div>
+
+            <dl class="sp-facts db-facts">
+              <dt>{{ 'studio_database.network.server_ssl' | translate }}</dt>
+              <dd data-testid="database-network-server">
+                @if (!network.server.available) {
+                  {{ 'studio_database.unavailable' | translate }}
+                  {{ 'studio_database.reasons.' + (network.server.reason ?? 'error') | translate }}
+                } @else {
+                  <span class="sp-pill" [class.sp-pill--ok]="network.server.ssl" [class.sp-pill--warn]="!network.server.ssl">
+                    {{ (network.server.ssl ? 'studio_database.network.on' : 'studio_database.network.off') | translate }}
+                  </span>
+                }
+              </dd>
+              <dt>{{ 'studio_database.network.session_ssl' | translate }}</dt>
+              <dd data-testid="database-network-session">
+                @if (!network.session.available) {
+                  {{ 'studio_database.unavailable' | translate }}
+                  {{ 'studio_database.reasons.' + (network.session.reason ?? 'error') | translate }}
+                } @else if (network.session.ssl) {
+                  <span class="sp-pill sp-pill--ok">{{ 'studio_database.network.on' | translate }}</span>
+                  <span class="db-mono">{{ network.session.version }} · {{ network.session.cipher }} · {{ network.session.bits }}</span>
+                } @else {
+                  <span class="sp-pill sp-pill--warn">{{ 'studio_database.network.off' | translate }}</span>
+                }
+              </dd>
+            </dl>
+
+            <h3 class="sp-section__title">{{ 'studio_database.network.hba_title' | translate }}</h3>
+            @if (!network.hba.available) {
+              <p class="sp-muted m-0" data-testid="database-network-hba-unavailable">
+                {{ 'studio_database.unavailable' | translate }}
+                {{ 'studio_database.reasons.' + (network.hba.reason ?? 'error') | translate }}
+                @if (network.hba.reason === 'insufficient_privilege') {
+                  {{ 'studio_database.network.hba_privilege_help' | translate }}
+                }
+              </p>
+            } @else {
+              <div class="overflow-x-auto" data-testid="database-network-hba">
+                <table class="sp-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'studio_database.network.columns.type' | translate }}</th>
+                      <th>{{ 'studio_database.network.columns.database' | translate }}</th>
+                      <th>{{ 'studio_database.network.columns.user' | translate }}</th>
+                      <th>{{ 'studio_database.network.columns.address' | translate }}</th>
+                      <th>{{ 'studio_database.network.columns.method' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (rule of network.hba.items; track rule.line) {
+                      <tr>
+                        <td class="db-mono">{{ rule.type ?? '—' }}</td>
+                        <td class="db-mono">{{ rule.database ?? '—' }}</td>
+                        <td class="db-mono">{{ rule.user ?? '—' }}</td>
+                        <td class="db-mono whitespace-nowrap">{{ rule.address ?? '—' }}</td>
+                        <td class="db-mono">{{ rule.method ?? '—' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            <p class="sp-row__help m-0" data-testid="database-network-how">
+              {{ 'studio_database.network.how' | translate: { directory: network.how.directory } }}
+              @for (name of network.how.env; track name) {
+                <code class="mr-1">{{ name }}</code>
+              }
+            </p>
+          </section>
+        }
+
         <!-- Remote storages of the backups: a summary, the rest is in its tab -->
         <section class="db-card" aria-labelledby="database-remotes-title" data-testid="database-remotes-summary">
           <div class="db-card__head">

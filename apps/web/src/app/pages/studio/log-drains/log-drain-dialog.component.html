@@ -1,0 +1,195 @@
+<h2 mat-dialog-title data-testid="drain-dialog-title">
+  {{ (editing ? 'studio_log_drains.dialog.edit_title' : 'studio_log_drains.dialog.add_title') | translate }}
+</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <mat-dialog-content class="flex flex-col gap-1">
+    @if (formError(); as message) {
+      <p role="alert" class="sp-alert p-0 mb-3" data-testid="drain-form-error">{{ message | translate }}</p>
+    }
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_log_drains.fields.name' | translate }}</mat-label>
+        <input matInput formControlName="name" maxlength="80" autocomplete="off" cdkFocusInitial data-testid="drain-name" />
+        <mat-hint>{{ errorOf('name') }}</mat-hint>
+        <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_log_drains.fields.type' | translate }}</mat-label>
+        <mat-select formControlName="type" data-testid="drain-type" (selectionChange)="refresh()">
+          @for (option of types; track option) {
+            <mat-option [value]="option">{{ 'studio_log_drains.types.' + option | translate }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>{{ errorOf('type') ?? ('studio_log_drains.types_help.' + type() | translate) }}</mat-hint>
+      </mat-form-field>
+    </div>
+
+    @switch (type()) {
+      @case ('http') {
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
+          <mat-label>{{ 'studio_log_drains.fields.url' | translate }}</mat-label>
+          <input matInput formControlName="url" maxlength="2048" autocomplete="off" spellcheck="false" placeholder="https://logs.example.com/ingest" data-testid="drain-url" />
+          <mat-hint>{{ errorOf('url') ?? ('studio_log_drains.hints.url' | translate) }}</mat-hint>
+          <mat-error>{{ 'studio_log_drains.errors.url' | translate }}</mat-error>
+        </mat-form-field>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_log_drains.fields.header_name' | translate }}</mat-label>
+            <input matInput formControlName="header_name" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Authorization" data-testid="drain-header-name" />
+            <mat-hint>{{ errorOf('header_name') ?? ('studio_log_drains.hints.header_name' | translate) }}</mat-hint>
+            <mat-error>{{ 'studio_log_drains.errors.header_name' | translate }}</mat-error>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_log_drains.fields.header_value' | translate }}</mat-label>
+            <input matInput type="password" formControlName="header_value" maxlength="4096" autocomplete="new-password" data-testid="drain-header-value" />
+            <mat-hint data-testid="drain-header-value-hint">
+              {{ errorOf('header_value') ?? ((configured('header_value') ? 'studio_log_drains.hints.secret_keep' : 'studio_log_drains.hints.secret') | translate) }}
+            </mat-hint>
+          </mat-form-field>
+        </div>
+      }
+      @case ('loki') {
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
+          <mat-label>{{ 'studio_log_drains.fields.url' | translate }}</mat-label>
+          <input matInput formControlName="url" maxlength="2048" autocomplete="off" spellcheck="false" placeholder="http://loki:3100" data-testid="drain-url" />
+          <mat-hint>{{ errorOf('url') ?? ('studio_log_drains.hints.loki_url' | translate) }}</mat-hint>
+          <mat-error>{{ 'studio_log_drains.errors.url' | translate }}</mat-error>
+        </mat-form-field>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_log_drains.fields.auth' | translate }}</mat-label>
+            <mat-select formControlName="auth" data-testid="drain-auth" (selectionChange)="refresh()">
+              <mat-option value="none">{{ 'studio_log_drains.auth.none' | translate }}</mat-option>
+              <mat-option value="basic">{{ 'studio_log_drains.auth.basic' | translate }}</mat-option>
+              <mat-option value="bearer">{{ 'studio_log_drains.auth.bearer' | translate }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_log_drains.fields.tenant' | translate }}</mat-label>
+            <input matInput formControlName="tenant_id" maxlength="255" autocomplete="off" spellcheck="false" />
+            <mat-hint>{{ errorOf('tenant_id') ?? ('studio_log_drains.hints.tenant' | translate) }}</mat-hint>
+          </mat-form-field>
+        </div>
+        @if (auth() === 'basic') {
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+            <mat-form-field subscriptSizing="dynamic" class="mb-3">
+              <mat-label>{{ 'studio_log_drains.fields.username' | translate }}</mat-label>
+              <input matInput formControlName="username" maxlength="255" autocomplete="off" spellcheck="false" data-testid="drain-username" />
+              <mat-hint>{{ errorOf('username') }}</mat-hint>
+              <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic" class="mb-3">
+              <mat-label>{{ 'studio_log_drains.fields.password' | translate }}</mat-label>
+              <input matInput type="password" formControlName="password" maxlength="4096" autocomplete="new-password" data-testid="drain-password" />
+              <mat-hint>
+                {{ errorOf('password') ?? ((configured('password') ? 'studio_log_drains.hints.secret_keep' : 'studio_log_drains.hints.secret') | translate) }}
+              </mat-hint>
+              <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+            </mat-form-field>
+          </div>
+        }
+        @if (auth() === 'bearer') {
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_log_drains.fields.token' | translate }}</mat-label>
+            <input matInput type="password" formControlName="token" maxlength="4096" autocomplete="new-password" data-testid="drain-token" />
+            <mat-hint>
+              {{ errorOf('token') ?? ((configured('token') ? 'studio_log_drains.hints.secret_keep' : 'studio_log_drains.hints.secret') | translate) }}
+            </mat-hint>
+            <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+          </mat-form-field>
+        }
+      }
+      @case ('sentry') {
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
+          <mat-label>{{ 'studio_log_drains.fields.dsn' | translate }}</mat-label>
+          <input matInput type="password" formControlName="dsn" maxlength="4096" autocomplete="new-password" spellcheck="false" data-testid="drain-dsn" />
+          <mat-hint data-testid="drain-dsn-hint">
+            {{ errorOf('dsn') ?? ((configured('dsn') ? 'studio_log_drains.hints.secret_keep' : 'studio_log_drains.hints.dsn') | translate) }}
+          </mat-hint>
+          <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+        </mat-form-field>
+      }
+      @case ('s3') {
+        <mat-form-field subscriptSizing="dynamic" class="mb-3">
+          <mat-label>{{ 'studio_log_drains.fields.endpoint' | translate }}</mat-label>
+          <input matInput formControlName="endpoint" maxlength="2048" autocomplete="off" spellcheck="false" placeholder="https://s3.eu-west-1.amazonaws.com" data-testid="drain-endpoint" />
+          <mat-hint>{{ errorOf('endpoint') ?? ('studio_log_drains.hints.endpoint' | translate) }}</mat-hint>
+          <mat-error>{{ 'studio_log_drains.errors.url' | translate }}</mat-error>
+        </mat-form-field>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_log_drains.fields.region' | translate }}</mat-label>
+            <input matInput formControlName="region" maxlength="64" autocomplete="off" spellcheck="false" placeholder="eu-west-1" data-testid="drain-region" />
+            <mat-hint>{{ errorOf('region') }}</mat-hint>
+            <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_log_drains.fields.bucket' | translate }}</mat-label>
+            <input matInput formControlName="bucket" maxlength="63" autocomplete="off" spellcheck="false" data-testid="drain-bucket" />
+            <mat-hint>{{ errorOf('bucket') }}</mat-hint>
+            <mat-error>{{ 'studio_log_drains.errors.bucket' | translate }}</mat-error>
+          </mat-form-field>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_log_drains.fields.key' | translate }}</mat-label>
+            <input matInput type="password" formControlName="key" maxlength="4096" autocomplete="new-password" data-testid="drain-key" />
+            <mat-hint>
+              {{ errorOf('key') ?? ((configured('key') ? 'studio_log_drains.hints.secret_keep' : 'studio_log_drains.hints.secret') | translate) }}
+            </mat-hint>
+            <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_log_drains.fields.secret' | translate }}</mat-label>
+            <input matInput type="password" formControlName="secret" maxlength="4096" autocomplete="new-password" data-testid="drain-secret" />
+            <mat-hint>
+              {{ errorOf('secret') ?? ((configured('secret') ? 'studio_log_drains.hints.secret_keep' : 'studio_log_drains.hints.secret') | translate) }}
+            </mat-hint>
+            <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+          </mat-form-field>
+        </div>
+        <mat-slide-toggle formControlName="path_style" data-testid="drain-path-style">{{ 'studio_log_drains.fields.path_style' | translate }}</mat-slide-toggle>
+        <p class="text-secondary text-xs mt-0 mb-3">{{ 'studio_log_drains.hints.path_style' | translate }}</p>
+      }
+    }
+
+    <fieldset class="m-0 mb-3 border-0 p-0" data-testid="drain-sources">
+      <legend class="sp-small sp-muted mb-1 p-0">{{ 'studio_log_drains.fields.sources' | translate }}</legend>
+      <div class="flex flex-wrap gap-x-4">
+        @for (source of sourceChoices(); track source) {
+          <mat-checkbox
+            [checked]="sources().includes(source)"
+            [attr.data-testid]="'drain-source-' + source"
+            (change)="toggleSource(source, $event.checked)">
+            {{ 'studio_log_drains.sources.' + source | translate }}
+          </mat-checkbox>
+        }
+      </div>
+      <p class="text-secondary text-xs mt-1 mb-0" [class.sp-alert]="sources().length === 0" [class.p-0]="sources().length === 0" data-testid="drain-sources-help">
+        {{ errorOf('sources') ?? ((sources().length === 0 ? 'studio_log_drains.hints.sources_required' : 'studio_log_drains.hints.sources_' + (type() === 'sentry' ? 'sentry' : 'all')) | translate) }}
+      </p>
+    </fieldset>
+
+    <mat-form-field subscriptSizing="dynamic" class="mb-3">
+      <mat-label>{{ 'studio_log_drains.fields.min_level' | translate }}</mat-label>
+      <mat-select formControlName="min_level" data-testid="drain-level">
+        @for (level of levels(); track level) {
+          <mat-option [value]="level">{{ 'studio_log_drains.levels.' + level | translate }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>{{ errorOf('min_level') ?? ('studio_log_drains.hints.min_level' | translate) }}</mat-hint>
+    </mat-form-field>
+
+    <mat-slide-toggle formControlName="enabled" data-testid="drain-enabled">{{ 'studio_log_drains.fields.enabled' | translate }}</mat-slide-toggle>
+    <p class="text-secondary text-xs mt-0">{{ 'studio_log_drains.hints.enabled' | translate }}</p>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>{{ 'studio_ops.common.cancel' | translate }}</button>
+    <button mat-flat-button color="primary" type="submit" data-testid="drain-save" [disabled]="saving()">
+      {{ 'studio_ops.common.save' | translate }}
+    </button>
+  </mat-dialog-actions>
+</form>

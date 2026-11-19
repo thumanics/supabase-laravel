@@ -31,7 +31,9 @@ use App\Http\Controllers\Studio\AdvisorController;
 use App\Http\Controllers\Studio\ConnectionsController;
 use App\Http\Controllers\Studio\DatabaseBackupController;
 use App\Http\Controllers\Studio\DatabaseStatusController;
+use App\Http\Controllers\Studio\LogDrainsController;
 use App\Http\Controllers\Studio\MetricsController;
+use App\Http\Controllers\Studio\PlatformSettingsController;
 use App\Http\Controllers\Studio\PolicyController;
 use App\Http\Controllers\Studio\ReportsController;
 use App\Http\Controllers\Studio\SqlController;
@@ -186,6 +188,24 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
 
         // Studio > Reports: API traffic, database, jobs and realtime health.
         Route::get('/studio/reports', [ReportsController::class, 'show'])->middleware('throttle:30,1')->name('studio.reports.show');
+
+        // Studio > Log drains: export of the logs, activity and audit trail to
+        // HTTP, Loki, Sentry or S3. Writes and the test need a recent authentication.
+        Route::get('/studio/log-drains', [LogDrainsController::class, 'index'])->name('studio.log-drains.index');
+        Route::middleware(['auth.reauth', 'throttle:60,1'])->group(function () {
+            Route::post('/studio/log-drains', [LogDrainsController::class, 'store'])->name('studio.log-drains.store');
+            Route::put('/studio/log-drains/{drain}', [LogDrainsController::class, 'update'])->whereNumber('drain')->name('studio.log-drains.update');
+            Route::delete('/studio/log-drains/{drain}', [LogDrainsController::class, 'destroy'])->whereNumber('drain')->name('studio.log-drains.destroy');
+            Route::post('/studio/log-drains/{drain}/test', [LogDrainsController::class, 'test'])->whereNumber('drain')->name('studio.log-drains.test');
+        });
+
+        // Studio > Configuration: platform settings changed from the UI instead
+        // of the .env (platform_settings). Writes need a recent authentication.
+        Route::get('/studio/platform-settings', [PlatformSettingsController::class, 'index'])->name('studio.platform-settings.index');
+        Route::middleware(['auth.reauth', 'throttle:30,1'])->group(function () {
+            Route::put('/studio/platform-settings', [PlatformSettingsController::class, 'update'])->name('studio.platform-settings.update');
+            Route::post('/studio/platform-settings/metrics-token', [PlatformSettingsController::class, 'rotateMetricsToken'])->name('studio.platform-settings.metrics-token');
+        });
 
         // Dashboard: key figures, sign-ins per day, state of the services.
         Route::get('/admin/dashboard', DashboardController::class)->name('admin.dashboard');

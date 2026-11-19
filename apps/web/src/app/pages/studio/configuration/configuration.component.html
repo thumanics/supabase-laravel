@@ -1,0 +1,180 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_configuration.title' | translate }}</h1>
+    <span class="sp-grow"></span>
+    @if (pending() > 0) {
+      <span class="sp-muted sp-small" data-testid="pending-count">
+        {{ (pending() === 1 ? 'studio_configuration.pending_one' : 'studio_configuration.pending_other') | translate: { count: pending() } }}
+      </span>
+    }
+    <button mat-stroked-button type="button" data-testid="cancel-changes" [disabled]="pending() === 0 || saving()" (click)="cancelChanges()">
+      {{ 'studio_ops.common.cancel' | translate }}
+    </button>
+    <button mat-flat-button color="primary" type="button" data-testid="save" [disabled]="pending() === 0 || saving()" (click)="save()">
+      {{ 'studio_ops.common.save' | translate }}
+    </button>
+  </header>
+
+  @if (loading() || saving()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  <div class="sp-settings">
+    @if (loadError(); as error) {
+      <section class="sp-section">
+        <div role="alert" class="sp-box">
+          <span class="sp-alert flex-auto p-0">{{ 'studio_ops.common.load_error' | translate }} {{ error.message }}</span>
+          <button mat-stroked-button type="button" (click)="load()">{{ 'studio_ops.common.retry' | translate }}</button>
+        </div>
+      </section>
+    }
+
+    <form [formGroup]="form" novalidate (ngSubmit)="save()">
+      @for (group of groups(); track group.group) {
+        <section class="sp-section" [attr.data-testid]="'group-' + group.group" [attr.aria-labelledby]="'cfg-' + group.group">
+          <div>
+            <h2 [id]="'cfg-' + group.group" class="sp-section__title">{{ 'studio_configuration.groups.' + group.group + '.title' | translate }}</h2>
+            <div class="sp-row__help">{{ 'studio_configuration.groups.' + group.group + '.hint' | translate }}</div>
+            @if (group.group === 'captcha') {
+              <div class="sp-row__help">
+                <a routerLink="/index/studio/ops/auth-settings" data-testid="to-auth-settings">{{ 'studio_configuration.captcha_link' | translate }}</a>
+              </div>
+            }
+          </div>
+
+          @for (item of group.items; track item.key) {
+            @if (item.type === 'bool') {
+              <div class="sp-row" [attr.data-testid]="'row-' + item.key">
+                <div class="sp-row__text">
+                  <div>{{ item.label | translate }}</div>
+                  <div class="sp-row__help">
+                    <span class="sp-pill" [class.sp-pill--info]="item.source === 'studio' && !isReset(item.key)">
+                      {{ 'studio_configuration.source.' + (isReset(item.key) ? 'default' : item.source) | translate }}
+                    </span>
+                    {{ 'studio_configuration.effect.' + item.effect | translate }}
+                    @if (isReset(item.key)) {
+                      · {{ 'studio_configuration.reset_pending' | translate }}
+                    } @else if (item.source === 'studio') {
+                      <button mat-button type="button" class="sp-compact" [attr.data-testid]="'reset-' + item.key" (click)="markReset(item)">
+                        {{ 'studio_configuration.reset' | translate }}
+                      </button>
+                    }
+                  </div>
+                  @if (errorOf(item.key); as message) {
+                    <p role="alert" class="sp-alert p-0 m-0">{{ message }}</p>
+                  }
+                </div>
+                <mat-slide-toggle [formControlName]="item.key" [attr.data-testid]="'field-' + item.key" [aria-label]="item.label | translate"></mat-slide-toggle>
+              </div>
+            }
+          }
+
+          <div class="sp-fields">
+            @for (item of group.items; track item.key) {
+              @if (item.type !== 'bool') {
+                <div [attr.data-testid]="'row-' + item.key">
+                  <mat-form-field subscriptSizing="dynamic" class="w-full">
+                    <mat-label>{{ item.label | translate }}</mat-label>
+                    <input
+                      matInput
+                      [type]="inputType(item)"
+                      [formControlName]="item.key"
+                      [attr.min]="item.min"
+                      [attr.max]="item.max"
+                      [attr.autocomplete]="item.type === 'secret' ? 'new-password' : 'off'"
+                      [attr.data-testid]="'field-' + item.key"
+                      [placeholder]="item.type === 'secret' && item.configured && !isCleared(item.key) ? ('studio_configuration.secret.placeholder_set' | translate) : ''" />
+                    @if (item.type === 'secret') {
+                      <mat-hint>
+                        {{ (item.configured && !isCleared(item.key) ? 'studio_configuration.secret.configured' : 'studio_configuration.secret.not_configured') | translate }}
+                        ·
+                        {{ 'studio_configuration.secret.keep' | translate }}
+                      </mat-hint>
+                    }
+                  </mat-form-field>
+                  @if (errorOf(item.key); as message) {
+                    <p role="alert" class="sp-alert p-0 m-0">{{ message }}</p>
+                  }
+                  <div class="sp-row__help">
+                    <span class="sp-pill" [class.sp-pill--info]="item.source === 'studio' && !isReset(item.key)">
+                      {{ 'studio_configuration.source.' + (isReset(item.key) ? 'default' : item.source) | translate }}
+                    </span>
+                    {{ 'studio_configuration.effect.' + item.effect | translate }}
+                    @if (isReset(item.key)) {
+                      · {{ 'studio_configuration.reset_pending' | translate }}
+                    } @else if (item.source === 'studio') {
+                      <button mat-button type="button" class="sp-compact" [attr.data-testid]="'reset-' + item.key" (click)="markReset(item)">
+                        {{ 'studio_configuration.reset' | translate }}
+                      </button>
+                    }
+                    @if (item.type === 'secret') {
+                      @if (isCleared(item.key)) {
+                        · {{ 'studio_configuration.secret.clear_pending' | translate }}
+                      } @else if (item.configured) {
+                        <button mat-button type="button" class="sp-compact" [attr.data-testid]="'clear-' + item.key" (click)="markClear(item)">
+                          {{ 'studio_configuration.secret.clear' | translate }}
+                        </button>
+                      }
+                    }
+                    @if (item.key === 'metrics_token') {
+                      <button mat-stroked-button type="button" class="sp-compact" data-testid="rotate-token" (click)="openTokenDialog()">
+                        {{ 'studio_configuration.token.generate' | translate }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        </section>
+      }
+    </form>
+
+    <!-- Kept in the environment: read only -->
+    @if (envOnly().length > 0) {
+      <section class="sp-section" aria-labelledby="cfg-env" data-testid="env-only">
+        <div>
+          <h2 id="cfg-env" class="sp-section__title">{{ 'studio_configuration.env.title' | translate }}</h2>
+          <div class="sp-row__help">{{ 'studio_configuration.env.intro' | translate }}</div>
+        </div>
+        @for (group of envOnly(); track group.id) {
+          <div [attr.data-testid]="'env-' + group.id">
+            <h3 class="font-medium m-0">{{ 'studio_configuration.env.groups.' + group.id | translate }}</h3>
+            <p class="sp-row__help m-0">{{ group.reason | translate }}</p>
+            <p class="sp-row__help m-0">{{ group.how | translate }}</p>
+            <table class="sp-table">
+              <tbody>
+                @for (entry of group.items; track entry.env) {
+                  <tr>
+                    <td><code>{{ entry.env }}</code></td>
+                    <td [attr.data-testid]="'env-value-' + entry.env">
+                      @switch (entry.kind) {
+                        @case ('secret') {
+                          <span class="sp-pill" [class.sp-pill--ok]="entry.configured">
+                            {{ (entry.configured ? 'studio_configuration.secret.configured' : 'studio_configuration.secret.not_configured') | translate }}
+                          </span>
+                        }
+                        @case ('boolean') {
+                          <span class="sp-pill" [class.sp-pill--warn]="entry.value === true">
+                            {{ (entry.value === true ? 'studio_configuration.env.on' : 'studio_configuration.env.off') | translate }}
+                          </span>
+                        }
+                        @default {
+                          @if (entry.value !== null && entry.value !== '') {
+                            <code>{{ entry.value }}</code>
+                          } @else {
+                            <span class="sp-muted">{{ 'studio_configuration.env.not_set' | translate }}</span>
+                          }
+                        }
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  </div>
+</div>
