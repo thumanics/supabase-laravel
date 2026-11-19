@@ -17,19 +17,13 @@ describe('SettingsCardsService', () => {
     return TestBed.inject(SettingsCardsService);
   };
 
-  it('lists the Maintenance card for an administrator, in the administration section', () => {
-    const cards = create(['admin']).getCardsForCurrentUser();
-    const card = cards.find((item) => item.component === MaintenanceEntryComponent);
+  it('no longer lists Maintenance as a card: its form is the first block of the page', () => {
+    for (const roles of [['admin'], ['user']]) {
+      TestBed.resetTestingModule();
+      const service = create(roles);
 
-    expect(card).toBeDefined();
-    expect(card?.section).toBe('administration');
-    expect(card?.title).toBe('maintenance_settings.entry.title');
-  });
-
-  it('never lists the Maintenance card for a regular user', () => {
-    const service = create(['user']);
-
-    expect(service.getCardsForCurrentUser().some((item) => item.component === MaintenanceEntryComponent)).toBeFalse();
-    expect(service.getUserCards().some((item) => item.component === MaintenanceEntryComponent)).toBeFalse();
+      expect(service.getCardsForCurrentUser().some((item) => item.component === MaintenanceEntryComponent)).toBeFalse();
+      expect(service.getUserCards().some((item) => item.component === MaintenanceEntryComponent)).toBeFalse();
+    }
   });
 });

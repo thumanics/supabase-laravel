@@ -23,6 +23,11 @@
   }
 
   <div class="sp-settings">
+    <!-- Maintenance first, for administrators only: the switch to reach in a hurry. -->
+    @if (isAdmin) {
+      <vex-maintenance-card />
+    }
+
     <section class="sp-section" aria-labelledby="settings-profile-title">
       <div class="flex items-center gap-3">
         @if (photoUrl(); as photo) {

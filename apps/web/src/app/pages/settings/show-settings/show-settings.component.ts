@@ -32,6 +32,7 @@ import { Authority } from 'src/static-data/authority.constants';
 import { UsersService } from '../../users/users.service';
 import { SettingsCard, SettingsCardsService, SettingsSection } from '../services/settings-cards.service';
 import { toSettingFields } from '../setting-row/setting-row.wrapper';
+import { MaintenanceCardComponent } from '../maintenance/maintenance-card.component';
 
 /** A Formly model of this page: the profile or the application settings. */
 type SettingsModel = Record<string, unknown>;
@@ -72,7 +73,8 @@ const SECTION_ORDER: SettingsSection[] = ['preferences', 'security', 'administra
     FormlyModule,
     FormlyMaterialModule,
     FormlyMatDatepickerModule,
-    TranslateModule
+    TranslateModule,
+    MaintenanceCardComponent
   ]
 })
 export class ShowSettingsComponent implements OnInit {

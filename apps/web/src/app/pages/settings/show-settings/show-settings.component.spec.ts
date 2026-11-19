@@ -19,7 +19,12 @@ import { AuthService } from 'src/app/services/auth-service';
 import { SettingsService } from 'src/app/services/settings.service';
 import { UsersService } from '../../users/users.service';
 import { SettingsCard, SettingsCardsService } from '../services/settings-cards.service';
+import { MaintenanceCardComponent } from '../maintenance/maintenance-card.component';
 import { ShowSettingsComponent } from './show-settings.component';
+
+/** The maintenance form has its own spec: here only its place on the page. */
+@Component({ selector: 'vex-maintenance-card', template: '<section data-testid="maintenance-card"></section>', changeDetection: ChangeDetectionStrategy.OnPush })
+class MaintenanceCardStub {}
 
 @Component({
   selector: 'vex-test-language',
@@ -111,7 +116,9 @@ describe('ShowSettingsComponent', () => {
           useValue: { fragment: of(null), data: of({ usersData: { roles: [{ id: 1, name: role, display_name: role }], permissions: [] } }) }
         }
       ]
-    }).compileComponents();
+    })
+      .overrideComponent(ShowSettingsComponent, { remove: { imports: [MaintenanceCardComponent] }, add: { imports: [MaintenanceCardStub] } })
+      .compileComponents();
 
     fixture = TestBed.createComponent(ShowSettingsComponent);
     component = fixture.componentInstance;
@@ -152,6 +159,16 @@ describe('ShowSettingsComponent', () => {
     const security = element().querySelector('[data-testid="section-security"]') as HTMLElement;
     expect(security.querySelector('.basis-full [data-testid="password-form"]')).not.toBeNull();
     expect(element().querySelector('[data-testid="section-administration"]')).toBeNull();
+  });
+
+  it('puts the maintenance form first, for an administrator only', async () => {
+    await create('user');
+    expect(element().querySelector('[data-testid="maintenance-card"]')).toBeNull();
+
+    TestBed.resetTestingModule();
+    await create('admin');
+    const first = element().querySelector('.sp-settings')?.firstElementChild as HTMLElement;
+    expect(first.querySelector('[data-testid="maintenance-card"]') ?? (first.matches('vex-maintenance-card') ? first : null)).not.toBeNull();
   });
 
   it('shows the application settings to an administrator only', async () => {
