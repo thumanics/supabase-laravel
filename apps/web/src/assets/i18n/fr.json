@@ -1956,6 +1956,87 @@
     }
   },
   "admin_dashboard": {
+    "blocks": {
+      "load_error": "Impossible de charger les indicateurs de la plateforme.",
+      "unavailable": "Indisponible pour le moment",
+      "hours": "{{count}} h",
+      "days": "{{count}} j",
+      "severity": {
+        "info": "Info",
+        "warning": "Avertissement",
+        "critical": "Critique"
+      },
+      "alerts": "Alertes en cours",
+      "alerts_note": "{{pending}} en attente de confirmation",
+      "traffic": "Trafic de l’API",
+      "traffic_note": "requêtes · 5xx : {{rate}} · p95 : {{p95}} ms",
+      "traffic_covers": "Mesuré sur 7 jours au plus.",
+      "payments": "Paiements encaissés",
+      "payments_note": "Réussite : {{rate}} · {{pending}} en attente",
+      "accounting": "Comptabilité",
+      "accounting_note": "brouillons à valider",
+      "accounting_closed": "Dernière période clôturée : {{month}}",
+      "accounting_none": "Aucune période clôturée",
+      "sms": "SMS envoyés",
+      "sms_note": "{{failed}} en échec",
+      "gateway_up": "En ligne",
+      "gateway_down": "Hors ligne",
+      "backups": "Dernière sauvegarde",
+      "backups_never": "Aucune",
+      "backups_note": "d’ancienneté",
+      "backups_late": "Plus de {{hours}} h",
+      "backups_ok": "À jour",
+      "advisor": "Conseiller",
+      "advisor_note": "critiques · {{warning}} avertissements",
+      "advisor_none": "Aucune analyse en cache : ouvrez le Conseiller.",
+      "database": "Base de données",
+      "database_note": "Connexions : {{used}} / {{max}} ({{percent}})",
+      "sync": "Synchronisation hors ligne",
+      "sync_note": "comptes ayant envoyé des changements · {{mutations}} mutations, {{rejected}} refusées"
+    },
+    "bricks": {
+      "title": "Modules de la plateforme",
+      "state": {
+        "all": "Actif",
+        "admins": "Admins seulement",
+        "off": "Coupé"
+      },
+      "graphql": "GraphQL",
+      "realtime": "Temps réel",
+      "storage": "Stockage",
+      "vector": "Vecteurs",
+      "cron": "Tâches planifiées",
+      "webhooks": "Webhooks",
+      "chat": "Messagerie",
+      "sync": "Synchronisation hors ligne",
+      "log_drains": "Export des journaux",
+      "metrics": "Rapports",
+      "payments": "Paiements",
+      "accounting": "Comptabilité",
+      "alerts": "Alertes"
+    },
+    "member": {
+      "chat": "Messages non lus",
+      "chat_note": "dans vos conversations",
+      "sync": "Changements en attente",
+      "sync_note": "sur cet appareil, à envoyer au serveur",
+      "payments": "Vos derniers paiements",
+      "payments_empty": "Aucun paiement.",
+      "payment_status": {
+        "pending": "En attente",
+        "succeeded": "Réussi",
+        "failed": "Échoué",
+        "cancelled": "Annulé",
+        "expired": "Expiré",
+        "refunding": "Remboursement en cours",
+        "refunded": "Remboursé"
+      }
+    },
+    "maintenance": {
+      "active": "La maintenance est active : seuls les administrateurs accèdent à la plateforme.",
+      "until": "jusqu’au {{date}}",
+      "pending": "Une maintenance est programmée le {{date}}."
+    },
     "welcome": {
       "title": "Bonjour {{name}}",
       "subtitle": "Voici l’état de la plateforme. Par où voulez-vous commencer ?",

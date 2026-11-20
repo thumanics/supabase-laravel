@@ -1957,6 +1957,87 @@
     }
   },
   "admin_dashboard": {
+    "blocks": {
+      "load_error": "The platform indicators could not be loaded.",
+      "unavailable": "Unavailable right now",
+      "hours": "{{count}} h",
+      "days": "{{count}} d",
+      "severity": {
+        "info": "Info",
+        "warning": "Warning",
+        "critical": "Critical"
+      },
+      "alerts": "Alerts firing",
+      "alerts_note": "{{pending}} waiting for confirmation",
+      "traffic": "API traffic",
+      "traffic_note": "requests · 5xx: {{rate}} · p95: {{p95}} ms",
+      "traffic_covers": "Measured over 7 days at most.",
+      "payments": "Payments collected",
+      "payments_note": "Success: {{rate}} · {{pending}} pending",
+      "accounting": "Accounting",
+      "accounting_note": "drafts to validate",
+      "accounting_closed": "Last closed period: {{month}}",
+      "accounting_none": "No closed period",
+      "sms": "SMS sent",
+      "sms_note": "{{failed}} failed",
+      "gateway_up": "Online",
+      "gateway_down": "Offline",
+      "backups": "Last backup",
+      "backups_never": "None",
+      "backups_note": "old",
+      "backups_late": "Over {{hours}} h",
+      "backups_ok": "Up to date",
+      "advisor": "Advisor",
+      "advisor_note": "critical · {{warning}} warnings",
+      "advisor_none": "No cached analysis: open the Advisor.",
+      "database": "Database",
+      "database_note": "Connections: {{used}} / {{max}} ({{percent}})",
+      "sync": "Offline sync",
+      "sync_note": "accounts that pushed changes · {{mutations}} mutations, {{rejected}} rejected"
+    },
+    "bricks": {
+      "title": "Platform modules",
+      "state": {
+        "all": "On",
+        "admins": "Admins only",
+        "off": "Off"
+      },
+      "graphql": "GraphQL",
+      "realtime": "Realtime",
+      "storage": "Storage",
+      "vector": "Vectors",
+      "cron": "Scheduled tasks",
+      "webhooks": "Webhooks",
+      "chat": "Chat",
+      "sync": "Offline sync",
+      "log_drains": "Log export",
+      "metrics": "Reports",
+      "payments": "Payments",
+      "accounting": "Accounting",
+      "alerts": "Alerts"
+    },
+    "member": {
+      "chat": "Unread messages",
+      "chat_note": "in your conversations",
+      "sync": "Pending changes",
+      "sync_note": "on this device, waiting to reach the server",
+      "payments": "Your latest payments",
+      "payments_empty": "No payments.",
+      "payment_status": {
+        "pending": "Pending",
+        "succeeded": "Succeeded",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "expired": "Expired",
+        "refunding": "Refund in progress",
+        "refunded": "Refunded"
+      }
+    },
+    "maintenance": {
+      "active": "Maintenance is on: only administrators can use the platform.",
+      "until": "until {{date}}",
+      "pending": "A maintenance is scheduled for {{date}}."
+    },
     "welcome": {
       "title": "Hello {{name}}",
       "subtitle": "Here is the state of the platform. Where do you want to start?",

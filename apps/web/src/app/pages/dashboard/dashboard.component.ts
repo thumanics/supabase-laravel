@@ -11,6 +11,15 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { VexBreadcrumbsComponent } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
+import { ApexOptions, VexChartComponent } from '@vex/components/vex-chart/vex-chart.component';
+import { VexSecondaryToolbarComponent } from '@vex/components/vex-secondary-toolbar/vex-secondary-toolbar.component';
+import { FeatureFlagsService } from 'src/app/core/features/feature-flags.service';
+import { OutboxService } from 'src/app/core/offline/outbox.service';
+import { ChatApiService } from '../chat/chat-api.service';
+import { formatBytes } from '../studio/storage/file-size.pipe';
+import { MemberDashboardService, MemberPayment } from './member-dashboard.service';
+import { StudioDashboard, StudioDashboardService, StudioPeriod } from './studio-dashboard.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -53,12 +62,27 @@ export function menuLinks(items: NavigationItem[]): NavigationLink[] {
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatFormFieldModule, MatIconModule, MatSelectModule, TranslateModule]
+  imports: [
+    RouterLink,
+    MatFormFieldModule,
+    MatIconModule,
+    MatSelectModule,
+    TranslateModule,
+    VexBreadcrumbsComponent,
+    VexChartComponent,
+    VexSecondaryToolbarComponent
+  ]
 })
 export class DashboardComponent {
   private readonly service = inject(AdminDashboardService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly studioService = inject(StudioDashboardService);
+  private readonly memberService = inject(MemberDashboardService);
+  private readonly features = inject(FeatureFlagsService);
+  private readonly chatApi = inject(ChatApiService);
+  /** Changes of this device not yet on the server (its sync centre). */
+  readonly pendingChanges = inject(OutboxService).unsynced;
 
   readonly periods = DASHBOARD_PERIODS;
   /** Greeting of the welcome card. */
@@ -75,6 +99,34 @@ export class DashboardComponent {
   readonly data = signal<DashboardData | null>(null);
   readonly loading = signal(false);
   readonly failed = signal(false);
+
+  /** The blocks of `GET /api/studio/dashboard` (administrators only). */
+  readonly studio = signal<StudioDashboard | null>(null);
+  readonly studioFailed = signal(false);
+  readonly bricks = computed(() =>
+    Object.entries(this.studio()?.features ?? {}).map(([key, state]) => ({ key, state }))
+  );
+
+  /** What an account that is not an administrator sees: unread messages, own payments. */
+  readonly chatEnabled = this.features.isEnabled('chat');
+  readonly paymentsEnabled = this.features.isEnabled('payments');
+  readonly syncEnabled = this.features.isEnabled('sync');
+  readonly unreadMessages = signal<number | null>(null);
+  readonly payments = signal<MemberPayment[] | null>(null);
+
+  readonly trafficOptions: ApexOptions = {
+    chart: { type: 'area', height: 56, sparkline: { enabled: true }, animations: { enabled: false } },
+    stroke: { width: 1.5, curve: 'straight' },
+    fill: { opacity: 0.15 },
+    colors: ['#4F46E5'],
+    tooltip: { enabled: false }
+  };
+
+  readonly trafficSeries = computed(() => {
+    const traffic = this.studio()?.traffic;
+
+    return [{ name: 'requests', data: traffic?.available ? traffic.series : [] }];
+  });
 
   private readonly lang = toSignal(
     this.translate.onLangChange.pipe(map((event) => event.lang)),
@@ -101,10 +153,32 @@ export class DashboardComponent {
   });
 
   private request: Subscription | null = null;
+  private studioRequest: Subscription | null = null;
 
   constructor() {
     if (this.isAdmin) {
       this.load();
+    } else {
+      this.loadMember();
+    }
+  }
+
+  private loadMember(): void {
+    if (this.chatEnabled) {
+      void this.chatApi.channels().then((result) => {
+        this.unreadMessages.set(
+          result.data ? result.data.reduce((total, channel) => total + channel.unread_count, 0) : null
+        );
+      });
+    }
+    if (this.paymentsEnabled) {
+      this.memberService
+        .recentPayments()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (payments) => this.payments.set(payments),
+          error: () => this.payments.set(null)
+        });
     }
   }
 
@@ -119,6 +193,16 @@ export class DashboardComponent {
 
   load(): void {
     this.request?.unsubscribe();
+    this.studioRequest?.unsubscribe();
+    this.studioFailed.set(false);
+    const period: StudioPeriod = this.days() === 7 ? '7d' : '30d';
+    this.studioRequest = this.studioService
+      .load(period)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => this.studio.set(data),
+        error: () => this.studioFailed.set(true)
+      });
     this.loading.set(true);
     this.failed.set(false);
 
@@ -157,5 +241,47 @@ export class DashboardComponent {
 
   formatNumber(value: number): string {
     return new Intl.NumberFormat(this.lang()).format(value);
+  }
+
+  formatPercent(value: number | null | undefined): string {
+    return value === null || value === undefined
+      ? '–'
+      : new Intl.NumberFormat(this.lang(), { maximumFractionDigits: 1 }).format(value) + ' %';
+  }
+
+  /** An amount in minor units: no decimals for XOF, two for EUR (the exponent of the API). */
+  formatMoney(amount: number, currency: string, exponent: number): string {
+    try {
+      return new Intl.NumberFormat(this.lang(), {
+        style: 'currency',
+        currency,
+        minimumFractionDigits: exponent,
+        maximumFractionDigits: exponent
+      }).format(amount / 10 ** exponent);
+    } catch {
+      return `${this.formatNumber(amount / 10 ** exponent)} ${currency}`;
+    }
+  }
+
+  formatBytes(bytes: number): string {
+    return formatBytes(bytes);
+  }
+
+  formatMonth(date: string): string {
+    return new Intl.DateTimeFormat(this.lang(), { month: 'long', year: 'numeric' }).format(
+      parseDay(date)
+    );
+  }
+
+  formatAge(hours: number | null): string {
+    if (hours === null) {
+      return '–';
+    }
+
+    return hours < 48
+      ? this.translate.instant('admin_dashboard.blocks.hours', { count: this.formatNumber(hours) })
+      : this.translate.instant('admin_dashboard.blocks.days', {
+          count: this.formatNumber(Math.floor(hours / 24))
+        });
   }
 }

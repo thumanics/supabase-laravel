@@ -91,6 +91,38 @@ class AdvisorService
         ];
     }
 
+    /**
+     * What the cached report says (open findings per severity), without ever
+     * running the rules: null when no report is cached right now. For the
+     * dashboard, which must not trigger a full analysis.
+     *
+     * @return array{checked_at: string, critical: int, warning: int, info: int}|null
+     */
+    public function cachedSummary(): ?array
+    {
+        /** @var array<string, mixed>|null $computed */
+        $computed = Cache::get(self::CACHE_KEY);
+
+        if (! is_array($computed) || ! is_array($computed['findings'] ?? null)) {
+            return null;
+        }
+
+        $dismissed = $this->dismissed();
+        $count = ['critical' => 0, 'warning' => 0, 'info' => 0];
+
+        foreach ($computed['findings'] as $finding) {
+            if (isset($dismissed[$finding['rule']."\0".$finding['object']])) {
+                continue;
+            }
+            $severity = (string) $finding['severity'];
+            if (isset($count[$severity])) {
+                $count[$severity]++;
+            }
+        }
+
+        return ['checked_at' => (string) $computed['checked_at']] + $count;
+    }
+
     public function dismiss(string $rule, string $object, ?int $userId): void
     {
         DB::table('studio_advisor_dismissals')->updateOrInsert(

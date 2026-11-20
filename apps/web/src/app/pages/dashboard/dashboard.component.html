@@ -1,26 +1,66 @@
-<div class="sp-page">
-  <header class="sp-header">
-    <span class="sp-hero-icon" aria-hidden="true">
-      <mat-icon svgIcon="mat:space_dashboard"></mat-icon>
-    </span>
-    <h1 class="sp-title">{{ 'menu.home' | translate }}</h1>
-    <span class="sp-grow"></span>
-    @if (isAdmin) {
-      <mat-form-field subscriptSizing="dynamic" class="w-44">
-        <mat-label>{{ 'admin_dashboard.period' | translate }}</mat-label>
-        <mat-select id="dashboard-period" [value]="days()" (selectionChange)="setPeriod($event.value)">
-          @for (option of periods; track option) {
-            <mat-option [value]="option">
-              {{ 'admin_dashboard.period_days' | translate: { days: option } }}
-            </mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    }
-  </header>
+<vex-secondary-toolbar [current]="'menu.home' | translate">
+  <vex-breadcrumbs [crumbs]="['menu.home' | translate]" class="flex-auto"></vex-breadcrumbs>
+  @if (isAdmin) {
+    <mat-form-field subscriptSizing="dynamic" class="w-44">
+      <mat-label>{{ 'admin_dashboard.period' | translate }}</mat-label>
+      <mat-select id="dashboard-period" [value]="days()" (selectionChange)="setPeriod($event.value)">
+        @for (option of periods; track option) {
+          <mat-option [value]="option">
+            {{ 'admin_dashboard.period_days' | translate: { days: option } }}
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  }
+</vex-secondary-toolbar>
 
-  <div class="dashboard sp-stack">
+<div class="dashboard container p-6 sp-stack">
   @if (!isAdmin) {
+    <div class="dashboard__grid" data-testid="member-cards">
+      @if (chatEnabled) {
+        <a class="dashboard__card card" routerLink="/index/chat">
+          <div class="dashboard__card-head">
+            <span class="dashboard__tile-icon dashboard__tile-icon--primary" aria-hidden="true">
+              <mat-icon svgIcon="mat:forum"></mat-icon>
+            </span>
+            <h2 class="dashboard__card-title">{{ 'admin_dashboard.member.chat' | translate }}</h2>
+          </div>
+          <div class="dashboard__figure">{{ unreadMessages() === null ? '–' : formatNumber(unreadMessages() ?? 0) }}</div>
+          <div class="dashboard__muted">{{ 'admin_dashboard.member.chat_note' | translate }}</div>
+        </a>
+      }
+      @if (syncEnabled) {
+        <a class="dashboard__card card" routerLink="/index/settings/sync">
+          <div class="dashboard__card-head">
+            <span class="dashboard__tile-icon dashboard__tile-icon--teal" aria-hidden="true">
+              <mat-icon svgIcon="mat:sync"></mat-icon>
+            </span>
+            <h2 class="dashboard__card-title">{{ 'admin_dashboard.member.sync' | translate }}</h2>
+          </div>
+          <div class="dashboard__figure">{{ formatNumber(pendingChanges()) }}</div>
+          <div class="dashboard__muted">{{ 'admin_dashboard.member.sync_note' | translate }}</div>
+        </a>
+      }
+      @if (paymentsEnabled && payments(); as list) {
+        <section class="dashboard__card dashboard__card--wide card" data-testid="member-payments">
+          <div class="dashboard__card-head">
+            <span class="dashboard__tile-icon dashboard__tile-icon--purple" aria-hidden="true">
+              <mat-icon svgIcon="mat:payments"></mat-icon>
+            </span>
+            <h2 class="dashboard__card-title">{{ 'admin_dashboard.member.payments' | translate }}</h2>
+          </div>
+          @for (payment of list; track payment.id) {
+            <div class="dashboard__line">
+              <span>{{ payment.amount_display }}</span>
+              <span class="dashboard__muted">{{ payment.description || payment.provider }}</span>
+              <span class="sp-pill">{{ 'admin_dashboard.member.payment_status.' + payment.status | translate }}</span>
+            </div>
+          } @empty {
+            <p class="dashboard__muted">{{ 'admin_dashboard.member.payments_empty' | translate }}</p>
+          }
+        </section>
+      }
+    </div>
     <p class="dashboard__notice">{{ 'admin_dashboard.member_notice' | translate }}</p>
     @if (links().length > 0) {
       <nav class="dashboard__links" [attr.aria-label]="'admin_dashboard.member_links' | translate">
@@ -40,6 +80,24 @@
           {{ 'admin_dashboard.retry' | translate }}
         </button>
       </div>
+    }
+
+    @if (studio()?.maintenance; as maintenance) {
+      @if (maintenance.available && (maintenance.active || maintenance.pending)) {
+        <a class="dashboard__banner card" routerLink="/index/settings/show" [queryParams]="{ tab: 'maintenance' }" role="status">
+          <mat-icon svgIcon="mat:engineering" class="icon-sm"></mat-icon>
+          <span>
+            @if (maintenance.active) {
+              {{ 'admin_dashboard.maintenance.active' | translate }}
+              @if (maintenance.until) {
+                · {{ 'admin_dashboard.maintenance.until' | translate: { date: formatMoment(maintenance.until) } }}
+              }
+            } @else {
+              {{ 'admin_dashboard.maintenance.pending' | translate: { date: formatMoment(maintenance.scheduled_at) } }}
+            }
+          </span>
+        </a>
+      }
     }
 
     @if (data(); as dashboard) {
@@ -102,6 +160,232 @@
           </div>
         </div>
       </div>
+
+      @if (studioFailed()) {
+        <div class="dashboard__panel dashboard__error card" role="alert">
+          <span>{{ 'admin_dashboard.blocks.load_error' | translate }}</span>
+          <button type="button" class="dashboard__link" (click)="load()">
+            {{ 'admin_dashboard.retry' | translate }}
+          </button>
+        </div>
+      }
+
+      @if (studio(); as s) {
+        <div class="dashboard__grid" data-testid="admin-cards">
+          @if (s.alerts; as a) {
+            <a class="dashboard__card card" routerLink="/index/studio/alerts" data-testid="card-alerts">
+              <div class="dashboard__card-head">
+                <span class="dashboard__tile-icon dashboard__tile-icon--orange" aria-hidden="true">
+                  <mat-icon svgIcon="mat:notifications_active"></mat-icon>
+                </span>
+                <h2 class="dashboard__card-title">{{ 'admin_dashboard.blocks.alerts' | translate }}</h2>
+              </div>
+              @if (a.available) {
+                <div class="dashboard__figure">{{ formatNumber(a.firing) }}</div>
+                <div class="dashboard__muted">
+                  {{ 'admin_dashboard.blocks.alerts_note' | translate: { pending: a.pending } }}
+                </div>
+                @if (a.most_severe; as worst) {
+                  <div class="dashboard__line">
+                    <span class="sp-pill" [class.sp-pill--warn]="worst.severity !== 'info'">{{ 'admin_dashboard.blocks.severity.' + worst.severity | translate }}</span>
+                    <span class="dashboard__ellipsis">{{ worst.name }}</span>
+                  </div>
+                }
+              } @else {
+                <p class="dashboard__muted">{{ 'admin_dashboard.blocks.unavailable' | translate }}</p>
+              }
+            </a>
+          }
+
+          @if (s.traffic; as t) {
+            <a class="dashboard__card card" routerLink="/index/studio/reports" data-testid="card-traffic">
+              <div class="dashboard__card-head">
+                <span class="dashboard__tile-icon dashboard__tile-icon--primary" aria-hidden="true">
+                  <mat-icon svgIcon="mat:insights"></mat-icon>
+                </span>
+                <h2 class="dashboard__card-title">{{ 'admin_dashboard.blocks.traffic' | translate }}</h2>
+              </div>
+              @if (t.available) {
+                <div class="dashboard__figure">{{ formatNumber(t.requests) }}</div>
+                <div class="dashboard__muted">
+                  {{ 'admin_dashboard.blocks.traffic_note' | translate: { rate: formatPercent(t.error_rate_5xx), p95: t.p95_ms === null ? '–' : formatNumber(t.p95_ms) } }}
+                </div>
+                @if (t.series.length > 1) {
+                  <vex-chart [options]="trafficOptions" [series]="trafficSeries()"></vex-chart>
+                }
+                @if (days() === 30) {
+                  <div class="dashboard__muted">{{ 'admin_dashboard.blocks.traffic_covers' | translate }}</div>
+                }
+              } @else {
+                <p class="dashboard__muted">{{ 'admin_dashboard.blocks.unavailable' | translate }}</p>
+              }
+            </a>
+          }
+
+          @if (s.payments; as p) {
+            <a class="dashboard__card card" routerLink="/index/studio/payments" data-testid="card-payments">
+              <div class="dashboard__card-head">
+                <span class="dashboard__tile-icon dashboard__tile-icon--purple" aria-hidden="true">
+                  <mat-icon svgIcon="mat:payments"></mat-icon>
+                </span>
+                <h2 class="dashboard__card-title">{{ 'admin_dashboard.blocks.payments' | translate }}</h2>
+              </div>
+              @if (p.available) {
+                @for (row of p.collected; track row.currency) {
+                  <div class="dashboard__figure dashboard__figure--md">{{ formatMoney(row.amount, row.currency, row.exponent) }}</div>
+                } @empty {
+                  <div class="dashboard__figure">0</div>
+                }
+                <div class="dashboard__muted">
+                  {{ 'admin_dashboard.blocks.payments_note' | translate: { rate: formatPercent(p.success_rate), pending: p.pending } }}
+                </div>
+              } @else {
+                <p class="dashboard__muted">{{ 'admin_dashboard.blocks.unavailable' | translate }}</p>
+              }
+            </a>
+          }
+
+          @if (s.accounting; as c) {
+            <a class="dashboard__card card" routerLink="/index/studio/accounting" data-testid="card-accounting">
+              <div class="dashboard__card-head">
+                <span class="dashboard__tile-icon dashboard__tile-icon--teal" aria-hidden="true">
+                  <mat-icon svgIcon="mat:account_balance"></mat-icon>
+                </span>
+                <h2 class="dashboard__card-title">{{ 'admin_dashboard.blocks.accounting' | translate }}</h2>
+              </div>
+              @if (c.available) {
+                <div class="dashboard__figure">{{ formatNumber(c.drafts) }}</div>
+                <div class="dashboard__muted">{{ 'admin_dashboard.blocks.accounting_note' | translate }}</div>
+                <div class="dashboard__muted">
+                  @if (c.last_closed_period; as closed) {
+                    {{ 'admin_dashboard.blocks.accounting_closed' | translate: { month: formatMonth(closed.ends_on) } }}
+                  } @else {
+                    {{ 'admin_dashboard.blocks.accounting_none' | translate }}
+                  }
+                </div>
+              } @else {
+                <p class="dashboard__muted">{{ 'admin_dashboard.blocks.unavailable' | translate }}</p>
+              }
+            </a>
+          }
+
+          @if (s.sms; as m) {
+            <a class="dashboard__card card" routerLink="/index/studio/sms" data-testid="card-sms">
+              <div class="dashboard__card-head">
+                <span class="dashboard__tile-icon dashboard__tile-icon--teal" aria-hidden="true">
+                  <mat-icon svgIcon="mat:sms"></mat-icon>
+                </span>
+                <h2 class="dashboard__card-title">{{ 'admin_dashboard.blocks.sms' | translate }}</h2>
+              </div>
+              @if (m.available) {
+                <div class="dashboard__figure">{{ formatNumber(m.sent) }}</div>
+                <div class="dashboard__muted">
+                  {{ 'admin_dashboard.blocks.sms_note' | translate: { failed: formatNumber(m.failed) } }}
+                </div>
+                @for (gateway of m.gateways; track gateway.name) {
+                  <div class="dashboard__line">
+                    <span class="dashboard__ellipsis">{{ gateway.name }}</span>
+                    <span
+                      class="sp-pill"
+                      [class.sp-pill--ok]="gateway.reachable !== false && gateway.device_online !== false"
+                      [class.sp-pill--warn]="gateway.reachable === false || gateway.device_online === false">
+                      {{ (gateway.reachable === false || gateway.device_online === false ? 'admin_dashboard.blocks.gateway_down' : 'admin_dashboard.blocks.gateway_up') | translate }}
+                    </span>
+                  </div>
+                }
+              } @else {
+                <p class="dashboard__muted">{{ 'admin_dashboard.blocks.unavailable' | translate }}</p>
+              }
+            </a>
+          }
+
+          @if (s.backups; as b) {
+            <a class="dashboard__card card" routerLink="/index/studio/backups" data-testid="card-backups">
+              <div class="dashboard__card-head">
+                <span class="dashboard__tile-icon dashboard__tile-icon--purple" aria-hidden="true">
+                  <mat-icon svgIcon="mat:backup"></mat-icon>
+                </span>
+                <h2 class="dashboard__card-title">{{ 'admin_dashboard.blocks.backups' | translate }}</h2>
+              </div>
+              @if (b.available) {
+                <div class="dashboard__figure dashboard__figure--md">
+                  {{ b.last_at ? formatAge(b.age_hours) : ('admin_dashboard.blocks.backups_never' | translate) }}
+                </div>
+                <div class="dashboard__line">
+                  <span class="dashboard__muted">{{ b.last_at ? ('admin_dashboard.blocks.backups_note' | translate) : '' }}</span>
+                  <span class="sp-pill" [class.sp-pill--ok]="!b.stale" [class.sp-pill--warn]="b.stale" data-testid="backup-pill">
+                    {{ (b.stale ? 'admin_dashboard.blocks.backups_late' : 'admin_dashboard.blocks.backups_ok') | translate: { hours: b.threshold_hours } }}
+                  </span>
+                </div>
+              } @else {
+                <p class="dashboard__muted">{{ 'admin_dashboard.blocks.unavailable' | translate }}</p>
+              }
+            </a>
+          }
+
+          @if (s.advisor; as v) {
+            <a class="dashboard__card card" routerLink="/index/studio/advisor" data-testid="card-advisor">
+              <div class="dashboard__card-head">
+                <span class="dashboard__tile-icon dashboard__tile-icon--orange" aria-hidden="true">
+                  <mat-icon svgIcon="mat:fact_check"></mat-icon>
+                </span>
+                <h2 class="dashboard__card-title">{{ 'admin_dashboard.blocks.advisor' | translate }}</h2>
+              </div>
+              @if (v.available) {
+                @if (v.cached) {
+                  <div class="dashboard__figure">{{ formatNumber(v.critical ?? 0) }}</div>
+                  <div class="dashboard__muted">
+                    {{ 'admin_dashboard.blocks.advisor_note' | translate: { warning: formatNumber(v.warning ?? 0) } }}
+                  </div>
+                } @else {
+                  <div class="dashboard__figure">–</div>
+                  <div class="dashboard__muted">{{ 'admin_dashboard.blocks.advisor_none' | translate }}</div>
+                }
+              } @else {
+                <p class="dashboard__muted">{{ 'admin_dashboard.blocks.unavailable' | translate }}</p>
+              }
+            </a>
+          }
+
+          @if (s.database; as d) {
+            <a class="dashboard__card card" routerLink="/index/studio/connections" data-testid="card-database">
+              <div class="dashboard__card-head">
+                <span class="dashboard__tile-icon dashboard__tile-icon--primary" aria-hidden="true">
+                  <mat-icon svgIcon="mat:storage"></mat-icon>
+                </span>
+                <h2 class="dashboard__card-title">{{ 'admin_dashboard.blocks.database' | translate }}</h2>
+              </div>
+              @if (d.available) {
+                <div class="dashboard__figure dashboard__figure--md">{{ formatBytes(d.size_bytes) }}</div>
+                <div class="dashboard__muted">
+                  {{ 'admin_dashboard.blocks.database_note' | translate: { used: formatNumber(d.connections), max: formatNumber(d.max_connections), percent: formatPercent(d.connections_percent) } }}
+                </div>
+              } @else {
+                <p class="dashboard__muted">{{ 'admin_dashboard.blocks.unavailable' | translate }}</p>
+              }
+            </a>
+          }
+
+          @if (s.sync; as y) {
+            <a class="dashboard__card card" routerLink="/index/settings/sync" data-testid="card-sync">
+              <div class="dashboard__card-head">
+                <span class="dashboard__tile-icon dashboard__tile-icon--teal" aria-hidden="true">
+                  <mat-icon svgIcon="mat:sync"></mat-icon>
+                </span>
+                <h2 class="dashboard__card-title">{{ 'admin_dashboard.blocks.sync' | translate }}</h2>
+              </div>
+              @if (y.available) {
+                <div class="dashboard__figure">{{ formatNumber(y.accounts) }}</div>
+                <div class="dashboard__muted">
+                  {{ 'admin_dashboard.blocks.sync_note' | translate: { mutations: formatNumber(y.mutations), rejected: formatNumber(y.rejected) } }}
+                </div>
+              } @else {
+                <p class="dashboard__muted">{{ 'admin_dashboard.blocks.unavailable' | translate }}</p>
+              }
+            </a>
+          }
+        </div>
+      }
 
       <div class="dashboard__row">
         <section class="dashboard__panel dashboard__panel--chart card" aria-labelledby="dashboard-chart-title">
@@ -226,6 +510,22 @@
               </li>
             }
           </ul>
+          @if (bricks().length > 0) {
+            <h3 class="dashboard__subtitle">{{ 'admin_dashboard.bricks.title' | translate }}</h3>
+            <ul class="services" data-testid="bricks">
+              @for (brick of bricks(); track brick.key) {
+                <li class="services__item">
+                  <span class="services__name">{{ 'admin_dashboard.bricks.' + brick.key | translate }}</span>
+                  <span
+                    class="services__state sp-pill"
+                    [class.sp-pill--ok]="brick.state === 'all'"
+                    [class.sp-pill--warn]="brick.state !== 'all'">
+                    {{ 'admin_dashboard.bricks.state.' + brick.state | translate }}
+                  </span>
+                </li>
+              }
+            </ul>
+          }
         </section>
       </div>
 
@@ -258,5 +558,4 @@
       <p class="dashboard__notice" role="status">{{ 'admin_dashboard.loading' | translate }}</p>
     }
   }
-</div>
 </div>

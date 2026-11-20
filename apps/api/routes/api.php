@@ -41,6 +41,7 @@ use App\Http\Controllers\Studio\AlertRulesController;
 use App\Http\Controllers\Studio\AlertsController;
 use App\Http\Controllers\Studio\AlertSilencesController;
 use App\Http\Controllers\Studio\ConnectionsController;
+use App\Http\Controllers\Studio\DashboardController as StudioDashboardController;
 use App\Http\Controllers\Studio\DatabaseBackupController;
 use App\Http\Controllers\Studio\DatabaseStatusController;
 use App\Http\Controllers\Studio\LogDrainsController;
@@ -327,6 +328,7 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
 
         // Dashboard: key figures, sign-ins per day, state of the services.
         Route::get('/admin/dashboard', DashboardController::class)->name('admin.dashboard');
+        Route::get('/studio/dashboard', StudioDashboardController::class)->middleware('throttle:60,1')->name('studio.dashboard');
 
         // Job history (job_statuses, every queued job): administrators only.
         Route::get('/admin/jobs', [JobHistoryController::class, 'index'])->name('admin.jobs.index');

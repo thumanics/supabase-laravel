@@ -13,7 +13,14 @@ import { NavigationItem } from 'src/app/core/navigation/navigation-item.interfac
 import { NavigationService } from 'src/app/core/navigation/navigation.service';
 import { AuthService } from 'src/app/services/auth-service';
 import { environment } from 'src/environments/environment';
+import { signal } from '@angular/core';
+import { VexConfigService } from '@vex/config/vex-config.service';
+import { BehaviorSubject } from 'rxjs';
+import { FeatureFlagsService } from 'src/app/core/features/feature-flags.service';
+import { OutboxService } from 'src/app/core/offline/outbox.service';
+import { ChatApiService } from '../chat/chat-api.service';
 import { AdminDashboardService, DashboardData } from './admin-dashboard.service';
+import { StudioDashboard } from './studio-dashboard.service';
 import { buildBarChart, niceScale, parseDay } from './dashboard-chart';
 import { DashboardComponent, menuLinks } from './dashboard.component';
 
@@ -37,6 +44,33 @@ const MENU: NavigationItem[] = [
 ];
 
 const URL = `${environment.apiUrl.replace(/\/+$/, '')}/admin/dashboard`;
+const API = environment.apiUrl.replace(/\/+$/, '');
+
+const STUDIO: StudioDashboard = {
+  period: '7d',
+  generated_at: '2026-10-21T08:00:00+00:00',
+  features: { payments: 'all', chat: 'admins', cron: 'off' },
+  alerts: {
+    available: true,
+    rules: 3,
+    firing: 2,
+    pending: 1,
+    most_severe: { name: 'Erreurs 5xx', severity: 'critical', since: null }
+  },
+  traffic: { available: true, enabled: true, covers: '7d', requests: 12345, error_rate_5xx: 0.5, p95_ms: 120, series: [1, 2, 3] },
+  payments: {
+    available: true,
+    collected: [{ currency: 'XOF', amount: 1500000, payments: 3, exponent: 0 }],
+    total: 5,
+    success_rate: 80,
+    pending: 1
+  },
+  sms: { available: false },
+  backups: { available: true, last_at: '2026-10-19T08:00:00+00:00', age_hours: 30, stale: true, threshold_hours: 26 },
+  maintenance: { available: true, active: true, pending: false, until: null, scheduled_at: null }
+};
+const STUDIO_URL = `${API}/studio/dashboard`;
+const PAYMENTS_URL = `${API}/payments`;
 
 const DATA: DashboardData = {
   days: 7,
@@ -133,7 +167,20 @@ describe('DashboardComponent', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: AuthService, useValue: { getRolesNames: () => roles } },
-        { provide: NavigationService, useValue: { items$: of(MENU) } }
+        { provide: NavigationService, useValue: { items$: of(MENU) } },
+        { provide: FeatureFlagsService, useValue: { isEnabled: (key: string) => ['chat', 'payments', 'sync'].includes(key) } },
+        { provide: OutboxService, useValue: { unsynced: signal(2) } },
+        {
+          provide: VexConfigService,
+          useValue: {
+            config$: new BehaviorSubject({ toolbar: { fixed: true }, layout: 'vertical' }),
+            select: () => of('vertical')
+          }
+        },
+        {
+          provide: ChatApiService,
+          useValue: { channels: () => Promise.resolve({ data: [{ unread_count: 3 }, { unread_count: 4 }], error: null }) }
+        }
       ]
     });
     http = TestBed.inject(HttpTestingController);
@@ -143,7 +190,18 @@ describe('DashboardComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  afterEach(() => http.verify());
+  function flushStudio(data: StudioDashboard = STUDIO): void {
+    http
+      .match((req) => req.url === STUDIO_URL)
+      .filter((req) => !req.cancelled)
+      .forEach((req) => req.flush({ data }));
+  }
+
+  afterEach(() => {
+    flushStudio();
+    http.match((req) => req.url === PAYMENTS_URL).forEach((req) => req.flush({ data: [] }));
+    http.verify();
+  });
 
   it('calls nothing for an account that is not an administrator', () => {
     const element = create(['user']);
@@ -176,7 +234,8 @@ describe('DashboardComponent', () => {
     fixture.detectChanges();
 
     expect(element.querySelectorAll('h1').length).toBe(1);
-    expect(element.querySelector('.sp-header #dashboard-period')).not.toBeNull();
+    expect(element.querySelector('vex-secondary-toolbar #dashboard-period')).not.toBeNull();
+    expect(element.querySelector('.sp-header')).toBeNull();
     expect(element.querySelector('.dashboard__links')).toBeNull();
   });
 
@@ -242,5 +301,70 @@ describe('DashboardComponent', () => {
 
     expect(element.querySelector('[role="alert"]')).toBeNull();
     expect(element.querySelector('.dashboard__tiles')).not.toBeNull();
+  });
+
+  it('shows the Studio blocks, each linking to its screen, and says when one is unavailable', () => {
+    const element = create(['admin']);
+    http.expectOne((req) => req.url === URL).flush({ data: DATA });
+    flushStudio();
+    fixture.detectChanges();
+
+    const card = (name: string): HTMLElement => element.querySelector<HTMLElement>(`[data-testid="card-${name}"]`)!;
+
+    expect(card('alerts').getAttribute('href')).toBe('/index/studio/alerts');
+    expect(card('alerts').textContent).toContain('Erreurs 5xx');
+    expect(card('traffic').getAttribute('href')).toBe('/index/studio/reports');
+    expect(card('payments').getAttribute('href')).toBe('/index/studio/payments');
+    // XOF has no decimals.
+    expect(card('payments').textContent).toMatch(/1\D?500\D?000/);
+    expect(card('payments').textContent).not.toContain(',00');
+    expect(card('sms').textContent).toContain('admin_dashboard.blocks.unavailable');
+    expect(card('backups').querySelector('[data-testid="backup-pill"]')?.classList).toContain('sp-pill--warn');
+    // Blocks the API left out (brick off) are not drawn.
+    expect(element.querySelector('[data-testid="card-accounting"]')).toBeNull();
+    expect(element.querySelector('[data-testid="card-sync"]')).toBeNull();
+    expect(element.querySelectorAll('[data-testid="bricks"] .services__item').length).toBe(3);
+    expect(element.querySelector('[role="status"][href]')?.getAttribute('href')).toBe('/index/settings/show?tab=maintenance');
+  });
+
+  it('asks the studio endpoint again for the new period', () => {
+    create(['admin']);
+    http.expectOne((req) => req.url === URL).flush({ data: DATA });
+    expect(http.match((req) => req.url === STUDIO_URL && req.params.get('period') === '7d').length).toBe(1);
+
+    fixture.componentInstance.setPeriod(30);
+
+    http.expectOne((req) => req.url === URL && req.params.get('days') === '30').flush({ data: DATA });
+    const studio = http.expectOne((req) => req.url === STUDIO_URL);
+    expect(studio.request.params.get('period')).toBe('30d');
+    studio.flush({ data: { ...STUDIO, period: '30d' } });
+  });
+
+  it('keeps the rest of the page when the studio endpoint fails', () => {
+    const element = create(['admin']);
+    http.expectOne((req) => req.url === URL).flush({ data: DATA });
+    http.expectOne((req) => req.url === STUDIO_URL).flush('boom', { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(element.querySelector('.dashboard__tiles')).not.toBeNull();
+    expect(element.querySelector('[data-testid="admin-cards"]')).toBeNull();
+    expect(element.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
+  it('gives a member their own cards and never calls an admin endpoint', async () => {
+    const element = create(['user']);
+    await fixture.whenStable();
+    http.match((req) => req.url === PAYMENTS_URL).forEach((req) =>
+      req.flush({ data: [{ id: 'p1', provider: 'wave', status: 'succeeded', amount: 5000, currency: 'XOF', amount_display: '5 000 XOF', description: 'Abonnement', created_at: null }] })
+    );
+    fixture.detectChanges();
+
+    http.expectNone((req) => req.url === URL || req.url === STUDIO_URL);
+    const cards = element.querySelector('[data-testid="member-cards"]')!;
+    expect(cards.textContent).toContain('7');
+    expect(cards.querySelector('a[href="/index/settings/sync"]')?.textContent).toContain('2');
+    expect(element.querySelector('[data-testid="member-payments"]')?.textContent).toContain('5 000 XOF');
+    expect(element.querySelector('vex-secondary-toolbar')).not.toBeNull();
+    expect(element.querySelector('.dashboard__tiles')).toBeNull();
   });
 });

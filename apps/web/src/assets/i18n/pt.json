@@ -1956,6 +1956,87 @@
     }
   },
   "admin_dashboard": {
+    "blocks": {
+      "load_error": "Não foi possível carregar os indicadores da plataforma.",
+      "unavailable": "Indisponível neste momento",
+      "hours": "{{count}} h",
+      "days": "{{count}} d",
+      "severity": {
+        "info": "Info",
+        "warning": "Aviso",
+        "critical": "Crítico"
+      },
+      "alerts": "Alertas ativos",
+      "alerts_note": "{{pending}} a aguardar confirmação",
+      "traffic": "Tráfego da API",
+      "traffic_note": "pedidos · 5xx: {{rate}} · p95: {{p95}} ms",
+      "traffic_covers": "Medido em 7 dias no máximo.",
+      "payments": "Pagamentos recebidos",
+      "payments_note": "Sucesso: {{rate}} · {{pending}} pendentes",
+      "accounting": "Contabilidade",
+      "accounting_note": "rascunhos a validar",
+      "accounting_closed": "Último período encerrado: {{month}}",
+      "accounting_none": "Nenhum período encerrado",
+      "sms": "SMS enviados",
+      "sms_note": "{{failed}} falhados",
+      "gateway_up": "Online",
+      "gateway_down": "Offline",
+      "backups": "Último backup",
+      "backups_never": "Nenhum",
+      "backups_note": "de antiguidade",
+      "backups_late": "Mais de {{hours}} h",
+      "backups_ok": "Atualizado",
+      "advisor": "Consultor",
+      "advisor_note": "críticos · {{warning}} avisos",
+      "advisor_none": "Nenhuma análise em cache: abra o Consultor.",
+      "database": "Base de dados",
+      "database_note": "Ligações: {{used}} / {{max}} ({{percent}})",
+      "sync": "Sincronização offline",
+      "sync_note": "contas que enviaram alterações · {{mutations}} mutações, {{rejected}} recusadas"
+    },
+    "bricks": {
+      "title": "Módulos da plataforma",
+      "state": {
+        "all": "Ativo",
+        "admins": "Só administradores",
+        "off": "Desligado"
+      },
+      "graphql": "GraphQL",
+      "realtime": "Tempo real",
+      "storage": "Armazenamento",
+      "vector": "Vetores",
+      "cron": "Tarefas agendadas",
+      "webhooks": "Webhooks",
+      "chat": "Mensagens",
+      "sync": "Sincronização offline",
+      "log_drains": "Exportação de registos",
+      "metrics": "Relatórios",
+      "payments": "Pagamentos",
+      "accounting": "Contabilidade",
+      "alerts": "Alertas"
+    },
+    "member": {
+      "chat": "Mensagens não lidas",
+      "chat_note": "nas suas conversas",
+      "sync": "Alterações pendentes",
+      "sync_note": "neste dispositivo, a aguardar envio ao servidor",
+      "payments": "Os seus últimos pagamentos",
+      "payments_empty": "Nenhum pagamento.",
+      "payment_status": {
+        "pending": "Pendente",
+        "succeeded": "Concluído",
+        "failed": "Falhado",
+        "cancelled": "Cancelado",
+        "expired": "Expirado",
+        "refunding": "Reembolso em curso",
+        "refunded": "Reembolsado"
+      }
+    },
+    "maintenance": {
+      "active": "A manutenção está ativa: só os administradores acedem à plataforma.",
+      "until": "até {{date}}",
+      "pending": "Está agendada uma manutenção para {{date}}."
+    },
     "welcome": {
       "title": "Olá {{name}}",
       "subtitle": "Este é o estado da plataforma. Por onde quer começar?",
