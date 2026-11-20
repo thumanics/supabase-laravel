@@ -1,0 +1,166 @@
+<div class="sp-page">
+  <vex-page-toolbar
+    [title]="'studio_email_templates.templates.' + i18nKey(key()) + '.name' | translate"
+    [trail]="[{ label: ('studio_email_templates.title' | translate), link: '/index/studio/email-templates' }]">
+    <button mat-stroked-button type="button" data-testid="et-reset" [disabled]="isDefaultText() || saving()" (click)="resetToDefault()">
+      {{ 'studio_email_templates.editor.reset' | translate }}
+    </button>
+    <button mat-flat-button color="primary" type="button" data-testid="et-save" [disabled]="!canSave()" (click)="save()">
+      {{ 'studio_ops.common.save' | translate }}
+    </button>
+  </vex-page-toolbar>
+  <header class="sp-header sp-header--tabs">
+    <div class="sp-tabbar">
+      <nav class="et-locales" [attr.aria-label]="'studio_email_templates.editor.language' | translate">
+        @for (locale of locales; track locale) {
+          <a
+            class="sp-pill"
+            [class.sp-pill--info]="locale === this.locale()"
+            [routerLink]="['/index/studio/email-templates', key(), locale]"
+            [attr.data-testid]="'et-locale-' + locale"
+            [attr.aria-current]="locale === this.locale() ? 'page' : null">
+            {{ 'studio_email_templates.locales.' + locale | translate }}
+          </a>
+        }
+        @if (dirty()) {
+          <span class="sp-muted sp-small" data-testid="et-dirty">{{ 'studio_email_templates.editor.dirty' | translate }}</span>
+        }
+      </nav>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (loadError(); as failure) {
+    <p role="alert" class="sp-alert" data-testid="et-load-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
+  }
+
+  @if (detail(); as template) {
+    <div class="et-grid">
+      <section class="et-card" aria-labelledby="et-edit-title">
+        <h2 id="et-edit-title" class="sp-section__title m-0">{{ 'studio_email_templates.editor.content' | translate }}</h2>
+        <p class="sp-row__help m-0">
+          {{ (template.custom ? 'studio_email_templates.editor.custom_help' : 'studio_email_templates.editor.default_help') | translate }}
+        </p>
+
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ 'studio_email_templates.editor.subject' | translate }}</mat-label>
+          <input matInput maxlength="300" data-testid="et-subject" [value]="subject()" (input)="setField('subject', $event)" />
+          @if (fieldErrors().subject; as errors) {
+            <mat-error>{{ errors[0] }}</mat-error>
+          }
+        </mat-form-field>
+        @if (fieldErrors().subject; as errors) {
+          <p class="sp-alert m-0" role="alert" data-testid="et-subject-error">{{ errors.join(' ') }}</p>
+        }
+
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ 'studio_email_templates.editor.preheader' | translate }}</mat-label>
+          <input matInput maxlength="300" data-testid="et-preheader" [value]="preheader()" (input)="setField('preheader', $event)" />
+          <mat-hint>{{ 'studio_email_templates.editor.preheader_help' | translate }}</mat-hint>
+        </mat-form-field>
+        @if (fieldErrors().preheader; as errors) {
+          <p class="sp-alert m-0" role="alert" data-testid="et-preheader-error">{{ errors.join(' ') }}</p>
+        }
+
+        <div class="et-tools" role="toolbar" [attr.aria-label]="'studio_email_templates.editor.tools' | translate">
+          <button mat-stroked-button type="button" data-testid="et-tool-bold" (click)="insert('**', '**')"><b>B</b></button>
+          <button mat-stroked-button type="button" data-testid="et-tool-italic" (click)="insert('*', '*')"><i>I</i></button>
+          <button mat-stroked-button type="button" data-testid="et-tool-heading" (click)="insert('## ')">H</button>
+          <button mat-stroked-button type="button" data-testid="et-tool-list" (click)="insert('\n- ')">{{ 'studio_email_templates.editor.list' | translate }}</button>
+          <button mat-stroked-button type="button" data-testid="et-tool-link" (click)="insert('[', '](https://)')">{{ 'studio_email_templates.editor.link' | translate }}</button>
+          <button mat-stroked-button type="button" data-testid="et-tool-button" (click)="insertButton()">{{ 'studio_email_templates.editor.button' | translate }}</button>
+          <button mat-stroked-button type="button" data-testid="et-tool-if" (click)="insert('{% if ', ' %}…{% endif %}')">{{ 'studio_email_templates.editor.condition' | translate }}</button>
+        </div>
+
+        <mat-form-field class="et-body" subscriptSizing="dynamic">
+          <mat-label>{{ 'studio_email_templates.editor.body' | translate }}</mat-label>
+          <textarea #bodyField matInput maxlength="20000" data-testid="et-body" [value]="body()" (input)="setField('body', $event)"></textarea>
+          <mat-hint>{{ 'studio_email_templates.editor.body_help' | translate }}</mat-hint>
+        </mat-form-field>
+        @if (fieldErrors().body; as errors) {
+          <div class="sp-alert" role="alert" data-testid="et-body-error">
+            @for (message of errors; track message) {
+              <div>{{ message }}</div>
+            }
+          </div>
+        }
+
+        <h3 class="sp-section__title m-0">{{ 'studio_email_templates.editor.variables' | translate }}</h3>
+        <p class="sp-row__help m-0">{{ 'studio_email_templates.editor.variables_help' | translate }}</p>
+        <div class="et-var-list" data-testid="et-variables">
+          @for (variable of template.variables; track variable.name) {
+            <div class="et-var-row">
+              <button type="button" class="et-var" [attr.data-testid]="'et-var-' + variable.name" (click)="insertVariable(variable)">
+                {{ variableTag(variable) }}
+              </button>
+              @if (variable.type === 'url') {
+                <button type="button" class="et-var" [attr.data-testid]="'et-link-' + variable.name" (click)="insertLink(variable)">
+                  {{ 'studio_email_templates.editor.as_link' | translate }}
+                </button>
+              }
+              <span class="sp-muted sp-small">
+                {{ 'studio_email_templates.vars.' + i18nKey(variable.name) | translate }} · {{ variable.sample }}
+              </span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="et-card" aria-labelledby="et-preview-title">
+        <h2 id="et-preview-title" class="sp-section__title m-0">{{ 'studio_email_templates.editor.preview' | translate }}</h2>
+        <div class="et-tools">
+          <mat-button-toggle-group [value]="width()" (change)="setWidth($event.value)" [attr.aria-label]="'studio_email_templates.editor.width' | translate" data-testid="et-width">
+            <mat-button-toggle value="desktop" data-testid="et-width-desktop">{{ 'studio_email_templates.editor.desktop' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="mobile" data-testid="et-width-mobile">{{ 'studio_email_templates.editor.mobile' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
+          <mat-button-toggle-group [value]="scheme()" (change)="setScheme($event.value)" [attr.aria-label]="'studio_email_templates.editor.scheme' | translate" data-testid="et-scheme">
+            <mat-button-toggle value="light" data-testid="et-scheme-light">{{ 'studio_email_templates.editor.light' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="dark" data-testid="et-scheme-dark">{{ 'studio_email_templates.editor.dark' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+        <p class="m-0 sp-small" data-testid="et-preview-subject">
+          <span class="sp-muted">{{ 'studio_email_templates.editor.subject' | translate }} :</span> {{ previewSubject() }}
+        </p>
+        @if (previewError().length > 0) {
+          <div class="sp-alert" role="alert" data-testid="et-preview-error">
+            @for (message of previewError(); track message) {
+              <div>{{ message }}</div>
+            }
+          </div>
+        }
+        <div class="et-stage">
+          <iframe
+            class="et-frame"
+            sandbox=""
+            data-testid="et-frame"
+            [title]="'studio_email_templates.editor.preview' | translate"
+            [style.width]="width() === 'mobile' ? '375px' : '100%'"
+            [srcdoc]="frame()"></iframe>
+        </div>
+        <p class="sp-row__help m-0">{{ 'studio_email_templates.editor.sample_help' | translate }}</p>
+
+        <h3 class="sp-section__title m-0">{{ 'studio_email_templates.editor.test' | translate }}</h3>
+        <p class="sp-row__help m-0">{{ 'studio_email_templates.editor.test_help' | translate }}</p>
+        <div class="et-tools">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_email_templates.editor.test_address' | translate }}</mat-label>
+            <input matInput type="email" autocomplete="off" data-testid="et-test-address" [value]="testAddress()" (input)="setAddress($event)" />
+          </mat-form-field>
+          <button mat-flat-button color="primary" type="button" data-testid="et-test-send" [disabled]="!addressValid() || testing()" (click)="sendTest()">
+            {{ 'studio_email_templates.editor.test_send' | translate }}
+          </button>
+        </div>
+        @if (testAddress() && !addressValid()) {
+          <p class="sp-row__help m-0" data-testid="et-test-invalid">{{ 'studio_email_templates.editor.test_invalid' | translate }}</p>
+        }
+        @if (testResult(); as result) {
+          <p class="sp-note m-0" role="status" data-testid="et-test-result">
+            {{ (result === 'sent' ? 'studio_email_templates.editor.test_ok' : 'studio_email_templates.editor.test_failed') | translate }}
+          </p>
+        }
+      </section>
+    </div>
+  }
+</div>

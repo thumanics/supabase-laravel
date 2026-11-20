@@ -23,9 +23,9 @@ class AccountMailSubjectTest extends TestCase
         $unblock = (new sendEmailNotification('unaccount_blocked', $user, 'http://x', 'fr'))->toMail($user);
         $otp = (new sendEmailNotification('otpz', $user, 'http://x', 'fr', '12345'))->toMail($user);
 
-        $this->assertSame('Acme - '.__('email.account_blocked_title'), $block->subject);
+        $this->assertSame('Acme - Votre compte a été bloqué', $block->subject);
         // The unblock type used to fall through to the generic subject.
-        $this->assertSame('Acme - '.__('email.account_unblocked_title'), $unblock->subject);
+        $this->assertSame('Acme - Votre compte a été débloqué', $unblock->subject);
         // Already named after the app: no double prefix.
         $this->assertStringStartsNotWith('Acme - ', $otp->subject);
         $this->assertStringEndsWith('Acme', $otp->subject);

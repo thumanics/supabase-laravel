@@ -2,18 +2,32 @@
 
 namespace App\Notifications;
 
-use App\Http\Resources\AppSettingsResource;
 use App\Models\User;
-use App\Settings\AppSettings;
+use App\Services\Mail\MailTemplates;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Config;
 
 class sendEmailNotification extends Notification implements ShouldQueue
 {
     use Queueable;
     use RoutesToQueues;
+
+    /**
+     * Template key of each type of mail (see resources/mail-templates).
+     */
+    private const TEMPLATES = [
+        'verify_email' => 'auth.confirm_signup',
+        'reset_password' => 'auth.reset_password',
+        'otpz' => 'auth.otp_code',
+        'notification_rappel' => 'account.security_reminder',
+        'account_blocked' => 'account.blocked',
+        'account_unblocked' => 'account.unblocked',
+        'unaccount_blocked' => 'account.unblocked',
+        'account_created' => 'account.created',
+    ];
 
     public string $type;
 
@@ -22,8 +36,6 @@ class sendEmailNotification extends Notification implements ShouldQueue
     public $verificationUrl;
 
     public $lang;
-
-    public $logo;
 
     public $code;
 
@@ -38,8 +50,6 @@ class sendEmailNotification extends Notification implements ShouldQueue
         $this->type = $type;
         $this->verificationUrl = $verificationUrl;
         $this->locale($this->lang);
-        $settings = new AppSettings;
-        $this->logo = new AppSettingsResource($settings);
     }
 
     /**
@@ -53,94 +63,33 @@ class sendEmailNotification extends Notification implements ShouldQueue
     }
 
     /**
-     * Get the mail representation of the notification.
+     * Get the mail representation of the notification: the template of the
+     * type, in the recipient's language (editable in Studio > Modèles d'e-mails).
      */
     public function toMail(object $notifiable): MailMessage
     {
-        // Définition des variables selon le type d'email avec traductions
-        switch ($this->type) {
-            case 'verify_email':
-                $title = __('email.verify_email_title');
-                $text = __('email.verify_email_text');
-                $textBtn = __('email.verify_email_button');
+        $key = self::TEMPLATES[$this->type] ?? 'account.notification';
+        $variables = ['action_url' => (string) $this->verificationUrl];
+
+        switch ($key) {
+            case 'auth.confirm_signup':
+            case 'auth.reset_password':
+                $variables['expires_in_minutes'] = (string) Config::get('auth.verification.expire', 180);
                 break;
-            case 'reset_password':
-                $title = __('email.reset_password_title');
-                $text = __('email.reset_password_text');
-                $textBtn = __('email.reset_password_button');
+            case 'auth.otp_code':
+                $variables = [
+                    'code' => str_replace('-', '', (string) $this->code),
+                    'expires_in_minutes' => (string) config('otpz.expiration', 5),
+                ];
                 break;
-            case 'notification_rappel':
-                $title = __('email.security_reminder_title');
-                $text = __('email.security_reminder_text');
-                $textBtn = __('email.security_reminder_button');
-                break;
-            case 'account_blocked':
-                $title = __('email.account_blocked_title');
-                $text = __('email.account_blocked_text');
-                $textBtn = __('email.account_blocked_button');
-                break;
-            case 'account_unblocked':
-            case 'unaccount_blocked': // type sent by UsersController on unblock: it fell
-                // through to "default" -> generic subject.
-                $title = __('email.account_unblocked_title');
-                $text = __('email.account_unblocked_text');
-                $textBtn = __('email.account_unblocked_button');
-                break;
-            case 'account_created':
-                // Account created by an administrator: the generated password
-                // travels as the "code" block of the mail.
-                $title = __('email.account_created_title', ['app' => config('app.name')]);
-                $text = __('email.account_created_text', ['app' => config('app.name')]);
-                $textBtn = __('email.account_created_button');
-                break;
-            case 'otpz':
-                // The greeting alone ("Se connecter à") made a truncated subject:
-                // append the application name.
-                $title = trim(__('email.otpz_greeting').' '.config('app.name'));
-                $text = __('email.otpz_copy', ['email' => $this->user->email]);
-                $textBtn = __('email.default_button');
-                break;
-            default:
-                // Valeurs par défaut avec traduction
-                $title = __('email.default_title');
-                $text = __('email.default_text');
-                $textBtn = __('email.default_button');
+            case 'account.created':
+                $variables['temporary_password'] = (string) $this->code;
                 break;
         }
 
-        $from_address = Config('mail.from.address');
-        if ($this->code) {
-            $parameter = [
-                'url' => $this->verificationUrl,
-                'title' => $title,
-                'text' => $text,
-                'code' => $this->code,
-                // A password is shown verbatim (the OTP block strips dashes)
-                // and followed by the login button.
-                'rawCode' => $this->type === 'account_created',
-                'textBtn' => $textBtn,
-                'logo' => $this->logo->site_logo ?? config('app.url_frontend').'assets/img/logo/logo.png',
-            ];
-        } else {
-            $parameter = [
-                'url' => $this->verificationUrl,
-                'title' => $title,
-                'text' => $text,
-                'code' => $this->code,
-                'textBtn' => $textBtn,
-                'logo' => $this->logo->site_logo ?? config('app.url_frontend').'assets/img/logo/logo.png',
-            ];
-        }
-
-        // "<app> - <title>" like the template e-mails: the block/unblock,
-        // verification and reminder mails had a bare subject. No double prefix
-        // when the title already names the application (OTP, account created).
-        $appName = (string) config('app.name');
-        $subject = $appName !== '' && ! str_contains($title, $appName) ? $appName.' - '.$title : $title;
-
-        return (new MailMessage)
-            ->subject($subject)
-            ->from($from_address)
-            ->view('emails.email', $parameter);
+        return app(MailTemplates::class)
+            ->render($key, (string) $this->lang, $variables, $notifiable)
+            ->toMailMessage()
+            ->from((string) config('mail.from.address'));
     }
 }

@@ -2,10 +2,10 @@
 
 namespace App\Notifications;
 
+use App\Services\Mail\MailTemplates;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
 
 class ResetPasswordNotification extends ResetPassword implements ShouldQueue
 {
@@ -17,13 +17,12 @@ class ResetPasswordNotification extends ResetPassword implements ShouldQueue
      */
     public function toMail($notifiable)
     {
-        $resetUrl = $this->resetUrl($notifiable);
-
-        return (new MailMessage)
-            ->subject('Reset Password - '.config('app.name'))
-            ->view('emails.reset-password', [
-                'actionUrl' => $resetUrl,
-            ]);
+        return app(MailTemplates::class)
+            ->render('auth.reset_password', null, [
+                'action_url' => $this->resetUrl($notifiable),
+                'expires_in_minutes' => (string) config('auth.passwords.users.expire', 60),
+            ], $notifiable)
+            ->toMailMessage();
     }
 
     /**

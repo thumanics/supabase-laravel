@@ -44,6 +44,7 @@ use App\Http\Controllers\Studio\ConnectionsController;
 use App\Http\Controllers\Studio\DashboardController as StudioDashboardController;
 use App\Http\Controllers\Studio\DatabaseBackupController;
 use App\Http\Controllers\Studio\DatabaseStatusController;
+use App\Http\Controllers\Studio\EmailTemplatesController;
 use App\Http\Controllers\Studio\LogDrainsController;
 use App\Http\Controllers\Studio\MaintenanceController;
 use App\Http\Controllers\Studio\MetricsController;
@@ -260,6 +261,21 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
         Route::get('/studio/sms/messages', [SmsController::class, 'messages'])->middleware('throttle:60,1')->name('studio.sms.messages');
         Route::post('/studio/sms/test', [SmsController::class, 'test'])->middleware(['auth.reauth', 'throttle:5,1'])->name('studio.sms.test');
         Route::post('/studio/sms/webhook/register', [SmsController::class, 'registerWebhook'])->middleware(['auth.reauth', 'throttle:10,1'])->name('studio.sms.webhook');
+
+        // Studio > Modèles d'e-mails: the templates per language, preview with sample
+        // data, test send; the writes and the test need a recent authentication.
+        Route::prefix('studio/email-templates')->name('studio.email-templates.')->group(function () {
+            $key = '[a-z_]+\.[a-z_]+';
+            $locale = 'fr|en|pt';
+
+            Route::get('/', [EmailTemplatesController::class, 'index'])->middleware('throttle:60,1')->name('index');
+            Route::put('/layout', [EmailTemplatesController::class, 'layout'])->middleware(['auth.reauth', 'throttle:30,1'])->name('layout');
+            Route::get('/{key}/{locale}', [EmailTemplatesController::class, 'show'])->where(['key' => $key, 'locale' => $locale])->middleware('throttle:120,1')->name('show');
+            Route::put('/{key}/{locale}', [EmailTemplatesController::class, 'update'])->where(['key' => $key, 'locale' => $locale])->middleware(['auth.reauth', 'throttle:30,1'])->name('update');
+            Route::delete('/{key}/{locale}', [EmailTemplatesController::class, 'destroy'])->where(['key' => $key, 'locale' => $locale])->middleware(['auth.reauth', 'throttle:30,1'])->name('destroy');
+            Route::post('/{key}/{locale}/preview', [EmailTemplatesController::class, 'preview'])->where(['key' => $key, 'locale' => $locale])->middleware('throttle:120,1')->name('preview');
+            Route::post('/{key}/{locale}/test', [EmailTemplatesController::class, 'test'])->where(['key' => $key, 'locale' => $locale])->middleware(['auth.reauth', 'throttle:5,1'])->name('test');
+        });
 
         // Studio > Comptabilité (SYSCOHADA): entries, chart, journals, rules, periods
         // and export links. Validating, reversing and closing need a recent authentication.

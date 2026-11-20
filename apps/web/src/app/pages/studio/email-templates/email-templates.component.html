@@ -1,0 +1,120 @@
+<div class="sp-page">
+  <vex-page-toolbar [title]="'studio_email_templates.title' | translate" />
+  <header class="sp-header sp-header--tabs">
+    <div class="sp-tabbar">
+      <vex-page-tabs data-testid="et-tabs" [tabs]="pageTabs" [active]="tabs.active()" [param]="tabs.key" />
+    </div>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert" data-testid="et-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
+  }
+
+  @if (overview(); as data) {
+    @switch (tabs.active()) {
+      @case ('templates') {
+        <div class="sp-tabpanel" data-testid="et-panel-templates">
+          <p class="sp-note" data-testid="et-lead">{{ 'studio_email_templates.lead' | translate }}</p>
+          @for (group of data.groups; track group.key) {
+            <section class="et-card" [attr.data-testid]="'et-group-' + group.key">
+              <h2 class="sp-section__title et-card__title">{{ 'studio_email_templates.groups.' + group.key | translate }}</h2>
+              <div class="sp-scroll">
+                <table class="sp-table" [attr.aria-label]="'studio_email_templates.groups.' + group.key | translate">
+                  <thead>
+                    <tr>
+                      <th>{{ 'studio_email_templates.columns.template' | translate }}</th>
+                      @for (locale of locales; track locale) {
+                        <th>{{ 'studio_email_templates.locales.' + locale | translate }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (template of group.templates; track template.key) {
+                      <tr [attr.data-testid]="'et-row-' + template.key">
+                        <td>
+                          <div class="font-medium">{{ 'studio_email_templates.templates.' + i18nKey(template.key) + '.name' | translate }}</div>
+                          <div class="sp-muted sp-small">{{ 'studio_email_templates.templates.' + i18nKey(template.key) + '.help' | translate }}</div>
+                        </td>
+                        @for (locale of locales; track locale) {
+                          <td>
+                            <a
+                              class="sp-pill"
+                              [class.sp-pill--info]="template.locales[locale].custom"
+                              [routerLink]="[template.key, locale]"
+                              [attr.data-testid]="'et-edit-' + template.key + '-' + locale"
+                              [attr.title]="template.locales[locale].updated_at ? (template.locales[locale].updated_at | date: 'medium') : null">
+                              {{ (template.locales[locale].custom ? 'studio_email_templates.status.custom' : 'studio_email_templates.status.default') | translate }}
+                            </a>
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+        </div>
+      }
+      @case ('layout') {
+        @if (layout(); as options) {
+          <div class="sp-tabpanel" data-testid="et-panel-layout">
+            <section class="et-card" aria-labelledby="et-layout-title">
+              <div class="sp-settings">
+                <div class="sp-section">
+                  <div>
+                    <h2 id="et-layout-title" class="sp-section__title">{{ 'studio_email_templates.layout.title' | translate }}</h2>
+                    <div class="sp-row__help">{{ 'studio_email_templates.layout.help' | translate }}</div>
+                  </div>
+                  <div class="sp-row">
+                    <div class="sp-row__text">
+                      <div>{{ 'studio_email_templates.layout.accent' | translate }}</div>
+                    </div>
+                    <div class="et-colour">
+                      <input
+                        type="color"
+                        data-testid="et-accent-picker"
+                        [value]="colourValid() ? options.accent_color : '#4f46e5'"
+                        [attr.aria-label]="'studio_email_templates.layout.accent' | translate"
+                        (input)="setColour($any($event.target).value)" />
+                      <mat-form-field subscriptSizing="dynamic">
+                        <mat-label>{{ 'studio_email_templates.layout.accent' | translate }}</mat-label>
+                        <input matInput maxlength="7" data-testid="et-accent" [value]="options.accent_color" (input)="setColour($any($event.target).value)" />
+                      </mat-form-field>
+                    </div>
+                  </div>
+                  @if (!colourValid()) {
+                    <p class="sp-row__help" data-testid="et-accent-invalid">{{ 'studio_email_templates.layout.accent_invalid' | translate }}</p>
+                  }
+                  <div class="sp-row">
+                    <div class="sp-row__text">
+                      <div>{{ 'studio_email_templates.layout.show_logo' | translate }}</div>
+                      <div class="sp-row__help">{{ 'studio_email_templates.layout.show_logo_help' | translate }}</div>
+                    </div>
+                    <mat-slide-toggle data-testid="et-show-logo" [checked]="options.show_logo" (change)="setLogo($event.checked)" />
+                  </div>
+                  <div class="et-footer-fields">
+                    @for (locale of locales; track locale) {
+                      <mat-form-field subscriptSizing="dynamic">
+                        <mat-label>{{ 'studio_email_templates.layout.footer' | translate }} · {{ 'studio_email_templates.locales.' + locale | translate }}</mat-label>
+                        <textarea matInput rows="3" maxlength="500" [attr.data-testid]="'et-footer-' + locale" [value]="options.footer_text[locale]" (input)="setFooter(locale, $event)"></textarea>
+                      </mat-form-field>
+                    }
+                  </div>
+                  <div class="sp-bar">
+                    <button mat-flat-button color="primary" type="button" data-testid="et-layout-save" [disabled]="!colourValid() || saving()" (click)="saveLayout()">
+                      {{ 'studio_ops.common.save' | translate }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        }
+      }
+    }
+  }
+</div>

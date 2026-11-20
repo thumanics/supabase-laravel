@@ -2,10 +2,10 @@
 
 namespace App\Notifications;
 
+use App\Services\Mail\MailTemplates;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\URL;
@@ -20,13 +20,12 @@ class VerifyEmailNotification extends VerifyEmail implements ShouldQueue
      */
     public function toMail($notifiable)
     {
-        $verificationUrl = $this->verificationUrl($notifiable);
-
-        return (new MailMessage)
-            ->subject('Verify Email Address - '.config('app.name'))
-            ->view('emails.verify-email', [
-                'actionUrl' => $verificationUrl,
-            ]);
+        return app(MailTemplates::class)
+            ->render('auth.confirm_signup', null, [
+                'action_url' => $this->verificationUrl($notifiable),
+                'expires_in_minutes' => (string) Config::get('auth.verification.expire', 60),
+            ], $notifiable)
+            ->toMailMessage();
     }
 
     /**
