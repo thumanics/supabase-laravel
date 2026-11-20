@@ -17,9 +17,9 @@ use Illuminate\Support\Facades\DB;
  *
  * Succeeded:  debit the treasury account of the provider (5511 Wave, 5512
  *             Orange Money, 5513 MTN MoMo), credit the customer account 411
- *             (or the account of metadata.accounting_account, or the account
- *             set in Règles). A fee the payment declares in metadata.fee
- *             (minor units) is debited to 631 and credited to the treasury.
+ *             (or the account set in Règles). The payment's metadata never
+ *             chooses an account nor adds a fee: anyone creating a payment
+ *             writes it. Provider fees, when needed, are booked by hand (OD).
  * Refunded:   the reversing entry of the payment entry (contre-passation).
  *
  * A source gives one entry per kind (unique source_type, source_id,
@@ -94,12 +94,10 @@ class PaymentPoster
     {
         $provider = $payment->provider;
         $treasury = (string) (((array) ($config['treasury'] ?? []))[$provider] ?? '');
+        // Only the administrator's settings choose the accounts: the payment's
+        // metadata is written by whoever created it (the public API) and never
+        // steers the books (no account override, no declared fee).
         $credit = (string) ($config['credit_account'] ?? '411');
-        $override = $payment->metadata['accounting_account'] ?? null;
-
-        if (is_string($override) && preg_match(Account::NUMBER_PATTERN, $override) === 1 && Account::query()->where('number', $override)->where('active', true)->exists()) {
-            $credit = $override;
-        }
 
         $reference = $payment->reference;
         $third = $payment->user_id !== null && str_starts_with($credit, '41') ? 'U'.$payment->user_id : null;
@@ -109,13 +107,6 @@ class PaymentPoster
             ['account' => $treasury, 'debit' => $payment->amount, 'credit' => 0, 'label' => $label],
             ['account' => $credit, 'debit' => 0, 'credit' => $payment->amount, 'label' => $label, 'third_party' => $third],
         ];
-
-        $fee = $payment->metadata['fee'] ?? null;
-
-        if (is_int($fee) && $fee > 0 && $fee < $payment->amount) {
-            $lines[] = ['account' => (string) ($config['fee_account'] ?? '631'), 'debit' => $fee, 'credit' => 0, 'label' => 'Frais '.$this->providerLabel($provider).' '.$reference];
-            $lines[] = ['account' => $treasury, 'debit' => 0, 'credit' => $fee, 'label' => 'Frais '.$this->providerLabel($provider).' '.$reference];
-        }
 
         $date = $this->calendar->postingDate($this->localDate($payment->paid_at ?? $payment->created_at ?? now()));
 

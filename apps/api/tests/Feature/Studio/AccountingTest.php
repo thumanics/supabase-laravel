@@ -252,15 +252,16 @@ class AccountingTest extends AuthTestCase
         $this->assertSame('U'.$payment->user_id, $entry->lines[1]->third_party);
     }
 
-    public function test_the_treasury_account_follows_the_provider_mapping_and_a_declared_fee_is_booked(): void
+    public function test_the_treasury_account_follows_the_provider_mapping_and_metadata_never_steers_the_books(): void
     {
         app(AccountingSettings::class)->update(['payments' => ['treasury' => ['wave' => '5211'], 'credit_account' => '706']]);
-        $payment = $this->payment(['amount' => 10000, 'metadata' => ['fee' => 100]]);
+        // Written by whoever created the payment: an account and a fee are ignored.
+        $payment = $this->payment(['amount' => 10000, 'metadata' => ['fee' => 100, 'accounting_account' => '101']]);
 
         app(PaymentPoster::class)->post($payment);
 
         $lines = Entry::query()->where('source_type', 'payment')->sole()->lines()->with('account')->get();
-        $this->assertSame([['5211', 10000, 0], ['706', 0, 10000], ['631', 100, 0], ['5211', 0, 100]], $lines->map(fn ($l): array => [$l->account->number, $l->debit, $l->credit])->all());
+        $this->assertSame([['5211', 10000, 0], ['706', 0, 10000]], $lines->map(fn ($l): array => [$l->account->number, $l->debit, $l->credit])->all());
         $this->assertNull($lines[1]->third_party);
     }
 
