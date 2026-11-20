@@ -11,6 +11,7 @@ Supabase (RLS, auth, temps réel, stockage) en Laravel et Angular.
 | `packages/auth` | `/auth/v1` : sessions par appareil, MFA (TOTP, e-mail, codes de secours), JWT ES256 + refresh rotatif, JWKS |
 | `packages/rls` | Sécurité par ligne PostgreSQL : rôles, `auth.uid()`, middleware `rls`, helpers de politiques |
 | `packages/storage` | `/storage/v1` : buckets, objets, URL signées, upload reprenable (TUS) |
+| `packages/js` | Bibliothèque cliente JavaScript/TypeScript `@supabase-laravel/client` (auth, données, stockage, temps réel, GraphQL, paiements), sans dépendance |
 | `docker-compose.yml` | Services de dev : PostgreSQL 18 + pgvector, Redis, MinIO, Mailpit, Soketi |
 
 ## Démarrer en local

@@ -1,0 +1,503 @@
+import { AuthError } from './errors.js';
+import { ClientContext, Transport, attempt, joinUrl } from './http.js';
+import { decodeJwt } from './jwt.js';
+import { AuthMfaApi, AuthPasskeyApi } from './auth-mfa.js';
+import {
+  AuthChangeEvent,
+  AuthClientOptions,
+  AuthResult,
+  AuthStateChangeCallback,
+  BanDuration,
+  DeviceSession,
+  InviteUserOptions,
+  Session,
+  SignOutScope,
+  SsoSignInParams,
+  SsoStart,
+  Subscription,
+  SupportedStorage,
+  TokenResponse,
+  User
+} from './auth-types.js';
+
+/** In-memory storage: the default outside browsers, and with `persistSession: false`. */
+export class MemoryStorage implements SupportedStorage {
+  private readonly items = new Map<string, string>();
+
+  getItem(key: string): string | null {
+    return this.items.get(key) ?? null;
+  }
+
+  setItem(key: string, value: string): void {
+    this.items.set(key, value);
+  }
+
+  removeItem(key: string): void {
+    this.items.delete(key);
+  }
+}
+
+function browserStorage(): SupportedStorage | null {
+  try {
+    const storage = (globalThis as { localStorage?: SupportedStorage }).localStorage;
+    if (!storage) {
+      return null;
+    }
+    const probe = '__supabase_laravel_probe__';
+    storage.setItem(probe, '1');
+    storage.removeItem(probe);
+    return storage;
+  } catch {
+    return null;
+  }
+}
+
+const nowSeconds = (): number => Math.floor(Date.now() / 1000);
+
+/**
+ * `supabase.auth` for /auth/v1: password, magic link, phone OTP, SSO,
+ * passkeys, MFA, devices. Sessions are Bearer tokens (access JWT + rotating
+ * refresh token), kept in `storage` and refreshed before they expire.
+ */
+export class AuthClient {
+  readonly mfa: AuthMfaApi;
+  readonly passkeys: AuthPasskeyApi;
+  readonly admin: AuthAdminApi;
+
+  private session: Session | null = null;
+  private ready: Promise<void> | null = null;
+  private refreshing: Promise<AuthResult<Session>> | null = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private readonly listeners = new Map<symbol, AuthStateChangeCallback>();
+  private readonly storage: SupportedStorage;
+  private readonly storageKey: string;
+  private readonly autoRefresh: boolean;
+  private readonly margin: number;
+  private readonly retryDelay: number;
+  /** @internal */
+  readonly transport: Transport<AuthError>;
+  /** @internal */
+  readonly url: string;
+  private readonly baseHeaders: Record<string, string>;
+
+  constructor(options: AuthClientOptions) {
+    this.url = options.url.replace(/\/+$/, '');
+    this.autoRefresh = options.autoRefreshToken ?? true;
+    this.margin = options.refreshMargin ?? 60;
+    this.retryDelay = options.refreshRetryDelay ?? 10_000;
+    this.storageKey = options.storageKey ?? `sl-${hostOf(this.url)}-auth-token`;
+    this.storage = options.storage ?? ((options.persistSession ?? true) ? browserStorage() : null) ?? new MemoryStorage();
+    this.baseHeaders = { ...(options.apiKey ? { apikey: options.apiKey } : {}), ...options.headers };
+
+    const context: ClientContext = {
+      fetch: options.fetch,
+      headers: async () => {
+        const { data } = await this.getSession();
+        return { ...this.baseHeaders, ...(data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {}) };
+      }
+    };
+    this.transport = new Transport(context, AuthError);
+    this.mfa = new AuthMfaApi(this);
+    this.passkeys = new AuthPasskeyApi(this);
+    this.admin = new AuthAdminApi(this);
+
+    void this.initialize();
+  }
+
+  // ---- Session ---------------------------------------------------------------
+
+  /** The current session, refreshed first when it is about to expire. */
+  async getSession(): Promise<{ data: { session: Session | null } }> {
+    await this.initialize();
+    if (this.session && this.autoRefresh && this.expiresSoon(this.session)) {
+      const result = await this.refreshSession();
+      if (result.error && this.session && this.session.expires_at <= nowSeconds()) {
+        // The server could not be reached and the token is dead: callers see no session.
+        return { data: { session: null } };
+      }
+    }
+    return { data: { session: this.session } };
+  }
+
+  /** Access token of the session (refreshed if needed), or null. Used by the other services. */
+  async getAccessToken(): Promise<string | null> {
+    const { data } = await this.getSession();
+    return data.session?.access_token ?? null;
+  }
+
+  /** Reads the user from the server (GET /user) and updates the stored one. */
+  getUser(): Promise<AuthResult<User>> {
+    return this.call(async () => {
+      const body = await this.transport.json<{ user: User }>(joinUrl(this.url, 'user'));
+      if (this.session) {
+        this.session = { ...this.session, user: body.user };
+        await this.persist();
+      }
+      return body.user;
+    });
+  }
+
+  /** Adopts tokens obtained elsewhere (a refresh token is enough: it is exchanged). */
+  async setSession(tokens: { refresh_token: string }): Promise<AuthResult<Session>> {
+    await this.initialize();
+    return this.refreshWith(tokens.refresh_token, 'SIGNED_IN');
+  }
+
+  /** Rotates the refresh token now. One refresh at a time: concurrent calls share it. */
+  async refreshSession(): Promise<AuthResult<Session>> {
+    await this.initialize();
+    const token = this.session?.refresh_token;
+    if (!token) {
+      return { data: null, error: new AuthError('No session to refresh.', 401, 'no_session') };
+    }
+    return this.refreshWith(token, 'TOKEN_REFRESHED');
+  }
+
+  onAuthStateChange(callback: AuthStateChangeCallback): { data: { subscription: Subscription } } {
+    const id = Symbol('auth-subscription');
+    this.listeners.set(id, callback);
+    void this.initialize().then(() => {
+      if (this.listeners.has(id)) {
+        void this.safely(callback, 'INITIAL_SESSION', this.session);
+      }
+    });
+    return { data: { subscription: { id, unsubscribe: () => void this.listeners.delete(id) } } };
+  }
+
+  // ---- Sign in ---------------------------------------------------------------
+
+  /** Password grant (POST /token). The account may still owe a second factor: see `mfa`. */
+  signInWithPassword(credentials: { email: string; password: string; deviceName?: string }): Promise<AuthResult<{ session: Session; user: User | null }>> {
+    return this.tokenCall(
+      () =>
+        this.transport.json<TokenResponse>(joinUrl(this.url, 'token'), {
+          method: 'POST',
+          query: { grant_type: 'password' },
+          json: { email: credentials.email, password: credentials.password, device_name: credentials.deviceName },
+          anonymous: true,
+          headers: this.baseHeaders
+        })
+    );
+  }
+
+  /** Magic link by e-mail (`{ email }`, POST /magiclink) or code by text message (`{ phone }`, POST /otp). */
+  signInWithOtp(params: { email: string } | { phone: string }): Promise<AuthResult<{ message: string }>> {
+    return this.call(() =>
+      this.transport.json<{ message: string }>(joinUrl(this.url, 'email' in params ? 'magiclink' : 'otp'), {
+        method: 'POST',
+        json: params,
+        anonymous: true,
+        headers: this.baseHeaders
+      })
+    );
+  }
+
+  /**
+   * Confirms a magic link or an invitation (`type: 'magiclink' | 'invite'`,
+   * with `email` and `token`; an invitation also takes the `password` the
+   * person chooses), or a text message code (`type: 'sms'`, `phone`, `token`).
+   */
+  verifyOtp(
+    params:
+      | { type: 'magiclink' | 'invite'; email: string; token: string; password?: string }
+      | { type: 'sms'; phone: string; token: string }
+  ): Promise<AuthResult<{ session: Session; user: User | null }>> {
+    const sms = params.type === 'sms';
+    return this.tokenCall(() =>
+      this.transport.json<TokenResponse>(joinUrl(this.url, sms ? 'otp/verify' : 'verify'), {
+        method: 'POST',
+        json: sms ? { phone: params.phone, token: params.token } : params,
+        anonymous: true,
+        headers: this.baseHeaders
+      })
+    );
+  }
+
+  /** Single sign-on (OIDC/SAML): finds the provider, returns where to send the browser. */
+  async signInWithSSO(params: SsoSignInParams): Promise<AuthResult<SsoStart>> {
+    const result = await this.call(() =>
+      this.transport.json<SsoStart>(joinUrl(this.url, 'sso'), {
+        method: 'POST',
+        json: { email: params.email, domain: params.domain, provider_id: params.providerId, redirect_to: params.redirectTo },
+        anonymous: true,
+        headers: this.baseHeaders
+      })
+    );
+    const location = (globalThis as { location?: { assign(url: string): void } }).location;
+    if (result.data && !params.skipBrowserRedirect && location) {
+      location.assign(result.data.url);
+    }
+    return result;
+  }
+
+  /** Exchanges the one-time `code` the SSO callback put in the redirect URL for a session. */
+  exchangeSsoCode(code: string): Promise<AuthResult<{ session: Session; user: User | null }>> {
+    return this.tokenCall(() =>
+      this.transport.json<TokenResponse>(joinUrl(this.url, 'sso/exchange'), { method: 'POST', json: { code }, anonymous: true, headers: this.baseHeaders })
+    );
+  }
+
+  /** Social provider (Socialite): the URL to open, `GET /authorize?provider=`. */
+  signInWithOAuth(params: { provider: string; skipBrowserRedirect?: boolean }): { data: { url: string } } {
+    const url = `${joinUrl(this.url, 'authorize')}?provider=${encodeURIComponent(params.provider)}`;
+    const location = (globalThis as { location?: { assign(url: string): void } }).location;
+    if (!params.skipBrowserRedirect && location) {
+      location.assign(url);
+    }
+    return { data: { url } };
+  }
+
+  /** Short-lived proof of the password or of a factor code, needed by sensitive actions. */
+  reauthenticate(params: { password: string } | { factorId: string; code: string }): Promise<AuthResult<Record<string, unknown>>> {
+    const json = 'password' in params ? { password: params.password } : { factor_id: params.factorId, code: params.code };
+    return this.call(() => this.transport.json<Record<string, unknown>>(joinUrl(this.url, 'reauthenticate'), { method: 'POST', json }));
+  }
+
+  // ---- Sign out and devices ---------------------------------------------------
+
+  /** `local` (this device), `global` (every device) or `others`. The local session is always dropped, except for `others`. */
+  async signOut(options: { scope?: SignOutScope } = {}): Promise<{ error: AuthError | null }> {
+    await this.initialize();
+    const scope = options.scope ?? 'local';
+    let error: AuthError | null = null;
+    if (this.session) {
+      const result = await this.call(() => this.transport.json(joinUrl(this.url, 'logout'), { method: 'POST', query: { scope } }));
+      // 401: the session was already revoked, which is what was asked.
+      if (result.error && result.error.status !== 401) {
+        error = result.error;
+      }
+    }
+    if (scope !== 'others') {
+      await this.clear('SIGNED_OUT');
+    }
+    return { error };
+  }
+
+  listSessions(): Promise<AuthResult<DeviceSession[]>> {
+    return this.call(async () => (await this.transport.json<{ sessions: DeviceSession[] }>(joinUrl(this.url, 'sessions'))).sessions ?? []);
+  }
+
+  revokeSession(id: string): Promise<AuthResult<{ id: string }>> {
+    return this.call(() => this.transport.json<{ id: string }>(joinUrl(this.url, `sessions/${encodeURIComponent(id)}`), { method: 'DELETE' }));
+  }
+
+  // ---- Internals --------------------------------------------------------------
+
+  /** @internal Resolves a call to `{ data, error }`. */
+  call<T>(run: () => Promise<T>): Promise<AuthResult<T>> {
+    return attempt(AuthError, run);
+  }
+
+  /** @internal Adopts the tokens of a response and announces the change. */
+  async adopt(body: TokenResponse, event: AuthChangeEvent): Promise<Session> {
+    const session = toSession(body, this.session?.user ?? null);
+    this.session = session;
+    await this.persist();
+    this.schedule();
+    await this.emit(event);
+    return session;
+  }
+
+  /** @internal Current session without refreshing (assurance level reads). */
+  peek(): Session | null {
+    return this.session;
+  }
+
+  private async tokenCall(run: () => Promise<TokenResponse>): Promise<AuthResult<{ session: Session; user: User | null }>> {
+    const result = await this.call(run);
+    if (result.error) {
+      return result;
+    }
+    await this.initialize();
+    const session = await this.adopt(result.data, 'SIGNED_IN');
+    return { data: { session, user: session.user }, error: null };
+  }
+
+  private initialize(): Promise<void> {
+    this.ready ??= (async () => {
+      const stored = await this.read();
+      if (!stored) {
+        return;
+      }
+      this.session = stored;
+      if (this.autoRefresh && this.expiresSoon(stored)) {
+        await this.refreshWith(stored.refresh_token, 'TOKEN_REFRESHED', false);
+      } else {
+        this.schedule();
+      }
+    })();
+    return this.ready;
+  }
+
+  private expiresSoon(session: Session): boolean {
+    return session.expires_at - this.margin <= nowSeconds();
+  }
+
+  private refreshWith(refreshToken: string, event: AuthChangeEvent, announce = true): Promise<AuthResult<Session>> {
+    this.refreshing ??= (async (): Promise<AuthResult<Session>> => {
+      const result = await this.call(() =>
+        this.transport.json<TokenResponse>(joinUrl(this.url, 'token'), {
+          method: 'POST',
+          query: { grant_type: 'refresh_token' },
+          json: { refresh_token: refreshToken },
+          anonymous: true,
+          headers: this.baseHeaders
+        })
+      );
+      if (result.error) {
+        if (result.error.status === 0 || result.error.status >= 500) {
+          // Unreachable server: keep the session, try again soon.
+          this.schedule(this.retryDelay);
+        } else {
+          // Rejected (revoked, reused, banned...): the session is over.
+          await this.clear('SIGNED_OUT');
+        }
+        return result;
+      }
+      const session = toSession(result.data, this.session?.user ?? null);
+      this.session = session;
+      await this.persist();
+      this.schedule();
+      if (announce) {
+        await this.emit(event);
+      }
+      return { data: session, error: null };
+    })().finally(() => {
+      this.refreshing = null;
+    });
+    return this.refreshing;
+  }
+
+  /** Arms the timer that refreshes the token `margin` seconds before it ends. */
+  private schedule(delayMs?: number): void {
+    this.unschedule();
+    if (!this.autoRefresh || !this.session) {
+      return;
+    }
+    const delay = delayMs ?? Math.max(0, (this.session.expires_at - this.margin - nowSeconds()) * 1000);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      void this.refreshSession();
+    }, delay);
+    (this.timer as { unref?: () => void }).unref?.();
+  }
+
+  private unschedule(): void {
+    if (this.timer !== null) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+  }
+
+  private async clear(event: AuthChangeEvent): Promise<void> {
+    this.unschedule();
+    const had = this.session !== null;
+    this.session = null;
+    try {
+      await this.storage.removeItem(this.storageKey);
+    } catch {
+      // Storage unavailable: nothing was kept anyway.
+    }
+    if (had) {
+      await this.emit(event);
+    }
+  }
+
+  private async persist(): Promise<void> {
+    try {
+      if (this.session) {
+        await this.storage.setItem(this.storageKey, JSON.stringify(this.session));
+      }
+    } catch {
+      // Private mode, quota: the session lives on in memory.
+    }
+  }
+
+  private async read(): Promise<Session | null> {
+    try {
+      const raw = await this.storage.getItem(this.storageKey);
+      if (!raw) {
+        return null;
+      }
+      const value = JSON.parse(raw) as Partial<Session>;
+      return typeof value.access_token === 'string' && typeof value.refresh_token === 'string' && typeof value.expires_at === 'number' ? (value as Session) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async emit(event: AuthChangeEvent): Promise<void> {
+    await Promise.all([...this.listeners.values()].map((callback) => this.safely(callback, event, this.session)));
+  }
+
+  private async safely(callback: AuthStateChangeCallback, event: AuthChangeEvent, session: Session | null): Promise<void> {
+    try {
+      await callback(event, session);
+    } catch {
+      // A failing listener must not break the others or the refresh.
+    }
+  }
+}
+
+function toSession(body: TokenResponse, previousUser: User | null): Session {
+  const claims = decodeJwt(body.access_token);
+  const aal = body.aal ?? ((claims?.['aal'] as Session['aal'] | undefined) ?? null);
+  return {
+    access_token: body.access_token,
+    refresh_token: body.refresh_token,
+    token_type: 'bearer',
+    expires_in: body.expires_in,
+    expires_at: body.expires_at ?? nowSeconds() + body.expires_in,
+    aal,
+    mfa_required: body.mfa_required ?? false,
+    user: body.user ?? previousUser
+  };
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return 'default';
+  }
+}
+
+/**
+ * `auth.admin`: for an administrator session. Writes need a recent
+ * authentication (`auth.reauthenticate()` first: `reauthentication_required`).
+ */
+export class AuthAdminApi {
+  constructor(private readonly auth: AuthClient) {}
+
+  inviteUserByEmail(email: string, options: InviteUserOptions = {}): Promise<AuthResult<{ user: User; reinvited: boolean }>> {
+    return this.auth.call(() =>
+      this.auth.transport.json(joinUrl(this.auth.url, 'admin/invite'), {
+        method: 'POST',
+        json: { email, role: options.role, first_name: options.firstName, last_name: options.lastName }
+      })
+    );
+  }
+
+  listUserSessions(userId: number | string): Promise<AuthResult<DeviceSession[]>> {
+    return this.auth.call(async () => (await this.auth.transport.json<{ sessions: DeviceSession[] }>(joinUrl(this.auth.url, `admin/users/${userId}/sessions`))).sessions ?? []);
+  }
+
+  /** One device (`sessionId`) or all of them. */
+  signOutUser(userId: number | string, sessionId?: string): Promise<AuthResult<Record<string, unknown>>> {
+    const path = sessionId ? `admin/users/${userId}/sessions/${encodeURIComponent(sessionId)}` : `admin/users/${userId}/sessions`;
+    return this.auth.call(() => this.auth.transport.json(joinUrl(this.auth.url, path), { method: 'DELETE' }));
+  }
+
+  banUser(userId: number | string, duration: BanDuration): Promise<AuthResult<{ banned_until: string | null }>> {
+    return this.auth.call(() => this.auth.transport.json(joinUrl(this.auth.url, `admin/users/${userId}/ban`), { method: 'POST', json: { duration } }));
+  }
+
+  unbanUser(userId: number | string): Promise<AuthResult<{ banned_until: string | null }>> {
+    return this.auth.call(() => this.auth.transport.json(joinUrl(this.auth.url, `admin/users/${userId}/unban`), { method: 'POST', json: {} }));
+  }
+
+  /** Removes every second factor of an account. */
+  resetUserFactors(userId: number | string): Promise<AuthResult<Record<string, unknown>>> {
+    return this.auth.call(() => this.auth.transport.json(joinUrl(this.auth.url, `admin/users/${userId}/factors`), { method: 'DELETE' }));
+  }
+}

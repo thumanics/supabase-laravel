@@ -1,0 +1,35 @@
+{
+  "name": "@supabase-laravel/client",
+  "version": "0.1.0",
+  "description": "Official JavaScript/TypeScript client of supabase-laravel: auth, data (PostgREST dialect), storage, realtime, GraphQL, payments. Zero runtime dependencies.",
+  "license": "MIT",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.fr.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/tsc.mjs build",
+    "typecheck": "node scripts/tsc.mjs typecheck",
+    "test": "node scripts/tsc.mjs build && node scripts/tsc.mjs typecheck && node --test",
+    "clean": "node scripts/tsc.mjs clean"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  }
+}
