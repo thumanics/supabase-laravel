@@ -247,19 +247,41 @@
   margin-bottom: 24px;
 }
 
+// The breadcrumbs give way to the actions: they shrink with an ellipsis and
+// disappear below 1024px (the demo hides them on phones), so they never run
+// into the buttons.
+.sp-toolbar vex-breadcrumbs {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+
+  > div {
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 1023px) {
+    display: none !important;
+  }
+}
+
 .sp-toolbar__actions {
   align-items: center;
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   gap: 8px;
   justify-content: flex-end;
+  margin-left: auto;
   min-width: 0;
+  // Never wider than the bar: too many actions scroll sideways.
+  overflow-x: auto;
+  scrollbar-width: none;
 
-  // A phone: the actions scroll sideways inside the bar instead of pushing it wider.
-  @media (max-width: 599px) {
-    flex: 1 1 auto;
-    overflow-x: auto;
-    scrollbar-width: none;
+  > * {
+    flex: none;
   }
 }
 
