@@ -238,6 +238,41 @@ async function boot({ grant, user = { id: 7 } } = {}) {
 const room = (name) => `realtime:presence-realtime.room.${name}`;
 
 describe('RealtimeClient: grant, join, events', () => {
+  it('never keeps the previous account after a sign-in as someone else without a sign-out', async () => {
+    let user = { id: 7 };
+    const grants = [];
+    const fetch = mockFetch((req) => (req.url.includes('/token') ? tokenBody({ user }) : {}));
+    const supabase = createClient('https://api.test', {
+      fetch,
+      auth: { persistSession: false },
+      realtime: {
+        WebSocket: FakeWebSocket,
+        grant: async (topics) => {
+          grants.push(topics);
+          return { enabled: true, url: 'ws://rt.test/socket', token: `tok-${grants.length}`, expires_in: 600, user_id: user.id, topics, presence: {} };
+        }
+      }
+    });
+    await supabase.auth.signInWithPassword({ email: 'a@b.c', password: 'x' });
+    supabase.channel('notes', { kind: 'private' }).on('postgres_changes', { table: 'notes' }, () => {}).subscribe();
+    await tick(25);
+    assert.ok(grants[0].includes('private-realtime.user.7'));
+    const first = FakeWebSocket.instances.at(-1);
+
+    // Another account signs in on the same client, with no sign-out in between.
+    user = { id: 9 };
+    await supabase.auth.signInWithPassword({ email: 'other@b.c', password: 'y' });
+    await tick(25);
+
+    assert.equal(first.readyState, FakeWebSocket.CLOSED ?? 3, 'the socket of the first account is closed');
+    const last = grants.at(-1);
+    assert.ok(last.includes('private-realtime.user.9'));
+    assert.ok(!last.includes('private-realtime.user.7'));
+    const second = FakeWebSocket.instances.at(-1);
+    assert.notEqual(second, first);
+    assert.ok(second.eventsSent('phx_join').every((join) => join.topic !== 'realtime:private-realtime.user.7'));
+  });
+
   it('asks one grant for channels created together and joins the granted topics with the token', async () => {
     const { supabase, grants } = await boot();
     const statuses = [];

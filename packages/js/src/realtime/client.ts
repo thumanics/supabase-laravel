@@ -444,16 +444,25 @@ export class RealtimeClient {
   private forceRenewal = false;
   private lastAsked = new Set<string>();
   private unsubscribeAuth: (() => void) | null = null;
+  /** The account the current grant and socket belong to (undefined: none yet). */
+  private grantedFor: number | string | null | undefined = undefined;
 
   constructor(private readonly options: RealtimeClientOptions) {
     this.channelNames = options.channelNames ?? DEFAULT_CHANNEL_NAMES;
     this.unsubscribeAuth =
       options.auth?.onChange((signedIn) => {
-        if (signedIn) {
-          this.schedule();
-        } else {
+        if (!signedIn) {
+          this.teardown();
+          return;
+        }
+        // Another account than the one the socket was opened for (a sign-in
+        // without a sign-out in between): never keep the previous account's
+        // grant, socket or user topics; everything joins again for the new one.
+        const current = options.auth?.userId() ?? null;
+        if (this.grantedFor !== undefined && String(this.grantedFor) !== String(current)) {
           this.teardown();
         }
+        this.schedule();
       }) ?? null;
   }
 
@@ -646,6 +655,7 @@ export class RealtimeClient {
 
   private useGrant(grant: RealtimeGrant): void {
     this.grant = grant;
+    this.grantedFor = grant.user_id ?? this.options.auth?.userId() ?? null;
     this.grantExpiresAt = Date.now() + (grant.expires_in ?? 600) * 1000;
     this.forceRefresh = false;
     if (!this.socket) {
@@ -760,6 +770,8 @@ export class RealtimeClient {
     this.socket?.disconnect();
     this.socket = null;
     this.grant = null;
+    this.grantedFor = undefined;
+    this.lastAsked = new Set<string>();
     // Channels keep their listeners and join again, under the new account, at the next sign-in.
     for (const subscription of this.subscriptions.values()) {
       subscription.owners.forEach((owner) => {
