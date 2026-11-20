@@ -34,6 +34,7 @@ import {
   successTone,
   toIsoDay
 } from './payments.service';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /**
  * The date shown in the range picker, as the rest of the app writes it
@@ -64,6 +65,7 @@ export function paymentDateFormats(): MatDateFormats {
   selector: 'vex-studio-payments',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     DatePipe,
     MatButtonModule,
     MatDatepickerModule,

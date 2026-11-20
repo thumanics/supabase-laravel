@@ -14,6 +14,7 @@ import { VexConfigService } from '@vex/config/vex-config.service';
 import { OpsError } from '../ops-http';
 import { AuthSettingsComponent } from './auth-settings.component';
 import { AuthSettingsProvider, AuthSettingsService, AuthSettingsState, AuthSettingsValues } from './auth-settings.service';
+import { providePageToolbarTesting } from '../../../../shared/page-toolbar/page-toolbar.testing';
 
 const VALUES: AuthSettingsValues = {
   signup_enabled: true,
@@ -98,6 +99,7 @@ describe('AuthSettingsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AuthSettingsComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         provideRouter([]),
@@ -105,7 +107,7 @@ describe('AuthSettingsComponent', () => {
         { provide: SettingsService, useValue: app },
         { provide: MatSnackBar, useValue: snackbar },
         { provide: VEX_THEMES, useValue: [{ name: 'Apple', className: 'vex-theme-apple' }] },
-        { provide: VexConfigService, useValue: jasmine.createSpyObj<VexConfigService>('VexConfigService', ['updateConfig']) }
+        { provide: VexConfigService, useValue: { ...jasmine.createSpyObj<VexConfigService>('VexConfigService', ['updateConfig']), config$: of({ toolbar: { fixed: true }, layout: 'vertical' }), select: () => of('vertical') } }
       ]
     }).compileComponents();
   });

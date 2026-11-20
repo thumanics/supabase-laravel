@@ -21,6 +21,7 @@ import {
   findingKey,
   severityTone
 } from './advisor.service';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /**
  * Studio › Advisor: findings computed from the catalogs of the database,
@@ -32,7 +33,8 @@ import {
 @Component({
   selector: 'vex-studio-advisor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule],
+  imports: [
+    PageToolbarComponent,DatePipe, MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule],
   templateUrl: './advisor.component.html',
   styles: `
     .ad-summary {

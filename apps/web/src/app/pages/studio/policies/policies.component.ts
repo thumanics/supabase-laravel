@@ -11,6 +11,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
 import { OPS_API_URL, runOps } from '../ops/ops-http';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 export interface RowPolicy {
   name: string;
@@ -44,6 +45,7 @@ interface PoliciesBody {
   selector: 'vex-studio-policies',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,

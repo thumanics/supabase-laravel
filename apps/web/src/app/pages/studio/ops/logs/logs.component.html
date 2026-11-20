@@ -1,7 +1,5 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ 'studio_ops.logs.title' | translate }}</h1>
-    <span class="sp-grow"></span>
+  <vex-page-toolbar [title]="'studio_ops.logs.title' | translate">
     <mat-button-toggle-group
       [value]="source()"
       (change)="setSource($event.value)"
@@ -10,7 +8,7 @@
         <mat-button-toggle [value]="item">{{ 'studio_ops.logs.sources.' + item | translate }}</mat-button-toggle>
       }
     </mat-button-toggle-group>
-  </header>
+  </vex-page-toolbar>
 
   <form [formGroup]="filters" (ngSubmit)="applyFilters()" class="sp-bar">
     @if (source() !== 'activity') {

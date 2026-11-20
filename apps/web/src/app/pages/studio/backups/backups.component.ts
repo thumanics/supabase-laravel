@@ -10,6 +10,7 @@ import { BackupComponent } from '../../backup/backup.component';
 import { OpsError } from '../ops/ops-http';
 import { formatBytes } from '../storage/file-size.pipe';
 import { BackupArchive, BackupArchivesService, BackupOverview } from './backup-archives.service';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /**
  * Studio › backups: the archives of the backup disk (download through a
@@ -20,7 +21,8 @@ import { BackupArchive, BackupArchivesService, BackupOverview } from './backup-a
 @Component({
   selector: 'vex-studio-backups',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatProgressBarModule, TranslateModule, BackupComponent],
+  imports: [
+    PageToolbarComponent,DatePipe, MatButtonModule, MatProgressBarModule, TranslateModule, BackupComponent],
   templateUrl: './backups.component.html'
 })
 export class BackupsComponent implements OnInit {

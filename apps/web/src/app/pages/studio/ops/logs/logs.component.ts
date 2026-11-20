@@ -27,6 +27,7 @@ import {
   LogUser,
   LogsService
 } from './logs.service';
+import { PageToolbarComponent } from '../../../../shared/page-toolbar/page-toolbar.component';
 
 interface ParentOption {
   id: number;
@@ -42,6 +43,7 @@ interface ParentOption {
   selector: 'vex-studio-logs',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     DatePipe,
     ReactiveFormsModule,
     MatButtonModule,

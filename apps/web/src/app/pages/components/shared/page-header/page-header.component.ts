@@ -1,27 +1,24 @@
 import { Component, ChangeDetectionStrategy, input } from '@angular/core';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import {
-  VexBreadcrumbsComponent,
-  BreadcrumbItem
-} from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
+import { BreadcrumbItem } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
+import { PageToolbarComponent } from 'src/app/shared/page-toolbar/page-toolbar.component';
 
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { SharedModule } from 'src/app/shared/shared.module';
-
+/**
+ * The title of a screen in the secondary toolbar (`vex-page-toolbar`): the
+ * page name, the breadcrumbs (home › sidebar group › `trail` › name) and the
+ * projected actions on the right.
+ */
 @Component({
   selector: 'vex-page-header',
-  imports: [
-    MatButtonToggleModule,
-    VexBreadcrumbsComponent,
-    FormsModule,
-    ReactiveFormsModule,
-    SharedModule
-  ],
+  imports: [PageToolbarComponent],
   templateUrl: './page-header.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './page-header.component.scss'
+  styleUrl: './page-header.component.scss',
+  host: { style: 'display: block' }
 })
 export class PageHeaderComponent {
   readonly title = input<string | undefined>('');
-  readonly breadcrumbs = input<(string | BreadcrumbItem)[]>(['Dashboard']);
+  /** Forces the sidebar group crumb (otherwise read from the sidebar menus). */
+  readonly group = input<string | null>(null);
+  /** Crumbs between the group and the page name. */
+  readonly trail = input<readonly (string | BreadcrumbItem)[]>([]);
 }

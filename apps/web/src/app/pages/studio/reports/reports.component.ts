@@ -23,6 +23,7 @@ import {
   lineChartOptions,
   toPoints
 } from './reports.service';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /** The report reloads itself this often while the toggle is on and the tab visible. */
 export const REPORTS_REFRESH_MS = 30_000;
@@ -41,7 +42,8 @@ export const REPORTS_REFRESH_MS = 30_000;
 @Component({
   selector: 'vex-studio-reports',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgTemplateOutlet, MatButtonModule, MatProgressBarModule, MatSlideToggleModule, TranslateModule, VexChartComponent],
+  imports: [
+    PageToolbarComponent,DatePipe, NgTemplateOutlet, MatButtonModule, MatProgressBarModule, MatSlideToggleModule, TranslateModule, VexChartComponent],
   templateUrl: './reports.component.html',
   styles: `
     .rp-bar {

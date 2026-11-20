@@ -1,11 +1,9 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ 'studio_ops.cron.title' | translate }}</h1>
-    <span class="sp-grow"></span>
+  <vex-page-toolbar [title]="'studio_ops.cron.title' | translate">
     <button mat-flat-button color="primary" type="button" data-testid="cron-new" (click)="openEditor()">
       {{ 'studio_ops.cron.new' | translate }}
     </button>
-  </header>
+  </vex-page-toolbar>
 
   <form [formGroup]="filters" (ngSubmit)="applyFilters()" class="sp-bar">
     <mat-form-field subscriptSizing="dynamic" class="w-64">

@@ -43,6 +43,7 @@ import {
 import { Utils } from 'src/app/classes/Utils';
 import { ConfirmBlockDialogComponent } from './confirm-block-dialog/confirm-block-dialog.component';
 import { FormDataBuilderService } from 'src/app/services/form-data-builder.service';
+import { PageToolbarComponent } from '../../shared/page-toolbar/page-toolbar.component';
 
 // Constants
 const SNACKBAR_DURATION = 3000;
@@ -65,6 +66,7 @@ export interface UserTab {
 @Component({
   selector: 'vex-users',
   imports: [
+    PageToolbarComponent,
     GenericResourceListComponent,
     TranslateModule,
     MatIconModule,

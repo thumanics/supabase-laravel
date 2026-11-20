@@ -1,14 +1,12 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ 'studio_sso.title' | translate }}</h1>
-    <span class="sp-grow"></span>
+  <vex-page-toolbar [title]="'studio_sso.title' | translate">
     <a mat-stroked-button routerLink="../auth-settings" data-testid="sso-to-auth-settings">
       {{ 'studio_sso.auth_settings' | translate }}
     </a>
     <button mat-flat-button color="primary" type="button" data-testid="sso-new" (click)="openEditor()">
       {{ 'studio_sso.new' | translate }}
     </button>
-  </header>
+  </vex-page-toolbar>
 
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" />

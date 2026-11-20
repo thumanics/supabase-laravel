@@ -44,6 +44,7 @@ import { WebsocketService } from 'src/app/services/websocket.service';
 import { CardNotificationComponent } from './card-notification/card-notification.component';
 import { TranslateModule } from '@ngx-translate/core';
 import { SharedModule } from 'src/app/shared/shared.module';
+import { PageToolbarComponent } from 'src/app/shared/page-toolbar/page-toolbar.component';
 
 @Component({
   selector: 'vex-all-notifications',
@@ -58,6 +59,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    PageToolbarComponent,
     MatIconModule,
     MatTabsModule,
     RouterLinkActive,

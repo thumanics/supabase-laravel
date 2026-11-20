@@ -7,6 +7,7 @@ import { BehaviorSubject } from 'rxjs';
 import { StorageError, StoragePolicy } from 'src/app/core/storage-client';
 import { StorageExplorerService } from '../storage-explorer.service';
 import { StoragePoliciesComponent } from './storage-policies.component';
+import { providePageToolbarTesting } from '../../../../shared/page-toolbar/page-toolbar.testing';
 
 describe('StoragePoliciesComponent', () => {
   let fixture: ComponentFixture<StoragePoliciesComponent>;
@@ -30,6 +31,7 @@ describe('StoragePoliciesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [StoragePoliciesComponent, MatIconTestingModule],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { queryParamMap: query.asObservable() } }

@@ -24,6 +24,7 @@ import {
   stateTone,
   usageTone
 } from './connections.service';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /** The list reloads itself this often while the page is shown and the tab visible. */
 export const CONNECTIONS_REFRESH_MS = 5_000;
@@ -43,6 +44,7 @@ export const CONNECTIONS_REFRESH_MS = 5_000;
   selector: 'vex-studio-connections',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,

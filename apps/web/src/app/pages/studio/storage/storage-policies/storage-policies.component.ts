@@ -44,11 +44,7 @@ import { StorageExplorerService } from '../storage-explorer.service';
   template: `
     <vex-page-header
       [title]="'studio_storage.policies.title' | translate"
-      [breadcrumbs]="[
-        { label: 'menu.dashboards' | translate, link: '/index' },
-        { label: 'studio_storage.title' | translate, link: root },
-        'studio_storage.policies.title' | translate
-      ]">
+      [trail]="[{ label: 'studio_storage.title' | translate, link: root }]">
     </vex-page-header>
 
     <vex-page-layout-content

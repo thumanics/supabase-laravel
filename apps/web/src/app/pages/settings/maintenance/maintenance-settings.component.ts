@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { MaintenanceCardComponent } from './maintenance-card.component';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /**
  * `/index/settings/maintenance` (administrators): hosts the maintenance card,
@@ -11,14 +12,13 @@ import { MaintenanceCardComponent } from './maintenance-card.component';
 @Component({
   selector: 'vex-maintenance-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MaintenanceCardComponent, MatButtonModule, RouterLink, TranslateModule],
+  imports: [
+    PageToolbarComponent,MaintenanceCardComponent, MatButtonModule, RouterLink, TranslateModule],
   template: `
     <div class="sp-page">
-      <header class="sp-header">
-        <h1 class="sp-title">{{ 'maintenance_settings.title' | translate }}</h1>
-        <span class="sp-grow"></span>
+      <vex-page-toolbar [title]="'maintenance_settings.title' | translate">
         <a mat-stroked-button routerLink="/index/settings" data-testid="maintenance-back">{{ 'maintenance_settings.back' | translate }}</a>
-      </header>
+      </vex-page-toolbar>
       <div class="sp-settings">
         <vex-maintenance-card />
       </div>

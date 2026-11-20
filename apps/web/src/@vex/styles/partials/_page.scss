@@ -234,25 +234,49 @@
   gap: 4px;
 }
 
-// Header of a tabbed screen (after the Vex contacts page): ONE white band,
-// the title on top, then a row with the tab bar (`vex-page-tabs`, a
-// `mat-tab-nav-bar` of real links) taking the remaining width and the page
-// actions on its right. The ink bar of the active tab sits on the bottom
-// border of the band, so the band has no padding under the tabs. On a phone
-// the actions go above the tabs, the tabs keep the bottom edge.
+// The title of a screen lives in the Vex secondary toolbar (`vex-page-toolbar`,
+// first child of the page): page name, breadcrumbs, and the page actions on
+// the right. It keeps a 24px gap to the content under it, none when the white
+// tab band follows (the bar and the band touch).
+.sp-toolbar {
+  display: block;
+  flex: none;
+}
+
+.sp-page > .sp-toolbar:not(:has(+ .sp-header--tabs)) {
+  margin-bottom: 24px;
+}
+
+.sp-toolbar__actions {
+  align-items: center;
+  display: flex;
+  flex: none;
+  gap: 8px;
+  justify-content: flex-end;
+  min-width: 0;
+
+  // A phone: the actions scroll sideways inside the bar instead of pushing it wider.
+  @media (max-width: 599px) {
+    flex: 1 1 auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+// Header of a tabbed screen (after the Vex contacts page): ONE white band
+// under the secondary toolbar holding the tab bar (`vex-page-tabs`, a
+// `mat-tab-nav-bar` of real links). The ink bar of the active tab sits on the
+// bottom border of the band, so the band has no padding under the tabs.
 .sp-header--tabs {
   background: var(--vex-background-card);
   border-bottom: 1px solid var(--vex-foreground-divider);
   column-gap: 12px;
-  padding: 16px 24px 0;
+  min-height: 0;
+  padding: 0 24px;
   row-gap: 4px;
 
-  > .sp-title {
-    flex: 1 0 100%;
-  }
-
   @media (max-width: 599px) {
-    padding: 12px 16px 0;
+    padding: 0 8px;
   }
 }
 
@@ -821,6 +845,74 @@
   @media (max-width: 599px) {
     margin: 12px 16px 16px;
   }
+}
+
+// A card of a stack of cards (no outer margin: the stack sets the gaps), with a
+// titled head (title left, actions right) and a body.
+.sp-card--flush {
+  margin: 0;
+}
+
+.sp-card__head {
+  align-items: center;
+  border-bottom: 1px solid var(--vex-foreground-divider);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  justify-content: space-between;
+  padding: 14px 20px;
+
+  @media (max-width: 599px) {
+    padding: 12px 16px;
+  }
+}
+
+.sp-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+
+  @media (max-width: 599px) {
+    padding: 12px 16px;
+  }
+}
+
+// A row of figures: tiles that wrap, 190px at least.
+.sp-kpis {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.sp-kpi {
+  background: var(--vex-background-card);
+  border: 1px solid var(--vex-foreground-divider);
+  border-radius: var(--vex-border-radius, 8px);
+  box-shadow: var(--vex-card-shadow, none);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+}
+
+.sp-kpi__label {
+  color: var(--vex-foreground-secondary-text);
+  font-size: 12px;
+}
+
+.sp-kpi__value {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.sp-kpi__note {
+  color: var(--vex-foreground-secondary-text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .sp-section {

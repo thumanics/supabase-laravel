@@ -29,6 +29,7 @@ import { Bucket } from 'src/app/core/storage-client';
 import { FileSizePipe } from '../file-size.pipe';
 import { StorageExplorerService } from '../storage-explorer.service';
 import { BucketDialogComponent, BucketDialogData } from './bucket-dialog.component';
+import { PageToolbarComponent } from '../../../../shared/page-toolbar/page-toolbar.component';
 
 const SNACKBAR_DURATION = 4000;
 
@@ -42,6 +43,7 @@ const SNACKBAR_DURATION = 4000;
   templateUrl: './storage-buckets.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     DatePipe,
     ReactiveFormsModule,
     RouterLink,

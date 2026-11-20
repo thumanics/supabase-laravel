@@ -1,14 +1,12 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ 'studio_backups.title' | translate }}</h1>
+  <vex-page-toolbar [title]="'studio_backups.title' | translate">
     @if (overview()?.running) {
       <span class="sp-pill sp-pill--info" data-testid="backup-running">{{ 'studio_backups.running' | translate }}</span>
     }
-    <span class="sp-grow"></span>
     <button mat-stroked-button type="button" data-testid="backups-refresh" [disabled]="loading()" (click)="load()">
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
-  </header>
+  </vex-page-toolbar>
 
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" />

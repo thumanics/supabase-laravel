@@ -1,21 +1,9 @@
-<!-- <vex-page-header
-[title]="title"
-[breadcrumbs]="['Dashboard', 'Notifications']">
-</vex-page-header> -->
+<vex-page-toolbar [title]="'menu.notifications' | translate"></vex-page-toolbar>
 
 <div class="h-full flex flex-col min-h-0">
   <!-- Header Section -->
   <div class="flex-shrink-0 p-6 pb-0 bg-foreground shadow-b border-b">
     <div class="container px-0">
-      <h2 class="display-1 font-bold mt-0 mb-4 flex items-center">
-        <span
-          @scaleIn
-          class="w-12 h-12 rounded-full text-primary-600 ltr:mr-4 rtl:ml-4 flex items-center justify-center bg-primary-600/10">
-          <mat-icon svgIcon="mat:notifications"></mat-icon>
-        </span>
-        <span @fadeInRight class="block">{{ title }}</span>
-      </h2>
-
       <div class="flex items-center">
         <nav [tabPanel]="tabPanel" class="border-0 flex-auto" mat-tab-nav-bar>
           @for (link of links; track link) {

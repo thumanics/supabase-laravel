@@ -16,6 +16,7 @@ import { SettingsService } from 'src/app/services/settings.service';
 import { OPS_API_URL } from '../ops/ops-http';
 import { FeaturesComponent } from './features.component';
 import { FeatureState, FeaturesService, MaintenanceSettings, PlatformFeature, PlatformFeaturesState, RolePreview } from './features.service';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 const URL = 'http://api.test/api/studio/features';
 
@@ -194,6 +195,7 @@ describe('FeaturesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [FeaturesComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         provideRouter([]),

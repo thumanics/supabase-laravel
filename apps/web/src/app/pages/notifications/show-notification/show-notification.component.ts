@@ -26,6 +26,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { getUserFormlyFields } from 'src/app/models/user.model'; // Ajustez le chemin
 import { TranslateService, LangChangeEvent, TranslateModule } from '@ngx-translate/core';
+import { PageToolbarComponent } from 'src/app/shared/page-toolbar/page-toolbar.component';
 import { getSettingFormlyFields } from 'src/app/interfaces/setting'; // Ajustez le chemin
 
 @Component({
@@ -34,6 +35,7 @@ import { getSettingFormlyFields } from 'src/app/interfaces/setting'; // Ajustez 
   styleUrls: ['./show-notification.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    PageToolbarComponent,
     TranslateModule,
     ShowDynamicCardComponent,
     MatProgressSpinnerModule,

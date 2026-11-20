@@ -1,9 +1,5 @@
 <div class="sp-page">
-  <header class="sp-header sp-header--tabs">
-    <h1 class="sp-title">{{ 'menu.settings' | translate }}</h1>
-    <div class="sp-tabbar">
-      <vex-page-tabs data-testid="settings-tabs" testIdPrefix="settings-tab-" [tabs]="pageTabs()" [active]="tabs.active()" [param]="tabs.key" />
-      <div class="sp-tabbar__actions">
+  <vex-page-toolbar [title]="'menu.settings' | translate">
         @if (pending() > 0) {
           <span class="sp-muted sp-small" data-testid="pending-count">
             {{ (pending() === 1 ? 'settings_page.pending_one' : 'settings_page.pending_other') | translate: { count: pending() } }}
@@ -18,7 +14,10 @@
           (click)="save()">
           {{ 'settings_page.save' | translate }}
         </button>
-      </div>
+  </vex-page-toolbar>
+  <header class="sp-header sp-header--tabs">
+    <div class="sp-tabbar">
+      <vex-page-tabs data-testid="settings-tabs" testIdPrefix="settings-tab-" [tabs]="pageTabs()" [active]="tabs.active()" [param]="tabs.key" />
     </div>
   </header>
 

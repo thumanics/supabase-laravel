@@ -1,9 +1,5 @@
 <div class="sp-page">
-  <header class="sp-header sp-header--tabs">
-    <h1 class="sp-title">{{ 'studio_configuration.title' | translate }}</h1>
-    <div class="sp-tabbar">
-      <vex-page-tabs data-testid="configuration-tabs" [tabs]="pageTabs()" [active]="tabs.active()" [param]="tabs.key" />
-      <div class="sp-tabbar__actions">
+  <vex-page-toolbar [title]="'studio_configuration.title' | translate">
     @if (pending() > 0) {
       <span class="sp-muted sp-small" data-testid="pending-count">
         {{ (pending() === 1 ? 'studio_configuration.pending_one' : 'studio_configuration.pending_other') | translate: { count: pending() } }}
@@ -15,7 +11,10 @@
     <button mat-flat-button color="primary" type="button" data-testid="save" [disabled]="pending() === 0 || saving()" (click)="save()">
       {{ 'studio_ops.common.save' | translate }}
     </button>
-      </div>
+  </vex-page-toolbar>
+  <header class="sp-header sp-header--tabs">
+    <div class="sp-tabbar">
+      <vex-page-tabs data-testid="configuration-tabs" [tabs]="pageTabs()" [active]="tabs.active()" [param]="tabs.key" />
     </div>
   </header>
 

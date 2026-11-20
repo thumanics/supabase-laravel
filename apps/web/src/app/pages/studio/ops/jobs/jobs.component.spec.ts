@@ -9,6 +9,7 @@ import { OpsDetailData } from '../ops-detail-dialog.component';
 import { OpsError, OpsPage, OpsResult } from '../ops-http';
 import { JobsComponent } from './jobs.component';
 import { JobHistoryEntry, JobsService } from './jobs.service';
+import { providePageToolbarTesting } from '../../../../shared/page-toolbar/page-toolbar.testing';
 
 const job = (overrides: Partial<JobHistoryEntry> = {}): JobHistoryEntry => ({
   id: 1,
@@ -52,6 +53,7 @@ describe('JobsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [JobsComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         provideNativeDateAdapter(),

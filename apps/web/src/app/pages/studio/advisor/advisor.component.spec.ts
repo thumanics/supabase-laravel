@@ -17,6 +17,7 @@ import {
   findingKey,
   severityTone
 } from './advisor.service';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 const finding = (overrides: Partial<AdvisorFinding> = {}): AdvisorFinding => ({
   rule: 'rls_disabled',
@@ -56,7 +57,8 @@ const report = (overrides: Partial<AdvisorReport> = {}): AdvisorReport => ({
 describe('AdvisorService', () => {
   const setup = (): { http: HttpTestingController; service: AdvisorService } => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     return { http: TestBed.inject(HttpTestingController), service: TestBed.inject(AdvisorService) };
   };
@@ -157,6 +159,7 @@ describe('AdvisorComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AdvisorComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: AdvisorService, useValue: api },

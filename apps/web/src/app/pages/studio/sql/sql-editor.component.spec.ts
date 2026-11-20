@@ -7,6 +7,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateModule } from '@ngx-translate/core';
 import { OPS_API_URL } from '../ops/ops-http';
 import { SqlEditorComponent } from './sql-editor.component';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 describe('SqlEditorComponent', () => {
   let fixture: ComponentFixture<SqlEditorComponent>;
@@ -22,6 +23,7 @@ describe('SqlEditorComponent', () => {
     await TestBed.configureTestingModule({
       imports: [SqlEditorComponent, MatIconTestingModule],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         provideHttpClient(),

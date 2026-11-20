@@ -9,6 +9,7 @@ import { Bucket } from 'src/app/core/storage-client';
 import { formatBytes } from '../file-size.pipe';
 import { StorageExplorerService } from '../storage-explorer.service';
 import { StorageBucketsComponent } from './storage-buckets.component';
+import { providePageToolbarTesting } from '../../../../shared/page-toolbar/page-toolbar.testing';
 
 describe('StorageBucketsComponent', () => {
   let fixture: ComponentFixture<StorageBucketsComponent>;
@@ -33,7 +34,8 @@ describe('StorageBucketsComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [StorageBucketsComponent, MatIconTestingModule],
-      providers: [importProvidersFrom(TranslateModule.forRoot()), provideRouter([])]
+      providers: [
+        ...providePageToolbarTesting(),importProvidersFrom(TranslateModule.forRoot()), provideRouter([])]
     })
       .overrideProvider(MatDialog, { useValue: dialog })
       .compileComponents();

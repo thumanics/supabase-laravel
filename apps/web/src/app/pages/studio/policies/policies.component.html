@@ -1,14 +1,12 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ 'studio_policies.title' | translate }}</h1>
+  <vex-page-toolbar [title]="'studio_policies.title' | translate">
     <span class="sp-pill" [class.sp-pill--info]="!writable()" data-testid="policies-mode">
       {{ (writable() ? 'studio_policies.mode_write' : 'studio_policies.mode_read') | translate }}
     </span>
-    <span class="sp-grow"></span>
     <button mat-stroked-button type="button" [disabled]="loading()" (click)="load()" data-testid="policies-refresh">
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
-  </header>
+  </vex-page-toolbar>
 
   @if (loading() || saving()) {
     <mat-progress-bar mode="indeterminate" />

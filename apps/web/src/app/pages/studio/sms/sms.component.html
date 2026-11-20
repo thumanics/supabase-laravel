@@ -1,16 +1,15 @@
 <div class="sp-page">
-  <header class="sp-header sp-header--tabs">
-    <h1 class="sp-title">{{ 'studio_sms.title' | translate }}</h1>
-    <div class="sp-tabbar">
-      <vex-page-tabs data-testid="sms-tabs" [tabs]="pageTabs" [active]="tabs.active()" [param]="tabs.key" />
-      <div class="sp-tabbar__actions">
+  <vex-page-toolbar [title]="'studio_sms.title' | translate">
     <a mat-stroked-button routerLink="/index/studio/configuration" data-testid="sms-configuration-link">
       {{ 'studio_sms.configuration' | translate }}
     </a>
     <button mat-stroked-button type="button" data-testid="sms-refresh" [disabled]="loading()" (click)="load(true)">
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
-      </div>
+  </vex-page-toolbar>
+  <header class="sp-header sp-header--tabs">
+    <div class="sp-tabbar">
+      <vex-page-tabs data-testid="sms-tabs" [tabs]="pageTabs" [active]="tabs.active()" [param]="tabs.key" />
     </div>
   </header>
 

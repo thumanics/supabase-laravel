@@ -17,6 +17,7 @@ import {
   parseColumns
 } from './realtime-admin.service';
 import { RealtimeComponent } from './realtime.component';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 const publication = (overrides: Partial<RealtimePublication> = {}): RealtimePublication => ({
   table: 'notes',
@@ -55,7 +56,8 @@ describe('RealtimeAdminService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     service = TestBed.inject(RealtimeAdminService);
     http = TestBed.inject(HttpTestingController);
@@ -128,6 +130,7 @@ describe('RealtimeComponent', () => {
     await TestBed.configureTestingModule({
       imports: [RealtimeComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: RealtimeAdminService, useValue: realtime },

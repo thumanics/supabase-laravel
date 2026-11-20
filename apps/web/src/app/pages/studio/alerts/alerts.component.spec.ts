@@ -22,6 +22,7 @@ import {
   conditionText,
   stateTone
 } from './alerts.service';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 const rule = (overrides: Partial<AlertRule> = {}): AlertRule => ({
   id: 1,
@@ -107,7 +108,8 @@ describe('alerts helpers', () => {
 describe('AlertsService', () => {
   const setup = (): { http: HttpTestingController; service: AlertsService } => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     return { http: TestBed.inject(HttpTestingController), service: TestBed.inject(AlertsService) };
   };
@@ -193,6 +195,7 @@ describe('AlertsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AlertsComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         provideRouter([]),
@@ -394,6 +397,7 @@ describe('AlertRuleDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AlertRuleDialogComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: AlertsService, useValue: api },
@@ -488,6 +492,7 @@ describe('AlertChannelDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AlertChannelDialogComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: AlertsService, useValue: api },
@@ -591,6 +596,7 @@ describe('AlertSilenceDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AlertSilenceDialogComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: AlertsService, useValue: api },

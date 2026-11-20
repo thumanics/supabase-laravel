@@ -1,12 +1,10 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ 'studio_reports.title' | translate }}</h1>
+  <vex-page-toolbar [title]="'studio_reports.title' | translate">
     @if (report(); as data) {
       <span class="sp-muted sp-small" data-testid="reports-generated-at">
         {{ 'studio_reports.generated_at' | translate: { time: (data.generated_at | date: 'mediumTime') } }}
       </span>
     }
-    <span class="sp-grow"></span>
     <div class="sp-filters" style="padding: 0" role="group" [attr.aria-label]="'studio_reports.period.label' | translate">
       @for (option of periods; track option) {
         <button
@@ -29,7 +27,7 @@
     <button mat-stroked-button type="button" data-testid="reports-refresh" [disabled]="loading()" (click)="load()">
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
-  </header>
+  </vex-page-toolbar>
 
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" />

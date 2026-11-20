@@ -1,16 +1,14 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ 'studio_vector.title' | translate }}</h1>
+  <vex-page-toolbar [title]="'studio_vector.title' | translate">
     @if (status(); as state) {
       @if (!state.enabled) {
         <span class="sp-pill sp-pill--warn">{{ 'studio_vector.disabled' | translate }}</span>
       }
     }
-    <span class="sp-grow"></span>
     <button mat-stroked-button type="button" data-testid="vector-refresh" [disabled]="loading()" (click)="load()">
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
-  </header>
+  </vex-page-toolbar>
 
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" />

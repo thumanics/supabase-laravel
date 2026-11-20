@@ -17,6 +17,7 @@ import {
 } from './webhook-dialog.component';
 import { WebhooksComponent } from './webhooks.component';
 import { Webhook, WebhookDelivery, WebhookTable, WebhooksService } from './webhooks.service';
+import { providePageToolbarTesting } from '../../../../shared/page-toolbar/page-toolbar.testing';
 
 const TABLES: WebhookTable[] = [
   { table: 'notes', events: ['insert', 'update', 'delete'] },
@@ -74,6 +75,7 @@ describe('WebhooksComponent', () => {
     await TestBed.configureTestingModule({
       imports: [WebhooksComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: WebhooksService, useValue: webhooks },
@@ -163,6 +165,7 @@ describe('WebhookDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [WebhookDialogComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: WebhooksService, useValue: webhooks },
@@ -295,6 +298,7 @@ describe('WebhookDeliveriesDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [WebhookDeliveriesDialogComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: WebhooksService, useValue: webhooks },

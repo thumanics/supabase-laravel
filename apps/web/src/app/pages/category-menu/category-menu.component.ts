@@ -20,10 +20,12 @@ import { TranslateModule } from '@ngx-translate/core';
 import { Utils } from 'src/app/classes/Utils';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { AuthService } from 'src/app/services/auth-service';
+import { PageToolbarComponent } from '../../shared/page-toolbar/page-toolbar.component';
 
 @Component({
   selector: 'vex-category-menu',
-  imports: [GenericResourceListComponent, TranslateModule],
+  imports: [
+    PageToolbarComponent,GenericResourceListComponent, TranslateModule],
   templateUrl: './category-menu.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './category-menu.component.scss'

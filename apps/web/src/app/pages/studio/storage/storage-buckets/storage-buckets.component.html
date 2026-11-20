@@ -1,11 +1,5 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ "studio_storage.title" | translate }}</h1>
-    <nav class="sp-crumbs" [attr.aria-label]="'studio_storage.explorer.path' | translate">
-      <span aria-hidden="true">/</span>
-      <span aria-current="page">{{ "studio_storage.buckets.title" | translate }}</span>
-    </nav>
-    <span class="sp-grow"></span>
+  <vex-page-toolbar [title]="'studio_storage.buckets.title' | translate" [trail]="[{ label: 'studio_storage.title' | translate, link: root }]">
     <a mat-stroked-button [routerLink]="root">
       {{ "studio_storage.explorer.back_to_files" | translate }}
     </a>
@@ -25,7 +19,7 @@
       <button mat-flat-button color="primary" type="button" (click)="create()">
         {{ "studio_storage.buckets.actions.create" | translate }}
       </button>
-  </header>
+  </vex-page-toolbar>
 
     @if (loading()) {
       <mat-progress-bar mode="indeterminate"></mat-progress-bar>

@@ -18,6 +18,7 @@ import { OpsError, trackById } from '../ops-http';
 import { WebhookDeliveriesDialogComponent } from './webhook-deliveries-dialog.component';
 import { WebhookDialogComponent, WebhookDialogData } from './webhook-dialog.component';
 import { Webhook, WebhookTable, WebhooksService } from './webhooks.service';
+import { PageToolbarComponent } from '../../../../shared/page-toolbar/page-toolbar.component';
 
 /**
  * Studio › webhooks (Supabase Database Webhooks,
@@ -29,6 +30,7 @@ import { Webhook, WebhookTable, WebhooksService } from './webhooks.service';
   selector: 'vex-studio-webhooks',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     UpperCasePipe,
     MatButtonModule,
     MatIconModule,

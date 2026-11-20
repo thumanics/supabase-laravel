@@ -37,10 +37,12 @@ import { Utils } from 'src/app/classes/Utils';
 import { Link } from '@vex/interfaces/link.interface';
 import { TranslateService } from '@ngx-translate/core';
 import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
+import { PageToolbarComponent } from '../../shared/page-toolbar/page-toolbar.component';
 
 @Component({
   selector: 'app-managemenu',
   imports: [
+    PageToolbarComponent,
     MatTabsModule,
     MatIconModule,
     MatSelectModule,

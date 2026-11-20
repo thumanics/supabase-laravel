@@ -21,6 +21,7 @@ import {
   lineChartOptions,
   toPoints
 } from './reports.service';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 /** The real chart draws with ApexCharts: the page only has to hand it its options and series. */
 @Component({ selector: 'vex-chart', template: '', standalone: true })
@@ -109,7 +110,8 @@ const report = (overrides: Partial<ReportsData> = {}): ReportsData => ({
 describe('ReportsService', () => {
   const setup = (): { http: HttpTestingController; service: ReportsService } => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     return { http: TestBed.inject(HttpTestingController), service: TestBed.inject(ReportsService) };
   };
@@ -214,7 +216,8 @@ describe('ReportsComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [ReportsComponent],
-      providers: [importProvidersFrom(TranslateModule.forRoot()), provideNoopAnimations(), { provide: ReportsService, useValue: api }]
+      providers: [
+        ...providePageToolbarTesting(),importProvidersFrom(TranslateModule.forRoot()), provideNoopAnimations(), { provide: ReportsService, useValue: api }]
     })
       .overrideComponent(ReportsComponent, { remove: { imports: [VexChartComponent] }, add: { imports: [StubChartComponent] } })
       .compileComponents();

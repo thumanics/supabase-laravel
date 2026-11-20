@@ -17,6 +17,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { OpsDetailData, OpsDetailDialogComponent } from '../ops-detail-dialog.component';
 import { OpsError, dayBoundary, formatDuration, shortClass, statusTone, trackById } from '../ops-http';
 import { JOB_STATUSES, JobHistoryEntry, JobStatusName, JobsService } from './jobs.service';
+import { PageToolbarComponent } from '../../../../shared/page-toolbar/page-toolbar.component';
 
 /**
  * Studio › jobs: the history of every queued job (GET /api/admin/jobs)
@@ -28,6 +29,7 @@ import { JOB_STATUSES, JobHistoryEntry, JobStatusName, JobsService } from './job
   selector: 'vex-studio-jobs',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     DatePipe,
     ReactiveFormsModule,
     MatButtonModule,

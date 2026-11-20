@@ -9,6 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslateModule } from '@ngx-translate/core';
 import { OPS_API_URL, runOps } from '../ops/ops-http';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /** Answer of POST /api/studio/sql. */
 export interface SqlResult {
@@ -34,6 +35,7 @@ const HISTORY_KEY = 'studio_sql_last_query';
   selector: 'vex-sql-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,

@@ -16,6 +16,7 @@ import {
 import { OpsError } from '../ops/ops-http';
 import { LogDrainDialogComponent, LogDrainDialogData } from './log-drain-dialog.component';
 import { LogDrain, LogDrainsList, LogDrainsService, TestResult, drainTarget, drainTone } from './log-drains.service';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /** The list reloads itself this often while the page is shown and the tab visible. */
 export const LOG_DRAINS_REFRESH_MS = 30_000;
@@ -32,6 +33,7 @@ export const LOG_DRAINS_REFRESH_MS = 30_000;
   selector: 'vex-studio-log-drains',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     DatePipe,
     MatButtonModule,
     MatIconModule,

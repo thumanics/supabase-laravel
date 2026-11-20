@@ -21,6 +21,7 @@ import { UsersService } from '../../users/users.service';
 import { SettingsCard, SettingsCardsService } from '../services/settings-cards.service';
 import { MaintenanceCardComponent } from '../maintenance/maintenance-card.component';
 import { ShowSettingsComponent } from './show-settings.component';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 /** The maintenance form has its own spec: here only its place on the page. */
 @Component({ selector: 'vex-maintenance-card', template: '<section data-testid="maintenance-card"></section>', changeDetection: ChangeDetectionStrategy.OnPush })
@@ -106,6 +107,7 @@ describe('ShowSettingsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ShowSettingsComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot(), FormlyModule.forRoot(ValidationFormly), FormlyMaterialModule),
         provideNoopAnimations(),
         provideRouter([]),
@@ -133,11 +135,11 @@ describe('ShowSettingsComponent', () => {
     fixture.detectChanges();
   }
 
-  it('is one page: a header with a single Save, sections, one row per setting, no card', async () => {
+  it('is one page: a toolbar with a single Save, sections, one row per setting, no card', async () => {
     await create('user');
 
-    expect(element().querySelectorAll('.sp-header').length).toBe(1);
-    expect(element().querySelectorAll('.sp-header button').length).toBe(1);
+    expect(element().querySelectorAll('vex-page-toolbar').length).toBe(1);
+    expect(element().querySelectorAll('vex-page-toolbar button').length).toBe(1);
     expect(saveButton().disabled).toBeTrue();
     expect(pendingCount()).toBeNull();
 

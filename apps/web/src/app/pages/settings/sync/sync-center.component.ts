@@ -56,23 +56,20 @@ interface Draft {
 @Component({
   selector: 'vex-sync-center',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+  `,
   imports: [DatePipe, NgTemplateOutlet, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatRadioModule, TranslateModule],
   template: `
-    <section class="flex flex-col gap-3" data-testid="outbox-section" aria-labelledby="sync-center-title">
-      <div class="flex flex-wrap items-center gap-3">
-        <h2 class="m-0 text-base" id="sync-center-title">{{ 'outbox.title' | translate }}</h2>
-        <span class="sp-grow"></span>
-        <button
-          mat-flat-button
-          color="primary"
-          type="button"
-          data-testid="outbox-send-now"
-          [disabled]="push.running() || outbox.pending().length === 0 || !connectivity.online()"
-          (click)="push.sendNow()"
-        >
-          {{ (push.running() ? 'outbox.sending' : 'outbox.send_now') | translate }}
-        </button>
-      </div>
+    <section class="sp-card sp-card--flush" data-testid="outbox-section" aria-labelledby="sync-center-title">
+      <header class="sp-card__head">
+        <h2 class="sp-section__title" id="sync-center-title">{{ 'offline.sync.cards.pending' | translate }}</h2>
+      </header>
+      <div class="sp-card__body">
       <p class="m-0 text-secondary text-sm">{{ 'outbox.intro' | translate }}</p>
       @if (account.notice(); as notice) {
         @if (notice.reason === 'table_forbidden') {
@@ -222,6 +219,15 @@ interface Draft {
         </div>
       }
 
+      </div>
+    </section>
+
+    @if (outbox.merged().length > 0 || outbox.wholeConflicts().length > 0) {
+    <section class="sp-card sp-card--flush" data-testid="conflicts-section">
+      <header class="sp-card__head">
+        <h2 class="sp-section__title">{{ 'offline.sync.cards.conflicts' | translate }}</h2>
+      </header>
+      <div class="sp-card__body">
       @if (outbox.merged().length > 0) {
         <h3 class="m-0 text-sm" data-testid="merged-title">{{ 'outbox.merged.title' | translate: { count: outbox.merged().length } }}</h3>
         <p class="m-0 text-secondary text-sm">{{ 'outbox.merged.intro' | translate }}</p>
@@ -238,9 +244,17 @@ interface Draft {
         }
       }
 
-      @if (outbox.rejected().length > 0) {
-        <h3 class="m-0 text-sm">{{ 'outbox.rejected.title' | translate: { count: outbox.rejected().length } }}</h3>
-        <div class="overflow-x-auto">
+      </div>
+    </section>
+    }
+
+    @if (outbox.rejected().length > 0) {
+    <section class="sp-card sp-card--flush" data-testid="rejected-section">
+      <header class="sp-card__head">
+        <h2 class="sp-section__title">{{ 'outbox.rejected.title' | translate: { count: outbox.rejected().length } }}</h2>
+      </header>
+      <div class="sp-card__body">
+          <div class="overflow-x-auto">
           <table class="sp-table" data-testid="outbox-rejected-table">
             <tbody>
               @for (entry of outbox.rejected(); track entry.id) {
@@ -282,8 +296,15 @@ interface Draft {
             </tbody>
           </table>
         </div>
-      }
+      </div>
+    </section>
+    }
 
+    <section class="sp-card sp-card--flush" data-testid="files-section">
+      <header class="sp-card__head">
+        <h2 class="sp-section__title">{{ 'offline.sync.cards.files' | translate }}</h2>
+      </header>
+      <div class="sp-card__body">
       <h3 class="m-0 text-sm" data-testid="uploads-title">{{ 'files.uploads.title' | translate: { count: uploads.uploads().length } }}</h3>
       @if (uploads.uploads().length === 0) {
         <p class="m-0 text-secondary text-sm" data-testid="uploads-empty">{{ 'files.uploads.empty' | translate }}</p>
@@ -332,7 +353,38 @@ interface Draft {
         </div>
       }
 
-      <h3 class="m-0 text-sm" data-testid="chat-title">{{ 'chat.offline.center.title' | translate: { count: chatEntries().length } }}</h3>
+
+      <h3 class="m-0 text-sm" data-testid="kept-title">{{ 'files.kept.title' | translate: { count: kept.files().length, size: format(kept.bytes()) } }}</h3>
+      @if (kept.files().length === 0) {
+        <p class="m-0 text-secondary text-sm" data-testid="kept-empty">{{ 'files.kept.empty' | translate }}</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="sp-table" data-testid="kept-table">
+            <tbody>
+              @for (file of kept.files(); track file.bucket + '/' + file.path) {
+                <tr data-testid="kept-item">
+                  <td>{{ file.name }}</td>
+                  <td>{{ format(file.size) }}</td>
+                  <td>
+                    <button mat-stroked-button type="button" data-testid="kept-remove" (click)="kept.remove(file.bucket, file.path)">
+                      {{ 'files.kept.remove' | translate }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      </div>
+    </section>
+
+    <section class="sp-card sp-card--flush" data-testid="chat-section">
+      <header class="sp-card__head">
+        <h2 class="sp-section__title" data-testid="chat-title">{{ 'chat.offline.center.title' | translate: { count: chatEntries().length } }}</h2>
+      </header>
+      <div class="sp-card__body">
       @if (chatEntries().length === 0) {
         <p class="m-0 text-secondary text-sm" data-testid="chat-empty">{{ 'chat.offline.center.empty' | translate }}</p>
       } @else {
@@ -369,30 +421,14 @@ interface Draft {
         </div>
       }
 
-      <h3 class="m-0 text-sm" data-testid="kept-title">{{ 'files.kept.title' | translate: { count: kept.files().length, size: format(kept.bytes()) } }}</h3>
-      @if (kept.files().length === 0) {
-        <p class="m-0 text-secondary text-sm" data-testid="kept-empty">{{ 'files.kept.empty' | translate }}</p>
-      } @else {
-        <div class="overflow-x-auto">
-          <table class="sp-table" data-testid="kept-table">
-            <tbody>
-              @for (file of kept.files(); track file.bucket + '/' + file.path) {
-                <tr data-testid="kept-item">
-                  <td>{{ file.name }}</td>
-                  <td>{{ format(file.size) }}</td>
-                  <td>
-                    <button mat-stroked-button type="button" data-testid="kept-remove" (click)="kept.remove(file.bucket, file.path)">
-                      {{ 'files.kept.remove' | translate }}
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
+      </div>
+    </section>
 
-      <h3 class="m-0 text-sm" data-testid="history-title">{{ 'outbox.history.title' | translate: { count: outbox.history().length } }}</h3>
+    <section class="sp-card sp-card--flush" data-testid="history-section">
+      <header class="sp-card__head">
+        <h2 class="sp-section__title" data-testid="history-title">{{ 'outbox.history.title' | translate: { count: outbox.history().length } }}</h2>
+      </header>
+      <div class="sp-card__body">
       @if (outbox.history().length === 0) {
         <p class="m-0 text-secondary text-sm" data-testid="history-empty">{{ 'outbox.history.empty' | translate }}</p>
       } @else {
@@ -420,7 +456,9 @@ interface Draft {
           </table>
         </div>
       }
+      </div>
     </section>
+
 
     <ng-template #resolver let-entry let-testid="testid">
       <div class="flex flex-col gap-2 border p-3" [attr.data-testid]="testid + entry.id">

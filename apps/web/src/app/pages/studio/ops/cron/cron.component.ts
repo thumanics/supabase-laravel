@@ -23,6 +23,7 @@ import { OpsError, statusTone, trackById } from '../ops-http';
 import { CronJobDialogComponent, CronJobDialogData } from './cron-job-dialog.component';
 import { CronRunsDialogComponent } from './cron-runs-dialog.component';
 import { CronAllowList, CronJob, CronService } from './cron.service';
+import { PageToolbarComponent } from '../../../../shared/page-toolbar/page-toolbar.component';
 
 /**
  * Studio › scheduled tasks (Supabase Cron, https://supabase.com/docs/guides/cron):
@@ -33,6 +34,7 @@ import { CronAllowList, CronJob, CronService } from './cron.service';
   selector: 'vex-studio-cron',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     DatePipe,
     ReactiveFormsModule,
     MatButtonModule,

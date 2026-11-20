@@ -1,16 +1,14 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ 'studio_advisor.title' | translate }}</h1>
+  <vex-page-toolbar [title]="'studio_advisor.title' | translate">
     @if (report(); as data) {
       <span class="sp-muted sp-small" data-testid="advisor-checked-at">
         {{ 'studio_advisor.checked_at' | translate: { time: (data.checked_at | date: 'mediumTime') } }}
       </span>
     }
-    <span class="sp-grow"></span>
     <button mat-stroked-button type="button" data-testid="advisor-rerun" [disabled]="loading()" (click)="rerun()">
       {{ 'studio_advisor.rerun' | translate }}
     </button>
-  </header>
+  </vex-page-toolbar>
 
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" />

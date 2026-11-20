@@ -12,6 +12,7 @@ import { AccountingComponent } from './accounting.component';
 import { AccountingMeta, AccountingService, EMPTY_ENTRY_FILTERS, EntriesPage, EntryDetail, describeError, entryTone, formatMinor } from './accounting.service';
 import { TranslateService } from '@ngx-translate/core';
 import { OpsError } from '../ops/ops-http';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 const BASE = 'http://api.test/api/studio/accounting';
 
@@ -78,7 +79,8 @@ describe('accounting helpers', () => {
 describe('AccountingService', () => {
   const setup = (): { http: HttpTestingController; service: AccountingService } => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     return { http: TestBed.inject(HttpTestingController), service: TestBed.inject(AccountingService) };
   };
@@ -143,7 +145,8 @@ describe('AccountingComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AccountingComponent, TranslateModule.forRoot()],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideNativeDateAdapter(), provideRouter([]), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideNativeDateAdapter(), provideRouter([]), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AccountingComponent);

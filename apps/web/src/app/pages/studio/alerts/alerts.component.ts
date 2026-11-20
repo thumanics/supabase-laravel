@@ -37,6 +37,7 @@ import {
   conditionText,
   stateTone
 } from './alerts.service';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /** The screen reloads itself this often while shown and the tab visible. */
 export const ALERTS_REFRESH_MS = 30_000;
@@ -51,6 +52,7 @@ export const ALERTS_REFRESH_MS = 30_000;
   selector: 'vex-studio-alerts',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     DatePipe,
     MatButtonModule,
     MatFormFieldModule,

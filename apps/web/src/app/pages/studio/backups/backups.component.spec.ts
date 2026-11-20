@@ -11,6 +11,7 @@ import { BackupComponent } from '../../backup/backup.component';
 import { OPS_API_URL, OpsError } from '../ops/ops-http';
 import { BackupArchivesService, BackupOverview } from './backup-archives.service';
 import { BackupsComponent } from './backups.component';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 @Component({ selector: 'vex-backup', template: '', changeDetection: ChangeDetectionStrategy.OnPush })
 class BackupStubComponent {}
@@ -34,7 +35,8 @@ describe('BackupArchivesService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     service = TestBed.inject(BackupArchivesService);
     http = TestBed.inject(HttpTestingController);
@@ -88,6 +90,7 @@ describe('BackupsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [BackupsComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: BackupArchivesService, useValue: archives },

@@ -1,6 +1,3 @@
-<header class="sp-header">
-  <h1 class="sp-title">{{ title() }}</h1>
-  <vex-breadcrumbs class="sp-muted" [crumbs]="breadcrumbs()"></vex-breadcrumbs>
-  <span class="sp-grow"></span>
+<vex-page-toolbar [title]="title() ?? ''" [group]="group()" [trail]="trail()">
   <ng-content></ng-content>
-</header>
+</vex-page-toolbar>

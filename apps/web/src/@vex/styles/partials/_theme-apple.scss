@@ -177,10 +177,10 @@
   .sp-header--tabs {
     border-bottom: 1px solid var(--vex-foreground-divider);
     min-height: 0;
-    padding: 20px 24px 0;
+    padding: 0 24px;
 
     @media (max-width: 599px) {
-      padding: 16px 16px 0;
+      padding: 0 8px;
     }
   }
 
@@ -360,6 +360,8 @@
 
   .sp-page > .sp-header + .sp-bar,
   .sp-page > .sp-header + .sp-scroll,
+  .sp-page > .sp-toolbar + .sp-bar,
+  .sp-page > .sp-toolbar + .sp-scroll,
   .sp-page > mat-progress-bar + .sp-bar,
   .sp-page > mat-progress-bar + .sp-scroll {
     border-radius: var(--vex-border-radius) var(--vex-border-radius) 0 0;
@@ -370,7 +372,8 @@
     border-radius: 0 0 var(--vex-border-radius) var(--vex-border-radius);
   }
 
-  .sp-page > .sp-header + .sp-scroll:not(:has(+ mat-paginator)) {
+  .sp-page > .sp-header + .sp-scroll:not(:has(+ mat-paginator)),
+  .sp-page > .sp-toolbar + .sp-scroll:not(:has(+ mat-paginator)) {
     border-radius: var(--vex-border-radius);
   }
 

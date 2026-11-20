@@ -8,6 +8,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { Bucket, StorageError } from 'src/app/core/storage-client';
 import { ExplorerEntry, StorageExplorerService } from '../storage-explorer.service';
 import { StorageExplorerComponent } from './storage-explorer.component';
+import { providePageToolbarTesting } from '../../../../shared/page-toolbar/page-toolbar.testing';
 
 describe('StorageExplorerComponent', () => {
   let fixture: ComponentFixture<StorageExplorerComponent>;
@@ -36,6 +37,7 @@ describe('StorageExplorerComponent', () => {
     await TestBed.configureTestingModule({
       imports: [StorageExplorerComponent, MatIconTestingModule],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideRouter([]),
         {

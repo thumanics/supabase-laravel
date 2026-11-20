@@ -18,6 +18,7 @@ import {
   failureTone,
   smsStatusTone
 } from './sms.service';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 const provider = (overrides: Partial<SmsProviderStatus> = {}): SmsProviderStatus => ({
   name: 'android_gateway',
@@ -79,7 +80,8 @@ const log = (items: SmsMessageRow[] = [row(), row({ id: 'm2', status: 'failed', 
 describe('SmsService', () => {
   const setup = (): { http: HttpTestingController; service: SmsService } => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     return { http: TestBed.inject(HttpTestingController), service: TestBed.inject(SmsService) };
   };
@@ -193,6 +195,7 @@ describe('SmsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [SmsComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         provideRouter([]),

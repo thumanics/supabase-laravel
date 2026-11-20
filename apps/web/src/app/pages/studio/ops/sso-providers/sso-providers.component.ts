@@ -18,6 +18,7 @@ import {
 import { OpsError } from '../ops-http';
 import { SsoProviderDialogComponent, SsoProviderDialogData } from './sso-provider-dialog.component';
 import { SsoProvider, SsoProvidersService } from './sso-providers.service';
+import { PageToolbarComponent } from '../../../../shared/page-toolbar/page-toolbar.component';
 
 /**
  * Studio › single sign-on providers (Supabase: auth.admin SSO providers):
@@ -30,6 +31,7 @@ import { SsoProvider, SsoProvidersService } from './sso-providers.service';
   selector: 'vex-studio-sso-providers',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     UpperCasePipe,
     RouterLink,
     MatButtonModule,

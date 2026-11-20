@@ -1,11 +1,9 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ 'studio_connections.title' | translate }}</h1>
-    <span class="sp-grow"></span>
+  <vex-page-toolbar [title]="'studio_connections.title' | translate">
     <button mat-stroked-button type="button" data-testid="connections-refresh" [disabled]="loading()" (click)="load()">
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
-  </header>
+  </vex-page-toolbar>
 
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" />

@@ -58,7 +58,6 @@ import { ConnectivityService } from 'src/app/core/offline/connectivity.service';
 import { isOfflineFailure } from 'src/app/core/offline/offline-errors';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { SearchBarComponent } from 'src/app/pages/components/shared/search-bar/search-bar.component';
-import { BreadcrumbItem } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
 
 @Component({
   selector: 'vex-generic-resource-list',
@@ -419,25 +418,5 @@ export class GenericResourceListComponent<T> implements OnInit, OnChanges {
   public resetSearch() {
     this.searchCtrl.setValue('');
     this.searchTerm = '';
-  }
-
-  public getBreadcrumbs(): (string | BreadcrumbItem)[] {
-    const dashboardLabel = this.translate.instant('menu.dashboards');
-    const currentPageLabel = this.customTitle
-      ? this.translate.instant(this.customTitle)
-      : this.translate.instant('menu.' + this.type());
-
-    return [
-      // First breadcrumb: Dashboard with link
-      {
-        label: dashboardLabel,
-        link: '/index'
-      },
-      // Second breadcrumb: Current page without link (just text)
-      {
-        label: currentPageLabel,
-        link: null
-      }
-    ];
   }
 }

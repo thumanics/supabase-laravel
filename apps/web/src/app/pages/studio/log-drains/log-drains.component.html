@@ -1,7 +1,5 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ 'studio_log_drains.title' | translate }}</h1>
-    <span class="sp-grow"></span>
+  <vex-page-toolbar [title]="'studio_log_drains.title' | translate">
     <button mat-stroked-button type="button" data-testid="drains-refresh" [disabled]="loading()" (click)="load()">
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
@@ -9,7 +7,7 @@
       <mat-icon>add</mat-icon>
       {{ 'studio_log_drains.add' | translate }}
     </button>
-  </header>
+  </vex-page-toolbar>
 
   @if (loading() && !list()) {
     <mat-progress-bar mode="indeterminate" />

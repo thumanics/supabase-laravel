@@ -41,6 +41,7 @@ import {
   PAGE_SIZE,
   StorageExplorerService
 } from '../storage-explorer.service';
+import { PageToolbarComponent } from '../../../../shared/page-toolbar/page-toolbar.component';
 
 const SNACKBAR_DURATION = 4000;
 const SORTABLE: readonly string[] = ['name', 'created_at', 'updated_at'];
@@ -76,6 +77,7 @@ const RECENT_DAYS = 7;
   templateUrl: './storage-explorer.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     DatePipe,
     ReactiveFormsModule,
     RouterLink,

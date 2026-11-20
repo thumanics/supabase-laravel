@@ -8,6 +8,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { OPS_API_URL } from '../ops/ops-http';
 import { ConfigurationComponent, configurationTabs, controlValue, sentValue } from './configuration.component';
 import { ConfigurationService, PlatformSettingItem, PlatformSettingsState } from './configuration.service';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 const URL = 'http://api.test/api/studio/platform-settings';
 
@@ -52,7 +53,8 @@ const state = (overrides: Partial<PlatformSettingsState> = {}): PlatformSettings
 describe('ConfigurationService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
   });
 
@@ -136,7 +138,8 @@ describe('ConfigurationComponent', () => {
     };
     await TestBed.configureTestingModule({
       imports: [ConfigurationComponent],
-      providers: [importProvidersFrom(TranslateModule.forRoot()), provideNoopAnimations(), provideRouter([]), { provide: ConfigurationService, useValue: api }]
+      providers: [
+        ...providePageToolbarTesting(),importProvidersFrom(TranslateModule.forRoot()), provideNoopAnimations(), provideRouter([]), { provide: ConfigurationService, useValue: api }]
     }).compileComponents();
   });
 

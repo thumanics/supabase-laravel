@@ -25,6 +25,7 @@ import {
   toIsoDay,
   toMinor
 } from './payments.service';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 const card = (overrides: Partial<PaymentProviderCard> = {}): PaymentProviderCard => ({
   provider: 'wave',
@@ -88,7 +89,8 @@ const page = (items: PaymentRow[] = [row(), row({ id: 'p2', status: 'failed', pr
 describe('PaymentsService', () => {
   const setup = (): { http: HttpTestingController; service: PaymentsService } => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     return { http: TestBed.inject(HttpTestingController), service: TestBed.inject(PaymentsService) };
   };
@@ -204,7 +206,8 @@ describe('payments helpers', () => {
 
 describe('paymentDateFormats', () => {
   it('writes the range like the rest of the app: day first in French, month first in English', () => {
-    TestBed.configureTestingModule({ imports: [TranslateModule.forRoot()] });
+    TestBed.configureTestingModule({
+      providers: [...providePageToolbarTesting()], imports: [TranslateModule.forRoot()] });
     const translate = TestBed.inject(TranslateService);
 
     translate.use('fr');
@@ -253,6 +256,7 @@ describe('PaymentsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [PaymentsComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         provideNativeDateAdapter(),

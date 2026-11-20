@@ -25,6 +25,7 @@ import {
   SettingValue
 } from './configuration.service';
 import { MetricsTokenDialogComponent } from './metrics-token-dialog.component';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 type SettingControl = FormControl<SettingValue>;
 
@@ -93,6 +94,7 @@ export function sentValue(item: PlatformSettingItem, raw: SettingValue): Setting
   selector: 'vex-studio-configuration',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,

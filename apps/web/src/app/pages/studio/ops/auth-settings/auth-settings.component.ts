@@ -37,6 +37,7 @@ import {
   AuthSettingsUpdate,
   AuthSettingsValues
 } from './auth-settings.service';
+import { PageToolbarComponent } from '../../../../shared/page-toolbar/page-toolbar.component';
 
 /** Bounds of `UpdateAuthSettingsRequest` (packages/auth). */
 export const AUTH_SETTINGS_BOUNDS = {
@@ -64,6 +65,7 @@ type NumericKey = keyof typeof AUTH_SETTINGS_BOUNDS;
   selector: 'vex-studio-auth-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,

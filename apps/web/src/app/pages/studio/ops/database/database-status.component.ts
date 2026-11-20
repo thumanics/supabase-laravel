@@ -38,6 +38,7 @@ import {
   targetProblem,
   toLocalInput
 } from './database-status.service';
+import { PageToolbarComponent } from '../../../../shared/page-toolbar/page-toolbar.component';
 
 /** The page reloads itself this often while it is shown. */
 export const DATABASE_REFRESH_MS = 30_000;
@@ -66,6 +67,7 @@ export type DatabaseTab = 'overview' | 'remotes';
   selector: 'vex-studio-database-status',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     DatePipe,
     MatButtonModule,
     MatFormFieldModule,

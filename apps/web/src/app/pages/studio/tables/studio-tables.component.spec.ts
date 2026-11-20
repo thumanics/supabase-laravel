@@ -15,6 +15,7 @@ import { countriesTable } from './studio-tables.fixtures';
 import { ExposedTable, GridQuery, GridRow } from './studio-tables.model';
 import studioTablesRoutes from './studio-tables.routes';
 import { StudioTablesService } from './studio-tables.service';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 function page(rows: GridRow[], count: number): RestResponse<GridRow[]> {
   return { data: rows, error: null, count, status: 200 };
@@ -70,6 +71,7 @@ describe('StudioTablesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [StudioTablesComponent],
       providers: [
+        ...providePageToolbarTesting(),
         provideRouter([]),
         provideNoopAnimations(),
         provideHttpClient(withXhr()),

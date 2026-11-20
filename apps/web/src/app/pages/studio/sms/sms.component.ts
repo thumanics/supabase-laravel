@@ -26,6 +26,7 @@ import {
   failureTone,
   smsStatusTone
 } from './sms.service';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /** The numbers an administrator may type: `+`, a country code and the number; spaces and dashes are tolerated. */
 export const INTERNATIONAL_NUMBER = /^\+[1-9][\d\s().-]{6,20}$/;
@@ -44,6 +45,7 @@ export type ProviderHealth = 'ok' | 'warn' | 'down' | 'not_configured';
   selector: 'vex-studio-sms',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     DatePipe,
     MatButtonModule,
     MatFormFieldModule,

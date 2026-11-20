@@ -14,6 +14,7 @@ import {
 } from './cron-job-dialog.component';
 import { CronComponent } from './cron.component';
 import { CronJob, CronService } from './cron.service';
+import { providePageToolbarTesting } from '../../../../shared/page-toolbar/page-toolbar.testing';
 
 const job = (overrides: Partial<CronJob> = {}): CronJob => ({
   id: 1,
@@ -55,6 +56,7 @@ describe('CronComponent', () => {
     await TestBed.configureTestingModule({
       imports: [CronComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: CronService, useValue: cron },
@@ -147,6 +149,7 @@ describe('CronJobDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [CronJobDialogComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: CronService, useValue: cron },

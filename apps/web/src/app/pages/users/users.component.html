@@ -1,15 +1,11 @@
 <div class="sp-page">
-  <header class="sp-header sp-header--hero">
-    <span class="sp-hero-icon" aria-hidden="true">
-      <mat-icon svgIcon="mat:group"></mat-icon>
-    </span>
-    <h1 class="sp-title">{{ 'menu.users' | translate }}</h1>
+  <vex-page-toolbar [title]="'menu.users' | translate">
     @if (!isLoadingStats() && !statsUnavailable()) {
       <span class="sp-muted" data-testid="user-count">
         {{ 'studio_users.list.count' | translate: { count: getTabCount(activeTab) } }}
       </span>
     }
-  </header>
+  </vex-page-toolbar>
 
   <div class="sp-body">
     <div class="sp-aside users-tabs" role="group" [attr.aria-label]="'studio_users.list.filter' | translate">

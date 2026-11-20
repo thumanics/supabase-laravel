@@ -37,6 +37,7 @@ import {
   targetProblem,
   toLocalInput
 } from './database-status.service';
+import { providePageToolbarTesting } from '../../../../shared/page-toolbar/page-toolbar.testing';
 
 const archiving = (overrides: Partial<ArchivingStatus> = {}): ArchivingStatus => ({
   available: true,
@@ -228,7 +229,8 @@ const closing = (result: unknown): MatDialogRef<unknown> =>
 describe('DatabaseStatusService', () => {
   it('reads the state of the database', async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     const http = TestBed.inject(HttpTestingController);
 
@@ -241,7 +243,8 @@ describe('DatabaseStatusService', () => {
 
   it('resolves to an error instead of throwing', async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     const http = TestBed.inject(HttpTestingController);
 
@@ -257,7 +260,8 @@ describe('DatabaseStatusService', () => {
 
   it('lists, adds, changes and removes a remote storage, and asks for a restore', async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     const http = TestBed.inject(HttpTestingController);
     const service = TestBed.inject(DatabaseStatusService);
@@ -297,6 +301,7 @@ describe('DatabaseStatusService', () => {
     dialog.open.and.returnValue(closing(true));
     TestBed.configureTestingModule({
       providers: [
+        ...providePageToolbarTesting(),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: OPS_API_URL, useValue: 'http://api.test/api' },
@@ -457,6 +462,7 @@ describe('DatabaseStatusComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DatabaseStatusComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         provideRouter([]),
@@ -972,6 +978,7 @@ describe('DatabaseRemotesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DatabaseRemotesComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: DatabaseStatusService, useValue: api },
@@ -1225,6 +1232,7 @@ describe('DatabaseRemoteDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DatabaseRemoteDialogComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: DatabaseStatusService, useValue: api },
@@ -1348,6 +1356,7 @@ describe('DatabaseRestoreDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DatabaseRestoreDialogComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: MatDialogRef, useValue: dialogRef },

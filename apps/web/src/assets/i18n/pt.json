@@ -202,6 +202,7 @@
     "studio-log-drains": "Registos externos",
     "studio-alerts": "Alertas",
     "studio-sms": "SMS",
+    "studio-email-templates": "Modelos de e-mail",
     "studio-payments": "Pagamentos",
     "studio-accounting": "Contabilidade",
     "studio-features": "Módulos da plataforma"
@@ -3315,6 +3316,23 @@
     },
     "sync": {
       "title": "Sincronização",
+      "kpi": {
+        "network": "Rede",
+        "never": "Nunca sincronizado",
+        "pending": "Alterações em espera",
+        "conflicts": "Conflitos",
+        "refused": "Recusadas",
+        "files": "Ficheiros em espera",
+        "storage": "Armazenamento usado",
+        "storage_of": "Navegador: {{usage}} de {{quota}}"
+      },
+      "cards": {
+        "data": "Dados neste dispositivo",
+        "cached": "Cópias guardadas para leitura",
+        "pending": "Alterações em espera",
+        "conflicts": "Conflitos",
+        "files": "Ficheiros"
+      },
       "intro": "As tabelas de referência lidas recentemente ficam neste dispositivo para consulta sem rede, durante {{days}} dias no máximo. As alterações a uma linha também se fazem sem rede (ver abaixo).",
       "online": "Online",
       "offline": "Offline",
@@ -4636,6 +4654,151 @@
       "title": "Ficheiros disponíveis offline ({{count}}, {{size}})",
       "empty": "Nenhum ficheiro é guardado para leitura offline.",
       "remove": "Remover"
+    }
+  },
+  "studio_email_templates": {
+    "title": "Modelos de e-mail",
+    "lead": "Cada e-mail enviado pela plataforma tem um texto predefinido em cada idioma. Um modelo personalizado substitui-o, sem nova implementação; se um modelo personalizado não puder ser produzido, é enviado o texto predefinido.",
+    "unsaved": "Há alterações não guardadas. Sair desta página e perdê-las?",
+    "tabs": {
+      "templates": "Modelos",
+      "layout": "Disposição"
+    },
+    "groups": {
+      "auth": "Autenticação",
+      "account": "Conta",
+      "ops": "Alertas e operação"
+    },
+    "columns": {
+      "template": "Modelo"
+    },
+    "locales": {
+      "fr": "Français",
+      "en": "English",
+      "pt": "Português"
+    },
+    "status": {
+      "default": "Predefinido",
+      "custom": "Personalizado"
+    },
+    "layout": {
+      "title": "Disposição comum",
+      "help": "Todos os e-mails partilham a mesma disposição: logótipo do site, nome, cor de destaque e rodapé.",
+      "accent": "Cor de destaque",
+      "accent_invalid": "Cor inválida: use o formato #4f46e5.",
+      "show_logo": "Mostrar o logótipo",
+      "show_logo_help": "Caso contrário, o nome do site é escrito no lugar do logótipo.",
+      "footer": "Texto do rodapé",
+      "saved": "Disposição guardada."
+    },
+    "errors": {
+      "throttled": "Demasiados envios de teste: tente novamente dentro de um minuto."
+    },
+    "editor": {
+      "language": "Idioma do modelo",
+      "dirty": "Alterações não guardadas",
+      "content": "Conteúdo",
+      "default_help": "Este modelo usa o texto predefinido. Guardá-lo substitui o predefinido para este idioma.",
+      "custom_help": "Este modelo está personalizado para este idioma.",
+      "subject": "Assunto",
+      "preheader": "Texto de pré-visualização",
+      "preheader_help": "Linha mostrada a seguir ao assunto na caixa de entrada.",
+      "tools": "Formatação",
+      "list": "Lista",
+      "link": "Link",
+      "button": "Botão",
+      "condition": "Condição",
+      "button_label": "Abrir",
+      "body": "Corpo da mensagem",
+      "body_help": "Markdown limitado: parágrafos, títulos, negrito, itálico, links e listas. As etiquetas {{ user.name }} e {% if user.name %}…{% endif %} são substituídas no envio.",
+      "variables": "Variáveis",
+      "variables_help": "Clique numa variável para a inserir no cursor. Uma variável desconhecida é recusada ao guardar.",
+      "as_link": "como link",
+      "preview": "Pré-visualização",
+      "width": "Largura",
+      "desktop": "Computador",
+      "mobile": "Telemóvel",
+      "scheme": "Tema",
+      "light": "Claro",
+      "dark": "Escuro",
+      "sample_help": "A pré-visualização é produzida pela API com dados de exemplo; nada é guardado nem enviado.",
+      "test": "Enviar um teste",
+      "test_help": "Envia o rascunho atual para o endereço indicado, com dados de exemplo. É pedida uma autenticação recente.",
+      "test_address": "Endereço de e-mail do teste",
+      "test_send": "Enviar um teste",
+      "test_invalid": "Endereço de e-mail inválido.",
+      "test_ok": "A mensagem de teste foi enviada.",
+      "test_failed": "Não foi possível enviar a mensagem de teste.",
+      "reset": "Voltar ao modelo predefinido",
+      "confirm_reset": "Remover a personalização deste idioma e voltar ao modelo predefinido?",
+      "reset_done": "Modelo predefinido restaurado.",
+      "saved": "Modelo guardado."
+    },
+    "templates": {
+      "auth_confirm_signup": {
+        "name": "Confirmação de registo",
+        "help": "Enviado após o registo e quando o endereço de e-mail muda."
+      },
+      "auth_magic_link": {
+        "name": "Link mágico",
+        "help": "Link de início de sessão de utilização única, sem palavra-passe."
+      },
+      "auth_otp_code": {
+        "name": "Código de início de sessão",
+        "help": "Código de utilização única do acesso por e-mail e do segundo fator."
+      },
+      "auth_reset_password": {
+        "name": "Recuperação de palavra-passe",
+        "help": "Link para escolher uma nova palavra-passe."
+      },
+      "auth_invite": {
+        "name": "Convite",
+        "help": "Um administrador convida alguém para a plataforma."
+      },
+      "account_created": {
+        "name": "Conta criada por um administrador",
+        "help": "Palavra-passe temporária de uma conta criada na administração."
+      },
+      "account_blocked": {
+        "name": "Conta bloqueada",
+        "help": "Avisa o utilizador de que a conta está bloqueada."
+      },
+      "account_unblocked": {
+        "name": "Conta desbloqueada",
+        "help": "Avisa o utilizador de que a conta voltou a estar ativa."
+      },
+      "account_security_reminder": {
+        "name": "Lembrete de segurança",
+        "help": "Lembrete enviado a todas as contas verificadas para mudar a palavra-passe."
+      },
+      "account_notification": {
+        "name": "Notificação geral",
+        "help": "E-mail genérico com um botão para a aplicação."
+      },
+      "ops_alert": {
+        "name": "Alerta",
+        "help": "E-mail dos canais de alerta (regra disparada, resolvida ou teste)."
+      }
+    },
+    "vars": {
+      "site_name": "Nome do site",
+      "site_url": "Endereço da aplicação",
+      "site_support_email": "E-mail de suporte",
+      "user_name": "Nome do destinatário",
+      "user_email": "E-mail do destinatário",
+      "action_url": "Link da ação (botão)",
+      "expires_in_minutes": "Validade, em minutos",
+      "expires_in_hours": "Validade, em horas",
+      "code": "Código de utilização única",
+      "temporary_password": "Palavra-passe temporária",
+      "alert_title": "Título do alerta",
+      "alert_text": "Frase do alerta",
+      "alert_severity": "Gravidade",
+      "alert_rule": "Regra",
+      "alert_metric": "Métrica",
+      "alert_value": "Valor",
+      "alert_unit": "Unidade",
+      "alert_at": "Data"
     }
   }
 }

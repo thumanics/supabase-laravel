@@ -35,6 +35,7 @@ import { UsersService } from '../../users/users.service';
 import { SettingsCard, SettingsCardsService, SettingsSection } from '../services/settings-cards.service';
 import { toSettingFields } from '../setting-row/setting-row.wrapper';
 import { MaintenanceCardComponent } from '../maintenance/maintenance-card.component';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /** A Formly model of this page: the profile or the application settings. */
 type SettingsModel = Record<string, unknown>;
@@ -68,6 +69,7 @@ const SECTION_ORDER: SettingsSection[] = ['preferences', 'security', 'administra
   templateUrl: './show-settings.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     NgComponentOutlet,
     NgTemplateOutlet,
     ReactiveFormsModule,

@@ -18,6 +18,7 @@ import {
   stateTone,
   usageTone
 } from './connections.service';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 const item = (overrides: Partial<ConnectionItem> = {}): ConnectionItem => ({
   pid: 4101,
@@ -71,7 +72,8 @@ const closing = (result: unknown): MatDialogRef<unknown> => ({ afterClosed: () =
 describe('ConnectionsService', () => {
   const setup = (): { http: HttpTestingController; service: ConnectionsService } => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     return { http: TestBed.inject(HttpTestingController), service: TestBed.inject(ConnectionsService) };
   };
@@ -172,6 +174,7 @@ describe('ConnectionsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ConnectionsComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: ConnectionsService, useValue: api },
@@ -364,6 +367,7 @@ describe('ConnectionKillDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ConnectionKillDialogComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: MAT_DIALOG_DATA, useValue: { action: 'terminate', item: item({ query: `select '${'a'.repeat(500)}'` }) } },

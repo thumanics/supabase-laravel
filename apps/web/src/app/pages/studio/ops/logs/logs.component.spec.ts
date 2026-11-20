@@ -10,6 +10,7 @@ import { WebhookDelivery, WebhooksService } from '../webhooks/webhooks.service';
 import { LogsComponent, detailOf } from './logs.component';
 import { OpsPage, OpsResult } from '../ops-http';
 import { LogEntry, LogsService, activityEntry, deliveryEntry } from './logs.service';
+import { providePageToolbarTesting } from '../../../../shared/page-toolbar/page-toolbar.testing';
 
 const ACTIVITY: LogEntry = activityEntry({
   id: 1,
@@ -64,6 +65,7 @@ describe('LogsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [LogsComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         provideNativeDateAdapter(),

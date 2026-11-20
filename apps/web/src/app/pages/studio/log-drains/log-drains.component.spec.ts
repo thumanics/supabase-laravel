@@ -11,6 +11,7 @@ import { OPS_API_URL, OpsError } from '../ops/ops-http';
 import { LogDrainDialogComponent } from './log-drain-dialog.component';
 import { LogDrainsComponent } from './log-drains.component';
 import { LogDrain, LogDrainsList, LogDrainsService, drainTarget, drainTone } from './log-drains.service';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 const drain = (overrides: Partial<LogDrain> = {}): LogDrain => ({
   id: 1,
@@ -54,7 +55,8 @@ const closing = (result: unknown): MatDialogRef<unknown> => ({ afterClosed: () =
 describe('LogDrainsService', () => {
   const setup = (): { http: HttpTestingController; service: LogDrainsService } => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [
+        ...providePageToolbarTesting(),provideHttpClient(), provideHttpClientTesting(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     });
     return { http: TestBed.inject(HttpTestingController), service: TestBed.inject(LogDrainsService) };
   };
@@ -150,6 +152,7 @@ describe('LogDrainsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [LogDrainsComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: LogDrainsService, useValue: api },
@@ -313,6 +316,7 @@ describe('LogDrainDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [LogDrainDialogComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: LogDrainsService, useValue: api },

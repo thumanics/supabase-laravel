@@ -10,6 +10,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { OpsError } from '../ops/ops-http';
 import { VectorAdminService, VectorMatch, VectorStatus, VectorTable, coverage } from './vector-admin.service';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /** At most this many columns of a result are shown, similarity apart. */
 const RESULT_COLUMNS = 5;
@@ -23,6 +24,7 @@ const RESULT_COLUMNS = 5;
   selector: 'vex-studio-vector',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,

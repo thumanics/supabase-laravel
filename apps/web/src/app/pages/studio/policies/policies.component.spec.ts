@@ -7,6 +7,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateModule } from '@ngx-translate/core';
 import { OPS_API_URL } from '../ops/ops-http';
 import { PoliciesComponent } from './policies.component';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 describe('PoliciesComponent', () => {
   let fixture: ComponentFixture<PoliciesComponent>;
@@ -37,6 +38,7 @@ describe('PoliciesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [PoliciesComponent, MatIconTestingModule],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         provideHttpClient(),

@@ -1,14 +1,12 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ 'studio_realtime.title' | translate }}</h1>
+  <vex-page-toolbar [title]="'studio_realtime.title' | translate">
     @if (!enabled()) {
       <span class="sp-pill sp-pill--warn" data-testid="realtime-disabled">{{ 'studio_realtime.disabled' | translate }}</span>
     }
-    <span class="sp-grow"></span>
     <button mat-stroked-button type="button" data-testid="realtime-refresh" [disabled]="loading()" (click)="load()">
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
-  </header>
+  </vex-page-toolbar>
 
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" />

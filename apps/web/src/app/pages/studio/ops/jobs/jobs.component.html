@@ -1,11 +1,9 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ 'studio_ops.jobs.title' | translate }}</h1>
-    <span class="sp-grow"></span>
+  <vex-page-toolbar [title]="'studio_ops.jobs.title' | translate">
     <a mat-stroked-button [href]="horizonUrl" target="_blank" rel="noopener noreferrer">
       {{ 'studio_ops.jobs.horizon' | translate }}
     </a>
-  </header>
+  </vex-page-toolbar>
 
   <form [formGroup]="filters" (ngSubmit)="applyFilters()" class="sp-bar">
     <mat-form-field subscriptSizing="dynamic" class="w-44">

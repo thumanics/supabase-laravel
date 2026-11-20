@@ -1,6 +1,5 @@
 <div class="sp-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ "studio_tables.title" | translate }}</h1>
+  <vex-page-toolbar [title]="'studio_tables.title' | translate">
     @if (table(); as current) {
       <span class="studio-current sp-muted">
         {{ current.name }}
@@ -9,7 +8,6 @@
         }
       </span>
     }
-    <span class="sp-grow"></span>
     @if (table()) {
       <button
         mat-icon-button
@@ -31,7 +29,7 @@
         {{ "studio_tables.actions.insert" | translate }}
       </button>
     }
-  </header>
+  </vex-page-toolbar>
 
   @if (catalogueLoading() || loading()) {
     <mat-progress-bar mode="indeterminate"></mat-progress-bar>

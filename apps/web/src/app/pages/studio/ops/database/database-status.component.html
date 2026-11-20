@@ -1,14 +1,5 @@
 <div class="sp-page">
-  <header class="sp-header sp-header--tabs">
-    <h1 class="sp-title">{{ 'studio_database.title' | translate }}</h1>
-    <div class="sp-tabbar">
-      <vex-page-tabs
-        data-testid="database-tabs"
-        testIdPrefix="database-tab-"
-        [ariaLabel]="'studio_database.title' | translate"
-        [tabs]="pageTabs()"
-        [active]="tab()" />
-      <div class="sp-tabbar__actions">
+  <vex-page-toolbar [title]="'studio_database.title' | translate">
         @if (status(); as state) {
           <span class="sp-muted sp-small" data-testid="database-checked-at">
             {{ 'studio_database.checked_at' | translate: { time: (state.checked_at | date: 'mediumTime') } }}
@@ -17,7 +8,15 @@
         <button mat-stroked-button type="button" data-testid="database-refresh" [disabled]="loading()" (click)="refresh()">
           {{ 'studio_ops.common.refresh' | translate }}
         </button>
-      </div>
+  </vex-page-toolbar>
+  <header class="sp-header sp-header--tabs">
+    <div class="sp-tabbar">
+      <vex-page-tabs
+        data-testid="database-tabs"
+        testIdPrefix="database-tab-"
+        [ariaLabel]="'studio_database.title' | translate"
+        [tabs]="pageTabs()"
+        [active]="tab()" />
     </div>
   </header>
 

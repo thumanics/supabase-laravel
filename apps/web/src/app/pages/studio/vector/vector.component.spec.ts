@@ -9,6 +9,7 @@ import { DATA_API_URL } from 'src/app/core/data-client';
 import { OPS_API_URL, OpsError } from '../ops/ops-http';
 import { VectorAdminService, VectorStatus, VectorTable, coverage } from './vector-admin.service';
 import { VectorComponent } from './vector.component';
+import { providePageToolbarTesting } from '../../../shared/page-toolbar/page-toolbar.testing';
 
 const table = (overrides: Partial<VectorTable> = {}): VectorTable => ({
   table: 'documents',
@@ -42,6 +43,7 @@ describe('VectorAdminService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
+        ...providePageToolbarTesting(),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: OPS_API_URL, useValue: 'http://api.test/api' },
@@ -114,6 +116,7 @@ describe('VectorComponent', () => {
     await TestBed.configureTestingModule({
       imports: [VectorComponent],
       providers: [
+        ...providePageToolbarTesting(),
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: VectorAdminService, useValue: vector },

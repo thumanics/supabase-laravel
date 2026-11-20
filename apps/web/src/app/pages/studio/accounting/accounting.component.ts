@@ -14,6 +14,7 @@ import { ExportsTabComponent } from './exports-tab.component';
 import { JournalsTabComponent } from './journals-tab.component';
 import { PeriodsTabComponent } from './periods-tab.component';
 import { RulesTabComponent } from './rules-tab.component';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /** Keys of the tabs, as written in `?tab=`. */
 export const ACCOUNTING_TABS = ['entries', 'accounts', 'journals', 'rules', 'periods', 'exports'] as const;
@@ -28,6 +29,7 @@ export const ACCOUNTING_TABS = ['entries', 'accounts', 'journals', 'rules', 'per
   selector: 'vex-studio-accounting',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     AccountsTabComponent,
     EntriesTabComponent,
     ExportsTabComponent,
@@ -42,15 +44,14 @@ export const ACCOUNTING_TABS = ['entries', 'accounts', 'journals', 'rules', 'per
   providers: [{ provide: MAT_DATE_FORMATS, useFactory: paymentDateFormats }],
   template: `
     <div class="sp-page">
-      <header class="sp-header sp-header--tabs">
-        <h1 class="sp-title">{{ 'studio_accounting.title' | translate }}</h1>
-        <div class="sp-tabbar">
-          <vex-page-tabs data-testid="accounting-tabs" [tabs]="pageTabs" [active]="tabs.active()" [param]="tabs.key" />
-          <div class="sp-tabbar__actions">
+      <vex-page-toolbar [title]="'studio_accounting.title' | translate">
         <button mat-stroked-button type="button" data-testid="accounting-refresh" [disabled]="loading()" (click)="load()">
           {{ 'studio_ops.common.refresh' | translate }}
         </button>
-          </div>
+      </vex-page-toolbar>
+      <header class="sp-header sp-header--tabs">
+        <div class="sp-tabbar">
+          <vex-page-tabs data-testid="accounting-tabs" [tabs]="pageTabs" [active]="tabs.active()" [param]="tabs.key" />
         </div>
       </header>
 

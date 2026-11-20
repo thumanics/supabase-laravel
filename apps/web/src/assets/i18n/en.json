@@ -214,6 +214,7 @@
     "studio-log-drains": "Log drains",
     "studio-alerts": "Alerts",
     "studio-sms": "SMS",
+    "studio-email-templates": "E-mail templates",
     "studio-payments": "Payments",
     "studio-accounting": "Accounting",
     "studio-features": "Platform features"
@@ -3316,6 +3317,23 @@
     },
     "sync": {
       "title": "Synchronisation",
+      "kpi": {
+        "network": "Network",
+        "never": "Never synchronised",
+        "pending": "Changes waiting",
+        "conflicts": "Conflicts",
+        "refused": "Refused",
+        "files": "Files waiting",
+        "storage": "Storage used",
+        "storage_of": "Browser: {{usage}} of {{quota}}"
+      },
+      "cards": {
+        "data": "Data on this device",
+        "cached": "Copies kept for reading",
+        "pending": "Changes waiting",
+        "conflicts": "Conflicts",
+        "files": "Files"
+      },
       "intro": "The reference tables you read recently are kept on this device so they can be read without a network, for {{days}} days at most. Changes to a row can also be made without a network (see below).",
       "online": "Online",
       "offline": "Offline",
@@ -4637,6 +4655,151 @@
       "title": "Files available offline ({{count}}, {{size}})",
       "empty": "No file is kept for offline reading.",
       "remove": "Remove"
+    }
+  },
+  "studio_email_templates": {
+    "title": "E-mail templates",
+    "lead": "Every e-mail the platform sends has a default text in each language. A customised template replaces it, without a deployment; if a customised template cannot be produced, the default text is sent.",
+    "unsaved": "Some changes are not saved. Leave this page and lose them?",
+    "tabs": {
+      "templates": "Templates",
+      "layout": "Layout"
+    },
+    "groups": {
+      "auth": "Authentication",
+      "account": "Account",
+      "ops": "Alerts and operations"
+    },
+    "columns": {
+      "template": "Template"
+    },
+    "locales": {
+      "fr": "Français",
+      "en": "English",
+      "pt": "Português"
+    },
+    "status": {
+      "default": "Default",
+      "custom": "Customised"
+    },
+    "layout": {
+      "title": "Shared layout",
+      "help": "All e-mails share one layout: site logo, name, accent colour and footer.",
+      "accent": "Accent colour",
+      "accent_invalid": "Invalid colour: use the format #4f46e5.",
+      "show_logo": "Show the logo",
+      "show_logo_help": "Otherwise the site name is written instead of the logo.",
+      "footer": "Footer text",
+      "saved": "Layout saved."
+    },
+    "errors": {
+      "throttled": "Too many test sends: try again in a minute."
+    },
+    "editor": {
+      "language": "Template language",
+      "dirty": "Unsaved changes",
+      "content": "Content",
+      "default_help": "This template uses the default text. Saving it replaces the default for this language.",
+      "custom_help": "This template is customised for this language.",
+      "subject": "Subject",
+      "preheader": "Preview text",
+      "preheader_help": "Line shown after the subject in the inbox.",
+      "tools": "Formatting",
+      "list": "List",
+      "link": "Link",
+      "button": "Button",
+      "condition": "Condition",
+      "button_label": "Open",
+      "body": "Message body",
+      "body_help": "Limited Markdown: paragraphs, headings, bold, italic, links and lists. The {{ user.name }} and {% if user.name %}…{% endif %} tags are replaced when the mail is sent.",
+      "variables": "Variables",
+      "variables_help": "Click a variable to insert it at the cursor. An unknown variable is refused when saving.",
+      "as_link": "as a link",
+      "preview": "Preview",
+      "width": "Width",
+      "desktop": "Desktop",
+      "mobile": "Mobile",
+      "scheme": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "sample_help": "The preview is drawn by the API with sample data; nothing is saved or sent.",
+      "test": "Send a test",
+      "test_help": "Sends the current draft to the address typed, with sample data. A recent authentication is required.",
+      "test_address": "Test e-mail address",
+      "test_send": "Send a test",
+      "test_invalid": "Invalid e-mail address.",
+      "test_ok": "The test message was sent.",
+      "test_failed": "The test message could not be sent.",
+      "reset": "Back to the default template",
+      "confirm_reset": "Remove the customisation of this language and go back to the default template?",
+      "reset_done": "Default template restored.",
+      "saved": "Template saved."
+    },
+    "templates": {
+      "auth_confirm_signup": {
+        "name": "Sign-up confirmation",
+        "help": "Sent after sign-up and when the e-mail address changes."
+      },
+      "auth_magic_link": {
+        "name": "Magic link",
+        "help": "One-time sign-in link, no password."
+      },
+      "auth_otp_code": {
+        "name": "Sign-in code",
+        "help": "One-time code of the e-mail sign-in and the second factor."
+      },
+      "auth_reset_password": {
+        "name": "Password recovery",
+        "help": "Link to choose a new password."
+      },
+      "auth_invite": {
+        "name": "Invitation",
+        "help": "An administrator invites someone to join the platform."
+      },
+      "account_created": {
+        "name": "Account created by an administrator",
+        "help": "Temporary password of an account created from the administration."
+      },
+      "account_blocked": {
+        "name": "Account blocked",
+        "help": "Tells the user that the account is blocked."
+      },
+      "account_unblocked": {
+        "name": "Account unblocked",
+        "help": "Tells the user that the account is active again."
+      },
+      "account_security_reminder": {
+        "name": "Security reminder",
+        "help": "Reminder sent to every verified account to change the password."
+      },
+      "account_notification": {
+        "name": "General notification",
+        "help": "Generic e-mail with a button to the application."
+      },
+      "ops_alert": {
+        "name": "Alert",
+        "help": "E-mail of the alert channels (rule fired, resolved or test)."
+      }
+    },
+    "vars": {
+      "site_name": "Site name",
+      "site_url": "Application address",
+      "site_support_email": "Support e-mail",
+      "user_name": "Recipient name",
+      "user_email": "Recipient e-mail",
+      "action_url": "Action link (button)",
+      "expires_in_minutes": "Validity, in minutes",
+      "expires_in_hours": "Validity, in hours",
+      "code": "One-time code",
+      "temporary_password": "Temporary password",
+      "alert_title": "Alert title",
+      "alert_text": "Alert sentence",
+      "alert_severity": "Severity",
+      "alert_rule": "Rule",
+      "alert_metric": "Metric",
+      "alert_value": "Value",
+      "alert_unit": "Unit",
+      "alert_at": "Date"
     }
   }
 }

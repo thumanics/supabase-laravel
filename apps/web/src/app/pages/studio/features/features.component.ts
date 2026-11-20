@@ -17,6 +17,7 @@ import { tabQuery } from 'src/app/shared/tab-query/tab-query';
 import { OpsError } from '../ops/ops-http';
 import { FEATURE_STATES, FeatureState, FeaturesService, PlatformFeature, PlatformFeaturesState } from './features.service';
 import { RolePreviewComponent } from './role-preview.component';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /**
  * Studio › Modules de la plateforme: a card per brick of the platform
@@ -33,7 +34,8 @@ import { RolePreviewComponent } from './role-preview.component';
 @Component({
   selector: 'vex-studio-features',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, PageTabsComponent, RolePreviewComponent, RouterLink, TranslateModule],
+  imports: [
+    PageToolbarComponent,MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, PageTabsComponent, RolePreviewComponent, RouterLink, TranslateModule],
   templateUrl: './features.component.html'
 })
 export class FeaturesComponent implements OnInit {

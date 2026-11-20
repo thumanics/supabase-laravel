@@ -27,6 +27,7 @@ import {
   RealtimeVisibility,
   parseColumns
 } from './realtime-admin.service';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 /**
  * Studio › realtime (https://supabase.com/docs/guides/realtime/postgres-changes):
@@ -38,6 +39,7 @@ import {
   selector: 'vex-studio-realtime',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PageToolbarComponent,
     DatePipe,
     ReactiveFormsModule,
     MatButtonModule,

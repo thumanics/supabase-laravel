@@ -1,59 +1,5 @@
 <div class="sp-page">
-  <header class="sp-header sp-header--panel">
-    <span class="sp-hero-icon" aria-hidden="true">
-      <mat-icon svgIcon="mat:folder"></mat-icon>
-    </span>
-    <div class="min-w-0">
-      <h1 class="sp-title">{{ "studio_storage.title" | translate }}</h1>
-      @if (bucket()) {
-        <nav class="storage-crumbs sp-crumbs" [attr.aria-label]="'studio_storage.explorer.path' | translate">
-          @for (crumb of crumbs(); track crumb.prefix; let last = $last) {
-            <span aria-hidden="true">/</span>
-            @if (last) {
-              <span aria-current="page">{{ crumb.prefix === "" ? bucket() : crumb.label }}</span>
-            } @else {
-              <button type="button" class="sp-link" (click)="goTo(crumb.prefix)">
-                {{ crumb.prefix === "" ? bucket() : crumb.label }}
-              </button>
-            }
-          }
-        </nav>
-      }
-    </div>
-
-    <div class="sp-header__row">
-      <nav class="sp-tabs" [attr.aria-label]="'studio_storage.buckets.title' | translate">
-        @for (item of buckets(); track item.id) {
-          <a
-            class="storage-bucket sp-tab"
-            [class.is-active]="item.id === bucket()"
-            [attr.aria-current]="item.id === bucket() ? 'page' : null"
-            [routerLink]="[root, 'bucket', item.id]">
-            <span>{{ item.id }}</span>
-            <span>
-              {{ (item.public ? "studio_storage.buckets.public" : "studio_storage.buckets.private") | translate }}
-            </span>
-          </a>
-        }
-        <button
-          mat-icon-button
-          type="button"
-          class="storage-new-bucket"
-          [matTooltip]="'studio_storage.buckets.actions.create' | translate"
-          [attr.aria-label]="'studio_storage.buckets.actions.create' | translate"
-          (click)="newBucket()">
-          <mat-icon svgIcon="mat:add"></mat-icon>
-        </button>
-        <a
-          mat-icon-button
-          [routerLink]="[root, 'buckets']"
-          [matTooltip]="'studio_storage.explorer.manage_buckets' | translate"
-          [attr.aria-label]="'studio_storage.explorer.manage_buckets' | translate">
-          <mat-icon svgIcon="mat:settings"></mat-icon>
-        </a>
-      </nav>
-      <span class="sp-grow"></span>
-
+  <vex-page-toolbar [title]="'studio_storage.title' | translate">
     @if (bucket()) {
       <mat-form-field subscriptSizing="dynamic" class="w-56">
         <mat-label>{{ "studio_storage.explorer.search" | translate }}</mat-label>
@@ -109,6 +55,53 @@
         {{ "studio_storage.explorer.upload" | translate }}
       </button>
     }
+  </vex-page-toolbar>
+  <header class="sp-header sp-header--panel">
+    @if (bucket()) {
+      <nav class="storage-crumbs sp-crumbs" [attr.aria-label]="'studio_storage.explorer.path' | translate">
+        @for (crumb of crumbs(); track crumb.prefix; let last = $last) {
+          <span aria-hidden="true">/</span>
+          @if (last) {
+            <span aria-current="page">{{ crumb.prefix === "" ? bucket() : crumb.label }}</span>
+          } @else {
+            <button type="button" class="sp-link" (click)="goTo(crumb.prefix)">
+              {{ crumb.prefix === "" ? bucket() : crumb.label }}
+            </button>
+          }
+        }
+      </nav>
+    }
+    <div class="sp-header__row">
+      <nav class="sp-tabs" [attr.aria-label]="'studio_storage.buckets.title' | translate">
+        @for (item of buckets(); track item.id) {
+          <a
+            class="storage-bucket sp-tab"
+            [class.is-active]="item.id === bucket()"
+            [attr.aria-current]="item.id === bucket() ? 'page' : null"
+            [routerLink]="[root, 'bucket', item.id]">
+            <span>{{ item.id }}</span>
+            <span>
+              {{ (item.public ? "studio_storage.buckets.public" : "studio_storage.buckets.private") | translate }}
+            </span>
+          </a>
+        }
+        <button
+          mat-icon-button
+          type="button"
+          class="storage-new-bucket"
+          [matTooltip]="'studio_storage.buckets.actions.create' | translate"
+          [attr.aria-label]="'studio_storage.buckets.actions.create' | translate"
+          (click)="newBucket()">
+          <mat-icon svgIcon="mat:add"></mat-icon>
+        </button>
+        <a
+          mat-icon-button
+          [routerLink]="[root, 'buckets']"
+          [matTooltip]="'studio_storage.explorer.manage_buckets' | translate"
+          [attr.aria-label]="'studio_storage.explorer.manage_buckets' | translate">
+          <mat-icon svgIcon="mat:settings"></mat-icon>
+        </a>
+      </nav>
     </div>
   </header>
 

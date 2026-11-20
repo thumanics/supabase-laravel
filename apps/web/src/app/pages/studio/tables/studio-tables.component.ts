@@ -48,6 +48,7 @@ import {
   GridRow
 } from './studio-tables.model';
 import { StudioTablesService } from './studio-tables.service';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 interface GridColumn {
   column: ExposedColumn;
@@ -70,6 +71,7 @@ const DEFAULT_PAGE_SIZE = 25;
 @Component({
   selector: 'vex-studio-tables',
   imports: [
+    PageToolbarComponent,
     FormsModule,
     MatButtonModule,
     MatChipsModule,
