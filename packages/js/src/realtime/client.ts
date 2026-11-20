@@ -446,6 +446,8 @@ export class RealtimeClient {
   private unsubscribeAuth: (() => void) | null = null;
   /** The account the current grant and socket belong to (undefined: none yet). */
   private grantedFor: number | string | null | undefined = undefined;
+  /** The last signed-in account seen (undefined: none yet). */
+  private lastUser: number | string | null | undefined = undefined;
 
   constructor(private readonly options: RealtimeClientOptions) {
     this.channelNames = options.channelNames ?? DEFAULT_CHANNEL_NAMES;
@@ -458,10 +460,15 @@ export class RealtimeClient {
         // Another account than the one the socket was opened for (a sign-in
         // without a sign-out in between): never keep the previous account's
         // grant, socket or user topics; everything joins again for the new one.
+        // The last account seen is tracked too, so a grant still being asked
+        // for the previous account (no grant yet) is dropped as well:
+        // teardown() bumps `requests`, the answer in flight is ignored.
         const current = options.auth?.userId() ?? null;
-        if (this.grantedFor !== undefined && String(this.grantedFor) !== String(current)) {
+        const known = this.grantedFor !== undefined ? this.grantedFor : this.lastUser;
+        if (known !== undefined && String(known) !== String(current)) {
           this.teardown();
         }
+        this.lastUser = current;
         this.schedule();
       }) ?? null;
   }
@@ -625,9 +632,19 @@ export class RealtimeClient {
     }
     this.lastAsked = asked;
     const request = ++this.requests;
+    const askedFor = this.options.auth?.userId() ?? null;
     const grant = await this.requestGrant([...asked]);
     // A channel added while this request was in flight has its own request behind it.
     if (request !== this.requests) {
+      return;
+    }
+    // Answered for another account than the one signed in now (or than the
+    // one it was asked for): never used; a fresh grant is asked.
+    const now = this.options.auth?.userId() ?? null;
+    if (String(askedFor) !== String(now) || (grant?.user_id !== undefined && String(grant.user_id) !== String(now))) {
+      this.teardown();
+      this.lastUser = now;
+      this.schedule();
       return;
     }
     if (!grant?.enabled || !grant.url || !grant.token) {
