@@ -1,0 +1,184 @@
+# Conception : plusieurs projets isolés sur une même installation
+
+Document de conception, sans code. Il traite le point **B** de `features-next.md` : « plusieurs clients isolés sur une même installation ». C'est la condition de l'abonnement, de l'hébergement mutualisé et de l'API de gestion (n° 20).
+
+Convention : ce qui est marqué **(à créer)** n'existe pas. Le reste a été lu dans le code et est cité avec son chemin. Ce qui n'a pas pu être confirmé est marqué **non vérifié**.
+
+**Décisions retenues** (le propriétaire a laissé le choix) : une base PostgreSQL par projet ; adresses `<ref>.exemple.com` et `console.exemple.com` ; pas de clé publiable obligatoire côté navigateur, clé secrète pour le serveur à serveur ; Phoenix pour le temps réel des nouveaux projets ; purge 30 jours après suppression avec sauvegarde finale ; restauration à un instant donné réservée à la plateforme au début ; registre et organisations minimales dans la console v1, plans avec l'API de gestion ; accès d'un administrateur de la plateforme au studio d'un projet par jeton de passage court journalisé ; clé de chiffrement par projet protégée par la clé de l'installation.
+
+---
+
+## 1. Objectif et périmètre
+
+Un **projet** est l'équivalent d'un projet Supabase. Il a :
+- ses données ;
+- ses utilisateurs et leurs sessions ;
+- ses fichiers et son temps réel ;
+- ses réglages (Configuration, Modules de la plateforme, modèles d'e-mails) ;
+- ses clés de signature et ses clés d'API.
+
+Un **administrateur de la plateforme** crée, suspend, réactive et supprime des projets depuis une console. L'API de gestion et la facturation se brancheront ensuite sur le même registre.
+
+**Hors périmètre :**
+- La « multi-organisation » *à l'intérieur* d'un projet (`tenant_id` + RLS, `docs/PROGRAMME.md`). Elle reste possible dans un projet.
+- Un code différent par projet. Tous les projets exécutent le même code et les mêmes migrations : les ressources REST sont déclarées en code (`apps/api/config/rest.php`, contrôleurs Orion). Ce qui varie, ce sont les données, les règles ajoutées depuis le studio, les modules d'exécution, les tâches planifiées et les réglages.
+
+## 2. Ce que le code impose
+
+| Élément | Chemin | Conséquence pour le multi-projets |
+| --- | --- | --- |
+| Rôles `anon`, `authenticated`, `service_role` | `packages/rls/database/migrations/2026_10_16_000000_create_rls_foundations.php` | Communs à tout le cluster, créés une seule fois, jamais supprimés. Leurs droits (GRANT) valent base par base. |
+| `auth.uid()` en `bigint` | même fichier, `rls.uid_type` | L'utilisateur n° 5 existe dans chaque projet. Une règle `user_id = auth.uid()` ne distingue pas les projets. |
+| Contexte RLS | `packages/rls/src/RlsManager.php` | `SET LOCAL ROLE` et claims par transaction, sur **une** connexion (`rls.connection`). Compatible avec un pooler en mode transaction. |
+| Ajout de claims | `DefaultClaimsProvider::extend()` | Point d'accroche prévu pour un claim `ref`. |
+| Jetons d'accès | `packages/auth/src/Services/TokenService.php`, `KeyManager.php` | `iss` vient d'`APP_URL`. Les clés ES256 sont stockées en base, donc propres à chaque base. |
+| Session navigateur | `config/session.php` (`SESSION_DOMAIN`), `config/sanctum.php` (`stateful`) | Cookie Sanctum. Les domaines « stateful » et CORS (`config/cors.php`) sont des listes fixes. |
+| Cache, sessions, files | `.env.example` : `CACHE_STORE=redis`, `SESSION_DRIVER=redis`, `QUEUE_CONNECTION=redis`, un seul `REDIS_PREFIX` | Clés de cache, de limiteurs (20 `RateLimiter::for`) et de verrous sans notion de projet. |
+| Réglages | `app/Services/Studio/PlatformSettings.php` | Lus en base, copiés dans la config par `apply()`, qui sait remettre les valeurs d'origine. Clé de cache unique. Certains réglages demandent un redémarrage (`EFFECT_RESTART`). |
+| Stockage | `packages/storage/src/Models/StorageObject.php`, `Support/UrlSigner.php` | Une seule racine de disque. **L'URL signée porte `bucket/nom`, signée par une clé tirée d'`APP_KEY` : elle est valable sur un autre projet qui a le même objet.** |
+| Médias | `config/media-library.php` (`DefaultPathGenerator`) | Chemins nommés par l'id du média : collision entre projets. |
+| Temps réel, changements | `packages/realtime/src/Listener/NotificationListener.php`, service `realtime-listener` | Un `LISTEN` sur une connexion, un seul processus. |
+| Soketi | `docker-compose.yml` (application `app`) | Canaux `private-user.{id}` : **mélange entre projets** sur une même application Soketi. |
+| Phoenix (Supabase Realtime) | `production/realtime-phoenix/`, `app/Services/Chat/PhoenixRealtime.php` | Déjà multi-locataire : un secret JWT et une base par locataire. |
+| Tâches planifiées | `packages/cron/src/Scheduling/ScheduleRegistrar.php`, `routes/console.php` | Lit `cron_jobs` d'une seule base. Une douzaine de commandes planifiées globales. |
+| Files | `config/horizon.php` | Six superviseurs partagés. |
+| Studio | `Studio/SqlController.php`, `ConnectionsController.php`, `DatabaseStatusController.php`, `PolicyController` | L'éditeur SQL s'exécute **sous le rôle de connexion**. Les écrans Connexions et État filtrent déjà par `current_database()`. L'éditeur de règles exécute du DDL. |
+| Restauration à un instant donné | `production/postgres-ha/scripts/backup-loop.sh` | pgBackRest restaure **le cluster entier**, sur place. |
+| Synchronisation hors ligne | `packages/sync/src/Journal/Epoch.php`, `Support/Cursor.php` | L'époque inclut l'oid de la base. Journal et curseurs par base. IndexedDB par origine. |
+| État des processus | fournisseurs de services | 49 `singleton`, environ 50 propriétés statiques. Les workers Horizon vivent longtemps. |
+| Volume | migrations | Environ 97 tables, 57 index uniques, 82 règles RLS, 213 appels `DB::`, 182 références à `public.` dans 23 fichiers. |
+
+## 3. Les trois options, coût réel ici
+
+| Critère | 1. Une base par projet | 2. Un schéma par projet | 3. Tables partagées + `project_id` |
+| --- | --- | --- | --- |
+| Changements dans les tables, règles, index | Aucun | 182 `public.` à réécrire, schéma `auth` dupliqué par projet | `project_id` partout, 57 index à élargir, 82 règles à réécrire, 213 `DB::` à vérifier |
+| Rôles communs au cluster | Sans danger : les droits s'arrêtent à la base | **Dangereux** : `authenticated` voit les tables de tous les schémas | Correct si chaque règle teste `project_id` ; **un oubli expose un autre client** |
+| Éditeur SQL, règles, Connexions | Fonctionnent tels quels (rôle de connexion propre au projet, non superutilisateur) | À restreindre par schéma | **Impossibles à offrir** à l'administrateur d'un projet |
+| Migrations | N passages (parallélisés, base modèle pour les créations) | N passages | Un passage |
+| Sauvegarde ou restauration d'un projet | `pg_dump` d'une base ; restauration ciblée par instance de travail puis échange | `pg_dump -n` | Quasi impossible |
+| Suppression | `DROP DATABASE` après délai | `DROP SCHEMA` | `DELETE` sur 97 tables |
+| Connexions | Une par base et par processus ; pooler au-delà de quelques dizaines de projets | Une base | Une base |
+| Voisin bruyant | Limité | Faible isolation | Nulle |
+
+## 4. Recommandation retenue
+
+**Une base PostgreSQL par projet**, plus une base **plateforme** pour le registre, les administrateurs de la plateforme, les opérations et, plus tard, la facturation.
+
+1. **L'isolation vient de PostgreSQL, pas de notre rigueur.** Les règles, les index et le studio complet restent valables sans modification.
+2. **Le coût se concentre dans l'infrastructure** : contexte de projet par requête, tâche et commande ; provisionnement ; écoute du temps réel ; migrations en série. Code neuf, contenu et testable.
+3. **Plusieurs briques sont déjà prêtes** : Phoenix multi-locataire ; clés JWT, modèles d'e-mails, réglages et journal de synchronisation en base ; écrans du studio filtrés par `current_database()`.
+4. **La reprise de l'existant se fait sans déplacement de données** : la base actuelle devient le projet 1.
+5. **Les projets peuvent être répartis sur plusieurs clusters** sans refonte.
+
+## 5. Architecture cible
+
+```
+            *.exemple.com (TLS joker)        console.exemple.com
+                   |                                 |
+        Nginx / Traefik  ------------------------------------------
+                   |                                 |
+   Angular (même build) : app + studio du projet   Angular : console plateforme
+                   |                                 |
+   API Laravel  ->  ResolveProject (hôte -> projet, registre en cache)
+                   |
+        ProjectContext::run(projet) (à créer)
+           |-- connexions pgsql / pgsql_read / pgsql_log -> base du projet
+           |-- préfixes cache / session / limiteurs / verrous
+           |-- racine de disque stockage et médias, clé d'URL signée
+           |-- PlatformSettings::apply() du projet, CORS, Sanctum, iss
+           '-- locataire Phoenix du projet
+                   |
+   PostgreSQL : [plateforme] [p_ref1] [p_ref2] ... (un ou plusieurs clusters)
+   Redis : files Horizon partagées (charge utile marquée du projet)
+   Workers : Horizon (bascule de contexte par tâche),
+             planificateur (déroulé projet par projet),
+             realtime:listen --all (une connexion LISTEN par projet)
+   Phoenix : un locataire par projet (<ref>.rt.exemple.com)
+   Stockage : <racine>/projects/<ref>/... (projet 1 : racine actuelle)
+```
+
+## 6. Registre de la plateforme (base `plateforme`, à créer)
+
+| Table | Colonnes principales |
+| --- | --- |
+| `projects` | `id` (uuid), `ref` (20 caractères `a-z0-9`, immuable, sous-domaine), `name`, `organization_id`, `status` (`provisioning`, `active`, `suspended`, `deleting`, `deleted`, `failed`), `db_host`, `db_port`, `db_name`, `db_username`, `db_password` (chiffré), `db_read_host`, `storage_root`, `cache_prefix`, `jwt_issuer`, `realtime_tenant`, `plan_id`, `last_migration`, `suspended_at`, `suspension_reason`, `purge_after`, horodatages |
+| `project_domains` | `project_id`, `host` (unique), `kind` (`platform` / `custom`), `is_primary`, `verified_at` |
+| `project_origins` | `project_id`, `origin` (CORS et Sanctum « stateful ») |
+| `project_api_keys` | `id`, `project_id`, `kind` (`publishable` / `secret`), `prefix`, `hash`, `name`, `last_used_at`, `expires_at`, `revoked_at` |
+| `project_secrets` | `project_id`, `key` (secret Phoenix, clé d'URL signée…), `ciphertext` |
+| `project_operations` | `id`, `project_id`, `type` (`provision`, `migrate`, `suspend`, `resume`, `delete`, `purge`, `backup`, `restore`), `status`, `step`, `error`, `requested_by`, dates. Machine à états rejouable. |
+| `platform_users` | administrateurs de la plateforme (garde séparée, second facteur obligatoire) |
+| `organizations`, `organization_members` | propriétaires des projets (prépare la facturation) |
+| `plans`, `project_usage_daily` | limites et consommation (taille de base, octets stockés, requêtes, messages temps réel, utilisateurs actifs) |
+| `platform_settings`, `platform_audit_log` | réglages de l'installation, journal des actions |
+
+## 7. Routage des requêtes
+
+1. **Hôte d'abord.** Le middleware `ResolveProject` (à créer) est placé **avant** `HandleCors`. Il cherche l'hôte dans `project_domains` (cache mémoire et Redis 60 s, invalidé à chaque changement). Hôte inconnu : 404. Projet suspendu : 503 `project_suspended`. Projet en création : 503. L'en-tête `X-Project-Ref` n'est accepté que sur `console.exemple.com`, pour un administrateur de la plateforme authentifié.
+2. **Mode mono-projet.** Avec `PROJECTS_MODE=single` (défaut), le résolveur renvoie toujours le projet construit depuis le `.env`, sans lire le registre : comportement actuel inchangé.
+3. **`ProjectContext::run`** (requête, tâche, commande) : `database.default` sur `project_<ref>` (et `pgsql_read`, `pgsql_log`) ; `DB::purge` du projet précédent dans les workers ; préfixes de cache et de sessions ; racine des disques stockage et médias ; `iss` des jetons ; `PlatformSettings::apply()` et `PlatformFeatures` du projet ; origines CORS et Sanctum ; locataire Phoenix ; réinitialisation des instances « scoped ».
+4. **Cookies.** `SESSION_DOMAIN` reste vide : le cookie est lié à l'hôte, donc à un seul projet.
+5. **Front.** L'API est déduite de `location.host` (`/env.js` reste possible pour le projet 1). Le sous-domaine isole aussi IndexedDB, donc la copie hors ligne.
+6. **TLS.** Certificat joker `*.exemple.com` (DNS-01) et `*.rt.exemple.com`. Domaines personnalisés plus tard, avec vérification.
+
+## 8. Changements par composant
+
+| Composant | Changement | Fichiers et zones |
+| --- | --- | --- |
+| Contexte (à créer) | `Project`, `ProjectContext`, `ResolveProject`, `ProjectRegistry` ; singletons à état passés en `scoped` | `app/Services/Projects/`, `bootstrap/app.php`, fournisseurs |
+| RLS | Claim `ref` ; rôle de connexion propre à chaque projet, **jamais superutilisateur**, membre des trois rôles communs | `packages/rls`, provisionneur |
+| Auth | `iss` = `https://<ref>.exemple.com/auth/v1` ; `JwtGuard` vérifie `iss` et `ref` ; clés publiables et secrètes | `TokenService.php`, `Guards/JwtGuard.php`, middleware `apikey` |
+| Stockage | Racine `projects/<ref>/` ; **clé de `UrlSigner` dérivée par projet** et claim `ref` ; purges par projet | `UrlSigner.php`, `ObjectStore::disk()` |
+| Médias, sauvegardes | Disques préfixés ; `backup:run` par base, archives `backups/<ref>/` | `config/media-library.php`, `config/filesystems.php`, `config/backup.php` |
+| Files | Charge utile marquée `project_ref` ; contexte à `JobProcessing` ; étiquette Horizon ; tâche d'un projet suspendu relâchée | `AppServiceProvider`, `config/horizon.php` |
+| Planificateur | Commandes « par projet » ; `ScheduleRegistrar` lit `cron_jobs` de chaque projet actif | `routes/console.php`, `packages/cron` |
+| Temps réel | `realtime:listen --all` : un `LISTEN` par projet actif ; Phoenix un locataire par projet | `NotificationListener.php`, `PhoenixRealtime.php` |
+| Réglages | Champ `scope` (`project` / `installation`) ; réglages de redémarrage et d'installation dans la plateforme ; briques plafonnées par le plan | `PlatformSettings.php`, `PlatformFeatures.php` |
+| GraphQL, REST | Cache du schéma par projet | `config/graphql.php` |
+| Métriques, alertes, journaux | Compteurs préfixés ; évaluation par projet ; alertes d'installation dans la console ; agrégats quotidiens | `app/Services/Studio/Reports`, `Alerts`, `LogDrains` |
+| Restauration | Instance de travail avec `--db-include`, `pg_dump`, échange de base | `postgres-ha/scripts/`, `DatabaseBackups.php` |
+| Synchronisation | Rien de nouveau | `packages/sync` |
+| Studio | Inchangé pour l'administrateur du projet ; console plateforme `/platform/**` sur l'hôte console | `apps/web/src/app/pages/platform/` |
+| API plateforme | `/platform/v1/projects…`, garde `platform`, ré-authentification | `routes/platform.php` |
+
+## 9. Bascule de l'installation actuelle en « projet 1 », sans interruption
+
+1. Déployer avec `PROJECTS_MODE=single` : rien ne change.
+2. Créer la base `plateforme`, lancer `php artisan platform:install` qui enregistre le projet 1 **avec les valeurs actuelles** (base, racine de stockage, hôtes, `iss`, locataire Phoenix).
+3. Changer le propriétaire des objets de la base actuelle vers un rôle de connexion non superutilisateur, puis basculer `DB_USERNAME`.
+4. Passer en `PROJECTS_MODE=registry`. Retour arrière immédiat en repassant à `single`.
+5. Les tables d'installation sont copiées dans la plateforme, lisibles dans le projet 1 pendant une version.
+
+Aucune donnée ni aucun fichier n'est déplacé ; les appareils hors ligne gardent leur époque.
+
+## 10. Plan de livraison
+
+**S** quelques jours, **M** une à deux semaines, **L** plus de deux semaines.
+
+| # | Étape | Taille | Ce qui est testé |
+| --- | --- | --- | --- |
+| 1 | Audit de l'état des processus (singletons `scoped`, statiques, connexions nommées) | M | Suite actuelle ; un worker traite deux tâches sans fuite d'état |
+| 2 | `Project`, `ProjectContext` en mode mono-projet | S | Suite actuelle ; le contexte rend la configuration d'aujourd'hui |
+| 3 | Base plateforme, registre, `platform:install`, bascule du projet 1 | M | Enregistrement rejouable ; mode `registry` identique au mode `single` |
+| 4 | Résolution par l'hôte, CORS et Sanctum par projet, cache et sessions préfixés, suspension | M | Deux bases : même `users.id` sans fuite ; jeton de A refusé par B ; origine de A refusée par B ; projet suspendu = 503 |
+| 5 | Files et planificateur par projet | M | Tâche de A exécutée dans A ; tâche planifiée de A non lancée dans B |
+| 6 | Provisionnement (`projects:create`, `projects:migrate`, suspension, suppression différée) | L | Création, migration, reprise après échec, purge |
+| 7 | Stockage, médias, URL signées, sauvegardes par projet | M | Objet et URL signée de A refusés sur B |
+| 8 | Temps réel par projet | L | Changement de A remis aux seuls abonnés de A |
+| 9 | Auth : `iss`, `ref`, clés publiables et secrètes | M | Clé de A refusée sur B ; JWKS distincts |
+| 10 | Réglages par portée et console plateforme | L | Un admin de projet n'atteint pas `/platform/v1` |
+| 11 | Exploitation : sauvegarde par projet, restauration ciblée, consommation | L | Restauration d'un projet sans toucher aux autres |
+| 12 | API de gestion (n° 20), plans et facturation, domaines personnalisés | L | — |
+
+Les étapes 1 à 4 sont livrables seules et laissent l'installation actuelle intacte. Un second client peut être hébergé à partir de l'étape 6, une fois les étapes 7 et 8 faites.
+
+## 11. Risques
+
+- **Fuite d'état dans les workers** : étape 1, test de deux tâches enchaînées, `DB::purge` à chaque bascule.
+- **Nombre de connexions** : purge à la bascule, PgBouncer en mode transaction, limite par rôle.
+- **Durée des déploiements** : migrations parallèles bornées, projet en échec marqué `failed` sans bloquer les autres.
+- **Restauration à un instant donné par projet** : plus lourde (instance de travail).
+- **Plafond d'un cluster** : à mesurer (**non vérifié**) ; répartition sur plusieurs clusters possible.
+- **Soketi** : gestionnaire d'applications par base **non vérifié** ; les nouveaux projets passent par Phoenix.
+- **Voisin bruyant sur les files** : limiteur par projet, puis files dédiées pour les plans supérieurs.
