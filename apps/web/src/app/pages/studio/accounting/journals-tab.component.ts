@@ -17,6 +17,7 @@ import { JournalDialogComponent, JournalDialogData } from './journal-dialog.comp
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatIconModule, TranslateModule],
   template: `
+    <div class="sp-card">
     <div class="sp-bar" data-testid="journals-bar">
       <span class="sp-grow"></span>
       <button mat-flat-button color="primary" type="button" class="sp-compact" data-testid="journal-new" (click)="openDialog(null)">
@@ -61,7 +62,8 @@ import { JournalDialogComponent, JournalDialogData } from './journal-dialog.comp
           }
         </tbody>
       </table>
-    </div>
+    </div>    </div>
+
   `
 })
 export class JournalsTabComponent {

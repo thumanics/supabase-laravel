@@ -141,6 +141,7 @@
       <!-- The payments: one compact filter row, then the table -->
       <mat-tab data-testid="tab-payments">
         <ng-template mat-tab-label>{{ 'studio_payments.tabs.payments' | translate }}</ng-template>
+        <div class="sp-card">
         <div class="sp-bar pm-bar" data-testid="payments-filters">
           <mat-form-field subscriptSizing="dynamic" class="pm-field">
             <mat-label>{{ 'studio_payments.filters.status' | translate }}</mat-label>
@@ -245,6 +246,7 @@
             </div>
           }
         }
+        </div>
       </mat-tab>
 
       <!-- A test payment, test mode only -->

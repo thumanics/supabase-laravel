@@ -56,6 +56,7 @@ import { RuleDialogComponent, RuleDialogData } from './rule-dialog.component';
     }
   `,
   template: `
+    <div class="sp-card">
     @if (error(); as failure) {
       <p role="alert" class="sp-alert" data-testid="rules-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
     }
@@ -175,6 +176,8 @@ import { RuleDialogComponent, RuleDialogData } from './rule-dialog.component';
     }
 
     <!-- Settings and payments mapping -->
+    </div>
+    <div class="sp-settings">
     <section class="sp-section" aria-labelledby="ru-settings">
       <h2 id="ru-settings" class="sp-section__title">{{ 'studio_accounting.rules.settings' | translate }}</h2>
       <div class="sp-fields">
@@ -257,6 +260,7 @@ import { RuleDialogComponent, RuleDialogData } from './rule-dialog.component';
       }
       <button mat-flat-button color="primary" type="button" data-testid="settings-save" [disabled]="saving()" (click)="saveSettings()">{{ 'studio_ops.common.save' | translate }}</button>
     </section>
+    </div>
   `
 })
 export class RulesTabComponent implements OnInit {

@@ -15,6 +15,7 @@ import { AccountingService, FiscalYearRow, PeriodRow, describeError } from './ac
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, TranslateModule],
   template: `
+    <div class="sp-settings">
     @if (error(); as failure) {
       <p role="alert" class="sp-alert" data-testid="periods-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
     }
@@ -66,7 +67,8 @@ import { AccountingService, FiscalYearRow, PeriodRow, describeError } from './ac
           </table>
         </div>
       </section>
-    }
+    }    </div>
+
   `
 })
 export class PeriodsTabComponent implements OnInit {

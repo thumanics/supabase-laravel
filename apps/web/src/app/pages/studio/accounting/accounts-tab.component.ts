@@ -36,6 +36,7 @@ import { AccountFilters, AccountingAccount, AccountingService } from './accounti
     }
   `,
   template: `
+    <div class="sp-card">
     <div class="sp-bar ac-bar" data-testid="accounts-filters">
       <mat-form-field subscriptSizing="dynamic" class="ac-field">
         <mat-label>{{ 'studio_accounting.fields.class' | translate }}</mat-label>
@@ -116,6 +117,7 @@ import { AccountFilters, AccountingAccount, AccountingService } from './accounti
           }
         </tbody>
       </table>
+    </div>
     </div>
   `
 })

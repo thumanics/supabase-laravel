@@ -505,6 +505,12 @@
     padding: 20px 24px;
   }
 
+  .sp-card {
+    border: 0;
+    border-radius: var(--vex-border-radius);
+    box-shadow: var(--vex-card-shadow);
+  }
+
   .sp-section__title {
     font-size: 17px;
   }

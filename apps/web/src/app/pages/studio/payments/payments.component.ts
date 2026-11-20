@@ -86,9 +86,17 @@ export function paymentDateFormats(): MatDateFormats {
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     }
 
-    .pm-kpi {
+    /* Tiles and provider cards: the card of the other screens (white, the
+       theme's radius and shadow), not an outline on the page background. */
+    .pm-kpi,
+    .pm-card {
+      background: var(--vex-background-card);
       border: 1px solid var(--vex-foreground-divider);
-      border-radius: 8px;
+      border-radius: var(--vex-border-radius, 8px);
+      box-shadow: var(--vex-card-shadow, none);
+    }
+
+    .pm-kpi {
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -117,8 +125,6 @@ export function paymentDateFormats(): MatDateFormats {
     }
 
     .pm-card {
-      border: 1px solid var(--vex-foreground-divider);
-      border-radius: 8px;
       display: flex;
       flex-direction: column;
       gap: 10px;

@@ -716,6 +716,24 @@
   width: 100%;
 }
 
+// A card around a list inside a tab (filter bar, table, pager): what
+// `.sp-page > .sp-bar / .sp-scroll` get when they sit directly in the page.
+.sp-card {
+  background: var(--vex-background-card);
+  border: 1px solid var(--vex-foreground-divider);
+  border-radius: var(--vex-border-radius, 8px);
+  margin: 16px 24px 24px;
+  overflow: hidden;
+
+  > .sp-bar:last-child {
+    border-bottom: 0;
+  }
+
+  @media (max-width: 599px) {
+    margin: 12px 16px 16px;
+  }
+}
+
 .sp-section {
   border-bottom: 1px solid var(--vex-foreground-divider);
   display: flex;

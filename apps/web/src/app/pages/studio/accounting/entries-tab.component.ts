@@ -138,6 +138,7 @@ import {
     }
   `,
   template: `
+    <div class="sp-card">
     <div class="sp-bar ac-bar" data-testid="entries-filters">
       <mat-form-field subscriptSizing="dynamic" class="ac-field">
         <mat-label>{{ 'studio_ops.common.status' | translate }}</mat-label>
@@ -253,6 +254,7 @@ import {
       }
     }
 
+    </div>
     @if (selected(); as entry) {
       <aside class="ac-drawer" role="dialog" data-testid="entry-drawer" [attr.aria-label]="'studio_accounting.entries.detail' | translate">
         <div class="flex items-center">
