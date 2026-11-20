@@ -7,7 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatTabsModule } from '@angular/material/tabs';
+import { PageTabsComponent, PageTab } from 'src/app/shared/page-tabs/page-tabs.component';
 import { tabQuery } from 'src/app/shared/tab-query/tab-query';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -51,7 +51,7 @@ export type ProviderHealth = 'ok' | 'warn' | 'down' | 'not_configured';
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
-    MatTabsModule,
+    PageTabsComponent,
     RouterLink,
     TranslateModule
   ],
@@ -63,13 +63,39 @@ export type ProviderHealth = 'ok' | 'warn' | 'down' | 'not_configured';
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     }
 
-    .sm-card {
+    /* Provider cards and the info note: the card of the other screens (white,
+       the theme's radius and shadow), as the payments providers. */
+    .sm-card,
+    .sm-info {
+      background: var(--vex-background-card);
       border: 1px solid var(--vex-foreground-divider);
-      border-radius: 8px;
+      border-radius: var(--vex-border-radius, 8px);
+      box-shadow: var(--vex-card-shadow, none);
+    }
+
+    .sm-card {
       display: flex;
       flex-direction: column;
       gap: 8px;
       padding: 14px 16px;
+    }
+
+    .sm-info {
+      color: var(--vex-foreground-secondary-text);
+      display: flex;
+      flex-direction: column;
+      font-size: 13px;
+      gap: 4px;
+      padding: 12px 16px;
+    }
+
+    .sm-card-title {
+      margin: 0;
+      padding: 14px 24px 0;
+    }
+
+    .sm-pager {
+      justify-content: space-between;
     }
 
     .sm-card__head {
@@ -119,6 +145,11 @@ export class SmsComponent implements OnInit {
 
   /** Tabs of the page; the active one lives in the URL (`?tab=`). */
   readonly tabs = tabQuery(() => ['state', 'log', 'test']);
+  protected readonly pageTabs: PageTab[] = [
+    { key: 'state', label: 'studio_sms.tabs.state' },
+    { key: 'log', label: 'studio_sms.tabs.log' },
+    { key: 'test', label: 'studio_sms.tabs.test' }
+  ]; 
 
   readonly overview = signal<SmsOverview | null>(null);
   readonly page = signal<SmsMessagesPage | null>(null);

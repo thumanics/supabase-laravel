@@ -162,13 +162,16 @@ describe('ConfigurationComponent', () => {
 
     expect(component.tabIds()).toEqual(['captcha', 'graphql', 'misc', 'env']);
     expect(component.tabs.active()).toBe('captcha');
-    expect(element('group-graphql')).toBeNull();
+    // The other tabs stay mounted, hidden: one form, one Save.
+    expect(element('group-graphql')?.closest('[hidden]')).not.toBeNull();
+    expect(element('tab-graphql')?.getAttribute('href')).toContain('tab=graphql');
 
     show('graphql');
     await fixture.whenStable();
     expect(router.url).toContain('tab=graphql');
     expect(element('field-graphql_enabled')).not.toBeNull();
-    expect(element('field-captcha_site_key')).toBeNull();
+    expect(element('field-captcha_site_key')?.closest('[hidden]')).not.toBeNull();
+    expect(element('field-graphql_enabled')?.closest('[hidden]')).toBeNull();
   });
 
   it('groups the groups no tab names under Divers', () => {

@@ -295,7 +295,10 @@ describe('AuthSettingsComponent', () => {
     expect(component.tabs.active()).toBe('registration');
     expect(host.querySelector('[data-testid="signup-enabled"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="password_min_length"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid="jwt_ttl_seconds"]')).toBeNull();
+    // The other tabs stay mounted, hidden: one form, one Save.
+    expect(host.querySelector('[data-testid="jwt_ttl_seconds"]')?.closest('[hidden]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="panel-registration"]')?.hasAttribute('hidden')).toBeFalse();
+    expect(host.querySelector('[data-testid="tab-sessions"]')?.getAttribute('href')).toContain('tab=sessions');
 
     show('sessions');
     await fixture.whenStable();
@@ -303,7 +306,8 @@ describe('AuthSettingsComponent', () => {
     for (const key of ['session_idle_minutes', 'session_max_minutes', 'jwt_ttl_seconds', 'refresh_ttl_minutes']) {
       expect(host.querySelector(`[data-testid="${key}"]`)).withContext(key).not.toBeNull();
     }
-    expect(host.querySelector('[data-testid="password_min_length"]')).toBeNull();
+    expect(host.querySelector('[data-testid="password_min_length"]')?.closest('[hidden]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="jwt_ttl_seconds"]')?.closest('[hidden]')).toBeNull();
 
     show('second-factor');
     expect(host.querySelector('[data-testid="mfa_required_for_admins"]')).not.toBeNull();

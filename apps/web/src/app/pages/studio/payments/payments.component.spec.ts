@@ -323,6 +323,17 @@ describe('PaymentsComponent', () => {
     expect(element('provider-wave')!.querySelector('[data-testid="provider-state"]')!.tagName).toBe('SPAN');
   }));
 
+  it('shows the tab named in the URL (?tab=payments)', fakeAsync(() => {
+    create();
+    void TestBed.inject(Router).navigateByUrl('/?tab=payments');
+    tick();
+    fixture.detectChanges();
+
+    expect(component.tabs.active()).toBe('payments');
+    expect(element('payments-table')).not.toBeNull();
+    expect(element('tab-payments')?.getAttribute('aria-selected')).toBe('true');
+  }));
+
   it('keeps the tab in the URL and opens the one asked', fakeAsync(() => {
     create();
     const router = TestBed.inject(Router);

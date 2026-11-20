@@ -5,7 +5,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -13,6 +12,8 @@ import { ReauthService } from 'src/app/auth/sign-in/reauth.service';
 import { FeatureFlagsService } from 'src/app/core/features/feature-flags.service';
 import { MenuRealtimeService } from 'src/app/services/menu-realtime.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../ui/confirm-dialog-component/confirm-dialog-component.component';
+import { PageTab, PageTabsComponent } from 'src/app/shared/page-tabs/page-tabs.component';
+import { tabQuery } from 'src/app/shared/tab-query/tab-query';
 import { OpsError } from '../ops/ops-http';
 import { FEATURE_STATES, FeatureState, FeaturesService, PlatformFeature, PlatformFeaturesState } from './features.service';
 import { RolePreviewComponent } from './role-preview.component';
@@ -32,7 +33,7 @@ import { RolePreviewComponent } from './role-preview.component';
 @Component({
   selector: 'vex-studio-features',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, MatTabsModule, RolePreviewComponent, RouterLink, TranslateModule],
+  imports: [MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, PageTabsComponent, RolePreviewComponent, RouterLink, TranslateModule],
   templateUrl: './features.component.html'
 })
 export class FeaturesComponent implements OnInit {
@@ -45,6 +46,12 @@ export class FeaturesComponent implements OnInit {
   private readonly menus = inject(MenuRealtimeService);
 
   readonly loading = signal(true);
+  /** Tabs of the page; the active one lives in the URL (`?tab=`). */
+  readonly tabs = tabQuery(() => ['modules', 'roles']);
+  protected readonly pageTabs: PageTab[] = [
+    { key: 'modules', label: 'studio_features.tabs.modules' },
+    { key: 'roles', label: 'studio_features.tabs.roles' }
+  ];
   readonly loadError = signal<OpsError | null>(null);
   readonly features = signal<PlatformFeature[]>([]);
   /** The brick whose change is in flight. */

@@ -9,7 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatTabsModule } from '@angular/material/tabs';
+import { PageTabsComponent, PageTab } from 'src/app/shared/page-tabs/page-tabs.component';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ReauthService } from 'src/app/auth/sign-in/reauth.service';
@@ -100,7 +100,7 @@ export function sentValue(item: PlatformSettingItem, raw: SettingValue): Setting
     MatProgressBarModule,
     MatSelectModule,
     MatSlideToggleModule,
-    MatTabsModule,
+    PageTabsComponent,
     RouterLink,
     TranslateModule
   ],
@@ -140,6 +140,10 @@ export class ConfigurationComponent implements OnInit {
   /** Tabs shown, the environment one last; the active one lives in the URL (`?tab=`). */
   readonly tabIds = computed(() => [...this.tabList().map((tab) => tab.id), ...(this.envOnly().length > 0 ? ['env'] : [])]);
   readonly tabs = tabQuery(() => this.tabIds());
+  /** The links of the tab bar (a dot on a tab holding an unsaved change). */
+  readonly pageTabs = computed<PageTab[]>(() =>
+    this.tabIds().map((key) => ({ key, label: 'studio_configuration.tabs.' + key, dot: this.dirtyTabs().has(key) }))
+  );
 
   /** Tabs holding a change not saved yet: a dot on their label. */
   readonly dirtyTabs = computed(() => {

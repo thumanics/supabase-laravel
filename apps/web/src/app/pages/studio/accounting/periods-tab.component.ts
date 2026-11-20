@@ -13,13 +13,14 @@ import { AccountingService, FiscalYearRow, PeriodRow, describeError } from './ac
 @Component({
   selector: 'vex-accounting-periods',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'sp-tabpanel' },
   imports: [MatButtonModule, TranslateModule],
   template: `
     <div class="sp-settings">
     @if (error(); as failure) {
       <p role="alert" class="sp-alert" data-testid="periods-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
     }
-    <p class="sp-muted sp-small px-6">{{ 'studio_accounting.periods.help' | translate }}</p>
+    <p class="sp-muted sp-small m-0">{{ 'studio_accounting.periods.help' | translate }}</p>
     @for (year of years(); track year.id) {
       <section class="sp-section" [attr.aria-label]="'studio_accounting.periods.year' | translate: { year: year.year }">
         <h2 class="sp-section__title">{{ 'studio_accounting.periods.year' | translate: { year: year.year } }} · {{ year.starts_on }} → {{ year.ends_on }}</h2>

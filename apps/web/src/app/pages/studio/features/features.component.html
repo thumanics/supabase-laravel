@@ -1,21 +1,24 @@
 <div class="sp-page">
-  <header class="sp-header">
+  <header class="sp-header sp-header--tabs">
     <h1 class="sp-title">{{ 'studio_features.title' | translate }}</h1>
-    <span class="sp-grow"></span>
+    <div class="sp-tabbar">
+      <vex-page-tabs data-testid="features-tabs" testIdPrefix="features-tab-" [tabs]="pageTabs" [active]="tabs.active()" [param]="tabs.key" />
+      <div class="sp-tabbar__actions">
     <button mat-stroked-button type="button" data-testid="features-refresh" [disabled]="loading() || busy() !== null" (click)="load()">
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
+      </div>
+    </div>
   </header>
 
   @if (loading() || busy() !== null) {
     <mat-progress-bar mode="indeterminate" />
   }
 
-  <div class="sp-settings">
-    <mat-tab-group animationDuration="0ms" data-testid="features-tabs">
-      <mat-tab [label]="'studio_features.tabs.modules' | translate">
-        <ng-template matTabContent>
-          <div class="sp-settings pt-6">
+  @switch (tabs.active()) {
+    @case ('modules') {
+      <div class="sp-tabpanel" data-testid="panel-modules">
+          <div class="sp-settings">
             @if (loadError(); as error) {
               <section class="sp-section">
                 <div role="alert" class="sp-box">
@@ -143,15 +146,14 @@
               }
             </section>
           </div>
-        </ng-template>
-      </mat-tab>
-      <mat-tab [label]="'studio_features.tabs.roles' | translate" data-testid="features-tab-roles">
-        <ng-template matTabContent>
-          <div class="sp-settings pt-6">
-            <vex-role-preview />
-          </div>
-        </ng-template>
-      </mat-tab>
-    </mat-tab-group>
-  </div>
+      </div>
+    }
+    @case ('roles') {
+      <div class="sp-tabpanel" data-testid="panel-roles">
+        <div class="sp-settings">
+          <vex-role-preview />
+        </div>
+      </div>
+    }
+  }
 </div>

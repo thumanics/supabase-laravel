@@ -15,6 +15,7 @@ import { JournalDialogComponent, JournalDialogData } from './journal-dialog.comp
 @Component({
   selector: 'vex-accounting-journals',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'sp-tabpanel' },
   imports: [MatButtonModule, MatIconModule, TranslateModule],
   template: `
     <div class="sp-card">

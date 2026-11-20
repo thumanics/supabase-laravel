@@ -234,26 +234,115 @@
   gap: 4px;
 }
 
-// `mat-tab-group` under a page header (`mat-stretch-tabs="false"`): the tabs
-// start on the 24px gutter, the panel is an `sp-settings` / `sp-stack`.
-.sp-tab-group {
-  flex: 1 1 auto;
+// Header of a tabbed screen (after the Vex contacts page): ONE white band,
+// the title on top, then a row with the tab bar (`vex-page-tabs`, a
+// `mat-tab-nav-bar` of real links) taking the remaining width and the page
+// actions on its right. The ink bar of the active tab sits on the bottom
+// border of the band, so the band has no padding under the tabs. On a phone
+// the actions go above the tabs, the tabs keep the bottom edge.
+.sp-header--tabs {
+  background: var(--vex-background-card);
+  border-bottom: 1px solid var(--vex-foreground-divider);
+  column-gap: 12px;
+  padding: 16px 24px 0;
+  row-gap: 4px;
 
-  .mat-mdc-tab-header {
-    padding: 0 20px;
+  > .sp-title {
+    flex: 1 0 100%;
   }
 
-  .mat-mdc-tab-body-content {
-    overflow: visible;
+  @media (max-width: 599px) {
+    padding: 12px 16px 0;
+  }
+}
+
+.sp-tabbar {
+  align-items: center;
+  display: flex;
+  flex: 1 0 100%;
+  gap: 12px;
+  min-width: 0;
+
+  @media (max-width: 599px) {
+    flex-wrap: wrap;
+  }
+}
+
+.sp-tabbar__tabs {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+
+  // The band draws the hairline: the tab header adds none of its own.
+  --mat-tab-header-divider-height: 0;
+  --mat-tab-header-inactive-label-text-color: var(--vex-foreground-secondary-text);
+  --mat-tab-header-inactive-hover-label-text-color: var(--vex-foreground-text);
+  --mat-tab-header-inactive-focus-label-text-color: var(--vex-foreground-text);
+  --mat-tab-header-pagination-icon-color: var(--vex-foreground-text);
+
+  .sp-tabnav {
+    border: 0;
   }
 
-  .sp-tab-dot {
-    background: theme("colors.primary.600");
-    border-radius: 50%;
-    height: 6px;
-    margin-left: 6px;
-    width: 6px;
+  @media (max-width: 599px) {
+    flex-basis: 100%;
+    order: 1;
   }
+}
+
+// `mat-tab-nav-panel` is required by `mat-tab-nav-bar`; the content of the
+// tabs lives under the band, so the panel itself stays empty.
+.sp-tabbar__panel {
+  display: none;
+}
+
+.sp-tabbar__actions {
+  align-items: center;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+
+  @media (max-width: 599px) {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    padding-bottom: 8px;
+  }
+}
+
+// Content of one tab, under the band, on the page background: 24px around
+// (16px on a phone), its blocks (cards) 24px apart. A tab kept mounted while
+// hidden (forms that must survive a tab change) is wrapped in a plain
+// `[hidden]` element around this one.
+.sp-tabpanel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  width: 100%;
+
+  @media (max-width: 599px) {
+    padding: 16px;
+  }
+
+  > .sp-settings {
+    padding: 0;
+  }
+
+  > .sp-card {
+    margin: 0;
+  }
+}
+
+.sp-tab-dot {
+  background: theme("colors.primary.600");
+  border-radius: 50%;
+  display: inline-block;
+  height: 6px;
+  margin-left: 6px;
+  width: 6px;
 }
 
 .sp-tab {

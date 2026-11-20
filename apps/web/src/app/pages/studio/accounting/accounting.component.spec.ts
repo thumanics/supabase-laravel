@@ -155,10 +155,21 @@ describe('AccountingComponent', () => {
     const root: HTMLElement = fixture.nativeElement;
 
     expect(root.querySelector('[data-testid="accounting-tabs"]')).not.toBeNull();
-    expect(root.querySelectorAll('.mat-mdc-tab').length).toBe(6);
+    expect(root.querySelectorAll('[data-testid="accounting-tabs"] a[mat-tab-link]').length).toBe(6);
     expect(root.querySelector('[data-testid="entry-7"]')?.textContent).toContain('MM-2026-000001');
     expect(root.querySelector('[data-testid="entry-7"]')?.textContent).toMatch(/125\D?000/);
     expect(root.querySelector('[data-testid="entry-8"]')?.textContent).toContain('—');
+  });
+
+  it('shows the tab named in the URL (?tab=accounts)', async () => {
+    await flushAll();
+    await TestBed.inject(Router).navigateByUrl('/?tab=accounts');
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+
+    expect(fixture.componentInstance.tabs.active()).toBe('accounts');
+    expect(root.querySelector('[data-testid="tab-accounts"]')?.getAttribute('aria-selected')).toBe('true');
+    expect(root.querySelector('[data-testid="entries-filters"]')).toBeNull();
   });
 
   it('opens a draft, validates it and reloads the list', async () => {

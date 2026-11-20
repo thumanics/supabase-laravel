@@ -13,7 +13,7 @@ import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatTabsModule } from '@angular/material/tabs';
+import { PageTabsComponent, PageTab } from 'src/app/shared/page-tabs/page-tabs.component';
 import { ActivatedRoute } from '@angular/router';
 import { FormlyFieldConfig, FormlyFormOptions, FormlyModule } from '@ngx-formly/core';
 import { FormlyMaterialModule } from '@ngx-formly/material';
@@ -73,7 +73,7 @@ const SECTION_ORDER: SettingsSection[] = ['preferences', 'security', 'administra
     ReactiveFormsModule,
     MatButtonModule,
     MatProgressBarModule,
-    MatTabsModule,
+    PageTabsComponent,
     FormlyModule,
     FormlyMaterialModule,
     FormlyMatDatepickerModule,
@@ -149,6 +149,14 @@ export class ShowSettingsComponent implements OnInit {
     ...(this.isAdmin ? ['administration'] : [])
   ]);
   readonly tabs = tabQuery(() => this.tabIds());
+  /** The links of the tab bar, with the dot of the two forms. */
+  readonly pageTabs = computed<PageTab[]>(() =>
+    this.tabIds().map((key) => ({
+      key,
+      label: key === 'profile' || key === 'maintenance' ? `settings_page.tabs.${key}` : `settings_page.sections.${key}`,
+      dot: (key === 'profile' && this.profileDirty()) || (key === 'administration' && this.appDirty())
+    }))
+  );
 
   constructor() {
     merge(this.profileForm.events, this.appForm.events)

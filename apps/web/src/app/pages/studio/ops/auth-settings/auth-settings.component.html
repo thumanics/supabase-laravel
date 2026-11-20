@@ -1,7 +1,9 @@
 <div class="sp-page">
-  <header class="sp-header">
+  <header class="sp-header sp-header--tabs">
     <h1 class="sp-title">{{ 'studio_ops.auth.page_title' | translate }}</h1>
-    <span class="sp-grow"></span>
+    <div class="sp-tabbar">
+      <vex-page-tabs data-testid="auth-tabs" [tabs]="pageTabs" [active]="tabs.active()" [param]="tabs.key" />
+      <div class="sp-tabbar__actions">
     @if (pending() > 0) {
       <span class="sp-muted sp-small" data-testid="pending-count">
         {{ (pending() === 1 ? 'studio_ops.auth.pending_one' : 'studio_ops.auth.pending_other') | translate: { count: pending() } }}
@@ -29,6 +31,8 @@
         {{ 'studio_ops.common.save' | translate }}
       </button>
     }
+  </div>
+    </div>
   </header>
 
   @if (loading() || saving()) {
@@ -142,16 +146,8 @@
       }
     </ng-template>
 
-    <mat-tab-group
-      class="sp-tab-group"
-      animationDuration="0ms"
-      mat-stretch-tabs="false"
-      mat-align-tabs="start"
-      data-testid="auth-tabs"
-      [selectedIndex]="tabs.index()"
-      (selectedIndexChange)="tabs.select($event)">
-      <mat-tab data-testid="tab-registration">
-        <ng-template mat-tab-label>{{ 'studio_ops.auth.tabs.registration' | translate }}</ng-template>
+      <div [hidden]="tabs.active() !== 'registration'" data-testid="panel-registration">
+      <div class="sp-tabpanel">
         <div class="sp-settings">
           <ng-container *ngTemplateOutlet="authLoadError" />
           @if (!loadError()) {
@@ -167,10 +163,11 @@
             </section>
           }
         </div>
-      </mat-tab>
+      </div>
+      </div>
 
-      <mat-tab data-testid="tab-sessions">
-        <ng-template mat-tab-label>{{ 'studio_ops.auth.tabs.sessions' | translate }}</ng-template>
+      <div [hidden]="tabs.active() !== 'sessions'" data-testid="panel-sessions">
+      <div class="sp-tabpanel">
         <div class="sp-settings">
           <ng-container *ngTemplateOutlet="authLoadError" />
           @if (!loadError()) {
@@ -187,10 +184,11 @@
             </section>
           }
         </div>
-      </mat-tab>
+      </div>
+      </div>
 
-      <mat-tab data-testid="tab-second-factor">
-        <ng-template mat-tab-label>{{ 'studio_ops.auth.tabs.second_factor' | translate }}</ng-template>
+      <div [hidden]="tabs.active() !== 'second-factor'" data-testid="panel-second-factor">
+      <div class="sp-tabpanel">
         <div class="sp-settings">
           <ng-container *ngTemplateOutlet="authLoadError" />
           @if (!loadError()) {
@@ -203,10 +201,11 @@
             </section>
           }
         </div>
-      </mat-tab>
+      </div>
+      </div>
 
-      <mat-tab data-testid="tab-methods">
-        <ng-template mat-tab-label>{{ 'studio_ops.auth.tabs.methods' | translate }}</ng-template>
+      <div [hidden]="tabs.active() !== 'methods'" data-testid="panel-methods">
+      <div class="sp-tabpanel">
         <div class="sp-settings">
           <ng-container *ngTemplateOutlet="authLoadError" />
           @if (!loadError()) {
@@ -269,10 +268,11 @@
             </section>
           }
         </div>
-      </mat-tab>
+      </div>
+      </div>
 
-      <mat-tab data-testid="tab-captcha">
-        <ng-template mat-tab-label>{{ 'studio_ops.auth.tabs.captcha' | translate }}</ng-template>
+      <div [hidden]="tabs.active() !== 'captcha'" data-testid="panel-captcha">
+      <div class="sp-tabpanel">
         <div class="sp-settings">
           <ng-container *ngTemplateOutlet="authLoadError" />
           @if (!loadError()) {
@@ -319,11 +319,12 @@
             </section>
           }
         </div>
-      </mat-tab>
+      </div>
+      </div>
 
       <!-- General settings of the application (AppSettingsController) -->
-      <mat-tab data-testid="tab-application">
-        <ng-template mat-tab-label>{{ 'studio_ops.auth.tabs.application' | translate }}</ng-template>
+      <div [hidden]="tabs.active() !== 'application'" data-testid="panel-application">
+      <div class="sp-tabpanel">
         <div class="sp-settings">
           <section class="sp-section" aria-labelledby="studio-ops-app-title">
             <h2 id="studio-ops-app-title" class="sp-section__title">{{ 'studio_ops.auth.app_title' | translate }}</h2>
@@ -372,7 +373,7 @@
             }
           </section>
         </div>
-      </mat-tab>
-    </mat-tab-group>
+      </div>
+      </div>
   </form>
 </div>

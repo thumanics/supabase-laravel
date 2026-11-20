@@ -1,13 +1,17 @@
 <div class="sp-page">
-  <header class="sp-header">
+  <header class="sp-header sp-header--tabs">
     <h1 class="sp-title">{{ 'studio_payments.title' | translate }}</h1>
-    <span class="sp-grow"></span>
+    <div class="sp-tabbar">
+      <vex-page-tabs data-testid="payments-tabs" [tabs]="pageTabs()" [active]="tabs.active()" [param]="tabs.key" />
+      <div class="sp-tabbar__actions">
     <a mat-stroked-button routerLink="/index/studio/configuration" data-testid="payments-configuration-link">
       {{ 'studio_payments.configuration' | translate }}
     </a>
     <button mat-stroked-button type="button" data-testid="payments-refresh" [disabled]="loading()" (click)="load()">
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
+      </div>
+    </div>
   </header>
 
   @if (loading()) {
@@ -18,18 +22,9 @@
   }
 
   @if (overview(); as data) {
-    <mat-tab-group
-      class="sp-tab-group"
-      animationDuration="0ms"
-      mat-stretch-tabs="false"
-      mat-align-tabs="start"
-      data-testid="payments-tabs"
-      [selectedIndex]="tabs.index()"
-      (selectedIndexChange)="tabs.select($event)">
-      <!-- Overview: KPIs, then one card per provider -->
-      <mat-tab data-testid="tab-overview">
-        <ng-template mat-tab-label>{{ 'studio_payments.tabs.overview' | translate }}</ng-template>
-        <div class="sp-stack">
+    @switch (tabs.active()) {
+      @case ('overview') {
+        <div class="sp-tabpanel" data-testid="panel-overview">
           <div class="pm-kpis" data-testid="payments-kpis">
             <div class="pm-kpi" data-testid="kpi-count">
               <div class="sp-muted sp-small">{{ 'studio_payments.kpi.count' | translate }}</div>
@@ -136,11 +131,11 @@
             }
           </div>
         </div>
-      </mat-tab>
+      }
 
       <!-- The payments: one compact filter row, then the table -->
-      <mat-tab data-testid="tab-payments">
-        <ng-template mat-tab-label>{{ 'studio_payments.tabs.payments' | translate }}</ng-template>
+      @case ('payments') {
+        <div class="sp-tabpanel" data-testid="panel-payments">
         <div class="sp-card">
         <div class="sp-bar pm-bar" data-testid="payments-filters">
           <mat-form-field subscriptSizing="dynamic" class="pm-field">
@@ -247,12 +242,12 @@
           }
         }
         </div>
-      </mat-tab>
+        </div>
+      }
 
       <!-- A test payment, test mode only -->
-      @if (testable().length > 0) {
-        <mat-tab data-testid="tab-test">
-          <ng-template mat-tab-label>{{ 'studio_payments.tabs.test' | translate }}</ng-template>
+      @case ('test') {
+        <div class="sp-tabpanel" data-testid="panel-test">
           <div class="sp-settings">
             <section class="sp-section" aria-labelledby="pm-test">
               <div>
@@ -294,9 +289,9 @@
               </div>
             </section>
           </div>
-        </mat-tab>
+        </div>
       }
-    </mat-tab-group>
+    }
   }
 
   @if (selected(); as payment) {

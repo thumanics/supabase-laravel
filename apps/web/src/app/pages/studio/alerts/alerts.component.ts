@@ -8,7 +8,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatTabsModule } from '@angular/material/tabs';
+import { PageTab, PageTabsComponent } from 'src/app/shared/page-tabs/page-tabs.component';
+import { tabQuery } from 'src/app/shared/tab-query/tab-query';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -57,24 +58,35 @@ export const ALERTS_REFRESH_MS = 30_000;
     MatProgressBarModule,
     MatSelectModule,
     MatSlideToggleModule,
-    MatTabsModule,
+    PageTabsComponent,
     MatTooltipModule,
     TranslateModule
   ],
   templateUrl: './alerts.component.html',
   styles: `
-    .al-box {
+    /* The lists and the lead note: the card of the other screens. */
+    .al-box,
+    .al-lead {
+      background: var(--vex-background-card);
       border: 1px solid var(--vex-foreground-divider);
-      border-radius: 8px;
-      margin: 0 24px;
+      border-radius: var(--vex-border-radius, 8px);
+      box-shadow: var(--vex-card-shadow, none);
       min-width: 0;
+    }
+
+    .al-box {
       overflow: hidden;
     }
 
-    .al-lead,
-    .al-banner {
-      margin: 0 24px;
+    .al-lead {
+      padding: 12px 16px;
     }
+
+    .al-banner {
+      margin: 0;
+      padding: 0;
+    }
+
 
     .al-mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -85,7 +97,7 @@ export const ALERTS_REFRESH_MS = 30_000;
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
-      padding: 12px 24px 0;
+      padding: 12px 16px;
     }
 
     td {
@@ -111,7 +123,16 @@ export class AlertsComponent implements OnInit {
   /** The row a write is running for (`rule-1`, `channel-2`, `silence-3`). */
   readonly busy = signal<string | null>(null);
   readonly tests = signal<Record<number, TestResult>>({});
-  readonly tab = signal(0);
+  /** Tabs of the page; the active one lives in the URL (`?tab=`). */
+  readonly tabs = tabQuery(() => ['rules', 'channels', 'history', 'silences']);
+  /** Position of the tab shown (the action of the header depends on it). */
+  readonly tab = this.tabs.index;
+  protected readonly pageTabs: PageTab[] = [
+    { key: 'rules', label: 'studio_alerts.tabs.rules' },
+    { key: 'channels', label: 'studio_alerts.tabs.channels' },
+    { key: 'history', label: 'studio_alerts.tabs.history' },
+    { key: 'silences', label: 'studio_alerts.tabs.silences' }
+  ];
 
   readonly events = signal<AlertEventsPage | null>(null);
   readonly eventFilters = signal<AlertEventFilters>({ type: '', severity: '', rule_id: null, page: 1 });

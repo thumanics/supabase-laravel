@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButtonToggleChange } from '@angular/material/button-toggle';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { ReauthService } from 'src/app/auth/sign-in/reauth.service';
@@ -231,7 +231,7 @@ describe('FeaturesComponent', () => {
     expect(element('role-preview')).toBeNull();
     expect(api.preview).not.toHaveBeenCalled();
 
-    const tabs = fixture.nativeElement.querySelectorAll('[role="tab"]') as NodeListOf<HTMLElement>;
+    const tabs = fixture.nativeElement.querySelectorAll('[data-testid="features-tabs"] a[mat-tab-link]') as NodeListOf<HTMLElement>;
     expect(tabs.length).toBe(2);
     tabs[1].click();
     fixture.detectChanges();
@@ -240,6 +240,17 @@ describe('FeaturesComponent', () => {
 
     expect(api.preview).toHaveBeenCalledTimes(1);
     expect(element('role-preview')).not.toBeNull();
+  });
+
+  it('shows the tab named in the URL (?tab=roles)', async () => {
+    await create();
+    await TestBed.inject(Router).navigateByUrl('/?tab=roles');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element('role-preview')).not.toBeNull();
+    expect(element('features-tab-roles')?.getAttribute('aria-selected')).toBe('true');
   });
 
   it('offers a three-way control, two ways for an administrator screen, and a hint when a brick is reserved for now', async () => {

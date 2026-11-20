@@ -19,7 +19,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatTabsModule } from '@angular/material/tabs';
+import { PageTabsComponent, PageTab } from 'src/app/shared/page-tabs/page-tabs.component';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -71,7 +71,7 @@ type NumericKey = keyof typeof AUTH_SETTINGS_BOUNDS;
     MatProgressBarModule,
     MatSelectModule,
     MatSlideToggleModule,
-    MatTabsModule,
+    PageTabsComponent,
     NgTemplateOutlet,
     RouterLink,
     TranslateModule
@@ -108,6 +108,14 @@ export class AuthSettingsComponent implements OnInit {
   protected readonly methodKeys = ['passkeys_enabled', 'sms_enabled', 'sso_enabled'] as const;
   /** Tabs, in order; the active one lives in the URL (`?tab=`). */
   readonly tabs = tabQuery(() => ['registration', 'sessions', 'second-factor', 'methods', 'captcha', 'application']);
+  protected readonly pageTabs: PageTab[] = [
+    { key: 'registration', label: 'studio_ops.auth.tabs.registration' },
+    { key: 'sessions', label: 'studio_ops.auth.tabs.sessions' },
+    { key: 'second-factor', label: 'studio_ops.auth.tabs.second_factor' },
+    { key: 'methods', label: 'studio_ops.auth.tabs.methods' },
+    { key: 'captcha', label: 'studio_ops.auth.tabs.captcha' },
+    { key: 'application', label: 'studio_ops.auth.tabs.application' }
+  ];
   protected readonly captchaProviders: CaptchaProvider[] = [
     'pow',
     'turnstile',

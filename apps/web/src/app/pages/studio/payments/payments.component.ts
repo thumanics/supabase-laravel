@@ -11,7 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatTabsModule } from '@angular/material/tabs';
+import { PageTabsComponent, PageTab } from 'src/app/shared/page-tabs/page-tabs.component';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { tabQuery } from 'src/app/shared/tab-query/tab-query';
@@ -72,7 +72,7 @@ export function paymentDateFormats(): MatDateFormats {
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
-    MatTabsModule,
+    PageTabsComponent,
     ReactiveFormsModule,
     RouterLink,
     TranslateModule
@@ -286,6 +286,7 @@ export class PaymentsComponent implements OnInit {
   /** Tabs shown; the active one lives in the URL (`?tab=`). The test one exists in test mode only. */
   readonly tabIds = computed(() => ['overview', 'payments', ...(this.testable().length > 0 ? ['test'] : [])]);
   readonly tabs = tabQuery(() => this.tabIds());
+  readonly pageTabs = computed<PageTab[]>(() => this.tabIds().map((key) => ({ key, label: 'studio_payments.tabs.' + key })));
 
   /** The tiles of the overview, added up over the providers. */
   readonly kpis = computed(() => {

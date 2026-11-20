@@ -1,42 +1,25 @@
 <div class="sp-page">
-  <header class="sp-header">
+  <header class="sp-header sp-header--tabs">
     <h1 class="sp-title">{{ 'studio_database.title' | translate }}</h1>
-    @if (status(); as state) {
-      <span class="sp-muted sp-small" data-testid="database-checked-at">
-        {{ 'studio_database.checked_at' | translate: { time: (state.checked_at | date: 'mediumTime') } }}
-      </span>
-    }
-    <span class="sp-grow"></span>
-    <button mat-stroked-button type="button" data-testid="database-refresh" [disabled]="loading()" (click)="refresh()">
-      {{ 'studio_ops.common.refresh' | translate }}
-    </button>
-  </header>
-
-  <nav mat-tab-nav-bar class="db-tabs" [tabPanel]="tabPanel" [attr.aria-label]="'studio_database.title' | translate">
-    <a
-      mat-tab-link
-      data-testid="database-tab-overview"
-      [routerLink]="[]"
-      [queryParams]="{ tab: null }"
-      queryParamsHandling="merge"
-      [active]="tab() === 'overview'">
-      {{ 'studio_database.tabs.overview' | translate }}
-    </a>
-    <a
-      mat-tab-link
-      data-testid="database-tab-remotes"
-      [routerLink]="[]"
-      [queryParams]="{ tab: 'remotes' }"
-      queryParamsHandling="merge"
-      [active]="tab() === 'remotes'">
-      {{ 'studio_database.tabs.remotes' | translate }}
-      @if (status()?.remotes; as summary) {
-        @if (summary.available && summary.total > 0) {
-          <span class="sp-muted">&nbsp;· {{ summary.total }}</span>
+    <div class="sp-tabbar">
+      <vex-page-tabs
+        data-testid="database-tabs"
+        testIdPrefix="database-tab-"
+        [ariaLabel]="'studio_database.title' | translate"
+        [tabs]="pageTabs()"
+        [active]="tab()" />
+      <div class="sp-tabbar__actions">
+        @if (status(); as state) {
+          <span class="sp-muted sp-small" data-testid="database-checked-at">
+            {{ 'studio_database.checked_at' | translate: { time: (state.checked_at | date: 'mediumTime') } }}
+          </span>
         }
-      }
-    </a>
-  </nav>
+        <button mat-stroked-button type="button" data-testid="database-refresh" [disabled]="loading()" (click)="refresh()">
+          {{ 'studio_ops.common.refresh' | translate }}
+        </button>
+      </div>
+    </div>
+  </header>
 
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" />
@@ -45,13 +28,12 @@
     <p role="alert" class="sp-alert">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
   }
 
-  <mat-tab-nav-panel #tabPanel>
   @if (tab() === 'remotes') {
-    <div class="sp-stack" data-testid="database-remotes-tab">
+    <div class="sp-tabpanel" data-testid="database-remotes-tab">
       <vex-studio-database-remotes (changed)="load()" />
     </div>
   } @else if (status(); as state) {
-    <div class="sp-stack" data-testid="database-overview-tab">
+    <div class="sp-tabpanel" data-testid="database-overview-tab">
       <div class="db-grid">
         <!-- Archiving / point in time -->
         <section class="db-card" aria-labelledby="database-archiving-title" data-testid="database-archiving">
@@ -652,5 +634,4 @@
   } @else if (!loading() && !error()) {
     <p class="sp-note" data-testid="database-empty">{{ 'studio_database.empty' | translate }}</p>
   }
-  </mat-tab-nav-panel>
 </div>

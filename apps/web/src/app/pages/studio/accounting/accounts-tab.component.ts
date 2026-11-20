@@ -20,6 +20,7 @@ import { AccountFilters, AccountingAccount, AccountingService } from './accounti
 @Component({
   selector: 'vex-accounting-accounts',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'sp-tabpanel' },
   imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TranslateModule],
   styles: `
     .ac-bar {

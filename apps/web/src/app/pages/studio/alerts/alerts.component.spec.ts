@@ -4,6 +4,7 @@ import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -167,7 +168,7 @@ describe('AlertsComponent', () => {
   };
 
   const showTab = (index: number): void => {
-    component.tab.set(index);
+    component.tabs.select(index);
     fixture.detectChanges();
     tick();
     fixture.detectChanges();
@@ -194,6 +195,7 @@ describe('AlertsComponent', () => {
       providers: [
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
+        provideRouter([]),
         { provide: AlertsService, useValue: api },
         { provide: MatDialog, useValue: dialog },
         { provide: MatSnackBar, useValue: snackbar }
@@ -210,6 +212,18 @@ describe('AlertsComponent', () => {
     expect(element('rule-value')?.textContent).toContain('> 5 %');
     expect(element('alerts-banner')).toBeNull();
     expect(element('alerts-last-run')?.textContent).toContain('studio_alerts.last_run');
+  }));
+
+  it('shows the tab named in the URL (?tab=silences) and its header action', fakeAsync(() => {
+    create();
+    void TestBed.inject(Router).navigateByUrl('/?tab=silences');
+    tick();
+    fixture.detectChanges();
+
+    expect(component.tabs.active()).toBe('silences');
+    expect(element('silence-add')).not.toBeNull();
+    expect(element('rule-add')).toBeNull();
+    expect(element('tab-silences')?.getAttribute('aria-selected')).toBe('true');
   }));
 
   it('shows a banner and a danger pill when a rule is firing', fakeAsync(() => {

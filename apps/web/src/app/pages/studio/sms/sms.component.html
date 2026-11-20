@@ -1,13 +1,17 @@
 <div class="sp-page">
-  <header class="sp-header">
+  <header class="sp-header sp-header--tabs">
     <h1 class="sp-title">{{ 'studio_sms.title' | translate }}</h1>
-    <span class="sp-grow"></span>
+    <div class="sp-tabbar">
+      <vex-page-tabs data-testid="sms-tabs" [tabs]="pageTabs" [active]="tabs.active()" [param]="tabs.key" />
+      <div class="sp-tabbar__actions">
     <a mat-stroked-button routerLink="/index/studio/configuration" data-testid="sms-configuration-link">
       {{ 'studio_sms.configuration' | translate }}
     </a>
     <button mat-stroked-button type="button" data-testid="sms-refresh" [disabled]="loading()" (click)="load(true)">
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
+      </div>
+    </div>
   </header>
 
   @if (loading()) {
@@ -18,30 +22,20 @@
   }
 
   @if (overview(); as data) {
-    <div class="sp-stack pb-0">
-      <p class="sp-note" data-testid="sms-lead">
-        {{ 'studio_sms.lead' | translate: { order: data.meta.order.join(' → '), days: data.meta.retention_days } }}
-        @if (data.meta.global_hourly_cap > 0) {
-          {{ 'studio_sms.cap' | translate: { cap: data.meta.global_hourly_cap } }}
-        }
-      </p>
-      @if (!data.meta.sms_enabled) {
-        <p class="sp-note" data-testid="sms-signin-off">{{ 'studio_sms.signin_off' | translate }}</p>
-      }
-
-    </div>
-
-      <mat-tab-group
-        class="sp-tab-group"
-        animationDuration="0ms"
-        mat-stretch-tabs="false"
-        mat-align-tabs="start"
-        data-testid="sms-tabs"
-        [selectedIndex]="tabs.index()"
-        (selectedIndexChange)="tabs.select($event)">
-        <mat-tab data-testid="tab-state">
-          <ng-template mat-tab-label>{{ 'studio_sms.tabs.state' | translate }}</ng-template>
-          <div class="sp-stack">
+    @switch (tabs.active()) {
+      @case ('state') {
+        <div class="sp-tabpanel" data-testid="panel-state">
+          <div class="sm-info" role="note">
+            <p class="m-0" data-testid="sms-lead">
+              {{ 'studio_sms.lead' | translate: { order: data.meta.order.join(' → '), days: data.meta.retention_days } }}
+              @if (data.meta.global_hourly_cap > 0) {
+                {{ 'studio_sms.cap' | translate: { cap: data.meta.global_hourly_cap } }}
+              }
+            </p>
+            @if (!data.meta.sms_enabled) {
+              <p class="m-0" data-testid="sms-signin-off">{{ 'studio_sms.signin_off' | translate }}</p>
+            }
+          </div>
       <div class="sm-cards" data-testid="sms-providers">
         @for (provider of data.providers; track provider.name) {
           <section class="sm-card" [attr.data-testid]="'provider-' + provider.name">
@@ -103,17 +97,13 @@
           </section>
         }
       </div>
-
-          </div>
-        </mat-tab>
-        <mat-tab data-testid="tab-log">
-          <ng-template mat-tab-label>{{ 'studio_sms.tabs.log' | translate }}</ng-template>
-          <div class="sp-stack">
-      <section class="sp-section" aria-labelledby="sm-log">
-        <div>
-          <h2 id="sm-log" class="sp-section__title">{{ 'studio_sms.log.title' | translate }}</h2>
         </div>
-        <div class="sm-bar" style="padding: 0">
+      }
+      @case ('log') {
+        <div class="sp-tabpanel" data-testid="panel-log">
+      <section class="sp-card" aria-labelledby="sm-log">
+        <h2 id="sm-log" class="sp-section__title sm-card-title">{{ 'studio_sms.log.title' | translate }}</h2>
+        <div class="sp-bar sm-bar">
           <mat-form-field subscriptSizing="dynamic">
             <mat-label>{{ 'studio_sms.log.status' | translate }}</mat-label>
             <mat-select data-testid="sms-filter-status" [value]="filters().status" (selectionChange)="setFilter({ status: $event.value })">
@@ -189,7 +179,7 @@
                 </tbody>
               </table>
             </div>
-            <div class="sm-bar" style="padding: 0">
+            <div class="sp-bar sm-bar sm-pager">
               <button mat-button type="button" data-testid="sms-previous" [disabled]="log.meta.page <= 1" (click)="goTo(log.meta.page - 1)">
                 {{ 'studio_sms.log.previous' | translate }}
               </button>
@@ -201,11 +191,11 @@
           }
         }
       </section>
-          </div>
-        </mat-tab>
-        <mat-tab data-testid="tab-test">
-          <ng-template mat-tab-label>{{ 'studio_sms.tabs.test' | translate }}</ng-template>
-          <div class="sp-stack">
+        </div>
+      }
+      @case ('test') {
+        <div class="sp-tabpanel" data-testid="panel-test">
+          <div class="sp-settings">
       <section class="sp-section" aria-labelledby="sm-webhook">
         <div>
           <h2 id="sm-webhook" class="sp-section__title">{{ 'studio_sms.webhook.title' | translate }}</h2>
@@ -246,7 +236,7 @@
           <h2 id="sm-test" class="sp-section__title">{{ 'studio_sms.test.title' | translate }}</h2>
           <div class="sp-row__help">{{ 'studio_sms.test.help' | translate }}</div>
         </div>
-        <div class="sm-bar" style="padding: 0">
+        <div class="sm-bar">
           <mat-form-field subscriptSizing="dynamic">
             <mat-label>{{ 'studio_sms.test.phone' | translate }}</mat-label>
             <input matInput type="tel" autocomplete="off" placeholder="+33612345678" data-testid="sms-test-phone" [value]="phone()" (input)="setPhone($event)" />
@@ -268,9 +258,9 @@
           </p>
         }
       </section>
-
           </div>
-        </mat-tab>
-      </mat-tab-group>
+        </div>
+      }
+    }
   }
 </div>

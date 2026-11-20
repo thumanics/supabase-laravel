@@ -1,7 +1,9 @@
 <div class="sp-page">
-  <header class="sp-header">
+  <header class="sp-header sp-header--tabs">
     <h1 class="sp-title">{{ 'studio_alerts.title' | translate }}</h1>
-    <span class="sp-grow"></span>
+    <div class="sp-tabbar">
+      <vex-page-tabs data-testid="alerts-tabs" [tabs]="pageTabs" [active]="tabs.active()" [param]="tabs.key" />
+      <div class="sp-tabbar__actions">
     <button mat-stroked-button type="button" data-testid="alerts-refresh" [disabled]="loading()" (click)="load()">
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
@@ -25,6 +27,8 @@
         </button>
       }
     }
+      </div>
+    </div>
   </header>
 
   @if (loading() && !overview()) {
@@ -37,7 +41,7 @@
   }
 
   @if (overview(); as data) {
-    <div class="sp-stack">
+    <div class="sp-tabpanel">
       @if (firing().length > 0) {
         <div role="alert" class="sp-alert al-banner" data-testid="alerts-banner">
           <strong>{{ 'studio_alerts.banner' | translate: { count: firing().length } }}</strong>
@@ -61,9 +65,9 @@
         }
       </div>
 
-      <mat-tab-group [selectedIndex]="tab()" (selectedIndexChange)="tab.set($event)" animationDuration="0ms">
-        <mat-tab [label]="'studio_alerts.tabs.rules' | translate">
-          <div class="al-box mt-4">
+      @switch (tabs.active()) {
+        @case ('rules') {
+          <div class="al-box">
             @if (data.rules.length === 0) {
               <div class="p-5" data-testid="rules-empty">
                 <p class="m-0 font-medium">{{ 'studio_alerts.rules.empty' | translate }}</p>
@@ -143,10 +147,10 @@
               </div>
             }
           </div>
-        </mat-tab>
+        }
 
-        <mat-tab [label]="'studio_alerts.tabs.channels' | translate">
-          <div class="al-box mt-4">
+        @case ('channels') {
+          <div class="al-box">
             @if (data.channels.length === 0) {
               <div class="p-5" data-testid="channels-empty">
                 <p class="m-0 font-medium">{{ 'studio_alerts.channels.empty' | translate }}</p>
@@ -225,9 +229,10 @@
               </div>
             }
           </div>
-        </mat-tab>
+        }
 
-        <mat-tab [label]="'studio_alerts.tabs.history' | translate">
+        @case ('history') {
+          <div class="al-box">
           <div class="al-filters">
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>{{ 'studio_alerts.history.type' | translate }}</mat-label>
@@ -260,7 +265,6 @@
           @if (eventsError(); as failure) {
             <p role="alert" class="sp-alert" data-testid="events-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
           }
-          <div class="al-box mt-4">
             @if (events(); as page) {
               @if (page.items.length === 0) {
                 <div class="p-5" data-testid="events-empty">
@@ -318,10 +322,10 @@
               }
             }
           </div>
-        </mat-tab>
+        }
 
-        <mat-tab [label]="'studio_alerts.tabs.silences' | translate">
-          <div class="al-box mt-4">
+        @case ('silences') {
+          <div class="al-box">
             @if (data.silences.length === 0) {
               <div class="p-5" data-testid="silences-empty">
                 <p class="m-0 font-medium">{{ 'studio_alerts.silences.empty' | translate }}</p>
@@ -356,8 +360,8 @@
               </div>
             }
           </div>
-        </mat-tab>
-      </mat-tab-group>
+        }
+      }
     </div>
   }
 </div>

@@ -9,7 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatTabsModule } from '@angular/material/tabs';
+import { PageTab, PageTabsComponent } from 'src/app/shared/page-tabs/page-tabs.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -72,7 +72,7 @@ export type DatabaseTab = 'overview' | 'remotes';
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
-    MatTabsModule,
+    PageTabsComponent,
     MatTooltipModule,
     RouterLink,
     TranslateModule,
@@ -80,10 +80,6 @@ export type DatabaseTab = 'overview' | 'remotes';
   ],
   templateUrl: './database-status.component.html',
   styles: `
-    .db-tabs {
-      padding: 0 24px;
-    }
-
     .db-grid {
       display: grid;
       gap: 24px;
@@ -220,6 +216,14 @@ export class DatabaseStatusComponent implements OnInit {
     ),
     { initialValue: 'overview' as DatabaseTab }
   );
+  /** The tab bar; the storages tab shows how many remote storages there are. */
+  readonly pageTabs = computed<PageTab[]>(() => {
+    const summary = this.status()?.remotes;
+    return [
+      { key: 'overview', label: 'studio_database.tabs.overview', blank: true },
+      { key: 'remotes', label: 'studio_database.tabs.remotes', count: summary?.available && summary.total > 0 ? summary.total : undefined }
+    ];
+  });
   /** The instants a restore can reach; null when there is none. */
   readonly window = computed<RestoreWindow | null>(() => {
     const status = this.status();

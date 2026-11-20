@@ -172,6 +172,18 @@
     padding: 20px 24px 12px;
   }
 
+  // Tabbed screen: the white band keeps its hairline and sits flush on the
+  // tabs (the plain `.sp-header` above drops the border and pads the bottom).
+  .sp-header--tabs {
+    border-bottom: 1px solid var(--vex-foreground-divider);
+    min-height: 0;
+    padding: 20px 24px 0;
+
+    @media (max-width: 599px) {
+      padding: 16px 16px 0;
+    }
+  }
+
   .sp-header--panel {
     column-gap: 16px;
     padding: 24px 24px 0;
@@ -489,6 +501,10 @@
   .sp-settings {
     gap: 20px;
     padding: 4px 24px 32px;
+  }
+
+  .sp-tabpanel > .sp-settings {
+    padding: 0;
   }
 
   // A form wrapping several sections keeps the gap between the cards.

@@ -1,52 +1,34 @@
 <div class="sp-page">
-  <header class="sp-header">
+  <header class="sp-header sp-header--tabs">
     <h1 class="sp-title">{{ 'menu.settings' | translate }}</h1>
-    <span class="sp-grow"></span>
-    @if (pending() > 0) {
-      <span class="sp-muted sp-small" data-testid="pending-count">
-        {{ (pending() === 1 ? 'settings_page.pending_one' : 'settings_page.pending_other') | translate: { count: pending() } }}
-      </span>
-    }
-    <button
-      mat-flat-button
-      color="primary"
-      type="button"
-      data-testid="save-settings"
-      [disabled]="pending() === 0 || invalid() || saving()"
-      (click)="save()">
-      {{ 'settings_page.save' | translate }}
-    </button>
+    <div class="sp-tabbar">
+      <vex-page-tabs data-testid="settings-tabs" testIdPrefix="settings-tab-" [tabs]="pageTabs()" [active]="tabs.active()" [param]="tabs.key" />
+      <div class="sp-tabbar__actions">
+        @if (pending() > 0) {
+          <span class="sp-muted sp-small" data-testid="pending-count">
+            {{ (pending() === 1 ? 'settings_page.pending_one' : 'settings_page.pending_other') | translate: { count: pending() } }}
+          </span>
+        }
+        <button
+          mat-flat-button
+          color="primary"
+          type="button"
+          data-testid="save-settings"
+          [disabled]="pending() === 0 || invalid() || saving()"
+          (click)="save()">
+          {{ 'settings_page.save' | translate }}
+        </button>
+      </div>
+    </div>
   </header>
 
   @if (saving()) {
     <mat-progress-bar mode="indeterminate" />
   }
 
-  <mat-tab-group
-    class="sp-tab-group"
-    animationDuration="0ms"
-    mat-stretch-tabs="false"
-    mat-align-tabs="start"
-    data-testid="settings-tabs"
-    [selectedIndex]="tabs.index()"
-    (selectedIndexChange)="tabs.select($event)">
-    <!-- Maintenance first, for administrators only: the switch to reach in a hurry. -->
-    @if (isAdmin) {
-      <mat-tab data-testid="settings-tab-maintenance">
-        <ng-template mat-tab-label>{{ 'settings_page.tabs.maintenance' | translate }}</ng-template>
-        <div class="sp-settings pt-2">
-          <vex-maintenance-card />
-        </div>
-      </mat-tab>
-    }
-
-    <mat-tab data-testid="settings-tab-profile">
-      <ng-template mat-tab-label>
-        {{ 'settings_page.tabs.profile' | translate }}
-        @if (profileDirty()) {
-          <span class="sp-tab-dot" data-testid="tab-dot-profile"></span>
-        }
-      </ng-template>
+  <!-- The profile and application forms stay mounted (hidden) so that one Save sends both. -->
+  <div [hidden]="tabs.active() !== 'profile'">
+    <div class="sp-tabpanel">
       <div class="sp-settings">
         <section class="sp-section" aria-labelledby="settings-profile-title">
           <div class="flex items-center gap-3">
@@ -68,34 +50,12 @@
           </form>
         </section>
       </div>
-    </mat-tab>
+    </div>
+  </div>
 
-    @if (hasCards('preferences')) {
-      <mat-tab data-testid="settings-tab-preferences">
-        <ng-template mat-tab-label>{{ 'settings_page.sections.preferences' | translate }}</ng-template>
-        <div class="sp-settings">
-          <ng-container *ngTemplateOutlet="cards; context: { $implicit: 'preferences' }" />
-        </div>
-      </mat-tab>
-    }
-
-    @if (hasCards('security')) {
-      <mat-tab data-testid="settings-tab-security">
-        <ng-template mat-tab-label>{{ 'settings_page.sections.security' | translate }}</ng-template>
-        <div class="sp-settings">
-          <ng-container *ngTemplateOutlet="cards; context: { $implicit: 'security' }" />
-        </div>
-      </mat-tab>
-    }
-
-    @if (isAdmin) {
-      <mat-tab data-testid="settings-tab-administration">
-        <ng-template mat-tab-label>
-          {{ 'settings_page.sections.administration' | translate }}
-          @if (appDirty()) {
-            <span class="sp-tab-dot" data-testid="tab-dot-administration"></span>
-          }
-        </ng-template>
+  @if (isAdmin) {
+    <div [hidden]="tabs.active() !== 'administration'">
+      <div class="sp-tabpanel">
         <div class="sp-settings">
           <section class="sp-section" aria-labelledby="settings-app-title" data-testid="application-settings">
             <div>
@@ -111,11 +71,37 @@
                 [options]="appOptions"></formly-form>
             </form>
           </section>
-          <ng-container *ngTemplateOutlet="cards; context: { $implicit: 'administration' }" />
+          @if (tabs.active() === 'administration') {
+            <ng-container *ngTemplateOutlet="cards; context: { $implicit: 'administration' }" />
+          }
         </div>
-      </mat-tab>
+      </div>
+    </div>
+  }
+
+  @switch (tabs.active()) {
+    @case ('maintenance') {
+      <div class="sp-tabpanel">
+        <div class="sp-settings">
+          <vex-maintenance-card />
+        </div>
+      </div>
     }
-  </mat-tab-group>
+    @case ('preferences') {
+      <div class="sp-tabpanel">
+        <div class="sp-settings">
+          <ng-container *ngTemplateOutlet="cards; context: { $implicit: 'preferences' }" />
+        </div>
+      </div>
+    }
+    @case ('security') {
+      <div class="sp-tabpanel">
+        <div class="sp-settings">
+          <ng-container *ngTemplateOutlet="cards; context: { $implicit: 'security' }" />
+        </div>
+      </div>
+    }
+  }
 
   <ng-template #cards let-id>
     @for (section of cardSections(); track section.id) {

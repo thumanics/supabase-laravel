@@ -35,6 +35,7 @@ import { RuleDialogComponent, RuleDialogData } from './rule-dialog.component';
 @Component({
   selector: 'vex-accounting-rules',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'sp-tabpanel' },
   imports: [
     DatePipe,
     FormsModule,

@@ -24,6 +24,7 @@ import { AccountingMeta, AccountingService, ExportFormat, ExportRequest, REPORTS
 @Component({
   selector: 'vex-accounting-exports',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'sp-tabpanel' },
   imports: [
     MatButtonModule,
     MatButtonToggleModule,

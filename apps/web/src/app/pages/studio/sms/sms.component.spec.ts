@@ -238,6 +238,18 @@ describe('SmsComponent', () => {
     expect(element('sms-webhook-url')).not.toBeNull();
   }));
 
+  it('shows the tab named in the URL (?tab=log)', fakeAsync(() => {
+    create();
+    void TestBed.inject(Router).navigateByUrl('/?tab=log');
+    tick();
+    fixture.detectChanges();
+
+    expect(component.tabs.active()).toBe('log');
+    expect(element('sms-table')).not.toBeNull();
+    expect(element('sms-providers')).toBeNull();
+    expect(element('tab-log')?.getAttribute('aria-selected')).toBe('true');
+  }));
+
   it('judges the health of a provider', fakeAsync(() => {
     create();
 

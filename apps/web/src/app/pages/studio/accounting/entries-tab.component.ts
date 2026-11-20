@@ -33,6 +33,7 @@ import {
 @Component({
   selector: 'vex-accounting-entries',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'sp-tabpanel' },
   imports: [
     DatePipe,
     FormsModule,
