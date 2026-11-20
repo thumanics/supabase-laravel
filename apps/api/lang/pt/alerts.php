@@ -25,6 +25,7 @@ return [
         'log_drain_failures' => 'Falhas consecutivas das exportações de registos',
         'realtime_outbox_pending' => 'Eventos em tempo real pendentes',
         'sms_failure_rate' => 'Percentagem de SMS falhados',
+        'payment_failure_rate' => 'Parte de pagamentos falhados',
         'sms_gateway_offline_minutes' => 'Gateway de SMS offline (minutos)',
     ],
 

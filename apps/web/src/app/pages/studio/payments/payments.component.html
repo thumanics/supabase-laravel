@@ -1,0 +1,268 @@
+<div class="sp-page">
+  <header class="sp-header">
+    <h1 class="sp-title">{{ 'studio_payments.title' | translate }}</h1>
+    <span class="sp-grow"></span>
+    <a mat-stroked-button routerLink="/index/studio/configuration" data-testid="payments-configuration-link">
+      {{ 'studio_payments.configuration' | translate }}
+    </a>
+    <button mat-stroked-button type="button" data-testid="payments-refresh" [disabled]="loading()" (click)="load()">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert" data-testid="payments-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
+  }
+
+  @if (overview(); as data) {
+    <div class="sp-stack">
+      <p class="sp-note" data-testid="payments-lead">{{ 'studio_payments.lead' | translate: { ttl: data.meta.ttl_minutes } }}</p>
+
+      <div class="pm-cards" data-testid="payments-providers">
+        @for (card of data.providers; track card.provider) {
+          <section class="pm-card" [attr.data-testid]="'provider-' + card.provider">
+            <div class="pm-card__head">
+              <h2 class="sp-section__title m-0">{{ 'studio_payments.providers.' + card.provider | translate }}</h2>
+              <span class="sp-pill" [class.sp-pill--warn]="card.mode === 'test'" data-testid="provider-mode">{{ 'studio_payments.mode.' + card.mode | translate }}</span>
+              <span class="sp-grow"></span>
+              <span class="sp-pill" [class.sp-pill--ok]="ready(card)" data-testid="provider-state">
+                {{ (!card.enabled ? 'studio_payments.state.disabled' : card.configured ? 'studio_payments.state.ready' : 'studio_payments.state.not_configured') | translate }}
+              </span>
+            </div>
+            <div class="sp-muted sp-small">
+              {{ 'studio_payments.last_webhook' | translate }}:
+              <span data-testid="provider-last-webhook">{{ card.last_webhook_at ? (card.last_webhook_at | date: 'medium') : '—' }}</span>
+            </div>
+            <div class="sp-muted sp-small pm-mono" data-testid="provider-webhook-url">{{ card.webhook_url }}</div>
+            <div class="sp-muted sp-small">{{ card.currencies.join(', ') }}</div>
+            <div class="flex gap-6">
+              <div>
+                <div class="sp-muted sp-small">{{ 'studio_payments.count_24h' | translate }}</div>
+                <div class="font-semibold">{{ card.count_24h }}</div>
+              </div>
+              <div>
+                <div class="sp-muted sp-small">{{ 'studio_payments.success_24h' | translate }}</div>
+                <div>
+                  @if (card.success_rate_24h !== null) {
+                    <span class="sp-pill" [class]="successTone(card.success_rate_24h)" data-testid="provider-rate">{{ card.success_rate_24h }} %</span>
+                  } @else {
+                    —
+                  }
+                </div>
+              </div>
+            </div>
+          </section>
+        }
+      </div>
+
+      @if (testable().length > 0) {
+        <section class="sp-section" aria-labelledby="pm-test">
+          <div>
+            <h2 id="pm-test" class="sp-section__title">{{ 'studio_payments.test.title' | translate }}</h2>
+            <div class="sp-row__help">{{ 'studio_payments.test.help' | translate }}</div>
+          </div>
+          <div class="pm-bar">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ 'studio_payments.filters.provider' | translate }}</mat-label>
+              <mat-select data-testid="payments-test-provider" [value]="testProvider()" (selectionChange)="pickTestProvider($event.value)">
+                @for (card of testable(); track card.provider) {
+                  <mat-option [value]="card.provider">{{ 'studio_payments.providers.' + card.provider | translate }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ 'studio_payments.test.amount' | translate }}</mat-label>
+              <input matInput type="number" min="1" data-testid="payments-test-amount" [value]="testAmount()" (input)="setTest('amount', $event)" />
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ 'studio_payments.test.currency' | translate }}</mat-label>
+              <mat-select data-testid="payments-test-currency" [value]="testCurrency()" (selectionChange)="testCurrency.set($event.value)">
+                @for (currency of testCard()?.currencies ?? []; track currency) {
+                  <mat-option [value]="currency">{{ currency }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            @if (testCard()?.requires_phone) {
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ 'studio_payments.test.phone' | translate }}</mat-label>
+                <input matInput type="tel" autocomplete="off" placeholder="+2250700000000" data-testid="payments-test-phone" [value]="testPhone()" (input)="setTest('phone', $event)" />
+              </mat-form-field>
+            }
+            <button mat-flat-button color="primary" type="button" data-testid="payments-test-send" [disabled]="!testValid() || testing()" (click)="sendTest()">
+              {{ 'studio_payments.test.send' | translate }}
+            </button>
+          </div>
+        </section>
+      }
+
+      <section class="sp-section" aria-labelledby="pm-list">
+        <div>
+          <h2 id="pm-list" class="sp-section__title">{{ 'studio_payments.list.title' | translate }}</h2>
+        </div>
+        <div class="pm-bar">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_payments.filters.status' | translate }}</mat-label>
+            <mat-select data-testid="payments-filter-status" [value]="filters().status" (selectionChange)="setFilter({ status: $event.value })">
+              <mat-option value="">{{ 'studio_ops.common.all' | translate }}</mat-option>
+              @for (status of statuses; track status) {
+                <mat-option [value]="status">{{ 'studio_payments.status.' + status | translate }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_payments.filters.provider' | translate }}</mat-label>
+            <mat-select data-testid="payments-filter-provider" [value]="filters().provider" (selectionChange)="setFilter({ provider: $event.value })">
+              <mat-option value="">{{ 'studio_ops.common.all' | translate }}</mat-option>
+              @for (provider of providers; track provider) {
+                <mat-option [value]="provider">{{ 'studio_payments.providers.' + provider | translate }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_ops.common.from' | translate }}</mat-label>
+            <input matInput type="date" data-testid="payments-filter-from" [value]="filters().from" (change)="setText('from', $event)" />
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_ops.common.to' | translate }}</mat-label>
+            <input matInput type="date" data-testid="payments-filter-to" [value]="filters().to" (change)="setText('to', $event)" />
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_payments.filters.min_amount' | translate }}</mat-label>
+            <input matInput type="number" min="0" data-testid="payments-filter-min" [value]="filters().min_amount" (change)="setText('min_amount', $event)" />
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_payments.filters.max_amount' | translate }}</mat-label>
+            <input matInput type="number" min="0" data-testid="payments-filter-max" [value]="filters().max_amount" (change)="setText('max_amount', $event)" />
+          </mat-form-field>
+          <button mat-button type="button" data-testid="payments-filter-reset" (click)="resetFilters()">{{ 'studio_ops.common.reset' | translate }}</button>
+        </div>
+
+        @if (logError(); as failure) {
+          <p role="alert" class="sp-alert" data-testid="payments-list-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
+        }
+
+        @if (page(); as list) {
+          @if (list.items.length === 0) {
+            <p class="sp-note" data-testid="payments-empty">{{ 'studio_payments.list.empty' | translate }}</p>
+          } @else {
+            <div class="sp-scroll">
+              <table class="sp-table" data-testid="payments-table" [attr.aria-label]="'studio_payments.list.title' | translate">
+                <thead>
+                  <tr>
+                    <th>{{ 'studio_payments.list.date' | translate }}</th>
+                    <th>{{ 'studio_payments.list.user' | translate }}</th>
+                    <th>{{ 'studio_payments.filters.provider' | translate }}</th>
+                    <th>{{ 'studio_payments.list.amount' | translate }}</th>
+                    <th>{{ 'studio_payments.filters.status' | translate }}</th>
+                    <th>{{ 'studio_payments.list.reference' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (payment of list.items; track payment.id) {
+                    <tr class="cursor-pointer" [attr.data-testid]="'payment-' + payment.id" (click)="open(payment.id)">
+                      <td class="whitespace-nowrap">{{ payment.created_at | date: 'medium' }}</td>
+                      <td>{{ payment.user?.name || '—' }}</td>
+                      <td>{{ 'studio_payments.providers.' + payment.provider | translate }}</td>
+                      <td class="whitespace-nowrap" data-testid="payment-amount">{{ payment.amount_display }}</td>
+                      <td>
+                        <span class="sp-pill" [class]="statusTone(payment.status)">{{ 'studio_payments.status.' + payment.status | translate }}</span>
+                      </td>
+                      <td class="pm-mono">{{ payment.reference }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="pm-bar">
+              <button mat-button type="button" data-testid="payments-previous" [disabled]="list.meta.page <= 1" (click)="goTo(list.meta.page - 1)">
+                {{ 'studio_payments.list.previous' | translate }}
+              </button>
+              <span class="sp-muted sp-small">{{ 'studio_payments.list.page' | translate: { page: list.meta.page, last: list.meta.last_page, total: list.meta.total } }}</span>
+              <button mat-button type="button" data-testid="payments-next" [disabled]="list.meta.page >= list.meta.last_page" (click)="goTo(list.meta.page + 1)">
+                {{ 'studio_payments.list.next' | translate }}
+              </button>
+            </div>
+          }
+        }
+      </section>
+    </div>
+  }
+
+  @if (selected(); as payment) {
+    <aside class="pm-drawer" role="dialog" [attr.aria-label]="'studio_payments.detail.title' | translate" data-testid="payment-drawer">
+      <div class="flex items-center gap-2">
+        <h2 class="sp-section__title m-0">{{ 'studio_payments.detail.title' | translate }}</h2>
+        <span class="sp-grow"></span>
+        <button mat-icon-button type="button" data-testid="payment-close" [attr.aria-label]="'studio_ops.common.close' | translate" (click)="close()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <div>
+        <span class="sp-pill" [class]="statusTone(payment.status)" data-testid="payment-status">{{ 'studio_payments.status.' + payment.status | translate }}</span>
+        <span class="font-semibold ml-2" data-testid="payment-detail-amount">{{ payment.amount_display }}</span>
+      </div>
+      <dl class="sp-small m-0">
+        <dt class="sp-muted">{{ 'studio_payments.filters.provider' | translate }}</dt>
+        <dd>{{ 'studio_payments.providers.' + payment.provider | translate }}</dd>
+        <dt class="sp-muted">{{ 'studio_payments.list.reference' | translate }}</dt>
+        <dd class="pm-mono">{{ payment.reference }}</dd>
+        @if (payment.phone) {
+          <dt class="sp-muted">{{ 'studio_payments.test.phone' | translate }}</dt>
+          <dd data-testid="payment-phone">{{ payment.phone }}</dd>
+        }
+        @if (payment.description) {
+          <dt class="sp-muted">{{ 'studio_payments.detail.description' | translate }}</dt>
+          <dd>{{ payment.description }}</dd>
+        }
+        @if (payment.failure_reason) {
+          <dt class="sp-muted">{{ 'studio_payments.detail.failure' | translate }}</dt>
+          <dd data-testid="payment-failure">{{ payment.failure_reason }}</dd>
+        }
+        @if (payment.paid_at) {
+          <dt class="sp-muted">{{ 'studio_payments.detail.paid_at' | translate }}</dt>
+          <dd>{{ payment.paid_at | date: 'medium' }}</dd>
+        }
+      </dl>
+      <div class="flex gap-2">
+        @if (payment.status === 'pending' || payment.status === 'expired' || payment.status === 'refunding') {
+          <button mat-stroked-button type="button" data-testid="payment-refresh" [disabled]="busy()" (click)="refreshSelected()">
+            {{ 'studio_payments.detail.refresh' | translate }}
+          </button>
+        }
+        @if (canRefund(payment)) {
+          <button mat-flat-button color="warn" type="button" data-testid="payment-refund" [disabled]="busy()" (click)="refundSelected()">
+            {{ 'studio_payments.detail.refund' | translate }}
+          </button>
+        }
+      </div>
+      <h3 class="sp-section__title">{{ 'studio_payments.detail.timeline' | translate }}</h3>
+      <ol class="sp-small m-0 pl-4" data-testid="payment-timeline">
+        @for (event of payment.events; track event.id) {
+          <li class="mb-2" [attr.data-testid]="'event-' + event.id">
+            <div>
+              <strong>{{ 'studio_payments.event.' + event.type | translate }}</strong>
+              @if (event.to_status && event.to_status !== event.from_status) {
+                : {{ 'studio_payments.status.' + event.from_status | translate }} → {{ 'studio_payments.status.' + event.to_status | translate }}
+              }
+            </div>
+            <div class="sp-muted">
+              {{ event.created_at | date: 'medium' }}
+              @if (event.signature) {
+                · {{ 'studio_payments.detail.signature' | translate }}: {{ event.signature }}
+              }
+              @if (event.provider_status) {
+                · {{ event.provider_status }}
+              }
+              @if (event.note) {
+                · {{ event.note }}
+              }
+            </div>
+          </li>
+        }
+      </ol>
+    </aside>
+  }
+</div>

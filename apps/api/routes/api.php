@@ -25,6 +25,8 @@ use App\Http\Controllers\JobStatusController;
 use App\Http\Controllers\ManageMenuController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\ModuleRecordController;
+use App\Http\Controllers\Payments\PaymentController;
+use App\Http\Controllers\Payments\PaymentWebhookController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PhoenixAuthController;
 use App\Http\Controllers\RolesController;
@@ -41,6 +43,7 @@ use App\Http\Controllers\Studio\DatabaseStatusController;
 use App\Http\Controllers\Studio\LogDrainsController;
 use App\Http\Controllers\Studio\MaintenanceController;
 use App\Http\Controllers\Studio\MetricsController;
+use App\Http\Controllers\Studio\PaymentsController as StudioPaymentsController;
 use App\Http\Controllers\Studio\PlatformFeaturesController;
 use App\Http\Controllers\Studio\PlatformSettingsController;
 use App\Http\Controllers\Studio\PolicyController;
@@ -106,6 +109,10 @@ Route::get('/metrics', MetricsController::class)->middleware(['throttle:120,1', 
 // signed (HMAC of the gateway, X-Twilio-Signature) and the route is a 404 while no
 // key is configured.
 Route::post('/sms/webhooks/android-gateway', GatewayWebhookController::class)->middleware('throttle:120,1')->name('sms.webhooks.android-gateway');
+// Mobile money providers call this one (Wave, Orange Money, MTN MoMo): verified
+// inside, 404 while the payments brick is off.
+Route::match(['post', 'put'], '/payments/webhooks/{provider}', PaymentWebhookController::class)
+    ->middleware(['feature:payments,machine', 'throttle:120,1'])->name('payments.webhooks');
 Route::post('/sms/webhooks/twilio', TwilioWebhookController::class)->middleware('throttle:120,1')->name('sms.webhooks.twilio');
 
 // Uptime monitors: public, throttled, no secret; 200 (ok, degraded) or 503 (down).
@@ -243,6 +250,17 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
         Route::post('/studio/sms/test', [SmsController::class, 'test'])->middleware(['auth.reauth', 'throttle:5,1'])->name('studio.sms.test');
         Route::post('/studio/sms/webhook/register', [SmsController::class, 'registerWebhook'])->middleware(['auth.reauth', 'throttle:10,1'])->name('studio.sms.webhook');
 
+        // Studio > Paiements: providers, payments, refresh, refund and test payment
+        // (refund and test need a recent authentication).
+        Route::middleware('feature:payments')->group(function () {
+            Route::get('/studio/payments', [StudioPaymentsController::class, 'index'])->middleware('throttle:30,1')->name('studio.payments.index');
+            Route::get('/studio/payments/items', [StudioPaymentsController::class, 'items'])->middleware('throttle:60,1')->name('studio.payments.items');
+            Route::post('/studio/payments/test', [StudioPaymentsController::class, 'test'])->middleware(['auth.reauth', 'throttle:5,1'])->name('studio.payments.test');
+            Route::get('/studio/payments/{payment}', [StudioPaymentsController::class, 'show'])->whereUuid('payment')->name('studio.payments.show');
+            Route::post('/studio/payments/{payment}/refresh', [StudioPaymentsController::class, 'refresh'])->whereUuid('payment')->middleware('throttle:30,1')->name('studio.payments.refresh');
+            Route::post('/studio/payments/{payment}/refund', [StudioPaymentsController::class, 'refund'])->whereUuid('payment')->middleware(['auth.reauth', 'throttle:10,1'])->name('studio.payments.refund');
+        });
+
         // Studio > Configuration: platform settings changed from the UI instead
         // of the .env (platform_settings). Writes need a recent authentication.
         Route::get('/studio/platform-settings', [PlatformSettingsController::class, 'index'])->name('studio.platform-settings.index');
@@ -330,6 +348,15 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
     Route::post('/read-all-others-notifications', [UserNotificationsController::class, 'markReceivedNotificationsAsRead']);
 
     Route::post('/toggle-otp', [OtpController::class, 'toggleOtp']);
+
+    // ---- Mobile money payments (brick `payments`) ---------------------------
+    // The reads run under `rls` (row policy: the owner only); the writes are the server's.
+    Route::prefix('payments')->name('payments.')->middleware('feature:payments')->group(function () {
+        Route::get('/', [PaymentController::class, 'index'])->middleware(['rls', 'throttle:60,1'])->name('index');
+        Route::post('/', [PaymentController::class, 'store'])->middleware('throttle:payments-create')->name('store');
+        Route::get('/{payment}', [PaymentController::class, 'show'])->whereUuid('payment')->middleware(['rls', 'throttle:120,1'])->name('show');
+        Route::post('/{payment}/refresh', [PaymentController::class, 'refresh'])->whereUuid('payment')->middleware('throttle:12,1')->name('refresh');
+    });
 
     Route::get('/user-jobs', [JobStatusController::class, 'indexForUser'])->name('user-jobs.index');
 });

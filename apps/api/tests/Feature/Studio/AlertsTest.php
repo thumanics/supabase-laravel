@@ -92,18 +92,18 @@ class AlertsTest extends AuthTestCase
         $this->actAs('admin');
 
         $response = $this->send($this->device, 'GET', self::URL)->assertOk()
-            ->assertJsonCount(8, 'data.rules')
+            ->assertJsonCount(9, 'data.rules')
             ->assertJsonCount(1, 'data.channels')
             ->assertJsonPath('data.channels.0.type', 'in_app')
             ->assertJsonPath('data.meta.retention_days', 90);
 
         $this->assertCount(count(MetricCatalogue::keys()), $response->json('data.meta.metrics'));
-        $this->assertSame(16, count(MetricCatalogue::keys()));
+        $this->assertSame(17, count(MetricCatalogue::keys()));
         $this->assertTrue(collect($response->json('data.rules'))->take(6)->every(fn (array $rule): bool => $rule['enabled']));
         // The two rules about the text messages wait for an administrator to switch them on.
         $this->assertTrue(collect($response->json('data.rules'))->slice(6)->every(fn (array $rule): bool => ! $rule['enabled']));
         $names = collect($response->json('data.rules'))->pluck('metric')->all();
-        $this->assertSame(['api_5xx_rate', 'api_p95_latency_ms', 'db_connections_percent', 'failed_jobs', 'backup_age_hours', 'replica_lag_seconds', 'sms_failure_rate', 'sms_gateway_offline_minutes'], $names);
+        $this->assertSame(['api_5xx_rate', 'api_p95_latency_ms', 'db_connections_percent', 'failed_jobs', 'backup_age_hours', 'replica_lag_seconds', 'sms_failure_rate', 'sms_gateway_offline_minutes', 'payment_failure_rate'], $names);
     }
 
     public function test_a_rule_is_created_updated_and_deleted_with_an_audit_trail(): void
@@ -550,7 +550,7 @@ class AlertsTest extends AuthTestCase
 
         $response = $this->send($this->device, 'GET', self::URL.'/metrics')->assertOk();
 
-        $this->assertCount(16, $response->json('data'));
+        $this->assertCount(17, $response->json('data'));
         $this->assertSame(42.0, (float) $response->json('data.0.value'));
         $this->assertSame('%', $response->json('data.0.unit'));
     }

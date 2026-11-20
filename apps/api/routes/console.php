@@ -78,5 +78,10 @@ Schedule::command('logs:drain')->everyMinute()->withoutOverlapping(5)
 // of the last run is what /api/health reports as the scheduler.
 Schedule::command('alerts:evaluate')->everyMinute()->withoutOverlapping(5);
 
+// Mobile money payments: asks the providers about the payments still pending
+// (more than 2 minutes) and expires those past payments.ttl_minutes.
+Schedule::command('payments:reconcile')->everyFiveMinutes()->withoutOverlapping(10)
+    ->when($brick('payments'));
+
 // Studio > SMS: the log of the text messages is kept studio.sms.retention_days (30).
 Schedule::command('sms:prune')->dailyAt('03:45');

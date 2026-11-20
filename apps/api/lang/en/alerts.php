@@ -25,6 +25,7 @@ return [
         'log_drain_failures' => 'Consecutive log drain failures',
         'realtime_outbox_pending' => 'Pending realtime events',
         'sms_failure_rate' => 'Share of failed text messages',
+        'payment_failure_rate' => 'Share of failed payments',
         'sms_gateway_offline_minutes' => 'Text message gateway offline (minutes)',
     ],
 

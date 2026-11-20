@@ -58,7 +58,7 @@ class PlatformSettings
     public const SMS_SIGNING_KEY = 'sms_webhook_signing_key';
 
     /** @var list<string> */
-    public const GROUPS = ['captcha', 'sms', 'backups', 'graphql', 'sync', 'metrics', 'log_drains', 'sql', 'rest', 'cron', 'alerts'];
+    public const GROUPS = ['captcha', 'sms', 'backups', 'graphql', 'sync', 'metrics', 'log_drains', 'sql', 'rest', 'cron', 'alerts', 'payments'];
 
     /** @var array<string, array<string, mixed>>|null */
     private static ?array $registry = null;
@@ -163,6 +163,30 @@ class PlatformSettings
             // Alerts (the rules, channels and silences are managed in their own screen).
             'alerts_enabled' => ['alerts', 'studio.alerts.enabled', 'bool', $scheduler],
             'alerts_retention_days' => ['alerts', 'studio.alerts.retention_days', 'int', $scheduler, ['min' => 1, 'max' => 3650]],
+
+            // Mobile money payments (Wave, Orange Money, MTN MoMo). The endpoints are fixed per mode in the code.
+            'payments_enabled_providers' => ['payments', 'payments.enabled_providers', 'string', $request, ['nullable' => false, 'rules' => ['regex:/^(wave|orange_money|mtn_momo)(,(wave|orange_money|mtn_momo))*$/']]],
+            'payments_ttl_minutes' => ['payments', 'payments.ttl_minutes', 'int', $scheduler, ['min' => 1, 'max' => 1440]],
+            'payments_create_per_hour' => ['payments', 'payments.create_per_hour', 'int', $request, ['min' => 1, 'max' => 10000]],
+            'payments_wave_mode' => ['payments', 'payments.wave.mode', 'enum', $request, ['nullable' => false, 'values' => ['test', 'production']]],
+            'payments_wave_api_key' => ['payments', 'payments.wave.api_key', 'secret', $request],
+            'payments_wave_webhook_secret' => ['payments', 'payments.wave.webhook_secret', 'secret', $request],
+            'payments_wave_min_amount' => ['payments', 'payments.wave.min_amount', 'int', $request, ['min' => 0, 'max' => 1000000000]],
+            'payments_wave_max_amount' => ['payments', 'payments.wave.max_amount', 'int', $request, ['min' => 0, 'max' => 1000000000]],
+            'payments_orange_mode' => ['payments', 'payments.orange_money.mode', 'enum', $request, ['nullable' => false, 'values' => ['test', 'production']]],
+            'payments_orange_client_id' => ['payments', 'payments.orange_money.client_id', 'string', $request, ['rules' => ['regex:/^[A-Za-z0-9_-]{1,128}$/']]],
+            'payments_orange_client_secret' => ['payments', 'payments.orange_money.client_secret', 'secret', $request],
+            'payments_orange_merchant_key' => ['payments', 'payments.orange_money.merchant_key', 'secret', $request],
+            'payments_orange_country' => ['payments', 'payments.orange_money.country', 'string', $request, ['rules' => ['regex:/^[a-z]{2,3}$/']]],
+            'payments_orange_min_amount' => ['payments', 'payments.orange_money.min_amount', 'int', $request, ['min' => 0, 'max' => 1000000000]],
+            'payments_orange_max_amount' => ['payments', 'payments.orange_money.max_amount', 'int', $request, ['min' => 0, 'max' => 1000000000]],
+            'payments_mtn_mode' => ['payments', 'payments.mtn_momo.mode', 'enum', $request, ['nullable' => false, 'values' => ['test', 'production']]],
+            'payments_mtn_subscription_key' => ['payments', 'payments.mtn_momo.subscription_key', 'secret', $request],
+            'payments_mtn_api_user' => ['payments', 'payments.mtn_momo.api_user', 'string', $request, ['rules' => ['regex:/^[A-Za-z0-9-]{8,64}$/']]],
+            'payments_mtn_api_key' => ['payments', 'payments.mtn_momo.api_key', 'secret', $request],
+            'payments_mtn_target_environment' => ['payments', 'payments.mtn_momo.target_environment', 'string', $request, ['rules' => ['regex:/^[a-z0-9]{3,32}$/']]],
+            'payments_mtn_min_amount' => ['payments', 'payments.mtn_momo.min_amount', 'int', $request, ['min' => 0, 'max' => 1000000000]],
+            'payments_mtn_max_amount' => ['payments', 'payments.mtn_momo.max_amount', 'int', $request, ['min' => 0, 'max' => 1000000000]],
         ];
 
         $registry = [];

@@ -214,6 +214,7 @@
     "studio-log-drains": "Log drains",
     "studio-alerts": "Alerts",
     "studio-sms": "SMS",
+    "studio-payments": "Payments",
     "studio-features": "Platform features"
   },
   "settings_page": {
@@ -2602,6 +2603,10 @@
     "reset": "Back to default",
     "reset_pending": "back to default on save",
     "captcha_link": "Captcha switch and provider: Authentication",
+    "enum": {
+      "test": "Test (sandbox)",
+      "production": "Production"
+    },
     "groups": {
       "captcha": {
         "title": "Captcha",
@@ -2610,6 +2615,10 @@
       "sms": {
         "title": "SMS gateway",
         "hint": "Android gateway and Twilio, used to send sign-in codes by SMS."
+      },
+      "payments": {
+        "title": "Mobile money payments",
+        "hint": "Wave, Orange Money and MTN MoMo: mode, credentials (write only), limits and time before expiry. Provider addresses are fixed per mode and cannot be edited."
       },
       "backups": {
         "title": "Backups",
@@ -2667,6 +2676,28 @@
       "sms_global_hourly_cap": "Messages per hour, all together (0: no limit)",
       "sms_retention_days": "Days the SMS log is kept",
       "sms_webhook_signing_key": "Signing key of the gateway reports",
+      "payments_enabled_providers": "Enabled providers (comma separated list)",
+      "payments_ttl_minutes": "Minutes before a pending payment expires",
+      "payments_create_per_hour": "Payments per hour and per user",
+      "payments_wave_mode": "Wave: mode",
+      "payments_wave_api_key": "Wave: API key",
+      "payments_wave_webhook_secret": "Wave: webhook signing secret",
+      "payments_wave_min_amount": "Wave: minimum amount (units, 0: no limit)",
+      "payments_wave_max_amount": "Wave: maximum amount (units, 0: no limit)",
+      "payments_orange_mode": "Orange Money: mode",
+      "payments_orange_client_id": "Orange Money: client id",
+      "payments_orange_client_secret": "Orange Money: client secret",
+      "payments_orange_merchant_key": "Orange Money: merchant key",
+      "payments_orange_country": "Orange Money: country (code, e.g. ci)",
+      "payments_orange_min_amount": "Orange Money: minimum amount (units, 0: no limit)",
+      "payments_orange_max_amount": "Orange Money: maximum amount (units, 0: no limit)",
+      "payments_mtn_mode": "MTN MoMo: mode",
+      "payments_mtn_subscription_key": "MTN MoMo: subscription key",
+      "payments_mtn_api_user": "MTN MoMo: API user",
+      "payments_mtn_api_key": "MTN MoMo: API key",
+      "payments_mtn_target_environment": "MTN MoMo: production target environment (e.g. mtnivorycoast)",
+      "payments_mtn_min_amount": "MTN MoMo: minimum amount (units, 0: no limit)",
+      "payments_mtn_max_amount": "MTN MoMo: maximum amount (units, 0: no limit)",
       "backup_schedule_enabled": "Scheduled backups",
       "backup_run_at": "Backup time",
       "backup_clean_at": "Cleanup time",
@@ -3671,6 +3702,11 @@
         "description": "Synchronisation of the data kept on the device (/sync/v1).",
         "effect": "Synchronisation answers 404: devices can no longer read or send changes, and the Synchronisation entry disappears."
       },
+      "payments": {
+        "name": "Mobile money payments",
+        "description": "Wave, Orange Money and MTN MoMo payments for applications (/api/payments), verified webhooks and reconciliation.",
+        "effect": "Payments and their webhooks answer 404, reconciliation stops and the Payments screen disappears; data is kept."
+      },
       "log_drains": {
         "name": "Log drains",
         "description": "Export of the logs, activity and audit trail to HTTP, Loki, Sentry or S3.",
@@ -3714,6 +3750,86 @@
         "name": "Studio",
         "description": "This administration area."
       }
+    }
+  },
+  "studio_payments": {
+    "title": "Payments",
+    "configuration": "Configuration",
+    "lead": "Mobile money payments of the applications. Only a verified webhook or a query to the provider confirms a payment; a pending payment expires after {{ttl}} min.",
+    "mode": {
+      "test": "Test",
+      "production": "Production"
+    },
+    "state": {
+      "ready": "Ready",
+      "not_configured": "Not configured",
+      "disabled": "Disabled"
+    },
+    "last_webhook": "Last webhook received",
+    "count_24h": "Payments (24 h)",
+    "success_24h": "Success (24 h)",
+    "providers": {
+      "wave": "Wave",
+      "orange_money": "Orange Money",
+      "mtn_momo": "MTN MoMo"
+    },
+    "status": {
+      "pending": "Pending",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "expired": "Expired",
+      "refunding": "Refunding",
+      "refunded": "Refunded"
+    },
+    "filters": {
+      "status": "Status",
+      "provider": "Provider",
+      "min_amount": "Minimum amount (minor unit)",
+      "max_amount": "Maximum amount (minor unit)"
+    },
+    "list": {
+      "title": "Payments",
+      "empty": "No payment matches.",
+      "date": "Date",
+      "user": "User",
+      "amount": "Amount",
+      "reference": "Reference",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{page}} of {{last}} · {{total}} payments"
+    },
+    "detail": {
+      "title": "Payment detail",
+      "description": "Description",
+      "failure": "Reason",
+      "paid_at": "Paid on",
+      "refresh": "Refresh status",
+      "refund": "Refund",
+      "timeline": "Timeline",
+      "signature": "signature"
+    },
+    "event": {
+      "created": "Created",
+      "webhook": "Webhook",
+      "poll": "Status query",
+      "system": "System",
+      "refund": "Refund"
+    },
+    "test": {
+      "title": "Test payment",
+      "help": "Creates a payment in your name at a provider in test mode. Not available in production.",
+      "amount": "Amount (units)",
+      "currency": "Currency",
+      "phone": "Payer number",
+      "send": "Create the test payment",
+      "done": "Test payment created."
+    },
+    "refund": {
+      "done": "Payment refunded."
+    },
+    "errors": {
+      "throttled": "Too many requests: try again in a moment."
     }
   },
   "studio_sms": {
@@ -3852,7 +3968,8 @@
       "log_drain_failures": "Consecutive log drain failures",
       "realtime_outbox_pending": "Pending realtime events",
       "sms_failure_rate": "Share of failed text messages",
-      "sms_gateway_offline_minutes": "Text message gateway offline (minutes)"
+      "sms_gateway_offline_minutes": "Text message gateway offline (minutes)",
+      "payment_failure_rate": "Share of failed payments"
     },
     "rules": {
       "add": "Add a rule",

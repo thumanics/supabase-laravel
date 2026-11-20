@@ -33,6 +33,7 @@ final class MetricCatalogue
             'realtime_outbox_pending' => ['unit' => '', 'windowed' => false, 'group' => 'platform'],
             'sms_failure_rate' => ['unit' => '%', 'windowed' => true, 'group' => 'platform'],
             'sms_gateway_offline_minutes' => ['unit' => 'min', 'windowed' => false, 'group' => 'platform'],
+            'payment_failure_rate' => ['unit' => '%', 'windowed' => true, 'group' => 'platform'],
         ];
     }
 

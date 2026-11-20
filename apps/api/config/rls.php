@@ -218,6 +218,14 @@ return [
                 'authenticated' => ['select', 'insert', 'delete', 'update' => ['role', 'updated_at']],
             ],
             'chat_reads' => ['authenticated'],
+            // payments (mobile money): the owner reads their payments; every
+            // write is the server's (service role, /api as the connection
+            // role). Row policy: migration create_payments_tables.
+            'payments' => ['authenticated' => ['select' => [
+                'id', 'user_id', 'provider', 'status', 'amount', 'currency', 'description', 'metadata', 'reference',
+                'provider_reference', 'provider_status', 'redirect_url', 'phone_masked', 'failure_reason',
+                'paid_at', 'last_checked_at', 'created_at', 'updated_at',
+            ]]],
             'chat_messages' => [
                 'authenticated' => ['select', 'insert', 'update' => [
                     'body', 'attachments', 'mentions', 'edited_at', 'pinned_at', 'pinned_by', 'deleted_at', 'updated_at',

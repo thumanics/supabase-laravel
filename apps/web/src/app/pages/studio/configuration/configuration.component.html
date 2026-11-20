@@ -75,6 +75,13 @@
                 <div [attr.data-testid]="'row-' + item.key">
                   <mat-form-field subscriptSizing="dynamic" class="w-full">
                     <mat-label>{{ item.label | translate }}</mat-label>
+                    @if (item.type === 'enum') {
+                      <mat-select [formControlName]="item.key" [attr.data-testid]="'field-' + item.key">
+                        @for (option of item.values; track option) {
+                          <mat-option [value]="option">{{ 'studio_configuration.enum.' + option | translate }}</mat-option>
+                        }
+                      </mat-select>
+                    } @else {
                     <input
                       matInput
                       [type]="inputType(item)"
@@ -84,6 +91,7 @@
                       [attr.autocomplete]="item.type === 'secret' ? 'new-password' : 'off'"
                       [attr.data-testid]="'field-' + item.key"
                       [placeholder]="item.type === 'secret' && item.configured && !isCleared(item.key) ? ('studio_configuration.secret.placeholder_set' | translate) : ''" />
+                    }
                     @if (item.type === 'secret') {
                       <mat-hint>
                         {{ (item.configured && !isCleared(item.key) ? 'studio_configuration.secret.configured' : 'studio_configuration.secret.not_configured') | translate }}

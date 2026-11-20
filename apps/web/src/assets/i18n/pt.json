@@ -202,6 +202,7 @@
     "studio-log-drains": "Registos externos",
     "studio-alerts": "Alertas",
     "studio-sms": "SMS",
+    "studio-payments": "Pagamentos",
     "studio-features": "Módulos da plataforma"
   },
   "settings_page": {
@@ -2601,6 +2602,10 @@
     "reset": "Voltar ao valor predefinido",
     "reset_pending": "volta ao valor predefinido ao guardar",
     "captcha_link": "Ativação e fornecedor do captcha: Autenticação",
+    "enum": {
+      "test": "Teste (sandbox)",
+      "production": "Produção"
+    },
     "groups": {
       "captcha": {
         "title": "Captcha",
@@ -2609,6 +2614,10 @@
       "sms": {
         "title": "Gateway SMS",
         "hint": "Gateway Android e Twilio, usados para enviar os códigos de início de sessão por SMS."
+      },
+      "payments": {
+        "title": "Pagamentos mobile money",
+        "hint": "Wave, Orange Money e MTN MoMo: modo, credenciais (só escrita), limites e tempo até expirar. Os endereços dos fornecedores são fixos por modo e não se editam."
       },
       "backups": {
         "title": "Cópias de segurança",
@@ -2666,6 +2675,28 @@
       "sms_global_hourly_cap": "Mensagens por hora, no total (0: sem limite)",
       "sms_retention_days": "Dias de conservação do registo de SMS",
       "sms_webhook_signing_key": "Chave de assinatura dos relatórios do gateway",
+      "payments_enabled_providers": "Fornecedores ativados (lista separada por vírgulas)",
+      "payments_ttl_minutes": "Minutos até expirar um pagamento pendente",
+      "payments_create_per_hour": "Pagamentos por hora e por utilizador",
+      "payments_wave_mode": "Wave: modo",
+      "payments_wave_api_key": "Wave: chave de API",
+      "payments_wave_webhook_secret": "Wave: segredo de assinatura dos webhooks",
+      "payments_wave_min_amount": "Wave: montante mínimo (unidades, 0: sem limite)",
+      "payments_wave_max_amount": "Wave: montante máximo (unidades, 0: sem limite)",
+      "payments_orange_mode": "Orange Money: modo",
+      "payments_orange_client_id": "Orange Money: identificador de cliente",
+      "payments_orange_client_secret": "Orange Money: segredo de cliente",
+      "payments_orange_merchant_key": "Orange Money: chave de comerciante",
+      "payments_orange_country": "Orange Money: país (código, ex. ci)",
+      "payments_orange_min_amount": "Orange Money: montante mínimo (unidades, 0: sem limite)",
+      "payments_orange_max_amount": "Orange Money: montante máximo (unidades, 0: sem limite)",
+      "payments_mtn_mode": "MTN MoMo: modo",
+      "payments_mtn_subscription_key": "MTN MoMo: chave de subscrição",
+      "payments_mtn_api_user": "MTN MoMo: utilizador de API",
+      "payments_mtn_api_key": "MTN MoMo: chave de API",
+      "payments_mtn_target_environment": "MTN MoMo: ambiente de produção (ex. mtnivorycoast)",
+      "payments_mtn_min_amount": "MTN MoMo: montante mínimo (unidades, 0: sem limite)",
+      "payments_mtn_max_amount": "MTN MoMo: montante máximo (unidades, 0: sem limite)",
       "backup_schedule_enabled": "Cópias de segurança agendadas",
       "backup_run_at": "Hora da cópia de segurança",
       "backup_clean_at": "Hora da limpeza",
@@ -3670,6 +3701,11 @@
         "description": "Sincronização dos dados guardados no dispositivo (/sync/v1).",
         "effect": "A sincronização responde 404: os dispositivos já não leem nem enviam alterações, e a entrada Sincronização desaparece."
       },
+      "payments": {
+        "name": "Pagamentos mobile money",
+        "description": "Pagamentos Wave, Orange Money e MTN MoMo para as aplicações (/api/payments), webhooks verificados e reconciliação.",
+        "effect": "Os pagamentos e os seus webhooks respondem 404, a reconciliação pára e o ecrã Pagamentos desaparece; os dados são conservados."
+      },
       "log_drains": {
         "name": "Registos externos",
         "description": "Exportação dos registos, da atividade e da auditoria para HTTP, Loki, Sentry ou S3.",
@@ -3713,6 +3749,86 @@
         "name": "Studio",
         "description": "Este espaço de administração."
       }
+    }
+  },
+  "studio_payments": {
+    "title": "Pagamentos",
+    "configuration": "Configuração",
+    "lead": "Pagamentos mobile money das aplicações. Só um webhook verificado ou uma consulta ao fornecedor confirma um pagamento; um pagamento pendente expira ao fim de {{ttl}} min.",
+    "mode": {
+      "test": "Teste",
+      "production": "Produção"
+    },
+    "state": {
+      "ready": "Pronto",
+      "not_configured": "Não configurado",
+      "disabled": "Desativado"
+    },
+    "last_webhook": "Último webhook recebido",
+    "count_24h": "Pagamentos (24 h)",
+    "success_24h": "Sucesso (24 h)",
+    "providers": {
+      "wave": "Wave",
+      "orange_money": "Orange Money",
+      "mtn_momo": "MTN MoMo"
+    },
+    "status": {
+      "pending": "Pendente",
+      "succeeded": "Concluído",
+      "failed": "Falhado",
+      "cancelled": "Cancelado",
+      "expired": "Expirado",
+      "refunding": "Reembolso em curso",
+      "refunded": "Reembolsado"
+    },
+    "filters": {
+      "status": "Estado",
+      "provider": "Fornecedor",
+      "min_amount": "Montante mínimo (unidade menor)",
+      "max_amount": "Montante máximo (unidade menor)"
+    },
+    "list": {
+      "title": "Pagamentos",
+      "empty": "Nenhum pagamento corresponde.",
+      "date": "Data",
+      "user": "Utilizador",
+      "amount": "Montante",
+      "reference": "Referência",
+      "previous": "Anterior",
+      "next": "Seguinte",
+      "page": "Página {{page}} de {{last}} · {{total}} pagamentos"
+    },
+    "detail": {
+      "title": "Detalhe do pagamento",
+      "description": "Descrição",
+      "failure": "Motivo",
+      "paid_at": "Pago em",
+      "refresh": "Atualizar o estado",
+      "refund": "Reembolsar",
+      "timeline": "Histórico",
+      "signature": "assinatura"
+    },
+    "event": {
+      "created": "Criação",
+      "webhook": "Webhook",
+      "poll": "Consulta",
+      "system": "Sistema",
+      "refund": "Reembolso"
+    },
+    "test": {
+      "title": "Pagamento de teste",
+      "help": "Cria um pagamento em seu nome num fornecedor em modo de teste. Indisponível em produção.",
+      "amount": "Montante (unidades)",
+      "currency": "Moeda",
+      "phone": "Número do pagador",
+      "send": "Criar o pagamento de teste",
+      "done": "Pagamento de teste criado."
+    },
+    "refund": {
+      "done": "Pagamento reembolsado."
+    },
+    "errors": {
+      "throttled": "Demasiados pedidos: tente novamente daqui a pouco."
     }
   },
   "studio_sms": {
@@ -3851,7 +3967,8 @@
       "log_drain_failures": "Falhas consecutivas das exportações de registos",
       "realtime_outbox_pending": "Eventos em tempo real pendentes",
       "sms_failure_rate": "Percentagem de SMS falhados",
-      "sms_gateway_offline_minutes": "Gateway de SMS offline (minutos)"
+      "sms_gateway_offline_minutes": "Gateway de SMS offline (minutos)",
+      "payment_failure_rate": "Parte de pagamentos falhados"
     },
     "rules": {
       "add": "Adicionar uma regra",

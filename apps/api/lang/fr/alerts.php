@@ -25,6 +25,7 @@ return [
         'log_drain_failures' => 'Échecs consécutifs des exports de journaux',
         'realtime_outbox_pending' => 'Évènements temps réel en attente',
         'sms_failure_rate' => 'Part de SMS en échec',
+        'payment_failure_rate' => 'Part de paiements en échec',
         'sms_gateway_offline_minutes' => 'Passerelle SMS hors ligne (minutes)',
     ],
 

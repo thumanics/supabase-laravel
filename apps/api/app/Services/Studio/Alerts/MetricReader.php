@@ -7,6 +7,7 @@ namespace App\Services\Studio\Alerts;
 use App\Actions\Backups\ListBackupArchives;
 use App\Http\Controllers\Studio\DatabaseStatusController;
 use App\Models\LogDrain;
+use App\Models\Payment;
 use App\Models\SmsMessage;
 use App\Services\Sms\SmsHealth;
 use App\Services\Sms\SmsProviders;
@@ -79,6 +80,7 @@ class MetricReader
                 'realtime_outbox_pending' => $this->outbox(),
                 'sms_failure_rate' => $this->smsFailureRate($windowMinutes),
                 'sms_gateway_offline_minutes' => $this->smsGatewayOffline(),
+                'payment_failure_rate' => $this->paymentFailureRate($windowMinutes),
                 default => $this->unknown(),
             };
         } catch (Throwable) {
@@ -330,5 +332,25 @@ class MetricReader
         $minutes = app(SmsHealth::class)->gatewayOfflineMinutes();
 
         return $minutes === null ? $this->unknown() : $this->value($minutes);
+    }
+
+    /**
+     * Share (percent) of the payments of the window that ended failed or
+     * expired, among those that ended (succeeded, failed, cancelled, expired).
+     * A payment the payer cancelled is not a failure of the platform.
+     *
+     * @return array{status: string, value: float|null}
+     */
+    private function paymentFailureRate(int $minutes): array
+    {
+        $counts = Payment::query()->where('created_at', '>=', now()->subMinutes($minutes))
+            ->whereIn('status', [Payment::SUCCEEDED, Payment::FAILED, Payment::EXPIRED, Payment::REFUNDING, Payment::REFUNDED])
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+        $total = (int) $counts->sum();
+        $failed = (int) ($counts[Payment::FAILED] ?? 0) + (int) ($counts[Payment::EXPIRED] ?? 0);
+
+        return $this->value($total > 0 ? $failed * 100 / $total : 0.0);
     }
 }

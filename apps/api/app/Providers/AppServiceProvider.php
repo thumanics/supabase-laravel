@@ -165,6 +165,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(20)->by('login-email|'.strtolower(trim((string) $request->input('email')))),
         ]);
 
+        RateLimiter::for('payments-create', fn (Request $request) => [
+            Limit::perMinute(10)->by('payments-create-min|'.($request->user()?->getAuthIdentifier() ?? $request->ip())),
+            Limit::perHour(max(1, (int) config('payments.create_per_hour', 30)))->by('payments-create|'.($request->user()?->getAuthIdentifier() ?? $request->ip())),
+        ]);
+
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(3)->by('password-reset|'.$byEmailAndIp($request)));
 
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by('register|'.$byEmailAndIp($request)));
