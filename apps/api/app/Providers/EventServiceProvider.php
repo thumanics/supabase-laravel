@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Events\PaymentStatusChanged;
+use App\Listeners\PostPaymentToAccounting;
 use App\Listeners\RecordJobHistory;
 use App\Listeners\RecordUserAdministration;
 use App\Services\Jobs\JobHistoryRecorder;
@@ -19,6 +21,15 @@ class EventServiceProvider extends ServiceProvider
     protected $subscribe = [
         RecordJobHistory::class,
         RecordUserAdministration::class,
+    ];
+
+    /**
+     * A payment that succeeded or was refunded is booked (accounting brick).
+     *
+     * @var array<class-string, list<class-string>>
+     */
+    protected $listen = [
+        PaymentStatusChanged::class => [PostPaymentToAccounting::class],
     ];
 
     public function register(): void

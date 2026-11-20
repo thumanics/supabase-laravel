@@ -32,6 +32,9 @@ use App\Http\Controllers\PhoenixAuthController;
 use App\Http\Controllers\RolesController;
 use App\Http\Controllers\Sms\GatewayWebhookController;
 use App\Http\Controllers\Sms\TwilioWebhookController;
+use App\Http\Controllers\Studio\AccountingEntriesController;
+use App\Http\Controllers\Studio\AccountingExportsController;
+use App\Http\Controllers\Studio\AccountingSetupController;
 use App\Http\Controllers\Studio\AdvisorController;
 use App\Http\Controllers\Studio\AlertChannelsController;
 use App\Http\Controllers\Studio\AlertRulesController;
@@ -100,6 +103,13 @@ Route::get('/backup/archives/{name}/download', [BackupArchiveController::class, 
     ->where('name', '[A-Za-z0-9][A-Za-z0-9._-]*')
     ->middleware(['signed', 'throttle:30,1'])
     ->name('backup.archives.download');
+
+// Download of an accounting export (Studio > Comptabilité > Exports): no session,
+// only the one-minute signed link an administrator obtained from
+// POST /studio/accounting/exports/link, valid once, for that administrator.
+Route::get('/accounting/exports/download', [AccountingExportsController::class, 'download'])
+    ->middleware(['feature:accounting,machine', 'signed', 'throttle:30,1'])
+    ->name('accounting.exports.download');
 
 // Prometheus exposition: no session, a bearer token (config studio.reports.token)
 // and a 404 while none is set. Never counted in the traffic report.
@@ -249,6 +259,38 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
         Route::get('/studio/sms/messages', [SmsController::class, 'messages'])->middleware('throttle:60,1')->name('studio.sms.messages');
         Route::post('/studio/sms/test', [SmsController::class, 'test'])->middleware(['auth.reauth', 'throttle:5,1'])->name('studio.sms.test');
         Route::post('/studio/sms/webhook/register', [SmsController::class, 'registerWebhook'])->middleware(['auth.reauth', 'throttle:10,1'])->name('studio.sms.webhook');
+
+        // Studio > Comptabilité (SYSCOHADA): entries, chart, journals, rules, periods
+        // and export links. Validating, reversing and closing need a recent authentication.
+        Route::prefix('studio/accounting')->name('studio.accounting.')->middleware(['feature:accounting', 'throttle:120,1'])->group(function () {
+            Route::get('/meta', [AccountingSetupController::class, 'meta'])->name('meta');
+            Route::get('/entries', [AccountingEntriesController::class, 'index'])->name('entries.index');
+            Route::post('/entries', [AccountingEntriesController::class, 'store'])->name('entries.store');
+            Route::get('/entries/{entry}', [AccountingEntriesController::class, 'show'])->whereNumber('entry')->name('entries.show');
+            Route::delete('/entries/{entry}', [AccountingEntriesController::class, 'destroy'])->whereNumber('entry')->name('entries.destroy');
+            Route::post('/entries/{entry}/validate', [AccountingEntriesController::class, 'validateEntry'])->whereNumber('entry')->middleware('auth.reauth')->name('entries.validate');
+            Route::post('/entries/{entry}/reverse', [AccountingEntriesController::class, 'reverse'])->whereNumber('entry')->middleware('auth.reauth')->name('entries.reverse');
+
+            Route::get('/accounts', [AccountingSetupController::class, 'accounts'])->name('accounts.index');
+            Route::post('/accounts', [AccountingSetupController::class, 'storeAccount'])->name('accounts.store');
+            Route::put('/accounts/{account}', [AccountingSetupController::class, 'updateAccount'])->whereNumber('account')->name('accounts.update');
+            Route::get('/journals', [AccountingSetupController::class, 'journals'])->name('journals.index');
+            Route::post('/journals', [AccountingSetupController::class, 'storeJournal'])->name('journals.store');
+            Route::put('/journals/{journal}', [AccountingSetupController::class, 'updateJournal'])->whereNumber('journal')->name('journals.update');
+
+            Route::get('/rules', [AccountingSetupController::class, 'rules'])->name('rules.index');
+            Route::put('/settings', [AccountingSetupController::class, 'updateSettings'])->name('settings.update');
+            Route::post('/rules/modules', [AccountingSetupController::class, 'storeModuleRule'])->name('rules.modules.store');
+            Route::put('/rules/modules/{rule}', [AccountingSetupController::class, 'updateModuleRule'])->whereNumber('rule')->name('rules.modules.update');
+            Route::delete('/rules/modules/{rule}', [AccountingSetupController::class, 'destroyModuleRule'])->whereNumber('rule')->name('rules.modules.destroy');
+            Route::post('/rules/modules/{rule}/preview', [AccountingSetupController::class, 'previewModuleRule'])->whereNumber('rule')->name('rules.modules.preview');
+            Route::post('/rules/modules/{rule}/generate', [AccountingSetupController::class, 'generateModuleRule'])->whereNumber('rule')->name('rules.modules.generate');
+
+            Route::get('/periods', [AccountingSetupController::class, 'periods'])->name('periods.index');
+            Route::post('/periods/{period}/close', [AccountingSetupController::class, 'closePeriod'])->whereNumber('period')->middleware('auth.reauth')->name('periods.close');
+
+            Route::post('/exports/link', [AccountingExportsController::class, 'link'])->name('exports.link');
+        });
 
         // Studio > Paiements: providers, payments, refresh, refund and test payment
         // (refund and test need a recent authentication).
