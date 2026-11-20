@@ -2229,6 +2229,7 @@
       "filter_all": "Tout",
       "filter_channels": "Canaux",
       "filter_direct": "Directs",
+      "filter_unread": "Non lus",
       "empty": "Aucune conversation. Créez un canal ou écrivez à quelqu’un.",
       "no_message": "Aucun message",
       "attachment": "Pièce jointe",
@@ -2315,6 +2316,7 @@
       "file_too_many": "Cinq fichiers au plus par message.",
       "file_too_big": "Un fichier dépasse 10 Mo et n’a pas été ajouté.",
       "attach": "Joindre un fichier",
+      "more": "Ajouter",
       "placeholder": "Écrire un message",
       "emoji": "Insérer un emoji",
       "send": "Envoyer"

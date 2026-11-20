@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -65,7 +66,8 @@ describe('ChatComponent', () => {
         ChatStore,
         { provide: ChatApiService, useValue: api },
         { provide: ChatFilesService, useValue: {} },
-        { provide: RealtimeClient, useValue: realtime }
+        { provide: RealtimeClient, useValue: realtime },
+        { provide: BreakpointObserver, useValue: { observe: () => of({ matches: false, breakpoints: {} }), isMatched: () => false } }
       ]
     })
       .overrideProvider(MatDialog, { useValue: dialog })
@@ -117,6 +119,20 @@ describe('ChatComponent', () => {
     expect(root.querySelector('[data-testid="no-channel"]')).not.toBeNull();
   });
 
+  it('keeps the unread conversations with the "unread" filter', () => {
+    click('filter-unread');
+
+    expect(items().map((row) => row.getAttribute('data-channel-id'))).toEqual(['c1']);
+  });
+
+  it('lists the conversations as labelled links, with the drawer beside the conversation on a wide screen', () => {
+    expect(items()[0].tagName).toBe('A');
+    expect(items()[0].getAttribute('aria-label')).toBe('general');
+    const drawer = root.querySelector('mat-drawer') as HTMLElement;
+    expect(drawer.classList).toContain('mat-drawer-side');
+    expect(drawer.classList).toContain('mat-drawer-opened');
+  });
+
   it('shows who is online in the list', () => {
     expect(root.querySelector('[data-channel-id="d1"] .chat-dot--on')).toBeNull();
 
@@ -156,5 +172,58 @@ describe('ChatComponent', () => {
 
     expect(root.querySelector('vex-chat-panel')).not.toBeNull();
     expect(root.querySelector('[data-testid="panel-title"]')?.textContent?.trim()).toBe('chat.search.title');
+  });
+});
+
+describe('ChatComponent on a phone', () => {
+  let fixture: ComponentFixture<ChatComponent>;
+  let root: HTMLElement;
+  let store: ChatStore;
+
+  beforeEach(async () => {
+    const api = jasmine.createSpyObj<ChatApiService>('ChatApiService', ['channels', 'openDirect']);
+    api.channels.and.resolveTo({ data: [channel({ id: 'c1', name: 'general' })], error: null });
+
+    await TestBed.configureTestingModule({
+      imports: [ChatComponent, MatIconTestingModule],
+      providers: [
+        importProvidersFrom(TranslateModule.forRoot()),
+        provideNoopAnimations(),
+        provideRouter([]),
+        ChatStore,
+        { provide: ChatApiService, useValue: api },
+        { provide: ChatFilesService, useValue: {} },
+        { provide: RealtimeClient, useValue: new FakeRealtimeClient() },
+        { provide: BreakpointObserver, useValue: { observe: () => of({ matches: true, breakpoints: {} }), isMatched: () => true } }
+      ]
+    }).compileComponents();
+
+    store = TestBed.inject(ChatStore);
+    fixture = TestBed.createComponent(ChatComponent);
+    root = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  });
+
+  afterEach(() => store.ngOnDestroy());
+
+  it('opens the list as a drawer over the page while no conversation is open', () => {
+    const drawer = root.querySelector('mat-drawer') as HTMLElement;
+
+    expect(drawer.classList).toContain('mat-drawer-over');
+    expect(drawer.classList).toContain('mat-drawer-opened');
+    expect(store.drawerOpen()).toBeTrue();
+  });
+
+  it('closes the drawer once a conversation is open and opens it again on demand', () => {
+    store.activeId.set('c1');
+    fixture.detectChanges();
+    expect(store.drawerOpen()).toBeFalse();
+    expect((root.querySelector('mat-drawer') as HTMLElement).classList).not.toContain('mat-drawer-opened');
+
+    store.drawerOpen.set(true);
+    fixture.detectChanges();
+    expect((root.querySelector('mat-drawer') as HTMLElement).classList).toContain('mat-drawer-opened');
   });
 });

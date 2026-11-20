@@ -1,48 +1,56 @@
-<div class="sp-page chat-page">
-  <header class="sp-header">
-    <h1 class="sp-title">{{ 'chat.title' | translate }}</h1>
-    @if (store.totalUnread() > 0) {
-      <span class="sp-pill sp-pill--info" data-testid="total-unread">{{ 'chat.list.unread' | translate: { count: store.totalUnread() } }}</span>
-    }
-    <span class="sp-grow"></span>
-    <button mat-stroked-button type="button" (click)="browse()" data-testid="browse-channels">
-      <mat-icon svgIcon="mat:travel_explore"></mat-icon>
-      <span>{{ 'chat.directory.title' | translate }}</span>
-    </button>
-    <button mat-flat-button color="primary" type="button" [matMenuTriggerFor]="newMenu" data-testid="new-chat">
-      <mat-icon svgIcon="mat:add_circle"></mat-icon>
-      <span>{{ 'chat.list.new' | translate }}</span>
-    </button>
-    <mat-menu #newMenu="matMenu" xPosition="before" yPosition="below">
-      <button mat-menu-item type="button" (click)="newDirect()" data-testid="new-direct">
-        <mat-icon matMenuItemIcon svgIcon="mat:person_add"></mat-icon>
-        <span>{{ 'chat.list.new_direct' | translate }}</span>
-      </button>
-      <button mat-menu-item type="button" (click)="newChannel()" data-testid="new-channel">
-        <mat-icon matMenuItemIcon svgIcon="mat:group"></mat-icon>
-        <span>{{ 'chat.channel.new' | translate }}</span>
-      </button>
-    </mat-menu>
-  </header>
+<mat-drawer-container class="chat-page" [hasBackdrop]="mobile()">
+  <mat-drawer
+    class="chat-drawer"
+    position="start"
+    [mode]="mobile() ? 'over' : 'side'"
+    [opened]="store.drawerOpen()"
+    (openedChange)="store.drawerOpen.set($event)"
+    [attr.aria-label]="'chat.list.title' | translate"
+    data-testid="chat-drawer">
+    <div class="chat-drawer__inner">
+      <div class="chat-drawer__head">
+        <div class="flex items-center gap-2">
+          <h1 class="chat-drawer__title flex-1 truncate">{{ 'chat.title' | translate }}</h1>
+          @if (store.totalUnread() > 0) {
+            <span class="sp-pill sp-pill--info flex-none" data-testid="total-unread">{{ 'chat.list.unread' | translate: { count: store.totalUnread() } }}</span>
+          }
+          <button mat-flat-button color="primary" type="button" class="flex-none" [matMenuTriggerFor]="newMenu" data-testid="new-chat">
+            <mat-icon svgIcon="mat:add_circle"></mat-icon>
+            <span>{{ 'chat.list.new' | translate }}</span>
+          </button>
+          <mat-menu #newMenu="matMenu" xPosition="before" yPosition="below">
+            <button mat-menu-item type="button" (click)="newDirect()" data-testid="new-direct">
+              <mat-icon matMenuItemIcon svgIcon="mat:person_add"></mat-icon>
+              <span>{{ 'chat.list.new_direct' | translate }}</span>
+            </button>
+            <button mat-menu-item type="button" (click)="newChannel()" data-testid="new-channel">
+              <mat-icon matMenuItemIcon svgIcon="mat:group"></mat-icon>
+              <span>{{ 'chat.channel.new' | translate }}</span>
+            </button>
+            <button mat-menu-item type="button" (click)="browse()" data-testid="browse-channels">
+              <mat-icon matMenuItemIcon svgIcon="mat:travel_explore"></mat-icon>
+              <span>{{ 'chat.directory.title' | translate }}</span>
+            </button>
+          </mat-menu>
+        </div>
 
-  @if (store.loading()) {
-    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-  }
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="vex-mat-dense-xs chat-drawer__search">
+          <mat-label>{{ 'chat.list.search' | translate }}</mat-label>
+          <mat-icon matIconPrefix class="icon-sm" svgIcon="mat:search"></mat-icon>
+          <input matInput autocomplete="off" [formControl]="term" data-testid="channel-search" />
+        </mat-form-field>
+      </div>
 
-  <div class="sp-body">
-    <aside class="sp-aside chat-aside" [class.chat-aside--behind]="store.activeId()" [attr.aria-label]="'chat.list.title' | translate">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="vex-mat-dense-xs">
-        <mat-label>{{ 'chat.list.search' | translate }}</mat-label>
-        <mat-icon matIconPrefix class="icon-sm" svgIcon="mat:search"></mat-icon>
-        <input matInput autocomplete="off" [formControl]="term" data-testid="channel-search" />
-      </mat-form-field>
+      @if (store.loading()) {
+        <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+      }
 
-      <div class="sp-tabs chat-filters" role="tablist">
+      <div class="chat-filters" role="tablist" [attr.aria-label]="'chat.list.title' | translate">
         @for (choice of filters; track choice) {
           <button
             type="button"
             role="tab"
-            class="sp-tab"
+            class="chat-filter"
             [class.is-active]="filter() === choice"
             [attr.aria-selected]="filter() === choice"
             (click)="filter.set(choice)"
@@ -52,21 +60,29 @@
         }
       </div>
 
-      <nav #list class="chat-list" data-testid="channel-list">
+      <nav #list class="chat-list" [attr.aria-label]="'chat.list.title' | translate" data-testid="channel-list">
         @for (channel of visible(); track channel.id) {
-          <a class="chat-item" [routerLink]="['./', channel.id]" routerLinkActive="is-active" [attr.data-channel-id]="channel.id">
+          <a
+            class="chat-item"
+            [routerLink]="['./', channel.id]"
+            routerLinkActive="is-active"
+            [attr.data-channel-id]="channel.id"
+            [attr.aria-label]="title(channel)"
+            (click)="picked()">
             <span class="chat-avatar chat-avatar--lg flex-none" [class.chat-avatar--channel]="channel.type !== 'direct'" aria-hidden="true">
               @if (store.avatarUrl(channel); as image) {
                 <img class="chat-avatar__img" [src]="image" alt="" />
               } @else if (channel.type === 'direct') {
                 {{ avatar(channel) }}
-                <span class="chat-dot chat-dot--corner" [class.chat-dot--on]="isOnline(channel)"></span>
               } @else {
                 <mat-icon class="icon-sm" [svgIcon]="channel.type === 'private' ? 'mat:lock' : 'mat:tag'"></mat-icon>
               }
+              @if (channel.type === 'direct') {
+                <span class="chat-dot chat-dot--corner" [class.chat-dot--on]="isOnline(channel)"></span>
+              }
             </span>
             <span class="min-w-0 flex-1">
-              <span class="flex items-baseline gap-2">
+              <span class="mb-0.5 flex items-baseline gap-2">
                 <span class="flex-1 truncate font-medium" [class.font-semibold]="channel.unread_count > 0">{{ title(channel) }}</span>
                 <span class="chat-item__time" [class.chat-item__time--unread]="channel.unread_count > 0">{{ when(channel) }}</span>
               </span>
@@ -84,14 +100,16 @@
           }
         }
       </nav>
-    </aside>
+    </div>
+  </mat-drawer>
 
+  <mat-drawer-content class="chat-content">
     <router-outlet />
 
     @if (store.panel()) {
-      <aside class="sp-panel sp-panel--wide chat-side">
+      <aside class="chat-side">
         <vex-chat-panel />
       </aside>
     }
-  </div>
-</div>
+  </mat-drawer-content>
+</mat-drawer-container>

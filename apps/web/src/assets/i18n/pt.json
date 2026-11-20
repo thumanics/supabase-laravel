@@ -2229,6 +2229,7 @@
       "filter_all": "Tudo",
       "filter_channels": "Canais",
       "filter_direct": "Diretas",
+      "filter_unread": "Não lidas",
       "empty": "Nenhuma conversa. Crie um canal ou escreva a alguém.",
       "no_message": "Nenhuma mensagem",
       "attachment": "Anexo",
@@ -2315,6 +2316,7 @@
       "file_too_many": "No máximo cinco ficheiros por mensagem.",
       "file_too_big": "Um ficheiro excede 10 MB e não foi adicionado.",
       "attach": "Anexar um ficheiro",
+      "more": "Adicionar",
       "placeholder": "Escrever uma mensagem",
       "emoji": "Inserir um emoji",
       "send": "Enviar"

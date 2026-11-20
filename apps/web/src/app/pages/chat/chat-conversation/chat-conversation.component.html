@@ -1,10 +1,16 @@
 @if (channel(); as current) {
   <header class="chat-header">
-    <a mat-icon-button class="lg:hidden" routerLink="../" [attr.aria-label]="'chat.back' | translate">
-      <mat-icon svgIcon="mat:arrow_back"></mat-icon>
-    </a>
+    <button
+      mat-icon-button
+      type="button"
+      class="chat-header__menu"
+      (click)="openDrawer()"
+      [attr.aria-label]="'chat.list.title' | translate"
+      data-testid="open-drawer">
+      <mat-icon svgIcon="mat:menu"></mat-icon>
+    </button>
 
-    <div class="chat-avatar flex-none" [class.chat-avatar--channel]="current.type !== 'direct'" aria-hidden="true">
+    <div class="chat-avatar chat-avatar--lg flex-none" [class.chat-avatar--channel]="current.type !== 'direct'" aria-hidden="true">
       @if (store.avatarUrl(current); as image) {
         <img class="chat-avatar__img" [src]="image" alt="" />
       } @else if (current.type === 'direct') {
@@ -15,7 +21,7 @@
     </div>
 
     <div class="min-w-0 flex-1">
-      <h2 class="truncate text-sm font-semibold" data-testid="conversation-title">{{ title() }}</h2>
+      <h2 class="chat-header__title truncate" data-testid="conversation-title">{{ title() }}</h2>
       <div class="flex items-center gap-1 truncate text-xs text-secondary" data-testid="conversation-subtitle">
         @if (typingText()) {
           <span class="text-primary-600" data-testid="typing">{{ typingText() }}</span>
@@ -68,7 +74,7 @@
           [attr.aria-label]="'chat.members.title' | translate"
           [matTooltip]="'chat.members.title' | translate"
           data-testid="open-members">
-          <mat-icon svgIcon="mat:group"></mat-icon>
+          <mat-icon svgIcon="mat:info"></mat-icon>
         </button>
         @if (current.type !== 'direct') {
           <button mat-icon-button type="button" [matMenuTriggerFor]="channelMenu" [attr.aria-label]="'chat.channel.actions' | translate" data-testid="channel-menu">
@@ -156,23 +162,30 @@
         </div>
       }
 
-      @for (message of store.messages(); track message.id) {
+      @for (row of rows(); track row.message.id) {
+        @if (row.day; as day) {
+          <div class="chat-day" role="separator" data-testid="day-separator">
+            <span class="chat-day__label">{{ day | date: 'fullDate' }}</span>
+          </div>
+        }
         <vex-chat-message
-          [message]="message"
+          [message]="row.message"
+          [first]="row.first"
+          [last]="row.last"
           [viewerId]="viewerId()"
           [staff]="staff()"
           [direct]="current.type === 'direct'"
-          [quoted]="quoteOf(message)"
+          [quoted]="quoteOf(row.message)"
           (view)="view($event)"
           (retryEntry)="offline.retry($event)"
           (discardEntry)="offline.discard($event)"
-          (react)="react(message, $event)"
-          (quote)="startReply(message)"
+          (react)="react(row.message, $event)"
+          (quote)="startReply(row.message)"
           (jump)="store.jumpTo({ id: $event, parent_id: null })"
-          (reply)="store.openThread(message)"
-          (edit)="replyingTo.set(null); editing.set(message)"
-          (remove)="remove(message)"
-          (pin)="pin(message, $event)"
+          (reply)="store.openThread(row.message)"
+          (edit)="replyingTo.set(null); editing.set(row.message)"
+          (remove)="remove(row.message)"
+          (pin)="pin(row.message, $event)"
           (download)="download($event)" />
       } @empty {
         @if (!store.loadingMessages()) {

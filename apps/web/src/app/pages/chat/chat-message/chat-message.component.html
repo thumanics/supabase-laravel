@@ -1,17 +1,17 @@
-<div class="chat-avatar flex-none" aria-hidden="true">{{ avatar() }}</div>
+@if (!mine()) {
+  @if (last()) {
+    <div class="chat-avatar chat-avatar--md flex-none" aria-hidden="true" data-testid="message-avatar">{{ avatar() }}</div>
+  } @else {
+    <span class="chat-message__gutter flex-none" aria-hidden="true"></span>
+  }
+}
 
-<div class="min-w-0 flex-1">
-  <div class="flex items-baseline gap-2">
-    <span class="truncate text-sm font-semibold" data-testid="message-author">{{ authorName() }}</span>
-    @if (message().edited_at && !deleted()) {
-      <span class="flex-none text-xs text-secondary">{{ 'chat.message.edited' | translate }}</span>
-    }
-    @if (message().pinned_at) {
-      <mat-icon class="icon-xs flex-none text-primary-600" svgIcon="mat:push_pin" [matTooltip]="'chat.message.pinned' | translate"></mat-icon>
-    }
-  </div>
+<div class="chat-message__col min-w-0">
+  @if (first() && !mine() && !direct()) {
+    <span class="chat-message__author truncate" data-testid="message-author">{{ authorName() }}</span>
+  }
 
-  <div class="chat-bubble-wrap" (contextmenu)="openMenu($event)">
+  <div class="chat-bubble-wrap" [class.chat-bubble-wrap--emoji]="emojiOnly()" (contextmenu)="openMenu($event)">
     @if (!readonly() && !deleted()) {
       <button
         type="button"
@@ -45,41 +45,39 @@
         <p class="chat-bubble" data-testid="message-body">{{ message().body }}</p>
       }
 
-      @for (attachment of message().attachments; track attachment.path) {
-        @if (isMedia(attachment)) {
-          <button type="button" class="chat-photo" (click)="view.emit(attachment)" [attr.title]="attachment.name" data-testid="message-media">
-            <vex-chat-thumb [attachment]="attachment" />
-            <span class="chat-photo__name">{{ attachment.name }}</span>
-          </button>
-        } @else {
+      @if (media().length > 0) {
+        <div class="chat-photos" [class.chat-photos--one]="media().length === 1">
+          @for (attachment of media(); track attachment.path) {
+            <button type="button" class="chat-photo" (click)="view.emit(attachment)" [attr.title]="attachment.name" data-testid="message-media">
+              <vex-chat-thumb [attachment]="attachment" />
+              <span class="chat-photo__name">{{ attachment.name }}</span>
+            </button>
+          }
+        </div>
+      }
+      @for (attachment of documents(); track attachment.path) {
         <button type="button" class="chat-attachment" (click)="download.emit(attachment)" data-testid="message-attachment">
           <span class="chat-attachment__icon">
-            <mat-icon class="text-primary-600" svgIcon="mat:description"></mat-icon>
+            <mat-icon svgIcon="mat:description"></mat-icon>
           </span>
           <span class="min-w-0 flex-1 text-left">
             <span class="block truncate text-sm font-medium">{{ attachment.name }}</span>
-            <span class="block truncate text-xs text-secondary">{{ attachment.size | fileSize }}</span>
+            <span class="chat-attachment__size block truncate text-xs">{{ attachment.size | fileSize }}</span>
           </span>
           <mat-icon class="flex-none" svgIcon="mat:download"></mat-icon>
         </button>
-        }
+      }
+      @if ((message().edited_at && !deleted()) || message().pinned_at) {
+        <span class="chat-bubble__flags" data-testid="message-flags">
+          @if (message().edited_at && !deleted()) {
+            <span>{{ 'chat.message.edited' | translate }}</span>
+          }
+          @if (message().pinned_at) {
+            <mat-icon class="icon-xs flex-none" svgIcon="mat:push_pin" [matTooltip]="'chat.message.pinned' | translate"></mat-icon>
+          }
+        </span>
       }
     }
-
-    <span class="chat-bubble__meta">
-      <time [attr.datetime]="message().created_at" [attr.title]="message().created_at | date: 'short'">
-        {{ message().created_at | date: 'HH:mm' }}
-      </time>
-      @if (message().local; as local) {
-        @if (local.state === 'failed') {
-          <mat-icon class="chat-bubble__check text-warn" svgIcon="mat:error" [matTooltip]="'chat.offline.not_sent' | translate" data-testid="message-failed-icon"></mat-icon>
-        } @else {
-          <mat-icon class="chat-bubble__check" svgIcon="mat:schedule" [matTooltip]="'chat.offline.pending' | translate" data-testid="message-pending-icon"></mat-icon>
-        }
-      } @else if (mine() && !deleted()) {
-        <mat-icon class="chat-bubble__check" svgIcon="mat:done_all" aria-hidden="true"></mat-icon>
-      }
-    </span>
   </div>
 
   @if (message().local; as local) {
@@ -116,6 +114,22 @@
     <button type="button" class="sp-link mt-1 text-xs" (click)="reply.emit()" data-testid="message-replies">
       {{ 'chat.message.replies' | translate: { count: message().reply_count } }}
     </button>
+  }
+  @if (last() || message().local) {
+    <div class="chat-message__meta" data-testid="message-meta">
+      <time [attr.datetime]="message().created_at" [attr.title]="message().created_at | date: 'short'">
+        {{ message().created_at | date: 'HH:mm' }}
+      </time>
+      @if (message().local; as local) {
+        @if (local.state === 'failed') {
+          <mat-icon class="chat-message__tick text-warn" svgIcon="mat:error" [matTooltip]="'chat.offline.not_sent' | translate" data-testid="message-failed-icon"></mat-icon>
+        } @else {
+          <mat-icon class="chat-message__tick" svgIcon="mat:schedule" [matTooltip]="'chat.offline.pending' | translate" data-testid="message-pending-icon"></mat-icon>
+        }
+      } @else if (mine() && !deleted()) {
+        <mat-icon class="chat-message__tick chat-message__tick--done" svgIcon="mat:done_all" aria-hidden="true" data-testid="message-read"></mat-icon>
+      }
+    </div>
   }
 </div>
 

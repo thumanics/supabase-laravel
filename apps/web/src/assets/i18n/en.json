@@ -2230,6 +2230,7 @@
       "filter_all": "All",
       "filter_channels": "Channels",
       "filter_direct": "Direct",
+      "filter_unread": "Unread",
       "empty": "No conversation yet. Create a channel or write to somebody.",
       "no_message": "No message",
       "attachment": "Attachment",
@@ -2316,6 +2317,7 @@
       "file_too_many": "Five files at most per message.",
       "file_too_big": "A file is larger than 10 MB and was not added.",
       "attach": "Attach a file",
+      "more": "Add",
       "placeholder": "Write a message",
       "emoji": "Insert an emoji",
       "send": "Send"

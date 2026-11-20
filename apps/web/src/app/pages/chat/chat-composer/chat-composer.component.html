@@ -38,6 +38,27 @@
 }
 
 <form class="chat-composer" novalidate (submit)="$event.preventDefault(); submit()">
+  @if (attachments() && !editing()) {
+    <button
+      mat-mini-fab
+      color="primary"
+      type="button"
+      class="chat-composer__plus"
+      [matMenuTriggerFor]="plusMenu"
+      [attr.aria-label]="'chat.composer.more' | translate"
+      [matTooltip]="'chat.composer.more' | translate"
+      data-testid="composer-attach">
+      <mat-icon svgIcon="mat:add"></mat-icon>
+    </button>
+    <mat-menu #plusMenu="matMenu" xPosition="after" yPosition="above">
+      <button mat-menu-item type="button" (click)="pickFiles()" data-testid="composer-attach-file">
+        <mat-icon matMenuItemIcon svgIcon="mat:attach_file"></mat-icon>
+        <span>{{ 'chat.composer.attach' | translate }}</span>
+      </button>
+    </mat-menu>
+    <input #fileInput type="file" multiple hidden (change)="onFiles($event)" data-testid="composer-file-input" />
+  }
+
   <div class="chat-composer__pill">
     <button
       mat-icon-button
@@ -54,19 +75,6 @@
         }
       </div>
     </mat-menu>
-
-    @if (attachments() && !editing()) {
-      <button
-        mat-icon-button
-        type="button"
-        (click)="pickFiles()"
-        [attr.aria-label]="'chat.composer.attach' | translate"
-        [matTooltip]="'chat.composer.attach' | translate"
-        data-testid="composer-attach">
-        <mat-icon svgIcon="mat:attach_file"></mat-icon>
-      </button>
-      <input #fileInput type="file" multiple hidden (change)="onFiles($event)" data-testid="composer-file-input" />
-    }
 
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="chat-composer__field flex-1">
       <textarea
@@ -87,6 +95,8 @@
   </div>
 
   <button
+    mat-icon-button
+    color="primary"
     type="submit"
     class="chat-composer__send"
     [disabled]="!canSubmit()"

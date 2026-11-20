@@ -108,6 +108,42 @@ describe('ChatConversationComponent', () => {
     expect(api.markRead).toHaveBeenCalledWith('c1');
   });
 
+  it('groups the bubbles of one author: avatar on the last of an incoming group, first and last classes, day separators', async () => {
+    api.messages.and.resolveTo(
+      ok({
+        items: [
+          message({ id: messageId(1), body: 'one', created_at: '2026-11-13T10:00:00+00:00' }),
+          message({ id: messageId(2), body: 'two', created_at: '2026-11-13T10:01:00+00:00' }),
+          message({ id: messageId(3), user_id: 1, author: { id: 1, first_name: 'Alice', last_name: 'A' }, body: 'mine', created_at: '2026-11-13T10:02:00+00:00' }),
+          message({ id: messageId(4), body: 'late', created_at: '2026-11-14T09:00:00+00:00' })
+        ],
+        hasMore: false
+      })
+    );
+    await mount([channel({ id: 'c1' })]);
+    const bubbles = Array.from(root.querySelectorAll<HTMLElement>('vex-chat-message'));
+
+    expect(bubbles.map((bubble) => [bubble.classList.contains('chat-message--first'), bubble.classList.contains('chat-message--last')])).toEqual([
+      [true, false],
+      [false, true],
+      [true, true],
+      [true, true]
+    ]);
+    expect(bubbles.map((bubble) => bubble.querySelector('[data-testid="message-avatar"]') !== null)).toEqual([false, true, false, true]);
+    expect(bubbles[2].classList).toContain('chat-message--mine');
+    expect(root.querySelectorAll('[data-testid="day-separator"]').length).toBe(2);
+  });
+
+  it('opens the list of conversations from the header', async () => {
+    await mount([channel({ id: 'c1' })]);
+    const store = TestBed.inject(ChatStore);
+    store.drawerOpen.set(false);
+
+    byTestId('open-drawer')?.click();
+
+    expect(store.drawerOpen()).toBeTrue();
+  });
+
   it('sends what is typed and empties the box', async () => {
     await mount([channel({ id: 'c1' })]);
     api.send.and.resolveTo(ok(message({ id: messageId(3), user_id: 1, body: 'new one' })));

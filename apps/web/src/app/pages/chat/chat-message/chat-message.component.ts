@@ -13,6 +13,9 @@ import { ChatAttachment, ChatMessage, ChatQuote, initials, profileName } from '.
 /** Emoji offered by the quick picker (any emoji is accepted by the API). */
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🙏', '👀'] as const;
 
+/** Only pictographs, skin tones, joiners, variation selectors and spaces. */
+const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|‍|️|\s)+$/u;
+
 interface ReactionChip {
   emoji: string;
   count: number;
@@ -31,8 +34,10 @@ interface ReactionChip {
   imports: [DatePipe, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslateModule, FileSizePipe, ChatThumbComponent],
   templateUrl: './chat-message.component.html',
   host: {
-    class: 'chat-message group flex gap-3 px-6 py-1.5',
+    class: 'chat-message group flex items-end gap-2',
     '[class.chat-message--mine]': 'mine()',
+    '[class.chat-message--first]': 'first()',
+    '[class.chat-message--last]': 'last()',
     '[attr.data-message-id]': 'message().id'
   }
 })
@@ -49,6 +54,10 @@ export class ChatMessageComponent {
 
   /** A direct conversation has no staff: each account pins its own messages. */
   readonly direct = input(false);
+  /** First bubble of a group (same author, close in time): shows the author's name. */
+  readonly first = input(true);
+  /** Last bubble of a group: shows the author's avatar and the time line, and squares one corner. */
+  readonly last = input(true);
   /** The message this one answers, when it quotes one. */
   readonly quoted = input<ChatQuote | null>(null);
 
@@ -91,6 +100,22 @@ export class ChatMessageComponent {
   });
   protected readonly authorName = computed(() => profileName(this.message().author));
   protected readonly avatar = computed(() => initials(this.authorName()));
+  protected readonly media = computed(() => this.message().attachments.filter((attachment) => mediaKind(attachment) !== 'file'));
+  protected readonly documents = computed(() => this.message().attachments.filter((attachment) => mediaKind(attachment) === 'file'));
+  /** A few emoji and nothing else: shown large, without a bubble. */
+  protected readonly emojiOnly = computed(() => {
+    const message = this.message();
+    const body = (message.body ?? '').trim();
+    return (
+      message.deleted_at === null &&
+      message.attachments.length === 0 &&
+      !message.reply_to_id &&
+      body !== '' &&
+      body.length <= 24 &&
+      EMOJI_ONLY.test(body) &&
+      (body.match(/\p{Extended_Pictographic}/gu) ?? []).length <= 5
+    );
+  });
   protected readonly canEdit = computed(() => this.mine() && !this.deleted());
   protected readonly canRemove = computed(() => (this.mine() || this.staff()) && !this.deleted());
   protected readonly canPin = computed(() => (this.staff() || (this.direct() && this.mine())) && !this.deleted());
@@ -108,10 +133,6 @@ export class ChatMessageComponent {
 
   protected copy(): void {
     this.clipboard.copy(this.message().body ?? '');
-  }
-
-  protected isMedia(attachment: ChatAttachment): boolean {
-    return mediaKind(attachment) !== 'file';
   }
 
   /** Right click on a bubble: the same menu as its chevron. */

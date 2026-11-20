@@ -20,7 +20,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { ConfirmDialogComponent } from '../../ui/confirm-dialog-component/confirm-dialog-component.component';
@@ -36,6 +36,19 @@ import { ChatMessageComponent } from '../chat-message/chat-message.component';
 import { ChatStore } from '../chat-store.service';
 import { ChatAttachment, ChatChannel, ChatMessage, ChatQuote, channelTitle, initials, profileName } from '../chat.models';
 
+/** Bubbles of one author closer than this belong to the same group. */
+const GROUP_GAP_MS = 5 * 60_000;
+
+interface MessageRow {
+  message: ChatMessage;
+  /** First bubble of its group. */
+  first: boolean;
+  /** Last bubble of its group (avatar, time and ticks go there). */
+  last: boolean;
+  /** Set when a new day starts with this message. */
+  day: string | null;
+}
+
 /**
  * The right side of the Vex chat template: header of the conversation, the
  * thread of messages and the message box, wired to the ChatStore.
@@ -45,7 +58,6 @@ import { ChatAttachment, ChatChannel, ChatMessage, ChatQuote, channelTitle, init
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe,
-    RouterLink,
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
@@ -56,7 +68,7 @@ import { ChatAttachment, ChatChannel, ChatMessage, ChatQuote, channelTitle, init
     ChatMessageComponent
   ],
   templateUrl: './chat-conversation.component.html',
-  host: { class: 'sp-main chat-main' }
+  host: { class: 'chat-main' }
 })
 export class ChatConversationComponent {
   protected readonly store = inject(ChatStore);
@@ -84,6 +96,26 @@ export class ChatConversationComponent {
   protected readonly fresh = signal(0);
 
   protected readonly channel = this.store.active;
+  /** The messages with their place in a group of bubbles and the days that begin. */
+  protected readonly rows = computed<MessageRow[]>(() => {
+    const messages = this.store.messages();
+    return messages.map((message, index) => {
+      const before = messages[index - 1];
+      const after = messages[index + 1];
+      const time = (value: string | null): number => (value ? new Date(value).getTime() : Date.now());
+      const day = (value: string | null): string => new Date(time(value)).toDateString();
+      const joins = (a: ChatMessage, b: ChatMessage): boolean =>
+        a.user_id === b.user_id &&
+        day(a.created_at) === day(b.created_at) &&
+        Math.abs(time(b.created_at) - time(a.created_at)) <= GROUP_GAP_MS;
+      return {
+        message,
+        first: !before || !joins(before, message),
+        last: !after || !joins(message, after),
+        day: !before || day(before.created_at) !== day(message.created_at) ? (message.created_at ?? new Date().toISOString()) : null
+      };
+    });
+  });
   protected readonly title = computed(() => channelTitle(this.channel()));
   protected readonly avatar = computed(() => initials(this.title()));
   protected readonly viewerId = computed(() => this.store.userId());
@@ -260,6 +292,11 @@ export class ChatConversationComponent {
     if (failure !== null) {
       this.notify('chat.errors.download', failure);
     }
+  }
+
+  /** Phone: the header opens the list of conversations. */
+  protected openDrawer(): void {
+    this.store.drawerOpen.set(true);
   }
 
   protected toBottom(): void {

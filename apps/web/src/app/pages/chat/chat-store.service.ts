@@ -132,6 +132,8 @@ export class ChatStore implements OnDestroy {
   private readonly avatars = signal<Record<string, string>>({});
   private readonly avatarLoads = new Set<string>();
 
+  /** The list of conversations (drawer of the screen) is open: the header of a conversation opens it on a phone. */
+  readonly drawerOpen = signal(true);
   /** Ids of the accounts connected to the chat right now. */
   readonly online = signal<ReadonlySet<number>>(new Set());
   /** user id → time the "is typing" signal expires. */

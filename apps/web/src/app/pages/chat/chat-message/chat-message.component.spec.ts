@@ -93,4 +93,62 @@ describe('ChatMessageComponent', () => {
     expect(replies).toBe(1);
     expect(query(root, 'message-body')).toBeNull();
   });
+
+  describe('groups of bubbles', () => {
+    it('shows the author avatar and the time only on the last bubble of an incoming group', () => {
+      const first = render(message(), { viewerId: 1, first: true, last: false });
+      expect(query(first, 'message-author')).not.toBeNull();
+      expect(query(first, 'message-avatar')).toBeNull();
+      expect(first.querySelector('.chat-message__gutter')).not.toBeNull();
+      expect(query(first, 'message-meta')).toBeNull();
+      expect(first.classList).toContain('chat-message--first');
+      expect(first.classList).not.toContain('chat-message--last');
+
+      const last = render(message(), { viewerId: 1, first: false, last: true });
+      expect(query(last, 'message-author')).toBeNull();
+      expect(query(last, 'message-avatar')?.classList).toContain('chat-avatar--md');
+      expect(query(last, 'message-meta')?.querySelector('time')).not.toBeNull();
+      expect(last.classList).toContain('chat-message--last');
+    });
+
+    it('aligns own bubbles on the right, with the read ticks on the last one and no avatar', () => {
+      const mid = render(message(), { viewerId: 2, first: true, last: false });
+      expect(mid.classList).toContain('chat-message--mine');
+      expect(query(mid, 'message-avatar')).toBeNull();
+      expect(mid.querySelector('.chat-message__gutter')).toBeNull();
+      expect(query(mid, 'message-author')).toBeNull();
+      expect(query(mid, 'message-read')).toBeNull();
+
+      const last = render(message(), { viewerId: 2, first: false, last: true });
+      expect(query(last, 'message-read')).not.toBeNull();
+      expect(last.classList).toContain('chat-message--last');
+    });
+
+    it('does not repeat the author in a direct conversation', () => {
+      const root = render(message(), { viewerId: 1, direct: true });
+      expect(query(root, 'message-author')).toBeNull();
+    });
+
+    it('shows the clock of a pending message even when it is not the last of its group', () => {
+      const root = render(message({ local: { state: 'pending', entryId: 'e1' } } as Partial<ChatMessage>), { viewerId: 2, first: true, last: false });
+      expect(query(root, 'message-pending-icon')).not.toBeNull();
+    });
+
+    it('enlarges a message made of emoji only', () => {
+      const big = render(message({ body: '🎉🎉' }));
+      expect(big.querySelector('.chat-bubble-wrap--emoji')).not.toBeNull();
+
+      const text = render(message({ body: 'ok 🎉' }));
+      expect(text.querySelector('.chat-bubble-wrap--emoji')).toBeNull();
+    });
+
+    it('lays the pictures out in a grid and the other files as chips', () => {
+      const pic = (name: string) => ({ bucket: 'chat-attachments', path: 'c1/' + name, name, size: 10, type: 'image/png' });
+      const doc = { bucket: 'chat-attachments', path: 'c1/a.pdf', name: 'a.pdf', size: 10, type: 'application/pdf' };
+      const root = render(message({ body: null, attachments: [pic('a.png'), pic('b.png'), doc] }));
+
+      expect(root.querySelectorAll('.chat-photos [data-testid="message-media"]').length).toBe(2);
+      expect(root.querySelectorAll('[data-testid="message-attachment"]').length).toBe(1);
+    });
+  });
 });

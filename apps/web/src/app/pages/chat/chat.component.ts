@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { formatDate } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -8,14 +9,17 @@ import {
   ViewEncapsulation,
   afterRenderEffect,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -23,7 +27,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ChatApiService } from './chat-api.service';
 import { ChatChannelDialogComponent } from './chat-dialogs/chat-channel-dialog.component';
 import { ChatDirectoryDialogComponent } from './chat-dialogs/chat-directory-dialog.component';
@@ -32,7 +36,7 @@ import { ChatPanelComponent } from './chat-panel/chat-panel.component';
 import { ChatStore } from './chat-store.service';
 import { ChatChannel, ChatProfile, channelTitle, initials } from './chat.models';
 
-type ChatFilter = 'all' | 'channels' | 'direct';
+type ChatFilter = 'all' | 'channels' | 'direct' | 'unread';
 
 /**
  * The chat screen (`/index/chat`), from the Vex chat template: the list of
@@ -56,6 +60,7 @@ type ChatFilter = 'all' | 'channels' | 'direct';
     MatInputModule,
     MatMenuModule,
     MatProgressBarModule,
+    MatSidenavModule,
     TranslateModule,
     ChatPanelComponent
   ],
@@ -70,12 +75,18 @@ export class ChatComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly translate = inject(TranslateService);
   private readonly locale = inject(LOCALE_ID);
+  private readonly breakpoints = inject(BreakpointObserver);
+
+  /** A phone or a narrow window: the list of conversations is a drawer over the conversation. */
+  protected readonly mobile = toSignal(this.breakpoints.observe('(max-width: 959px)').pipe(map((state) => state.matches)), {
+    initialValue: this.breakpoints.isMatched('(max-width: 959px)')
+  });
 
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   /** channel id → where its row was at the last render. */
   private tops = new Map<string, number>();
 
-  protected readonly filters: readonly ChatFilter[] = ['all', 'channels', 'direct'];
+  protected readonly filters: readonly ChatFilter[] = ['all', 'channels', 'direct', 'unread'];
   protected readonly filter = signal<ChatFilter>('all');
   protected readonly term = new FormControl('', { nonNullable: true });
   private readonly termValue = toSignal(this.term.valueChanges, { initialValue: '' });
@@ -87,7 +98,11 @@ export class ChatComponent implements OnInit {
       if (!channel.is_member) {
         return false;
       }
-      if ((filter === 'channels' && channel.type === 'direct') || (filter === 'direct' && channel.type !== 'direct')) {
+      if (
+        (filter === 'channels' && channel.type === 'direct') ||
+        (filter === 'direct' && channel.type !== 'direct') ||
+        (filter === 'unread' && channel.unread_count === 0)
+      ) {
         return false;
       }
       return needle === '' || channelTitle(channel).toLowerCase().includes(needle);
@@ -95,6 +110,13 @@ export class ChatComponent implements OnInit {
   });
 
   constructor() {
+    // Wide: the list always shows. Narrow: it shows while no conversation is open, and gives way to the one that is picked.
+    effect(() => {
+      const narrow = this.mobile();
+      const open = this.store.activeId() !== null;
+      untracked(() => this.store.drawerOpen.set(!narrow || !open));
+    });
+
     // A conversation that receives a message goes to the top of the list:
     // each row slides from where it was to where it now is (FLIP).
     afterRenderEffect(() => {
@@ -167,6 +189,13 @@ export class ChatComponent implements OnInit {
       text = this.translate.instant('chat.list.attachment');
     }
     return last.user_id === this.store.userId() ? `${this.translate.instant('chat.list.you')} ${text}` : text;
+  }
+
+  /** A conversation was picked in the list: on a narrow screen the drawer closes over it. */
+  protected picked(): void {
+    if (this.mobile()) {
+      this.store.drawerOpen.set(false);
+    }
   }
 
   protected async newChannel(): Promise<void> {

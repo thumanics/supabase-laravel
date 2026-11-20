@@ -1,19 +1,123 @@
-// Chat screen. The component is not encapsulated: these rules also style
-// its child components (conversation, message, composer, panel) and the
-// dialogs it opens. Every class starts with `chat-`.
+// Chat screen, after the chat of the Vex demo. The component is not
+// encapsulated: these rules also style its child components (conversation,
+// message, composer, panel) and the dialogs it opens. Every class starts
+// with `chat-`.
 //
-// Layout comes from the page blocks (`sp-page` / `sp-body` / `sp-aside` /
-// `sp-main` / `sp-panel`, coloured by the theme); what follows is only
-// what a chat needs on top: list items, bubbles, the message box.
+// Layout: a mat-drawer (the conversations; side from 960px, over below)
+// and its content (the open conversation, a child route, and the optional
+// right panel).
 
-.chat-aside {
-  flex-basis: 300px;
-  gap: 10px;
-  max-width: 340px;
+.chat-page {
+  --chat-page-height: calc(100vh - var(--vex-toolbar-height) - var(--vex-navigation-height, 0px));
+  --chat-in: theme("colors.gray.200");
+  --chat-in-ink: theme("colors.gray.900");
+  --chat-out: theme("colors.primary.600");
+  --chat-out-ink: #fff;
+  --chat-meta: var(--vex-foreground-secondary-text);
+  background: var(--vex-background-background);
+  display: block;
+  height: var(--chat-page-height);
+  min-height: 420px;
+  overflow: hidden;
+  width: 100%;
 }
 
-.chat-filters {
+.vex-layout-footer-enabled .chat-page {
+  --chat-page-height: calc(100vh - var(--vex-toolbar-height) - var(--vex-navigation-height, 0px) - var(--vex-footer-height));
+}
+
+.dark .chat-page {
+  --chat-in: theme("colors.gray.800");
+  --chat-in-ink: theme("colors.gray.100");
+}
+
+.chat-page.mat-drawer-container {
+  background: var(--vex-background-background);
+  color: inherit;
+}
+
+.chat-drawer.mat-drawer {
+  background: var(--vex-background-card);
+  max-width: 90%;
+  width: 380px;
+
+  .mat-drawer-inner-container {
+    overflow: hidden;
+  }
+}
+
+.chat-drawer__inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+// The soft grey block: title, new conversation, search on white.
+.chat-drawer__head {
+  background: theme("colors.gray.50");
+  border-bottom: 1px solid var(--vex-foreground-divider);
+  display: flex;
   flex: none;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+
+  .dark & {
+    background: theme("colors.gray.900");
+  }
+}
+
+.chat-drawer__title {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.chat-drawer__search .mat-mdc-text-field-wrapper {
+  background: var(--vex-background-card);
+}
+
+// Segmented filter pills.
+.chat-filters {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 12px 16px 8px;
+}
+
+.chat-filter {
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: var(--vex-foreground-secondary-text);
+  cursor: pointer;
+  flex: 1 1 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  padding: 7px 8px;
+  text-align: center;
+  text-overflow: ellipsis;
+  transition: background-color 120ms ease-out;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--vex-background-hover);
+  }
+
+  &.is-active {
+    background: theme("colors.primary.100");
+    color: theme("colors.primary.700");
+    font-weight: 600;
+
+    .dark & {
+      background: color-mix(in srgb, theme("colors.primary.500") 20%, transparent);
+      color: theme("colors.primary.200");
+    }
+  }
 }
 
 .chat-list {
@@ -23,15 +127,18 @@
   gap: 2px;
   min-height: 0;
   overflow-y: auto;
+  padding: 4px 8px 12px;
 }
 
 .chat-item {
   align-items: center;
-  border-radius: 10px;
+  border-radius: 8px;
   color: inherit;
   display: flex;
+  font-size: 14px;
   gap: 12px;
-  padding: 8px 10px;
+  padding: 8px 12px;
+  position: relative;
   text-decoration: none;
   transition: background-color 120ms ease-out;
 
@@ -40,8 +147,37 @@
   }
 
   &.is-active {
-    background: var(--vex-background-selected-button);
+    background: theme("colors.primary.50");
+    color: theme("colors.primary.700");
+
+    .dark & {
+      background: color-mix(in srgb, theme("colors.primary.500") 16%, transparent);
+      color: theme("colors.primary.200");
+    }
+
+    // The 4px bar of the open conversation.
+    &::before {
+      background: theme("colors.primary.600");
+      border-radius: 9999px;
+      bottom: 4px;
+      content: "";
+      left: 0;
+      position: absolute;
+      top: 4px;
+      width: 4px;
+    }
   }
+}
+
+.chat-item__time {
+  color: var(--vex-foreground-secondary-text);
+  flex: none;
+  font-size: 12px;
+}
+
+.chat-item__time--unread {
+  color: theme("colors.primary.600");
+  font-weight: 600;
 }
 
 .chat-avatar {
@@ -70,9 +206,35 @@
   width: 28px;
 }
 
+.chat-avatar--md {
+  font-size: 12px;
+  height: 32px;
+  width: 32px;
+}
+
+.chat-avatar--lg {
+  font-size: 14px;
+  height: 40px;
+  width: 40px;
+}
+
+.chat-avatar--xl {
+  height: 72px;
+  width: 72px;
+}
+
 .chat-avatar--channel {
   background: var(--vex-background-hover);
   color: var(--vex-foreground-secondary-text);
+}
+
+.chat-avatar__img {
+  border-radius: inherit;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  position: absolute;
+  width: 100%;
 }
 
 .chat-dot {
@@ -111,151 +273,180 @@
 
 // ---- Conversation ---------------------------------------------------------
 
+.chat-content.mat-drawer-content {
+  background: var(--vex-background-background);
+  display: flex;
+  overflow: hidden;
+}
+
 .chat-main {
-  min-height: 420px;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
   overflow: hidden;
 }
 
 .chat-header {
   align-items: center;
+  background: var(--vex-background-card);
   border-bottom: 1px solid var(--vex-foreground-divider);
   display: flex;
   flex: none;
   gap: 12px;
-  min-height: 60px;
-  padding: 8px 16px;
+  height: 64px;
+  padding: 0 16px;
+}
+
+.chat-header__title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0;
+}
+
+// The hamburger that opens the drawer: only where the drawer is over the page.
+.chat-header__menu {
+  display: none !important;
 }
 
 .chat-scroller {
+  background: var(--vex-background-background);
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px 0;
+  padding: 32px;
 }
 
 .chat-footer {
+  background: var(--vex-background-card);
   border-top: 1px solid var(--vex-foreground-divider);
   flex: none;
   position: relative;
 }
 
-// Messages as in WhatsApp: a wallpaper behind the thread, the others on the
-// left in white bubbles with their name, one's own on the right in green,
-// a tail on the first corner, the time (and the ticks) inside the bubble.
-.chat-scroller {
-  --chat-wallpaper: #efeae2;
-  --chat-in: #ffffff;
-  --chat-out: #d9fdd3;
-  --chat-ink: #111b21;
-  --chat-meta: #667781;
-  background-color: var(--chat-wallpaper);
-  background-image: radial-gradient(rgb(17 27 33 / 0.05) 1px, transparent 1px);
-  background-size: 18px 18px;
+.chat-day {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  margin: 16px 0 8px;
 }
 
-.dark .chat-scroller {
-  --chat-wallpaper: #0b141a;
-  --chat-in: #202c33;
-  --chat-out: #005c4b;
-  --chat-ink: #e9edef;
-  --chat-meta: #8696a0;
-  background-image: radial-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px);
+.chat-day__label {
+  background: var(--vex-background-hover);
+  border-radius: 9999px;
+  color: var(--vex-foreground-secondary-text);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 12px;
+  text-transform: capitalize;
 }
 
+// A bubble is one row: the avatar (the last bubble of an incoming group), the
+// column holding the author, the bubble, what hangs under it and the time line.
 .chat-message {
-  align-items: flex-start;
+  align-items: flex-end;
+  padding: 2px 0;
   position: relative;
+}
 
-  > .min-w-0 {
-    align-items: flex-start;
-    display: flex;
-    flex-direction: column;
-  }
+.chat-message--first {
+  margin-top: 12px;
 }
 
 .chat-message--mine {
-  flex-direction: row-reverse;
-
-  > .chat-avatar {
-    display: none;
-  }
-
-  > .min-w-0 {
-    align-items: flex-end;
-  }
-
-  // One's own name is not repeated above each bubble.
-  [data-testid="message-author"] {
-    display: none;
-  }
+  flex-direction: row;
+  justify-content: flex-end;
 }
 
-.chat-message [data-testid="message-author"] {
-  color: theme("colors.primary.700");
-  font-size: 12.5px;
+.chat-message__gutter {
+  display: inline-block;
+  width: 32px;
 }
 
-.chat-message__actions {
-  background: var(--vex-background-card);
-  border-radius: 999px;
-  box-shadow: 0 1px 3px rgb(11 20 26 / 0.2);
-  display: none;
-  position: absolute;
-  right: 16px;
-  top: -14px;
-  z-index: 1;
-}
-
-.chat-message--mine > .chat-message__actions {
-  left: 16px;
-  right: auto;
-}
-
-.chat-message:hover > .chat-message__actions,
-.chat-message:focus-within > .chat-message__actions {
+.chat-message__col {
+  align-items: flex-start;
   display: flex;
+  flex-direction: column;
+  max-width: min(480px, calc(100% - 40px));
+}
+
+.chat-message--mine .chat-message__col {
+  align-items: flex-end;
+  max-width: min(480px, 100%);
+}
+
+.chat-message__author {
+  color: var(--vex-foreground-secondary-text);
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0 0 2px 4px;
+  max-width: 100%;
+}
+
+.chat-message__meta {
+  align-items: center;
+  color: var(--chat-meta);
+  display: flex;
+  font-size: 12px;
+  gap: 4px;
+  line-height: 1;
+  margin-top: 4px;
+}
+
+.chat-message__tick.mat-icon {
+  height: 16px;
+  width: 16px;
+}
+
+.chat-message__tick--done.mat-icon {
+  color: theme("colors.primary.600");
+
+  .dark & {
+    color: theme("colors.primary.300");
+  }
 }
 
 .chat-bubble-wrap {
-  background: var(--chat-in, var(--vex-background-hover));
-  border-radius: 8px;
-  border-top-left-radius: 0;
-  box-shadow: 0 1px 0.5px rgb(11 20 26 / 0.13);
-  color: var(--chat-ink, inherit);
+  background: var(--chat-in);
+  border-radius: 12px;
+  color: var(--chat-in-ink);
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-top: 2px;
-  max-width: min(560px, 78%);
-  min-width: 84px;
-  padding: 6px 9px 18px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 8px 14px;
   position: relative;
+}
 
-  // The tail, on the side of its author.
-  &::before {
-    border: 8px solid transparent;
-    border-right-color: var(--chat-in, var(--vex-background-hover));
-    border-top-color: var(--chat-in, var(--vex-background-hover));
-    content: "";
-    left: -8px;
-    position: absolute;
-    top: 0;
-  }
+// The last bubble of a group has the squared corner on the side of its author.
+.chat-message--last .chat-bubble-wrap {
+  border-bottom-left-radius: 0;
 }
 
 .chat-message--mine .chat-bubble-wrap {
-  background: var(--chat-out, theme("colors.primary.600"));
-  border-top-left-radius: 8px;
-  border-top-right-radius: 0;
+  background: var(--chat-out);
+  border-bottom-left-radius: 12px;
+  color: var(--chat-out-ink);
+}
 
-  &::before {
-    border-color: transparent;
-    border-left-color: var(--chat-out, theme("colors.primary.600"));
-    border-top-color: var(--chat-out, theme("colors.primary.600"));
-    left: auto;
-    right: -8px;
+.chat-message--mine.chat-message--last .chat-bubble-wrap {
+  border-bottom-right-radius: 0;
+}
+
+// A few emoji: big, no bubble.
+.chat-bubble-wrap--emoji,
+.chat-message--mine .chat-bubble-wrap--emoji {
+  background: transparent;
+  color: inherit;
+  padding: 0 4px;
+
+  .chat-bubble {
+    font-size: 40px;
+    line-height: 1.2;
   }
 }
 
@@ -266,52 +457,91 @@
   white-space: pre-wrap;
 }
 
-.chat-bubble__meta {
+.chat-bubble--deleted {
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.chat-bubble__flags {
   align-items: center;
-  bottom: 3px;
-  color: var(--chat-meta, var(--vex-foreground-secondary-text));
+  align-self: flex-end;
   display: inline-flex;
   font-size: 11px;
-  gap: 3px;
-  line-height: 1;
+  gap: 4px;
+  opacity: 0.75;
+}
+
+// Messages sent from the hover actions of the old layout are gone: the
+// chevron of the bubble holds the menu.
+.chat-bubble__chevron {
+  align-items: center;
+  background: var(--chat-in);
+  border: 0;
+  border-radius: 9999px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  height: 24px;
+  justify-content: center;
+  opacity: 0;
+  padding: 0;
   position: absolute;
-  right: 8px;
+  right: 4px;
+  top: 4px;
+  transition: opacity 120ms ease-out;
+  width: 24px;
+  z-index: 1;
+
+  .mat-icon {
+    height: 18px;
+    width: 18px;
+  }
 }
 
-.chat-bubble__check.mat-icon {
-  color: #53bdeb;
-  height: 16px;
-  width: 16px;
+.chat-message--mine .chat-bubble__chevron {
+  background: var(--chat-out);
 }
 
-.chat-bubble--deleted {
-  color: var(--chat-meta, var(--vex-foreground-secondary-text));
-  font-style: italic;
+.chat-message:hover .chat-bubble__chevron,
+.chat-bubble__chevron:focus-visible,
+.chat-bubble__chevron[aria-expanded="true"] {
+  opacity: 1;
 }
 
-.chat-bubble-wrap .chat-attachment {
-  background: rgb(11 20 26 / 0.06);
+// Room for the chevron at the end of the first line of a bubble.
+.chat-bubble-wrap > .chat-bubble:first-of-type {
+  padding-right: 14px;
 }
 
+// An attachment: a file chip (icon tile, name, size, download).
 .chat-attachment {
   align-items: center;
-  background: var(--vex-background-hover);
+  background: rgb(0 0 0 / 0.06);
   border: 0;
-  border-radius: 14px;
+  border-radius: 10px;
+  color: inherit;
   cursor: pointer;
   display: flex;
   font: inherit;
   gap: 12px;
-  margin-top: 4px;
   max-width: min(360px, 100%);
   padding: 8px 12px;
   width: 100%;
+
+  .dark & {
+    background: rgb(255 255 255 / 0.08);
+  }
+}
+
+.chat-message--mine .chat-attachment {
+  background: rgb(255 255 255 / 0.16);
 }
 
 .chat-attachment__icon {
   align-items: center;
   background: var(--vex-background-card);
   border-radius: 10px;
+  color: theme("colors.primary.600");
   display: inline-flex;
   flex: none;
   height: 40px;
@@ -319,11 +549,16 @@
   width: 40px;
 }
 
+.chat-attachment__size {
+  opacity: 0.7;
+}
+
 .chat-reaction {
   align-items: center;
-  background: var(--vex-background-hover);
-  border: 1px solid transparent;
+  background: var(--vex-background-card);
+  border: 1px solid var(--vex-foreground-divider);
   border-radius: 9999px;
+  color: var(--vex-foreground-text, inherit);
   cursor: pointer;
   display: inline-flex;
   font: inherit;
@@ -389,6 +624,105 @@
   padding: 4px 10px;
 }
 
+// The bottom bar: the round "+", a borderless input, the send button.
+.chat-composer {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  min-height: 64px;
+  padding: 8px 16px;
+}
+
+.chat-composer__plus {
+  flex: none;
+}
+
+.chat-composer__pill {
+  align-items: center;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.chat-composer__field {
+  .mdc-notched-outline {
+    display: none !important;
+  }
+
+  .mat-mdc-text-field-wrapper {
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 6px;
+  }
+
+  .mat-mdc-form-field-focus-overlay {
+    display: none;
+  }
+}
+
+.chat-composer__send {
+  flex: none;
+
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+
+// ---- Empty state ----------------------------------------------------------
+
+.chat-main--empty {
+  align-items: center;
+  background: var(--vex-background-background);
+  justify-content: center;
+}
+
+.chat-empty__box {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 380px;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.chat-empty__icon {
+  align-items: center;
+  background: theme("colors.primary.100");
+  border-radius: 9999px;
+  color: theme("colors.primary.600");
+  display: inline-flex;
+  height: 96px;
+  justify-content: center;
+  width: 96px;
+
+  .mat-icon {
+    height: 48px;
+    width: 48px;
+  }
+
+  .dark & {
+    background: color-mix(in srgb, theme("colors.primary.500") 20%, transparent);
+    color: theme("colors.primary.200");
+  }
+}
+
+.chat-empty__title {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 8px 0 0;
+}
+
+.chat-empty__help {
+  color: var(--vex-foreground-secondary-text);
+  margin: 0;
+}
+
+.chat-empty__open {
+  display: none !important;
+  margin-top: 8px;
+}
+
 // ---- Right panel and dialogs ----------------------------------------------
 
 .chat-side {
@@ -447,24 +781,6 @@
   padding: 0 16px;
 }
 
-// Narrow screens: one column at a time, like the drawer of the template.
-@media (max-width: 959px) {
-  .chat-aside {
-    max-width: none;
-  }
-
-  .chat-aside--behind {
-    display: none;
-  }
-
-  .chat-main--empty {
-    display: none;
-  }
-
-  .chat-main {
-    height: calc(var(--sp-page-height, 100vh) - 80px);
-  }
-}
 
 // Media, docs and links of a conversation (right panel).
 .chat-media-tabs {
@@ -501,27 +817,10 @@
   text-decoration: none;
 }
 
-// ---- WhatsApp-like list, message menu, message box and navigation ---------
+// ---- Message menu, jump, thread and navigation -----------------------------
 
-.chat-avatar--lg {
-  font-size: 14px;
-  height: 46px;
-  width: 46px;
-}
 
-.chat-avatar--xl {
-  height: 72px;
-  width: 72px;
-}
 
-.chat-avatar__img {
-  border-radius: inherit;
-  height: 100%;
-  inset: 0;
-  object-fit: cover;
-  position: absolute;
-  width: 100%;
-}
 
 .chat-image-field {
   align-items: center;
@@ -530,58 +829,12 @@
   margin: 4px 0 16px;
 }
 
-.chat-item {
-  background: var(--vex-background-card);
-  padding: 10px;
-  position: relative;
-}
 
-.chat-item__time {
-  color: var(--vex-text-secondary, #6e6e73);
-  flex: none;
-  font-size: 11px;
-}
 
-.chat-item__time--unread {
-  color: theme("colors.primary.600");
-  font-weight: 600;
-}
 
 // The chevron of a bubble: shown on hover, opens the menu of the message.
-.chat-bubble__chevron {
-  align-items: center;
-  background: radial-gradient(circle at 70% 30%, var(--chat-in, #fff) 55%, transparent 80%);
-  border: 0;
-  border-radius: 9999px;
-  color: var(--chat-meta, #667781);
-  cursor: pointer;
-  display: flex;
-  height: 24px;
-  justify-content: center;
-  opacity: 0;
-  padding: 0;
-  position: absolute;
-  right: 2px;
-  top: 2px;
-  transition: opacity 120ms ease-out;
-  width: 26px;
-  z-index: 1;
 
-  .mat-icon {
-    height: 20px;
-    width: 20px;
-  }
-}
 
-.chat-message--mine .chat-bubble__chevron {
-  background: radial-gradient(circle at 70% 30%, var(--chat-out, #d9fdd3) 55%, transparent 80%);
-}
-
-.chat-message:hover .chat-bubble__chevron,
-.chat-bubble__chevron:focus-visible,
-.chat-bubble__chevron[aria-expanded="true"] {
-  opacity: 1;
-}
 
 .chat-message-menu {
   border-radius: 14px !important;
@@ -695,72 +948,10 @@
   padding: 4px 12px 4px 16px;
 }
 
-// The message box: one rounded field holding the emoji, the paper clip and
-// the text, and a round send button.
-.chat-footer {
-  background: var(--vex-background-hover);
-  border-top: 0;
-}
 
-.chat-composer {
-  align-items: flex-end;
-  display: flex;
-  gap: 8px;
-  padding: 8px 12px;
-}
 
-.chat-composer__pill {
-  align-items: flex-end;
-  background: var(--vex-background-card);
-  border-radius: 24px;
-  box-shadow: 0 1px 1px rgb(11 20 26 / 0.08);
-  display: flex;
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 2px 6px;
-}
 
-.chat-composer__field {
-  .mdc-notched-outline {
-    display: none !important;
-  }
 
-  .mat-mdc-text-field-wrapper {
-    background: transparent !important;
-    box-shadow: none !important;
-    padding: 0 6px;
-  }
-
-  .mat-mdc-form-field-focus-overlay {
-    display: none;
-  }
-}
-
-.chat-composer__send {
-  align-items: center;
-  background: theme("colors.primary.600");
-  border: 0;
-  border-radius: 9999px;
-  color: #fff;
-  cursor: pointer;
-  display: flex;
-  flex: none;
-  height: 44px;
-  justify-content: center;
-  transition:
-    transform 120ms ease-out,
-    opacity 120ms ease-out;
-  width: 44px;
-
-  &:not(:disabled):hover {
-    transform: scale(1.06);
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.45;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .chat-message--flash .chat-bubble-wrap,
@@ -1101,7 +1292,88 @@
   }
 }
 
-// Room for the chevron at the end of the first line of a bubble.
-.chat-bubble-wrap > .chat-bubble:first-of-type {
-  padding-right: 18px;
+
+.chat-side {
+  background: var(--vex-background-card);
+  border-left: 1px solid var(--vex-foreground-divider);
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: min(360px, 40%);
+}
+
+// A quote inside an outgoing bubble reads on the primary colour.
+.chat-message--mine .chat-quote {
+  background: rgb(255 255 255 / 0.16);
+  border-left-color: #fff;
+  color: #fff;
+
+  .chat-quote__author,
+  .chat-quote__text {
+    color: #fff;
+  }
+}
+
+.chat-bubble-wrap .chat-quote__text {
+  color: inherit;
+  opacity: 0.8;
+}
+
+// Pictures of a message: a grid, one picture is bigger.
+.chat-photos {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  max-width: 100%;
+  min-width: min(280px, 100%);
+}
+
+.chat-photos--one {
+  grid-template-columns: 1fr;
+}
+
+.chat-photos .chat-photo {
+  height: 140px;
+  width: 100%;
+}
+
+.chat-photos--one .chat-photo {
+  height: 200px;
+  max-width: 320px;
+}
+
+// Narrow screens: the list is a drawer over the conversation.
+@media (max-width: 959px) {
+  .chat-header__menu {
+    display: inline-flex !important;
+  }
+
+  .chat-empty__open {
+    display: inline-flex !important;
+  }
+
+  .chat-side {
+    inset: 0;
+    position: absolute;
+    width: 100%;
+    z-index: 3;
+  }
+
+  .chat-content.mat-drawer-content {
+    position: relative;
+  }
+}
+
+@media (max-width: 599px) {
+  .chat-scroller {
+    padding: 16px 12px;
+  }
+
+  .chat-header {
+    padding: 0 8px;
+  }
+
+  .chat-drawer__title {
+    font-size: 20px;
+  }
 }
