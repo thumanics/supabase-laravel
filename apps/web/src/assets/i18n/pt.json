@@ -3818,6 +3818,12 @@
       "currency": "Moeda"
     },
     "entries": {
+      "more_filters": "Mais filtros",
+      "none_title": "Ainda nenhum lançamento",
+      "none_text": "Os lançamentos vêm dos pagamentos concluídos (mobile money) e das regras dos módulos: são escritos como rascunhos e depois validados. Configure uma regra ou aguarde um primeiro pagamento concluído.",
+      "go_rules": "Ver as regras",
+      "go_payments": "Ver os pagamentos",
+      "total": "Total",
       "empty": "Nenhum lançamento para estes filtros.",
       "detail": "Detalhe do lançamento",
       "is_reversal": "Estorno",
@@ -3831,6 +3837,8 @@
       "immutable": "Um lançamento validado já não se altera: corrige-se com um estorno."
     },
     "accounts": {
+      "edit": "Editar a conta",
+      "empty": "Nenhuma conta para estes filtros.",
       "active": "Ativo",
       "inactive": "Inativo",
       "add": "Adicionar uma conta",
@@ -3859,6 +3867,7 @@
       "revenue": "Rendimento"
     },
     "journals": {
+      "edit": "Editar o diário",
       "add": "Adicionar um diário",
       "code_hint": "2 a 8 letras ou algarismos, ex. VT."
     },
@@ -3943,6 +3952,13 @@
       "closed_done": "Período encerrado, {{validated}} lançamentos validados."
     },
     "exports": {
+      "journal_short": "Todas as linhas por diário e data",
+      "ledger_short": "Movimentos e saldos de cada conta",
+      "balance_short": "Saldos de abertura, movimentos, fecho",
+      "entries_short": "Ficheiro de importação para software contabilístico",
+      "csv_title": "Opções do CSV",
+      "csv_help": "Definidas no separador Regras; aplicam-se a todas as exportações CSV.",
+      "csv_change": "Alterar em Regras",
       "title": "Exportar",
       "help": "O ficheiro é preparado a pedido; a ligação é assinada, válida durante um minuto e serve uma só vez.",
       "report": "Mapa",

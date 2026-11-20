@@ -1,7 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { Router, provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { OPS_API_URL } from '../ops/ops-http';
 import { AccountingComponent } from './accounting.component';
@@ -123,6 +127,7 @@ describe('AccountingComponent', () => {
   const settle = async (): Promise<void> => {
     for (let i = 0; i < 4; i++) {
       fixture.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
       await fixture.whenStable();
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
@@ -138,7 +143,7 @@ describe('AccountingComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AccountingComponent, TranslateModule.forRoot()],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideNativeDateAdapter(), provideRouter([]), { provide: OPS_API_URL, useValue: 'http://api.test/api' }]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AccountingComponent);
@@ -152,7 +157,7 @@ describe('AccountingComponent', () => {
     expect(root.querySelector('[data-testid="accounting-tabs"]')).not.toBeNull();
     expect(root.querySelectorAll('.mat-mdc-tab').length).toBe(6);
     expect(root.querySelector('[data-testid="entry-7"]')?.textContent).toContain('MM-2026-000001');
-    expect(root.querySelector('[data-testid="entry-7"]')?.textContent).toContain('125 000');
+    expect(root.querySelector('[data-testid="entry-7"]')?.textContent).toMatch(/125\D?000/);
     expect(root.querySelector('[data-testid="entry-8"]')?.textContent).toContain('—');
   });
 
@@ -197,5 +202,116 @@ describe('AccountingComponent', () => {
     expect(request.request.params.get('status')).toBe('draft');
     request.flush({ data: entries() });
     await fixture.whenStable();
+  });
+
+  afterEach(() => TestBed.inject(MatDialog).closeAll());
+
+  const overlay = (testid: string): HTMLInputElement => document.querySelector(`[data-testid="${testid}"]`) as HTMLInputElement;
+  const type = (testid: string, value: string): void => {
+    const input = overlay(testid);
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  };
+  const openTab = async (id: string): Promise<void> => {
+    fixture.componentInstance.tabs.selectId(id);
+    await settle();
+  };
+  const emptyPage = { data: { items: [], meta: { page: 1, last_page: 1, total: 0, per_page: 25 } } };
+
+  it('keeps the active tab in the URL, with the stable keys', async () => {
+    await flushAll();
+    const router = TestBed.inject(Router);
+
+    expect(fixture.componentInstance.tabs.active()).toBe('entries');
+    await openTab('accounts');
+    expect(router.url).toContain('tab=accounts');
+    http.expectOne((req) => req.url === `${BASE}/accounts`).flush({ data: { items: [] } });
+    await settle();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="accounts-table"]')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="entries-table"]')).toBeNull();
+  });
+
+  it('opens the tab asked by ?tab=', async () => {
+    await TestBed.inject(Router).navigate([], { queryParams: { tab: 'exports' } });
+    http.expectOne({ method: 'GET', url: `${BASE}/meta` }).flush({ data: meta() });
+    await settle();
+    const root: HTMLElement = fixture.nativeElement;
+
+    expect(fixture.componentInstance.tabs.active()).toBe('exports');
+    expect(root.querySelector('[data-testid="export-download"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="export-csv-separator"]')?.textContent).toContain(';');
+    expect(root.querySelector('[data-testid="export-csv-settings"]')?.getAttribute('href')).toContain('tab=rules');
+    expect(root.querySelector('[data-testid="export-format-csv"]')).not.toBeNull();
+    http.expectNone((req) => req.url === `${BASE}/entries`);
+  });
+
+  it('explains where entries come from when there are none, with links to the rules and the payments', async () => {
+    http.expectOne({ method: 'GET', url: `${BASE}/meta` }).flush({ data: meta() });
+    await settle();
+    http.expectOne((req) => req.url === `${BASE}/entries`).flush(emptyPage);
+    await settle();
+    const root: HTMLElement = fixture.nativeElement;
+
+    expect(root.querySelector('[data-testid="entries-empty"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="entries-empty-rules"]')?.getAttribute('href')).toContain('tab=rules');
+    expect(root.querySelector('[data-testid="entries-empty-payments"]')?.getAttribute('href')).toBe('/index/studio/payments');
+  });
+
+  it('offers a reset instead of the links when a filter hides every entry', async () => {
+    await flushAll();
+    fixture.debugElement.query((el) => el.name === 'vex-accounting-entries').componentInstance.setFilter({ status: 'draft' });
+    http.expectOne((req) => req.url === `${BASE}/entries`).flush(emptyPage);
+    await settle();
+    const root: HTMLElement = fixture.nativeElement;
+
+    expect(root.querySelector('[data-testid="entries-empty-reset"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="entries-empty-rules"]')).toBeNull();
+  });
+
+  it('adds an account in a dialog, then reloads the list', async () => {
+    await flushAll();
+    await openTab('accounts');
+    http.expectOne((req) => req.url === `${BASE}/accounts`).flush({ data: { items: [] } });
+    await settle();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('[data-testid="account-new-number"]')).toBeNull();
+
+    (root.querySelector('[data-testid="account-new"]') as HTMLElement).click();
+    await settle();
+    expect(overlay('account-add').disabled).toBeTrue();
+    type('account-new-number', '5511');
+    type('account-new-label', 'Wave');
+    await settle();
+    expect(overlay('account-add').disabled).toBeFalse();
+
+    overlay('account-add').click();
+    const post = http.expectOne({ method: 'POST', url: `${BASE}/accounts` });
+    expect(post.request.body).toEqual({ number: '5511', label: 'Wave', label_en: null, label_pt: null });
+    post.flush({ data: { id: 1, number: '5511', label: 'Wave', label_en: null, label_pt: null, class: 5, type: 'general', active: true } });
+    await settle();
+    http.expectOne((req) => req.url === `${BASE}/accounts`).flush({ data: { items: [] } });
+    await settle();
+    expect(document.querySelector('[data-testid="account-dialog-title"]')).toBeNull();
+  });
+
+  it('edits a journal in a dialog, the code stays read-only', async () => {
+    await flushAll();
+    await openTab('journals');
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('[data-testid="journal-new-code"]')).toBeNull();
+
+    (root.querySelector('[data-testid="journal-edit-VT"]') as HTMLElement).click();
+    await settle();
+    expect(overlay('journal-new-code').readOnly).toBeTrue();
+    expect(overlay('journal-new-label').value).toBe('Journal des ventes');
+    type('journal-new-label', 'Ventes');
+    await settle();
+    overlay('journal-add').click();
+    const put = http.expectOne({ method: 'PUT', url: `${BASE}/journals/1` });
+    expect(put.request.body).toEqual({ label: 'Ventes', type: 'sales', active: true });
+    put.flush({ data: { id: 1, code: 'VT', label: 'Ventes', type: 'sales', active: true } });
+    await settle();
+    http.expectOne({ method: 'GET', url: `${BASE}/meta` }).flush({ data: meta() });
+    await settle();
   });
 });

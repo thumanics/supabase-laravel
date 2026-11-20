@@ -1,75 +1,53 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, LOCALE_ID, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
 import { OpsError } from '../ops/ops-http';
+import { formatAmount, toIsoDay } from '../payments/payments.service';
 import {
   AccountSpec,
   AccountingMeta,
   AccountingService,
   AccountingSettings,
-  ModuleInfo,
-  ModuleRuleConfig,
   ModuleRuleRow,
   RulePreview,
   RulesOverview,
-  describeError,
-  formatMinor
+  describeError
 } from './accounting.service';
-
-interface RuleDraft {
-  id: number | null;
-  module_id: number | null;
-  name: string;
-  active: boolean;
-  journal: string;
-  currency: string;
-  date_field: string;
-  amount_field: string;
-  label_template: string;
-  piece_field: string;
-  debit_mode: 'account' | 'field';
-  debit_value: string;
-  credit_mode: 'account' | 'field';
-  credit_value: string;
-  condition_field: string;
-  condition_value: string;
-}
-
-const EMPTY_DRAFT: RuleDraft = {
-  id: null,
-  module_id: null,
-  name: '',
-  active: true,
-  journal: 'VT',
-  currency: '',
-  date_field: '',
-  amount_field: '',
-  label_template: '',
-  piece_field: '',
-  debit_mode: 'account',
-  debit_value: '',
-  credit_mode: 'account',
-  credit_value: '',
-  condition_field: '',
-  condition_value: ''
-};
+import { RuleDialogComponent, RuleDialogData } from './rule-dialog.component';
 
 /**
- * Rules: the settings (fiscal year, CSV format, mapping of the mobile money
- * payments) and the mappings that turn the records of a runtime module into
- * entries: preview first, then generate drafts (validated later, or by the
- * closing of the period).
+ * Rules: the mappings that turn the records of a runtime module into entries
+ * (a table; add and edit in a dialog; preview first, then generate drafts,
+ * validated later or by the closing of the period) and the settings (fiscal
+ * year, CSV format, mapping of the mobile money payments).
  */
 @Component({
   selector: 'vex-accounting-rules',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule, TranslateModule],
+  imports: [
+    DatePipe,
+    FormsModule,
+    MatButtonModule,
+    MatDatepickerModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+    MatSlideToggleModule,
+    ReactiveFormsModule,
+    TranslateModule
+  ],
   styles: `
     .ac-num {
       font-variant-numeric: tabular-nums;
@@ -80,6 +58,120 @@ const EMPTY_DRAFT: RuleDraft = {
   template: `
     @if (error(); as failure) {
       <p role="alert" class="sp-alert" data-testid="rules-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
+    }
+
+    <!-- Module mappings -->
+    <div class="sp-bar" data-testid="rules-bar">
+      <div class="sp-muted sp-small" style="flex: 1 1 280px">{{ 'studio_accounting.rules.modules_help' | translate }}</div>
+      <button mat-flat-button color="primary" type="button" class="sp-compact" data-testid="rule-new" (click)="openDialog(null)">
+        <mat-icon>add</mat-icon>
+        {{ 'studio_accounting.rules.new_rule' | translate }}
+      </button>
+    </div>
+
+    <div class="sp-scroll">
+      <table class="sp-table" data-testid="rules-table" [attr.aria-label]="'studio_accounting.rules.modules' | translate">
+        <thead>
+          <tr>
+            <th>{{ 'studio_accounting.rules.name' | translate }}</th>
+            <th>{{ 'studio_accounting.rules.module' | translate }}</th>
+            <th>{{ 'studio_accounting.fields.journal' | translate }}</th>
+            <th>{{ 'studio_accounting.rules.debit' | translate }}</th>
+            <th>{{ 'studio_accounting.rules.credit' | translate }}</th>
+            <th>{{ 'studio_ops.common.status' | translate }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (rule of rules(); track rule.id) {
+            <tr [attr.data-testid]="'rule-' + rule.id">
+              <td class="font-semibold">{{ rule.name }}</td>
+              <td>{{ moduleLabel(rule.module_id) }}</td>
+              <td>{{ rule.config.journal }}</td>
+              <td>{{ describe(rule.config.debit) }}</td>
+              <td>{{ describe(rule.config.credit) }}</td>
+              <td>
+                <span class="sp-pill" [class.sp-pill--ok]="rule.active">
+                  {{ (rule.active ? 'studio_accounting.accounts.active' : 'studio_accounting.accounts.inactive') | translate }}
+                </span>
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <button mat-button type="button" class="sp-compact" [attr.data-testid]="'rule-select-' + rule.id" (click)="select(rule)">{{ 'studio_accounting.rules.preview' | translate }}</button>
+                <button mat-icon-button type="button" [attr.data-testid]="'rule-edit-' + rule.id" [attr.aria-label]="'studio_ops.common.edit' | translate" (click)="openDialog(rule)">
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button mat-icon-button type="button" color="warn" [attr.data-testid]="'rule-delete-' + rule.id" [attr.aria-label]="'studio_ops.common.delete' | translate" (click)="remove(rule)">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="sp-muted" data-testid="rules-empty">{{ 'studio_accounting.rules.none' | translate }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (selectedRule(); as rule) {
+      <section class="sp-section" aria-labelledby="ru-preview" data-testid="rule-preview-section">
+        <h2 id="ru-preview" class="sp-section__title">{{ 'studio_accounting.rules.preview_of' | translate: { name: rule.name } }}</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <mat-form-field subscriptSizing="dynamic" class="ac-field--range" style="min-width: 260px">
+            <mat-label>{{ 'studio_ops.common.period' | translate }}</mat-label>
+            <mat-date-range-input [rangePicker]="picker" [formGroup]="range">
+              <input matStartDate formControlName="start" data-testid="preview-from" [placeholder]="'studio_ops.common.from' | translate" (dateChange)="applyRange()" />
+              <input matEndDate formControlName="end" data-testid="preview-to" [placeholder]="'studio_ops.common.to' | translate" (dateChange)="applyRange()" />
+            </mat-date-range-input>
+            <mat-datepicker-toggle matIconSuffix [for]="picker" />
+            <mat-date-range-picker #picker />
+          </mat-form-field>
+          <button mat-stroked-button type="button" data-testid="rule-run-preview" [disabled]="!from() || !to() || saving()" (click)="preview(rule)">{{ 'studio_accounting.rules.preview' | translate }}</button>
+          <button mat-flat-button color="primary" type="button" data-testid="rule-generate" [disabled]="!previewed() || saving()" (click)="generate(rule)">{{ 'studio_accounting.rules.generate' | translate }}</button>
+        </div>
+        @if (result(); as data) {
+          <p class="sp-small" data-testid="preview-totals">
+            {{ 'studio_accounting.rules.totals' | translate: { records: data.totals.records, fresh: data.totals.new, existing: data.totals.existing, errors: data.totals.errors, created: data.totals.created, amount: money(data.totals.amount, rule.config.currency) } }}
+          </p>
+          <div class="sp-scroll">
+            <table class="sp-table" data-testid="preview-table">
+              <thead>
+                <tr>
+                  <th>{{ 'studio_ops.common.date' | translate }}</th>
+                  <th>{{ 'studio_accounting.fields.label' | translate }}</th>
+                  <th>{{ 'studio_accounting.rules.debit' | translate }}</th>
+                  <th>{{ 'studio_accounting.rules.credit' | translate }}</th>
+                  <th class="ac-num">{{ 'studio_accounting.fields.amount' | translate }}</th>
+                  <th>{{ 'studio_ops.common.status' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of data.rows; track row.record_id) {
+                  <tr>
+                    <td class="whitespace-nowrap">{{ row.date | date: 'shortDate' }}</td>
+                    <td>{{ row.label }}</td>
+                    <td>{{ row.debit_account || '—' }}</td>
+                    <td>{{ row.credit_account || '—' }}</td>
+                    <td class="ac-num">{{ row.amount === null ? '—' : money(row.amount, rule.config.currency) }}</td>
+                    <td>
+                      <span class="sp-pill" [class]="row.status === 'error' ? 'sp-pill--danger' : row.status === 'existing' ? '' : 'sp-pill--ok'">
+                        {{ 'studio_accounting.rules.row.' + row.status | translate }}
+                      </span>
+                      @if (row.error) {
+                        <span class="sp-muted sp-small"> {{ 'studio_accounting.errors.' + row.error | translate }}</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (data.truncated) {
+            <p class="sp-muted sp-small">{{ 'studio_accounting.rules.truncated' | translate }}</p>
+          }
+        }
+      </section>
     }
 
     <!-- Settings and payments mapping -->
@@ -165,225 +257,6 @@ const EMPTY_DRAFT: RuleDraft = {
       }
       <button mat-flat-button color="primary" type="button" data-testid="settings-save" [disabled]="saving()" (click)="saveSettings()">{{ 'studio_ops.common.save' | translate }}</button>
     </section>
-
-    <!-- Module mappings -->
-    <section class="sp-section" aria-labelledby="ru-modules">
-      <div class="flex items-center">
-        <h2 id="ru-modules" class="sp-section__title m-0">{{ 'studio_accounting.rules.modules' | translate }}</h2>
-        <span class="sp-grow"></span>
-        <button mat-stroked-button type="button" data-testid="rule-new" (click)="newRule()">{{ 'studio_accounting.rules.new_rule' | translate }}</button>
-      </div>
-      <div class="sp-row__help">{{ 'studio_accounting.rules.modules_help' | translate }}</div>
-
-      @for (rule of rules(); track rule.id) {
-        <div class="sp-row" [attr.data-testid]="'rule-' + rule.id">
-          <div>
-            <div class="sp-row__label">{{ rule.name }}</div>
-            <div class="sp-row__help">{{ moduleLabel(rule.module_id) }} → {{ rule.config.journal }} · {{ describe(rule.config.debit) }} / {{ describe(rule.config.credit) }}</div>
-          </div>
-          <div class="whitespace-nowrap">
-            <button mat-button type="button" class="sp-compact" [attr.data-testid]="'rule-select-' + rule.id" (click)="select(rule)">{{ 'studio_accounting.rules.preview' | translate }}</button>
-            <button mat-button type="button" class="sp-compact" (click)="edit(rule)">{{ 'studio_ops.common.edit' | translate }}</button>
-            <button mat-button type="button" class="sp-compact" color="warn" (click)="remove(rule)">{{ 'studio_ops.common.delete' | translate }}</button>
-          </div>
-        </div>
-      } @empty {
-        <p class="sp-muted sp-small" data-testid="rules-empty">{{ 'studio_accounting.rules.none' | translate }}</p>
-      }
-    </section>
-
-    @if (draft(); as d) {
-      <section class="sp-section" aria-labelledby="ru-edit" data-testid="rule-form">
-        <h2 id="ru-edit" class="sp-section__title">{{ (d.id === null ? 'studio_accounting.rules.new_rule' : 'studio_accounting.rules.edit_rule') | translate }}</h2>
-        <div class="sp-fields">
-          <mat-form-field>
-            <mat-label>{{ 'studio_accounting.rules.module' | translate }}</mat-label>
-            <mat-select data-testid="rule-module" [value]="d.module_id" (selectionChange)="pickModule($event.value)">
-              @for (module of modules(); track module.id) {
-                <mat-option [value]="module.id">{{ module.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ 'studio_accounting.rules.name' | translate }}</mat-label>
-            <input matInput data-testid="rule-name" [ngModel]="d.name" (ngModelChange)="patch({ name: $event })" />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ 'studio_accounting.fields.journal' | translate }}</mat-label>
-            <mat-select data-testid="rule-journal" [value]="d.journal" (selectionChange)="patch({ journal: $event.value })">
-              @for (journal of meta().journals; track journal.id) {
-                <mat-option [value]="journal.code">{{ journal.code }} — {{ journal.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ 'studio_accounting.fields.currency' | translate }}</mat-label>
-            <mat-select data-testid="rule-currency" [value]="d.currency || settings().default_currency" (selectionChange)="patch({ currency: $event.value })">
-              @for (currency of currencies(); track currency) {
-                <mat-option [value]="currency">{{ currency }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ 'studio_accounting.rules.date_field' | translate }}</mat-label>
-            <mat-select data-testid="rule-date-field" [value]="d.date_field" (selectionChange)="patch({ date_field: $event.value })">
-              @for (field of fieldsOf(['date', 'datetime']); track field.key) {
-                <mat-option [value]="field.key">{{ field.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ 'studio_accounting.rules.amount_field' | translate }}</mat-label>
-            <mat-select data-testid="rule-amount-field" [value]="d.amount_field" (selectionChange)="patch({ amount_field: $event.value })">
-              @for (field of fieldsOf(['number']); track field.key) {
-                <mat-option [value]="field.key">{{ field.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field class="sp-field--full">
-            <mat-label>{{ 'studio_accounting.rules.label_template' | translate }}</mat-label>
-            <input matInput data-testid="rule-label" [ngModel]="d.label_template" (ngModelChange)="patch({ label_template: $event })" />
-            <mat-hint>{{ 'studio_accounting.rules.label_hint' | translate }}</mat-hint>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ 'studio_accounting.rules.piece_field' | translate }}</mat-label>
-            <mat-select data-testid="rule-piece-field" [value]="d.piece_field" (selectionChange)="patch({ piece_field: $event.value })">
-              <mat-option value="">—</mat-option>
-              @for (field of fieldsOf(['text', 'number', 'select', 'email', 'phone']); track field.key) {
-                <mat-option [value]="field.key">{{ field.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ 'studio_accounting.rules.debit' | translate }}</mat-label>
-            <mat-select data-testid="rule-debit-mode" [value]="d.debit_mode" (selectionChange)="patch({ debit_mode: $event.value, debit_value: '' })">
-              <mat-option value="account">{{ 'studio_accounting.rules.fixed_account' | translate }}</mat-option>
-              <mat-option value="field">{{ 'studio_accounting.rules.account_from_field' | translate }}</mat-option>
-            </mat-select>
-          </mat-form-field>
-          @if (d.debit_mode === 'account') {
-            <mat-form-field>
-              <mat-label>{{ 'studio_accounting.fields.account' | translate }}</mat-label>
-              <input matInput inputmode="numeric" data-testid="rule-debit-value" [ngModel]="d.debit_value" (ngModelChange)="patch({ debit_value: $event })" />
-            </mat-form-field>
-          } @else {
-            <mat-form-field>
-              <mat-label>{{ 'studio_accounting.rules.account_field' | translate }}</mat-label>
-              <mat-select data-testid="rule-debit-value" [value]="d.debit_value" (selectionChange)="patch({ debit_value: $event.value })">
-                @for (field of fieldsOf(['text', 'select']); track field.key) {
-                  <mat-option [value]="field.key">{{ field.label }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          }
-          <mat-form-field>
-            <mat-label>{{ 'studio_accounting.rules.credit' | translate }}</mat-label>
-            <mat-select data-testid="rule-credit-mode" [value]="d.credit_mode" (selectionChange)="patch({ credit_mode: $event.value, credit_value: '' })">
-              <mat-option value="account">{{ 'studio_accounting.rules.fixed_account' | translate }}</mat-option>
-              <mat-option value="field">{{ 'studio_accounting.rules.account_from_field' | translate }}</mat-option>
-            </mat-select>
-          </mat-form-field>
-          @if (d.credit_mode === 'account') {
-            <mat-form-field>
-              <mat-label>{{ 'studio_accounting.fields.account' | translate }}</mat-label>
-              <input matInput inputmode="numeric" data-testid="rule-credit-value" [ngModel]="d.credit_value" (ngModelChange)="patch({ credit_value: $event })" />
-            </mat-form-field>
-          } @else {
-            <mat-form-field>
-              <mat-label>{{ 'studio_accounting.rules.account_field' | translate }}</mat-label>
-              <mat-select data-testid="rule-credit-value" [value]="d.credit_value" (selectionChange)="patch({ credit_value: $event.value })">
-                @for (field of fieldsOf(['text', 'select']); track field.key) {
-                  <mat-option [value]="field.key">{{ field.label }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          }
-          <mat-form-field>
-            <mat-label>{{ 'studio_accounting.rules.condition_field' | translate }}</mat-label>
-            <mat-select data-testid="rule-condition-field" [value]="d.condition_field" (selectionChange)="patch({ condition_field: $event.value })">
-              <mat-option value="">—</mat-option>
-              @for (field of fieldsOf(['text', 'select', 'number', 'boolean', 'email', 'phone']); track field.key) {
-                <mat-option [value]="field.key">{{ field.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          @if (d.condition_field) {
-            <mat-form-field>
-              <mat-label>{{ 'studio_accounting.rules.condition_value' | translate }}</mat-label>
-              <input matInput data-testid="rule-condition-value" [ngModel]="d.condition_value" (ngModelChange)="patch({ condition_value: $event })" />
-            </mat-form-field>
-          }
-        </div>
-        @for (message of ruleErrors(); track message) {
-          <p role="alert" class="sp-alert" data-testid="rule-error">{{ message }}</p>
-        }
-        <div class="flex gap-2">
-          <button mat-flat-button color="primary" type="button" data-testid="rule-save" [disabled]="saving()" (click)="saveRule()">{{ 'studio_ops.common.save' | translate }}</button>
-          <button mat-button type="button" (click)="draft.set(null)">{{ 'studio_ops.common.cancel' | translate }}</button>
-        </div>
-      </section>
-    }
-
-    @if (selectedRule(); as rule) {
-      <section class="sp-section" aria-labelledby="ru-preview" data-testid="rule-preview-section">
-        <h2 id="ru-preview" class="sp-section__title">{{ 'studio_accounting.rules.preview_of' | translate: { name: rule.name } }}</h2>
-        <div class="sp-fields">
-          <mat-form-field>
-            <mat-label>{{ 'studio_ops.common.from' | translate }}</mat-label>
-            <input matInput type="date" data-testid="preview-from" [ngModel]="from()" (ngModelChange)="from.set($event)" />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ 'studio_ops.common.to' | translate }}</mat-label>
-            <input matInput type="date" data-testid="preview-to" [ngModel]="to()" (ngModelChange)="to.set($event)" />
-          </mat-form-field>
-        </div>
-        <div class="flex gap-2">
-          <button mat-stroked-button type="button" data-testid="rule-run-preview" [disabled]="!from() || !to() || saving()" (click)="preview(rule)">{{ 'studio_accounting.rules.preview' | translate }}</button>
-          <button mat-flat-button color="primary" type="button" data-testid="rule-generate" [disabled]="!previewed() || saving()" (click)="generate(rule)">{{ 'studio_accounting.rules.generate' | translate }}</button>
-        </div>
-        @if (result(); as data) {
-          <p class="sp-small" data-testid="preview-totals">
-            {{ 'studio_accounting.rules.totals' | translate: { records: data.totals.records, fresh: data.totals.new, existing: data.totals.existing, errors: data.totals.errors, created: data.totals.created, amount: money(data.totals.amount, ruleCurrency(rule)) } }}
-          </p>
-          <div class="sp-scroll">
-            <table class="sp-table" data-testid="preview-table">
-              <thead>
-                <tr>
-                  <th>{{ 'studio_ops.common.date' | translate }}</th>
-                  <th>{{ 'studio_accounting.fields.label' | translate }}</th>
-                  <th>{{ 'studio_accounting.rules.debit' | translate }}</th>
-                  <th>{{ 'studio_accounting.rules.credit' | translate }}</th>
-                  <th class="ac-num">{{ 'studio_accounting.fields.amount' | translate }}</th>
-                  <th>{{ 'studio_ops.common.status' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of data.rows; track row.record_id) {
-                  <tr>
-                    <td>{{ row.date }}</td>
-                    <td>{{ row.label }}</td>
-                    <td>{{ row.debit_account || '—' }}</td>
-                    <td>{{ row.credit_account || '—' }}</td>
-                    <td class="ac-num">{{ row.amount === null ? '—' : money(row.amount, ruleCurrency(rule)) }}</td>
-                    <td>
-                      <span class="sp-pill" [class]="row.status === 'error' ? 'sp-pill--danger' : row.status === 'existing' ? '' : 'sp-pill--ok'">
-                        {{ 'studio_accounting.rules.row.' + row.status | translate }}
-                      </span>
-                      @if (row.error) {
-                        <span class="sp-muted sp-small"> {{ 'studio_accounting.errors.' + row.error | translate }}</span>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-          @if (data.truncated) {
-            <p class="sp-muted sp-small">{{ 'studio_accounting.rules.truncated' | translate }}</p>
-          }
-        }
-      </section>
-    }
   `
 })
 export class RulesTabComponent implements OnInit {
@@ -391,8 +264,10 @@ export class RulesTabComponent implements OnInit {
   readonly changed = output<void>();
 
   private readonly api = inject(AccountingService);
+  private readonly dialog = inject(MatDialog);
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
+  private readonly locale = inject(LOCALE_ID);
 
   protected readonly months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
@@ -402,9 +277,9 @@ export class RulesTabComponent implements OnInit {
   readonly settingsError = signal<string | null>(null);
   readonly saving = signal(false);
 
-  readonly draft = signal<RuleDraft | null>(null);
-  readonly ruleErrors = signal<string[]>([]);
   readonly selectedRule = signal<ModuleRuleRow | null>(null);
+  /** The preview period of the date range picker (a Date, or a Moment with the Moment adapter). */
+  readonly range = new FormGroup({ start: new FormControl<unknown>(null), end: new FormControl<unknown>(null) });
   readonly from = signal('');
   readonly to = signal('');
   readonly result = signal<RulePreview | null>(null);
@@ -427,12 +302,9 @@ export class RulesTabComponent implements OnInit {
     }
   }
 
+  /** An amount in minor units with its currency, in the language of the screen. */
   money(minor: number, currency: string): string {
-    return formatMinor(minor, currency, this.meta().currencies);
-  }
-
-  ruleCurrency(rule: ModuleRuleRow): string {
-    return rule.config.currency;
+    return formatAmount(minor, currency, this.meta().currencies, this.locale);
   }
 
   moduleLabel(id: number): string {
@@ -441,11 +313,6 @@ export class RulesTabComponent implements OnInit {
 
   describe(spec: AccountSpec): string {
     return spec.account ?? `{${spec.field}}`;
-  }
-
-  fieldsOf(types: string[]): ModuleInfo['fields'] {
-    const module = this.modules().find((m) => m.id === this.draft()?.module_id);
-    return (module?.fields ?? []).filter((field) => types.includes(field.type));
   }
 
   // ---- Settings ----------------------------------------------------------
@@ -478,70 +345,28 @@ export class RulesTabComponent implements OnInit {
 
   // ---- Module mappings ---------------------------------------------------
 
-  newRule(): void {
-    this.ruleErrors.set([]);
-    this.draft.set({ ...EMPTY_DRAFT, journal: this.meta().journals[0]?.code ?? 'VT', currency: this.settings().default_currency });
-  }
-
-  edit(rule: ModuleRuleRow): void {
-    const c = rule.config;
-    this.ruleErrors.set([]);
-    this.draft.set({
-      id: rule.id,
-      module_id: rule.module_id,
-      name: rule.name,
-      active: rule.active,
-      journal: c.journal,
-      currency: c.currency,
-      date_field: c.date_field,
-      amount_field: c.amount_field,
-      label_template: c.label_template,
-      piece_field: c.piece_field ?? '',
-      debit_mode: c.debit.field ? 'field' : 'account',
-      debit_value: c.debit.field ?? c.debit.account ?? '',
-      credit_mode: c.credit.field ? 'field' : 'account',
-      credit_value: c.credit.field ?? c.credit.account ?? '',
-      condition_field: c.condition?.field ?? '',
-      condition_value: c.condition?.value ?? ''
-    });
-  }
-
-  patch(changes: Partial<RuleDraft>): void {
-    this.draft.update((current) => (current ? { ...current, ...changes } : current));
-  }
-
-  pickModule(id: number): void {
-    this.patch({ module_id: id, date_field: '', amount_field: '', piece_field: '', condition_field: '' });
-  }
-
-  async saveRule(): Promise<void> {
-    const d = this.draft();
-    if (!d || d.module_id === null) {
-      this.ruleErrors.set([this.translate.instant('studio_accounting.rules.module_required')]);
-      return;
+  /** The dialog adds (null) or edits a rule; once saved, the list reloads and the rule opens in the preview. */
+  async openDialog(rule: ModuleRuleRow | null): Promise<void> {
+    const saved = await firstValueFrom(
+      this.dialog
+        .open<RuleDialogComponent, RuleDialogData, ModuleRuleRow>(RuleDialogComponent, {
+          width: '760px',
+          maxWidth: '95vw',
+          disableClose: true,
+          data: {
+            rule,
+            modules: this.modules(),
+            journals: this.meta().journals,
+            currencies: this.currencies(),
+            defaultCurrency: this.settings().default_currency
+          }
+        })
+        .afterClosed()
+    );
+    if (saved) {
+      await this.load();
+      this.select(saved);
     }
-    const spec = (mode: 'account' | 'field', value: string): AccountSpec => (mode === 'field' ? { field: value } : { account: value });
-    const config: ModuleRuleConfig = {
-      journal: d.journal,
-      currency: d.currency || this.settings().default_currency,
-      date_field: d.date_field,
-      amount_field: d.amount_field,
-      label_template: d.label_template,
-      piece_field: d.piece_field || null,
-      debit: spec(d.debit_mode, d.debit_value),
-      credit: spec(d.credit_mode, d.credit_value),
-      ...(d.condition_field ? { condition: { field: d.condition_field, value: d.condition_value } } : {})
-    };
-    this.saving.set(true);
-    const { data, error } = await this.api.saveModuleRule({ id: d.id, module_id: d.module_id, name: d.name, active: d.active, config });
-    this.saving.set(false);
-    if (error || !data) {
-      this.ruleErrors.set(error ? this.detailMessages(error) : []);
-      return;
-    }
-    this.draft.set(null);
-    await this.load();
-    this.select(data);
   }
 
   async remove(rule: ModuleRuleRow): Promise<void> {
@@ -560,6 +385,15 @@ export class RulesTabComponent implements OnInit {
     this.selectedRule.set(rule);
     this.result.set(null);
     this.previewed.set(false);
+  }
+
+  /** The range picker sent a start or an end: keep both ISO days (empty until both are picked). */
+  applyRange(): void {
+    const { start, end } = this.range.getRawValue();
+    const from = toIsoDay(start);
+    const to = toIsoDay(end);
+    this.from.set(from && to ? from : '');
+    this.to.set(from && to ? to : '');
   }
 
   async preview(rule: ModuleRuleRow): Promise<void> {
@@ -595,19 +429,7 @@ export class RulesTabComponent implements OnInit {
   }
 
   private firstDetail(error: OpsError): string {
-    return this.detailMessages(error)[0] ?? error.message;
-  }
-
-  /** Validation messages (`config.date_field: wrong_type`) in words. */
-  private detailMessages(error: OpsError): string[] {
-    const out: string[] = [];
-    for (const [field, messages] of Object.entries(error.details ?? {})) {
-      for (const message of messages) {
-        const key = `studio_accounting.rule_errors.${message}`;
-        const text = this.translate.instant(key);
-        out.push(text === key ? message : `${this.translate.instant('studio_accounting.rule_fields.' + field.replace('config.', ''))}: ${text}`);
-      }
-    }
-    return out.length > 0 ? out : [error.message];
+    const first = error.details ? Object.values(error.details)[0]?.[0] : undefined;
+    return first ?? error.message;
   }
 }

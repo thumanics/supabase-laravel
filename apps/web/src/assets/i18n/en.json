@@ -3819,6 +3819,12 @@
       "currency": "Currency"
     },
     "entries": {
+      "more_filters": "More filters",
+      "none_title": "No entry yet",
+      "none_text": "Entries come from succeeded payments (mobile money) and from module rules: they are written as drafts, then validated. Set up a rule, or wait for a first succeeded payment.",
+      "go_rules": "See the rules",
+      "go_payments": "See the payments",
+      "total": "Total",
       "empty": "No entry for these filters.",
       "detail": "Entry detail",
       "is_reversal": "Reversing entry",
@@ -3832,6 +3838,8 @@
       "immutable": "A validated entry can no longer be changed: it is corrected by a reversing entry."
     },
     "accounts": {
+      "edit": "Edit the account",
+      "empty": "No account for these filters.",
       "active": "Active",
       "inactive": "Inactive",
       "add": "Add an account",
@@ -3860,6 +3868,7 @@
       "revenue": "Income"
     },
     "journals": {
+      "edit": "Edit the journal",
       "add": "Add a journal",
       "code_hint": "2 to 8 letters or digits, e.g. VT."
     },
@@ -3944,6 +3953,13 @@
       "closed_done": "Period closed, {{validated}} entries validated."
     },
     "exports": {
+      "journal_short": "Every line by journal and date",
+      "ledger_short": "Movements and balances of each account",
+      "balance_short": "Opening balances, movements, closing",
+      "entries_short": "Import file for accounting software",
+      "csv_title": "CSV options",
+      "csv_help": "Set in the Rules tab; they apply to every CSV export.",
+      "csv_change": "Change in Rules",
       "title": "Export",
       "help": "The file is prepared on request; the link is signed, valid for one minute and works once.",
       "report": "Statement",

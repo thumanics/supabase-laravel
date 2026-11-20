@@ -1,13 +1,17 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, LOCALE_ID, OnInit, computed, inject, input, signal } from '@angular/core';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { OpsError } from '../ops/ops-http';
+import { formatAmount, toIsoDay } from '../payments/payments.service';
 import {
   AccountingMeta,
   AccountingService,
@@ -15,9 +19,9 @@ import {
   EntriesPage,
   EntryDetail,
   EntryFilters,
+  EntryLineRow,
   describeError,
   entryTone,
-  formatMinor
 } from './accounting.service';
 
 /**
@@ -29,7 +33,19 @@ import {
 @Component({
   selector: 'vex-accounting-entries',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TranslateModule],
+  imports: [
+    DatePipe,
+    FormsModule,
+    MatButtonModule,
+    MatDatepickerModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+    ReactiveFormsModule,
+    RouterLink,
+    TranslateModule
+  ],
   styles: `
     .ac-num {
       font-variant-numeric: tabular-nums;
@@ -54,12 +70,75 @@ import {
       z-index: 20;
     }
 
+    .ac-bar {
+      gap: 8px 12px;
+
+      .ac-field {
+        min-width: 150px;
+      }
+
+      .ac-field--range {
+        min-width: 260px;
+      }
+
+      .ac-field--search {
+        flex: 1 1 180px;
+        max-width: 300px;
+      }
+    }
+
     .ac-field {
       min-width: 150px;
     }
+
+    .ac-pager {
+      border-bottom: 0;
+      justify-content: flex-end;
+    }
+
+    .ac-empty {
+      align-items: center;
+      color: var(--vex-foreground-secondary-text);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 48px 24px;
+      text-align: center;
+
+      mat-icon {
+        font-size: 48px;
+        height: 48px;
+        opacity: 0.5;
+        width: 48px;
+      }
+
+      .ac-empty__title {
+        color: var(--vex-foreground-text);
+        font-weight: 500;
+        margin: 0;
+      }
+
+      .ac-empty__text {
+        margin: 0;
+        max-width: 480px;
+      }
+
+      .ac-empty__links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        margin-top: 8px;
+      }
+    }
+
+    tfoot td {
+      border-top: 1px solid var(--vex-foreground-divider);
+      font-weight: 600;
+    }
   `,
   template: `
-    <div class="sp-bar" data-testid="entries-filters" style="flex-wrap: wrap; gap: 8px 12px">
+    <div class="sp-bar ac-bar" data-testid="entries-filters">
       <mat-form-field subscriptSizing="dynamic" class="ac-field">
         <mat-label>{{ 'studio_ops.common.status' | translate }}</mat-label>
         <mat-select data-testid="entries-filter-status" [value]="filters().status" (selectionChange)="setFilter({ status: $event.value })">
@@ -77,25 +156,34 @@ import {
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field subscriptSizing="dynamic" class="ac-field">
-        <mat-label>{{ 'studio_ops.common.from' | translate }}</mat-label>
-        <input matInput type="date" data-testid="entries-filter-from" [ngModel]="filters().from" (ngModelChange)="setFilter({ from: $event })" />
+      <mat-form-field subscriptSizing="dynamic" class="ac-field ac-field--range">
+        <mat-label>{{ 'studio_ops.common.period' | translate }}</mat-label>
+        <mat-date-range-input [rangePicker]="picker" [formGroup]="range">
+          <input matStartDate formControlName="start" data-testid="entries-filter-from" [placeholder]="'studio_ops.common.from' | translate" (dateChange)="applyRange()" />
+          <input matEndDate formControlName="end" data-testid="entries-filter-to" [placeholder]="'studio_ops.common.to' | translate" (dateChange)="applyRange()" />
+        </mat-date-range-input>
+        <mat-datepicker-toggle matIconSuffix [for]="picker" />
+        <mat-date-range-picker #picker />
       </mat-form-field>
-      <mat-form-field subscriptSizing="dynamic" class="ac-field">
-        <mat-label>{{ 'studio_ops.common.to' | translate }}</mat-label>
-        <input matInput type="date" data-testid="entries-filter-to" [ngModel]="filters().to" (ngModelChange)="setFilter({ to: $event })" />
-      </mat-form-field>
-      <mat-form-field subscriptSizing="dynamic" class="ac-field">
-        <mat-label>{{ 'studio_accounting.fields.account' | translate }}</mat-label>
-        <input matInput inputmode="numeric" data-testid="entries-filter-account" [ngModel]="filters().account" (ngModelChange)="setFilter({ account: $event })" />
-      </mat-form-field>
-      <mat-form-field subscriptSizing="dynamic" class="ac-field">
+      <mat-form-field subscriptSizing="dynamic" class="ac-field ac-field--search">
         <mat-label>{{ 'studio_ops.common.search' | translate }}</mat-label>
         <input matInput data-testid="entries-filter-q" [ngModel]="filters().q" (ngModelChange)="setFilter({ q: $event })" />
       </mat-form-field>
+      <button mat-button type="button" class="sp-compact" data-testid="entries-more-filters" [attr.aria-expanded]="moreFilters()" (click)="moreFilters.set(!moreFilters())">
+        {{ 'studio_accounting.entries.more_filters' | translate }}
+        <mat-icon iconPositionEnd>{{ moreFilters() ? 'expand_less' : 'expand_more' }}</mat-icon>
+      </button>
       <span class="sp-grow"></span>
       <button mat-button type="button" class="sp-compact" data-testid="entries-reset" (click)="reset()">{{ 'studio_ops.common.reset' | translate }}</button>
     </div>
+    @if (moreFilters()) {
+      <div class="sp-bar ac-bar" data-testid="entries-more">
+        <mat-form-field subscriptSizing="dynamic" class="ac-field">
+          <mat-label>{{ 'studio_accounting.fields.account' | translate }}</mat-label>
+          <input matInput inputmode="numeric" data-testid="entries-filter-account" [ngModel]="filters().account" (ngModelChange)="setFilter({ account: $event })" />
+        </mat-form-field>
+      </div>
+    }
 
     @if (error(); as failure) {
       <p role="alert" class="sp-alert" data-testid="entries-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
@@ -103,7 +191,27 @@ import {
 
     @if (page(); as list) {
       @if (list.items.length === 0) {
-        <p class="sp-muted p-6" data-testid="entries-empty">{{ 'studio_accounting.entries.empty' | translate }}</p>
+        @if (filtered()) {
+          <div class="ac-empty" data-testid="entries-empty">
+            <mat-icon>filter_alt_off</mat-icon>
+            <p class="ac-empty__title">{{ 'studio_accounting.entries.empty' | translate }}</p>
+            <button mat-stroked-button type="button" data-testid="entries-empty-reset" (click)="reset()">{{ 'studio_ops.common.reset' | translate }}</button>
+          </div>
+        } @else {
+          <div class="ac-empty" data-testid="entries-empty">
+            <mat-icon>menu_book</mat-icon>
+            <p class="ac-empty__title">{{ 'studio_accounting.entries.none_title' | translate }}</p>
+            <p class="ac-empty__text sp-muted sp-small">{{ 'studio_accounting.entries.none_text' | translate }}</p>
+            <div class="ac-empty__links">
+              <a mat-stroked-button routerLink="." [queryParams]="{ tab: 'rules' }" queryParamsHandling="merge" data-testid="entries-empty-rules">
+                {{ 'studio_accounting.entries.go_rules' | translate }}
+              </a>
+              <a mat-stroked-button routerLink="/index/studio/payments" data-testid="entries-empty-payments">
+                {{ 'studio_accounting.entries.go_payments' | translate }}
+              </a>
+            </div>
+          </div>
+        }
       } @else {
         <div class="sp-scroll">
           <table class="sp-table" data-testid="entries-table" [attr.aria-label]="'studio_accounting.tabs.entries' | translate">
@@ -119,12 +227,12 @@ import {
             </thead>
             <tbody>
               @for (entry of list.items; track entry.id) {
-                <tr class="cursor-pointer" [attr.data-testid]="'entry-' + entry.id" (click)="open(entry.id)">
-                  <td class="whitespace-nowrap">{{ entry.entry_date }}</td>
+                <tr class="cursor-pointer" tabindex="0" [attr.data-testid]="'entry-' + entry.id" (click)="open(entry.id)" (keydown.enter)="open(entry.id)">
+                  <td class="whitespace-nowrap">{{ entry.entry_date | date: 'shortDate' }}</td>
                   <td class="whitespace-nowrap">{{ entry.reference || '—' }}</td>
                   <td>{{ entry.journal.code }}</td>
                   <td>{{ entry.label }}</td>
-                  <td class="ac-num">{{ entry.total === null ? '' : money(entry.total, entry.currency) }}</td>
+                  <td class="ac-num" data-testid="entry-amount">{{ entry.total === null ? '' : money(entry.total, entry.currency) }}</td>
                   <td>
                     <span class="sp-pill" [class]="tone(entry.status)">{{ 'studio_accounting.status.' + entry.status | translate }}</span>
                   </td>
@@ -133,7 +241,7 @@ import {
             </tbody>
           </table>
         </div>
-        <div class="sp-bar" style="justify-content: flex-end; border-bottom: 0">
+        <div class="sp-bar ac-pager">
           <button mat-button type="button" class="sp-compact" data-testid="entries-previous" [disabled]="list.meta.page <= 1" (click)="goTo(list.meta.page - 1)">
             {{ 'studio_accounting.previous' | translate }}
           </button>
@@ -200,6 +308,13 @@ import {
                 </tr>
               }
             </tbody>
+            <tfoot>
+              <tr data-testid="entry-totals">
+                <td colspan="2">{{ 'studio_accounting.entries.total' | translate }}</td>
+                <td class="ac-num">{{ money(sum(entry.lines, 'debit'), entry.currency) }}</td>
+                <td class="ac-num">{{ money(sum(entry.lines, 'credit'), entry.currency) }}</td>
+              </tr>
+            </tfoot>
           </table>
         </div>
         <div class="flex flex-wrap gap-2 items-center">
@@ -213,7 +328,9 @@ import {
           } @else if (!entry.reversed_by && !entry.reverses_entry_id) {
             <mat-form-field subscriptSizing="dynamic" class="ac-field">
               <mat-label>{{ 'studio_accounting.entries.reverse_date' | translate }}</mat-label>
-              <input matInput type="date" data-testid="entry-reverse-date" [ngModel]="reverseDate()" (ngModelChange)="reverseDate.set($event)" />
+              <input matInput [matDatepicker]="reversePicker" data-testid="entry-reverse-date" (dateChange)="reverseDate.set(isoDay($event.value))" />
+              <mat-datepicker-toggle matIconSuffix [for]="reversePicker" />
+              <mat-datepicker #reversePicker />
             </mat-form-field>
             <button mat-flat-button color="warn" type="button" data-testid="entry-reverse" [disabled]="busy()" (click)="reverse(entry)">
               {{ 'studio_accounting.entries.reverse' | translate }}
@@ -240,13 +357,42 @@ export class EntriesTabComponent implements OnInit {
   readonly selected = signal<EntryDetail | null>(null);
   readonly busy = signal(false);
   readonly reverseDate = signal('');
+  private readonly locale = inject(LOCALE_ID);
+
+  /** The date range of the filter row (a Date, or a Moment with the Moment adapter). */
+  readonly range = new FormGroup({ start: new FormControl<unknown>(null), end: new FormControl<unknown>(null) });
+  /** The account filter sits under "more filters". */
+  readonly moreFilters = signal(false);
+  protected readonly isoDay = toIsoDay;
+
+  /** Whether a filter is set: an empty list then means "no match", not "no entry yet". */
+  readonly filtered = computed(() => {
+    const f = this.filters();
+    return Boolean(f.status || f.journal || f.from || f.to || f.q || f.account);
+  });
 
   ngOnInit(): void {
     void this.load();
   }
 
   money(minor: number, currency: string): string {
-    return formatMinor(minor, currency, this.meta().currencies);
+    return formatAmount(minor, currency, this.meta().currencies, this.locale);
+  }
+
+  /** Sum of the debits or of the credits of the lines (minor units). */
+  sum(lines: EntryLineRow[], side: 'debit' | 'credit'): number {
+    return lines.reduce((total, line) => total + line[side], 0);
+  }
+
+  /** The range picker sent a start or an end: filter once both are set, or both cleared. */
+  applyRange(): void {
+    const { start, end } = this.range.getRawValue();
+    const from = toIsoDay(start);
+    const to = toIsoDay(end);
+    if ((from && !to) || (!from && to)) {
+      return;
+    }
+    this.setFilter({ from, to });
   }
 
   async load(): Promise<void> {
@@ -263,6 +409,7 @@ export class EntriesTabComponent implements OnInit {
   }
 
   reset(): void {
+    this.range.reset();
     this.filters.set({ ...EMPTY_ENTRY_FILTERS });
     void this.load();
   }

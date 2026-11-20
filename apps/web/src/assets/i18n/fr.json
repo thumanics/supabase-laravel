@@ -3818,6 +3818,12 @@
       "currency": "Devise"
     },
     "entries": {
+      "more_filters": "Plus de filtres",
+      "none_title": "Aucune écriture pour le moment",
+      "none_text": "Les écritures viennent des paiements aboutis (mobile money) et des règles des modules : elles sont écrites en brouillon, puis validées. Configurez une règle, ou attendez un premier paiement abouti.",
+      "go_rules": "Voir les règles",
+      "go_payments": "Voir les paiements",
+      "total": "Total",
       "empty": "Aucune écriture pour ces filtres.",
       "detail": "Détail de l’écriture",
       "is_reversal": "Contre-passation",
@@ -3831,6 +3837,8 @@
       "immutable": "Une écriture validée ne se modifie plus : on la corrige par une contre-passation."
     },
     "accounts": {
+      "edit": "Modifier le compte",
+      "empty": "Aucun compte pour ces filtres.",
       "active": "Actif",
       "inactive": "Inactif",
       "add": "Ajouter un compte",
@@ -3859,6 +3867,7 @@
       "revenue": "Produit"
     },
     "journals": {
+      "edit": "Modifier le journal",
       "add": "Ajouter un journal",
       "code_hint": "2 à 8 lettres ou chiffres, ex. VT."
     },
@@ -3943,6 +3952,13 @@
       "closed_done": "Période clôturée, {{validated}} écritures validées."
     },
     "exports": {
+      "journal_short": "Toutes les lignes par journal et date",
+      "ledger_short": "Mouvements et soldes de chaque compte",
+      "balance_short": "Soldes d’ouverture, mouvements, clôture",
+      "entries_short": "Fichier d’import pour un logiciel comptable",
+      "csv_title": "Options du CSV",
+      "csv_help": "Réglées dans l’onglet Règles ; elles s’appliquent à tous les exports CSV.",
+      "csv_change": "Modifier dans Règles",
       "title": "Exporter",
       "help": "Le fichier est préparé à la demande ; le lien est signé, valable une minute et ne sert qu’une fois.",
       "report": "État",
