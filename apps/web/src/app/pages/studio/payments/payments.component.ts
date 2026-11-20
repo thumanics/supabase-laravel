@@ -1,16 +1,23 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, LOCALE_ID, OnInit, computed, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MAT_DATE_FORMATS, MatDateFormats } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { tabQuery } from 'src/app/shared/tab-query/tab-query';
 import { OpsError } from '../ops/ops-http';
 import {
+  CollectedTotals,
   EMPTY_PAYMENT_FILTERS,
   PAYMENT_PROVIDERS,
   PAYMENT_STATUSES,
@@ -21,17 +28,37 @@ import {
   PaymentsOverview,
   PaymentsPage,
   PaymentsService,
+  formatAmount,
   paymentTone,
-  successTone
+  relativeTime,
+  successTone,
+  toIsoDay
 } from './payments.service';
 
 /**
- * Studio › Paiements: one card per provider (mode, configured or not, last
- * webhook, success rate of the last 24 hours), the payments with filters
- * (status, provider, dates, amount), a drawer with the event timeline of a
- * payment ("refresh status", and "refund" for Wave, behind the reauthentication),
- * and a test payment in test mode only. Credentials, modes and limits are set in
- * Studio › Configuration. The API never sends a token or a whole number.
+ * The date shown in the range picker, as the rest of the app writes it
+ * (LanguageService): day first in French and Portuguese, month first in
+ * English. The default format of the Moment adapter is the English one
+ * whatever the language, hence "mm/dd/yyyy" in a French screen.
+ */
+export function paymentDateFormats(): MatDateFormats {
+  const language = inject(TranslateService).currentLang;
+  const dateInput = language === 'fr' || language === 'pt' ? 'DD/MM/YYYY' : language === 'en' ? 'MM/DD/YYYY' : 'YYYY-MM-DD';
+  return {
+    parse: { dateInput },
+    display: { dateInput, monthYearLabel: 'MMM YYYY', dateA11yLabel: 'LL', monthYearA11yLabel: 'MMMM YYYY' }
+  };
+}
+
+/**
+ * Studio › Paiements, in tabs (`?tab=`): the overview (KPI tiles of the last 24
+ * hours, then one card per provider: mode, configured or not, last webhook,
+ * counts, the webhook URL to copy), the payments (one filter row: status,
+ * provider, date range, amounts under "more filters"; a dense table) and a test
+ * payment in test mode only. A row opens a drawer with the event timeline of
+ * the payment ("refresh status", and "refund" for Wave, behind the
+ * reauthentication). Credentials, modes and limits are set in Studio ›
+ * Configuration. The API never sends a token or a whole number.
  */
 @Component({
   selector: 'vex-studio-payments',
@@ -39,21 +66,54 @@ import {
   imports: [
     DatePipe,
     MatButtonModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
+    MatTabsModule,
+    ReactiveFormsModule,
     RouterLink,
     TranslateModule
   ],
+  providers: [{ provide: MAT_DATE_FORMATS, useFactory: paymentDateFormats }],
   templateUrl: './payments.component.html',
   styles: `
+    .pm-kpis {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+
+    .pm-kpi {
+      border: 1px solid var(--vex-foreground-divider);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 12px 16px;
+    }
+
+    .pm-kpi__value {
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
     .pm-cards {
       display: grid;
       gap: 12px;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      padding: 0 24px;
+      grid-template-columns: minmax(0, 1fr);
+
+      @media (min-width: 768px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      @media (min-width: 1280px) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
     }
 
     .pm-card {
@@ -61,7 +121,8 @@ import {
       border-radius: 8px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
+      min-width: 0;
       padding: 14px 16px;
     }
 
@@ -72,15 +133,82 @@ import {
       gap: 8px;
     }
 
-    .pm-bar {
-      align-items: center;
+    .pm-link {
+      text-decoration: none;
+    }
+
+    .pm-chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px 16px;
+      gap: 4px;
+    }
 
-      mat-form-field {
+    .pm-chip {
+      border: 1px solid var(--vex-foreground-divider);
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 1px 6px;
+    }
+
+    .pm-copy {
+      align-items: center;
+      background: var(--vex-background-hover);
+      border-radius: 6px;
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+      padding: 2px 4px 2px 10px;
+    }
+
+    .pm-copy code {
+      flex: 1 1 auto;
+      font-size: 12px;
+      min-width: 0;
+    }
+
+    .pm-bar {
+      gap: 8px 12px;
+
+      .pm-field {
         min-width: 150px;
       }
+
+      .pm-field--range {
+        min-width: 260px;
+      }
+    }
+
+    .pm-pager {
+      border-bottom: 0;
+      justify-content: flex-end;
+    }
+
+    .pm-num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pm-empty {
+      align-items: center;
+      color: var(--vex-foreground-secondary-text);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 48px 24px;
+      text-align: center;
+
+      mat-icon {
+        font-size: 48px;
+        height: 48px;
+        opacity: 0.5;
+        width: 48px;
+      }
+    }
+
+    .pm-empty__title {
+      color: var(--vex-foreground-text);
+      font-weight: 500;
+      margin: 0;
     }
 
     .pm-drawer {
@@ -110,6 +238,8 @@ export class PaymentsComponent implements OnInit {
   private readonly api = inject(PaymentsService);
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
+  private readonly clipboard = inject(Clipboard);
+  private readonly locale = inject(LOCALE_ID);
 
   protected readonly statuses = PAYMENT_STATUSES;
   protected readonly providers = PAYMENT_PROVIDERS;
@@ -119,6 +249,12 @@ export class PaymentsComponent implements OnInit {
   readonly overview = signal<PaymentsOverview | null>(null);
   readonly page = signal<PaymentsPage | null>(null);
   readonly filters = signal<PaymentFilters>({ ...EMPTY_PAYMENT_FILTERS });
+  /** The date range of the filter row (a Date, or a Moment with the Moment adapter). */
+  readonly range = new FormGroup({ start: new FormControl<unknown>(null), end: new FormControl<unknown>(null) });
+  /** The amount filters sit under "more filters". */
+  readonly moreFilters = signal(false);
+  /** Succeeded payments of the last 24 hours, added up per currency. */
+  readonly collected = signal<CollectedTotals | null>(null);
   readonly loading = signal(false);
   readonly error = signal<OpsError | null>(null);
   readonly logError = signal<OpsError | null>(null);
@@ -141,13 +277,34 @@ export class PaymentsComponent implements OnInit {
     return card !== null && Number.isFinite(amount) && amount > 0 && (!card.requires_phone || this.testPhone().trim().length >= 8);
   });
 
+  /** Tabs shown; the active one lives in the URL (`?tab=`). The test one exists in test mode only. */
+  readonly tabIds = computed(() => ['overview', 'payments', ...(this.testable().length > 0 ? ['test'] : [])]);
+  readonly tabs = tabQuery(() => this.tabIds());
+
+  /** The tiles of the overview, added up over the providers. */
+  readonly kpis = computed(() => {
+    const cards = this.overview()?.providers ?? [];
+    const count = cards.reduce((sum, card) => sum + card.count_24h, 0);
+    const pending = cards.reduce((sum, card) => sum + card.pending_24h, 0);
+    let ended = 0;
+    let won = 0;
+    for (const card of cards) {
+      const done = Math.max(0, card.count_24h - card.pending_24h);
+      ended += done;
+      won += card.success_rate_24h === null ? 0 : (card.success_rate_24h * done) / 100;
+    }
+    return { count, pending, rate: ended > 0 ? Math.round((won * 1000) / ended) / 10 : null };
+  });
+
+  readonly collectedCurrencies = computed(() => Object.keys(this.collected()?.totals ?? {}).sort());
+
   ngOnInit(): void {
     void this.load();
   }
 
   async load(): Promise<void> {
     this.loading.set(true);
-    const [overview] = await Promise.all([this.api.overview(), this.loadList()]);
+    const [overview] = await Promise.all([this.api.overview(), this.loadList(), this.loadCollected()]);
     this.error.set(overview.error);
     if (overview.data) {
       this.overview.set(overview.data);
@@ -157,6 +314,12 @@ export class PaymentsComponent implements OnInit {
       }
     }
     this.loading.set(false);
+  }
+
+  /** The amounts collected over 24 hours: a failure leaves the tile empty, the page does not depend on it. */
+  private async loadCollected(): Promise<void> {
+    const { data } = await this.api.collected(new Date(Date.now() - 24 * 3_600_000));
+    this.collected.set(data);
   }
 
   async loadList(): Promise<void> {
@@ -172,11 +335,23 @@ export class PaymentsComponent implements OnInit {
     void this.loadList();
   }
 
-  setText(field: 'from' | 'to' | 'min_amount' | 'max_amount', event: Event): void {
+  setText(field: 'min_amount' | 'max_amount', event: Event): void {
     this.setFilter({ [field]: (event.target as HTMLInputElement).value });
   }
 
+  /** The range picker sent a start or an end: filter once both are set, or both cleared. */
+  applyRange(): void {
+    const { start, end } = this.range.getRawValue();
+    const from = toIsoDay(start);
+    const to = toIsoDay(end);
+    if ((from && !to) || (!from && to)) {
+      return;
+    }
+    this.setFilter({ from, to });
+  }
+
   resetFilters(): void {
+    this.range.reset();
     this.filters.set({ ...EMPTY_PAYMENT_FILTERS });
     void this.loadList();
   }
@@ -265,6 +440,22 @@ export class PaymentsComponent implements OnInit {
     this.selected.set(data);
     this.snackbar.open(this.translate.instant('studio_payments.test.done'), undefined, { duration: 4000 });
     void this.load();
+  }
+
+  /** An amount in minor units with its currency, in the language of the screen (XOF without decimals). */
+  money(minor: number, currency: string): string {
+    return formatAmount(minor, currency, this.overview()?.meta.exponents, this.locale);
+  }
+
+  /** "il y a 5 minutes". */
+  ago(iso: string | null): string {
+    return relativeTime(iso, Date.now(), this.locale);
+  }
+
+  /** Copies a webhook URL to declare at the provider. */
+  copy(url: string): void {
+    this.clipboard.copy(url);
+    this.snackbar.open(this.translate.instant('studio_payments.copied'), undefined, { duration: 2000 });
   }
 
   /** Whether the provider can take payments now. */

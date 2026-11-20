@@ -203,6 +203,7 @@
     "studio-alerts": "Alertas",
     "studio-sms": "SMS",
     "studio-payments": "Pagamentos",
+    "studio-accounting": "Contabilidade",
     "studio-features": "Módulos da plataforma"
   },
   "settings_page": {
@@ -216,7 +217,11 @@
     "save": "Guardar",
     "saved": "Definições guardadas.",
     "save_error": "Não foi possível guardar as definições.",
-    "photo_alt": "Fotografia atual"
+    "photo_alt": "Fotografia atual",
+    "tabs": {
+      "maintenance": "Manutenção",
+      "profile": "Perfil"
+    }
   },
   "menu_category": {
     "general": "Geral",
@@ -1731,7 +1736,11 @@
       "pending_one": "{{count}} alteração por guardar",
       "sections": {
         "access": "Criação de contas e acesso",
-        "limits": "Palavras-passe, sessões e tokens"
+        "limits": "Palavras-passe, sessões e tokens",
+        "sessions": "Sessões e tokens",
+        "second_factor": "Segundo fator",
+        "methods": "Métodos de início de sessão",
+        "captcha": "Captcha"
       },
       "reset_hint": "Os valores da configuração são repostos; nada é guardado antes de «Guardar».",
       "captcha": {
@@ -1741,6 +1750,14 @@
         "configured": "Chaves definidas",
         "not_configured": "Chaves em falta",
         "env_hint": "Variáveis a definir no servidor:"
+      },
+      "tabs": {
+        "registration": "Registo e palavras-passe",
+        "sessions": "Sessões e tokens",
+        "second_factor": "Segundo fator",
+        "methods": "Métodos de início de sessão",
+        "captcha": "Captcha",
+        "application": "Aplicação"
       }
     },
     "jobs": {
@@ -2779,6 +2796,18 @@
       "on": "Ativado",
       "off": "Desativado",
       "not_set": "não definido"
+    },
+    "tabs": {
+      "captcha": "Captcha",
+      "sms": "SMS",
+      "backups": "Cópias de segurança",
+      "graphql": "GraphQL",
+      "sync": "Sincronização",
+      "metrics": "Métricas",
+      "log_drains": "Registos externos",
+      "payments": "Pagamentos",
+      "misc": "Outros",
+      "env": "Mantido no ambiente"
     }
   },
   "studio_database": {
@@ -3706,6 +3735,11 @@
         "description": "Pagamentos Wave, Orange Money e MTN MoMo para as aplicações (/api/payments), webhooks verificados e reconciliação.",
         "effect": "Os pagamentos e os seus webhooks respondem 404, a reconciliação pára e o ecrã Pagamentos desaparece; os dados são conservados."
       },
+      "accounting": {
+        "name": "Contabilidade SYSCOHADA",
+        "description": "Lançamentos, plano de contas, diários, encerramento de períodos e exportações (diário, razão, balancete); os pagamentos mobile money são contabilizados.",
+        "effect": "Os ecrãs e exportações de contabilidade respondem 404, os pagamentos deixam de ser contabilizados e o ecrã Contabilidade desaparece; os lançamentos são conservados."
+      },
       "log_drains": {
         "name": "Registos externos",
         "description": "Exportação dos registos, da atividade e da auditoria para HTTP, Loki, Sentry ou S3.",
@@ -3751,6 +3785,217 @@
       }
     }
   },
+  "studio_accounting": {
+    "title": "Contabilidade",
+    "tabs": {
+      "entries": "Lançamentos",
+      "accounts": "Plano de contas",
+      "journals": "Diários",
+      "rules": "Regras",
+      "periods": "Períodos",
+      "exports": "Exportações"
+    },
+    "status": {
+      "draft": "Rascunho",
+      "validated": "Validado"
+    },
+    "previous": "Anterior",
+    "next": "Seguinte",
+    "page": "Página {{page}} de {{last}} · {{total}} lançamentos",
+    "fields": {
+      "journal": "Diário",
+      "account": "Conta",
+      "piece": "Documento",
+      "label": "Descrição",
+      "amount": "Montante",
+      "reference": "Referência",
+      "debit": "Débito",
+      "credit": "Crédito",
+      "number": "Número",
+      "class": "Classe",
+      "type": "Tipo",
+      "code": "Código",
+      "currency": "Moeda"
+    },
+    "entries": {
+      "empty": "Nenhum lançamento para estes filtros.",
+      "detail": "Detalhe do lançamento",
+      "is_reversal": "Estorno",
+      "reversed": "Estornado",
+      "source": "Origem",
+      "validate": "Validar lançamento",
+      "validated": "Lançamento validado.",
+      "reverse": "Estornar",
+      "reverse_date": "Data do estorno (hoje por defeito)",
+      "reversal_done": "Estorno registado.",
+      "immutable": "Um lançamento validado já não se altera: corrige-se com um estorno."
+    },
+    "accounts": {
+      "active": "Ativo",
+      "inactive": "Inativo",
+      "add": "Adicionar uma conta",
+      "number_hint": "Apenas algarismos; a classe é o primeiro algarismo.",
+      "label_fr": "Descrição (francês)",
+      "label_en": "Descrição (inglês, opcional)",
+      "label_pt": "Descrição (português, opcional)"
+    },
+    "classes": {
+      "1": "1 · Recursos duradouros",
+      "2": "2 · Ativo imobilizado",
+      "3": "3 · Existências",
+      "4": "4 · Terceiros",
+      "5": "5 · Tesouraria",
+      "6": "6 · Gastos",
+      "7": "7 · Rendimentos",
+      "8": "8 · Outros gastos e rendimentos",
+      "9": "9 · Compromissos e analítica"
+    },
+    "account_types": {
+      "heading": "Título (não lançável)",
+      "general": "Geral",
+      "third_party": "Terceiro",
+      "treasury": "Tesouraria",
+      "expense": "Gasto",
+      "revenue": "Rendimento"
+    },
+    "journals": {
+      "add": "Adicionar um diário",
+      "code_hint": "2 a 8 letras ou algarismos, ex. VT."
+    },
+    "journal_types": {
+      "sales": "Vendas",
+      "purchases": "Compras",
+      "bank": "Banco",
+      "cash": "Caixa",
+      "mobile_money": "Mobile money",
+      "misc": "Operações diversas"
+    },
+    "rules": {
+      "settings": "Parâmetros",
+      "start_month": "Primeiro mês do exercício",
+      "start_month_hint": "Alterável enquanto não existir nenhum lançamento.",
+      "separator": "Separador CSV",
+      "decimal": "Separador decimal",
+      "date_format": "Formato das datas (CSV)",
+      "tab": "Tabulação",
+      "payments": "Pagamentos mobile money",
+      "payments_help": "Um pagamento concluído é lançado no diário escolhido: débito da conta de tesouraria do fornecedor, crédito da conta abaixo. Um reembolso gera um estorno.",
+      "payments_enabled": "Contabilizar os pagamentos",
+      "credit_account": "Conta creditada",
+      "credit_hint": "411 Clientes (por defeito) ou 706 Serviços vendidos.",
+      "fee_account": "Conta de comissões do fornecedor",
+      "treasury": "Tesouraria: {{provider}}",
+      "modules": "Módulos: geração de lançamentos",
+      "modules_help": "Para cada módulo, indique os campos que dão a data, o montante e as contas. Pré-visualização, geração de rascunhos e validação.",
+      "new_rule": "Nova regra",
+      "edit_rule": "Editar a regra",
+      "none": "Nenhuma regra de módulo.",
+      "preview": "Pré-visualizar",
+      "generate": "Gerar rascunhos",
+      "preview_of": "Pré-visualização: {{name}}",
+      "module": "Módulo",
+      "name": "Nome da regra",
+      "date_field": "Campo de data",
+      "amount_field": "Campo de montante",
+      "label_template": "Modelo de descrição",
+      "label_hint": "Ex. Fatura {numero} - {client}: os {campos} do módulo.",
+      "piece_field": "Campo de referência do documento (opcional)",
+      "debit": "Conta debitada",
+      "credit": "Conta creditada",
+      "fixed_account": "Conta fixa",
+      "account_from_field": "Conta lida de um campo",
+      "account_field": "Campo do número da conta",
+      "condition_field": "Condição: campo (opcional)",
+      "condition_value": "Condição: valor",
+      "module_required": "Escolha um módulo.",
+      "saved": "Parâmetros guardados.",
+      "totals": "{{records}} registos · {{fresh}} a lançar ({{amount}}) · {{existing}} já contabilizados · {{errors}} com erro · {{created}} rascunhos criados",
+      "truncated": "Só as primeiras linhas são mostradas; os totais cobrem todo o módulo.",
+      "row": {
+        "new": "A lançar",
+        "existing": "Já lançado",
+        "created": "Rascunho criado",
+        "error": "Erro"
+      }
+    },
+    "months": {
+      "1": "Janeiro",
+      "2": "Fevereiro",
+      "3": "Março",
+      "4": "Abril",
+      "5": "Maio",
+      "6": "Junho",
+      "7": "Julho",
+      "8": "Agosto",
+      "9": "Setembro",
+      "10": "Outubro",
+      "11": "Novembro",
+      "12": "Dezembro"
+    },
+    "periods": {
+      "help": "Encerrar um período valida os seus rascunhos e proíbe novos lançamentos nessas datas. Um período encerrado não se reabre.",
+      "year": "Exercício {{year}}",
+      "drafts": "Rascunhos",
+      "closed": "Encerrado",
+      "open": "Aberto",
+      "close": "Encerrar",
+      "confirm": "Confirmar o encerramento ({{drafts}} rascunhos validados)",
+      "closed_done": "Período encerrado, {{validated}} lançamentos validados."
+    },
+    "exports": {
+      "title": "Exportar",
+      "help": "O ficheiro é preparado a pedido; a ligação é assinada, válida durante um minuto e serve uma só vez.",
+      "report": "Mapa",
+      "format": "Formato",
+      "drafts": "Incluir rascunhos",
+      "drafts_help": "Por defeito, só os lançamentos validados constam dos mapas.",
+      "journal_help": "Todas as linhas de lançamento, por diário e data, com totais de débito e crédito.",
+      "ledger_help": "Movimentos de cada conta com saldo de abertura e saldo progressivo.",
+      "balance_help": "Saldos de abertura, movimentos e saldos de fecho por conta, com subtotais por classe.",
+      "entries_help": "Uma linha por linha de lançamento (JournalCode, EcritureNum, EcritureDate, CompteNum, Debit, Credit…), disposição próxima do FEC, para importar num programa de contabilidade.",
+      "download": "Descarregar",
+      "error": "Não foi possível preparar o ficheiro."
+    },
+    "reports": {
+      "journal": "Diário geral",
+      "ledger": "Razão por conta",
+      "balance": "Balancete geral",
+      "entries": "Lançamentos (importação)"
+    },
+    "errors": {
+      "unbalanced": "O lançamento não está equilibrado: débito e crédito têm de ser iguais.",
+      "period_closed": "O período desta data está encerrado.",
+      "invalid_account": "Conta desconhecida, inativa ou não lançável.",
+      "invalid_entry": "Lançamento inválido: pelo menos duas linhas, um montante positivo no débito ou no crédito.",
+      "invalid_journal": "Diário desconhecido ou inativo.",
+      "not_validated": "Só um lançamento validado se estorna.",
+      "already_validated": "Um lançamento validado não se altera nem se elimina.",
+      "already_reversed": "Este lançamento já foi estornado.",
+      "not_reversible": "Um estorno não se estorna.",
+      "invalid_amount": "Montante em falta ou inválido.",
+      "too_large": "Mapa demasiado grande para PDF: exporte em CSV."
+    },
+    "rule_errors": {
+      "required": "obrigatório",
+      "unknown_field": "campo inexistente no módulo",
+      "wrong_type": "tipo de campo inadequado",
+      "unknown_journal": "diário desconhecido",
+      "unknown_currency": "moeda desconhecida",
+      "unknown_account": "conta desconhecida ou não lançável",
+      "invalid": "valor inválido"
+    },
+    "rule_fields": {
+      "journal": "Diário",
+      "currency": "Moeda",
+      "label_template": "Modelo de descrição",
+      "date_field": "Campo de data",
+      "amount_field": "Campo de montante",
+      "piece_field": "Campo do documento",
+      "debit": "Conta debitada",
+      "credit": "Conta creditada",
+      "condition": "Condição"
+    }
+  },
   "studio_payments": {
     "title": "Pagamentos",
     "configuration": "Configuração",
@@ -3760,7 +4005,7 @@
       "production": "Produção"
     },
     "state": {
-      "ready": "Pronto",
+      "ready": "Configurado",
       "not_configured": "Não configurado",
       "disabled": "Desativado"
     },
@@ -3785,7 +4030,8 @@
       "status": "Estado",
       "provider": "Fornecedor",
       "min_amount": "Montante mínimo (unidade menor)",
-      "max_amount": "Montante máximo (unidade menor)"
+      "max_amount": "Montante máximo (unidade menor)",
+      "more": "Mais filtros"
     },
     "list": {
       "title": "Pagamentos",
@@ -3796,7 +4042,9 @@
       "reference": "Referência",
       "previous": "Anterior",
       "next": "Seguinte",
-      "page": "Página {{page}} de {{last}} · {{total}} pagamentos"
+      "page": "Página {{page}} de {{last}} · {{total}} pagamentos",
+      "empty_hint": "Altere ou reponha os filtros para ver outros pagamentos.",
+      "phone": "Número"
     },
     "detail": {
       "title": "Detalhe do pagamento",
@@ -3829,7 +4077,24 @@
     },
     "errors": {
       "throttled": "Demasiados pedidos: tente novamente daqui a pouco."
-    }
+    },
+    "tabs": {
+      "overview": "Visão geral",
+      "payments": "Pagamentos",
+      "test": "Pagamento de teste"
+    },
+    "kpi": {
+      "count": "Pagamentos (24 h)",
+      "rate": "Taxa de sucesso (24 h)",
+      "amount": "Cobrado (24 h)",
+      "pending": "Pendentes"
+    },
+    "webhook": {
+      "label": "URL do webhook",
+      "copy": "Copiar o URL",
+      "help": "A declarar junto do fornecedor."
+    },
+    "copied": "Copiado"
   },
   "studio_sms": {
     "title": "SMS",
@@ -3912,6 +4177,11 @@
     },
     "errors": {
       "throttled": "Demasiadas tentativas: aguarde um minuto."
+    },
+    "tabs": {
+      "state": "Estado",
+      "log": "Registo",
+      "test": "Teste e webhook"
     }
   },
   "studio_alerts": {

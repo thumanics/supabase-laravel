@@ -215,6 +215,7 @@
     "studio-alerts": "Alertes",
     "studio-sms": "SMS",
     "studio-payments": "Paiements",
+    "studio-accounting": "Comptabilité",
     "studio-features": "Modules de la plateforme"
   },
   "settings_page": {
@@ -228,7 +229,11 @@
     "save": "Enregistrer",
     "saved": "Paramètres enregistrés.",
     "save_error": "L'enregistrement a échoué.",
-    "photo_alt": "Photo actuelle"
+    "photo_alt": "Photo actuelle",
+    "tabs": {
+      "maintenance": "Maintenance",
+      "profile": "Profil"
+    }
   },
   "menu_category": {
     "general": "Général",
@@ -1731,7 +1736,11 @@
       "pending_one": "{{count}} modification non enregistrée",
       "sections": {
         "access": "Inscriptions et accès",
-        "limits": "Mots de passe, sessions et jetons"
+        "limits": "Mots de passe, sessions et jetons",
+        "sessions": "Sessions et jetons",
+        "second_factor": "Second facteur",
+        "methods": "Méthodes de connexion",
+        "captcha": "Captcha"
       },
       "reset_hint": "Les valeurs de la configuration sont reprises ; rien n'est enregistré avant « Enregistrer ».",
       "captcha": {
@@ -1741,6 +1750,14 @@
         "configured": "Clés configurées",
         "not_configured": "Clés manquantes",
         "env_hint": "Variables à définir sur le serveur :"
+      },
+      "tabs": {
+        "registration": "Inscription et mots de passe",
+        "sessions": "Sessions et jetons",
+        "second_factor": "Second facteur",
+        "methods": "Méthodes de connexion",
+        "captcha": "Captcha",
+        "application": "Application"
       }
     },
     "jobs": {
@@ -2779,6 +2796,18 @@
       "on": "Activé",
       "off": "Désactivé",
       "not_set": "non défini"
+    },
+    "tabs": {
+      "captcha": "Captcha",
+      "sms": "SMS",
+      "backups": "Sauvegardes",
+      "graphql": "GraphQL",
+      "sync": "Synchronisation",
+      "metrics": "Métriques",
+      "log_drains": "Journaux externes",
+      "payments": "Paiements",
+      "misc": "Divers",
+      "env": "Gardé dans l’environnement"
     }
   },
   "studio_database": {
@@ -3706,6 +3735,11 @@
         "description": "Paiements Wave, Orange Money et MTN MoMo pour les applications (/api/payments), webhooks vérifiés et réconciliation.",
         "effect": "Les paiements et leurs webhooks répondent 404, la réconciliation s’arrête et l’écran Paiements disparaît ; les données sont conservées."
       },
+      "accounting": {
+        "name": "Comptabilité SYSCOHADA",
+        "description": "Écritures, plan comptable, journaux, clôture des périodes et exports (journal, grand livre, balance) ; les paiements mobile money sont comptabilisés.",
+        "effect": "Les écrans et exports de comptabilité répondent 404, les paiements ne sont plus comptabilisés et l’écran Comptabilité disparaît ; les écritures sont conservées."
+      },
       "log_drains": {
         "name": "Journaux externes",
         "description": "Export des journaux, de l’activité et de l’audit vers HTTP, Loki, Sentry ou S3.",
@@ -3751,6 +3785,217 @@
       }
     }
   },
+  "studio_accounting": {
+    "title": "Comptabilité",
+    "tabs": {
+      "entries": "Écritures",
+      "accounts": "Plan comptable",
+      "journals": "Journaux",
+      "rules": "Règles",
+      "periods": "Périodes",
+      "exports": "Exports"
+    },
+    "status": {
+      "draft": "Brouillon",
+      "validated": "Validée"
+    },
+    "previous": "Précédent",
+    "next": "Suivant",
+    "page": "Page {{page}} sur {{last}} · {{total}} écritures",
+    "fields": {
+      "journal": "Journal",
+      "account": "Compte",
+      "piece": "Pièce",
+      "label": "Libellé",
+      "amount": "Montant",
+      "reference": "Référence",
+      "debit": "Débit",
+      "credit": "Crédit",
+      "number": "Numéro",
+      "class": "Classe",
+      "type": "Type",
+      "code": "Code",
+      "currency": "Devise"
+    },
+    "entries": {
+      "empty": "Aucune écriture pour ces filtres.",
+      "detail": "Détail de l’écriture",
+      "is_reversal": "Contre-passation",
+      "reversed": "Contre-passée",
+      "source": "Origine",
+      "validate": "Valider l’écriture",
+      "validated": "Écriture validée.",
+      "reverse": "Contre-passer",
+      "reverse_date": "Date de la contre-passation (aujourd’hui par défaut)",
+      "reversal_done": "Contre-passation enregistrée.",
+      "immutable": "Une écriture validée ne se modifie plus : on la corrige par une contre-passation."
+    },
+    "accounts": {
+      "active": "Actif",
+      "inactive": "Inactif",
+      "add": "Ajouter un compte",
+      "number_hint": "Chiffres uniquement ; la classe est le premier chiffre.",
+      "label_fr": "Libellé (français)",
+      "label_en": "Libellé (anglais, facultatif)",
+      "label_pt": "Libellé (portugais, facultatif)"
+    },
+    "classes": {
+      "1": "1 · Ressources durables",
+      "2": "2 · Actif immobilisé",
+      "3": "3 · Stocks",
+      "4": "4 · Tiers",
+      "5": "5 · Trésorerie",
+      "6": "6 · Charges",
+      "7": "7 · Produits",
+      "8": "8 · Autres charges et produits",
+      "9": "9 · Engagements et analytique"
+    },
+    "account_types": {
+      "heading": "Titre (non imputable)",
+      "general": "Général",
+      "third_party": "Tiers",
+      "treasury": "Trésorerie",
+      "expense": "Charge",
+      "revenue": "Produit"
+    },
+    "journals": {
+      "add": "Ajouter un journal",
+      "code_hint": "2 à 8 lettres ou chiffres, ex. VT."
+    },
+    "journal_types": {
+      "sales": "Ventes",
+      "purchases": "Achats",
+      "bank": "Banque",
+      "cash": "Caisse",
+      "mobile_money": "Mobile money",
+      "misc": "Opérations diverses"
+    },
+    "rules": {
+      "settings": "Paramètres",
+      "start_month": "Premier mois de l’exercice",
+      "start_month_hint": "Modifiable tant qu’aucune écriture n’existe.",
+      "separator": "Séparateur CSV",
+      "decimal": "Séparateur décimal",
+      "date_format": "Format des dates (CSV)",
+      "tab": "Tabulation",
+      "payments": "Paiements mobile money",
+      "payments_help": "Un paiement abouti est comptabilisé au journal choisi : débit du compte de trésorerie du fournisseur, crédit du compte ci-dessous. Un remboursement donne une contre-passation.",
+      "payments_enabled": "Comptabiliser les paiements",
+      "credit_account": "Compte crédité",
+      "credit_hint": "411 Clients (par défaut) ou 706 Services vendus.",
+      "fee_account": "Compte des frais du fournisseur",
+      "treasury": "Trésorerie : {{provider}}",
+      "modules": "Modules : génération des écritures",
+      "modules_help": "Pour chaque module, indiquez les champs qui donnent la date, le montant et les comptes. Aperçu, puis génération de brouillons, puis validation.",
+      "new_rule": "Nouvelle règle",
+      "edit_rule": "Modifier la règle",
+      "none": "Aucune règle de module.",
+      "preview": "Aperçu",
+      "generate": "Générer les brouillons",
+      "preview_of": "Aperçu : {{name}}",
+      "module": "Module",
+      "name": "Nom de la règle",
+      "date_field": "Champ date",
+      "amount_field": "Champ montant",
+      "label_template": "Modèle de libellé",
+      "label_hint": "Ex. Facture {numero} - {client} : les {champs} du module.",
+      "piece_field": "Champ référence de pièce (facultatif)",
+      "debit": "Compte débité",
+      "credit": "Compte crédité",
+      "fixed_account": "Compte fixe",
+      "account_from_field": "Compte lu dans un champ",
+      "account_field": "Champ du numéro de compte",
+      "condition_field": "Condition : champ (facultatif)",
+      "condition_value": "Condition : valeur",
+      "module_required": "Choisissez un module.",
+      "saved": "Paramètres enregistrés.",
+      "totals": "{{records}} enregistrements · {{fresh}} à écrire ({{amount}}) · {{existing}} déjà comptabilisés · {{errors}} en erreur · {{created}} brouillons créés",
+      "truncated": "Seules les premières lignes sont affichées ; les totaux portent sur tout le module.",
+      "row": {
+        "new": "À écrire",
+        "existing": "Déjà écrit",
+        "created": "Brouillon créé",
+        "error": "Erreur"
+      }
+    },
+    "months": {
+      "1": "Janvier",
+      "2": "Février",
+      "3": "Mars",
+      "4": "Avril",
+      "5": "Mai",
+      "6": "Juin",
+      "7": "Juillet",
+      "8": "Août",
+      "9": "Septembre",
+      "10": "Octobre",
+      "11": "Novembre",
+      "12": "Décembre"
+    },
+    "periods": {
+      "help": "Clôturer une période valide ses brouillons et interdit toute nouvelle écriture à ces dates. Une période clôturée ne se rouvre pas.",
+      "year": "Exercice {{year}}",
+      "drafts": "Brouillons",
+      "closed": "Clôturée",
+      "open": "Ouverte",
+      "close": "Clôturer",
+      "confirm": "Confirmer la clôture ({{drafts}} brouillons validés)",
+      "closed_done": "Période clôturée, {{validated}} écritures validées."
+    },
+    "exports": {
+      "title": "Exporter",
+      "help": "Le fichier est préparé à la demande ; le lien est signé, valable une minute et ne sert qu’une fois.",
+      "report": "État",
+      "format": "Format",
+      "drafts": "Inclure les brouillons",
+      "drafts_help": "Par défaut, seules les écritures validées figurent dans les états.",
+      "journal_help": "Toutes les lignes d’écriture, par journal et par date, avec les totaux débit et crédit.",
+      "ledger_help": "Mouvements de chaque compte avec solde d’ouverture et solde progressif.",
+      "balance_help": "Soldes d’ouverture, mouvements et soldes de clôture par compte, avec sous-totaux par classe.",
+      "entries_help": "Une ligne par ligne d’écriture (JournalCode, EcritureNum, EcritureDate, CompteNum, Debit, Credit…), disposition proche du FEC, pour l’import dans un logiciel comptable.",
+      "download": "Télécharger",
+      "error": "Impossible de préparer le fichier."
+    },
+    "reports": {
+      "journal": "Journal général",
+      "ledger": "Grand livre par compte",
+      "balance": "Balance générale",
+      "entries": "Écritures (import logiciel)"
+    },
+    "errors": {
+      "unbalanced": "L’écriture n’est pas équilibrée : débit et crédit doivent être égaux.",
+      "period_closed": "La période de cette date est clôturée.",
+      "invalid_account": "Compte inconnu, inactif ou non imputable.",
+      "invalid_entry": "Écriture invalide : deux lignes au moins, un montant positif au débit ou au crédit.",
+      "invalid_journal": "Journal inconnu ou inactif.",
+      "not_validated": "Seule une écriture validée se contre-passe.",
+      "already_validated": "Une écriture validée ne se modifie ni ne se supprime.",
+      "already_reversed": "Cette écriture est déjà contre-passée.",
+      "not_reversible": "Une contre-passation ne se contre-passe pas.",
+      "invalid_amount": "Montant absent ou invalide.",
+      "too_large": "État trop volumineux pour un PDF : exportez-le en CSV."
+    },
+    "rule_errors": {
+      "required": "obligatoire",
+      "unknown_field": "champ absent du module",
+      "wrong_type": "type de champ inadapté",
+      "unknown_journal": "journal inconnu",
+      "unknown_currency": "devise inconnue",
+      "unknown_account": "compte inconnu ou non imputable",
+      "invalid": "valeur invalide"
+    },
+    "rule_fields": {
+      "journal": "Journal",
+      "currency": "Devise",
+      "label_template": "Modèle de libellé",
+      "date_field": "Champ date",
+      "amount_field": "Champ montant",
+      "piece_field": "Champ pièce",
+      "debit": "Compte débité",
+      "credit": "Compte crédité",
+      "condition": "Condition"
+    }
+  },
   "studio_payments": {
     "title": "Paiements",
     "configuration": "Configuration",
@@ -3760,7 +4005,7 @@
       "production": "Production"
     },
     "state": {
-      "ready": "Prêt",
+      "ready": "Configuré",
       "not_configured": "Non configuré",
       "disabled": "Désactivé"
     },
@@ -3785,7 +4030,8 @@
       "status": "Statut",
       "provider": "Fournisseur",
       "min_amount": "Montant minimum (unité mineure)",
-      "max_amount": "Montant maximum (unité mineure)"
+      "max_amount": "Montant maximum (unité mineure)",
+      "more": "Plus de filtres"
     },
     "list": {
       "title": "Paiements",
@@ -3796,7 +4042,9 @@
       "reference": "Référence",
       "previous": "Précédent",
       "next": "Suivant",
-      "page": "Page {{page}} sur {{last}} · {{total}} paiements"
+      "page": "Page {{page}} sur {{last}} · {{total}} paiements",
+      "empty_hint": "Modifiez ou réinitialisez les filtres pour voir d’autres paiements.",
+      "phone": "Numéro"
     },
     "detail": {
       "title": "Détail du paiement",
@@ -3829,7 +4077,24 @@
     },
     "errors": {
       "throttled": "Trop de demandes : réessayez dans un instant."
-    }
+    },
+    "tabs": {
+      "overview": "Vue d’ensemble",
+      "payments": "Paiements",
+      "test": "Paiement test"
+    },
+    "kpi": {
+      "count": "Paiements (24 h)",
+      "rate": "Taux de réussite (24 h)",
+      "amount": "Encaissé (24 h)",
+      "pending": "En attente"
+    },
+    "webhook": {
+      "label": "URL du webhook",
+      "copy": "Copier l’URL",
+      "help": "À déclarer chez le fournisseur."
+    },
+    "copied": "Copié"
   },
   "studio_sms": {
     "title": "SMS",
@@ -3912,6 +4177,11 @@
     },
     "errors": {
       "throttled": "Trop de tentatives : patientez une minute."
+    },
+    "tabs": {
+      "state": "État",
+      "log": "Journal",
+      "test": "Test et webhook"
     }
   },
   "studio_alerts": {

@@ -9,9 +9,11 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ReauthService } from 'src/app/auth/sign-in/reauth.service';
+import { tabQuery } from 'src/app/shared/tab-query/tab-query';
 import { OpsError } from '../ops/ops-http';
 import {
   ConfigurationService,
@@ -25,6 +27,34 @@ import {
 import { MetricsTokenDialogComponent } from './metrics-token-dialog.component';
 
 type SettingControl = FormControl<SettingValue>;
+
+/** One tab of the page: a settings group, or a few small ones under "Divers". */
+export interface ConfigurationTab {
+  id: string;
+  groups: PlatformSettingGroup[];
+}
+
+/** Tabs in order and the groups each one holds; a group listed nowhere goes to "misc". */
+export const CONFIGURATION_TABS: readonly { id: string; groups: readonly string[] }[] = [
+  { id: 'captcha', groups: ['captcha'] },
+  { id: 'sms', groups: ['sms'] },
+  { id: 'backups', groups: ['backups'] },
+  { id: 'graphql', groups: ['graphql'] },
+  { id: 'sync', groups: ['sync'] },
+  { id: 'metrics', groups: ['metrics'] },
+  { id: 'log_drains', groups: ['log_drains'] },
+  { id: 'payments', groups: ['payments'] },
+  { id: 'misc', groups: ['sql', 'rest', 'cron', 'alerts'] }
+];
+
+/** Tabs of the settings groups the API sent (no empty tab), "misc" taking the groups no tab names. */
+export function configurationTabs(groups: readonly PlatformSettingGroup[]): ConfigurationTab[] {
+  const named = new Set(CONFIGURATION_TABS.flatMap((tab) => tab.groups));
+  return CONFIGURATION_TABS.map((tab) => ({
+    id: tab.id,
+    groups: groups.filter((group) => tab.groups.includes(group.group) || (tab.id === 'misc' && !named.has(group.group)))
+  })).filter((tab) => tab.groups.length > 0);
+}
 
 /** Value shown by the control of a setting: a secret is write-only, hence always empty. */
 export function controlValue(item: PlatformSettingItem): SettingValue {
@@ -70,6 +100,7 @@ export function sentValue(item: PlatformSettingItem, raw: SettingValue): Setting
     MatProgressBarModule,
     MatSelectModule,
     MatSlideToggleModule,
+    MatTabsModule,
     RouterLink,
     TranslateModule
   ],
@@ -103,6 +134,27 @@ export class ConfigurationComponent implements OnInit {
     this.tick();
     const changed = Object.entries(this.form.controls).filter(([key, control]) => control.dirty && !this.resets().has(key) && !this.clears().has(key));
     return changed.length + this.resets().size + this.clears().size;
+  });
+
+  readonly tabList = computed(() => configurationTabs(this.groups()));
+  /** Tabs shown, the environment one last; the active one lives in the URL (`?tab=`). */
+  readonly tabIds = computed(() => [...this.tabList().map((tab) => tab.id), ...(this.envOnly().length > 0 ? ['env'] : [])]);
+  readonly tabs = tabQuery(() => this.tabIds());
+
+  /** Tabs holding a change not saved yet: a dot on their label. */
+  readonly dirtyTabs = computed(() => {
+    this.tick();
+    const touched = new Set<string>([...this.resets(), ...this.clears()]);
+    for (const [key, control] of Object.entries(this.form.controls)) {
+      if (control.dirty) {
+        touched.add(key);
+      }
+    }
+    return new Set(
+      this.tabList()
+        .filter((tab) => tab.groups.some((group) => group.items.some((item) => touched.has(item.key))))
+        .map((tab) => tab.id)
+    );
   });
 
   constructor() {

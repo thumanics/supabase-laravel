@@ -7,6 +7,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTabsModule } from '@angular/material/tabs';
+import { tabQuery } from 'src/app/shared/tab-query/tab-query';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { OpsError } from '../ops/ops-http';
@@ -49,6 +51,7 @@ export type ProviderHealth = 'ok' | 'warn' | 'down' | 'not_configured';
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
+    MatTabsModule,
     RouterLink,
     TranslateModule
   ],
@@ -58,7 +61,6 @@ export type ProviderHealth = 'ok' | 'warn' | 'down' | 'not_configured';
       display: grid;
       gap: 12px;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      padding: 0 24px;
     }
 
     .sm-card {
@@ -93,7 +95,6 @@ export type ProviderHealth = 'ok' | 'warn' | 'down' | 'not_configured';
       display: flex;
       flex-wrap: wrap;
       gap: 8px 16px;
-      padding: 0 24px;
 
       mat-form-field {
         min-width: 160px;
@@ -115,6 +116,9 @@ export class SmsComponent implements OnInit {
   protected readonly purposes = SMS_PURPOSES;
   protected readonly statusTone = smsStatusTone;
   protected readonly failureTone = failureTone;
+
+  /** Tabs of the page; the active one lives in the URL (`?tab=`). */
+  readonly tabs = tabQuery(() => ['state', 'log', 'test']);
 
   readonly overview = signal<SmsOverview | null>(null);
   readonly page = signal<SmsMessagesPage | null>(null);

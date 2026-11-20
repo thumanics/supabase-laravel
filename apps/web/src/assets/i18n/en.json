@@ -215,6 +215,7 @@
     "studio-alerts": "Alerts",
     "studio-sms": "SMS",
     "studio-payments": "Payments",
+    "studio-accounting": "Accounting",
     "studio-features": "Platform features"
   },
   "settings_page": {
@@ -228,7 +229,11 @@
     "save": "Save",
     "saved": "Settings saved.",
     "save_error": "The settings could not be saved.",
-    "photo_alt": "Current picture"
+    "photo_alt": "Current picture",
+    "tabs": {
+      "maintenance": "Maintenance",
+      "profile": "Profile"
+    }
   },
   "menu_category": {
     "general": "General",
@@ -1732,7 +1737,11 @@
       "pending_one": "{{count}} unsaved change",
       "sections": {
         "access": "Sign-ups and access",
-        "limits": "Passwords, sessions and tokens"
+        "limits": "Passwords, sessions and tokens",
+        "sessions": "Sessions and tokens",
+        "second_factor": "Second factor",
+        "methods": "Sign-in methods",
+        "captcha": "Captcha"
       },
       "reset_hint": "The configuration values are restored; nothing is stored before \"Save\".",
       "captcha": {
@@ -1742,6 +1751,14 @@
         "configured": "Keys set",
         "not_configured": "Keys missing",
         "env_hint": "Variables to set on the server:"
+      },
+      "tabs": {
+        "registration": "Sign-up and passwords",
+        "sessions": "Sessions and tokens",
+        "second_factor": "Second factor",
+        "methods": "Sign-in methods",
+        "captcha": "Captcha",
+        "application": "Application"
       }
     },
     "jobs": {
@@ -2780,6 +2797,18 @@
       "on": "On",
       "off": "Off",
       "not_set": "not set"
+    },
+    "tabs": {
+      "captcha": "Captcha",
+      "sms": "SMS",
+      "backups": "Backups",
+      "graphql": "GraphQL",
+      "sync": "Synchronization",
+      "metrics": "Metrics",
+      "log_drains": "External logs",
+      "payments": "Payments",
+      "misc": "Other",
+      "env": "Kept in the environment"
     }
   },
   "studio_database": {
@@ -3707,6 +3736,11 @@
         "description": "Wave, Orange Money and MTN MoMo payments for applications (/api/payments), verified webhooks and reconciliation.",
         "effect": "Payments and their webhooks answer 404, reconciliation stops and the Payments screen disappears; data is kept."
       },
+      "accounting": {
+        "name": "SYSCOHADA accounting",
+        "description": "Entries, chart of accounts, journals, period closing and exports (journal, ledger, trial balance); mobile money payments are booked.",
+        "effect": "The accounting screens and exports answer 404, payments are no longer booked and the Accounting screen disappears; the entries are kept."
+      },
       "log_drains": {
         "name": "Log drains",
         "description": "Export of the logs, activity and audit trail to HTTP, Loki, Sentry or S3.",
@@ -3752,6 +3786,217 @@
       }
     }
   },
+  "studio_accounting": {
+    "title": "Accounting",
+    "tabs": {
+      "entries": "Entries",
+      "accounts": "Chart of accounts",
+      "journals": "Journals",
+      "rules": "Rules",
+      "periods": "Periods",
+      "exports": "Exports"
+    },
+    "status": {
+      "draft": "Draft",
+      "validated": "Validated"
+    },
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{last}} · {{total}} entries",
+    "fields": {
+      "journal": "Journal",
+      "account": "Account",
+      "piece": "Piece",
+      "label": "Label",
+      "amount": "Amount",
+      "reference": "Reference",
+      "debit": "Debit",
+      "credit": "Credit",
+      "number": "Number",
+      "class": "Class",
+      "type": "Type",
+      "code": "Code",
+      "currency": "Currency"
+    },
+    "entries": {
+      "empty": "No entry for these filters.",
+      "detail": "Entry detail",
+      "is_reversal": "Reversing entry",
+      "reversed": "Reversed",
+      "source": "Source",
+      "validate": "Validate entry",
+      "validated": "Entry validated.",
+      "reverse": "Reverse",
+      "reverse_date": "Reversal date (today by default)",
+      "reversal_done": "Reversal recorded.",
+      "immutable": "A validated entry can no longer be changed: it is corrected by a reversing entry."
+    },
+    "accounts": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "add": "Add an account",
+      "number_hint": "Digits only; the class is the first digit.",
+      "label_fr": "Label (French)",
+      "label_en": "Label (English, optional)",
+      "label_pt": "Label (Portuguese, optional)"
+    },
+    "classes": {
+      "1": "1 · Long-term resources",
+      "2": "2 · Fixed assets",
+      "3": "3 · Inventories",
+      "4": "4 · Third parties",
+      "5": "5 · Cash",
+      "6": "6 · Expenses",
+      "7": "7 · Income",
+      "8": "8 · Other expenses and income",
+      "9": "9 · Commitments and cost accounting"
+    },
+    "account_types": {
+      "heading": "Heading (no posting)",
+      "general": "General",
+      "third_party": "Third party",
+      "treasury": "Cash",
+      "expense": "Expense",
+      "revenue": "Income"
+    },
+    "journals": {
+      "add": "Add a journal",
+      "code_hint": "2 to 8 letters or digits, e.g. VT."
+    },
+    "journal_types": {
+      "sales": "Sales",
+      "purchases": "Purchases",
+      "bank": "Bank",
+      "cash": "Cash",
+      "mobile_money": "Mobile money",
+      "misc": "Miscellaneous"
+    },
+    "rules": {
+      "settings": "Settings",
+      "start_month": "First month of the fiscal year",
+      "start_month_hint": "Can be changed while no entry exists.",
+      "separator": "CSV separator",
+      "decimal": "Decimal mark",
+      "date_format": "Date format (CSV)",
+      "tab": "Tab",
+      "payments": "Mobile money payments",
+      "payments_help": "A succeeded payment is booked in the chosen journal: debit the provider treasury account, credit the account below. A refund gives a reversing entry.",
+      "payments_enabled": "Book the payments",
+      "credit_account": "Credited account",
+      "credit_hint": "411 Customers (default) or 706 Services sold.",
+      "fee_account": "Provider fee account",
+      "treasury": "Treasury: {{provider}}",
+      "modules": "Modules: entry generation",
+      "modules_help": "For each module, name the fields that give the date, the amount and the accounts. Preview, then generate drafts, then validate.",
+      "new_rule": "New rule",
+      "edit_rule": "Edit the rule",
+      "none": "No module rule.",
+      "preview": "Preview",
+      "generate": "Generate drafts",
+      "preview_of": "Preview: {{name}}",
+      "module": "Module",
+      "name": "Rule name",
+      "date_field": "Date field",
+      "amount_field": "Amount field",
+      "label_template": "Label template",
+      "label_hint": "E.g. Invoice {numero} - {client}: the {fields} of the module.",
+      "piece_field": "Piece reference field (optional)",
+      "debit": "Debited account",
+      "credit": "Credited account",
+      "fixed_account": "Fixed account",
+      "account_from_field": "Account read from a field",
+      "account_field": "Account number field",
+      "condition_field": "Condition: field (optional)",
+      "condition_value": "Condition: value",
+      "module_required": "Choose a module.",
+      "saved": "Settings saved.",
+      "totals": "{{records}} records · {{fresh}} to book ({{amount}}) · {{existing}} already booked · {{errors}} in error · {{created}} drafts created",
+      "truncated": "Only the first rows are shown; the totals cover the whole module.",
+      "row": {
+        "new": "To book",
+        "existing": "Already booked",
+        "created": "Draft created",
+        "error": "Error"
+      }
+    },
+    "months": {
+      "1": "January",
+      "2": "February",
+      "3": "March",
+      "4": "April",
+      "5": "May",
+      "6": "June",
+      "7": "July",
+      "8": "August",
+      "9": "September",
+      "10": "October",
+      "11": "November",
+      "12": "December"
+    },
+    "periods": {
+      "help": "Closing a period validates its drafts and forbids any new entry on those dates. A closed period is not reopened.",
+      "year": "Fiscal year {{year}}",
+      "drafts": "Drafts",
+      "closed": "Closed",
+      "open": "Open",
+      "close": "Close",
+      "confirm": "Confirm closing ({{drafts}} drafts validated)",
+      "closed_done": "Period closed, {{validated}} entries validated."
+    },
+    "exports": {
+      "title": "Export",
+      "help": "The file is prepared on request; the link is signed, valid for one minute and works once.",
+      "report": "Statement",
+      "format": "Format",
+      "drafts": "Include drafts",
+      "drafts_help": "By default only validated entries are in the statements.",
+      "journal_help": "Every entry line, by journal and date, with debit and credit totals.",
+      "ledger_help": "Movements of each account with opening balance and running balance.",
+      "balance_help": "Opening balances, movements and closing balances per account, with class subtotals.",
+      "entries_help": "One line per entry line (JournalCode, EcritureNum, EcritureDate, CompteNum, Debit, Credit…), FEC-like layout, to import into accounting software.",
+      "download": "Download",
+      "error": "The file could not be prepared."
+    },
+    "reports": {
+      "journal": "General journal",
+      "ledger": "General ledger by account",
+      "balance": "Trial balance",
+      "entries": "Entries (software import)"
+    },
+    "errors": {
+      "unbalanced": "The entry is not balanced: debit and credit must be equal.",
+      "period_closed": "The period of this date is closed.",
+      "invalid_account": "Unknown, inactive or non-postable account.",
+      "invalid_entry": "Invalid entry: at least two lines, a positive amount on the debit or the credit.",
+      "invalid_journal": "Unknown or inactive journal.",
+      "not_validated": "Only a validated entry can be reversed.",
+      "already_validated": "A validated entry can be neither changed nor deleted.",
+      "already_reversed": "This entry is already reversed.",
+      "not_reversible": "A reversing entry cannot be reversed.",
+      "invalid_amount": "Missing or invalid amount.",
+      "too_large": "Statement too long for a PDF: export it as CSV."
+    },
+    "rule_errors": {
+      "required": "required",
+      "unknown_field": "field not in the module",
+      "wrong_type": "wrong field type",
+      "unknown_journal": "unknown journal",
+      "unknown_currency": "unknown currency",
+      "unknown_account": "unknown or non-postable account",
+      "invalid": "invalid value"
+    },
+    "rule_fields": {
+      "journal": "Journal",
+      "currency": "Currency",
+      "label_template": "Label template",
+      "date_field": "Date field",
+      "amount_field": "Amount field",
+      "piece_field": "Piece field",
+      "debit": "Debited account",
+      "credit": "Credited account",
+      "condition": "Condition"
+    }
+  },
   "studio_payments": {
     "title": "Payments",
     "configuration": "Configuration",
@@ -3761,7 +4006,7 @@
       "production": "Production"
     },
     "state": {
-      "ready": "Ready",
+      "ready": "Configured",
       "not_configured": "Not configured",
       "disabled": "Disabled"
     },
@@ -3786,7 +4031,8 @@
       "status": "Status",
       "provider": "Provider",
       "min_amount": "Minimum amount (minor unit)",
-      "max_amount": "Maximum amount (minor unit)"
+      "max_amount": "Maximum amount (minor unit)",
+      "more": "More filters"
     },
     "list": {
       "title": "Payments",
@@ -3797,7 +4043,9 @@
       "reference": "Reference",
       "previous": "Previous",
       "next": "Next",
-      "page": "Page {{page}} of {{last}} · {{total}} payments"
+      "page": "Page {{page}} of {{last}} · {{total}} payments",
+      "empty_hint": "Change or reset the filters to see other payments.",
+      "phone": "Phone"
     },
     "detail": {
       "title": "Payment detail",
@@ -3830,7 +4078,24 @@
     },
     "errors": {
       "throttled": "Too many requests: try again in a moment."
-    }
+    },
+    "tabs": {
+      "overview": "Overview",
+      "payments": "Payments",
+      "test": "Test payment"
+    },
+    "kpi": {
+      "count": "Payments (24 h)",
+      "rate": "Success rate (24 h)",
+      "amount": "Collected (24 h)",
+      "pending": "Pending"
+    },
+    "webhook": {
+      "label": "Webhook URL",
+      "copy": "Copy the URL",
+      "help": "To be declared at the provider."
+    },
+    "copied": "Copied"
   },
   "studio_sms": {
     "title": "SMS",
@@ -3913,6 +4178,11 @@
     },
     "errors": {
       "throttled": "Too many attempts: wait a minute."
+    },
+    "tabs": {
+      "state": "Status",
+      "log": "Log",
+      "test": "Test and webhook"
     }
   },
   "studio_alerts": {

@@ -22,69 +22,124 @@
     <mat-progress-bar mode="indeterminate" />
   }
 
-  <div class="sp-settings">
+  <mat-tab-group
+    class="sp-tab-group"
+    animationDuration="0ms"
+    mat-stretch-tabs="false"
+    mat-align-tabs="start"
+    data-testid="settings-tabs"
+    [selectedIndex]="tabs.index()"
+    (selectedIndexChange)="tabs.select($event)">
     <!-- Maintenance first, for administrators only: the switch to reach in a hurry. -->
     @if (isAdmin) {
-      <vex-maintenance-card />
+      <mat-tab data-testid="settings-tab-maintenance">
+        <ng-template mat-tab-label>{{ 'settings_page.tabs.maintenance' | translate }}</ng-template>
+        <div class="sp-settings pt-2">
+          <vex-maintenance-card />
+        </div>
+      </mat-tab>
     }
 
-    <section class="sp-section" aria-labelledby="settings-profile-title">
-      <div class="flex items-center gap-3">
-        @if (photoUrl(); as photo) {
-          <img class="avatar" [src]="photo" [alt]="'settings_page.photo_alt' | translate" />
+    <mat-tab data-testid="settings-tab-profile">
+      <ng-template mat-tab-label>
+        {{ 'settings_page.tabs.profile' | translate }}
+        @if (profileDirty()) {
+          <span class="sp-tab-dot" data-testid="tab-dot-profile"></span>
         }
-        <div class="min-w-0">
-          <h2 id="settings-profile-title" class="sp-section__title">{{ 'card.profile.title' | translate }}</h2>
-          <div class="sp-row__help">{{ 'card.profile.description' | translate }}</div>
-        </div>
-      </div>
-      <form class="contents" novalidate [formGroup]="profileForm" (ngSubmit)="save()">
-        <formly-form
-          class="contents"
-          [form]="profileForm"
-          [fields]="profileFields()"
-          [model]="profileModel"
-          [options]="profileOptions"></formly-form>
-      </form>
-    </section>
-
-    @if (isAdmin) {
-      <section class="sp-section" aria-labelledby="settings-app-title" data-testid="application-settings">
-        <div>
-          <h2 id="settings-app-title" class="sp-section__title">{{ 'card.settings.title' | translate }}</h2>
-          <div class="sp-row__help">{{ 'card.settings.description' | translate }}</div>
-        </div>
-        <form class="contents" novalidate [formGroup]="appForm" (ngSubmit)="save()">
-          <formly-form
-            class="contents"
-            [form]="appForm"
-            [fields]="appFields()"
-            [model]="appModel"
-            [options]="appOptions"></formly-form>
-        </form>
-      </section>
-    }
-
-    @for (section of cardSections(); track section.id) {
-      <section
-        class="sp-section"
-        [attr.aria-labelledby]="'settings-' + section.id + '-title'"
-        [attr.data-testid]="'section-' + section.id">
-        <h2 [id]="'settings-' + section.id + '-title'" class="sp-section__title">
-          {{ 'settings_page.sections.' + section.id | translate }}
-        </h2>
-        @for (card of section.cards; track card.component) {
-          <div class="sp-row">
-            <div class="sp-row__text">
-              <div>{{ card.title }}</div>
-              <div class="sp-row__help">{{ card.description }}</div>
-            </div>
-            <div [class]="card.layout === 'block' ? 'basis-full min-w-0' : 'sp-row__control'">
-              <ng-container *ngComponentOutlet="card.component" />
+      </ng-template>
+      <div class="sp-settings">
+        <section class="sp-section" aria-labelledby="settings-profile-title">
+          <div class="flex items-center gap-3">
+            @if (photoUrl(); as photo) {
+              <img class="avatar" [src]="photo" [alt]="'settings_page.photo_alt' | translate" />
+            }
+            <div class="min-w-0">
+              <h2 id="settings-profile-title" class="sp-section__title">{{ 'card.profile.title' | translate }}</h2>
+              <div class="sp-row__help">{{ 'card.profile.description' | translate }}</div>
             </div>
           </div>
-        }
-      </section>
+          <form class="contents" novalidate [formGroup]="profileForm" (ngSubmit)="save()">
+            <formly-form
+              class="contents"
+              [form]="profileForm"
+              [fields]="profileFields()"
+              [model]="profileModel"
+              [options]="profileOptions"></formly-form>
+          </form>
+        </section>
+      </div>
+    </mat-tab>
+
+    @if (hasCards('preferences')) {
+      <mat-tab data-testid="settings-tab-preferences">
+        <ng-template mat-tab-label>{{ 'settings_page.sections.preferences' | translate }}</ng-template>
+        <div class="sp-settings">
+          <ng-container *ngTemplateOutlet="cards; context: { $implicit: 'preferences' }" />
+        </div>
+      </mat-tab>
     }
-  </div>
+
+    @if (hasCards('security')) {
+      <mat-tab data-testid="settings-tab-security">
+        <ng-template mat-tab-label>{{ 'settings_page.sections.security' | translate }}</ng-template>
+        <div class="sp-settings">
+          <ng-container *ngTemplateOutlet="cards; context: { $implicit: 'security' }" />
+        </div>
+      </mat-tab>
+    }
+
+    @if (isAdmin) {
+      <mat-tab data-testid="settings-tab-administration">
+        <ng-template mat-tab-label>
+          {{ 'settings_page.sections.administration' | translate }}
+          @if (appDirty()) {
+            <span class="sp-tab-dot" data-testid="tab-dot-administration"></span>
+          }
+        </ng-template>
+        <div class="sp-settings">
+          <section class="sp-section" aria-labelledby="settings-app-title" data-testid="application-settings">
+            <div>
+              <h2 id="settings-app-title" class="sp-section__title">{{ 'card.settings.title' | translate }}</h2>
+              <div class="sp-row__help">{{ 'card.settings.description' | translate }}</div>
+            </div>
+            <form class="contents" novalidate [formGroup]="appForm" (ngSubmit)="save()">
+              <formly-form
+                class="contents"
+                [form]="appForm"
+                [fields]="appFields()"
+                [model]="appModel"
+                [options]="appOptions"></formly-form>
+            </form>
+          </section>
+          <ng-container *ngTemplateOutlet="cards; context: { $implicit: 'administration' }" />
+        </div>
+      </mat-tab>
+    }
+  </mat-tab-group>
+
+  <ng-template #cards let-id>
+    @for (section of cardSections(); track section.id) {
+      @if (section.id === id) {
+        <section
+          class="sp-section"
+          [attr.aria-labelledby]="'settings-' + section.id + '-title'"
+          [attr.data-testid]="'section-' + section.id">
+          <h2 [id]="'settings-' + section.id + '-title'" class="sp-section__title">
+            {{ 'settings_page.sections.' + section.id | translate }}
+          </h2>
+          @for (card of section.cards; track card.component) {
+            <div class="sp-row">
+              <div class="sp-row__text">
+                <div>{{ card.title }}</div>
+                <div class="sp-row__help">{{ card.description }}</div>
+              </div>
+              <div [class]="card.layout === 'block' ? 'basis-full min-w-0' : 'sp-row__control'">
+                <ng-container *ngComponentOutlet="card.component" />
+              </div>
+            </div>
+          }
+        </section>
+      }
+    }
+  </ng-template>
 </div>

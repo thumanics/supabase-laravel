@@ -3,10 +3,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { OPS_API_URL } from '../ops/ops-http';
-import { ConfigurationComponent, controlValue, sentValue } from './configuration.component';
+import { ConfigurationComponent, configurationTabs, controlValue, sentValue } from './configuration.component';
 import { ConfigurationService, PlatformSettingItem, PlatformSettingsState } from './configuration.service';
 
 const URL = 'http://api.test/api/studio/platform-settings';
@@ -114,6 +114,12 @@ describe('ConfigurationComponent', () => {
 
   const element = (testId: string): HTMLElement | null => fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
 
+  /** Shows a tab and lets the page draw it. */
+  const show = (id: string): void => {
+    component.tabs.selectId(id);
+    fixture.detectChanges();
+  };
+
   const create = async (): Promise<void> => {
     fixture = TestBed.createComponent(ConfigurationComponent);
     component = fixture.componentInstance;
@@ -138,13 +144,60 @@ describe('ConfigurationComponent', () => {
     await create();
 
     expect(element('group-captcha')).not.toBeNull();
+    expect(element('reset-captcha_site_key')).toBeNull();
+    show('graphql');
     expect(element('group-graphql')).not.toBeNull();
+    show('misc');
     expect(element('field-sql_max_rows')).not.toBeNull();
     expect(element('reset-sql_max_rows')).not.toBeNull();
-    expect(element('reset-captcha_site_key')).toBeNull();
+    show('env');
     expect(element('env-value-APP_KEY')?.textContent).toContain('studio_configuration.secret.configured');
     expect(element('env-value-STUDIO_SQL_WRITES')?.textContent).toContain('studio_configuration.env.off');
     expect(component.pending()).toBe(0);
+  });
+
+  it('has one tab per group, the small ones under Divers, the environment last, and keeps the tab in the URL', async () => {
+    await create();
+    const router = TestBed.inject(Router);
+
+    expect(component.tabIds()).toEqual(['captcha', 'graphql', 'misc', 'env']);
+    expect(component.tabs.active()).toBe('captcha');
+    expect(element('group-graphql')).toBeNull();
+
+    show('graphql');
+    await fixture.whenStable();
+    expect(router.url).toContain('tab=graphql');
+    expect(element('field-graphql_enabled')).not.toBeNull();
+    expect(element('field-captcha_site_key')).toBeNull();
+  });
+
+  it('groups the groups no tab names under Divers', () => {
+    const groups = [{ group: 'sql', items: [] }, { group: 'cron', items: [] }, { group: 'unknown', items: [] }, { group: 'payments', items: [] }];
+    expect(configurationTabs(groups).map((tab) => [tab.id, tab.groups.map((group) => group.group)])).toEqual([
+      ['payments', ['payments']],
+      ['misc', ['sql', 'cron', 'unknown']]
+    ]);
+  });
+
+  it('puts a dot on the tab that holds an unsaved change, and one Save sends the changes of every tab', async () => {
+    await create();
+
+    expect(element('tab-dot-misc')).toBeNull();
+    const rows = component.form.controls['sql_max_rows'];
+    rows.setValue(40);
+    rows.markAsDirty();
+    const flag = component.form.controls['graphql_enabled'];
+    flag.setValue(false);
+    flag.markAsDirty();
+    fixture.detectChanges();
+
+    expect([...component.dirtyTabs()].sort()).toEqual(['graphql', 'misc']);
+    expect(component.pending()).toBe(2);
+
+    await component.save();
+    expect(api.update).toHaveBeenCalledOnceWith({ settings: { sql_max_rows: 40, graphql_enabled: false } });
+    fixture.detectChanges();
+    expect(component.dirtyTabs().size).toBe(0);
   });
 
   it('keeps a secret field empty and out of the update unless something is typed', async () => {

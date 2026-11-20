@@ -93,9 +93,67 @@ export interface PaymentTestInput {
   phone: string;
 }
 
+/** Pages read to add up the 24 hours: 25 payments each. */
+const MAX_COLLECTED_PAGES = 8;
+
 /** Decimals of a currency (XOF 0, GHS 2); the API sends the table. */
 export function exponentOf(currency: string, table: Record<string, number> | undefined): number {
   return table?.[currency] ?? 2;
+}
+
+/**
+ * An amount in minor units written for the locale with its currency: XOF has no
+ * decimals ("5 000 F CFA"), GHS has two. A currency the platform does not know
+ * is written as a number followed by its code.
+ */
+export function formatAmount(minor: number, currency: string, table: Record<string, number> | undefined, locale: string): string {
+  const exponent = exponentOf(currency, table);
+  const major = minor / 10 ** exponent;
+  try {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: exponent, maximumFractionDigits: exponent }).format(major);
+  } catch {
+    return `${major.toFixed(exponent)} ${currency}`;
+  }
+}
+
+/** "il y a 5 minutes", "hier": how long ago a date is, in the locale; "" when the date is not valid. */
+export function relativeTime(iso: string | null, now: number, locale: string): string {
+  const time = iso ? Date.parse(iso) : NaN;
+  if (Number.isNaN(time)) {
+    return '';
+  }
+  const seconds = Math.round((time - now) / 1000);
+  const units: readonly [Intl.RelativeTimeFormatUnit, number][] = [
+    ['year', 31_536_000],
+    ['month', 2_592_000],
+    ['day', 86_400],
+    ['hour', 3_600],
+    ['minute', 60]
+  ];
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  for (const [unit, size] of units) {
+    if (Math.abs(seconds) >= size) {
+      return format.format(Math.trunc(seconds / size), unit);
+    }
+  }
+  return format.format(seconds, 'second');
+}
+
+/** `YYYY-MM-DD` of a date picker value (a Date, or a Moment of the Moment adapter), in local time. */
+export function toIsoDay(value: unknown): string {
+  const date = value && typeof (value as { toDate?: unknown }).toDate === 'function' ? (value as { toDate(): Date }).toDate() : value;
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** What the succeeded payments of the last 24 hours add up to, per currency (minor units). */
+export interface CollectedTotals {
+  totals: Record<string, number>;
+  /** More payments than the pages read: the amounts are a lower bound. */
+  partial: boolean;
 }
 
 /** Minor units of an amount typed in major units. */
@@ -143,10 +201,14 @@ export class PaymentsService {
 
   list(filters: PaymentFilters): Promise<OpsResult<PaymentsPage>> {
     let params = new HttpParams();
-    for (const key of ['status', 'provider', 'from', 'to'] as const) {
+    for (const key of ['status', 'provider', 'from'] as const) {
       if (filters[key]) {
         params = params.set(key, filters[key]);
       }
+    }
+    if (filters.to) {
+      // A day picked as the end of a range includes that whole day.
+      params = params.set('to', /^\d{4}-\d{2}-\d{2}$/.test(filters.to) ? `${filters.to} 23:59:59` : filters.to);
     }
     for (const key of ['min_amount', 'max_amount'] as const) {
       if (/^\d{1,15}$/.test(filters[key])) {
@@ -157,6 +219,35 @@ export class PaymentsService {
       params = params.set('page', filters.page);
     }
     return runOps(this.http.get<{ data: PaymentsPage }>(`${this.base}/items`, { params }), (body) => body.data);
+  }
+
+  /**
+   * Amounts collected over the last 24 hours: the overview carries counts only,
+   * so the succeeded payments since yesterday are read page by page (the
+   * newest first) until one is older than 24 hours, at most `MAX_PAGES` pages.
+   */
+  async collected(since: Date, now = Date.now()): Promise<OpsResult<CollectedTotals>> {
+    const totals: Record<string, number> = {};
+    const filters: PaymentFilters = { ...EMPTY_PAYMENT_FILTERS, status: 'succeeded', from: toIsoDay(since) };
+    for (let page = 1; page <= MAX_COLLECTED_PAGES; page++) {
+      const { data, error } = await this.list({ ...filters, page });
+      if (error || !data) {
+        return { data: null, error };
+      }
+      let reachedOlder = false;
+      for (const row of data.items) {
+        const at = Date.parse(row.paid_at ?? row.created_at ?? '');
+        if (!Number.isNaN(at) && at >= now - 24 * 3_600_000) {
+          totals[row.currency] = (totals[row.currency] ?? 0) + row.amount;
+        } else if (!Number.isNaN(at)) {
+          reachedOlder = true;
+        }
+      }
+      if (reachedOlder || page >= data.meta.last_page) {
+        return { data: { totals, partial: false }, error: null };
+      }
+    }
+    return { data: { totals, partial: true }, error: null };
   }
 
   detail(id: string): Promise<OpsResult<PaymentDetail>> {

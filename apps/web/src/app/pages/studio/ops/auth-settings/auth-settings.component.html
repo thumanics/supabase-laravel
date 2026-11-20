@@ -35,249 +35,344 @@
     <mat-progress-bar mode="indeterminate" />
   }
 
-  <div class="sp-settings">
-    <!-- Auth settings (packages/auth) -->
-    @if (loadError(); as error) {
-      <section class="sp-section">
-        <h2 class="sp-section__title">{{ 'studio_ops.auth.title' | translate }}</h2>
-        <div role="alert" class="sp-box">
-          <span class="sp-alert flex-auto p-0">{{ 'studio_ops.common.load_error' | translate }} {{ error.message }}</span>
-          <button mat-stroked-button type="button" (click)="load()">{{ 'studio_ops.common.retry' | translate }}</button>
+  @if (!loadError() && reauthRequired()) {
+    <div class="sp-settings">
+      <section class="sp-section" role="alert" data-testid="reauth">
+        <h2 class="sp-section__title">{{ 'studio_ops.auth.reauth.title' | translate }}</h2>
+        <div class="sp-fields">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_ops.auth.reauth.password' | translate }}</mat-label>
+            <input
+              matInput
+              type="password"
+              autocomplete="current-password"
+              data-testid="reauth-password"
+              [formControl]="reauthPassword"
+              (keyup.enter)="confirmReauth()" />
+            <mat-hint>
+              @if (reauthFailed()) {
+                <span class="sp-alert p-0">{{ 'studio_ops.auth.reauth.failed' | translate }}</span>
+              } @else {
+                {{ 'studio_ops.auth.reauth.hint' | translate }}
+              }
+            </mat-hint>
+          </mat-form-field>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button mat-stroked-button type="button" [disabled]="reauthenticating()" (click)="cancelReauth()">
+            {{ 'studio_ops.common.cancel' | translate }}
+          </button>
+          <button
+            mat-flat-button
+            color="primary"
+            type="button"
+            data-testid="reauth-confirm"
+            [disabled]="reauthenticating()"
+            (click)="confirmReauth()">
+            {{ 'studio_ops.auth.reauth.confirm' | translate }}
+          </button>
         </div>
       </section>
-    } @else {
-      @if (reauthRequired()) {
-        <section class="sp-section" role="alert" data-testid="reauth">
-          <h2 class="sp-section__title">{{ 'studio_ops.auth.reauth.title' | translate }}</h2>
-          <div class="sp-fields">
-            <mat-form-field subscriptSizing="dynamic">
-              <mat-label>{{ 'studio_ops.auth.reauth.password' | translate }}</mat-label>
-              <input
-                matInput
-                type="password"
-                autocomplete="current-password"
-                data-testid="reauth-password"
-                [formControl]="reauthPassword"
-                (keyup.enter)="confirmReauth()" />
-              <mat-hint>
-                @if (reauthFailed()) {
-                  <span class="sp-alert p-0">{{ 'studio_ops.auth.reauth.failed' | translate }}</span>
-                } @else {
-                  {{ 'studio_ops.auth.reauth.hint' | translate }}
-                }
-              </mat-hint>
-            </mat-form-field>
-          </div>
-          <div class="flex items-center justify-end gap-2">
-            <button mat-stroked-button type="button" [disabled]="reauthenticating()" (click)="cancelReauth()">
-              {{ 'studio_ops.common.cancel' | translate }}
-            </button>
-            <button
-              mat-flat-button
-              color="primary"
-              type="button"
-              data-testid="reauth-confirm"
-              [disabled]="reauthenticating()"
-              (click)="confirmReauth()">
-              {{ 'studio_ops.auth.reauth.confirm' | translate }}
-            </button>
+    </div>
+  }
+
+  <!-- One form for the auth settings of every tab; the general settings have their own group. -->
+  <form [formGroup]="authForm" novalidate (ngSubmit)="save()">
+    <ng-template #toggleRow let-key>
+      <div class="sp-row">
+        <div class="sp-row__text">
+          <div>{{ 'studio_ops.auth.fields.' + key | translate }}</div>
+          <div class="sp-row__help">{{ 'studio_ops.auth.hints.' + key | translate }}</div>
+        </div>
+        <mat-slide-toggle
+          [formControlName]="key"
+          [attr.data-testid]="key === 'signup_enabled' ? 'signup-enabled' : key"
+          [aria-label]="'studio_ops.auth.fields.' + key | translate"></mat-slide-toggle>
+      </div>
+    </ng-template>
+
+    <ng-template #numberField let-key>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ 'studio_ops.auth.fields.' + key | translate }}</mat-label>
+        <input
+          matInput
+          type="number"
+          [formControlName]="key"
+          [min]="boundOf(key).min"
+          [max]="boundOf(key).max"
+          [attr.data-testid]="key" />
+        <mat-hint>
+          @if (errorOf(key); as message) {
+            <span class="sp-alert p-0">{{ message }}</span>
+          } @else if (isInvalid(key)) {
+            <span class="sp-alert p-0">
+              {{ 'studio_ops.auth.range' | translate: { min: boundOf(key).min, max: boundOf(key).max } }}
+            </span>
+          } @else {
+            {{ 'studio_ops.auth.hints.' + key | translate }}
+            @if (meta()) {
+              · {{ 'studio_ops.auth.default' | translate }} {{ defaultOf(key) }}
+              @if (overridden().has(key)) {
+                · {{ 'studio_ops.auth.overridden' | translate }}
+              }
+            }
+          }
+        </mat-hint>
+      </mat-form-field>
+    </ng-template>
+
+    <ng-template #resetRow>
+      <div class="sp-row">
+        <div class="sp-row__text sp-row__help">{{ 'studio_ops.auth.reset_hint' | translate }}</div>
+        <button mat-stroked-button type="button" [disabled]="!meta() || saving()" (click)="resetAuthToDefaults()">
+          {{ 'studio_ops.auth.reset' | translate }}
+        </button>
+      </div>
+    </ng-template>
+
+    <ng-template #authLoadError>
+      @if (loadError(); as error) {
+        <section class="sp-section">
+          <h2 class="sp-section__title">{{ 'studio_ops.auth.title' | translate }}</h2>
+          <div role="alert" class="sp-box">
+            <span class="sp-alert flex-auto p-0">{{ 'studio_ops.common.load_error' | translate }} {{ error.message }}</span>
+            <button mat-stroked-button type="button" (click)="load()">{{ 'studio_ops.common.retry' | translate }}</button>
           </div>
         </section>
       }
+    </ng-template>
 
-      <form [formGroup]="authForm" novalidate (ngSubmit)="save()">
-        <section class="sp-section" aria-labelledby="studio-ops-signup-title">
-          <h2 id="studio-ops-signup-title" class="sp-section__title">
-            {{ 'studio_ops.auth.sections.access' | translate }}
-          </h2>
-          @for (key of toggleKeys; track key) {
-            <div class="sp-row">
-              <div class="sp-row__text">
-                <div>{{ 'studio_ops.auth.fields.' + key | translate }}</div>
-                <div class="sp-row__help">{{ 'studio_ops.auth.hints.' + key | translate }}</div>
+    <mat-tab-group
+      class="sp-tab-group"
+      animationDuration="0ms"
+      mat-stretch-tabs="false"
+      mat-align-tabs="start"
+      data-testid="auth-tabs"
+      [selectedIndex]="tabs.index()"
+      (selectedIndexChange)="tabs.select($event)">
+      <mat-tab data-testid="tab-registration">
+        <ng-template mat-tab-label>{{ 'studio_ops.auth.tabs.registration' | translate }}</ng-template>
+        <div class="sp-settings">
+          <ng-container *ngTemplateOutlet="authLoadError" />
+          @if (!loadError()) {
+            <section class="sp-section" aria-labelledby="studio-ops-signup-title">
+              <h2 id="studio-ops-signup-title" class="sp-section__title">
+                {{ 'studio_ops.auth.sections.access' | translate }}
+              </h2>
+              <ng-container *ngTemplateOutlet="toggleRow; context: { $implicit: 'signup_enabled' }" />
+              <div class="sp-fields">
+                <ng-container *ngTemplateOutlet="numberField; context: { $implicit: 'password_min_length' }" />
               </div>
-              <mat-slide-toggle
-                [formControlName]="key"
-                [attr.data-testid]="key === 'signup_enabled' ? 'signup-enabled' : key"
-                [aria-label]="'studio_ops.auth.fields.' + key | translate"></mat-slide-toggle>
-            </div>
+              <ng-container *ngTemplateOutlet="resetRow" />
+            </section>
           }
-          <div class="sp-row" data-testid="captcha-provider-row">
-            <div class="sp-row__text">
-              <div>{{ 'studio_ops.auth.fields.captcha_provider' | translate }}</div>
-              <div class="sp-row__help">{{ 'studio_ops.auth.hints.captcha_provider' | translate }}</div>
-              @if (captchaBlocked() || captchaKeysMissing()) {
-                <div class="sp-row__help" data-testid="captcha-env">
-                  {{ 'studio_ops.auth.captcha.env_hint' | translate }}
-                  @for (name of meta()?.captcha?.env ?? []; track name) {
-                    <code class="mr-1">{{ name }}</code>
-                  }
-                </div>
+        </div>
+      </mat-tab>
+
+      <mat-tab data-testid="tab-sessions">
+        <ng-template mat-tab-label>{{ 'studio_ops.auth.tabs.sessions' | translate }}</ng-template>
+        <div class="sp-settings">
+          <ng-container *ngTemplateOutlet="authLoadError" />
+          @if (!loadError()) {
+            <section class="sp-section" aria-labelledby="studio-ops-limits-title">
+              <h2 id="studio-ops-limits-title" class="sp-section__title">
+                {{ 'studio_ops.auth.sections.sessions' | translate }}
+              </h2>
+              <div class="sp-fields">
+                @for (key of sessionKeys; track key) {
+                  <ng-container *ngTemplateOutlet="numberField; context: { $implicit: key }" />
+                }
+              </div>
+              <ng-container *ngTemplateOutlet="resetRow" />
+            </section>
+          }
+        </div>
+      </mat-tab>
+
+      <mat-tab data-testid="tab-second-factor">
+        <ng-template mat-tab-label>{{ 'studio_ops.auth.tabs.second_factor' | translate }}</ng-template>
+        <div class="sp-settings">
+          <ng-container *ngTemplateOutlet="authLoadError" />
+          @if (!loadError()) {
+            <section class="sp-section" aria-labelledby="studio-ops-mfa-title">
+              <h2 id="studio-ops-mfa-title" class="sp-section__title">
+                {{ 'studio_ops.auth.sections.second_factor' | translate }}
+              </h2>
+              <ng-container *ngTemplateOutlet="toggleRow; context: { $implicit: 'mfa_required_for_admins' }" />
+              <ng-container *ngTemplateOutlet="resetRow" />
+            </section>
+          }
+        </div>
+      </mat-tab>
+
+      <mat-tab data-testid="tab-methods">
+        <ng-template mat-tab-label>{{ 'studio_ops.auth.tabs.methods' | translate }}</ng-template>
+        <div class="sp-settings">
+          <ng-container *ngTemplateOutlet="authLoadError" />
+          @if (!loadError()) {
+            <section class="sp-section" aria-labelledby="studio-ops-methods-title">
+              <h2 id="studio-ops-methods-title" class="sp-section__title">
+                {{ 'studio_ops.auth.sections.methods' | translate }}
+              </h2>
+              @for (key of methodKeys; track key) {
+                <ng-container *ngTemplateOutlet="toggleRow; context: { $implicit: key }" />
               }
-              @if (errorOf('captcha_provider') ?? errorOf('captcha_enabled'); as message) {
-                <p role="alert" class="sp-alert p-0 m-0">{{ message }}</p>
-              } @else if (captchaBlocked()) {
-                <p role="alert" class="sp-alert p-0 m-0" data-testid="captcha-blocked">
-                  {{ 'studio_ops.auth.captcha.not_configured' | translate }}
+            </section>
+
+            <section class="sp-section" aria-labelledby="studio-ops-providers-title" data-testid="providers">
+              <div>
+                <h2 id="studio-ops-providers-title" class="sp-section__title">
+                  {{ 'studio_ops.auth.fields.external_providers' | translate }}
+                </h2>
+                <div class="sp-row__help">{{ 'studio_ops.auth.hints.external_providers' | translate }}</div>
+              </div>
+              @if (errorOf('external_providers.0') ?? errorOf('external_providers'); as message) {
+                <p role="alert" class="sp-alert p-0">{{ message }}</p>
+              }
+              @if (meta()?.socialite_installed === false) {
+                <p class="sp-row__help" data-testid="socialite-missing">
+                  {{ 'studio_ops.auth.providers.socialite_missing' | translate }}
                 </p>
               }
-            </div>
-            <mat-form-field subscriptSizing="dynamic" class="w-64 max-w-full">
-              <mat-label>{{ 'studio_ops.auth.fields.captcha_provider' | translate }}</mat-label>
-              <mat-select formControlName="captcha_provider" data-testid="captcha-provider">
-                @for (name of captchaProviders; track name) {
-                  <mat-option [value]="name">
-                    {{ 'studio_ops.auth.captcha.' + name | translate }}
-                    @if (!captchaConfigured(name)) {
-                      · {{ 'studio_ops.auth.captcha.not_configured' | translate }}
-                    }
-                  </mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-        </section>
-
-        <section class="sp-section" aria-labelledby="studio-ops-providers-title" data-testid="providers">
-          <div>
-            <h2 id="studio-ops-providers-title" class="sp-section__title">
-              {{ 'studio_ops.auth.fields.external_providers' | translate }}
-            </h2>
-            <div class="sp-row__help">{{ 'studio_ops.auth.hints.external_providers' | translate }}</div>
-          </div>
-          @if (errorOf('external_providers.0') ?? errorOf('external_providers'); as message) {
-            <p role="alert" class="sp-alert p-0">{{ message }}</p>
-          }
-          @if (meta()?.socialite_installed === false) {
-            <p class="sp-row__help" data-testid="socialite-missing">
-              {{ 'studio_ops.auth.providers.socialite_missing' | translate }}
-            </p>
-          }
-          @for (provider of providers(); track provider.name) {
-            <div class="sp-row" [attr.data-testid]="'provider-' + provider.name">
-              <div class="sp-row__text">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="capitalize">{{ provider.name }}</span>
-                  @if (provider.configured) {
-                    <span class="sp-pill sp-pill--ok">{{ 'studio_ops.auth.providers.configured' | translate }}</span>
-                  } @else {
-                    <span class="sp-pill sp-pill--warn">
-                      {{ 'studio_ops.auth.providers.not_configured' | translate }}
-                    </span>
-                  }
-                </div>
-                @if (!provider.configured && provider.env.length > 0) {
-                  <div class="sp-row__help">
-                    {{ 'studio_ops.auth.providers.env_hint' | translate }}
-                    @for (name of provider.env; track name) {
-                      <code class="mr-1">{{ name }}</code>
+              @for (provider of providers(); track provider.name) {
+                <div class="sp-row" [attr.data-testid]="'provider-' + provider.name">
+                  <div class="sp-row__text">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="capitalize">{{ provider.name }}</span>
+                      @if (provider.configured) {
+                        <span class="sp-pill sp-pill--ok">{{ 'studio_ops.auth.providers.configured' | translate }}</span>
+                      } @else {
+                        <span class="sp-pill sp-pill--warn">
+                          {{ 'studio_ops.auth.providers.not_configured' | translate }}
+                        </span>
+                      }
+                    </div>
+                    @if (!provider.configured && provider.env.length > 0) {
+                      <div class="sp-row__help">
+                        {{ 'studio_ops.auth.providers.env_hint' | translate }}
+                        @for (name of provider.env; track name) {
+                          <code class="mr-1">{{ name }}</code>
+                        }
+                      </div>
                     }
                   </div>
-                }
-              </div>
-              <mat-slide-toggle
-                [checked]="isProviderEnabled(provider.name)"
-                [disabled]="!provider.configured || saving()"
-                [attr.data-testid]="'provider-toggle-' + provider.name"
-                [aria-label]="'studio_ops.auth.providers.toggle' | translate: { name: provider.name }"
-                (change)="toggleProvider(provider.name, $event.checked)"></mat-slide-toggle>
-            </div>
-          } @empty {
-            <p class="sp-row__help" data-testid="no-provider">{{ 'studio_ops.auth.hints.no_provider' | translate }}</p>
+                  <mat-slide-toggle
+                    [checked]="isProviderEnabled(provider.name)"
+                    [disabled]="!provider.configured || saving()"
+                    [attr.data-testid]="'provider-toggle-' + provider.name"
+                    [aria-label]="'studio_ops.auth.providers.toggle' | translate: { name: provider.name }"
+                    (change)="toggleProvider(provider.name, $event.checked)"></mat-slide-toggle>
+                </div>
+              } @empty {
+                <p class="sp-row__help" data-testid="no-provider">{{ 'studio_ops.auth.hints.no_provider' | translate }}</p>
+              }
+            </section>
           }
-        </section>
+        </div>
+      </mat-tab>
 
-        <section class="sp-section" aria-labelledby="studio-ops-limits-title">
-          <h2 id="studio-ops-limits-title" class="sp-section__title">
-            {{ 'studio_ops.auth.sections.limits' | translate }}
-          </h2>
-          <div class="sp-fields">
-            @for (key of numericKeys; track key) {
-              <mat-form-field subscriptSizing="dynamic">
-                <mat-label>{{ 'studio_ops.auth.fields.' + key | translate }}</mat-label>
-                <input
-                  matInput
-                  type="number"
-                  [formControlName]="key"
-                  [min]="bounds[key].min"
-                  [max]="bounds[key].max"
-                  [attr.data-testid]="key" />
-                <mat-hint>
-                  @if (errorOf(key); as message) {
-                    <span class="sp-alert p-0">{{ message }}</span>
-                  } @else if (authForm.controls[key].invalid) {
-                    <span class="sp-alert p-0">
-                      {{ 'studio_ops.auth.range' | translate: { min: bounds[key].min, max: bounds[key].max } }}
-                    </span>
-                  } @else {
-                    {{ 'studio_ops.auth.hints.' + key | translate }}
-                    @if (meta(); as m) {
-                      · {{ 'studio_ops.auth.default' | translate }} {{ m.defaults[key] ?? '∞' }}
-                      @if (overridden().has(key)) {
-                        · {{ 'studio_ops.auth.overridden' | translate }}
+      <mat-tab data-testid="tab-captcha">
+        <ng-template mat-tab-label>{{ 'studio_ops.auth.tabs.captcha' | translate }}</ng-template>
+        <div class="sp-settings">
+          <ng-container *ngTemplateOutlet="authLoadError" />
+          @if (!loadError()) {
+            <section class="sp-section" aria-labelledby="studio-ops-captcha-title">
+              <h2 id="studio-ops-captcha-title" class="sp-section__title">
+                {{ 'studio_ops.auth.sections.captcha' | translate }}
+              </h2>
+              <ng-container *ngTemplateOutlet="toggleRow; context: { $implicit: 'captcha_enabled' }" />
+              <div class="sp-row" data-testid="captcha-provider-row">
+                <div class="sp-row__text">
+                  <div>{{ 'studio_ops.auth.fields.captcha_provider' | translate }}</div>
+                  <div class="sp-row__help">{{ 'studio_ops.auth.hints.captcha_provider' | translate }}</div>
+                  @if (captchaBlocked() || captchaKeysMissing()) {
+                    <div class="sp-row__help" data-testid="captcha-env">
+                      {{ 'studio_ops.auth.captcha.env_hint' | translate }}
+                      @for (name of meta()?.captcha?.env ?? []; track name) {
+                        <code class="mr-1">{{ name }}</code>
                       }
-                    }
+                    </div>
                   }
-                </mat-hint>
-              </mat-form-field>
-            }
-          </div>
-          <div class="sp-row">
-            <div class="sp-row__text sp-row__help">{{ 'studio_ops.auth.reset_hint' | translate }}</div>
-            <button mat-stroked-button type="button" [disabled]="!meta() || saving()" (click)="resetAuthToDefaults()">
-              {{ 'studio_ops.auth.reset' | translate }}
-            </button>
-          </div>
-        </section>
-      </form>
-    }
+                  @if (errorOf('captcha_provider') ?? errorOf('captcha_enabled'); as message) {
+                    <p role="alert" class="sp-alert p-0 m-0">{{ message }}</p>
+                  } @else if (captchaBlocked()) {
+                    <p role="alert" class="sp-alert p-0 m-0" data-testid="captcha-blocked">
+                      {{ 'studio_ops.auth.captcha.not_configured' | translate }}
+                    </p>
+                  }
+                </div>
+                <mat-form-field subscriptSizing="dynamic" class="w-64 max-w-full">
+                  <mat-label>{{ 'studio_ops.auth.fields.captcha_provider' | translate }}</mat-label>
+                  <mat-select formControlName="captcha_provider" data-testid="captcha-provider">
+                    @for (name of captchaProviders; track name) {
+                      <mat-option [value]="name">
+                        {{ 'studio_ops.auth.captcha.' + name | translate }}
+                        @if (!captchaConfigured(name)) {
+                          · {{ 'studio_ops.auth.captcha.not_configured' | translate }}
+                        }
+                      </mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <ng-container *ngTemplateOutlet="resetRow" />
+            </section>
+          }
+        </div>
+      </mat-tab>
 
-    <!-- General settings of the application (AppSettingsController) -->
-    <section class="sp-section" aria-labelledby="studio-ops-app-title">
-      <h2 id="studio-ops-app-title" class="sp-section__title">{{ 'studio_ops.auth.app_title' | translate }}</h2>
+      <!-- General settings of the application (AppSettingsController) -->
+      <mat-tab data-testid="tab-application">
+        <ng-template mat-tab-label>{{ 'studio_ops.auth.tabs.application' | translate }}</ng-template>
+        <div class="sp-settings">
+          <section class="sp-section" aria-labelledby="studio-ops-app-title">
+            <h2 id="studio-ops-app-title" class="sp-section__title">{{ 'studio_ops.auth.app_title' | translate }}</h2>
 
-      @if (appLoadError(); as error) {
-        <p role="alert" class="sp-alert p-0">{{ 'studio_ops.common.load_error' | translate }} {{ error.message }}</p>
-      } @else {
-        <form [formGroup]="appForm" class="contents" novalidate (ngSubmit)="save()">
-          <div class="sp-fields">
-            @for (key of appTextKeys; track key) {
-              <mat-form-field subscriptSizing="dynamic" [class.sp-field--full]="key === 'site_description'">
-                <mat-label>{{ 'studio_ops.auth.app_fields.' + key | translate }}</mat-label>
-                @if (key === 'site_description') {
-                  <textarea matInput rows="3" maxlength="500" [formControlName]="key"></textarea>
-                } @else {
-                  <input
-                    matInput
-                    [type]="key === 'site_web' ? 'url' : 'text'"
-                    [formControlName]="key"
-                    [attr.maxlength]="key === 'site_web' ? 20 : 100" />
-                }
-                @if (appForm.controls[key].hasError('required')) {
-                  <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
-                }
-              </mat-form-field>
+            @if (appLoadError(); as error) {
+              <p role="alert" class="sp-alert p-0">{{ 'studio_ops.common.load_error' | translate }} {{ error.message }}</p>
+            } @else {
+              <div class="contents" [formGroup]="appForm">
+                <div class="sp-fields">
+                  @for (key of appTextKeys; track key) {
+                    <mat-form-field subscriptSizing="dynamic" [class.sp-field--full]="key === 'site_description'">
+                      <mat-label>{{ 'studio_ops.auth.app_fields.' + key | translate }}</mat-label>
+                      @if (key === 'site_description') {
+                        <textarea matInput rows="3" maxlength="500" [formControlName]="key"></textarea>
+                      } @else {
+                        <input
+                          matInput
+                          [type]="key === 'site_web' ? 'url' : 'text'"
+                          [formControlName]="key"
+                          [attr.maxlength]="key === 'site_web' ? 20 : 100" />
+                      }
+                      @if (appForm.controls[key].hasError('required')) {
+                        <mat-error>{{ 'studio_ops.common.required' | translate }}</mat-error>
+                      }
+                    </mat-form-field>
+                  }
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>{{ 'studio_ops.auth.app_fields.site_theme' | translate }}</mat-label>
+                    <mat-select formControlName="site_theme" data-testid="site-theme">
+                      @for (theme of themes; track theme.value) {
+                        <mat-option [value]="theme.value">{{ theme.name }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+                <div class="sp-row">
+                  <div class="sp-row__text">
+                    <div>{{ 'studio_ops.auth.app_fields.site_active' | translate }}</div>
+                    <div class="sp-row__help">{{ 'studio_ops.auth.app_subtitle' | translate }}</div>
+                  </div>
+                  <mat-slide-toggle
+                    formControlName="site_active"
+                    [aria-label]="'studio_ops.auth.app_fields.site_active' | translate"></mat-slide-toggle>
+                </div>
+              </div>
             }
-            <mat-form-field subscriptSizing="dynamic">
-              <mat-label>{{ 'studio_ops.auth.app_fields.site_theme' | translate }}</mat-label>
-              <mat-select formControlName="site_theme" data-testid="site-theme">
-                @for (theme of themes; track theme.value) {
-                  <mat-option [value]="theme.value">{{ theme.name }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-          <div class="sp-row">
-            <div class="sp-row__text">
-              <div>{{ 'studio_ops.auth.app_fields.site_active' | translate }}</div>
-              <div class="sp-row__help">{{ 'studio_ops.auth.app_subtitle' | translate }}</div>
-            </div>
-            <mat-slide-toggle
-              formControlName="site_active"
-              [aria-label]="'studio_ops.auth.app_fields.site_active' | translate"></mat-slide-toggle>
-          </div>
-        </form>
-      }
-    </section>
-  </div>
+          </section>
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  </form>
 </div>

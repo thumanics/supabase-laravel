@@ -18,7 +18,7 @@
   }
 
   @if (overview(); as data) {
-    <div class="sp-stack">
+    <div class="sp-stack pb-0">
       <p class="sp-note" data-testid="sms-lead">
         {{ 'studio_sms.lead' | translate: { order: data.meta.order.join(' → '), days: data.meta.retention_days } }}
         @if (data.meta.global_hourly_cap > 0) {
@@ -29,6 +29,19 @@
         <p class="sp-note" data-testid="sms-signin-off">{{ 'studio_sms.signin_off' | translate }}</p>
       }
 
+    </div>
+
+      <mat-tab-group
+        class="sp-tab-group"
+        animationDuration="0ms"
+        mat-stretch-tabs="false"
+        mat-align-tabs="start"
+        data-testid="sms-tabs"
+        [selectedIndex]="tabs.index()"
+        (selectedIndexChange)="tabs.select($event)">
+        <mat-tab data-testid="tab-state">
+          <ng-template mat-tab-label>{{ 'studio_sms.tabs.state' | translate }}</ng-template>
+          <div class="sp-stack">
       <div class="sm-cards" data-testid="sms-providers">
         @for (provider of data.providers; track provider.name) {
           <section class="sm-card" [attr.data-testid]="'provider-' + provider.name">
@@ -91,69 +104,11 @@
         }
       </div>
 
-      <section class="sp-section" aria-labelledby="sm-webhook">
-        <div>
-          <h2 id="sm-webhook" class="sp-section__title">{{ 'studio_sms.webhook.title' | translate }}</h2>
-          <div class="sp-row__help">{{ 'studio_sms.webhook.help' | translate }}</div>
-        </div>
-        <div class="sp-row">
-          <div class="sp-row__text">
-            <div class="sm-key" data-testid="sms-webhook-url">{{ data.meta.webhook_url }}</div>
-            <div class="sp-row__help">
-              {{ (data.meta.webhook_configured ? 'studio_sms.webhook.key_set' : 'studio_sms.webhook.key_missing') | translate }}
-            </div>
           </div>
-          <button mat-flat-button color="primary" type="button" data-testid="sms-register-webhook" [disabled]="registering()" (click)="registerWebhook()">
-            {{ 'studio_sms.webhook.register' | translate }}
-          </button>
-          @if (data.meta.webhook_configured) {
-            <button mat-stroked-button type="button" data-testid="sms-rotate-webhook" [disabled]="registering()" (click)="registerWebhook(true)">
-              {{ 'studio_sms.webhook.rotate' | translate }}
-            </button>
-          }
-        </div>
-        @if (webhookResult(); as result) {
-          <p class="sp-note" data-testid="sms-webhook-result">
-            {{ (result.key_pushed ? 'studio_sms.webhook.pushed' : 'studio_sms.webhook.not_pushed') | translate }}
-          </p>
-        }
-        @if (shownKey(); as key) {
-          <div class="sp-note" role="status" data-testid="sms-signing-key">
-            <p class="m-0">{{ 'studio_sms.webhook.key_once' | translate }}</p>
-            <p class="sm-key m-0 font-medium">{{ key }}</p>
-            <button mat-button type="button" data-testid="sms-key-dismiss" (click)="dismissKey()">{{ 'studio_ops.common.close' | translate }}</button>
-          </div>
-        }
-      </section>
-
-      <section class="sp-section" aria-labelledby="sm-test">
-        <div>
-          <h2 id="sm-test" class="sp-section__title">{{ 'studio_sms.test.title' | translate }}</h2>
-          <div class="sp-row__help">{{ 'studio_sms.test.help' | translate }}</div>
-        </div>
-        <div class="sm-bar" style="padding: 0">
-          <mat-form-field subscriptSizing="dynamic">
-            <mat-label>{{ 'studio_sms.test.phone' | translate }}</mat-label>
-            <input matInput type="tel" autocomplete="off" placeholder="+33612345678" data-testid="sms-test-phone" [value]="phone()" (input)="setPhone($event)" />
-          </mat-form-field>
-          <button mat-flat-button color="primary" type="button" data-testid="sms-test-send" [disabled]="!phoneValid() || testing()" (click)="sendTest()">
-            {{ 'studio_sms.test.send' | translate }}
-          </button>
-        </div>
-        @if (phone() && !phoneValid()) {
-          <p class="sp-row__help" data-testid="sms-test-invalid">{{ 'studio_sms.test.invalid' | translate }}</p>
-        }
-        @if (testResult(); as result) {
-          <p class="sp-note" role="status" data-testid="sms-test-result">
-            @if (result.ok) {
-              {{ 'studio_sms.test.ok' | translate: { provider: result.provider } }}
-            } @else {
-              {{ 'studio_sms.test.failed' | translate }} {{ result.error }}
-            }
-          </p>
-        }
-      </section>
-
+        </mat-tab>
+        <mat-tab data-testid="tab-log">
+          <ng-template mat-tab-label>{{ 'studio_sms.tabs.log' | translate }}</ng-template>
+          <div class="sp-stack">
       <section class="sp-section" aria-labelledby="sm-log">
         <div>
           <h2 id="sm-log" class="sp-section__title">{{ 'studio_sms.log.title' | translate }}</h2>
@@ -246,6 +201,76 @@
           }
         }
       </section>
-    </div>
+          </div>
+        </mat-tab>
+        <mat-tab data-testid="tab-test">
+          <ng-template mat-tab-label>{{ 'studio_sms.tabs.test' | translate }}</ng-template>
+          <div class="sp-stack">
+      <section class="sp-section" aria-labelledby="sm-webhook">
+        <div>
+          <h2 id="sm-webhook" class="sp-section__title">{{ 'studio_sms.webhook.title' | translate }}</h2>
+          <div class="sp-row__help">{{ 'studio_sms.webhook.help' | translate }}</div>
+        </div>
+        <div class="sp-row">
+          <div class="sp-row__text">
+            <div class="sm-key" data-testid="sms-webhook-url">{{ data.meta.webhook_url }}</div>
+            <div class="sp-row__help">
+              {{ (data.meta.webhook_configured ? 'studio_sms.webhook.key_set' : 'studio_sms.webhook.key_missing') | translate }}
+            </div>
+          </div>
+          <button mat-flat-button color="primary" type="button" data-testid="sms-register-webhook" [disabled]="registering()" (click)="registerWebhook()">
+            {{ 'studio_sms.webhook.register' | translate }}
+          </button>
+          @if (data.meta.webhook_configured) {
+            <button mat-stroked-button type="button" data-testid="sms-rotate-webhook" [disabled]="registering()" (click)="registerWebhook(true)">
+              {{ 'studio_sms.webhook.rotate' | translate }}
+            </button>
+          }
+        </div>
+        @if (webhookResult(); as result) {
+          <p class="sp-note" data-testid="sms-webhook-result">
+            {{ (result.key_pushed ? 'studio_sms.webhook.pushed' : 'studio_sms.webhook.not_pushed') | translate }}
+          </p>
+        }
+        @if (shownKey(); as key) {
+          <div class="sp-note" role="status" data-testid="sms-signing-key">
+            <p class="m-0">{{ 'studio_sms.webhook.key_once' | translate }}</p>
+            <p class="sm-key m-0 font-medium">{{ key }}</p>
+            <button mat-button type="button" data-testid="sms-key-dismiss" (click)="dismissKey()">{{ 'studio_ops.common.close' | translate }}</button>
+          </div>
+        }
+      </section>
+
+      <section class="sp-section" aria-labelledby="sm-test">
+        <div>
+          <h2 id="sm-test" class="sp-section__title">{{ 'studio_sms.test.title' | translate }}</h2>
+          <div class="sp-row__help">{{ 'studio_sms.test.help' | translate }}</div>
+        </div>
+        <div class="sm-bar" style="padding: 0">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'studio_sms.test.phone' | translate }}</mat-label>
+            <input matInput type="tel" autocomplete="off" placeholder="+33612345678" data-testid="sms-test-phone" [value]="phone()" (input)="setPhone($event)" />
+          </mat-form-field>
+          <button mat-flat-button color="primary" type="button" data-testid="sms-test-send" [disabled]="!phoneValid() || testing()" (click)="sendTest()">
+            {{ 'studio_sms.test.send' | translate }}
+          </button>
+        </div>
+        @if (phone() && !phoneValid()) {
+          <p class="sp-row__help" data-testid="sms-test-invalid">{{ 'studio_sms.test.invalid' | translate }}</p>
+        }
+        @if (testResult(); as result) {
+          <p class="sp-note" role="status" data-testid="sms-test-result">
+            @if (result.ok) {
+              {{ 'studio_sms.test.ok' | translate: { provider: result.provider } }}
+            } @else {
+              {{ 'studio_sms.test.failed' | translate }} {{ result.error }}
+            }
+          </p>
+        }
+      </section>
+
+          </div>
+        </mat-tab>
+      </mat-tab-group>
   }
 </div>

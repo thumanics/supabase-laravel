@@ -6,7 +6,7 @@ import { provideMomentDateAdapter } from '@angular/material-moment-adapter';
 import { FormGroup } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { FormlyModule } from '@ngx-formly/core';
 import { FormlyMaterialModule } from '@ngx-formly/material';
 import { TranslateModule } from '@ngx-translate/core';
@@ -90,7 +90,13 @@ describe('ShowSettingsComponent', () => {
     fixture.detectChanges();
   }
 
-  async function create(role: string): Promise<void> {
+  /** Shows a tab and lets the page draw it. */
+  function show(id: string): void {
+    component.tabs.selectId(id);
+    fixture.detectChanges();
+  }
+
+  async function create(role: string, fragment: string | null = null): Promise<void> {
     // The country and phone selects load the countries on init.
     auth = { user: account(role), getAllCountry: () => of({ data: [] }) };
     users = jasmine.createSpyObj<UsersService>('UsersService', ['updateUser']);
@@ -113,7 +119,7 @@ describe('ShowSettingsComponent', () => {
         { provide: MatSnackBar, useValue: snackbar },
         {
           provide: ActivatedRoute,
-          useValue: { fragment: of(null), data: of({ usersData: { roles: [{ id: 1, name: role, display_name: role }], permissions: [] } }) }
+          useValue: { fragment: of(fragment), data: of({ usersData: { roles: [{ id: 1, name: role, display_name: role }], permissions: [] } }) }
         }
       ]
     })
@@ -135,7 +141,7 @@ describe('ShowSettingsComponent', () => {
     expect(saveButton().disabled).toBeTrue();
     expect(pendingCount()).toBeNull();
 
-    expect(element().querySelector('mat-expansion-panel, mat-accordion, .card, mat-tab-group')).toBeNull();
+    expect(element().querySelector('mat-expansion-panel, mat-accordion, .card')).toBeNull();
     for (const key of ['first_name', 'last_name', 'email', 'birthday', 'phone', 'roles', 'photo']) {
       expect(element().querySelector(`formly-field.setting-${key}`)).withContext(key).not.toBeNull();
     }
@@ -152,10 +158,12 @@ describe('ShowSettingsComponent', () => {
   it('lists the settings that have their own component under their section', async () => {
     await create('user');
 
+    show('preferences');
     const preferences = element().querySelector('[data-testid="section-preferences"]') as HTMLElement;
     expect(preferences.querySelector('.sp-row__text')?.textContent).toContain('Language');
     expect(preferences.querySelector('.sp-row__control [data-testid="language-control"]')).not.toBeNull();
 
+    show('security');
     const security = element().querySelector('[data-testid="section-security"]') as HTMLElement;
     expect(security.querySelector('.basis-full [data-testid="password-form"]')).not.toBeNull();
     expect(element().querySelector('[data-testid="section-administration"]')).toBeNull();
@@ -167,8 +175,9 @@ describe('ShowSettingsComponent', () => {
 
     TestBed.resetTestingModule();
     await create('admin');
-    const first = element().querySelector('.sp-settings')?.firstElementChild as HTMLElement;
-    expect(first.querySelector('[data-testid="maintenance-card"]') ?? (first.matches('vex-maintenance-card') ? first : null)).not.toBeNull();
+    expect(component.tabIds()[0]).toBe('maintenance');
+    expect(component.tabs.active()).toBe('maintenance');
+    expect(element().querySelector('[data-testid="maintenance-card"]')).not.toBeNull();
   });
 
   it('shows the application settings to an administrator only', async () => {
@@ -178,6 +187,7 @@ describe('ShowSettingsComponent', () => {
 
     TestBed.resetTestingModule();
     await create('admin');
+    show('administration');
     const application = element().querySelector('[data-testid="application-settings"]') as HTMLElement;
     expect(application.querySelector('.setting-site_name mat-form-field input')).not.toBeNull();
     expect((application.querySelector('.setting-site_name input') as HTMLInputElement).value).toBe('Socle');
@@ -185,6 +195,48 @@ describe('ShowSettingsComponent', () => {
     const active = application.querySelector('.setting-site_active') as HTMLElement;
     expect(active.classList).toContain('sp-field--full');
     expect(active.querySelector('.sp-row .sp-row__control mat-slide-toggle')).not.toBeNull();
+  });
+
+  it('has the tabs of the role: no Maintenance nor Administration for an account, the form tab first', async () => {
+    await create('user');
+    expect(component.tabIds()).toEqual(['profile', 'preferences', 'security']);
+    expect(component.tabs.active()).toBe('profile');
+    expect(element().querySelector('[data-testid="settings-tab-maintenance"]')).toBeNull();
+
+    TestBed.resetTestingModule();
+    await create('admin');
+    expect(component.tabIds()).toEqual(['maintenance', 'profile', 'preferences', 'security', 'administration']);
+  });
+
+  it('keeps the tab in the URL, and the fragment of the user menu opens its tab', async () => {
+    await create('user', 'security');
+    const router = TestBed.inject(Router);
+
+    expect(component.tabs.active()).toBe('security');
+    await fixture.whenStable();
+    expect(router.url).toContain('tab=security');
+    expect(element().querySelector('[data-testid="section-security"]')).not.toBeNull();
+    expect(element().querySelector('[data-testid="save-settings"]')).not.toBeNull();
+  });
+
+  it('puts a dot on the tab of an unsaved form while the single Save stays in the header', async () => {
+    await create('admin');
+    expect(element().querySelector('[data-testid="tab-dot-profile"]')).toBeNull();
+
+    edit('profileForm', 'first_name', 'Augusta');
+    edit('appForm', 'site_name', 'Studio');
+
+    expect(component.profileDirty()).toBeTrue();
+    expect(element().querySelector('[data-testid="tab-dot-profile"]')).not.toBeNull();
+    expect(element().querySelector('[data-testid="tab-dot-administration"]')).not.toBeNull();
+    expect(component.pending()).toBe(2);
+    expect(saveButton().disabled).toBeFalse();
+    // Both forms are saved although only one tab is shown.
+    users.updateUser.and.returnValue(of({ message: 'Saved', data: { slug: 'ada-lovelace' } } as unknown as ResponseGlobalServer));
+    settings.updateSetting.and.returnValue(of({ message: 'Stored', data: { ...SETTINGS, site_name: 'Studio' } } as unknown as ResponseGlobalServer));
+    saveButton().click();
+    expect(users.updateUser).toHaveBeenCalledTimes(1);
+    expect(settings.updateSetting).toHaveBeenCalledTimes(1);
   });
 
   it('counts the changed fields and sends the profile to PUT /users/{slug}', async () => {

@@ -2,7 +2,7 @@ import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -70,6 +70,12 @@ describe('AuthSettingsComponent', () => {
   let auth: jasmine.SpyObj<AuthSettingsService>;
   let app: jasmine.SpyObj<SettingsService>;
   let snackbar: jasmine.SpyObj<MatSnackBar>;
+
+  /** Shows a tab and lets the page draw it. */
+  function show(id: string): void {
+    component.tabs.selectId(id);
+    fixture.detectChanges();
+  }
 
   async function create(): Promise<void> {
     fixture = TestBed.createComponent(AuthSettingsComponent);
@@ -152,7 +158,7 @@ describe('AuthSettingsComponent', () => {
     component.authForm.controls.session_max_minutes.setValue(60);
     component.authForm.controls.session_max_minutes.markAsDirty();
     await component.saveAuth();
-    fixture.detectChanges();
+    show('sessions');
 
     expect(component.fieldErrors()).toEqual({ session_max_minutes: ['Too short.'] });
     expect(fixture.nativeElement.textContent).toContain('Too short.');
@@ -200,6 +206,7 @@ describe('AuthSettingsComponent', () => {
 
   it('lists every supported provider: state, variables to set, switch off until configured', async () => {
     await create();
+    show('methods');
     const host: HTMLElement = fixture.nativeElement;
     const toggle = (name: string): HTMLButtonElement =>
       host.querySelector(`[data-testid="provider-toggle-${name}"] button`) as HTMLButtonElement;
@@ -223,6 +230,7 @@ describe('AuthSettingsComponent', () => {
   it('switches the CAPTCHA on and picks its provider; a provider without keys cannot be saved', async () => {
     await create();
     auth.update.and.resolveTo({ data: state({ captcha_enabled: true, captcha_provider: 'hcaptcha' }, ['captcha_enabled', 'captcha_provider']), error: null });
+    show('captcha');
 
     // Turnstile has no keys on the server: the choice is refused, nothing is sent.
     component.authForm.controls.captcha_provider.setValue('turnstile');
@@ -250,6 +258,7 @@ describe('AuthSettingsComponent', () => {
   it('enabling a provider sends external_providers through the single Save', async () => {
     auth.update.and.resolveTo({ data: state({ external_providers: ['github'] }, ['external_providers']), error: null });
     await create();
+    show('methods');
 
     (fixture.nativeElement.querySelector('[data-testid="provider-toggle-github"] button') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -273,8 +282,42 @@ describe('AuthSettingsComponent', () => {
     });
     await create();
 
+    show('methods');
     expect(component.providers()).toEqual([{ name: 'github', configured: true, enabled: false, env: [] }]);
     expect(fixture.nativeElement.querySelector('[data-testid="socialite-missing"]')).not.toBeNull();
+  });
+
+  it('groups the settings by theme in tabs and keeps the tab in the URL', async () => {
+    await create();
+    const host: HTMLElement = fixture.nativeElement;
+    const router = TestBed.inject(Router);
+
+    expect(component.tabs.active()).toBe('registration');
+    expect(host.querySelector('[data-testid="signup-enabled"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="password_min_length"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="jwt_ttl_seconds"]')).toBeNull();
+
+    show('sessions');
+    await fixture.whenStable();
+    expect(router.url).toContain('tab=sessions');
+    for (const key of ['session_idle_minutes', 'session_max_minutes', 'jwt_ttl_seconds', 'refresh_ttl_minutes']) {
+      expect(host.querySelector(`[data-testid="${key}"]`)).withContext(key).not.toBeNull();
+    }
+    expect(host.querySelector('[data-testid="password_min_length"]')).toBeNull();
+
+    show('second-factor');
+    expect(host.querySelector('[data-testid="mfa_required_for_admins"]')).not.toBeNull();
+    show('methods');
+    for (const key of ['passkeys_enabled', 'sms_enabled', 'sso_enabled']) {
+      expect(host.querySelector(`[data-testid="${key}"]`)).withContext(key).not.toBeNull();
+    }
+    show('captcha');
+    expect(host.querySelector('[data-testid="captcha_enabled"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="captcha-provider"]')).not.toBeNull();
+    show('application');
+    expect(host.querySelector('[data-testid="site-theme"]')).not.toBeNull();
+    // One header, one Save, whatever the tab.
+    expect(host.querySelectorAll('[data-testid="save-auth"]').length).toBe(1);
   });
 
   it('uses Material fields with a floating label, no bare control', async () => {

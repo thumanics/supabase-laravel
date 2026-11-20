@@ -1,3 +1,5 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { tabQuery } from 'src/app/shared/tab-query/tab-query';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,6 +19,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatTabsModule } from '@angular/material/tabs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -68,6 +71,8 @@ type NumericKey = keyof typeof AUTH_SETTINGS_BOUNDS;
     MatProgressBarModule,
     MatSelectModule,
     MatSlideToggleModule,
+    MatTabsModule,
+    NgTemplateOutlet,
     RouterLink,
     TranslateModule
   ],
@@ -98,6 +103,11 @@ export class AuthSettingsComponent implements OnInit {
     'sso_enabled',
     'captcha_enabled'
   ] as const;
+  /** Numeric settings of the "Sessions et jetons" tab (the password length sits with the sign-ups). */
+  protected readonly sessionKeys: NumericKey[] = ['session_idle_minutes', 'session_max_minutes', 'jwt_ttl_seconds', 'refresh_ttl_minutes'];
+  protected readonly methodKeys = ['passkeys_enabled', 'sms_enabled', 'sso_enabled'] as const;
+  /** Tabs, in order; the active one lives in the URL (`?tab=`). */
+  readonly tabs = tabQuery(() => ['registration', 'sessions', 'second-factor', 'methods', 'captcha', 'application']);
   protected readonly captchaProviders: CaptchaProvider[] = [
     'pow',
     'turnstile',
@@ -481,6 +491,19 @@ export class AuthSettingsComponent implements OnInit {
     } catch {
       // The next page load reads it.
     }
+  }
+
+  /** Bounds of a numeric setting (the field template gets its key untyped). */
+  protected boundOf(key: string): { readonly min: number; readonly max: number } {
+    return this.bounds[key as NumericKey];
+  }
+
+  protected isInvalid(key: string): boolean {
+    return this.authForm.controls[key as NumericKey].invalid;
+  }
+
+  protected defaultOf(key: string): number | string {
+    return this.meta()?.defaults[key as NumericKey] ?? '∞';
   }
 
   protected errorOf(key: string): string | null {

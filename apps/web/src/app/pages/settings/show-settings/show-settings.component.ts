@@ -1,4 +1,4 @@
-import { NgComponentOutlet } from '@angular/common';
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,6 +13,7 @@ import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTabsModule } from '@angular/material/tabs';
 import { ActivatedRoute } from '@angular/router';
 import { FormlyFieldConfig, FormlyFormOptions, FormlyModule } from '@ngx-formly/core';
 import { FormlyMaterialModule } from '@ngx-formly/material';
@@ -28,6 +29,7 @@ import { AuthService } from 'src/app/services/auth-service';
 import { FormUtilsService } from 'src/app/services/FormUtilsService';
 import { LanguageService } from 'src/app/services/language.service';
 import { SettingsService } from 'src/app/services/settings.service';
+import { tabQuery } from 'src/app/shared/tab-query/tab-query';
 import { Authority } from 'src/static-data/authority.constants';
 import { UsersService } from '../../users/users.service';
 import { SettingsCard, SettingsCardsService, SettingsSection } from '../services/settings-cards.service';
@@ -67,9 +69,11 @@ const SECTION_ORDER: SettingsSection[] = ['preferences', 'security', 'administra
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgComponentOutlet,
+    NgTemplateOutlet,
     ReactiveFormsModule,
     MatButtonModule,
     MatProgressBarModule,
+    MatTabsModule,
     FormlyModule,
     FormlyMaterialModule,
     FormlyMatDatepickerModule,
@@ -126,6 +130,26 @@ export class ShowSettingsComponent implements OnInit {
     );
   });
 
+  /** Profile and application forms hold unsaved changes: a dot on their tab. */
+  readonly profileDirty = computed(() => {
+    this.formTick();
+    return this.profileForm.dirty;
+  });
+  readonly appDirty = computed(() => {
+    this.formTick();
+    return this.appForm.dirty;
+  });
+
+  /** Tabs shown, in order; the active one lives in the URL (`?tab=`). */
+  readonly tabIds = computed(() => [
+    ...(this.isAdmin ? ['maintenance'] : []),
+    'profile',
+    ...(this.hasCards('preferences') ? ['preferences'] : []),
+    ...(this.hasCards('security') ? ['security'] : []),
+    ...(this.isAdmin ? ['administration'] : [])
+  ]);
+  readonly tabs = tabQuery(() => this.tabIds());
+
   constructor() {
     merge(this.profileForm.events, this.appForm.events)
       .pipe(takeUntilDestroyed())
@@ -133,19 +157,6 @@ export class ShowSettingsComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    // /index/settings/show#security (user menu of the toolbar): the page
-    // scrolls to that section once it is rendered.
-    this.activatedRoute.fragment.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((fragment) => {
-      if (!fragment) {
-        return;
-      }
-      const timer = setTimeout(
-        () => document.getElementById(`settings-${fragment}-title`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-        300
-      );
-      this.destroyRef.onDestroy(() => clearTimeout(timer));
-    });
-
     this.activatedRoute.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
       const users = data['usersData'] as { roles?: Roles[]; permissions?: Permissions[] } | undefined;
       this.roles = users?.roles ?? [];
@@ -158,11 +169,31 @@ export class ShowSettingsComponent implements OnInit {
     this.buildFields();
     this.buildCards();
 
+    // /index/settings/show#security (user menu of the toolbar): the page
+    // scrolls to that section once it is rendered.
+    this.activatedRoute.fragment.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((fragment) => {
+      if (!fragment) {
+        return;
+      }
+      // /index/settings/show#security opens the tab of that name.
+      this.tabs.selectId(fragment);
+      const timer = setTimeout(
+        () => document.getElementById(`settings-${fragment}-title`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        300
+      );
+      this.destroyRef.onDestroy(() => clearTimeout(timer));
+    });
+
     // Labels are translated when the fields are built.
     this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.buildFields();
       this.buildCards();
     });
+  }
+
+  /** Whether a section of own-component cards has anything to show. */
+  hasCards(section: SettingsSection): boolean {
+    return this.cardSections().some((entry) => entry.id === section);
   }
 
   save(): void {

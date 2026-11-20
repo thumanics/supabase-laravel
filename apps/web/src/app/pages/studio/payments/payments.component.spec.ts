@@ -1,13 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Clipboard } from '@angular/cdk/clipboard';
 import { importProvidersFrom } from '@angular/core';
-import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { Router, provideRouter } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { OPS_API_URL } from '../ops/ops-http';
-import { PaymentsComponent } from './payments.component';
+import { PaymentsComponent, paymentDateFormats } from './payments.component';
 import {
   EMPTY_PAYMENT_FILTERS,
   PaymentDetail,
@@ -16,8 +18,11 @@ import {
   PaymentsOverview,
   PaymentsPage,
   PaymentsService,
+  formatAmount,
   paymentTone,
+  relativeTime,
   successTone,
+  toIsoDay,
   toMinor
 } from './payments.service';
 
@@ -103,6 +108,41 @@ describe('PaymentsService', () => {
     http.verify();
   });
 
+  it('asks for the whole last day of a range', async () => {
+    const { http, service } = setup();
+
+    const pending = service.list({ ...EMPTY_PAYMENT_FILTERS, from: '2026-11-01', to: '2026-11-20' });
+    const request = http.expectOne((req) => req.url === 'http://api.test/api/studio/payments/items');
+    expect(request.request.params.get('from')).toBe('2026-11-01');
+    expect(request.request.params.get('to')).toBe('2026-11-20 23:59:59');
+    request.flush({ data: page() });
+    await pending;
+    http.verify();
+  });
+
+  it('adds up the succeeded payments of the last 24 hours per currency, and stops at an older one', async () => {
+    const { http, service } = setup();
+    const now = Date.parse('2026-11-20T12:00:00Z');
+
+    const pending = service.collected(new Date(now - 24 * 3_600_000), now);
+    const request = http.expectOne((req) => req.url === 'http://api.test/api/studio/payments/items');
+    expect(request.request.params.get('status')).toBe('succeeded');
+    request.flush({
+      data: {
+        items: [
+          row({ id: 'a', amount: 5000, currency: 'XOF', paid_at: '2026-11-20T10:00:00Z' }),
+          row({ id: 'b', amount: 2500, currency: 'XOF', paid_at: '2026-11-20T09:00:00Z' }),
+          row({ id: 'c', amount: 1250, currency: 'GHS', paid_at: '2026-11-20T08:00:00Z' }),
+          row({ id: 'd', amount: 9999, currency: 'XOF', paid_at: '2026-11-18T08:00:00Z' })
+        ],
+        meta: { page: 1, last_page: 3, total: 60, per_page: 25 }
+      }
+    });
+    const result = await pending;
+    expect(result.data).toEqual({ totals: { XOF: 7500, GHS: 1250 }, partial: false });
+    http.verify();
+  });
+
   it('creates a test payment in minor units', async () => {
     const { http, service } = setup();
 
@@ -125,6 +165,26 @@ describe('PaymentsService', () => {
 });
 
 describe('payments helpers', () => {
+  it('writes an amount with its currency: XOF without decimals, GHS with two', () => {
+    const clean = (text: string): string => text.replace(/\s/g, ' ');
+    expect(clean(formatAmount(5000, 'XOF', { XOF: 0 }, 'fr-FR'))).toBe('5 000 F CFA');
+    expect(clean(formatAmount(1250, 'GHS', { GHS: 2 }, 'en-US'))).toContain('12.50');
+    expect(formatAmount(1250, 'ZZZ1', { ZZZ1: 2 }, 'en-US')).toBe('12.50 ZZZ1');
+  });
+
+  it('says how long ago a date is, in the locale', () => {
+    const now = Date.parse('2026-11-20T12:00:00Z');
+    expect(relativeTime('2026-11-20T11:55:00Z', now, 'fr-FR')).toBe('il y a 5 minutes');
+    expect(relativeTime('2026-11-19T12:00:00Z', now, 'en-US')).toBe('yesterday');
+    expect(relativeTime(null, now, 'fr-FR')).toBe('');
+  });
+
+  it('turns a picked date into a day, from a Date or a Moment-like value', () => {
+    expect(toIsoDay(new Date(2026, 10, 5))).toBe('2026-11-05');
+    expect(toIsoDay({ toDate: () => new Date(2026, 0, 31) })).toBe('2026-01-31');
+    expect(toIsoDay(null)).toBe('');
+  });
+
   it('tones the status and the success rate', () => {
     expect(paymentTone('succeeded')).toBe('sp-pill--ok');
     expect(paymentTone('failed')).toBe('sp-pill--danger');
@@ -142,14 +202,33 @@ describe('payments helpers', () => {
   });
 });
 
+describe('paymentDateFormats', () => {
+  it('writes the range like the rest of the app: day first in French, month first in English', () => {
+    TestBed.configureTestingModule({ imports: [TranslateModule.forRoot()] });
+    const translate = TestBed.inject(TranslateService);
+
+    translate.use('fr');
+    expect(TestBed.runInInjectionContext(paymentDateFormats).display.dateInput).toBe('DD/MM/YYYY');
+    translate.use('en');
+    expect(TestBed.runInInjectionContext(paymentDateFormats).display.dateInput).toBe('MM/DD/YYYY');
+  });
+});
+
 describe('PaymentsComponent', () => {
   let fixture: ComponentFixture<PaymentsComponent>;
   let component: PaymentsComponent;
   let api: jasmine.SpyObj<PaymentsService>;
   let snackbar: jasmine.SpyObj<MatSnackBar>;
+  let clipboard: jasmine.SpyObj<Clipboard>;
 
   const element = (testId: string): HTMLElement | null => fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
   const all = (testId: string): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll(`[data-testid="${testId}"]`));
+
+  /** Shows a tab and lets the page draw it. */
+  const show = (id: string): void => {
+    component.tabs.selectId(id);
+    fixture.detectChanges();
+  };
 
   const create = (): void => {
     fixture = TestBed.createComponent(PaymentsComponent);
@@ -160,7 +239,9 @@ describe('PaymentsComponent', () => {
   };
 
   beforeEach(async () => {
-    api = jasmine.createSpyObj<PaymentsService>('PaymentsService', ['overview', 'list', 'detail', 'refresh', 'refund', 'test']);
+    api = jasmine.createSpyObj<PaymentsService>('PaymentsService', ['overview', 'list', 'detail', 'refresh', 'refund', 'test', 'collected']);
+    api.collected.and.resolveTo({ data: { totals: { XOF: 15000 }, partial: false }, error: null });
+    clipboard = jasmine.createSpyObj<Clipboard>('Clipboard', ['copy']);
     snackbar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     api.overview.and.resolveTo({ data: overview(), error: null });
     api.list.and.resolveTo({ data: page(), error: null });
@@ -174,8 +255,10 @@ describe('PaymentsComponent', () => {
       providers: [
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
+        provideNativeDateAdapter(),
         provideRouter([]),
         { provide: PaymentsService, useValue: api },
+        { provide: Clipboard, useValue: clipboard },
         { provide: MatSnackBar, useValue: snackbar }
       ]
     }).compileComponents();
@@ -190,7 +273,101 @@ describe('PaymentsComponent', () => {
     expect(element('provider-mtn_momo')!.querySelector('[data-testid="provider-mode"]')!.textContent).toContain('studio_payments.mode.production');
     expect(element('provider-wave')!.querySelector('[data-testid="provider-rate"]')!.textContent).toContain('91.7');
     expect(element('provider-orange_money')!.querySelector('[data-testid="provider-rate"]')).toBeNull();
-    expect(all('payment-amount').map((cell) => cell.textContent?.trim())).toEqual(['5000 XOF', '5000 XOF']);
+    expect(Array.from(element('provider-wave')!.querySelectorAll('.pm-chip')).map((chip) => chip.textContent?.trim())).toEqual(['XOF']);
+  }));
+
+  it('adds up the 24 hours in tiles: payments, success rate, collected amount per currency, pending', fakeAsync(() => {
+    create();
+
+    expect(element('kpi-count')!.textContent).toContain('24');
+    // 11 ended at 91.7 % and 11 ended at 50 %: (10.087 + 5.5) / 22 = 70.8 %
+    expect(component.kpis().rate).toBeGreaterThan(70.7);
+    expect(component.kpis().rate).toBeLessThan(71);
+    expect(element('kpi-rate')!.textContent).toContain(' %');
+    expect(element('kpi-pending')!.textContent).toContain('3');
+    expect(element('kpi-amount-XOF')!.textContent?.replace(/\D/g, '')).toBe('15000');
+    expect(api.collected).toHaveBeenCalled();
+  }));
+
+  it('lists the payments with amounts written for the currency, the reference and the masked number', fakeAsync(() => {
+    create();
+    show('payments');
+
+    const expected = formatAmount(5000, 'XOF', { XOF: 0, GHS: 2 }, 'en-US');
+    expect(all('payment-amount').map((cell) => cell.textContent?.trim())).toEqual([expected, expected]);
+    expect(expected).not.toContain('.00');
+    expect(element('payment-p1')!.textContent).toContain('PABC123');
+    expect(element('payment-p1')!.querySelector('[data-testid="payment-row-phone"]')!.textContent).toContain('+22*********42');
+    expect(element('payments-filters')!.classList).toContain('sp-bar');
+  }));
+
+  it('copies the webhook URL and says so', fakeAsync(() => {
+    create();
+
+    expect(element('provider-wave')!.querySelector('[data-testid="provider-webhook-url"]')!.textContent).toContain('/api/payments/webhooks/wave');
+    (element('copy-wave') as HTMLButtonElement).click();
+
+    expect(clipboard.copy).toHaveBeenCalledWith('https://api.example.com/api/payments/webhooks/wave');
+    expect(snackbar.open.calls.mostRecent().args[0]).toBe('studio_payments.copied');
+  }));
+
+  it('links a provider that is not configured to the Paiements tab of the Configuration', fakeAsync(() => {
+    const open = overview();
+    open.providers[1] = { ...open.providers[1], configured: false };
+    api.overview.and.resolveTo({ data: open, error: null });
+    create();
+
+    const state = element('provider-orange_money')!.querySelector('[data-testid="provider-state"]') as HTMLAnchorElement;
+    expect(state.tagName).toBe('A');
+    expect(state.getAttribute('href')).toContain('/index/studio/configuration?tab=payments');
+    expect(element('provider-wave')!.querySelector('[data-testid="provider-state"]')!.tagName).toBe('SPAN');
+  }));
+
+  it('keeps the tab in the URL and opens the one asked', fakeAsync(() => {
+    create();
+    const router = TestBed.inject(Router);
+
+    expect(component.tabs.active()).toBe('overview');
+    show('payments');
+    tick();
+    expect(router.url).toContain('tab=payments');
+    expect(element('payments-table')).not.toBeNull();
+    expect(element('payments-providers')).toBeNull();
+  }));
+
+  it('filters by a date range, sends nothing until both ends are picked, and opens the amounts on request', fakeAsync(() => {
+    create();
+    show('payments');
+    expect(element('payments-more')).toBeNull();
+
+    component.range.setValue({ start: new Date(2026, 10, 1), end: null });
+    component.applyRange();
+    flushMicrotasks();
+    expect(api.list).not.toHaveBeenCalledWith(jasmine.objectContaining({ from: '2026-11-01' }));
+
+    component.range.setValue({ start: new Date(2026, 10, 1), end: new Date(2026, 10, 20) });
+    component.applyRange();
+    flushMicrotasks();
+    expect(api.list).toHaveBeenCalledWith(jasmine.objectContaining({ from: '2026-11-01', to: '2026-11-20', page: 1 }));
+
+    (element('payments-more-filters') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(element('payments-more')).not.toBeNull();
+    expect(element('payments-filter-min')).not.toBeNull();
+    // A native date input is gone: the range uses the date picker of the app.
+    expect((element('payments-filter-from') as HTMLInputElement).type).not.toBe('date');
+
+    component.resetFilters();
+    expect(component.range.value).toEqual({ start: null, end: null });
+  }));
+
+  it('shows an illustrated empty state', fakeAsync(() => {
+    api.list.and.resolveTo({ data: { items: [], meta: { page: 1, last_page: 1, total: 0, per_page: 25 } }, error: null });
+    create();
+    show('payments');
+
+    expect(element('payments-empty')!.querySelector('mat-icon')).not.toBeNull();
+    expect(element('payments-table')).toBeNull();
   }));
 
   it('filters by status and provider and resets', fakeAsync(() => {
@@ -212,6 +389,7 @@ describe('PaymentsComponent', () => {
 
   it('opens the drawer with the timeline, refreshes and refunds a Wave payment', fakeAsync(() => {
     create();
+    show('payments');
 
     (element('payment-p1') as HTMLElement).click();
     flushMicrotasks();
@@ -240,6 +418,7 @@ describe('PaymentsComponent', () => {
   it('offers no refund for a provider that cannot', fakeAsync(() => {
     api.detail.and.resolveTo({ data: detail({ provider: 'orange_money' }), error: null });
     create();
+    show('payments');
 
     (element('payment-p1') as HTMLElement).click();
     flushMicrotasks();
@@ -251,6 +430,7 @@ describe('PaymentsComponent', () => {
   it('refreshes a pending payment', fakeAsync(() => {
     api.detail.and.resolveTo({ data: detail({ status: 'pending', paid_at: null }), error: null });
     create();
+    show('payments');
 
     (element('payment-p1') as HTMLElement).click();
     flushMicrotasks();
@@ -263,6 +443,7 @@ describe('PaymentsComponent', () => {
 
   it('offers the test payment for a provider in test mode only', fakeAsync(() => {
     create();
+    show('test');
 
     expect(component.testable().map((item) => item.provider)).toEqual(['wave', 'orange_money']);
     expect(element('payments-test-send')).not.toBeNull();
@@ -284,6 +465,7 @@ describe('PaymentsComponent', () => {
     api.overview.and.resolveTo({ data: production, error: null });
     create();
 
+    expect(component.tabIds()).toEqual(['overview', 'payments']);
     expect(element('payments-test-send')).toBeNull();
   }));
 

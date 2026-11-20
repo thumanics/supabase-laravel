@@ -1,10 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
-import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { OPS_API_URL, OpsError } from '../ops/ops-http';
 import { INTERNATIONAL_NUMBER, SmsComponent } from './sms.component';
@@ -166,6 +166,12 @@ describe('SmsComponent', () => {
     fixture.detectChanges();
   };
 
+  /** Shows a tab and lets the page draw it. */
+  const show = (id: string): void => {
+    component.tabs.selectId(id);
+    fixture.detectChanges();
+  };
+
   const type = (testId: string, value: string): void => {
     const input = element(testId) as HTMLInputElement;
     input.value = value;
@@ -203,9 +209,33 @@ describe('SmsComponent', () => {
     expect(element('provider-twilio')).not.toBeNull();
     expect(element('provider-android_gateway')?.textContent).toContain('10');
     expect(element('provider-rate')?.textContent).toContain('12.5 %');
+
+    show('log');
     expect(all('sms-recipient').map((cell) => cell.textContent?.trim())).toEqual(['+33*******78', '+33*******78']);
     expect(element('sms-m2')?.textContent).toContain('HTTP 503');
+
+    show('test');
     expect(element('sms-webhook-url')?.textContent).toContain('/api/sms/webhooks/android-gateway');
+  }));
+
+  it('splits the page in three tabs and keeps the one shown in the URL', fakeAsync(() => {
+    create();
+    const router = TestBed.inject(Router);
+
+    expect(component.tabs.active()).toBe('state');
+    expect(element('sms-providers')).not.toBeNull();
+    expect(element('sms-table')).toBeNull();
+    expect(element('sms-test-send')).toBeNull();
+
+    show('log');
+    tick();
+    expect(router.url).toContain('tab=log');
+    expect(element('sms-table')).not.toBeNull();
+    expect(element('sms-providers')).toBeNull();
+
+    show('test');
+    expect(element('sms-test-send')).not.toBeNull();
+    expect(element('sms-webhook-url')).not.toBeNull();
   }));
 
   it('judges the health of a provider', fakeAsync(() => {
@@ -238,6 +268,7 @@ describe('SmsComponent', () => {
 
   it('sends the test only for an international number', fakeAsync(() => {
     create();
+    show('test');
 
     type('sms-test-phone', '0612345678');
     expect((element('sms-test-send') as HTMLButtonElement).disabled).toBeTrue();
@@ -256,6 +287,7 @@ describe('SmsComponent', () => {
   it('reports a failed test with its reason', fakeAsync(() => {
     api.sendTest.and.resolveTo({ data: { ok: false, status: 'failed', provider: null, error: 'refused' }, error: null });
     create();
+    show('test');
 
     type('sms-test-phone', '+33612345678');
     void component.sendTest();
@@ -268,6 +300,7 @@ describe('SmsComponent', () => {
   it('tells that an action needs a recent authentication or was throttled', fakeAsync(() => {
     api.sendTest.and.resolveTo({ data: null, error: new OpsError('Too Many Attempts.', 429, 'throttled') });
     create();
+    show('test');
 
     type('sms-test-phone', '+33612345678');
     void component.sendTest();
@@ -282,6 +315,7 @@ describe('SmsComponent', () => {
       error: null
     });
     create();
+    show('test');
 
     (element('sms-register-webhook') as HTMLButtonElement).click();
     flushMicrotasks();
@@ -298,6 +332,7 @@ describe('SmsComponent', () => {
 
   it('does not show a key when the gateway took it', fakeAsync(() => {
     create();
+    show('test');
 
     (element('sms-register-webhook') as HTMLButtonElement).click();
     flushMicrotasks();

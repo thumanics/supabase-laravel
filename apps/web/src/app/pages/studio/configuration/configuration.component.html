@@ -19,18 +19,36 @@
     <mat-progress-bar mode="indeterminate" />
   }
 
-  <div class="sp-settings">
-    @if (loadError(); as error) {
+  @if (loadError(); as error) {
+    <div class="sp-settings">
       <section class="sp-section">
         <div role="alert" class="sp-box">
           <span class="sp-alert flex-auto p-0">{{ 'studio_ops.common.load_error' | translate }} {{ error.message }}</span>
           <button mat-stroked-button type="button" (click)="load()">{{ 'studio_ops.common.retry' | translate }}</button>
         </div>
       </section>
-    }
+    </div>
+  }
 
     <form [formGroup]="form" novalidate (ngSubmit)="save()">
-      @for (group of groups(); track group.group) {
+      <mat-tab-group
+        class="sp-tab-group"
+        animationDuration="0ms"
+        mat-stretch-tabs="false"
+        mat-align-tabs="start"
+        data-testid="configuration-tabs"
+        [selectedIndex]="tabs.index()"
+        (selectedIndexChange)="tabs.select($event)">
+      @for (tab of tabList(); track tab.id) {
+        <mat-tab [attr.data-testid]="'tab-' + tab.id">
+          <ng-template mat-tab-label>
+            {{ 'studio_configuration.tabs.' + tab.id | translate }}
+            @if (dirtyTabs().has(tab.id)) {
+              <span class="sp-tab-dot" [attr.data-testid]="'tab-dot-' + tab.id"></span>
+            }
+          </ng-template>
+          <div class="sp-settings">
+      @for (group of tab.groups; track group.group) {
         <section class="sp-section" [attr.data-testid]="'group-' + group.group" [attr.aria-labelledby]="'cfg-' + group.group">
           <div>
             <h2 [id]="'cfg-' + group.group" class="sp-section__title">{{ 'studio_configuration.groups.' + group.group + '.title' | translate }}</h2>
@@ -136,10 +154,15 @@
           </div>
         </section>
       }
-    </form>
+          </div>
+        </mat-tab>
+      }
 
-    <!-- Kept in the environment: read only -->
-    @if (envOnly().length > 0) {
+      <!-- Kept in the environment: read only -->
+      @if (envOnly().length > 0) {
+        <mat-tab data-testid="tab-env">
+          <ng-template mat-tab-label>{{ 'studio_configuration.tabs.env' | translate }}</ng-template>
+          <div class="sp-settings">
       <section class="sp-section" aria-labelledby="cfg-env" data-testid="env-only">
         <div>
           <h2 id="cfg-env" class="sp-section__title">{{ 'studio_configuration.env.title' | translate }}</h2>
@@ -183,6 +206,9 @@
           </div>
         }
       </section>
-    }
-  </div>
+          </div>
+        </mat-tab>
+      }
+      </mat-tab-group>
+    </form>
 </div>

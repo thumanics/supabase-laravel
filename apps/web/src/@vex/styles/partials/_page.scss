@@ -234,6 +234,28 @@
   gap: 4px;
 }
 
+// `mat-tab-group` under a page header (`mat-stretch-tabs="false"`): the tabs
+// start on the 24px gutter, the panel is an `sp-settings` / `sp-stack`.
+.sp-tab-group {
+  flex: 1 1 auto;
+
+  .mat-mdc-tab-header {
+    padding: 0 20px;
+  }
+
+  .mat-mdc-tab-body-content {
+    overflow: visible;
+  }
+
+  .sp-tab-dot {
+    background: theme("colors.primary.600");
+    border-radius: 50%;
+    height: 6px;
+    margin-left: 6px;
+    width: 6px;
+  }
+}
+
 .sp-tab {
   align-items: center;
   border-bottom: 2px solid transparent;
