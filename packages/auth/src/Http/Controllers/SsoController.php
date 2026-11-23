@@ -29,6 +29,7 @@ use SupabaseLaravel\Auth\Support\Users;
 /**
  * Enterprise single sign-on (Supabase: signInWithSSO).
  *
+ * - GET  /auth/v1/sso/providers                     the providers the login page shows a button for
  * - POST /auth/v1/sso {domain | email | provider_id, redirect_to?}   {url, provider}: where to send the browser
  * - GET  /auth/v1/sso/callback                      OpenID Connect: the provider sends the browser back here
  * - POST /auth/v1/sso/saml/acs/{provider}           SAML: the provider posts its answer here
@@ -52,6 +53,26 @@ class SsoController extends Controller
         private readonly AuditLogger $audit,
         private readonly LoggerInterface $log,
     ) {}
+
+    /**
+     * What the login page needs for its "Sign in with ..." buttons: the id
+     * and the name of each enabled provider an administrator chose to show.
+     * Nothing else of a provider is public. An empty list when the single
+     * sign-on is off.
+     */
+    public function providers(): JsonResponse
+    {
+        $providers = ! $this->sso->enabled() ? [] : SsoProvider::query()
+            ->where('enabled', true)
+            ->oldest()
+            ->get()
+            ->filter(fn (SsoProvider $provider): bool => $provider->showOnLogin() && $this->supports($provider))
+            ->map(fn (SsoProvider $provider): array => ['id' => $provider->id, 'type' => $provider->type, 'name' => $provider->name])
+            ->values()
+            ->all();
+
+        return response()->json(['providers' => $providers]);
+    }
 
     public function start(Request $request): JsonResponse
     {
@@ -145,7 +166,7 @@ class SsoController extends Controller
             }
 
             $who = $this->oidc->identity($provider, $code, $record['nonce'], $record['verifier']);
-            $user = $this->sso->account($provider, $who['subject'], $who['email'], $who);
+            $user = $this->sso->account($provider, $who['subject'], $who['email'], $who, $who['email_verified']);
         } catch (SsoException $exception) {
             return $this->refused($request, $record, $provider, $exception);
         }

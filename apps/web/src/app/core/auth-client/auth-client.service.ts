@@ -12,6 +12,7 @@ import { AuthAdminApi } from './auth-admin-api';
 import { AuthMfaApi } from './auth-mfa-api';
 import { AuthPasskeyApi } from './auth-passkey-api';
 import {
+  SsoLoginProvider,
   SsoSignInParams,
   SsoStart,
   AuthChangeEvent,
@@ -353,6 +354,15 @@ export class AuthClient implements OnDestroy {
       url: res.url,
       provider: res.provider ?? null
     }));
+  }
+
+  /**
+   * GET /auth/v1/sso/providers: the identity providers an administrator
+   * chose to show on the login page (id and name only). An empty list when
+   * the single sign-on is off.
+   */
+  listSsoProviders(): Promise<AuthResult<SsoLoginProvider[]>> {
+    return runAuthRequest(this.http.get<{ providers?: SsoLoginProvider[] }>(`${this.url}/sso/providers`), (res) => res.providers ?? []);
   }
 
   /**

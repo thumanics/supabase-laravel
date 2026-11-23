@@ -244,7 +244,9 @@
     "studio-accounting": "Accounting",
     "studio-features": "Platform features",
     "studio-vault": "Secrets vault",
-    "studio-oauth": "OAuth applications"
+    "studio-oauth": "OAuth applications",
+    "studio-auth-hooks": "Auth hooks",
+    "studio-identity-providers": "Identity providers"
   },
   "settings_page": {
     "sections": {
@@ -923,7 +925,13 @@
       "oauth_application_revoked": "Authorized application revoked",
       "oauth_token_revoked": "OAuth token revoked",
       "oauth_code_reused": "OAuth code reused (access revoked)",
-      "oauth_refresh_reused": "Refresh token reused (access revoked)"
+      "oauth_refresh_reused": "Refresh token reused (access revoked)",
+      "auth_hook_updated": "Auth hook changed",
+      "auth_hook_secret_rotated": "Secret of an auth hook renewed",
+      "auth_hook_tested": "Auth hook tested",
+      "third_party_issuer_created": "Third-party token issuer declared",
+      "third_party_issuer_updated": "Third-party token issuer changed",
+      "third_party_issuer_deleted": "Third-party token issuer removed"
     },
     "actions": {
       "created": "Creation",
@@ -952,7 +960,9 @@
       "studio_policies": "Studio: RLS policies",
       "studio_sms": "Studio: SMS",
       "studio_sql": "Studio: SQL editor",
-      "studio_vault": "Studio: secrets vault"
+      "studio_vault": "Studio: secrets vault",
+      "studio_auth_hooks": "Studio: auth hooks",
+      "studio_identity_providers": "Studio: identity providers"
     },
     "subjects": {
       "User": "user",
@@ -2643,7 +2653,8 @@
       "email": "Work e-mail",
       "email_invalid": "Enter a valid e-mail address.",
       "continue": "Continue",
-      "redirecting": "Redirecting…"
+      "redirecting": "Redirecting…",
+      "with": "Sign in with {{name}}"
     },
     "errors": {
       "disabled": "This sign-in method is not enabled on this server.",
@@ -2697,7 +2708,8 @@
       "disabled": "Single sign-on is not enabled on this server.",
       "network_error": "The server cannot be reached. Check your connection.",
       "rate_limited": "Too many attempts. Wait a minute before trying again.",
-      "generic": "The sign-in could not be completed. Try again."
+      "generic": "The sign-in could not be completed. Try again.",
+      "signup_refused": "The creation of your account was refused. Contact an administrator."
     }
   },
   "passkeys": {
@@ -2763,7 +2775,12 @@
       "idp_certificates": "Signing certificates (X.509)",
       "email_attribute": "E-mail attribute",
       "name_id_format": "NameID format",
-      "auto_provision": "Create the accounts at their first sign-in"
+      "auto_provision": "Create the accounts at their first sign-in",
+      "login_button": "Login page",
+      "show_on_login": "Show a “Sign in with …” button on the login page",
+      "default_role": "Role of the accounts created",
+      "claim_first_name": "First name claim",
+      "claim_last_name": "Last name claim"
     },
     "types": {
       "oidc": "OpenID Connect",
@@ -2794,7 +2811,10 @@
       "idp_certificates": "One or several certificates in PEM format.",
       "email_attribute": "Attribute of the assertion holding the e-mail; empty: the NameID.",
       "auto_provision": "Off: only the accounts that already exist can sign in.",
-      "enabled": "A disabled provider signs nobody in and frees its domains."
+      "enabled": "A disabled provider signs nobody in and frees its domains.",
+      "show_on_login": "The button carries the name of the provider. Without it, the sign-in starts from the work e-mail (SSO button).",
+      "default_role": "Empty: the default role of the server. Never an administrator role.",
+      "claims": "Claims of the ID token that fill the profile of a new account (given_name, family_name by default)."
     },
     "errors": {
       "reauthentication_required": "Action cancelled: a recent authentication is required.",
@@ -2818,7 +2838,8 @@
     "dialog": {
       "create_title": "New identity provider",
       "edit_title": "Edit the identity provider"
-    }
+    },
+    "login_shown": "shown"
   },
   "studio_configuration": {
     "title": "Configuration",
@@ -5171,6 +5192,149 @@
       "generic": "Operation failed.",
       "invalid": "Check the name, the redirect URIs (https or loopback) and the scopes.",
       "reauthentication_required": "A recent authentication is required: confirm your password."
+    }
+  },
+  "studio_auth_hooks": {
+    "title": "Auth hooks",
+    "lead": "A hook calls your code at a precise moment of the authentication: a PostgreSQL function “schema.function(event jsonb) returns jsonb” or a signed https webhook. Every hook is off until you turn it on.",
+    "on": "on",
+    "off": "off",
+    "save": "Save",
+    "saved": "Hook saved.",
+    "test": "Test",
+    "rotate": "Renew the secret",
+    "secret_intro": "Signing secret of the webhook. It will not be shown again: copy it now.",
+    "secret_done": "I copied the secret",
+    "protected_claims": "The hook may add claims; these always keep the value of the server and no claim is removed:",
+    "summary": {
+      "enabled": "Hooks turned on",
+      "functions": "PostgreSQL functions",
+      "role": "run as role",
+      "webhooks": "Webhooks",
+      "signed": "signed with HMAC-SHA256 (Standard Webhooks)"
+    },
+    "fields": {
+      "enabled": "Turn this hook on",
+      "type": "Implementation",
+      "failure_mode": "When the hook fails",
+      "timeout": "Maximum time (ms)",
+      "function": "Function",
+      "function_hint": "schema.function, executable by the role {{role}}.",
+      "url": "Webhook address",
+      "url_hint": "https only; internal addresses are refused and no redirect is followed."
+    },
+    "types": {
+      "postgres": "PostgreSQL function",
+      "http": "Signed https webhook"
+    },
+    "failure_modes": {
+      "deny": "Refuse the request",
+      "allow": "Let it through"
+    },
+    "hooks": {
+      "before_user_created": {
+        "title": "Before sign-up",
+        "help": "Called before an account is created (sign-up, first access through SSO). Answer {\"decision\": \"reject\", \"message\": \"…\"} to refuse; any other answer accepts."
+      },
+      "custom_access_token": {
+        "title": "Access token claims",
+        "help": "Called each time an access token is issued or refreshed. Answer {\"claims\": {…}} to add claims to the token."
+      },
+      "post_login": {
+        "title": "After sign-in",
+        "help": "Told about every new session (user, session, IP address). Its answer is ignored."
+      },
+      "send_email": {
+        "title": "E-mail sending",
+        "help": "Receives every outgoing e-mail (recipients, subject, content) and sends it instead of the mail server."
+      },
+      "send_sms": {
+        "title": "SMS sending",
+        "help": "Receives every text message (number, message, purpose) and sends it instead of the gateways of Studio › SMS."
+      }
+    },
+    "result": {
+      "ok": "passed",
+      "failed": "failed",
+      "event": "Sample event sent",
+      "response": "Answer of the hook"
+    },
+    "reasons": {
+      "timeout": "The hook did not answer in time.",
+      "unreachable": "The webhook cannot be reached.",
+      "unsafe_url": "The address is refused.",
+      "http_status": "The webhook answered with an HTTP error.",
+      "invalid_response": "The answer is not a valid JSON object.",
+      "database": "The function failed.",
+      "misconfigured": "The hook is not configured correctly.",
+      "error": "The hook failed."
+    },
+    "errors": {
+      "load": "The hooks could not be loaded.",
+      "generic": "The operation failed.",
+      "invalid": "Check the target (function or https address) and the timeout.",
+      "reauthentication_required": "A recent authentication is required: confirm your password."
+    }
+  },
+  "studio_identity": {
+    "title": "Identity providers",
+    "tabs": {
+      "oidc": "OIDC sign-in",
+      "tokens": "Third-party tokens"
+    },
+    "summary": {
+      "providers": "Sign-in providers enabled",
+      "login_buttons": "Buttons on the login page",
+      "issuers": "Trusted token issuers"
+    },
+    "oidc": {
+      "lead": "The OpenID Connect (or SAML) providers people sign in with: automatic discovery of the issuer, authorization code with PKCE, ID token verified with the published keys. An existing account is only linked when the provider vouches for the e-mail. The client secret is kept in the vault."
+    },
+    "tokens": {
+      "lead": "Declare the issuers whose tokens the Data API and the storage accept (Firebase, Auth0, Clerk, Cognito or any issuer of JWTs). The bearer of such a token is not an account: it only reaches the tables opened to its issuer (none by default), and its rights there come from the row policies, which receive the claims of the token (auth.jwt()).",
+      "disabled": "Third-party authentication is turned off on this server: the declared issuers are not used.",
+      "create": "Declare an issuer",
+      "create_title": "New trusted issuer",
+      "edit_title": "Edit the issuer",
+      "empty": "No third-party token issuer.",
+      "saved": "Issuer saved.",
+      "deleted": "Issuer removed.",
+      "confirm_delete": "Remove the issuer “{{name}}”? Its tokens will no longer be accepted.",
+      "toggle_named": "Enable {{name}}",
+      "rules": "Accepted algorithms: {{algorithms}} (never “none” nor HS256). Roles a token can never carry: {{roles}}.",
+      "fields": {
+        "name": "Name",
+        "issuer": "Issuer (iss)",
+        "jwks_url": "Keys address (JWKS)",
+        "audiences": "Accepted audiences (aud)",
+        "claim_sub": "Identifier claim",
+        "claim_email": "E-mail claim",
+        "claim_role": "Role claim",
+        "allowed_roles": "Allowed roles",
+        "enabled": "Enabled",
+        "tables": "Tables opened (Data API)",
+        "storage": "Open the storage",
+        "reach": "Opened to"
+      },
+      "hints": {
+        "issuer": "Compared byte for byte with the iss claim of the tokens.",
+        "jwks_url": "https only; internal addresses are refused.",
+        "audiences": "Comma separated; the token must name one of them.",
+        "claim_sub": "Default: sub. Published to the policies as “issuer:identifier”.",
+        "claim_role": "Optional: the claim naming the application roles of the bearer.",
+        "allowed_roles": "Comma separated. Only these roles are taken from the token; never an administrator role.",
+        "enabled": "Disabled, the tokens of this issuer are refused.",
+        "tables": "Comma separated; none by default. Exposed tables: {{tables}}. The row policies always apply.",
+        "storage": "The tokens of this issuer read the storage like any signed-in account without special rights (public files); they write nothing there without a dedicated policy."
+      },
+      "errors": {
+        "load": "The issuers could not be loaded.",
+        "generic": "The operation failed.",
+        "invalid": "Check the issuer, the keys address (https), the audiences and the roles.",
+        "reauthentication_required": "A recent authentication is required: confirm your password."
+      },
+      "reach_nothing": "no access",
+      "reach_storage": "storage"
     }
   },
   "config_panel": {

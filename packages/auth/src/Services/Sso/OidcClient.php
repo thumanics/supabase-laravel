@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace SupabaseLaravel\Auth\Services\Sso;
 
-use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
-use Firebase\JWT\Key;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
@@ -28,14 +26,12 @@ use Throwable;
  */
 class OidcClient
 {
-    /** Asymmetric only: with HS256 the "key" would be the client secret. */
-    private const ALGORITHMS = ['RS256' => 'RSA', 'ES256' => 'EC'];
-
     private const CACHE_PREFIX = 'supabase-auth:sso-oidc:';
 
     public function __construct(
         private readonly SsoService $sso,
         private readonly UrlGuard $urls,
+        private readonly JwksKeys $jwks,
     ) {}
 
     public static function available(): bool
@@ -80,7 +76,7 @@ class OidcClient
      * Trades the authorization code for an ID token and returns who it
      * names.
      *
-     * @return array{subject: string, email: string, first_name: ?string, last_name: ?string}
+     * @return array{subject: string, email: string, first_name: ?string, last_name: ?string, email_verified: bool}
      *
      * @throws SsoException
      */
@@ -149,12 +145,19 @@ class OidcClient
         $header = count($segments) === 3 ? json_decode((string) KeyManager::base64urlDecode($segments[0]), true) : null;
         $algorithm = is_array($header) ? ($header['alg'] ?? null) : null;
 
-        if (! is_array($header) || ! is_string($algorithm) || ! isset(self::ALGORITHMS[$algorithm])) {
+        if (! is_array($header) || ! is_string($algorithm) || ! isset(JwksKeys::ALGORITHMS[$algorithm])) {
             throw $this->invalid('The ID token is malformed or signed with an algorithm that is not accepted.');
         }
 
         $kid = is_string($header['kid'] ?? null) ? $header['kid'] : null;
-        $key = $this->key($provider, $discovery, $algorithm, $kid);
+        // An unknown `kid` is looked for in a fresh copy of the JWKS, at most
+        // once per window (JwksKeys): providers rotate their keys.
+        $key = $this->jwks->key((string) $discovery['jwks_uri'], $algorithm, $kid);
+
+        if ($key === null) {
+            throw $this->invalid('No key of the provider matches the token.');
+        }
+
         $leeway = max(0, (int) config('supabase-auth.sso.leeway_seconds', 60));
 
         // The leeway of the library is a static shared with every other
@@ -212,7 +215,7 @@ class OidcClient
 
     /**
      * @param  array<string, mixed>  $claims
-     * @return array{subject: string, email: string, first_name: ?string, last_name: ?string}
+     * @return array{subject: string, email: string, first_name: ?string, last_name: ?string, email_verified: bool}
      */
     private function who(SsoProvider $provider, array $claims): array
     {
@@ -238,11 +241,23 @@ class OidcClient
             throw new SsoException('email_not_verified', 'The provider does not vouch for this e-mail address.', 403);
         }
 
+        // Which claims fill the profile is a setting of the provider (`claims`).
+        $mapping = (array) $provider->setting('claims', []);
+        $profile = function (string $field, string $default) use ($mapping, $claims): ?string {
+            $name = is_string($mapping[$field] ?? null) && $mapping[$field] !== '' ? $mapping[$field] : $default;
+            $value = $claims[$name] ?? null;
+
+            return is_string($value) && $value !== '' ? $value : null;
+        };
+
         return [
             'subject' => $subject,
             'email' => $email,
-            'first_name' => is_string($claims['given_name'] ?? null) ? $claims['given_name'] : null,
-            'last_name' => is_string($claims['family_name'] ?? null) ? $claims['family_name'] : null,
+            'first_name' => $profile('first_name', 'given_name'),
+            'last_name' => $profile('last_name', 'family_name'),
+            // Whether the provider vouches for the address: an existing
+            // account is only ever linked on a verified one (SsoService).
+            'email_verified' => $verified === true || $verified === 'true',
         ];
     }
 
@@ -290,52 +305,6 @@ class OidcClient
         Cache::put($key, $kept, now()->addSeconds($this->ttl()));
 
         return $kept;
-    }
-
-    /**
-     * The key that signed the token. An unknown `kid` is looked for once
-     * in a fresh copy of the JWKS: providers rotate their keys.
-     *
-     * @param  array<string, mixed>  $discovery
-     */
-    private function key(SsoProvider $provider, array $discovery, string $algorithm, ?string $kid): Key
-    {
-        $cacheKey = self::CACHE_PREFIX.'jwks:'.hash('sha256', $provider->text('issuer'));
-
-        foreach ([false, true] as $refresh) {
-            $keys = $refresh ? null : Cache::get($cacheKey);
-
-            if (! is_array($keys)) {
-                $keys = array_values(array_filter((array) ($this->fetch((string) $discovery['jwks_uri'])['keys'] ?? []), 'is_array'));
-                Cache::put($cacheKey, $keys, now()->addSeconds($this->ttl()));
-                $refresh = true;
-            }
-
-            $candidates = array_values(array_filter($keys, fn (array $jwk): bool => ($jwk['kty'] ?? null) === self::ALGORITHMS[$algorithm]
-                && ($jwk['use'] ?? 'sig') === 'sig'
-                && ($jwk['alg'] ?? $algorithm) === $algorithm
-                && ($kid === null || ($jwk['kid'] ?? null) === $kid)));
-
-            // Without a `kid` the token does not say which key: only an
-            // unambiguous set is used.
-            if (count($candidates) === 1) {
-                try {
-                    $key = JWK::parseKey($candidates[0], $algorithm);
-                } catch (Throwable $exception) {
-                    throw $this->invalid('The signing key of the provider is unusable: '.$exception->getMessage());
-                }
-
-                if ($key !== null) {
-                    return $key;
-                }
-            }
-
-            if ($refresh) {
-                break;
-            }
-        }
-
-        throw $this->invalid('No key of the provider matches the token.');
     }
 
     /**

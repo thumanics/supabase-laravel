@@ -28,6 +28,7 @@ use SupabaseLaravel\Auth\Console\KeysCommand;
 use SupabaseLaravel\Auth\Console\PruneCommand;
 use SupabaseLaravel\Auth\Contracts\CaptchaVerifier;
 use SupabaseLaravel\Auth\Contracts\EmailOtpSender;
+use SupabaseLaravel\Auth\Contracts\SecretStore;
 use SupabaseLaravel\Auth\Contracts\SmsSender;
 use SupabaseLaravel\Auth\Contracts\WebAuthnFactor;
 use SupabaseLaravel\Auth\Guards\JwtGuard;
@@ -44,6 +45,7 @@ use SupabaseLaravel\Auth\Services\AuditLogger;
 use SupabaseLaravel\Auth\Services\BanService;
 use SupabaseLaravel\Auth\Services\Captcha\CaptchaManager;
 use SupabaseLaravel\Auth\Services\Captcha\PowCaptcha;
+use SupabaseLaravel\Auth\Services\EncryptedSecretStore;
 use SupabaseLaravel\Auth\Services\Hibp;
 use SupabaseLaravel\Auth\Services\InvitationService;
 use SupabaseLaravel\Auth\Services\Jwt;
@@ -57,6 +59,7 @@ use SupabaseLaravel\Auth\Services\SessionManager;
 use SupabaseLaravel\Auth\Services\Sms\AndroidGatewaySmsSender;
 use SupabaseLaravel\Auth\Services\Sms\LogSmsSender;
 use SupabaseLaravel\Auth\Services\Sms\TwilioSmsSender;
+use SupabaseLaravel\Auth\Services\Sso\JwksKeys;
 use SupabaseLaravel\Auth\Services\Sso\OidcClient;
 use SupabaseLaravel\Auth\Services\Sso\SamlClient;
 use SupabaseLaravel\Auth\Services\Sso\SsoService;
@@ -101,7 +104,11 @@ class AuthServiceProvider extends ServiceProvider
         $this->app->bind(CaptchaVerifier::class, fn ($app): CaptchaVerifier => $app->make(CaptchaManager::class)->verifier());
         $this->app->singleton(PasskeyService::class);
         $this->app->singleton(SsoService::class);
+        $this->app->singleton(JwksKeys::class);
         $this->app->singleton(OidcClient::class);
+        // Where the client secret of an OpenID Connect provider is kept:
+        // encrypted in place, unless the application has a vault for it.
+        $this->app->bindIf(SecretStore::class, EncryptedSecretStore::class);
         $this->app->singleton(SamlClient::class);
         $this->app->singleton(UrlGuard::class);
         // The `webauthn` second factor is the passkeys of the package, unless
@@ -231,6 +238,9 @@ class AuthServiceProvider extends ServiceProvider
         // or signed); the limit keeps one address from making the server
         // call the providers in a loop.
         RateLimiter::for('supabase-auth.sso', fn (Request $request) => Limit::perMinute(30)->by('sb-sso|'.$request->ip()));
+        // The list of the login buttons: asked by every visitor of the login
+        // page, many of them behind one address.
+        RateLimiter::for('supabase-auth.sso-providers', fn (Request $request) => Limit::perMinute(300)->by('sb-sso-providers|'.$request->ip()));
         // A challenge costs the server a hash and nothing to ask for.
         RateLimiter::for('supabase-auth.captcha', fn (Request $request) => Limit::perMinute(60)->by('sb-captcha|'.$request->ip()));
         RateLimiter::for('supabase-auth.magiclink', fn (Request $request) => Limit::perMinute(3)->by('sb-magic|'.$byEmailAndIp($request)));

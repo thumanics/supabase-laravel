@@ -1,10 +1,12 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use App\Providers\AuthHooksServiceProvider;
 use App\Providers\AuthServiceProvider;
 use App\Providers\BroadcastServiceProvider;
 use App\Providers\EventServiceProvider;
 use App\Providers\HorizonServiceProvider;
+use App\Providers\IdentityProvidersServiceProvider;
 use App\Providers\LogDrainServiceProvider;
 use App\Providers\PlatformSettingsServiceProvider;
 use App\Providers\ProjectsServiceProvider;
@@ -22,10 +24,12 @@ use SupabaseLaravel\Webhooks\WebhooksServiceProvider;
 
 return [
     AppServiceProvider::class,
+    AuthHooksServiceProvider::class,
     AuthServiceProvider::class,
     BroadcastServiceProvider::class,
     EventServiceProvider::class,
     HorizonServiceProvider::class,
+    IdentityProvidersServiceProvider::class,
     LogDrainServiceProvider::class,
     PlatformSettingsServiceProvider::class,
     ProjectsServiceProvider::class,

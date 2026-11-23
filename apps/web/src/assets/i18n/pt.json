@@ -232,7 +232,9 @@
     "studio-accounting": "Contabilidade",
     "studio-features": "Módulos da plataforma",
     "studio-vault": "Cofre de segredos",
-    "studio-oauth": "Aplicações OAuth"
+    "studio-oauth": "Aplicações OAuth",
+    "studio-auth-hooks": "Hooks de autenticação",
+    "studio-identity-providers": "Fornecedores de identidade"
   },
   "settings_page": {
     "sections": {
@@ -910,7 +912,13 @@
       "oauth_application_revoked": "Aplicação autorizada revogada",
       "oauth_token_revoked": "Token OAuth revogado",
       "oauth_code_reused": "Código OAuth reutilizado (acessos revogados)",
-      "oauth_refresh_reused": "Token de atualização reutilizado (acessos revogados)"
+      "oauth_refresh_reused": "Token de atualização reutilizado (acessos revogados)",
+      "auth_hook_updated": "Hook de autenticação alterado",
+      "auth_hook_secret_rotated": "Segredo de um hook de autenticação renovado",
+      "auth_hook_tested": "Hook de autenticação testado",
+      "third_party_issuer_created": "Emissor de tokens de terceiros declarado",
+      "third_party_issuer_updated": "Emissor de tokens de terceiros alterado",
+      "third_party_issuer_deleted": "Emissor de tokens de terceiros removido"
     },
     "actions": {
       "created": "Criação",
@@ -939,7 +947,9 @@
       "studio_policies": "Studio: políticas RLS",
       "studio_sms": "Studio: SMS",
       "studio_sql": "Studio: editor SQL",
-      "studio_vault": "Studio: cofre de segredos"
+      "studio_vault": "Studio: cofre de segredos",
+      "studio_auth_hooks": "Studio: hooks de autenticação",
+      "studio_identity_providers": "Studio: fornecedores de identidade"
     },
     "subjects": {
       "User": "utilizador",
@@ -2642,7 +2652,8 @@
       "email": "E-mail profissional",
       "email_invalid": "Introduza um endereço de e-mail válido.",
       "continue": "Continuar",
-      "redirecting": "A redirecionar…"
+      "redirecting": "A redirecionar…",
+      "with": "Entrar com {{name}}"
     },
     "errors": {
       "disabled": "Este método de início de sessão não está ativado neste servidor.",
@@ -2696,7 +2707,8 @@
       "disabled": "O SSO não está ativado neste servidor.",
       "network_error": "O servidor está inacessível. Verifique a sua ligação.",
       "rate_limited": "Demasiadas tentativas. Aguarde um minuto antes de tentar novamente.",
-      "generic": "Não foi possível concluir o início de sessão. Tente novamente."
+      "generic": "Não foi possível concluir o início de sessão. Tente novamente.",
+      "signup_refused": "A criação da sua conta foi recusada. Contacte um administrador."
     }
   },
   "passkeys": {
@@ -2762,7 +2774,12 @@
       "idp_certificates": "Certificados de assinatura (X.509)",
       "email_attribute": "Atributo do e-mail",
       "name_id_format": "Formato do NameID",
-      "auto_provision": "Criar as contas no primeiro início de sessão"
+      "auto_provision": "Criar as contas no primeiro início de sessão",
+      "login_button": "Página de início de sessão",
+      "show_on_login": "Mostrar um botão «Entrar com …» na página de início de sessão",
+      "default_role": "Papel das contas criadas",
+      "claim_first_name": "Claim do nome próprio",
+      "claim_last_name": "Claim do apelido"
     },
     "types": {
       "oidc": "OpenID Connect",
@@ -2793,7 +2810,10 @@
       "idp_certificates": "Um ou vários certificados em formato PEM.",
       "email_attribute": "Atributo da asserção que contém o e-mail; vazio: o NameID.",
       "auto_provision": "Desativado: só as contas que já existem podem iniciar sessão.",
-      "enabled": "Um fornecedor desativado não inicia a sessão de ninguém e liberta os seus domínios."
+      "enabled": "Um fornecedor desativado não inicia a sessão de ninguém e liberta os seus domínios.",
+      "show_on_login": "O botão tem o nome do fornecedor. Sem ele, o início de sessão parte do e-mail profissional (botão SSO).",
+      "default_role": "Vazio: o papel predefinido do servidor. Nunca um papel de administrador.",
+      "claims": "Claims do token de identidade que preenchem o perfil de uma conta nova (given_name, family_name por omissão)."
     },
     "errors": {
       "reauthentication_required": "Ação cancelada: é necessária uma autenticação recente.",
@@ -2817,7 +2837,8 @@
     "dialog": {
       "create_title": "Novo fornecedor de identidade",
       "edit_title": "Editar o fornecedor de identidade"
-    }
+    },
+    "login_shown": "mostrado"
   },
   "studio_configuration": {
     "title": "Configuração",
@@ -5170,6 +5191,149 @@
       "generic": "A operação falhou.",
       "invalid": "Verifique o nome, os URI de redirecionamento (https ou loopback) e os scopes.",
       "reauthentication_required": "É necessária uma autenticação recente: confirme a sua palavra-passe."
+    }
+  },
+  "studio_auth_hooks": {
+    "title": "Hooks de autenticação",
+    "lead": "Um hook chama o seu código num momento preciso da autenticação: uma função PostgreSQL «schema.funcao(event jsonb) returns jsonb» ou um webhook https assinado. Cada hook fica desativado até o ativar.",
+    "on": "ativado",
+    "off": "desativado",
+    "save": "Guardar",
+    "saved": "Hook guardado.",
+    "test": "Testar",
+    "rotate": "Renovar o segredo",
+    "secret_intro": "Segredo de assinatura do webhook. Não voltará a ser mostrado: copie-o agora.",
+    "secret_done": "Copiei o segredo",
+    "protected_claims": "O hook pode acrescentar claims; estes mantêm sempre o valor do servidor e nenhum claim é removido:",
+    "summary": {
+      "enabled": "Hooks ativados",
+      "functions": "Funções PostgreSQL",
+      "role": "papel de execução",
+      "webhooks": "Webhooks",
+      "signed": "assinados com HMAC-SHA256 (Standard Webhooks)"
+    },
+    "fields": {
+      "enabled": "Ativar este hook",
+      "type": "Implementação",
+      "failure_mode": "Se o hook falhar",
+      "timeout": "Tempo máximo (ms)",
+      "function": "Função",
+      "function_hint": "schema.funcao, executável pelo papel {{role}}.",
+      "url": "Endereço do webhook",
+      "url_hint": "apenas https; os endereços internos são recusados e nenhum redirecionamento é seguido."
+    },
+    "types": {
+      "postgres": "Função PostgreSQL",
+      "http": "Webhook https assinado"
+    },
+    "failure_modes": {
+      "deny": "Recusar o pedido",
+      "allow": "Deixar passar"
+    },
+    "hooks": {
+      "before_user_created": {
+        "title": "Antes do registo",
+        "help": "Chamado antes da criação de uma conta (registo, primeiro acesso por SSO). Responda {\"decision\": \"reject\", \"message\": \"…\"} para recusar; qualquer outra resposta aceita."
+      },
+      "custom_access_token": {
+        "title": "Claims do token de acesso",
+        "help": "Chamado em cada emissão ou renovação de um token de acesso. Responda {\"claims\": {…}} para acrescentar claims ao token."
+      },
+      "post_login": {
+        "title": "Depois do início de sessão",
+        "help": "Informado de cada nova sessão (utilizador, sessão, endereço IP). A sua resposta é ignorada."
+      },
+      "send_email": {
+        "title": "Envio dos e-mails",
+        "help": "Recebe cada e-mail de saída (destinatários, assunto, conteúdo) e envia-o em vez do servidor de correio."
+      },
+      "send_sms": {
+        "title": "Envio dos SMS",
+        "help": "Recebe cada SMS (número, mensagem, finalidade) e envia-o em vez dos gateways de Studio › SMS."
+      }
+    },
+    "result": {
+      "ok": "sucesso",
+      "failed": "falha",
+      "event": "Evento de exemplo enviado",
+      "response": "Resposta do hook"
+    },
+    "reasons": {
+      "timeout": "O hook não respondeu a tempo.",
+      "unreachable": "O webhook está inacessível.",
+      "unsafe_url": "O endereço é recusado.",
+      "http_status": "O webhook respondeu com um erro HTTP.",
+      "invalid_response": "A resposta não é um objeto JSON válido.",
+      "database": "A função falhou.",
+      "misconfigured": "O hook está mal configurado.",
+      "error": "O hook falhou."
+    },
+    "errors": {
+      "load": "Não foi possível carregar os hooks.",
+      "generic": "A operação falhou.",
+      "invalid": "Verifique o destino (função ou endereço https) e o tempo máximo.",
+      "reauthentication_required": "É necessária uma autenticação recente: confirme a sua palavra-passe."
+    }
+  },
+  "studio_identity": {
+    "title": "Fornecedores de identidade",
+    "tabs": {
+      "oidc": "Início de sessão OIDC",
+      "tokens": "Tokens de terceiros"
+    },
+    "summary": {
+      "providers": "Fornecedores de início de sessão ativos",
+      "login_buttons": "Botões na página de início de sessão",
+      "issuers": "Emissores de tokens de confiança"
+    },
+    "oidc": {
+      "lead": "Os fornecedores OpenID Connect (ou SAML) com que se inicia sessão: descoberta automática do emissor, código de autorização com PKCE, token de identidade verificado com as chaves publicadas. Uma conta existente só é associada quando o fornecedor garante o e-mail. O segredo do cliente fica no cofre."
+    },
+    "tokens": {
+      "lead": "Declare os emissores cujos tokens são aceites pela API de dados e pelo armazenamento (Firebase, Auth0, Clerk, Cognito ou qualquer emissor de tokens JWT). O portador de um token destes não é uma conta: só alcança as tabelas abertas ao seu emissor (nenhuma por omissão), e os seus direitos aí vêm das regras de acesso por linha, que recebem os claims do token (auth.jwt()).",
+      "disabled": "A autenticação de terceiros está desativada neste servidor: os emissores declarados não são usados.",
+      "create": "Declarar um emissor",
+      "create_title": "Novo emissor de confiança",
+      "edit_title": "Editar o emissor",
+      "empty": "Nenhum emissor de tokens de terceiros.",
+      "saved": "Emissor guardado.",
+      "deleted": "Emissor removido.",
+      "confirm_delete": "Remover o emissor «{{name}}»? Os seus tokens deixarão de ser aceites.",
+      "toggle_named": "Ativar {{name}}",
+      "rules": "Algoritmos aceites: {{algorithms}} (nunca «none» nem HS256). Papéis que um token nunca pode ter: {{roles}}.",
+      "fields": {
+        "name": "Nome",
+        "issuer": "Emissor (iss)",
+        "jwks_url": "Endereço das chaves (JWKS)",
+        "audiences": "Audiências aceites (aud)",
+        "claim_sub": "Claim do identificador",
+        "claim_email": "Claim do e-mail",
+        "claim_role": "Claim do papel",
+        "allowed_roles": "Papéis permitidos",
+        "enabled": "Ativo",
+        "tables": "Tabelas abertas (API de dados)",
+        "storage": "Abrir o armazenamento",
+        "reach": "Acessos abertos"
+      },
+      "hints": {
+        "issuer": "Comparado byte a byte com o claim iss dos tokens.",
+        "jwks_url": "apenas https; os endereços internos são recusados.",
+        "audiences": "Separadas por vírgulas; o token tem de nomear uma delas.",
+        "claim_sub": "Por omissão: sub. Publicado às regras na forma «emissor:identificador».",
+        "claim_role": "Opcional: o claim que nomeia os papéis aplicacionais do portador.",
+        "allowed_roles": "Separados por vírgulas. Só estes papéis são lidos do token; nunca um papel de administrador.",
+        "enabled": "Desativado, os tokens deste emissor são recusados.",
+        "tables": "Separadas por vírgulas; nenhuma por omissão. Tabelas expostas: {{tables}}. As regras de acesso por linha aplicam-se sempre.",
+        "storage": "Os tokens deste emissor leem o armazenamento como qualquer conta ligada sem direitos particulares (ficheiros públicos); não escrevem nada sem uma regra dedicada."
+      },
+      "errors": {
+        "load": "Não foi possível carregar os emissores.",
+        "generic": "A operação falhou.",
+        "invalid": "Verifique o emissor, o endereço das chaves (https), as audiências e os papéis.",
+        "reauthentication_required": "É necessária uma autenticação recente: confirme a sua palavra-passe."
+      },
+      "reach_nothing": "sem acesso",
+      "reach_storage": "armazenamento"
     }
   },
   "config_panel": {

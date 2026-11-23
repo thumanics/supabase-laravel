@@ -109,6 +109,19 @@
           </mat-form-field>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_sso.fields.claim_first_name' | translate }}</mat-label>
+            <input matInput formControlName="claim_first_name" maxlength="100" autocomplete="off" spellcheck="false" data-testid="sso-claim-first-name" />
+            <mat-hint>{{ errorOf('config.claims.first_name') ?? ('studio_sso.hints.claims' | translate) }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic" class="mb-3">
+            <mat-label>{{ 'studio_sso.fields.claim_last_name' | translate }}</mat-label>
+            <input matInput formControlName="claim_last_name" maxlength="100" autocomplete="off" spellcheck="false" data-testid="sso-claim-last-name" />
+            <mat-hint>{{ errorOf('config.claims.last_name') }}</mat-hint>
+          </mat-form-field>
+        </div>
+
         <mat-slide-toggle formControlName="require_verified_email">
           {{ 'studio_sso.fields.require_verified_email' | translate }}
         </mat-slide-toggle>
@@ -172,6 +185,17 @@
         {{ 'studio_sso.fields.auto_provision' | translate }}
       </mat-slide-toggle>
       <p class="text-secondary text-xs mt-0">{{ 'studio_sso.hints.auto_provision' | translate }}</p>
+
+      <mat-form-field subscriptSizing="dynamic" class="mb-3">
+        <mat-label>{{ 'studio_sso.fields.default_role' | translate }}</mat-label>
+        <input matInput formControlName="default_role" maxlength="64" autocomplete="off" data-testid="sso-default-role" />
+        <mat-hint>{{ errorOf('config.default_role') ?? ('studio_sso.hints.default_role' | translate) }}</mat-hint>
+      </mat-form-field>
+
+      <mat-slide-toggle formControlName="show_on_login" data-testid="sso-show-on-login">
+        {{ 'studio_sso.fields.show_on_login' | translate }}
+      </mat-slide-toggle>
+      <p class="text-secondary text-xs mt-0">{{ 'studio_sso.hints.show_on_login' | translate }}</p>
 
       <mat-slide-toggle formControlName="enabled">{{ 'studio_sso.fields.enabled' | translate }}</mat-slide-toggle>
       <p class="text-secondary text-xs mt-0">{{ 'studio_sso.hints.enabled' | translate }}</p>

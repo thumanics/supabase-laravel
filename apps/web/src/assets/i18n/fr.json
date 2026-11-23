@@ -244,7 +244,9 @@
     "studio-accounting": "Comptabilité",
     "studio-features": "Modules de la plateforme",
     "studio-vault": "Coffre de secrets",
-    "studio-oauth": "Applications OAuth"
+    "studio-oauth": "Applications OAuth",
+    "studio-auth-hooks": "Hooks d’authentification",
+    "studio-identity-providers": "Fournisseurs d’identité"
   },
   "settings_page": {
     "sections": {
@@ -922,7 +924,13 @@
       "oauth_application_revoked": "Application autorisée révoquée",
       "oauth_token_revoked": "Jeton OAuth révoqué",
       "oauth_code_reused": "Code OAuth réutilisé (accès révoqués)",
-      "oauth_refresh_reused": "Jeton de rafraîchissement réutilisé (accès révoqués)"
+      "oauth_refresh_reused": "Jeton de rafraîchissement réutilisé (accès révoqués)",
+      "auth_hook_updated": "Hook d’authentification modifié",
+      "auth_hook_secret_rotated": "Secret d’un hook d’authentification renouvelé",
+      "auth_hook_tested": "Hook d’authentification testé",
+      "third_party_issuer_created": "Émetteur de jetons tiers déclaré",
+      "third_party_issuer_updated": "Émetteur de jetons tiers modifié",
+      "third_party_issuer_deleted": "Émetteur de jetons tiers supprimé"
     },
     "actions": {
       "created": "Création",
@@ -951,7 +959,9 @@
       "studio_policies": "Studio : règles RLS",
       "studio_sms": "Studio : SMS",
       "studio_sql": "Studio : éditeur SQL",
-      "studio_vault": "Studio : coffre de secrets"
+      "studio_vault": "Studio : coffre de secrets",
+      "studio_auth_hooks": "Studio : hooks d’authentification",
+      "studio_identity_providers": "Studio : fournisseurs d’identité"
     },
     "subjects": {
       "User": "utilisateur",
@@ -2642,7 +2652,8 @@
       "email": "E-mail professionnel",
       "email_invalid": "Saisissez une adresse e-mail valide.",
       "continue": "Continuer",
-      "redirecting": "Redirection…"
+      "redirecting": "Redirection…",
+      "with": "Se connecter avec {{name}}"
     },
     "errors": {
       "disabled": "Ce moyen de connexion n'est pas activé sur ce serveur.",
@@ -2696,7 +2707,8 @@
       "disabled": "La connexion SSO n'est pas activée sur ce serveur.",
       "network_error": "Le serveur est injoignable. Vérifiez votre connexion.",
       "rate_limited": "Trop de tentatives. Patientez une minute avant de réessayer.",
-      "generic": "La connexion n'a pas pu aboutir. Réessayez."
+      "generic": "La connexion n'a pas pu aboutir. Réessayez.",
+      "signup_refused": "La création de votre compte a été refusée. Contactez un administrateur."
     }
   },
   "passkeys": {
@@ -2762,7 +2774,12 @@
       "idp_certificates": "Certificats de signature (X.509)",
       "email_attribute": "Attribut de l'e-mail",
       "name_id_format": "Format du NameID",
-      "auto_provision": "Créer les comptes à leur première connexion"
+      "auto_provision": "Créer les comptes à leur première connexion",
+      "login_button": "Page de connexion",
+      "show_on_login": "Afficher un bouton « Se connecter avec … » sur la page de connexion",
+      "default_role": "Rôle des comptes créés",
+      "claim_first_name": "Claim du prénom",
+      "claim_last_name": "Claim du nom"
     },
     "types": {
       "oidc": "OpenID Connect",
@@ -2793,7 +2810,10 @@
       "idp_certificates": "Un ou plusieurs certificats au format PEM.",
       "email_attribute": "Attribut de l'assertion qui porte l'e-mail ; vide : le NameID.",
       "auto_provision": "Désactivé : seuls les comptes qui existent déjà peuvent se connecter.",
-      "enabled": "Un fournisseur désactivé ne connecte personne et libère ses domaines."
+      "enabled": "Un fournisseur désactivé ne connecte personne et libère ses domaines.",
+      "show_on_login": "Le bouton porte le nom du fournisseur. Sans lui, la connexion part de l’e-mail professionnel (bouton SSO).",
+      "default_role": "Vide : le rôle par défaut du serveur. Jamais un rôle d’administrateur.",
+      "claims": "Claims du jeton d’identité qui remplissent le profil d’un nouveau compte (given_name, family_name par défaut)."
     },
     "errors": {
       "reauthentication_required": "Action annulée : une authentification récente est requise.",
@@ -2817,7 +2837,8 @@
     "dialog": {
       "create_title": "Nouveau fournisseur d'identité",
       "edit_title": "Modifier le fournisseur d'identité"
-    }
+    },
+    "login_shown": "affiché"
   },
   "studio_configuration": {
     "title": "Configuration",
@@ -5170,6 +5191,149 @@
       "generic": "L’opération a échoué.",
       "invalid": "Vérifiez le nom, les URI de redirection (https ou loopback) et les scopes.",
       "reauthentication_required": "Une authentification récente est requise : confirmez votre mot de passe."
+    }
+  },
+  "studio_auth_hooks": {
+    "title": "Hooks d’authentification",
+    "lead": "Un hook appelle votre code à un moment précis de l’authentification : une fonction PostgreSQL « schema.fonction(event jsonb) returns jsonb » ou un webhook https signé. Chaque hook est désactivé tant que vous ne l’activez pas.",
+    "on": "activé",
+    "off": "désactivé",
+    "save": "Enregistrer",
+    "saved": "Hook enregistré.",
+    "test": "Tester",
+    "rotate": "Renouveler le secret",
+    "secret_intro": "Secret de signature du webhook. Il ne sera plus affiché : copiez-le maintenant.",
+    "secret_done": "J’ai copié le secret",
+    "protected_claims": "Le hook peut ajouter des claims ; ceux-ci gardent toujours la valeur du serveur et aucun claim n’est retiré :",
+    "summary": {
+      "enabled": "Hooks activés",
+      "functions": "Fonctions PostgreSQL",
+      "role": "rôle d’exécution",
+      "webhooks": "Webhooks",
+      "signed": "signés HMAC-SHA256 (Standard Webhooks)"
+    },
+    "fields": {
+      "enabled": "Activer ce hook",
+      "type": "Implémentation",
+      "failure_mode": "Si le hook échoue",
+      "timeout": "Délai maximal (ms)",
+      "function": "Fonction",
+      "function_hint": "schema.fonction, exécutable par le rôle {{role}}.",
+      "url": "Adresse du webhook",
+      "url_hint": "https uniquement ; les adresses internes sont refusées et aucune redirection n’est suivie."
+    },
+    "types": {
+      "postgres": "Fonction PostgreSQL",
+      "http": "Webhook https signé"
+    },
+    "failure_modes": {
+      "deny": "Refuser la demande",
+      "allow": "Laisser passer"
+    },
+    "hooks": {
+      "before_user_created": {
+        "title": "Avant l’inscription",
+        "help": "Appelé avant la création d’un compte (inscription, premier accès par SSO). Répondez {\"decision\": \"reject\", \"message\": \"…\"} pour refuser ; toute autre réponse accepte."
+      },
+      "custom_access_token": {
+        "title": "Claims du jeton d’accès",
+        "help": "Appelé à chaque émission ou renouvellement d’un jeton d’accès. Répondez {\"claims\": {…}} pour ajouter des claims au jeton."
+      },
+      "post_login": {
+        "title": "Après la connexion",
+        "help": "Informé de chaque nouvelle session (utilisateur, session, adresse IP). Sa réponse est ignorée."
+      },
+      "send_email": {
+        "title": "Envoi des e-mails",
+        "help": "Reçoit chaque e-mail sortant (destinataires, objet, contenu) et l’envoie à la place du serveur de messagerie."
+      },
+      "send_sms": {
+        "title": "Envoi des SMS",
+        "help": "Reçoit chaque SMS (numéro, message, usage) et l’envoie à la place des passerelles de Studio › SMS."
+      }
+    },
+    "result": {
+      "ok": "réussi",
+      "failed": "échec",
+      "event": "Événement factice envoyé",
+      "response": "Réponse du hook"
+    },
+    "reasons": {
+      "timeout": "Le hook n’a pas répondu dans le délai.",
+      "unreachable": "Le webhook est injoignable.",
+      "unsafe_url": "L’adresse est refusée.",
+      "http_status": "Le webhook a répondu par une erreur HTTP.",
+      "invalid_response": "La réponse n’est pas un objet JSON valide.",
+      "database": "La fonction a échoué.",
+      "misconfigured": "Le hook est mal configuré.",
+      "error": "Le hook a échoué."
+    },
+    "errors": {
+      "load": "Impossible de charger les hooks.",
+      "generic": "L’opération a échoué.",
+      "invalid": "Vérifiez la cible (fonction ou adresse https) et le délai.",
+      "reauthentication_required": "Une authentification récente est requise : confirmez votre mot de passe."
+    }
+  },
+  "studio_identity": {
+    "title": "Fournisseurs d’identité",
+    "tabs": {
+      "oidc": "Connexion OIDC",
+      "tokens": "Jetons tiers"
+    },
+    "summary": {
+      "providers": "Fournisseurs de connexion activés",
+      "login_buttons": "Boutons sur la page de connexion",
+      "issuers": "Émetteurs de jetons de confiance"
+    },
+    "oidc": {
+      "lead": "Les fournisseurs OpenID Connect (ou SAML) par lesquels on se connecte : découverte automatique de l’émetteur, code d’autorisation avec PKCE, jeton d’identité vérifié par les clés publiées. Un compte existant n’est rattaché que si le fournisseur garantit l’e-mail. Le secret du client est gardé dans le coffre."
+    },
+    "tokens": {
+      "lead": "Déclarez les émetteurs dont les jetons sont acceptés par l’API de données et le stockage (Firebase, Auth0, Clerk, Cognito ou tout émetteur de jetons JWT). Le porteur d’un tel jeton n’est pas un compte : il n’atteint que les tables ouvertes à son émetteur (aucune par défaut), et ses droits y viennent des règles d’accès par ligne, qui reçoivent les claims du jeton (auth.jwt()).",
+      "disabled": "L’authentification tierce est désactivée sur ce serveur : les émetteurs déclarés ne sont pas utilisés.",
+      "create": "Déclarer un émetteur",
+      "create_title": "Nouvel émetteur de confiance",
+      "edit_title": "Modifier l’émetteur",
+      "empty": "Aucun émetteur de jetons tiers.",
+      "saved": "Émetteur enregistré.",
+      "deleted": "Émetteur supprimé.",
+      "confirm_delete": "Supprimer l’émetteur « {{name}} » ? Ses jetons ne seront plus acceptés.",
+      "toggle_named": "Activer {{name}}",
+      "rules": "Algorithmes acceptés : {{algorithms}} (jamais « none » ni HS256). Rôles qu’un jeton ne peut jamais porter : {{roles}}.",
+      "fields": {
+        "name": "Nom",
+        "issuer": "Émetteur (iss)",
+        "jwks_url": "Adresse des clés (JWKS)",
+        "audiences": "Audiences acceptées (aud)",
+        "claim_sub": "Claim de l’identifiant",
+        "claim_email": "Claim de l’e-mail",
+        "claim_role": "Claim du rôle",
+        "allowed_roles": "Rôles autorisés",
+        "enabled": "Activé",
+        "tables": "Tables ouvertes (API de données)",
+        "storage": "Ouvrir le stockage",
+        "reach": "Accès ouverts"
+      },
+      "hints": {
+        "issuer": "Comparé à l’identique au claim iss des jetons.",
+        "jwks_url": "https uniquement ; les adresses internes sont refusées.",
+        "audiences": "Séparées par des virgules ; le jeton doit en nommer une.",
+        "claim_sub": "Par défaut : sub. Publié aux règles sous la forme « émetteur:identifiant ».",
+        "claim_role": "Facultatif : le claim qui nomme les rôles applicatifs du porteur.",
+        "allowed_roles": "Séparés par des virgules. Seuls ces rôles sont repris du jeton ; jamais un rôle d’administrateur.",
+        "enabled": "Désactivé, les jetons de cet émetteur sont refusés.",
+        "tables": "Séparées par des virgules ; aucune par défaut. Tables exposées : {{tables}}. Les règles d’accès par ligne s’appliquent toujours.",
+        "storage": "Les jetons de cet émetteur lisent le stockage comme tout compte connecté sans droit particulier (fichiers publics) ; ils n’y écrivent rien sans règle dédiée."
+      },
+      "errors": {
+        "load": "Impossible de charger les émetteurs.",
+        "generic": "L’opération a échoué.",
+        "invalid": "Vérifiez l’émetteur, l’adresse des clés (https), les audiences et les rôles.",
+        "reauthentication_required": "Une authentification récente est requise : confirmez votre mot de passe."
+      },
+      "reach_nothing": "aucun accès",
+      "reach_storage": "stockage"
     }
   },
   "config_panel": {

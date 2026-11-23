@@ -7,6 +7,7 @@ use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Http\Request;
+use SupabaseLaravel\Auth\Contracts\ExternalPrincipal;
 use SupabaseLaravel\Auth\Models\AuthSession;
 use SupabaseLaravel\Auth\Services\AuditLogger;
 use SupabaseLaravel\Auth\Services\MfaService;
@@ -39,6 +40,15 @@ class AuthenticateSession
         $user = $this->auth->guard('sanctum')->user();
 
         if ($user === null) {
+            return $next($request);
+        }
+
+        // The bearer of a third-party token has no account here: no ban, no
+        // factor, no device session to look up.
+        if ($user instanceof ExternalPrincipal) {
+            $request->attributes->set('auth.mfa_required', false);
+            $request->attributes->set(SessionManager::ATTRIBUTE_AAL, AuthSession::AAL1);
+
             return $next($request);
         }
 

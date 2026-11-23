@@ -25,10 +25,10 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\JobStatusController;
 use App\Http\Controllers\ManageMenuController;
 use App\Http\Controllers\McpController;
-use App\Http\Controllers\OAuth\AuthorizationController;
-use App\Http\Controllers\OAuth\AuthorizedApplicationController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\ModuleRecordController;
+use App\Http\Controllers\OAuth\AuthorizationController;
+use App\Http\Controllers\OAuth\AuthorizedApplicationController;
 use App\Http\Controllers\Payments\PaymentController;
 use App\Http\Controllers\Payments\PaymentWebhookController;
 use App\Http\Controllers\PermissionController;
@@ -44,6 +44,7 @@ use App\Http\Controllers\Studio\AlertChannelsController;
 use App\Http\Controllers\Studio\AlertRulesController;
 use App\Http\Controllers\Studio\AlertsController;
 use App\Http\Controllers\Studio\AlertSilencesController;
+use App\Http\Controllers\Studio\AuthHooksController;
 use App\Http\Controllers\Studio\ConnectionsController;
 use App\Http\Controllers\Studio\DashboardController as StudioDashboardController;
 use App\Http\Controllers\Studio\DatabaseBackupController;
@@ -61,6 +62,7 @@ use App\Http\Controllers\Studio\PolicyController;
 use App\Http\Controllers\Studio\ReportsController;
 use App\Http\Controllers\Studio\SmsController;
 use App\Http\Controllers\Studio\SqlController;
+use App\Http\Controllers\Studio\ThirdPartyIssuersController;
 use App\Http\Controllers\Studio\VaultController;
 use App\Http\Controllers\UserCountryController;
 use App\Http\Controllers\UserLanguageController;
@@ -306,6 +308,29 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             Route::post('/{name}/rotate', [VaultController::class, 'rotate'])->where('name', $name)->middleware(['auth.reauth', 'throttle:30,1'])->name('rotate');
             Route::post('/{name}/rollback', [VaultController::class, 'rollback'])->where('name', $name)->middleware(['auth.reauth', 'throttle:30,1'])->name('rollback');
             Route::delete('/{name}', [VaultController::class, 'destroy'])->where('name', $name)->middleware(['auth.reauth', 'throttle:30,1'])->name('destroy');
+        });
+
+        // Studio > Hooks d'authentification: the hook points, their implementation
+        // (PostgreSQL function or signed webhook) and the test call. Every write
+        // and the test need a recent authentication. Never reachable with a token.
+        Route::prefix('studio/auth-hooks')->name('studio.auth-hooks.')->group(function () {
+            $hook = '[a-z_]{1,40}';
+
+            Route::get('/', [AuthHooksController::class, 'index'])->middleware('throttle:60,1')->name('index');
+            Route::put('/{hook}', [AuthHooksController::class, 'update'])->where('hook', $hook)->middleware(['auth.reauth', 'throttle:30,1'])->name('update');
+            Route::post('/{hook}/secret', [AuthHooksController::class, 'rotateSecret'])->where('hook', $hook)->middleware(['auth.reauth', 'throttle:30,1'])->name('secret');
+            Route::post('/{hook}/test', [AuthHooksController::class, 'test'])->where('hook', $hook)->middleware(['auth.reauth', 'throttle:30,1'])->name('test');
+        });
+
+        // Studio > Fournisseurs d'identité > Jetons tiers: the token issuers the Data
+        // API and the storage trust. Every write needs a recent authentication.
+        // Never reachable with a token. (The OpenID Connect providers of the other
+        // tab are /auth/v1/admin/sso/providers, packages/auth.)
+        Route::prefix('studio/identity-providers/issuers')->name('studio.identity-providers.issuers.')->group(function () {
+            Route::get('/', [ThirdPartyIssuersController::class, 'index'])->middleware('throttle:60,1')->name('index');
+            Route::post('/', [ThirdPartyIssuersController::class, 'store'])->middleware(['auth.reauth', 'throttle:30,1'])->name('store');
+            Route::put('/{id}', [ThirdPartyIssuersController::class, 'update'])->whereUuid('id')->middleware(['auth.reauth', 'throttle:30,1'])->name('update');
+            Route::delete('/{id}', [ThirdPartyIssuersController::class, 'destroy'])->whereUuid('id')->middleware(['auth.reauth', 'throttle:30,1'])->name('destroy');
         });
 
         // Studio > Applications OAuth: clients (a confidential client's secret is shown once).

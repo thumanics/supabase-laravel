@@ -49,11 +49,22 @@ class SmsDispatcher
      */
     public function send(string $phone, string $body, string $purpose = SmsMessage::OTHER): SmsMessage
     {
+        return $this->dispatch($this->open($phone, $body, $purpose), $phone, $body);
+    }
+
+    /**
+     * Logs a message that is about to leave and counts it against the caps,
+     * whoever sends it afterwards: the providers (dispatch()) or the
+     * `send_sms` hook, which names itself as the provider.
+     *
+     * @throws SmsRateLimited when a cap is reached (the message is logged as failed)
+     */
+    public function open(string $phone, string $body, string $purpose = SmsMessage::OTHER, ?string $provider = null): SmsMessage
+    {
         $purpose = in_array($purpose, SmsMessage::PURPOSES, true) ? $purpose : SmsMessage::OTHER;
-        $order = $this->providers->order();
 
         $message = SmsMessage::query()->create([
-            'provider' => $order[0] ?? SmsProviders::LOG,
+            'provider' => $provider ?? $this->providers->order()[0] ?? SmsProviders::LOG,
             'recipient_masked' => SmsMessage::mask($phone),
             'recipient_hash' => SmsMessage::hashOf($phone),
             'purpose' => $purpose,
@@ -70,7 +81,18 @@ class SmsDispatcher
 
         $this->hit($message);
 
-        if ($purpose === SmsMessage::OTP || $purpose === SmsMessage::TEST) {
+        return $message;
+    }
+
+    /**
+     * Hands an opened message to the providers: now for a sign-in code and
+     * a test, queued otherwise.
+     *
+     * @throws SmsDeliveryFailed when a message sent now could not be taken by any provider
+     */
+    public function dispatch(SmsMessage $message, string $phone, string $body): SmsMessage
+    {
+        if ($message->purpose === SmsMessage::OTP || $message->purpose === SmsMessage::TEST) {
             try {
                 $this->deliver($message, $phone, $body);
             } catch (SmsDeliveryFailed $e) {
@@ -85,6 +107,14 @@ class SmsDispatcher
         SendSmsMessage::dispatch($message->id, $phone, $body);
 
         return $message;
+    }
+
+    /**
+     * The message left by another way than the providers (the `send_sms` hook).
+     */
+    public function sent(SmsMessage $message): void
+    {
+        $message->forceFill(['status' => SmsMessage::SENT, 'attempts' => $message->attempts + 1, 'sent_at' => now()])->save();
     }
 
     /**

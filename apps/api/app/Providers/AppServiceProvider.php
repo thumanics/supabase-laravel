@@ -227,7 +227,7 @@ class AppServiceProvider extends ServiceProvider
             }
 
             return Limit::perMinute(max(1, (int) config('app.api_rate_limit', 120)))
-                ->by('api|'.$user->id);
+                ->by('api|'.$user->getAuthIdentifier());
         });
 
         // Credential-guessing surfaces: keyed by the submitted email AND the IP,

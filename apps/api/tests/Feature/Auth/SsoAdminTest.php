@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Auth;
 
+use App\Services\Vault\Vault;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use SupabaseLaravel\Auth\Models\Identity;
@@ -237,6 +239,57 @@ class SsoAdminTest extends SsoTestCase
 
         $this->send($this->admin, 'POST', self::URI, $this->oidc())->assertCreated();
         $this->send($this->admin, 'GET', self::URI)->assertOk()->assertJsonCount(1, 'providers');
+    }
+
+    public function test_the_client_secret_is_kept_in_the_vault_and_leaves_with_the_provider(): void
+    {
+        $created = $this->send($this->admin, 'POST', self::URI, $this->oidc())->assertCreated();
+        $provider = SsoProvider::query()->findOrFail($created->json('id'));
+        $name = 'auth-sso.'.$provider->id.'.client-secret';
+
+        // The row only holds a reference; the value is a secret of the vault.
+        $this->assertSame('vault:'.$name, $provider->config['client_secret']);
+        $this->assertStringNotContainsString('s3cret-value', (string) json_encode(DB::table('auth_sso_providers')->get()));
+        $this->assertSame('s3cret-value', app(Vault::class)->get($name));
+        $this->assertSame('s3cret-value', $provider->clientSecret());
+
+        // A new secret is a new version of the same vault entry; none sent keeps it.
+        $this->send($this->admin, 'PUT', self::URI.'/'.$provider->id, $this->oidc(['config' => ['client_secret' => 'rotated-value']]))->assertOk();
+        $this->assertSame('rotated-value', $provider->refresh()->clientSecret());
+        $this->send($this->admin, 'PUT', self::URI.'/'.$provider->id, $this->oidc(['config' => ['client_secret' => null]]))->assertOk();
+        $this->assertSame('rotated-value', $provider->refresh()->clientSecret());
+
+        // A secret stored before the vault (encrypted in place) is still read.
+        $legacy = SsoProvider::query()->create(['type' => 'oidc', 'name' => 'Legacy', 'domains' => ['legacy.example'], 'enabled' => false, 'config' => ['client_secret' => Crypt::encryptString('old')] + $provider->config]);
+        $this->assertSame('old', $legacy->clientSecret());
+
+        $this->send($this->admin, 'DELETE', self::URI.'/'.$provider->id)->assertOk();
+        $this->assertFalse(app(Vault::class)->exists($name));
+    }
+
+    public function test_the_login_button_the_default_role_and_the_claims_mapping_are_settings_of_a_provider(): void
+    {
+        $this->send($this->admin, 'POST', self::URI, $this->oidc())->assertCreated()
+            ->assertJsonPath('config.show_on_login', false)
+            ->assertJsonPath('config.default_role', null)
+            ->assertJsonPath('config.claims', ['first_name' => 'given_name', 'last_name' => 'family_name']);
+
+        $this->send($this->admin, 'POST', self::URI, $this->oidc(['domains' => ['other.example'], 'config' => [
+            'show_on_login' => true, 'default_role' => 'editor', 'claims' => ['first_name' => 'prenom', 'last_name' => 'https://idp.example.com/nom'],
+        ]]))->assertCreated()
+            ->assertJsonPath('config.show_on_login', true)
+            ->assertJsonPath('config.default_role', 'editor')
+            ->assertJsonPath('config.claims', ['first_name' => 'prenom', 'last_name' => 'https://idp.example.com/nom']);
+
+        // Never an administrator role, never a claim name that is not one.
+        foreach (['admin', 'Admin', 'super-admin'] as $role) {
+            $this->send($this->admin, 'POST', self::URI, $this->oidc(['domains' => ['third.example'], 'config' => ['default_role' => $role]]))
+                ->assertStatus(422)->assertJsonValidationErrors('config.default_role');
+        }
+        $this->send($this->admin, 'POST', self::URI, $this->oidc(['domains' => ['third.example'], 'config' => ['claims' => ['first_name' => 'a b']]]))
+            ->assertStatus(422)->assertJsonValidationErrors('config.claims.first_name');
+        $this->send($this->admin, 'POST', self::URI, $this->oidc(['domains' => ['third.example'], 'config' => ['claims' => ['email' => 'x']]]))
+            ->assertStatus(422)->assertJsonValidationErrors('config.claims');
     }
 
     /**

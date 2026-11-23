@@ -92,6 +92,8 @@ export class SsoProviderDialogComponent {
     domains: [this.existing?.domains.join(', ') ?? '', [Validators.required]],
     enabled: [this.existing?.enabled ?? true],
     auto_provision: [this.config.auto_provision ?? false],
+    show_on_login: [this.config.show_on_login ?? false],
+    default_role: [this.config.default_role ?? '', [Validators.maxLength(64)]],
     // OpenID Connect
     issuer: [this.config.issuer ?? '', [Validators.maxLength(2048)]],
     client_id: [this.config.client_id ?? '', [Validators.maxLength(255)]],
@@ -99,6 +101,8 @@ export class SsoProviderDialogComponent {
     scopes: [this.config.scopes ?? 'openid email profile', [Validators.maxLength(255)]],
     require_verified_email: [this.config.require_verified_email ?? true],
     email_claim: [this.config.email_claim ?? 'email'],
+    claim_first_name: [this.config.claims?.first_name ?? 'given_name', [Validators.maxLength(100)]],
+    claim_last_name: [this.config.claims?.last_name ?? 'family_name', [Validators.maxLength(100)]],
     // SAML
     saml_source: [(this.existing && !this.config.metadata_url ? 'manual' : 'metadata') as SamlSource],
     metadata_url: [this.config.metadata_url ?? '', [Validators.maxLength(2048)]],
@@ -218,8 +222,15 @@ export class SsoProviderDialogComponent {
       return null;
     }
 
-    const config: Record<string, unknown> = { auto_provision: value.auto_provision };
+    const config: Record<string, unknown> = { auto_provision: value.auto_provision, show_on_login: value.show_on_login };
+    if (value.default_role.trim() !== '') {
+      config['default_role'] = value.default_role.trim();
+    }
     if (value.type === 'oidc') {
+      config['claims'] = {
+        first_name: value.claim_first_name.trim() || 'given_name',
+        last_name: value.claim_last_name.trim() || 'family_name'
+      };
       config['issuer'] = value.issuer.trim();
       config['client_id'] = value.client_id.trim();
       if (value.client_secret !== '') {

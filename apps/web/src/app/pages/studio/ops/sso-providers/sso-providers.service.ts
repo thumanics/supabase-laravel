@@ -25,6 +25,16 @@ export interface OidcConfig {
   scopes: string;
   require_verified_email: boolean;
   email_claim: string;
+  /** Claims of the ID token that fill the profile of a new account. */
+  claims: { first_name: string; last_name: string };
+}
+
+/** Settings every provider has, whatever its protocol. */
+export interface SsoCommonConfig {
+  /** The login page shows a "Sign in with ..." button for it. */
+  show_on_login: boolean;
+  /** Role of the accounts it creates; null: the default of the server. Never an administrator role. */
+  default_role: string | null;
 }
 
 /** Settings of a SAML provider, as stored: read from the metadata document or typed by hand. */
@@ -54,7 +64,7 @@ export interface SsoProvider {
   name: string;
   domains: string[];
   enabled: boolean;
-  config: Partial<OidcConfig> & Partial<SamlConfig>;
+  config: Partial<OidcConfig> & Partial<SamlConfig> & Partial<SsoCommonConfig>;
   service_provider: SsoServiceProvider;
   created_at: string | null;
   updated_at: string | null;

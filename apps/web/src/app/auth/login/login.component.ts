@@ -29,6 +29,7 @@ import { PasskeyService } from '../sign-in/passkey.service';
 import { PostLoginRedirect } from '../sign-in/post-login-redirect.service';
 import { isMethodDisabled, signInErrorKey } from '../sign-in/sign-in-errors';
 import { SmsSignInComponent } from '../sign-in/sms-sign-in.component';
+import { SsoProviderButtonsComponent } from '../sign-in/sso-provider-buttons.component';
 import { SsoSignInComponent } from '../sign-in/sso-sign-in.component';
 import { CaptchaComponent } from 'src/app/core/captcha/captcha.component';
 import { CaptchaGate } from 'src/app/core/captcha/captcha-gate';
@@ -68,6 +69,7 @@ type SignInMethod = 'password' | 'sms' | 'sso';
     SharedModule,
     SmsSignInComponent,
     SsoSignInComponent,
+    SsoProviderButtonsComponent,
     CaptchaComponent
   ]
 })

@@ -24,6 +24,7 @@ const KNOWN_ERRORS = [
   'provider_error',
   'provider_misconfigured',
   'provider_unreachable',
+  'signup_refused',
   'token_exchange_failed',
   'user_banned',
   'user_blocked',

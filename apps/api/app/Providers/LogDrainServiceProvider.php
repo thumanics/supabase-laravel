@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Services\Sms\DispatchingSmsSender;
+use App\Services\AuthHooks\HookedSmsSender;
 use App\Services\Studio\LogDrains\DestinationGuard;
 use App\Services\Studio\LogDrains\DnsHostResolver;
 use App\Services\Studio\LogDrains\HostResolver;
@@ -32,8 +32,10 @@ class LogDrainServiceProvider extends ServiceProvider
         // Addresses called by packages/auth (the SMS gateway): same rules,
         // checked and pinned when the request leaves.
         $this->app->bind(OutboundUrlGuard::class, OutboundUrlPinning::class);
-        // Sign-in codes and alerts go through the SMS log and the provider order (Studio > SMS).
-        $this->app->bind(SmsSender::class, DispatchingSmsSender::class);
+        // Sign-in codes and alerts go through the SMS log and the provider order
+        // (Studio > SMS, DispatchingSmsSender), unless the `send_sms` auth hook
+        // is on and sends them itself.
+        $this->app->bind(SmsSender::class, HookedSmsSender::class);
     }
 
     public function boot(): void

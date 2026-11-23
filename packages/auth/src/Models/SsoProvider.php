@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace SupabaseLaravel\Auth\Models;
 
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
+use SupabaseLaravel\Auth\Contracts\SecretStore;
 
 /**
  * An identity provider of the organisation (Okta, Entra ID, Google
  * Workspace...). `config` holds the protocol settings; the OIDC client
- * secret is encrypted inside it and never leaves the server.
+ * secret is kept by the secret store (SecretStore: encrypted in place, or a
+ * reference to the vault of the application) and never leaves the server.
  *
  * @property string $id
  * @property string $type
@@ -70,7 +70,7 @@ class SsoProvider extends Model
 
     /**
      * The client secret in clear, for the token endpoint only. Null when
-     * none is stored or APP_KEY changed since.
+     * none is stored or it cannot be read back (SecretStore).
      */
     public function clientSecret(): ?string
     {
@@ -80,11 +80,19 @@ class SsoProvider extends Model
             return null;
         }
 
-        try {
-            return Crypt::decryptString($stored);
-        } catch (DecryptException) {
-            return null;
-        }
+        return app(SecretStore::class)->get($stored);
+    }
+
+    /** Name of the client secret in the secret store. */
+    public function secretName(): string
+    {
+        return 'auth-sso.'.$this->id.'.client-secret';
+    }
+
+    /** Whether the login page offers a "Sign in with ..." button for it. */
+    public function showOnLogin(): bool
+    {
+        return $this->setting('show_on_login') === true;
     }
 
     /**

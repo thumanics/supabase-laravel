@@ -63,4 +63,11 @@ return [
     'maintenance_default' => 'Le service est en maintenance. Merci de réessayer dans quelques instants.',
     'maintenance_until_after' => 'La fin prévue doit être postérieure à maintenant et au début annoncé.',
     'maintenance_start_past' => 'Le début annoncé doit être dans le futur.',
+    'auth_hook_function_format' => 'Le nom de la fonction s\'écrit schema.fonction, en minuscules (lettres, chiffres, tirets bas).',
+    'auth_hook_function_missing' => 'Aucune fonction de ce nom ne prend un argument jsonb et ne renvoie du jsonb.',
+    'auth_hook_url_refused' => 'Cette adresse est refusée : :reason',
+    'auth_hook_vault_unavailable' => 'Le coffre de secrets est indisponible : le secret de signature ne peut pas être enregistré.',
+    'third_party_issuer_local' => 'Cet émetteur est celui de cette application : ses jetons sont déjà acceptés.',
+    'third_party_issuer_url' => 'Cette adresse est refusée : :reason',
+    'third_party_issuer_role' => 'Un émetteur tiers ne peut jamais donner un rôle d\'administrateur.',
 ];

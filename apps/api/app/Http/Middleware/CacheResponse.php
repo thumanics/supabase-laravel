@@ -21,7 +21,7 @@ class CacheResponse
 
         // Générer une clé unique basée sur l'utilisateur, la route et les paramètres
         $user = auth()->user();
-        $userId = $user ? $user->id : 'guest';
+        $userId = $user ? $user->getAuthIdentifier() : 'guest';
         $route = $request->route()->getName() ?? $request->path();
         $params = md5(serialize($request->all()));
 

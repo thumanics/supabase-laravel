@@ -7,17 +7,18 @@ namespace SupabaseLaravel\Auth\Http\Controllers;
 use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use SupabaseLaravel\Auth\Contracts\SecretStore;
 use SupabaseLaravel\Auth\Http\Requests\AuthSettingsRequest;
 use SupabaseLaravel\Auth\Models\SsoProvider;
 use SupabaseLaravel\Auth\Services\AuditLogger;
 use SupabaseLaravel\Auth\Services\SessionManager;
 use SupabaseLaravel\Auth\Services\Sso\OidcClient;
 use SupabaseLaravel\Auth\Services\Sso\SamlClient;
+use SupabaseLaravel\Auth\Services\Sso\SsoService;
 use SupabaseLaravel\Auth\Support\UrlGuard;
 
 /**
@@ -32,11 +33,16 @@ use SupabaseLaravel\Auth\Support\UrlGuard;
  *
  * A provider decides who signs in for its domains: the same people who may
  * change the auth settings (AuthSettingsRequest), and every write needs a
- * recent authentication. The client secret is written, never read back.
+ * recent authentication. The client secret is written, never read back: it
+ * goes to the secret store (SecretStore: the vault of the application when
+ * it has one).
  */
 class AdminSsoProviderController extends Controller
 {
     private const DOMAIN = '/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/';
+
+    /** Name of a claim of the ID token. */
+    private const CLAIM = '/^[A-Za-z0-9_.:\/-]{1,100}$/';
 
     private const NAME_ID_FORMATS = [
         'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified',
@@ -49,6 +55,7 @@ class AdminSsoProviderController extends Controller
         private readonly UrlGuard $urls,
         private readonly OidcClient $oidc,
         private readonly SamlClient $saml,
+        private readonly SecretStore $secrets,
     ) {}
 
     public function index(AuthSettingsRequest $request): JsonResponse
@@ -67,7 +74,10 @@ class AdminSsoProviderController extends Controller
 
     public function store(AuthSettingsRequest $request): JsonResponse
     {
-        $provider = new SsoProvider($this->attributes($request, null));
+        // The id is made now: the secret store names the client secret after it.
+        $provider = new SsoProvider;
+        $provider->id = $provider->newUniqueId();
+        $provider->fill($this->attributes($request, null, $provider->secretName()));
         $provider->save();
 
         $this->record(AuditLogger::SSO_PROVIDER_CREATED, $request, $provider);
@@ -83,7 +93,7 @@ class AdminSsoProviderController extends Controller
             return $this->notFound();
         }
 
-        $provider->fill($this->attributes($request, $provider))->save();
+        $provider->fill($this->attributes($request, $provider, $provider->secretName()))->save();
 
         $this->record(AuditLogger::SSO_PROVIDER_UPDATED, $request, $provider);
 
@@ -98,7 +108,12 @@ class AdminSsoProviderController extends Controller
             return $this->notFound();
         }
 
+        $stored = $provider->setting(SsoProvider::SECRET);
         $provider->delete();
+
+        if (is_string($stored) && $stored !== '') {
+            $this->secrets->forget($stored);
+        }
 
         $this->record(AuditLogger::SSO_PROVIDER_DELETED, $request, $provider);
 
@@ -111,7 +126,7 @@ class AdminSsoProviderController extends Controller
      *
      * @return array{type: string, name: string, domains: list<string>, enabled: bool, config: array<string, mixed>}
      */
-    private function attributes(AuthSettingsRequest $request, ?SsoProvider $existing): array
+    private function attributes(AuthSettingsRequest $request, ?SsoProvider $existing, string $secretName): array
     {
         if (is_array($request->input('domains'))) {
             $request->merge(['domains' => array_map(
@@ -130,6 +145,13 @@ class AdminSsoProviderController extends Controller
             'enabled' => ['sometimes', 'boolean'],
             'config' => ['required', 'array'],
             'config.auto_provision' => ['sometimes', 'boolean'],
+            'config.show_on_login' => ['sometimes', 'boolean'],
+            // Role of the accounts the provider creates: never an administrator one.
+            'config.default_role' => ['sometimes', 'nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9][A-Za-z0-9 _.-]*$/', function (string $attribute, mixed $value, Closure $fail): void {
+                if (is_string($value) && in_array(Str::lower(trim($value)), SsoService::forbiddenDefaultRoles(), true)) {
+                    $fail('An identity provider cannot give an administrator role.');
+                }
+            }],
         ] + ($type === SsoProvider::TYPE_SAML ? $this->samlRules() : $this->oidcRules($request, $existing)));
 
         /** @var list<string> $domains */
@@ -148,8 +170,11 @@ class AdminSsoProviderController extends Controller
             'name' => (string) $input['name'],
             'domains' => $domains,
             'enabled' => $enabled,
-            'config' => ['auto_provision' => (bool) ($config['auto_provision'] ?? false)]
-                + ($type === SsoProvider::TYPE_SAML ? $this->samlConfig($config) : $this->oidcConfig($config, $existing)),
+            'config' => [
+                'auto_provision' => (bool) ($config['auto_provision'] ?? false),
+                'show_on_login' => (bool) ($config['show_on_login'] ?? false),
+                'default_role' => is_string($config['default_role'] ?? null) && trim($config['default_role']) !== '' ? trim($config['default_role']) : null,
+            ] + ($type === SsoProvider::TYPE_SAML ? $this->samlConfig($config) : $this->oidcConfig($config, $existing, $secretName)),
         ];
     }
 
@@ -180,6 +205,10 @@ class AdminSsoProviderController extends Controller
             }],
             'config.require_verified_email' => ['sometimes', 'boolean'],
             'config.email_claim' => ['sometimes', Rule::in(['email', 'preferred_username', 'upn'])],
+            // Which claims of the ID token fill the profile of a new account.
+            'config.claims' => ['sometimes', 'array:first_name,last_name'],
+            'config.claims.first_name' => ['sometimes', 'nullable', 'string', 'regex:'.self::CLAIM],
+            'config.claims.last_name' => ['sometimes', 'nullable', 'string', 'regex:'.self::CLAIM],
         ];
     }
 
@@ -187,17 +216,23 @@ class AdminSsoProviderController extends Controller
      * @param  array<string, mixed>  $config
      * @return array<string, mixed>
      */
-    private function oidcConfig(array $config, ?SsoProvider $existing): array
+    private function oidcConfig(array $config, ?SsoProvider $existing, string $secretName): array
     {
+        $claims = is_array($config['claims'] ?? null) ? $config['claims'] : [];
+
         return [
             'issuer' => (string) $config['issuer'],
             'client_id' => (string) $config['client_id'],
             SsoProvider::SECRET => isset($config['client_secret'])
-                ? Crypt::encryptString((string) $config['client_secret'])
+                ? $this->secrets->put($secretName, (string) $config['client_secret'])
                 : $existing?->setting(SsoProvider::SECRET),
             'scopes' => (string) ($config['scopes'] ?? 'openid email profile'),
             'require_verified_email' => (bool) ($config['require_verified_email'] ?? true),
             'email_claim' => (string) ($config['email_claim'] ?? 'email'),
+            'claims' => [
+                'first_name' => is_string($claims['first_name'] ?? null) && $claims['first_name'] !== '' ? $claims['first_name'] : 'given_name',
+                'last_name' => is_string($claims['last_name'] ?? null) && $claims['last_name'] !== '' ? $claims['last_name'] : 'family_name',
+            ],
         ];
     }
 

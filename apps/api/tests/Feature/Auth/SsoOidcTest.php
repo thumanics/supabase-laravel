@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Spatie\Permission\Models\Role;
 use SupabaseLaravel\Auth\Models\Identity;
 use SupabaseLaravel\Auth\Models\SsoProvider;
 use SupabaseLaravel\Auth\Services\KeyManager;
@@ -266,12 +267,98 @@ class SsoOidcTest extends SsoTestCase
 
         $this->assertSame(0, Identity::query()->count());
 
-        // A provider that never sends the claim can be told not to expect it.
-        $this->provider->update(['config' => ['require_verified_email' => false] + $this->provider->config]);
+        // A provider that never sends the claim can be told not to expect it:
+        // an address nobody vouches for still never opens an existing account...
+        $this->provider->update(['config' => ['require_verified_email' => false, 'auto_provision' => true] + $this->provider->config]);
 
         $started = $this->start($browser);
         $landing = $this->landing($this->comeBack($browser, $started, ['sub' => 'subject-1', 'email' => 'ada@corp.example', 'email_verified' => null]));
+        $this->assertSame('email_not_verified', $landing['error']);
+        $this->assertArrayNotHasKey('code', $landing);
+        $this->assertSame(0, Identity::query()->count());
+
+        // ... it only gets a new account, whose address is left to verify.
+        $started = $this->start($browser);
+        $landing = $this->landing($this->comeBack($browser, $started, ['sub' => 'subject-9', 'email' => 'new@corp.example', 'email_verified' => null]));
         $this->assertArrayHasKey('code', $landing);
+        $this->assertNull(User::query()->where('email', 'new@corp.example')->firstOrFail()->email_verified_at);
+    }
+
+    public function test_the_login_page_lists_only_the_providers_an_administrator_chose_to_show(): void
+    {
+        $browser = ['jar' => []];
+        $this->send($browser, 'GET', '/auth/v1/sso/providers')->assertOk()->assertExactJson(['providers' => []]);
+
+        $this->provider->update(['config' => ['show_on_login' => true] + $this->provider->config]);
+        SsoProvider::query()->create(['type' => SsoProvider::TYPE_OIDC, 'name' => 'Hidden', 'domains' => ['hidden.example'], 'enabled' => true, 'config' => ['show_on_login' => false] + $this->provider->config]);
+        SsoProvider::query()->create(['type' => SsoProvider::TYPE_OIDC, 'name' => 'Off', 'domains' => ['off.example'], 'enabled' => false, 'config' => $this->provider->config]);
+
+        // The id and the name, nothing of the configuration.
+        $this->send($browser, 'GET', '/auth/v1/sso/providers')->assertOk()
+            ->assertExactJson(['providers' => [['id' => $this->provider->id, 'type' => 'oidc', 'name' => 'Corp IdP']]]);
+
+        // The button starts the sign-in by the id of the provider, without an address.
+        $started = $this->start($browser, ['provider_id' => $this->provider->id]);
+        $this->assertStringStartsWith(self::ISSUER.'/authorize?', $started['url']);
+        $this->assertArrayNotHasKey('login_hint', $started['query']);
+
+        config(['supabase-auth.sso.enabled' => false]);
+        $this->send($browser, 'GET', '/auth/v1/sso/providers')->assertOk()->assertExactJson(['providers' => []]);
+    }
+
+    public function test_the_claims_mapping_and_the_default_role_of_the_provider_shape_a_new_account(): void
+    {
+        Role::findOrCreate('editor', 'api');
+        $this->provider->update(['config' => [
+            'auto_provision' => true,
+            'default_role' => 'editor',
+            'claims' => ['first_name' => 'prenom', 'last_name' => 'nom'],
+        ] + $this->provider->config]);
+
+        $browser = ['jar' => []];
+        $started = $this->start($browser);
+        $landing = $this->landing($this->comeBack($browser, $started, [
+            'sub' => 'subject-5', 'email' => 'lin@corp.example', 'prenom' => 'Lin', 'nom' => 'Clark', 'given_name' => 'Ignored', 'family_name' => 'Ignored',
+        ]));
+
+        $this->send($browser, 'POST', '/auth/v1/sso/exchange', ['code' => $landing['code']])->assertOk()
+            ->assertJsonPath('user.first_name', 'Lin')
+            ->assertJsonPath('user.roles', ['editor']);
+        $this->assertSame('Clark', User::query()->where('email', 'lin@corp.example')->firstOrFail()->last_name);
+
+        // A role of administrators written by hand in the row is never given.
+        $this->provider->update(['config' => ['default_role' => 'admin'] + $this->provider->config]);
+        $started = $this->start($browser);
+        $this->landing($this->comeBack($browser, $started, ['sub' => 'subject-6', 'email' => 'eve@corp.example']));
+        $eve = User::query()->where('email', 'eve@corp.example')->firstOrFail();
+        $this->assertFalse($eve->hasRole('admin'));
+        $this->assertTrue($eve->hasRole('user'));
+    }
+
+    public function test_an_unknown_key_id_refreshes_the_keys_of_the_provider_once_per_window(): void
+    {
+        $this->account('ada@corp.example');
+        $browser = ['jar' => []];
+        $keysFetched = fn (): int => Http::recorded(fn (Request $request): bool => $request->url() === self::ISSUER.'/keys')->count();
+
+        $started = $this->start($browser);
+        $this->assertArrayHasKey('code', $this->landing($this->comeBack($browser, $started, ['sub' => 'subject-1', 'email' => 'ada@corp.example'])));
+        $this->assertSame(1, $keysFetched());
+
+        // Tokens naming keys that do not exist: one fresh copy, then none until the window passes.
+        foreach (['ghost-1', 'ghost-2', 'ghost-3'] as $kid) {
+            $started = $this->start($browser);
+            $this->idToken = JWT::encode(['nonce' => $started['query']['nonce'], 'sub' => 'subject-1', 'email' => 'ada@corp.example'] + $this->defaults(), (string) self::$otherKey['pem'], 'RS256', $kid);
+            $landing = $this->landing($this->fromOutside($browser, 'GET', '/auth/v1/sso/callback?code=authorization-code&state='.$started['query']['state']));
+            $this->assertSame('invalid_id_token', $landing['error']);
+        }
+        $this->assertSame(2, $keysFetched());
+
+        $this->travel(2)->minutes();
+        $started = $this->start($browser);
+        $this->idToken = JWT::encode(['nonce' => $started['query']['nonce'], 'sub' => 'subject-1', 'email' => 'ada@corp.example'] + $this->defaults(), (string) self::$otherKey['pem'], 'RS256', 'ghost-4');
+        $this->landing($this->fromOutside($browser, 'GET', '/auth/v1/sso/callback?code=authorization-code&state='.$started['query']['state']));
+        $this->assertSame(3, $keysFetched());
     }
 
     public function test_a_blocked_account_is_refused(): void

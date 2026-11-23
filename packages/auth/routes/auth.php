@@ -40,6 +40,11 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
         Route::post('/passkeys/sign-in/options', [PasskeyController::class, 'signInOptions'])->middleware('throttle:supabase-auth.passkey')->name('passkeys.sign-in.options');
         Route::post('/passkeys/sign-in', [PasskeyController::class, 'signIn'])->middleware('throttle:supabase-auth.passkey')->name('passkeys.sign-in');
 
+        // The "Sign in with ..." buttons of the login page: id and name only.
+        // Read at every load of that page, hence a limiter of its own: it must
+        // never use up the one of the sign-ins themselves.
+        Route::get('/sso/providers', [SsoController::class, 'providers'])->middleware('throttle:supabase-auth.sso-providers')->name('sso.providers');
+
         // Single sign-on: the callback and the assertion consumer are reached
         // from the identity provider, the exchange from the front end.
         Route::middleware('throttle:supabase-auth.sso')->group(function () {

@@ -254,6 +254,13 @@ export interface SsoStart {
   provider: { id: string; type: 'oidc' | 'saml'; name: string } | null;
 }
 
+/** A provider the login page offers a "Sign in with ..." button for (GET /auth/v1/sso/providers). */
+export interface SsoLoginProvider {
+  id: string;
+  type: 'oidc' | 'saml';
+  name: string;
+}
+
 /** What POST /auth/v1/sso takes: one of the three finds the provider. */
 export interface SsoSignInParams {
   email?: string;

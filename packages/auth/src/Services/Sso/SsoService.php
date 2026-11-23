@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use SupabaseLaravel\Auth\Events\CreatingUser;
 use SupabaseLaravel\Auth\Exceptions\SsoException;
 use SupabaseLaravel\Auth\Models\Identity;
 use SupabaseLaravel\Auth\Models\MfaFactor;
@@ -238,11 +239,17 @@ class SsoService
     /**
      * The account an identity asserted by a provider opens.
      *
+     * `$emailVerified` says whether the provider vouches for the address
+     * (the `email_verified` claim of OpenID Connect; a signed SAML assertion
+     * of the organisation's own provider is taken at its word). An existing
+     * account is linked to a new identity on a verified address only,
+     * whatever the provider is otherwise allowed to assert.
+     *
      * @param  array{first_name?: ?string, last_name?: ?string}  $profile
      *
      * @throws SsoException
      */
-    public function account(SsoProvider $provider, string $subject, string $email, array $profile = []): Authenticatable
+    public function account(SsoProvider $provider, string $subject, string $email, array $profile = [], bool $emailVerified = true): Authenticatable
     {
         $email = Str::lower(trim($email));
 
@@ -257,11 +264,11 @@ class SsoService
         }
 
         try {
-            $user = $this->resolve($provider, $subject, $email, $profile);
+            $user = $this->resolve($provider, $subject, $email, $profile, $emailVerified);
         } catch (UniqueConstraintViolationException) {
             // Two first sign-ins of the same person at once: the other one
             // created the account or the link, which is now found.
-            $user = $this->resolve($provider, $subject, $email, $profile);
+            $user = $this->resolve($provider, $subject, $email, $profile, $emailVerified);
         }
 
         if (! empty($user->is_blocked)) {
@@ -283,7 +290,7 @@ class SsoService
     /**
      * @param  array{first_name?: ?string, last_name?: ?string}  $profile
      */
-    private function resolve(SsoProvider $provider, string $subject, string $email, array $profile): Authenticatable
+    private function resolve(SsoProvider $provider, string $subject, string $email, array $profile, bool $emailVerified): Authenticatable
     {
         $identity = Identity::query()->where('provider_id', $provider->id)->where('subject', $subject)->first();
 
@@ -298,6 +305,11 @@ class SsoService
         $user = $this->findByEmail($email);
 
         if ($user !== null) {
+            // An address nobody vouches for must never open somebody's account.
+            if (! $emailVerified) {
+                throw new SsoException('email_not_verified', 'The provider does not vouch for this e-mail address.', 403);
+            }
+
             $this->claim($user);
             Identity::query()->create(['user_id' => $user->getAuthIdentifier(), 'provider_id' => $provider->id, 'subject' => $subject]);
 
@@ -308,8 +320,8 @@ class SsoService
             throw new SsoException('user_not_found', 'No account exists for this e-mail address.', 403);
         }
 
-        return DB::transaction(function () use ($provider, $subject, $email, $profile): Authenticatable {
-            $user = $this->create($email, $profile);
+        return DB::transaction(function () use ($provider, $subject, $email, $profile, $emailVerified): Authenticatable {
+            $user = $this->create($provider, $email, $profile, $emailVerified);
             Identity::query()->create(['user_id' => $user->getAuthIdentifier(), 'provider_id' => $provider->id, 'subject' => $subject]);
 
             return $user;
@@ -368,17 +380,29 @@ class SsoService
     }
 
     /**
-     * Just-in-time account: verified e-mail (the provider vouches for it),
-     * a password nobody knows, the default role.
+     * Just-in-time account: an e-mail marked verified when the provider
+     * vouches for it, a password nobody knows, the default role of the
+     * provider (else the one of the configuration).
      *
      * @param  array{first_name?: ?string, last_name?: ?string}  $profile
      */
-    private function create(string $email, array $profile): Authenticatable
+    private function create(SsoProvider $ssoProvider, string $email, array $profile, bool $emailVerified): Authenticatable
     {
         $provider = Users::provider();
 
         if (! $provider instanceof EloquentUserProvider) {
             throw new SsoException('user_not_found', 'No account exists for this e-mail address.', 403, 'Just-in-time accounts need an Eloquent user provider.');
+        }
+
+        // The application may refuse the account (its "before user created" hook).
+        $creating = new CreatingUser($email, 'sso', array_filter([
+            'first_name' => $profile['first_name'] ?? null,
+            'last_name' => $profile['last_name'] ?? null,
+        ]));
+        event($creating);
+
+        if ($creating->refusal !== null) {
+            throw new SsoException('signup_refused', mb_substr($creating->refusal, 0, 300), 403);
         }
 
         $model = $provider->createModel();
@@ -388,7 +412,7 @@ class SsoService
             'first_name' => Str::limit(trim((string) ($profile['first_name'] ?? '')), 50, '') ?: (string) Str::before($email, '@'),
             'last_name' => Str::limit(trim((string) ($profile['last_name'] ?? '')), 50, ''),
             'password' => Hash::make(KeyManager::base64url(random_bytes(32))),
-            'email_verified_at' => now(),
+            'email_verified_at' => $emailVerified ? now() : null,
         ]);
 
         if (in_array('uuid', $model->getFillable(), true)) {
@@ -397,13 +421,31 @@ class SsoService
 
         $model->save();
 
-        $role = config('supabase-auth.sso.default_role');
+        $role = $ssoProvider->text('default_role', (string) config('supabase-auth.sso.default_role'));
 
-        if (is_string($role) && $role !== '' && method_exists($model, 'syncRoles')) {
+        // Never an administrator role, even from a row written by hand.
+        if (in_array(Str::lower($role), self::forbiddenDefaultRoles(), true)) {
+            $role = (string) config('supabase-auth.sso.default_role');
+        }
+
+        if ($role !== '' && method_exists($model, 'syncRoles')) {
             $model->syncRoles([$role]);
         }
 
         return $model;
+    }
+
+    /**
+     * Roles a just-in-time account is never given (lower case).
+     *
+     * @return list<string>
+     */
+    public static function forbiddenDefaultRoles(): array
+    {
+        return array_values(array_map(
+            fn (mixed $role): string => Str::lower((string) $role),
+            (array) config('supabase-auth.sso.forbidden_default_roles', ['admin', 'super-admin', 'super_admin', 'superadmin', 'administrator']),
+        ));
     }
 
     /**

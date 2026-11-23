@@ -368,6 +368,16 @@ return [
         'leeway_seconds' => 60,
         // Discovery document and signing keys of an OIDC provider.
         'discovery_ttl_seconds' => 3600,
+        // A JWKS that cannot be refreshed when its time comes is still used
+        // for this long; a larger answer than `jwks_max_bytes` is refused.
+        'jwks_stale_seconds' => 86400,
+        'jwks_max_bytes' => 262144,
+        // A key id missing from the cached JWKS of an issuer is looked for in
+        // a fresh copy at most once per this many seconds.
+        'jwks_refresh_seconds' => 60,
+        // Roles a provider can never give to the accounts it creates
+        // (its own `default_role` setting), whatever an administrator types.
+        'forbidden_default_roles' => ['admin', 'super-admin', 'super_admin', 'superadmin', 'administrator'],
         'http_timeout' => 10,
         'url' => [
             'allow_private' => (bool) env('AUTH_SSO_ALLOW_PRIVATE_URLS', false),

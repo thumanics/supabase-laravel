@@ -41,4 +41,8 @@ return [
     'captcha_invalid' => 'The verification failed or expired. Please try again.',
     'captcha_unavailable' => 'The verification service is unavailable. Please try again later.',
 
+    // Auth hooks (Studio > Hooks d'authentification).
+    'hook_rejected' => 'The request was refused.',
+    'hook_failed' => 'The service is temporarily unavailable. Please try again later.',
+
 ];

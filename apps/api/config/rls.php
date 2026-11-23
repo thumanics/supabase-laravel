@@ -1,6 +1,6 @@
 <?php
 
-use SupabaseLaravel\Rls\Claims\DefaultClaimsProvider;
+use App\Services\ThirdPartyAuth\PlatformClaimsProvider;
 
 return [
 
@@ -74,7 +74,7 @@ return [
     */
     'claims' => [
         // Class implementing SupabaseLaravel\Rls\Contracts\ClaimsProvider.
-        'provider' => DefaultClaimsProvider::class,
+        'provider' => PlatformClaimsProvider::class,
 
         // Value of the `iss` claim.
         'issuer' => env('RLS_CLAIMS_ISSUER', env('APP_URL', 'http://localhost')),

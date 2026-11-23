@@ -1,5 +1,5 @@
 import { UpperCasePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -48,7 +48,10 @@ export class SsoProvidersComponent implements OnInit {
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
 
-  protected readonly columns = ['name', 'type', 'domains', 'enabled', 'actions'];
+  /** Shown as a tab of Studio › Fournisseurs d'identité: no page header of its own. */
+  readonly embedded = input(false);
+
+  protected readonly columns = ['name', 'type', 'domains', 'login', 'enabled', 'actions'];
   protected readonly trackById = (_index: number, row: SsoProvider): string => row.id;
 
   readonly rows = signal<SsoProvider[]>([]);

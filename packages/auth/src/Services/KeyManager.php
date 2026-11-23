@@ -3,6 +3,7 @@
 namespace SupabaseLaravel\Auth\Services;
 
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 use RuntimeException;
 use SupabaseLaravel\Auth\Models\SigningKey;
 
@@ -82,6 +83,13 @@ class KeyManager
      */
     public function verifying(string $kid): ?SigningKey
     {
+        // The `kid` comes from an unverified token header: one that is not a
+        // key id of this application (the token of another issuer) is no key,
+        // and must not reach the uuid column as a malformed value.
+        if (! Str::isUuid($kid)) {
+            return null;
+        }
+
         return SigningKey::query()
             ->whereKey($kid)
             ->whereIn('status', [SigningKey::CURRENT, SigningKey::PREVIOUS])
