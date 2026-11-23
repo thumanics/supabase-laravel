@@ -182,8 +182,11 @@ class AiAssistant
 
         // A quote or a `$` left once the literals are gone means the lexer and
         // PostgreSQL may not agree on where a literal ends: fail closed.
-        $ambiguous = strpbrk($bare, '\'"$') !== false;
-        $readOnly = ! $ambiguous && preg_match(self::READ_STARTS, $bare) === 1 && preg_match(self::WRITE_KEYWORDS, $bare) !== 1;
+        // A backslash anywhere (E'…' escape strings end where this lexer does
+        // not expect) and more than one statement fail closed too.
+        $ambiguous = strpbrk($bare, '\'"$') !== false || str_contains($code, '\\');
+        $several = str_contains(rtrim($bare, "; \t\n\r"), ';');
+        $readOnly = ! $ambiguous && ! $several && preg_match(self::READ_STARTS, $bare) === 1 && preg_match(self::WRITE_KEYWORDS, $bare) !== 1;
 
         if (! $readOnly) {
             $warnings[] = 'not_read_only';

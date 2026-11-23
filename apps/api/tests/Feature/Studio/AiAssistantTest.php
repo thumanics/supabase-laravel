@@ -111,16 +111,23 @@ class AiAssistantTest extends AuthTestCase
 
         $this->assertNotNull($this->admin->fresh());
 
-        // A keyword inside a literal is not a write; two statements are flagged.
-        $this->fake->reply = "select 'please delete me' as note; select 2";
+        // A keyword inside a literal is not a write.
+        $this->fake->reply = "select 'please delete me' as note;";
         $this->generate(['action' => 'sql', 'prompt' => 'A note'])
             ->assertOk()
             ->assertJsonPath('data.read_only', true)
-            ->assertJsonPath('data.warnings', ['multiple_statements']);
+            ->assertJsonPath('data.warnings', []);
+
+        // Two statements are flagged and never called read-only.
+        $this->fake->reply = "select 'please delete me' as note; select 2";
+        $this->generate(['action' => 'sql', 'prompt' => 'A note'])
+            ->assertOk()
+            ->assertJsonPath('data.read_only', false)
+            ->assertJsonPath('data.warnings', ['not_read_only', 'multiple_statements']);
 
         // A `$` inside an identifier never opens a dollar quote: the delete
         // after it is seen, and a lexer ambiguity fails closed.
-        foreach (['select 1 as a$b$c; delete from users', "select E'\\'' ; delete from users", "select 'never closed"] as $reply) {
+        foreach (['select 1 as a$b$c; delete from users', "select E'\\'' ; delete from users", "select 'never closed", "select E'it\\'s' as x"] as $reply) {
             $this->fake->reply = $reply;
             $this->generate(['action' => 'sql', 'prompt' => 'Tricky'])
                 ->assertOk()
