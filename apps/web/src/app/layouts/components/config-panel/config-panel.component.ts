@@ -1,3 +1,4 @@
+import { TranslateModule } from '@ngx-translate/core';
 import { SettingsService } from 'src/app/services/settings.service';
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { VexConfigService } from '@vex/config/vex-config.service';
@@ -36,7 +37,8 @@ import { VEX_THEMES } from '@vex/config/config.token';
     MatSlideToggleModule,
     MatRadioModule,
     AsyncPipe,
-    UpperCasePipe
+    UpperCasePipe,
+    TranslateModule
   ]
 })
 export class ConfigPanelComponent {

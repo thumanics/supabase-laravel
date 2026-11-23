@@ -1,3 +1,4 @@
+import { translationNotFoundMessage } from 'src/app/config/translation-config';
 import {
   AfterViewInit,
   Component,
@@ -270,7 +271,9 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     const key = `${prefix}.${code.trim().replace(/[\s.-]+/g, '_')}`;
     const translated = this.translate.instant(key);
-    if (translated !== key) {
+    // A missing key comes back as the key or as `translation-not-found[key]`
+    // (MissingTranslationHandlerImpl): both fall back to the readable code.
+    if (typeof translated === 'string' && translated !== key && !translated.startsWith(`${translationNotFoundMessage}[`)) {
       return translated;
     }
     const readable = code.replace(/[_.-]+/g, ' ').trim();

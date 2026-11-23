@@ -1,14 +1,114 @@
+// One notification: a card of its own in the list, 12px apart (icon tile,
+// title and time, message on two lines at most, a dot while unread).
 :host {
   display: block;
   width: 100%;
 }
 
-.truncate {
+.nt-item {
+  align-items: flex-start;
+  background: var(--vex-background-card);
+  border: 1px solid var(--vex-foreground-divider);
+  border-radius: var(--vex-border-radius, 12px);
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 14px;
+  padding: 14px 20px;
+  position: relative;
+  text-align: left;
+  transition: border-color 150ms ease;
+  width: 100%;
+
+  &:hover {
+    border-color: rgb(var(--vex-color-primary-600) / 0.35);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--vex-color-primary-600));
+    outline-offset: -2px;
+  }
+}
+
+.nt-item__icon {
+  align-items: center;
+  background: var(--vex-background-hover);
+  border-radius: 10px;
+  color: var(--vex-foreground-secondary-text);
+  display: flex;
+  flex: none;
+  height: 36px;
+  justify-content: center;
+  width: 36px;
+
+  mat-icon {
+    height: 20px;
+    width: 20px;
+  }
+}
+
+.nt-item--unread .nt-item__icon {
+  background: rgb(var(--vex-color-primary-600) / 0.1);
+  color: rgb(var(--vex-color-primary-600));
+}
+
+.nt-item__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nt-item__head {
+  align-items: baseline;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.nt-item__title {
+  font-size: 13px;
+  font-weight: 500;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.min-w-0 {
-  min-width: 0;
+.nt-item--unread .nt-item__title {
+  font-weight: 600;
+}
+
+.nt-item__time {
+  color: var(--vex-foreground-secondary-text);
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nt-item__message {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--vex-foreground-secondary-text);
+  display: -webkit-box;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.nt-item--unread .nt-item__message {
+  color: var(--vex-foreground-text);
+}
+
+.nt-item__dot {
+  background: rgb(var(--vex-color-primary-600));
+  border-radius: 50%;
+  flex: none;
+  height: 8px;
+  margin-top: 14px;
+  width: 8px;
 }

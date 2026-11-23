@@ -8,6 +8,7 @@ import {
   ChangeDetectionStrategy,
   viewChild
 } from '@angular/core';
+import { TranslateModule } from '@ngx-translate/core';
 import { VexLayoutService } from '@vex/services/vex-layout.service';
 import { filter } from 'rxjs/operators';
 import { ReactiveFormsModule, UntypedFormControl } from '@angular/forms';
@@ -22,7 +23,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   templateUrl: './search.component.html',
   styleUrls: ['./search.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [MatButtonModule, MatIconModule, ReactiveFormsModule, AsyncPipe]
+  imports: [MatButtonModule, MatIconModule, ReactiveFormsModule, AsyncPipe, TranslateModule]
 })
 export class SearchComponent implements OnInit, OnDestroy {
   private layoutService = inject(VexLayoutService);

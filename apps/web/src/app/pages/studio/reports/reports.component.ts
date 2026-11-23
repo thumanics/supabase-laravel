@@ -1,6 +1,7 @@
 import { DOCUMENT, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { VexChartComponent } from '@vex/components/vex-chart/vex-chart.component';
@@ -23,6 +24,8 @@ import {
   toPoints
 } from './reports.service';
 import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
+import { PageTab, PageTabsComponent } from 'src/app/shared/page-tabs/page-tabs.component';
+import { tabQuery } from 'src/app/shared/tab-query/tab-query';
 
 /** The report reloads itself this often while the toggle is on and the tab visible. */
 export const REPORTS_REFRESH_MS = 30_000;
@@ -42,95 +45,68 @@ export const REPORTS_REFRESH_MS = 30_000;
   selector: 'vex-studio-reports',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    PageToolbarComponent,DatePipe, NgTemplateOutlet, MatButtonModule, MatSlideToggleModule, TranslateModule, VexChartComponent],
+    PageToolbarComponent,
+    PageTabsComponent,
+    DatePipe,
+    NgTemplateOutlet,
+    MatButtonModule,
+    MatIconModule,
+    MatSlideToggleModule,
+    TranslateModule,
+    VexChartComponent
+  ],
   templateUrl: './reports.component.html',
   styles: `
-    .rp-bar {
+    .rp-period {
       align-items: center;
       display: flex;
       flex-wrap: wrap;
       gap: 8px 16px;
-      padding: 0 24px;
+      justify-content: space-between;
     }
 
-    .rp-section {
+    .rp-period__filters {
+      padding: 0;
+    }
+
+    .rp-panel {
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      padding: 0 24px;
+      gap: 16px;
     }
 
-    .rp-section__title {
-      font-size: 14px;
-      font-weight: 600;
-      margin: 0;
+    .rp-panel[hidden] {
+      display: none;
     }
 
-    .rp-tiles {
+    .rp-grid {
       display: grid;
-      gap: 12px;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    @media (min-width: 720px) {
-      .rp-tiles {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-      }
-    }
-
-    @media (min-width: 1200px) {
-      .rp-tiles {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-      }
-    }
-
-    .rp-stat {
-      border: 1px solid var(--vex-foreground-divider);
-      border-radius: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 0;
-      padding: 10px 14px;
-    }
-
-    .rp-stat__value {
-      font-size: 18px;
-      font-weight: 600;
-    }
-
-    .rp-charts,
-    .rp-tables {
-      display: grid;
-      gap: 12px;
+      gap: 16px;
       grid-template-columns: minmax(0, 1fr);
     }
 
     @media (min-width: 1200px) {
-      .rp-charts {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-
-      .rp-tables--two {
+      .rp-grid--two {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
-      .rp-tables--three {
+      .rp-grid--three {
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
 
-    .rp-card {
-      border: 1px solid var(--vex-foreground-divider);
-      border-radius: 8px;
+    .rp-grid > .sp-card {
       min-width: 0;
-      padding: 12px 14px;
     }
 
-    .rp-card__title {
+    .rp-title {
       font-size: 13px;
       font-weight: 600;
-      margin: 0 0 8px;
+      margin: 0;
+    }
+
+    .rp-chart {
+      padding: 8px 12px 4px;
     }
 
     .rp-mono {
@@ -166,6 +142,15 @@ export class ReportsComponent implements OnInit {
   protected readonly formatCount = formatCount;
   protected readonly errorTone = errorTone;
   protected readonly cacheTone = cacheTone;
+
+  /** Tabs of the page; the active one lives in the URL (`?tab=`). */
+  readonly tabs = tabQuery(() => ['traffic', 'database', 'jobs']);
+  readonly tab = this.tabs.index;
+  protected readonly pageTabs: PageTab[] = [
+    { key: 'traffic', label: 'studio_reports.traffic.title' },
+    { key: 'database', label: 'studio_reports.database.title' },
+    { key: 'jobs', label: 'studio_reports.jobs.title' }
+  ];
 
   readonly report = signal<ReportsData | null>(null);
   readonly loading = signal(false);

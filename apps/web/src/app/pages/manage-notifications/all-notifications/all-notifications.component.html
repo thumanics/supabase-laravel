@@ -36,7 +36,7 @@
         <div class="flex-1 min-h-0 overflow-y-auto">
           <div class="p-6">
             @if (notifications.length > 0) {
-              <div @stagger class="container px-0 mx-auto space-y-4">
+              <div @stagger class="flex flex-col gap-3">
                 @for (
                   notification of notifications;
                   track trackById($index, notification)

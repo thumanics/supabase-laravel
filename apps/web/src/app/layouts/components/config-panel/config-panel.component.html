@@ -2,10 +2,10 @@
   <div class="config-panel">
     <h2 class="headline mb-4">
       <mat-icon class="mr-3" svgIcon="mat:settings"></mat-icon>
-      <span>Configuration</span>
+      <span>{{ 'config_panel.title' | translate }}</span>
     </h2>
     <div class="section">
-      <h5 class="subheading">THEME BASE</h5>
+      <h5 class="subheading">{{ 'config_panel.theme_base' | translate }}</h5>
       @if (colorScheme$ | async; as colorScheme) {
         <div
           (click)="isDark(colorScheme) ? disableDarkMode() : enableDarkMode()"
@@ -19,12 +19,12 @@
               <mat-icon svgIcon="mat:close"></mat-icon>
             }
           </div>
-          <p class="ml-1 font-medium text-sm">DARK MODE</p>
+          <p class="ml-1 font-medium text-sm">{{ 'config_panel.dark_mode' | translate }}</p>
         </div>
       }
     </div>
     <div class="section">
-      <h5 class="subheading">THEME COLORS</h5>
+      <h5 class="subheading">{{ 'config_panel.theme_colors' | translate }}</h5>
       @for (theme of themes; track theme) {
         <div
           (click)="selectTheme(theme)"
@@ -48,7 +48,7 @@
       }
     </div>
     <div class="section">
-      <h5 class="subheading">PRE-BUILT LAYOUTS</h5>
+      <h5 class="subheading">{{ 'config_panel.layouts' | translate }}</h5>
       @for (config of configs; track config; let first = $first) {
         <div [class.mt-6]="!first" class="rounded">
           <div
@@ -61,14 +61,14 @@
                 class="bg-white text-black flex-none !min-w-[70px]"
                 mat-raised-button
                 type="button">
-                LIGHT
+                {{ 'config_panel.light' | translate }}
               </button>
               <button
                 (click)="setConfig(config.id, ColorSchemeName.DARK)"
                 class="!bg-black !text-white flex-none !min-w-[70px]"
                 mat-raised-button
                 type="button">
-                DARK
+                {{ 'config_panel.dark' | translate }}
               </button>
             </div>
           </div>
@@ -77,7 +77,7 @@
       }
     </div>
     <div class="section">
-      <h5 class="subheading">ROUNDED CORNERS</h5>
+      <h5 class="subheading">{{ 'config_panel.rounded_corners' | translate }}</h5>
       <div class="grid grid-cols-4 gap-4">
         @for (borderRadius of roundedCornerValues; track borderRadius) {
           <div
@@ -110,7 +110,7 @@
       </div>
     </div>
     <div class="section">
-      <h5 class="subheading">BUTTON STYLE</h5>
+      <h5 class="subheading">{{ 'config_panel.button_style' | translate }}</h5>
       <div class="flex justify-between gap-4">
         <button
           (click)="selectButtonStyle(undefined)"
@@ -123,7 +123,7 @@
           color="primary"
           mat-flat-button
           type="button">
-          INHERIT
+          {{ 'config_panel.inherit' | translate }}
         </button>
         <button
           (click)="selectButtonStyle(roundedButtonValue)"
@@ -139,49 +139,49 @@
           color="primary"
           mat-flat-button
           type="button">
-          ROUNDED
+          {{ 'config_panel.rounded' | translate }}
         </button>
       </div>
     </div>
     <div class="section">
-      <h5 class="subheading">Layout</h5>
+      <h5 class="subheading">{{ 'config_panel.layout' | translate }}</h5>
       <div class="section-content">
-        <h5 class="subheading">Orientation</h5>
+        <h5 class="subheading">{{ 'config_panel.orientation' | translate }}</h5>
         <mat-slide-toggle
           (change)="layoutRTLChange($event)"
           [checked]="isRTL$ | async"
-          >RTL
+          >{{ 'config_panel.rtl' | translate }}
         </mat-slide-toggle>
       </div>
     </div>
     <div class="section">
-      <h5 class="subheading">Toolbar</h5>
+      <h5 class="subheading">{{ 'config_panel.toolbar' | translate }}</h5>
       <div class="section-content">
-        <h5 class="subheading">Position</h5>
+        <h5 class="subheading">{{ 'config_panel.position' | translate }}</h5>
         <mat-radio-group
           (change)="toolbarPositionChange($event)"
           [value]="setting.toolbar.fixed ? 'fixed' : 'static'"
           class="flex flex-col gap-3">
-          <mat-radio-button value="fixed">Fixed</mat-radio-button>
-          <mat-radio-button value="static">Static</mat-radio-button>
+          <mat-radio-button value="fixed">{{ 'config_panel.fixed' | translate }}</mat-radio-button>
+          <mat-radio-button value="static">{{ 'config_panel.static' | translate }}</mat-radio-button>
         </mat-radio-group>
       </div>
     </div>
     <div class="section">
-      <h5 class="subheading">Footer</h5>
+      <h5 class="subheading">{{ 'config_panel.footer' | translate }}</h5>
       <div class="section-content">
         <mat-slide-toggle
           (change)="footerVisibleChange($event)"
           [checked]="setting.footer.visible"
-          >Visible
+          >{{ 'config_panel.visible' | translate }}
         </mat-slide-toggle>
-        <h5 class="subheading">Position</h5>
+        <h5 class="subheading">{{ 'config_panel.position' | translate }}</h5>
         <mat-radio-group
           (change)="footerPositionChange($event)"
           [value]="setting.footer.fixed ? 'fixed' : 'static'"
           class="flex flex-col gap-3">
-          <mat-radio-button value="fixed">Fixed</mat-radio-button>
-          <mat-radio-button value="static">Static</mat-radio-button>
+          <mat-radio-button value="fixed">{{ 'config_panel.fixed' | translate }}</mat-radio-button>
+          <mat-radio-button value="static">{{ 'config_panel.static' | translate }}</mat-radio-button>
         </mat-radio-group>
       </div>
     </div>

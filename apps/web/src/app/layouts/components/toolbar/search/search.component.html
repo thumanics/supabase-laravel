@@ -13,8 +13,8 @@
     (keyup.enter)="search()"
     [formControl]="searchCtrl"
     class="search-input"
-    placeholder="Search..." />
-  <div class="search-hint">Hit enter to search</div>
+    [placeholder]="'config_panel.search_placeholder' | translate" />
+  <div class="search-hint">{{ 'config_panel.search_hint' | translate }}</div>
 </div>
 
 @if (show$ | async) {

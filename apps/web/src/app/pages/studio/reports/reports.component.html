@@ -1,23 +1,5 @@
 <div class="sp-page">
   <vex-page-toolbar [title]="'studio_reports.title' | translate">
-    @if (report(); as data) {
-      <span class="sp-muted sp-small" data-testid="reports-generated-at">
-        {{ 'studio_reports.generated_at' | translate: { time: (data.generated_at | date: 'mediumTime') } }}
-      </span>
-    }
-    <div class="sp-filters" style="padding: 0" role="group" [attr.aria-label]="'studio_reports.period.label' | translate">
-      @for (option of periods; track option) {
-        <button
-          type="button"
-          class="sp-filter"
-          [class.is-active]="period() === option"
-          [attr.aria-pressed]="period() === option"
-          [attr.data-testid]="'reports-period-' + option"
-          (click)="setPeriod(option)">
-          {{ 'studio_reports.period.' + option | translate }}
-        </button>
-      }
-    </div>
     <mat-slide-toggle
       data-testid="reports-auto-refresh"
       [checked]="autoRefresh()"
@@ -25,95 +7,109 @@
       {{ 'studio_reports.auto_refresh' | translate }}
     </mat-slide-toggle>
     <button mat-stroked-button type="button" data-testid="reports-refresh" [disabled]="loading()" (click)="load()">
+      <mat-icon>refresh</mat-icon>
       {{ 'studio_ops.common.refresh' | translate }}
     </button>
   </vex-page-toolbar>
+  <header class="sp-header sp-header--tabs">
+    <div class="sp-tabbar">
+      <vex-page-tabs data-testid="reports-tabs" [tabs]="pageTabs" [active]="tabs.active()" [param]="tabs.key" />
+    </div>
+  </header>
 
-  @if (error(); as failure) {
-    <p role="alert" class="sp-alert" data-testid="reports-error">
-      {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}
-    </p>
-  }
+  <div class="sp-tabpanel">
+    <div class="rp-period">
+      <div class="sp-filters rp-period__filters" role="group" [attr.aria-label]="'studio_reports.period.label' | translate">
+        @for (option of periods; track option) {
+          <button
+            type="button"
+            class="sp-filter"
+            [class.is-active]="period() === option"
+            [attr.aria-pressed]="period() === option"
+            [attr.data-testid]="'reports-period-' + option"
+            (click)="setPeriod(option)">
+            {{ 'studio_reports.period.' + option | translate }}
+          </button>
+        }
+      </div>
+      @if (report(); as data) {
+        <span class="sp-muted sp-small" data-testid="reports-generated-at">
+          {{ 'studio_reports.generated_at' | translate: { time: (data.generated_at | date: 'mediumTime') } }}
+        </span>
+      }
+    </div>
 
-  @if (report(); as data) {
-    <div class="sp-stack">
+    @if (error(); as failure) {
+      <p role="alert" class="sp-alert" data-testid="reports-error">
+        {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}
+      </p>
+    }
+
+    @if (report(); as data) {
       <!-- API traffic -->
-      <section class="rp-section" data-testid="reports-traffic">
-        <h2 class="rp-section__title">{{ 'studio_reports.traffic.title' | translate }}</h2>
+      <section class="rp-panel" data-testid="reports-traffic" [hidden]="tab() !== 0">
         @if (!data.traffic.available) {
-          <p class="sp-note" data-testid="reports-traffic-unavailable">
-            {{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.traffic.reason ?? 'error') | translate }}
-          </p>
+          <ng-container [ngTemplateOutlet]="note" [ngTemplateOutletContext]="{ testid: 'reports-traffic-unavailable', text: ('studio_reports.unavailable' | translate) + ' ' + ('studio_reports.reasons.' + (data.traffic.reason ?? 'error') | translate) }" />
         } @else if (!data.traffic.enabled) {
-          <p class="sp-note" data-testid="reports-traffic-disabled">{{ 'studio_reports.traffic.disabled' | translate }}</p>
+          <ng-container [ngTemplateOutlet]="note" [ngTemplateOutletContext]="{ testid: 'reports-traffic-disabled', text: ('studio_reports.traffic.disabled' | translate) }" />
         } @else if (data.traffic.totals; as totals) {
-          <div class="rp-tiles" data-testid="reports-traffic-tiles">
-            <div class="rp-stat">
-              <span class="sp-muted sp-small">{{ 'studio_reports.traffic.requests' | translate }}</span>
-              <span class="rp-stat__value" data-testid="traffic-requests">{{ formatCount(totals.requests) }}</span>
+          <div class="sp-kpis" data-testid="reports-traffic-tiles">
+            <div class="sp-kpi">
+              <span class="sp-kpi__label">{{ 'studio_reports.traffic.requests' | translate }}</span>
+              <span class="sp-kpi__value" data-testid="traffic-requests">{{ formatCount(totals.requests) }}</span>
+              <span class="sp-kpi__note">{{ 'studio_reports.traffic.per_minute' | translate }} : <span data-testid="traffic-per-minute">{{ totals.requests_per_minute }}</span></span>
             </div>
-            <div class="rp-stat">
-              <span class="sp-muted sp-small">{{ 'studio_reports.traffic.per_minute' | translate }}</span>
-              <span class="rp-stat__value" data-testid="traffic-per-minute">{{ totals.requests_per_minute }}</span>
-            </div>
-            <div class="rp-stat">
-              <span class="sp-muted sp-small">{{ 'studio_reports.traffic.error_rate_4xx' | translate }}</span>
-              <span class="rp-stat__value">
-                <span class="sp-pill" [class]="errorTone(totals.error_rate_4xx, 5, 20)" data-testid="traffic-rate-4xx">
-                  {{ formatPercent(totals.error_rate_4xx, 2) }}
-                </span>
+            <div class="sp-kpi">
+              <span class="sp-kpi__label">{{ 'studio_reports.traffic.error_rate_4xx' | translate }}</span>
+              <span class="sp-kpi__value">
+                <span class="sp-pill" [class]="errorTone(totals.error_rate_4xx, 5, 20)" data-testid="traffic-rate-4xx">{{ formatPercent(totals.error_rate_4xx, 2) }}</span>
               </span>
             </div>
-            <div class="rp-stat">
-              <span class="sp-muted sp-small">{{ 'studio_reports.traffic.error_rate_5xx' | translate }}</span>
-              <span class="rp-stat__value">
-                <span class="sp-pill" [class]="errorTone(totals.error_rate_5xx, 0.5, 2)" data-testid="traffic-rate-5xx">
-                  {{ formatPercent(totals.error_rate_5xx, 2) }}
-                </span>
+            <div class="sp-kpi">
+              <span class="sp-kpi__label">{{ 'studio_reports.traffic.error_rate_5xx' | translate }}</span>
+              <span class="sp-kpi__value">
+                <span class="sp-pill" [class]="errorTone(totals.error_rate_5xx, 0.5, 2)" data-testid="traffic-rate-5xx">{{ formatPercent(totals.error_rate_5xx, 2) }}</span>
               </span>
             </div>
-            <div class="rp-stat">
-              <span class="sp-muted sp-small">{{ 'studio_reports.traffic.p50' | translate }}</span>
-              <span class="rp-stat__value" data-testid="traffic-p50">{{ formatMs(totals.p50_ms) }}</span>
-            </div>
-            <div class="rp-stat">
-              <span class="sp-muted sp-small">{{ 'studio_reports.traffic.p95' | translate }}</span>
-              <span class="rp-stat__value" data-testid="traffic-p95">{{ formatMs(totals.p95_ms) }}</span>
+            <div class="sp-kpi">
+              <span class="sp-kpi__label">{{ 'studio_reports.traffic.p50' | translate }}</span>
+              <span class="sp-kpi__value" data-testid="traffic-p50">{{ formatMs(totals.p50_ms) }}</span>
+              <span class="sp-kpi__note">{{ 'studio_reports.traffic.p95' | translate }} : <span data-testid="traffic-p95">{{ formatMs(totals.p95_ms) }}</span></span>
             </div>
           </div>
 
           @if (totals.requests === 0) {
-            <p class="sp-note" data-testid="reports-traffic-empty">{{ 'studio_reports.traffic.empty' | translate }}</p>
+            <ng-container [ngTemplateOutlet]="note" [ngTemplateOutletContext]="{ testid: 'reports-traffic-empty', text: ('studio_reports.traffic.empty' | translate) }" />
           } @else {
-            <div class="rp-charts" data-testid="reports-charts">
-              <div class="rp-card">
-                <h3 class="rp-card__title">{{ 'studio_reports.traffic.chart_requests' | translate: { unit: ('studio_reports.unit.' + unit() | translate) } }}</h3>
-                <vex-chart [options]="requestsOptions()" [series]="requestsSeries()" />
-              </div>
-              <div class="rp-card">
-                <h3 class="rp-card__title">{{ 'studio_reports.traffic.chart_errors' | translate: { unit: ('studio_reports.unit.' + unit() | translate) } }}</h3>
-                <vex-chart [options]="errorsOptions()" [series]="errorsSeries()" />
-              </div>
-              <div class="rp-card">
-                <h3 class="rp-card__title">{{ 'studio_reports.traffic.chart_latency' | translate }}</h3>
-                <vex-chart [options]="latencyOptions()" [series]="latencySeries()" />
-              </div>
+            <div class="rp-grid rp-grid--three" data-testid="reports-charts">
+              <section class="sp-card sp-card--flush">
+                <div class="sp-card__head"><h3 class="rp-title">{{ 'studio_reports.traffic.chart_requests' | translate: { unit: ('studio_reports.unit.' + unit() | translate) } }}</h3></div>
+                <div class="rp-chart"><vex-chart [options]="requestsOptions()" [series]="requestsSeries()" /></div>
+              </section>
+              <section class="sp-card sp-card--flush">
+                <div class="sp-card__head"><h3 class="rp-title">{{ 'studio_reports.traffic.chart_errors' | translate: { unit: ('studio_reports.unit.' + unit() | translate) } }}</h3></div>
+                <div class="rp-chart"><vex-chart [options]="errorsOptions()" [series]="errorsSeries()" /></div>
+              </section>
+              <section class="sp-card sp-card--flush">
+                <div class="sp-card__head"><h3 class="rp-title">{{ 'studio_reports.traffic.chart_latency' | translate }}</h3></div>
+                <div class="rp-chart"><vex-chart [options]="latencyOptions()" [series]="latencySeries()" /></div>
+              </section>
             </div>
 
             @if (data.traffic.top; as top) {
-              <div class="rp-tables rp-tables--three">
-                <div class="rp-card" data-testid="reports-top-count">
-                  <h3 class="rp-card__title">{{ 'studio_reports.traffic.top_count' | translate }}</h3>
+              <div class="rp-grid rp-grid--three">
+                <section class="sp-card sp-card--flush" data-testid="reports-top-count">
+                  <div class="sp-card__head"><h3 class="rp-title">{{ 'studio_reports.traffic.top_count' | translate }}</h3></div>
                   <ng-container [ngTemplateOutlet]="routesTable" [ngTemplateOutletContext]="{ rows: top.by_count }" />
-                </div>
-                <div class="rp-card" data-testid="reports-top-p95">
-                  <h3 class="rp-card__title">{{ 'studio_reports.traffic.top_p95' | translate }}</h3>
+                </section>
+                <section class="sp-card sp-card--flush" data-testid="reports-top-p95">
+                  <div class="sp-card__head"><h3 class="rp-title">{{ 'studio_reports.traffic.top_p95' | translate }}</h3></div>
                   <ng-container [ngTemplateOutlet]="routesTable" [ngTemplateOutletContext]="{ rows: top.by_p95 }" />
-                </div>
-                <div class="rp-card" data-testid="reports-top-5xx">
-                  <h3 class="rp-card__title">{{ 'studio_reports.traffic.top_5xx' | translate }}</h3>
+                </section>
+                <section class="sp-card sp-card--flush" data-testid="reports-top-5xx">
+                  <div class="sp-card__head"><h3 class="rp-title">{{ 'studio_reports.traffic.top_5xx' | translate }}</h3></div>
                   <ng-container [ngTemplateOutlet]="routesTable" [ngTemplateOutletContext]="{ rows: top.errors_5xx }" />
-                </div>
+                </section>
               </div>
             }
           }
@@ -121,55 +117,46 @@
       </section>
 
       <!-- Database -->
-      <section class="rp-section" data-testid="reports-database">
-        <h2 class="rp-section__title">{{ 'studio_reports.database.title' | translate }}</h2>
+      <section class="rp-panel" data-testid="reports-database" [hidden]="tab() !== 1">
         @if (data.database.overview.available) {
           @let db = data.database.overview;
-          <div class="rp-tiles" data-testid="reports-database-tiles">
-            <div class="rp-stat">
-              <span class="sp-muted sp-small">{{ 'studio_reports.database.size' | translate }}</span>
-              <span class="rp-stat__value" data-testid="db-size">{{ formatBytes(db.size_bytes) }}</span>
+          <div class="sp-kpis" data-testid="reports-database-tiles">
+            <div class="sp-kpi">
+              <span class="sp-kpi__label">{{ 'studio_reports.database.size' | translate }}</span>
+              <span class="sp-kpi__value" data-testid="db-size">{{ formatBytes(db.size_bytes) }}</span>
+              <span class="sp-kpi__note">{{ 'studio_reports.database.temp' | translate }} : <span data-testid="db-temp">{{ formatBytes(db.temp_bytes) }}</span></span>
             </div>
-            <div class="rp-stat">
-              <span class="sp-muted sp-small">{{ 'studio_reports.database.connections' | translate }}</span>
-              <span class="rp-stat__value" data-testid="db-connections">{{ db.connections }} / {{ db.max_connections }}</span>
+            <div class="sp-kpi">
+              <span class="sp-kpi__label">{{ 'studio_reports.database.connections' | translate }}</span>
+              <span class="sp-kpi__value" data-testid="db-connections">{{ db.connections }} / {{ db.max_connections }}</span>
             </div>
-            <div class="rp-stat">
-              <span class="sp-muted sp-small">{{ 'studio_reports.database.cache_hit' | translate }}</span>
-              <span class="rp-stat__value">
+            <div class="sp-kpi">
+              <span class="sp-kpi__label">{{ 'studio_reports.database.cache_hit' | translate }}</span>
+              <span class="sp-kpi__value">
                 <span class="sp-pill" [class]="cacheTone(db.cache_hit_ratio)" data-testid="db-cache">{{ formatRatio(db.cache_hit_ratio) }}</span>
               </span>
             </div>
-            <div class="rp-stat">
-              <span class="sp-muted sp-small">{{ 'studio_reports.database.committed' | translate }}</span>
-              <span class="rp-stat__value" data-testid="db-committed">{{ formatCount(db.transactions_committed) }}</span>
+            <div class="sp-kpi">
+              <span class="sp-kpi__label">{{ 'studio_reports.database.committed' | translate }}</span>
+              <span class="sp-kpi__value" data-testid="db-committed">{{ formatCount(db.transactions_committed) }}</span>
+              <span class="sp-kpi__note">{{ 'studio_reports.database.rolled_back' | translate }} : <span data-testid="db-rolled-back">{{ formatCount(db.transactions_rolled_back) }}</span></span>
             </div>
-            <div class="rp-stat">
-              <span class="sp-muted sp-small">{{ 'studio_reports.database.rolled_back' | translate }}</span>
-              <span class="rp-stat__value" data-testid="db-rolled-back">{{ formatCount(db.transactions_rolled_back) }}</span>
-            </div>
-            <div class="rp-stat">
-              <span class="sp-muted sp-small">{{ 'studio_reports.database.deadlocks' | translate }}</span>
-              <span class="rp-stat__value" data-testid="db-deadlocks">{{ db.deadlocks }}</span>
-            </div>
-            <div class="rp-stat">
-              <span class="sp-muted sp-small">{{ 'studio_reports.database.temp' | translate }}</span>
-              <span class="rp-stat__value" data-testid="db-temp">{{ formatBytes(db.temp_bytes) }}</span>
+            <div class="sp-kpi">
+              <span class="sp-kpi__label">{{ 'studio_reports.database.deadlocks' | translate }}</span>
+              <span class="sp-kpi__value" data-testid="db-deadlocks">{{ db.deadlocks }}</span>
             </div>
           </div>
         } @else {
-          <p class="sp-note" data-testid="reports-database-unavailable">
-            {{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.database.overview.reason ?? 'error') | translate }}
-          </p>
+          <ng-container [ngTemplateOutlet]="note" [ngTemplateOutletContext]="{ testid: 'reports-database-unavailable', text: ('studio_reports.unavailable' | translate) + ' ' + ('studio_reports.reasons.' + (data.database.overview.reason ?? 'error') | translate) }" />
         }
 
-        <div class="rp-tables rp-tables--two">
-          <div class="rp-card" data-testid="reports-tables">
-            <h3 class="rp-card__title">{{ 'studio_reports.database.tables' | translate }}</h3>
+        <div class="rp-grid rp-grid--two">
+          <section class="sp-card sp-card--flush" data-testid="reports-tables">
+            <div class="sp-card__head"><h3 class="rp-title">{{ 'studio_reports.database.tables' | translate }}</h3></div>
             @if (!data.database.tables.available) {
-              <p class="sp-note">
-                {{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.database.tables.reason ?? 'error') | translate }}
-              </p>
+              <div class="sp-card__body">
+                <p class="sp-note m-0">{{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.database.tables.reason ?? 'error') | translate }}</p>
+              </div>
             } @else {
               <div class="sp-scroll">
                 <table class="sp-table" [attr.aria-label]="'studio_reports.database.tables' | translate">
@@ -196,19 +183,21 @@
                 </table>
               </div>
             }
-          </div>
+          </section>
 
-          <div class="rp-card" data-testid="reports-statements">
-            <h3 class="rp-card__title">{{ 'studio_reports.database.statements' | translate }}</h3>
+          <section class="sp-card sp-card--flush" data-testid="reports-statements">
+            <div class="sp-card__head"><h3 class="rp-title">{{ 'studio_reports.database.statements' | translate }}</h3></div>
             @if (!data.database.statements.available) {
-              <p class="sp-note" data-testid="reports-statements-unavailable">
-                {{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.database.statements.reason ?? 'error') | translate }}
-                @if (data.database.statements.hint) {
-                  <code class="rp-mono rp-sql">{{ data.database.statements.hint }}</code>
-                }
-              </p>
+              <div class="sp-card__body">
+                <p class="sp-note m-0" data-testid="reports-statements-unavailable">
+                  {{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.database.statements.reason ?? 'error') | translate }}
+                  @if (data.database.statements.hint) {
+                    <code class="rp-mono rp-sql">{{ data.database.statements.hint }}</code>
+                  }
+                </p>
+              </div>
             } @else if (data.database.statements.items.length === 0) {
-              <p class="sp-note">{{ 'studio_reports.database.no_statements' | translate }}</p>
+              <div class="sp-card__body"><p class="sp-note m-0">{{ 'studio_reports.database.no_statements' | translate }}</p></div>
             } @else {
               <div class="sp-scroll">
                 <table class="sp-table" [attr.aria-label]="'studio_reports.database.statements' | translate">
@@ -233,17 +222,16 @@
                 </table>
               </div>
             }
-          </div>
+          </section>
         </div>
       </section>
 
       <!-- Jobs, realtime and storage -->
-      <section class="rp-section" data-testid="reports-jobs">
-        <h2 class="rp-section__title">{{ 'studio_reports.jobs.title' | translate }}</h2>
-        <div class="rp-tiles" data-testid="reports-jobs-tiles">
-          <div class="rp-stat">
-            <span class="sp-muted sp-small">{{ 'studio_reports.jobs.failed' | translate }}</span>
-            <span class="rp-stat__value" data-testid="jobs-failed">
+      <section class="rp-panel" data-testid="reports-jobs" [hidden]="tab() !== 2">
+        <div class="sp-kpis" data-testid="reports-jobs-tiles">
+          <div class="sp-kpi">
+            <span class="sp-kpi__label">{{ 'studio_reports.jobs.failed' | translate }}</span>
+            <span class="sp-kpi__value" data-testid="jobs-failed">
               @if (data.jobs.failed.available) {
                 <span class="sp-pill" [class]="data.jobs.failed.total > 0 ? 'sp-pill--danger' : 'sp-pill--ok'">{{ data.jobs.failed.total }}</span>
               } @else {
@@ -251,36 +239,34 @@
               }
             </span>
           </div>
-          <div class="rp-stat">
-            <span class="sp-muted sp-small">{{ 'studio_reports.jobs.pending' | translate }}</span>
-            <span class="rp-stat__value" data-testid="jobs-pending">{{ data.jobs.pending.available ? data.jobs.pending.total : '—' }}</span>
+          <div class="sp-kpi">
+            <span class="sp-kpi__label">{{ 'studio_reports.jobs.pending' | translate }}</span>
+            <span class="sp-kpi__value" data-testid="jobs-pending">{{ data.jobs.pending.available ? data.jobs.pending.total : '—' }}</span>
           </div>
-          <div class="rp-stat">
-            <span class="sp-muted sp-small">{{ 'studio_reports.jobs.outbox_pending' | translate }}</span>
-            <span class="rp-stat__value" data-testid="outbox-pending">{{ data.jobs.realtime.available ? data.jobs.realtime.pending : '—' }}</span>
+          <div class="sp-kpi">
+            <span class="sp-kpi__label">{{ 'studio_reports.jobs.outbox_pending' | translate }}</span>
+            <span class="sp-kpi__value" data-testid="outbox-pending">{{ data.jobs.realtime.available ? data.jobs.realtime.pending : '—' }}</span>
           </div>
-          <div class="rp-stat">
-            <span class="sp-muted sp-small">{{ 'studio_reports.jobs.outbox_failed' | translate }}</span>
-            <span class="rp-stat__value" data-testid="outbox-failed">{{ data.jobs.realtime.available ? data.jobs.realtime.failed : '—' }}</span>
+          <div class="sp-kpi">
+            <span class="sp-kpi__label">{{ 'studio_reports.jobs.outbox_failed' | translate }}</span>
+            <span class="sp-kpi__value" data-testid="outbox-failed">{{ data.jobs.realtime.available ? data.jobs.realtime.failed : '—' }}</span>
           </div>
-          <div class="rp-stat">
-            <span class="sp-muted sp-small">{{ 'studio_reports.jobs.outbox_published' | translate }}</span>
-            <span class="rp-stat__value" data-testid="outbox-published">{{ data.jobs.realtime.available ? data.jobs.realtime.published : '—' }}</span>
+          <div class="sp-kpi">
+            <span class="sp-kpi__label">{{ 'studio_reports.jobs.outbox_published' | translate }}</span>
+            <span class="sp-kpi__value" data-testid="outbox-published">{{ data.jobs.realtime.available ? data.jobs.realtime.published : '—' }}</span>
           </div>
         </div>
         @if (!data.jobs.realtime.available) {
-          <p class="sp-note" data-testid="reports-realtime-unavailable">
-            {{ 'studio_reports.jobs.realtime' | translate }}: {{ 'studio_reports.reasons.' + (data.jobs.realtime.reason ?? 'error') | translate }}
-          </p>
+          <ng-container [ngTemplateOutlet]="note" [ngTemplateOutletContext]="{ testid: 'reports-realtime-unavailable', text: ('studio_reports.jobs.realtime' | translate) + ': ' + ('studio_reports.reasons.' + (data.jobs.realtime.reason ?? 'error') | translate) }" />
         }
 
-        <div class="rp-tables rp-tables--three">
-          <div class="rp-card" data-testid="reports-pending-queues">
-            <h3 class="rp-card__title">{{ 'studio_reports.jobs.pending_queues' | translate }}</h3>
+        <div class="rp-grid rp-grid--three">
+          <section class="sp-card sp-card--flush" data-testid="reports-pending-queues">
+            <div class="sp-card__head"><h3 class="rp-title">{{ 'studio_reports.jobs.pending_queues' | translate }}</h3></div>
             @if (!data.jobs.pending.available) {
-              <p class="sp-note">{{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.jobs.pending.reason ?? 'error') | translate }}</p>
+              <div class="sp-card__body"><p class="sp-note m-0">{{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.jobs.pending.reason ?? 'error') | translate }}</p></div>
             } @else if (data.jobs.pending.queues.length === 0) {
-              <p class="sp-note">{{ 'studio_reports.jobs.none' | translate }}</p>
+              <div class="sp-card__body"><p class="sp-note m-0">{{ 'studio_reports.jobs.none' | translate }}</p></div>
             } @else {
               <table class="sp-table" [attr.aria-label]="'studio_reports.jobs.pending_queues' | translate">
                 <thead>
@@ -299,14 +285,14 @@
                 </tbody>
               </table>
             }
-          </div>
+          </section>
 
-          <div class="rp-card" data-testid="reports-failed-queues">
-            <h3 class="rp-card__title">{{ 'studio_reports.jobs.failed_queues' | translate }}</h3>
+          <section class="sp-card sp-card--flush" data-testid="reports-failed-queues">
+            <div class="sp-card__head"><h3 class="rp-title">{{ 'studio_reports.jobs.failed_queues' | translate }}</h3></div>
             @if (!data.jobs.failed.available) {
-              <p class="sp-note">{{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.jobs.failed.reason ?? 'error') | translate }}</p>
+              <div class="sp-card__body"><p class="sp-note m-0">{{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.jobs.failed.reason ?? 'error') | translate }}</p></div>
             } @else if (data.jobs.failed.queues.length === 0) {
-              <p class="sp-note">{{ 'studio_reports.jobs.none' | translate }}</p>
+              <div class="sp-card__body"><p class="sp-note m-0">{{ 'studio_reports.jobs.none' | translate }}</p></div>
             } @else {
               <table class="sp-table" [attr.aria-label]="'studio_reports.jobs.failed_queues' | translate">
                 <thead>
@@ -325,14 +311,14 @@
                 </tbody>
               </table>
             }
-          </div>
+          </section>
 
-          <div class="rp-card" data-testid="reports-buckets">
-            <h3 class="rp-card__title">{{ 'studio_reports.jobs.buckets' | translate }}</h3>
+          <section class="sp-card sp-card--flush" data-testid="reports-buckets">
+            <div class="sp-card__head"><h3 class="rp-title">{{ 'studio_reports.jobs.buckets' | translate }}</h3></div>
             @if (!data.jobs.storage.available) {
-              <p class="sp-note">{{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.jobs.storage.reason ?? 'error') | translate }}</p>
+              <div class="sp-card__body"><p class="sp-note m-0">{{ 'studio_reports.unavailable' | translate }} {{ 'studio_reports.reasons.' + (data.jobs.storage.reason ?? 'error') | translate }}</p></div>
             } @else if (data.jobs.storage.items.length === 0) {
-              <p class="sp-note">{{ 'studio_reports.jobs.none' | translate }}</p>
+              <div class="sp-card__body"><p class="sp-note m-0">{{ 'studio_reports.jobs.none' | translate }}</p></div>
             } @else {
               <table class="sp-table" [attr.aria-label]="'studio_reports.jobs.buckets' | translate">
                 <thead>
@@ -353,18 +339,27 @@
                 </tbody>
               </table>
             }
-          </div>
+          </section>
         </div>
       </section>
-    </div>
-  } @else if (!loading() && !error()) {
-    <p class="sp-note" data-testid="reports-empty-state">{{ 'studio_reports.unavailable' | translate }}</p>
-  }
+    } @else if (!loading() && !error()) {
+      <ng-container [ngTemplateOutlet]="note" [ngTemplateOutletContext]="{ testid: 'reports-empty-state', text: ('studio_reports.unavailable' | translate) }" />
+    }
+  </div>
 </div>
+
+<!-- A message in a card (unavailable, disabled, nothing yet). -->
+<ng-template #note let-testid="testid" let-text="text">
+  <section class="sp-card sp-card--flush">
+    <div class="sp-card__body">
+      <p class="sp-note m-0" [attr.data-testid]="testid">{{ text }}</p>
+    </div>
+  </section>
+</ng-template>
 
 <ng-template #routesTable let-rows="rows">
   @if (rows.length === 0) {
-    <p class="sp-note">{{ 'studio_reports.traffic.no_routes' | translate }}</p>
+    <div class="sp-card__body"><p class="sp-note m-0">{{ 'studio_reports.traffic.no_routes' | translate }}</p></div>
   } @else {
     <div class="sp-scroll">
       <table class="sp-table" [attr.aria-label]="'studio_reports.traffic.top_count' | translate">
