@@ -1,0 +1,89 @@
+<div class="sp-page">
+  <vex-page-toolbar [title]="'studio_vault.title' | translate">
+    <button mat-flat-button color="primary" type="button" data-testid="vault-create" (click)="open('create')">
+      {{ 'studio_vault.create' | translate }}
+    </button>
+  </vex-page-toolbar>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert" data-testid="vault-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
+  }
+
+  @if (overview(); as data) {
+    <div class="sp-tabpanel">
+      <p class="sp-note" data-testid="vault-lead">{{ 'studio_vault.lead' | translate }}</p>
+
+      <section class="sp-section">
+        <div class="sp-row" data-testid="vault-key">
+          <div class="sp-row__text">
+            <div>{{ 'studio_vault.key.title' | translate }} <code>{{ data.key.id }}</code></div>
+            <div class="sp-row__help">{{ 'studio_vault.key.source_' + data.key.source | translate }}</div>
+          </div>
+          @if (data.key.stale > 0) {
+            <span class="sp-pill sp-pill--warn" data-testid="vault-stale">{{ 'studio_vault.key.stale' | translate: { count: data.key.stale } }}</span>
+          }
+        </div>
+      </section>
+
+      @if (data.secrets.length === 0) {
+        <p class="sp-muted" data-testid="vault-empty">{{ 'studio_vault.empty' | translate }}</p>
+      } @else {
+        <div class="sp-scroll">
+          <table class="sp-table" [attr.aria-label]="'studio_vault.title' | translate">
+            <thead>
+              <tr>
+                <th>{{ 'studio_vault.columns.name' | translate }}</th>
+                <th>{{ 'studio_vault.columns.used_by' | translate }}</th>
+                <th>{{ 'studio_vault.columns.version' | translate }}</th>
+                <th>{{ 'studio_vault.columns.last_access' | translate }}</th>
+                <th><span class="sr-only">{{ 'studio_vault.columns.actions' | translate }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (secret of data.secrets; track secret.name) {
+                <tr [attr.data-testid]="'vault-row-' + secret.name">
+                  <td>
+                    <div class="font-medium sp-mono">{{ secret.name }}</div>
+                    @if (secret.description) {
+                      <div class="sp-muted sp-small">{{ secret.description }}</div>
+                    }
+                  </td>
+                  <td>
+                    @for (user of secret.used_by; track user) {
+                      <span class="sp-pill sp-pill--info mr-1">{{ usedByLabel(user) }}</span>
+                    } @empty {
+                      <span class="sp-muted">—</span>
+                    }
+                  </td>
+                  <td>v{{ secret.version }}</td>
+                  <td>{{ (secret.last_accessed_at | date: 'short') || ('studio_vault.never' | translate) }}</td>
+                  <td class="whitespace-nowrap">
+                    <button mat-button type="button" [attr.data-testid]="'vault-reveal-' + secret.name" [disabled]="busy()" (click)="reveal(secret)">
+                      {{ 'studio_vault.actions.reveal' | translate }}
+                    </button>
+                    <button mat-button type="button" [disabled]="busy()" (click)="open('edit', secret)">{{ 'studio_vault.actions.edit' | translate }}</button>
+                    <button mat-button type="button" [disabled]="busy()" (click)="open('rotate', secret)">{{ 'studio_vault.actions.rotate' | translate }}</button>
+                    <button mat-button type="button" [disabled]="busy()" (click)="versions(secret)">{{ 'studio_vault.actions.versions' | translate }}</button>
+                    <button
+                      mat-button
+                      color="warn"
+                      type="button"
+                      [attr.data-testid]="'vault-delete-' + secret.name"
+                      [disabled]="busy() || secret.used_by.length > 0"
+                      [attr.title]="secret.used_by.length > 0 ? ('studio_vault.delete_blocked' | translate) : null"
+                      (click)="remove(secret)">
+                      {{ 'studio_vault.actions.delete' | translate }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</div>

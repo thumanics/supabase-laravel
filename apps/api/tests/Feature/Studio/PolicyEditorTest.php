@@ -36,6 +36,7 @@ class PolicyEditorTest extends TestCase
         $this->assertTrue($tables->has('policy_probe'));
         $this->assertFalse($tables['policy_probe']['rls']);
         $this->assertSame([], $tables['policy_probe']['policies']);
+        $this->assertSame(['id', 'owner_id', 'note'], array_column($tables['policy_probe']['columns'], 'name'));
         $this->assertContains('authenticated', $response->json('meta.roles'));
     }
 

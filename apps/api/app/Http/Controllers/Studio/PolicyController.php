@@ -44,7 +44,9 @@ class PolicyController extends Controller
                        'roles', (select coalesce(json_agg(r.rolname order by r.rolname), '["public"]'::json) from pg_roles r where r.oid = any(p.polroles)),
                        'using', pg_get_expr(p.polqual, p.polrelid),
                        'check', pg_get_expr(p.polwithcheck, p.polrelid)
-                   ) order by p.polname) filter (where p.oid is not null), '[]'::json) as policies
+                   ) order by p.polname) filter (where p.oid is not null), '[]'::json) as policies,
+                   (select coalesce(json_agg(json_build_object('name', a.attname, 'type', format_type(a.atttypid, a.atttypmod)) order by a.attnum), '[]'::json)
+                      from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped) as columns
             from pg_class c
             join pg_namespace n on n.oid = c.relnamespace
             left join pg_policy p on p.polrelid = c.oid
@@ -59,6 +61,7 @@ class PolicyController extends Controller
                 'rls' => (bool) $row->rls,
                 'forced' => (bool) $row->forced,
                 'policies' => json_decode((string) $row->policies, true) ?: [],
+                'columns' => json_decode((string) $row->columns, true) ?: [],
             ], $rows),
             'meta' => [
                 'writable' => $this->writable(),

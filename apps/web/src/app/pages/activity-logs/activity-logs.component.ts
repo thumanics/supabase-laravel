@@ -228,15 +228,22 @@ export class ActivityLogsComponent implements OnInit, AfterViewInit, OnDestroy {
    * ("L'administrateur ... a modifié le rôle ...") are kept; an unknown code is made
    * readable ("password_reset" -> "Password reset").
    */
-  private toDisplayRow(log: Log & { subject_type?: string | null }): Log {
+  private toDisplayRow(
+    log: Log & { subject_type?: string | null; impersonated_by?: number | null }
+  ): Log {
     const description = this.actionLabel(log.description);
     const subject = this.subjectLabel(log.subject_type);
+    const labelled =
+      description !== log.description && subject
+        ? `${description} (${subject})`
+        : description;
+    // Studio > Voir en tant que: the action was done by an administrator viewing as this account.
+    const viaAdmin = log.impersonated_by
+      ? ` — ${this.translate.instant('log.impersonated_by', { id: log.impersonated_by })}`
+      : '';
     return {
       ...log,
-      description:
-        description !== log.description && subject
-          ? `${description} (${subject})`
-          : description,
+      description: `${labelled}${viaAdmin}`,
       event: log.event ? this.codeLabel('log.events', log.event) : '—'
     };
   }

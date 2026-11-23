@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
@@ -11,6 +12,15 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
 import { OPS_API_URL, runOps } from '../ops/ops-http';
+import {
+  OWNER_COLUMN_CANDIDATES,
+  OWNER_COMMANDS,
+  POLICY_TEMPLATES,
+  PolicyTemplate,
+  TEAM_COLUMN_CANDIDATES,
+  buildPolicyDraft,
+  guessColumn
+} from './policy-templates';
 import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 
 export interface RowPolicy {
@@ -27,6 +37,7 @@ export interface PolicyTable {
   rls: boolean;
   forced: boolean;
   policies: RowPolicy[];
+  columns?: { name: string; type: string }[];
 }
 
 interface PoliciesBody {
@@ -51,6 +62,7 @@ interface PoliciesBody {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatProgressBarModule,
     MatSelectModule,
     MatSlideToggleModule,
@@ -72,6 +84,20 @@ export class PoliciesComponent implements OnInit {
   protected readonly failure = signal<string | null>(null);
   protected readonly selected = signal<string | null>(null);
   protected readonly adding = signal(false);
+  protected readonly templates = POLICY_TEMPLATES;
+  protected readonly ownerCommands = OWNER_COMMANDS;
+  /** The template whose pickers are open (null: none). */
+  protected readonly template = signal<PolicyTemplate | null>(null);
+  protected readonly templateError = signal<string | null>(null);
+  protected readonly templateForm = new FormGroup({
+    owner: new FormControl('', { nonNullable: true }),
+    command: new FormControl('select', { nonNullable: true }),
+    teamColumn: new FormControl('', { nonNullable: true }),
+    membershipTable: new FormControl('', { nonNullable: true }),
+    membershipTeamColumn: new FormControl('', { nonNullable: true }),
+    membershipUserColumn: new FormControl('', { nonNullable: true })
+  });
+  private readonly membershipTableName = signal('');
   protected readonly search = new FormControl('', { nonNullable: true });
   private readonly term = signal('');
 
@@ -89,8 +115,19 @@ export class PoliciesComponent implements OnInit {
     check: new FormControl('', { nonNullable: true })
   });
 
+  protected readonly currentColumns = computed(() => (this.current()?.columns ?? []).map((column) => column.name));
+  protected readonly membershipColumns = computed(() => this.columnsOf(this.membershipTableName()));
+
   constructor() {
     this.search.valueChanges.subscribe((value) => this.term.set(value));
+    this.templateForm.controls.membershipTable.valueChanges.subscribe((value) => {
+      this.membershipTableName.set(value);
+      const columns = this.columnsOf(value);
+      this.templateForm.patchValue({
+        membershipTeamColumn: guessColumn(columns, TEAM_COLUMN_CANDIDATES),
+        membershipUserColumn: guessColumn(columns, ['user_id'])
+      });
+    });
   }
 
   ngOnInit(): void {
@@ -114,7 +151,52 @@ export class PoliciesComponent implements OnInit {
     }
   }
 
+  private columnsOf(table: string): string[] {
+    return (this.tables().find((entry) => entry.table === table)?.columns ?? []).map((column) => column.name);
+  }
+
+  /** A template without pickers fills the editor at once; the others open their pickers first. */
+  protected chooseTemplate(template: PolicyTemplate): void {
+    this.templateError.set(null);
+    const columns = this.currentColumns();
+    this.templateForm.reset({
+      owner: guessColumn(columns, OWNER_COLUMN_CANDIDATES),
+      command: 'select',
+      teamColumn: guessColumn(columns, TEAM_COLUMN_CANDIDATES),
+      membershipTable: '',
+      membershipTeamColumn: '',
+      membershipUserColumn: ''
+    });
+    this.template.set(template);
+    if (template.needs.length === 0) {
+      this.applyTemplate();
+      return;
+    }
+    this.adding.set(true);
+  }
+
+  /** Fills the editor from the chosen template; the administrator reviews and saves. */
+  protected applyTemplate(): void {
+    const template = this.template();
+    const table = this.current();
+    if (!template || !table) {
+      return;
+    }
+    try {
+      const entries = this.tables().map((entry) => ({ table: entry.table, columns: (entry.columns ?? []).map((column) => column.name) }));
+      const draft = buildPolicyDraft(template.id, { table: table.table, columns: this.currentColumns() }, this.templateForm.getRawValue(), entries);
+      const roles = draft.roles.filter((role) => this.roles().includes(role));
+      this.form.reset({ name: draft.name, command: draft.command, roles: roles.length > 0 ? roles : draft.roles, using: draft.using, check: draft.check });
+      this.templateError.set(null);
+      this.template.set(null);
+      this.adding.set(true);
+    } catch {
+      this.templateError.set('studio_policies.tpl_invalid');
+    }
+  }
+
   protected pick(table: string): void {
+    this.template.set(null);
     this.selected.set(table);
     this.adding.set(false);
     this.failure.set(null);

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccessTokenController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Admin\BackupArchiveController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\FileUploadController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\JobStatusController;
 use App\Http\Controllers\ManageMenuController;
+use App\Http\Controllers\McpController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\ModuleRecordController;
 use App\Http\Controllers\Payments\PaymentController;
@@ -45,6 +47,7 @@ use App\Http\Controllers\Studio\DashboardController as StudioDashboardController
 use App\Http\Controllers\Studio\DatabaseBackupController;
 use App\Http\Controllers\Studio\DatabaseStatusController;
 use App\Http\Controllers\Studio\EmailTemplatesController;
+use App\Http\Controllers\Studio\ImpersonationController;
 use App\Http\Controllers\Studio\LogDrainsController;
 use App\Http\Controllers\Studio\MaintenanceController;
 use App\Http\Controllers\Studio\MetricsController;
@@ -55,6 +58,7 @@ use App\Http\Controllers\Studio\PolicyController;
 use App\Http\Controllers\Studio\ReportsController;
 use App\Http\Controllers\Studio\SmsController;
 use App\Http\Controllers\Studio\SqlController;
+use App\Http\Controllers\Studio\VaultController;
 use App\Http\Controllers\UserCountryController;
 use App\Http\Controllers\UserLanguageController;
 use App\Http\Controllers\UserNotificationsController;
@@ -64,6 +68,11 @@ use Illuminate\Support\Facades\Route;
 use Orion\Facades\Orion;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+
+// MCP server (Model Context Protocol, Streamable HTTP): personal access tokens only,
+// checked by McpController (scope `mcp` by EnforceAccessToken, then per tool).
+Route::post('/mcp', [McpController::class, 'handle'])->name('mcp.handle');
+Route::match(['GET', 'PUT', 'PATCH', 'DELETE'], '/mcp', [McpController::class, 'notAllowed'])->name('mcp.not-allowed');
 
 /*
 |--------------------------------------------------------------------------
@@ -151,6 +160,8 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'language']], 
     Route::post('/send-otp', [OtpController::class, 'sendOtp'])->middleware('throttle:otp');
     Route::post('/verify-otp', [OtpController::class, 'verifyOtp'])->middleware('throttle:otp');
     Route::post('logout', [AuthenticateController::class, 'logout']);
+    // Ends a "view as" session: reachable by the session that runs as the account (ApplyImpersonation).
+    Route::delete('/studio/impersonation', [ImpersonationController::class, 'destroy'])->middleware('throttle:60,1')->name('studio.impersonation.destroy');
 });
 
 /*
@@ -162,6 +173,8 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
 
     // ---- Administration only -------------------------------------------------
     Route::group(['middleware' => 'role:admin'], function () {
+        Route::get('/users/{slug}/access-tokens', [AccessTokenController::class, 'userIndex'])->where('slug', '[A-Za-z0-9._-]+')->middleware('throttle:60,1')->name('users.access-tokens.index');
+        Route::delete('/users/{slug}/access-tokens/{id}', [AccessTokenController::class, 'userDestroy'])->where('slug', '[A-Za-z0-9._-]+')->whereUuid('id')->middleware('throttle:30,1')->name('users.access-tokens.destroy');
         Route::get('/users/stats', [UsersController::class, 'stats']);
         Route::get('/users/user-stats', [UsersController::class, 'userStats']);
         Route::get('/users/representants', [UsersController::class, 'getRepresentants']);
@@ -277,6 +290,21 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             Route::post('/{key}/{locale}/test', [EmailTemplatesController::class, 'test'])->where(['key' => $key, 'locale' => $locale])->middleware(['auth.reauth', 'throttle:5,1'])->name('test');
         });
 
+        // Studio > Coffre de secrets: never a value, except the reveal (recent
+        // authentication, logged, throttled). Every write needs a recent authentication.
+        Route::prefix('studio/vault')->name('studio.vault.')->group(function () {
+            $name = '[A-Za-z0-9][A-Za-z0-9._:-]{1,158}';
+
+            Route::get('/', [VaultController::class, 'index'])->middleware('throttle:60,1')->name('index');
+            Route::post('/', [VaultController::class, 'store'])->middleware(['auth.reauth', 'throttle:30,1'])->name('store');
+            Route::get('/{name}/log', [VaultController::class, 'accessLog'])->where('name', $name)->middleware('throttle:60,1')->name('log');
+            Route::put('/{name}', [VaultController::class, 'update'])->where('name', $name)->middleware(['auth.reauth', 'throttle:30,1'])->name('update');
+            Route::post('/{name}/reveal', [VaultController::class, 'reveal'])->where('name', $name)->middleware(['auth.reauth', 'throttle:10,1'])->name('reveal');
+            Route::post('/{name}/rotate', [VaultController::class, 'rotate'])->where('name', $name)->middleware(['auth.reauth', 'throttle:30,1'])->name('rotate');
+            Route::post('/{name}/rollback', [VaultController::class, 'rollback'])->where('name', $name)->middleware(['auth.reauth', 'throttle:30,1'])->name('rollback');
+            Route::delete('/{name}', [VaultController::class, 'destroy'])->where('name', $name)->middleware(['auth.reauth', 'throttle:30,1'])->name('destroy');
+        });
+
         // Studio > Comptabilité (SYSCOHADA): entries, chart, journals, rules, periods
         // and export links. Validating, reversing and closing need a recent authentication.
         Route::prefix('studio/accounting')->name('studio.accounting.')->middleware(['feature:accounting', 'throttle:120,1'])->group(function () {
@@ -327,6 +355,10 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             Route::put('/studio/platform-settings', [PlatformSettingsController::class, 'update'])->name('studio.platform-settings.update');
             Route::post('/studio/platform-settings/metrics-token', [PlatformSettingsController::class, 'rotateMetricsToken'])->name('studio.platform-settings.metrics-token');
         });
+
+        // Studio > Voir en tant que: an administrator views the application as an account.
+        Route::post('/studio/impersonation', [ImpersonationController::class, 'store'])->middleware(['auth.reauth', 'throttle:10,1'])->name('studio.impersonation.store');
+        Route::get('/studio/impersonation', [ImpersonationController::class, 'index'])->middleware('throttle:60,1')->name('studio.impersonation.index');
 
         // Studio > Modules de la plateforme: the bricks an administrator turns on
         // or off (PlatformFeatures). Writes need a recent authentication.
@@ -411,6 +443,15 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
 
     // ---- Mobile money payments (brick `payments`) ---------------------------
     // The reads run under `rls` (row policy: the owner only); the writes are the server's.
+    // Scoped personal access tokens (`sl_pat_…`): an account's own tokens, managed
+    // with a session or an ordinary access token, never with a personal access token.
+    Route::prefix('access-tokens')->name('access-tokens.')->group(function () {
+        Route::get('/', [AccessTokenController::class, 'index'])->middleware('throttle:60,1')->name('index');
+        Route::get('/scopes', [AccessTokenController::class, 'scopes'])->middleware('throttle:60,1')->name('scopes');
+        Route::post('/', [AccessTokenController::class, 'store'])->middleware(['auth.reauth', 'throttle:30,1'])->name('store');
+        Route::delete('/{id}', [AccessTokenController::class, 'destroy'])->whereUuid('id')->middleware('throttle:30,1')->name('destroy');
+    });
+
     Route::prefix('payments')->name('payments.')->middleware('feature:payments')->group(function () {
         Route::get('/', [PaymentController::class, 'index'])->middleware(['rls', 'throttle:60,1'])->name('index');
         Route::post('/', [PaymentController::class, 'store'])->middleware('throttle:payments-create')->name('store');

@@ -30,6 +30,10 @@ import { InvitedUser } from 'src/app/core/auth-client';
 
 import { User, userFormlyFields } from 'src/app/models/user.model';
 import { UserCreateUpdateComponent } from './user-create-update/user-create-update.component';
+import {
+  ImpersonationDialogComponent,
+  ImpersonationDialogData
+} from 'src/app/pages/studio/impersonation/impersonation-dialog.component';
 import { UserShowComponent } from './user-show/user-show.component';
 import { DeleteElementComponent } from './delete-element/delete-element.component';
 import { WebsocketService } from 'src/app/services/websocket.service';
@@ -130,6 +134,11 @@ export class UsersComponent implements OnInit {
       action: 'manage',
       icon: 'mat:admin_panel_settings',
       label: 'studio_users.manage'
+    },
+    {
+      action: 'impersonate',
+      icon: 'mat:visibility',
+      label: 'impersonation.action'
     }
   ];
 
@@ -306,6 +315,11 @@ export class UsersComponent implements OnInit {
       case 'manage':
         if (event.row) {
           this.managed.set(event.row.slug ?? null);
+        }
+        break;
+      case 'impersonate':
+        if (event.row) {
+          this.openImpersonationDialog(event.row);
         }
         break;
     }
@@ -518,6 +532,18 @@ export class UsersComponent implements OnInit {
           });
         }
       });
+  }
+
+  /** "Voir en tant que": the dialog asks the reason and the duration; the API refuses an administrator or a blocked account. */
+  openImpersonationDialog(user: User): void {
+    if (user.id === undefined) {
+      return;
+    }
+    this.dialog.open<ImpersonationDialogComponent, ImpersonationDialogData>(ImpersonationDialogComponent, {
+      width: '520px',
+      maxWidth: '95vw',
+      data: { id: user.id, name: [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email, email: user.email }
+    });
   }
 
   openShowUserDialog(user: User) {

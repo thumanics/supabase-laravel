@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\sendEmailNotification;
 use App\Notifications\UserBlockedNotification;
 use App\Services\NotificationService;
+use App\Services\Tokens\AccessTokens;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use SupabaseLaravel\Auth\Services\SessionManager;
@@ -77,6 +78,7 @@ final class HandleBlockStatusChange
     {
         DB::transaction(function () use ($user): void {
             $user->tokens()->delete();
+            app(AccessTokens::class)->revokeAllFor($user, 'blocked');
             // The sessions of packages/auth too (cookie and token sessions,
             // with their refresh tokens): a blocked account kept renewing JWTs.
             app(SessionManager::class)->revokeAll($user, null, 'blocked');

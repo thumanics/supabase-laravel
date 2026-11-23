@@ -25,6 +25,12 @@ class EnsureOtpIsVerified
     {
         $user = $request->user();
 
+        // A personal access token was created from a fully authenticated
+        // session (recent authentication + second factor) and is limited by its scopes.
+        if ($request->attributes->has('auth.access_token')) {
+            return $next($request);
+        }
+
         if ($user === null || ! SecondFactorSession::isPending($request, $user)) {
             return $next($request);
         }

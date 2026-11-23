@@ -4,15 +4,23 @@ namespace App\Providers;
 
 use App\Broadcasting\PhoenixBroadcaster;
 use App\Console\Commands\SetupStorageDirectories;
+use App\Http\Middleware\ApplyImpersonation;
 use App\Models\JobStatus as AppJobStatus;
 use App\Observers\JobStatusObserver;
 use App\Services\Chat\ChatProfiles;
 use App\Services\Chat\PhoenixChatConsumer;
 use App\Services\Chat\PhoenixRealtime;
+use App\Services\Impersonation\ImpersonationManager;
 use App\Services\Mail\MailTemplates;
 use App\Services\Mail\TemplateCatalogue;
+use App\Services\Tokens\AccessTokenGuard;
+use Illuminate\Auth\RequestGuard;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
@@ -20,6 +28,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Imtigger\LaravelJobStatus\JobStatus as ImtiggerJobStatus;
+use Spatie\Activitylog\Models\Activity;
 use SupabaseLaravel\Auth\Contracts\MailTemplateRenderer;
 use SupabaseLaravel\Realtime\Broadcasting\ChangeDispatcher;
 
@@ -68,6 +77,8 @@ class AppServiceProvider extends ServiceProvider
         // Chat: the names of the accounts are read once per request.
         $this->app->scoped(ChatProfiles::class);
 
+        $this->registerAccessTokens();
+
         if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
             $this->app->register(TelescopeServiceProvider::class);
@@ -75,10 +86,62 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
+     * Scoped personal access tokens (`Bearer sl_pat_…`): the `access-token`
+     * guard joins Sanctum's guard list (first, so a session cookie sent along with a token never wins; it only answers for a token that the
+     * EnforceAccessToken middleware, first of the `api` group in bootstrap/app.php,
+     * validated on this request).
+     */
+    private function registerAccessTokens(): void
+    {
+        $this->app->booting(function (Application $app): void {
+            $config = $app['config'];
+
+            $config->set('auth.guards.access-token', ['driver' => 'access-token', 'provider' => $config->get('auth.defaults.provider', 'users')]);
+
+            $guards = (array) $config->get('sanctum.guard', ['web']);
+            if (! in_array('access-token', $guards, true)) {
+                array_unshift($guards, 'access-token');
+                $config->set('sanctum.guard', $guards);
+            }
+        });
+
+        Auth::extend('access-token', function (Application $app, string $name, array $config) {
+            $provider = $app[AuthFactory::class]->createUserProvider($config['provider'] ?? null);
+
+            return tap(new RequestGuard(new AccessTokenGuard($provider), $app['request'], $provider), fn ($guard) => $app->refresh('request', $guard, 'setRequest'));
+        });
+    }
+
+    /**
+     * Studio > Voir en tant que: the middleware joins the `api` group once every
+     * provider has booted (it must follow the session check of packages/auth),
+     * and the activity logs written while an administrator views the application
+     * carry his id (`impersonated_by`).
+     */
+    private function bootImpersonation(): void
+    {
+        $this->app->scoped(ImpersonationManager::class);
+
+        $this->app->booted(function (): void {
+            $this->app->make(Router::class)->pushMiddlewareToGroup('api', ApplyImpersonation::class);
+        });
+
+        Activity::creating(function (Activity $activity): void {
+            $admin = $this->app->make(ImpersonationManager::class)->actingAdminId();
+
+            if ($admin !== null && ! $activity->properties->has('impersonated_by')) {
+                $activity->properties = $activity->properties->put('impersonated_by', $admin);
+            }
+        });
+    }
+
+    /**
      * Bootstrap any application services.
      */
     public function boot(): void
     {
+        $this->bootImpersonation();
+
         // BROADCAST_CONNECTION=phoenix: everything the application broadcasts
         // goes to the Supabase Realtime (Phoenix) server. That server has no
         // "terminate the connections of a user": a blocked account stops

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Studio;
 
 use App\Models\PlatformSetting;
+use App\Services\Vault\Vault;
 use GraphQL\Validator\Rules\DisableIntrospection;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Config\Repository as Config;
@@ -58,7 +59,7 @@ class PlatformSettings
     public const SMS_SIGNING_KEY = 'sms_webhook_signing_key';
 
     /** @var list<string> */
-    public const GROUPS = ['captcha', 'sms', 'backups', 'graphql', 'sync', 'metrics', 'log_drains', 'sql', 'rest', 'cron', 'alerts', 'payments'];
+    public const GROUPS = ['captcha', 'sms', 'backups', 'graphql', 'sync', 'metrics', 'log_drains', 'sql', 'rest', 'cron', 'alerts', 'payments', 'security'];
 
     /** @var array<string, array<string, mixed>>|null */
     private static ?array $registry = null;
@@ -187,6 +188,9 @@ class PlatformSettings
             'payments_mtn_target_environment' => ['payments', 'payments.mtn_momo.target_environment', 'string', $request, ['rules' => ['regex:/^[a-z0-9]{3,32}$/']]],
             'payments_mtn_min_amount' => ['payments', 'payments.mtn_momo.min_amount', 'int', $request, ['min' => 0, 'max' => 1000000000]],
             'payments_mtn_max_amount' => ['payments', 'payments.mtn_momo.max_amount', 'int', $request, ['min' => 0, 'max' => 1000000000]],
+
+            // Studio > Voir en tant que.
+            'impersonation_notify_user' => ['security', 'impersonation.notify_user', 'bool', $request],
         ];
 
         $registry = [];
@@ -379,7 +383,9 @@ class PlatformSettings
                 if ($value === null || $value === '') {
                     continue;
                 }
-                $rows[$key] = Crypt::encryptString((string) $value);
+                $vaultName = self::vaultName($key);
+                $this->vault()->put($vaultName, (string) $value, 'Platform setting '.$key, $updatedBy, 'platform_settings');
+                $rows[$key] = Vault::reference($vaultName);
             } else {
                 $rows[$key] = (string) json_encode($this->normalize($def, $value));
             }
@@ -388,6 +394,8 @@ class PlatformSettings
         foreach ($clear as $key) {
             $rows[$key] = '';
         }
+
+        $dropped = array_merge($reset, $clear);
 
         PlatformSetting::query()->getConnection()->transaction(function () use ($rows, $reset, $updatedBy): void {
             if ($reset !== []) {
@@ -398,6 +406,12 @@ class PlatformSettings
                 PlatformSetting::query()->updateOrCreate(['key' => $key], ['value' => $raw, 'updated_by' => $updatedBy]);
             }
         });
+
+        foreach ($dropped as $key) {
+            if ($registry[$key]['type'] === 'secret') {
+                $this->vault()->forget(self::vaultName($key), 'platform_settings');
+            }
+        }
 
         $this->flush();
         $this->apply();
@@ -416,6 +430,38 @@ class PlatformSettings
         $this->update([self::METRICS_TOKEN => $token], [], [], $updatedBy);
 
         return $token;
+    }
+
+    /**
+     * Name of the vault entry that holds a secret setting.
+     */
+    public static function vaultName(string $key): string
+    {
+        return 'platform.'.$key;
+    }
+
+    private function vault(): Vault
+    {
+        return app(Vault::class);
+    }
+
+    /**
+     * Values the overrides replaced, so a project context can put them back
+     * when it is left (ProjectContext).
+     *
+     * @return array<string, mixed>
+     */
+    public function originals(): array
+    {
+        return $this->originals;
+    }
+
+    /**
+     * @param  array<string, mixed>  $originals
+     */
+    public function restoreOriginals(array $originals): void
+    {
+        $this->originals = $originals;
     }
 
     public function flush(): void
@@ -560,6 +606,16 @@ class PlatformSettings
             }
 
             try {
+                if (Vault::isReference($raw)) {
+                    $found = $this->vault()->get(Vault::nameFromReference($raw), 'platform_settings');
+                    if ($found === null) {
+                        return false;
+                    }
+                    $value = $found;
+
+                    return true;
+                }
+
                 $value = Crypt::decryptString($raw);
 
                 return true;

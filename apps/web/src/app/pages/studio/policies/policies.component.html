@@ -42,7 +42,18 @@
             {{ 'studio_policies.rls' | translate }}
           </mat-slide-toggle>
           @if (writable()) {
-            <button mat-flat-button color="primary" type="button" (click)="adding.set(!adding())" data-testid="policies-add">
+            <button mat-stroked-button type="button" [matMenuTriggerFor]="templatesMenu" data-testid="policies-templates">
+              <mat-icon svgIcon="mat:description"></mat-icon>
+              <span>{{ 'studio_policies.templates' | translate }}</span>
+            </button>
+            <mat-menu #templatesMenu="matMenu">
+              @for (item of templates; track item.id) {
+                <button mat-menu-item type="button" (click)="chooseTemplate(item)" [attr.data-testid]="'policy-template-' + item.id">
+                  {{ item.labelKey | translate }}
+                </button>
+              }
+            </mat-menu>
+            <button mat-flat-button color="primary" type="button" (click)="template.set(null); adding.set(!adding())" data-testid="policies-add">
               <mat-icon svgIcon="mat:add"></mat-icon>
               <span>{{ 'studio_policies.add' | translate }}</span>
             </button>
@@ -56,7 +67,72 @@
           <p class="sp-muted px-6 pt-4" data-testid="policies-rls-off">{{ 'studio_policies.rls_off' | translate }}</p>
         }
 
-        @if (adding()) {
+        @if (adding() && template(); as tpl) {
+          <form class="sp-fields p-6" novalidate [formGroup]="templateForm" (submit)="$event.preventDefault(); applyTemplate()" data-testid="policy-template-form">
+            <h3 class="sp-field--full font-medium">{{ tpl.labelKey | translate }}</h3>
+            @if (tpl.needs.includes('owner')) {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ 'studio_policies.tpl_owner' | translate }}</mat-label>
+                <mat-select formControlName="owner" data-testid="tpl-owner">
+                  @for (column of currentColumns(); track column) {
+                    <mat-option [value]="column">{{ column }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
+            @if (tpl.needs.includes('command')) {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ 'studio_policies.command' | translate }}</mat-label>
+                <mat-select formControlName="command" data-testid="tpl-command">
+                  @for (command of ownerCommands; track command) {
+                    <mat-option [value]="command">{{ command }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
+            @if (tpl.needs.includes('membership')) {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ 'studio_policies.tpl_team_column' | translate }}</mat-label>
+                <mat-select formControlName="teamColumn" data-testid="tpl-team-column">
+                  @for (column of currentColumns(); track column) {
+                    <mat-option [value]="column">{{ column }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ 'studio_policies.tpl_membership_table' | translate }}</mat-label>
+                <mat-select formControlName="membershipTable" data-testid="tpl-membership-table">
+                  @for (entry of tables(); track entry.table) {
+                    <mat-option [value]="entry.table">{{ entry.table }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ 'studio_policies.tpl_membership_team' | translate }}</mat-label>
+                <mat-select formControlName="membershipTeamColumn">
+                  @for (column of membershipColumns(); track column) {
+                    <mat-option [value]="column">{{ column }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ 'studio_policies.tpl_membership_user' | translate }}</mat-label>
+                <mat-select formControlName="membershipUserColumn">
+                  @for (column of membershipColumns(); track column) {
+                    <mat-option [value]="column">{{ column }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
+            @if (templateError(); as key) {
+              <p role="alert" class="sp-alert sp-field--full">{{ key | translate }}</p>
+            }
+            <div class="sp-field--full flex justify-end gap-2">
+              <button mat-button type="button" (click)="template.set(null); adding.set(false)">{{ 'global.cancel' | translate }}</button>
+              <button mat-flat-button color="primary" type="submit" data-testid="tpl-apply">{{ 'studio_policies.tpl_apply' | translate }}</button>
+            </div>
+          </form>
+        } @else if (adding()) {
           <form class="sp-fields p-6" novalidate [formGroup]="form" (submit)="$event.preventDefault(); create()" data-testid="policies-form">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>{{ 'studio_policies.name' | translate }}</mat-label>

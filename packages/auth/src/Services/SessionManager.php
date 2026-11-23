@@ -23,6 +23,9 @@ use SupabaseLaravel\Auth\Models\AuthSession;
  */
 class SessionManager
 {
+    /** Request attribute set by the application when a personal access token authenticated the request. */
+    public const ATTRIBUTE_ACCESS_TOKEN = 'access_token';
+
     /** Laravel session key holding the auth_sessions id of this browser. */
     public const SESSION_KEY = 'supabase_auth.session_id';
 
@@ -103,6 +106,10 @@ class SessionManager
      */
     public function resolve(Request $request): ?AuthSession
     {
+        if ($request->attributes->get(self::ATTRIBUTE_ACCESS_TOKEN) !== null) {
+            return null;
+        }
+
         $id = $request->attributes->get(self::ATTRIBUTE_SESSION_ID);
 
         if (! is_string($id) && $request->hasSession()) {

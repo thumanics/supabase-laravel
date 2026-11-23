@@ -7,9 +7,9 @@ namespace Tests\Feature\Studio;
 use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\Studio\PlatformSettings;
+use App\Services\Vault\Vault;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Config\Repository as Config;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Spatie\Activitylog\Models\Activity;
@@ -159,7 +159,8 @@ class PlatformSettingsTest extends AuthTestCase
 
         $raw = (string) PlatformSetting::query()->whereKey('captcha_secret')->value('value');
         $this->assertStringNotContainsString(self::SECRET, $raw);
-        $this->assertSame(self::SECRET, Crypt::decryptString($raw));
+        $this->assertSame('vault:platform.captcha_secret', $raw);
+        $this->assertSame(self::SECRET, app(Vault::class)->get('platform.captcha_secret'));
         $this->assertSame(self::SECRET, config('supabase-auth.captcha.secret'));
 
         // Empty: the stored secret stays.
@@ -259,7 +260,8 @@ class PlatformSettingsTest extends AuthTestCase
 
         $raw = (string) PlatformSetting::query()->whereKey('metrics_token')->value('value');
         $this->assertStringNotContainsString($token, $raw);
-        $this->assertSame($token, Crypt::decryptString($raw));
+        $this->assertSame('vault:platform.metrics_token', $raw);
+        $this->assertSame($token, app(Vault::class)->get('platform.metrics_token'));
         $this->assertSame($admin->getKey(), (int) PlatformSetting::query()->whereKey('metrics_token')->value('updated_by'));
 
         $this->assertSame($token, config('studio.reports.token'));

@@ -7,6 +7,7 @@ use App\Http\Middleware\ExtendSessionForRememberedUsers;
 use App\Http\Resources\AppSettingsResource;
 use App\Http\Resources\RegisterUserResource;
 use App\Notifications\UserSpecificNotification;
+use App\Services\Impersonation\ImpersonationManager;
 use App\Services\SecondFactorSession;
 use App\Services\SessionLogin;
 use Illuminate\Http\JsonResponse;
@@ -371,6 +372,7 @@ class ResponseServer
                 'aal' => null,
                 'mfa_required' => false,
                 'menu' => null,
+                'impersonation' => app(ImpersonationManager::class)->summary(),
             ]);
         }
 
@@ -423,6 +425,8 @@ class ResponseServer
             'aal' => $aal,
             'mfa_required' => $mfaRequired,
             'menu' => $user->getMenu(),
+            // Studio > Voir en tant que: {active, user, expires_at} (the user above is then the viewed account).
+            'impersonation' => app(ImpersonationManager::class)->summary(),
         ]);
     }
 

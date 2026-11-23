@@ -27,6 +27,7 @@ describe('PoliciesComponent', () => {
         table: 'notes',
         rls: true,
         forced: false,
+        columns: [{ name: 'id', type: 'bigint' }, { name: 'user_id', type: 'bigint' }],
         policies: [{ name: 'notes_owner', command: 'select', permissive: true, roles: ['authenticated'], using: 'owner_id = auth.uid()', check: null }]
       },
       { table: 'tags', rls: false, forced: false, policies: [] }
@@ -75,5 +76,23 @@ describe('PoliciesComponent', () => {
     await settle();
 
     expect(byTestId('policies-error')).toBeNull();
+  });
+
+  it('fills the editor from a template without saving anything', async () => {
+    await mount(true);
+
+    byTestId<HTMLButtonElement>('policies-add')?.click();
+    await settle();
+    // The menu items are in an overlay: drive the component the way the menu does.
+    const component = fixture.componentInstance as unknown as { chooseTemplate(t: unknown): void; templates: { id: string }[]; applyTemplate(): void };
+    component.chooseTemplate(component.templates.find((entry) => entry.id === 'own_rows'));
+    await settle();
+    expect(byTestId('tpl-owner')).not.toBeNull();
+
+    component.applyTemplate();
+    await settle();
+
+    expect((byTestId<HTMLTextAreaElement>('policy-using'))?.value).toBe('"user_id" = auth.uid()');
+    expect((byTestId<HTMLInputElement>('policy-name'))?.value).toBe('notes_own_select');
   });
 });

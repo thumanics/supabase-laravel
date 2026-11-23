@@ -53,6 +53,16 @@ class AuthenticateSession
 
         $request->attributes->set('auth.mfa_required', $this->mfaRequired($user));
 
+        // A scoped personal access token (EnforceAccessToken) authenticates the
+        // request alone: no browser session is read, started or bound, even when
+        // the request carries a stateful Origin and a cookie, so a token can
+        // never pass for a fresh browser authentication.
+        if ($request->attributes->get(SessionManager::ATTRIBUTE_ACCESS_TOKEN) !== null) {
+            $request->attributes->set(SessionManager::ATTRIBUTE_AAL, AuthSession::AAL1);
+
+            return $next($request);
+        }
+
         $session = $this->sessions->resolve($request);
 
         if ($session === null) {

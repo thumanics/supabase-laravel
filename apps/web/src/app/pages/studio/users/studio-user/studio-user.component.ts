@@ -28,6 +28,9 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData
 } from 'src/app/pages/ui/confirm-dialog-component/confirm-dialog-component.component';
+import { AccessTokensSettingsComponent } from 'src/app/pages/settings/access-tokens/access-tokens-settings.component';
+import { ImpersonationDialogComponent, ImpersonationDialogData } from '../../impersonation/impersonation-dialog.component';
+import { ImpersonationHistoryComponent } from '../../impersonation/impersonation-history.component';
 import {
   BAN_PRESETS,
   BanUnit,
@@ -51,6 +54,8 @@ type BanChoice = (typeof BAN_PRESETS)[number] | 'custom';
   imports: [
     DatePipe,
     FormsModule,
+    ImpersonationHistoryComponent,
+    AccessTokensSettingsComponent,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
@@ -88,6 +93,19 @@ export class StudioUserComponent {
   readonly banChoice = signal<BanChoice>('24h');
   readonly customAmount = signal<number | null>(2);
   readonly customUnit = signal<BanUnit>('d');
+
+  /** "Voir en tant que" (the API refuses an administrator or a blocked account, with its message). */
+  openImpersonation(): void {
+    const account = this.user();
+    if (!account) {
+      return;
+    }
+    this.dialog.open<ImpersonationDialogComponent, ImpersonationDialogData>(ImpersonationDialogComponent, {
+      width: '520px',
+      maxWidth: '95vw',
+      data: { id: account.id, name: this.name(), email: account.email }
+    });
+  }
 
   readonly name = computed(() => {
     const user = this.user();

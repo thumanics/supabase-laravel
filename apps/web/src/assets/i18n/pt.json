@@ -1,4 +1,29 @@
 {
+  "impersonation": {
+    "title": "Ver como",
+    "action": "Ver como",
+    "intro": "Ver a aplicação com os direitos desta conta, para reproduzir um problema. As ações sensíveis continuam recusadas.",
+    "dialog": {
+      "title": "Ver como {{name}}",
+      "intro": "Verá a aplicação como esta conta, com os seus direitos, durante o tempo escolhido. As alterações do perfil, da palavra-passe, da autenticação de dois fatores, os pagamentos, a contabilidade e o Studio são recusados. A sessão fica registada e a conta é avisada no fim.",
+      "reason": "Motivo (guardado no registo)",
+      "reason_hint": "10 a 500 caracteres.",
+      "minutes": "Duração (minutos)",
+      "minutes_hint": "No máximo {{max}} minutos.",
+      "start": "Ver como"
+    },
+    "banner": {
+      "text": "Está a ver a aplicação como {{name}}.",
+      "remaining": "Tempo restante: {{time}}",
+      "end": "Terminar"
+    },
+    "history": {
+      "title": "Consultas como esta conta",
+      "empty": "Nenhum administrador viu a aplicação como esta conta.",
+      "failed": "Não foi possível ler o histórico.",
+      "running": "Em curso"
+    }
+  },
   "guest_pages": {
     "register": "Crie a sua conta em poucos passos para aceder ao seu espaço.",
     "login": "Inicie sessão para voltar ao seu espaço.",
@@ -205,7 +230,8 @@
     "studio-email-templates": "Modelos de e-mail",
     "studio-payments": "Pagamentos",
     "studio-accounting": "Contabilidade",
-    "studio-features": "Módulos da plataforma"
+    "studio-features": "Módulos da plataforma",
+    "studio-vault": "Cofre de segredos"
   },
   "settings_page": {
     "sections": {
@@ -809,7 +835,12 @@
     "invalid_start_date": "Data de início inválida",
     "invalid_end_date": "Data de fim inválida",
     "load_error": "Não foi possível carregar o registo de atividades.",
+    "impersonated_by": "via um administrador (n.º {{id}})",
     "events": {
+      "impersonation": {
+        "started": "Ver como: início",
+        "ended": "Ver como: fim"
+      },
       "created": "Criação",
       "updated": "Modificação",
       "deleted": "Eliminação",
@@ -2219,6 +2250,20 @@
     }
   },
   "studio_policies": {
+    "templates": "Modelos",
+    "tpl_public_read": "Leitura pública",
+    "tpl_own_rows": "Cada um vê apenas as suas linhas",
+    "tpl_own_insert": "Cada um cria as suas próprias linhas",
+    "tpl_team_member": "Membros de uma organização ou equipa",
+    "tpl_signed_in_read": "Leitura para quem tem sessão",
+    "tpl_admins_only": "Apenas administradores",
+    "tpl_owner": "Coluna proprietária",
+    "tpl_team_column": "Coluna da equipa (esta tabela)",
+    "tpl_membership_table": "Tabela de membros",
+    "tpl_membership_team": "Coluna da equipa (tabela de membros)",
+    "tpl_membership_user": "Coluna do utilizador (tabela de membros)",
+    "tpl_apply": "Preencher o formulário",
+    "tpl_invalid": "Coluna ou tabela desconhecida: este modelo não pode ser aplicado.",
     "title": "Regras de segurança das linhas",
     "mode_read": "Só de leitura",
     "mode_write": "Alteração permitida",
@@ -2708,6 +2753,10 @@
       "production": "Produção"
     },
     "groups": {
+      "security": {
+        "title": "Segurança",
+        "hint": "Ver como: avisar a conta quando a sessão terminar."
+      },
       "captcha": {
         "title": "Captcha",
         "hint": "Chaves e limites da prova de trabalho. A ativação e o fornecedor ficam em Autenticação."
@@ -2777,6 +2826,7 @@
       "sms_retention_days": "Dias de conservação do registo de SMS",
       "sms_webhook_signing_key": "Chave de assinatura dos relatórios do gateway",
       "payments_enabled_providers": "Fornecedores ativados (lista separada por vírgulas)",
+      "impersonation_notify_user": "Avisar a conta após uma sessão «ver como»",
       "payments_ttl_minutes": "Minutos até expirar um pagamento pendente",
       "payments_create_per_hour": "Pagamentos por hora e por utilizador",
       "payments_wave_mode": "Wave: modo",
@@ -3092,7 +3142,7 @@
       "created": "Armazenamento remoto adicionado. O serviço de cópias de segurança aplica-o em cerca de um minuto.",
       "saved": "Armazenamento remoto guardado. O serviço de cópias de segurança aplica-o em cerca de um minuto.",
       "switched_all": "«{{name}}» está aberto a todos.",
-    "switched_admins": "«{{name}}» está reservado aos administradores.",
+      "switched_admins": "«{{name}}» está reservado aos administradores.",
       "switched_off": "Armazenamento remoto desativado.",
       "deleted": "Armazenamento remoto eliminado.",
       "columns": {
@@ -4799,6 +4849,174 @@
       "alert_value": "Valor",
       "alert_unit": "Unidade",
       "alert_at": "Data"
+    }
+  },
+  "studio_vault": {
+    "title": "Cofre de segredos",
+    "create": "Novo segredo",
+    "lead": "As chaves de API e palavras-passe das integrações são cifradas (uma chave de dados por versão, protegida pela chave mestra), versionadas e registadas. Nenhum valor é mostrado aqui, exceto a pedido, após nova autenticação.",
+    "empty": "Ainda não há segredos.",
+    "never": "Nunca",
+    "cancel": "Cancelar",
+    "deleted": "Segredo eliminado.",
+    "confirm_delete": "Eliminar definitivamente o segredo «{{name}}» e todas as suas versões?",
+    "delete_blocked": "Usado por um componente da plataforma: desligue-o primeiro.",
+    "key": {
+      "title": "Chave mestra",
+      "source_vault_key": "Definida por VAULT_KEY.",
+      "source_app_key": "Derivada de APP_KEY (defina VAULT_KEY para uma chave dedicada).",
+      "stale": "{{count}} chave(s) de dados por reenvolver: php artisan vault:rotate-key"
+    },
+    "columns": {
+      "name": "Nome",
+      "used_by": "Usado por",
+      "version": "Versão",
+      "last_access": "Último acesso",
+      "actions": "Ações"
+    },
+    "used_by": {
+      "platform_settings": "Configuração"
+    },
+    "actions": {
+      "reveal": "Revelar",
+      "edit": "Editar",
+      "rotate": "Renovar",
+      "versions": "Versões",
+      "delete": "Eliminar"
+    },
+    "fields": {
+      "name": "Nome",
+      "name_hint": "Letras, algarismos e «. _ : -», por exemplo stripe.api_key",
+      "name_invalid": "Nome inválido.",
+      "description": "Descrição",
+      "value": "Valor",
+      "new_value": "Novo valor (deixe vazio para o manter)",
+      "value_hint": "O valor é só de escrita: nunca mais é mostrado sem nova autenticação.",
+      "value_required": "O valor é obrigatório."
+    },
+    "dialog": {
+      "create": {
+        "title": "Novo segredo",
+        "intro": "O segredo é cifrado assim que é guardado.",
+        "confirm": "Criar",
+        "done": "Segredo criado."
+      },
+      "edit": {
+        "title": "Editar o segredo",
+        "intro": "Altere a descrição ou introduza um novo valor (nova versão).",
+        "confirm": "Guardar",
+        "done": "Segredo guardado."
+      },
+      "rotate": {
+        "title": "Renovar o segredo",
+        "intro": "O novo valor torna-se uma nova versão; os componentes que o usam leem-no de imediato.",
+        "confirm": "Renovar",
+        "done": "Segredo renovado."
+      }
+    },
+    "reveal": {
+      "title": "Valor de {{name}}",
+      "intro": "Este valor desaparece em {{seconds}} s. Este acesso fica registado.",
+      "copy": "Copiar",
+      "copied": "Valor copiado.",
+      "copy_failed": "Não foi possível copiar.",
+      "close": "Fechar"
+    },
+    "versions": {
+      "title": "Versões de {{name}}",
+      "kept": "Versões guardadas",
+      "current": "versão atual",
+      "rollback": "Restaurar"
+    },
+    "log": {
+      "title": "Registo de acessos",
+      "none": "Nenhum acesso registado.",
+      "user": "utilizador",
+      "actions": {
+        "read": "leitura",
+        "reveal": "revelação",
+        "write": "escrita",
+        "rotate": "renovação",
+        "rollback": "restauro",
+        "delete": "eliminação"
+      }
+    },
+    "errors": {
+      "generic": "Operação impossível.",
+      "reauthentication_required": "É necessária uma autenticação recente: confirme a sua palavra-passe."
+    }
+  },
+  "access_tokens": {
+    "title": "Tokens de acesso",
+    "loading": "A carregar os tokens",
+    "empty": "Nenhum token de acesso.",
+    "cancel": "Cancelar",
+    "card": {
+      "title": "Tokens de acesso",
+      "description": "Tokens pessoais para os seus scripts e integrações, com âmbitos, validade e endereços permitidos."
+    },
+    "status": {
+      "active": "ativo",
+      "expired": "expirado",
+      "revoked": "revogado"
+    },
+    "tables": "tabelas:",
+    "buckets": "buckets:",
+    "ips": "endereços:",
+    "expires_on": "expira em",
+    "last_used": "último uso",
+    "never_used": "nunca usado",
+    "revoke": "Revogar",
+    "revoke_named": "Revogar o token {{name}}",
+    "confirm_revoke": "Revogar o token «{{name}}»? Os scripts que o usam são recusados de imediato.",
+    "revoked": "Token revogado.",
+    "create": {
+      "open": "Criar um token",
+      "title": "Novo token de acesso",
+      "intro": "Um token nunca atua para além dos seus próprios direitos, e só nos âmbitos escolhidos.",
+      "confirm": "Criar o token"
+    },
+    "fields": {
+      "name": "Nome",
+      "name_required": "O nome é obrigatório.",
+      "expires": "Validade",
+      "expires_hint": "Obrigatória, no máximo {{days}} dias.",
+      "expires_invalid": "Data de validade inválida.",
+      "scopes": "Âmbitos",
+      "scopes_required": "Escolha pelo menos um âmbito.",
+      "tables": "Tabelas (opcional)",
+      "tables_hint": "Separadas por vírgulas; vazio: todas as tabelas que pode ler ou escrever.",
+      "buckets": "Buckets (opcional)",
+      "buckets_hint": "Separados por vírgulas; vazio: todos os buckets acessíveis.",
+      "ips": "Endereços permitidos (opcional)",
+      "ips_hint": "Endereços IP ou intervalos CIDR, separados por vírgulas; vazio: todos."
+    },
+    "scopes": {
+      "rest_read": "ler tabelas (API de dados)",
+      "rest_write": "escrever em tabelas",
+      "storage_read": "ler ficheiros",
+      "storage_write": "escrever ficheiros",
+      "realtime": "tempo real",
+      "graphql": "GraphQL",
+      "mcp": "servidor MCP (assistentes de IA)",
+      "sync": "sincronização",
+      "payments_read": "ler pagamentos",
+      "payments_write": "criar pagamentos",
+      "studio_read": "Studio em leitura (admin)",
+      "studio_write": "Studio em escrita (admin)"
+    },
+    "shown": {
+      "title": "Copie o seu token",
+      "intro": "Este é o token «{{name}}». Não voltará a ser mostrado: copie-o agora e mantenha-o secreto.",
+      "copy": "Copiar",
+      "copied": "Token copiado.",
+      "copy_failed": "Não foi possível copiar.",
+      "done": "Copiei o token"
+    },
+    "errors": {
+      "generic": "Operação impossível.",
+      "load": "Não foi possível carregar os tokens.",
+      "reauthentication_required": "É necessária uma autenticação recente: confirme a sua palavra-passe."
     }
   }
 }

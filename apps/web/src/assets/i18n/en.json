@@ -1,4 +1,29 @@
 {
+  "impersonation": {
+    "title": "View as",
+    "action": "View as",
+    "intro": "See the application with the rights of this account, to reproduce an issue. Sensitive actions stay refused.",
+    "dialog": {
+      "title": "View as {{name}}",
+      "intro": "You will see the application as this account, with its rights, for the chosen duration. Changes to the profile, password, two-factor authentication, payments, accounting and the Studio are refused. The session is logged and the account is told when it ends.",
+      "reason": "Reason (kept in the log)",
+      "reason_hint": "10 to 500 characters.",
+      "minutes": "Duration (minutes)",
+      "minutes_hint": "At most {{max}} minutes.",
+      "start": "View as"
+    },
+    "banner": {
+      "text": "You are viewing the application as {{name}}.",
+      "remaining": "Time left: {{time}}",
+      "end": "End"
+    },
+    "history": {
+      "title": "Views as this account",
+      "empty": "No administrator has viewed the application as this account.",
+      "failed": "The history could not be read.",
+      "running": "Running"
+    }
+  },
   "guest_pages": {
     "register": "Create your account in a few steps to reach your space.",
     "login": "Sign in to get back to your space.",
@@ -217,7 +242,8 @@
     "studio-email-templates": "E-mail templates",
     "studio-payments": "Payments",
     "studio-accounting": "Accounting",
-    "studio-features": "Platform features"
+    "studio-features": "Platform features",
+    "studio-vault": "Secrets vault"
   },
   "settings_page": {
     "sections": {
@@ -822,7 +848,12 @@
     "invalid_start_date": "Invalid start date",
     "invalid_end_date": "Invalid end date",
     "load_error": "The activity log could not be loaded.",
+    "impersonated_by": "via an administrator (no. {{id}})",
     "events": {
+      "impersonation": {
+        "started": "View as: started",
+        "ended": "View as: ended"
+      },
       "created": "Creation",
       "updated": "Update",
       "deleted": "Deletion",
@@ -2220,6 +2251,20 @@
     }
   },
   "studio_policies": {
+    "templates": "Templates",
+    "tpl_public_read": "Public read",
+    "tpl_own_rows": "Everyone only sees their own rows",
+    "tpl_own_insert": "Everyone creates their own rows",
+    "tpl_team_member": "Members of an organization or team",
+    "tpl_signed_in_read": "Read for signed-in users",
+    "tpl_admins_only": "Administrators only",
+    "tpl_owner": "Owner column",
+    "tpl_team_column": "Team column (this table)",
+    "tpl_membership_table": "Membership table",
+    "tpl_membership_team": "Team column (membership table)",
+    "tpl_membership_user": "User column (membership table)",
+    "tpl_apply": "Fill in the form",
+    "tpl_invalid": "Unknown column or table: this template cannot be applied.",
     "title": "Row level security policies",
     "mode_read": "Read only",
     "mode_write": "Changes allowed",
@@ -2709,6 +2754,10 @@
       "production": "Production"
     },
     "groups": {
+      "security": {
+        "title": "Security",
+        "hint": "View as: tell the account once the session has ended."
+      },
       "captcha": {
         "title": "Captcha",
         "hint": "Keys and proof-of-work limits. The switch and the provider are in Authentication."
@@ -2778,6 +2827,7 @@
       "sms_retention_days": "Days the SMS log is kept",
       "sms_webhook_signing_key": "Signing key of the gateway reports",
       "payments_enabled_providers": "Enabled providers (comma separated list)",
+      "impersonation_notify_user": "Notify the account after a \"view as\" session",
       "payments_ttl_minutes": "Minutes before a pending payment expires",
       "payments_create_per_hour": "Payments per hour and per user",
       "payments_wave_mode": "Wave: mode",
@@ -3093,7 +3143,7 @@
       "created": "Remote storage added. The backup service picks it up within about a minute.",
       "saved": "Remote storage saved. The backup service picks it up within about a minute.",
       "switched_all": "“{{name}}” is open to everyone.",
-    "switched_admins": "“{{name}}” is reserved for administrators.",
+      "switched_admins": "“{{name}}” is reserved for administrators.",
       "switched_off": "Remote storage switched off.",
       "deleted": "Remote storage deleted.",
       "columns": {
@@ -4800,6 +4850,174 @@
       "alert_value": "Value",
       "alert_unit": "Unit",
       "alert_at": "Date"
+    }
+  },
+  "studio_vault": {
+    "title": "Secrets vault",
+    "create": "New secret",
+    "lead": "API keys and passwords of the integrations are encrypted (one data key per version, wrapped by the master key), versioned and logged. No value is ever shown here, except on request after a re-authentication.",
+    "empty": "No secret yet.",
+    "never": "Never",
+    "cancel": "Cancel",
+    "deleted": "Secret deleted.",
+    "confirm_delete": "Permanently delete the secret “{{name}}” and all its versions?",
+    "delete_blocked": "Used by a platform component: detach it first.",
+    "key": {
+      "title": "Master key",
+      "source_vault_key": "Set by VAULT_KEY.",
+      "source_app_key": "Derived from APP_KEY (set VAULT_KEY for a dedicated key).",
+      "stale": "{{count}} data key(s) to re-wrap: php artisan vault:rotate-key"
+    },
+    "columns": {
+      "name": "Name",
+      "used_by": "Used by",
+      "version": "Version",
+      "last_access": "Last access",
+      "actions": "Actions"
+    },
+    "used_by": {
+      "platform_settings": "Configuration"
+    },
+    "actions": {
+      "reveal": "Reveal",
+      "edit": "Edit",
+      "rotate": "Rotate",
+      "versions": "Versions",
+      "delete": "Delete"
+    },
+    "fields": {
+      "name": "Name",
+      "name_hint": "Letters, digits and “. _ : -”, for example stripe.api_key",
+      "name_invalid": "Invalid name.",
+      "description": "Description",
+      "value": "Value",
+      "new_value": "New value (leave empty to keep it)",
+      "value_hint": "The value is write-only: it is never shown again without re-authentication.",
+      "value_required": "The value is required."
+    },
+    "dialog": {
+      "create": {
+        "title": "New secret",
+        "intro": "The secret is encrypted as soon as it is saved.",
+        "confirm": "Create",
+        "done": "Secret created."
+      },
+      "edit": {
+        "title": "Edit the secret",
+        "intro": "Change the description or enter a new value (a new version).",
+        "confirm": "Save",
+        "done": "Secret saved."
+      },
+      "rotate": {
+        "title": "Rotate the secret",
+        "intro": "The new value becomes a new version; the components that use it read it at once.",
+        "confirm": "Rotate",
+        "done": "Secret rotated."
+      }
+    },
+    "reveal": {
+      "title": "Value of {{name}}",
+      "intro": "This value disappears in {{seconds}} s. This access is logged.",
+      "copy": "Copy",
+      "copied": "Value copied.",
+      "copy_failed": "Copy failed.",
+      "close": "Close"
+    },
+    "versions": {
+      "title": "Versions of {{name}}",
+      "kept": "Versions kept",
+      "current": "current version",
+      "rollback": "Restore"
+    },
+    "log": {
+      "title": "Access log",
+      "none": "No access recorded.",
+      "user": "user",
+      "actions": {
+        "read": "read",
+        "reveal": "reveal",
+        "write": "write",
+        "rotate": "rotation",
+        "rollback": "rollback",
+        "delete": "deletion"
+      }
+    },
+    "errors": {
+      "generic": "Operation failed.",
+      "reauthentication_required": "A recent authentication is required: confirm your password."
+    }
+  },
+  "access_tokens": {
+    "title": "Access tokens",
+    "loading": "Loading tokens",
+    "empty": "No access token.",
+    "cancel": "Cancel",
+    "card": {
+      "title": "Access tokens",
+      "description": "Personal tokens for your scripts and integrations, with scopes, expiry and allowed addresses."
+    },
+    "status": {
+      "active": "active",
+      "expired": "expired",
+      "revoked": "revoked"
+    },
+    "tables": "tables:",
+    "buckets": "buckets:",
+    "ips": "addresses:",
+    "expires_on": "expires on",
+    "last_used": "last used",
+    "never_used": "never used",
+    "revoke": "Revoke",
+    "revoke_named": "Revoke token {{name}}",
+    "confirm_revoke": "Revoke the token “{{name}}”? Scripts that use it are refused at once.",
+    "revoked": "Token revoked.",
+    "create": {
+      "open": "Create a token",
+      "title": "New access token",
+      "intro": "A token never acts beyond your own rights, and only within the chosen scopes.",
+      "confirm": "Create the token"
+    },
+    "fields": {
+      "name": "Name",
+      "name_required": "The name is required.",
+      "expires": "Expiry",
+      "expires_hint": "Required, {{days}} days at most.",
+      "expires_invalid": "Invalid expiry date.",
+      "scopes": "Scopes",
+      "scopes_required": "Pick at least one scope.",
+      "tables": "Tables (optional)",
+      "tables_hint": "Comma separated; empty: every table you can read or write.",
+      "buckets": "Buckets (optional)",
+      "buckets_hint": "Comma separated; empty: every accessible bucket.",
+      "ips": "Allowed addresses (optional)",
+      "ips_hint": "IP addresses or CIDR ranges, comma separated; empty: any."
+    },
+    "scopes": {
+      "rest_read": "read tables (Data API)",
+      "rest_write": "write to tables",
+      "storage_read": "read files",
+      "storage_write": "write files",
+      "realtime": "realtime",
+      "graphql": "GraphQL",
+      "mcp": "MCP server (AI assistants)",
+      "sync": "sync",
+      "payments_read": "read payments",
+      "payments_write": "create payments",
+      "studio_read": "Studio read (admin)",
+      "studio_write": "Studio write (admin)"
+    },
+    "shown": {
+      "title": "Copy your token",
+      "intro": "This is the token “{{name}}”. It will not be shown again: copy it now and keep it secret.",
+      "copy": "Copy",
+      "copied": "Token copied.",
+      "copy_failed": "Copy failed.",
+      "done": "I copied the token"
+    },
+    "errors": {
+      "generic": "Operation failed.",
+      "load": "Could not load the tokens.",
+      "reauthentication_required": "A recent authentication is required: confirm your password."
     }
   }
 }

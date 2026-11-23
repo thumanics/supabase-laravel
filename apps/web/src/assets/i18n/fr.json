@@ -1,4 +1,29 @@
 {
+  "impersonation": {
+    "title": "Voir en tant que",
+    "action": "Voir en tant que",
+    "intro": "Voir l'application avec les droits de ce compte, pour reproduire un problème. Les actions sensibles restent refusées.",
+    "dialog": {
+      "title": "Voir en tant que {{name}}",
+      "intro": "Vous verrez l'application comme ce compte, avec ses droits, pendant la durée choisie. Les modifications du profil, du mot de passe, de la double authentification, les paiements, la comptabilité et le Studio sont refusés. La séance est tracée et le compte est prévenu à la fin.",
+      "reason": "Motif (conservé dans le journal)",
+      "reason_hint": "10 à 500 caractères.",
+      "minutes": "Durée (minutes)",
+      "minutes_hint": "Au plus {{max}} minutes.",
+      "start": "Voir en tant que"
+    },
+    "banner": {
+      "text": "Vous voyez l'application en tant que {{name}}.",
+      "remaining": "Temps restant : {{time}}",
+      "end": "Terminer"
+    },
+    "history": {
+      "title": "Consultations en tant que ce compte",
+      "empty": "Aucun administrateur n’a vu l’application en tant que ce compte.",
+      "failed": "L’historique n’a pas pu être lu.",
+      "running": "En cours"
+    }
+  },
   "guest_pages": {
     "register": "Créez votre compte en quelques étapes pour accéder à votre espace.",
     "login": "Connectez-vous pour retrouver votre espace.",
@@ -217,7 +242,8 @@
     "studio-email-templates": "Modèles d’e-mails",
     "studio-payments": "Paiements",
     "studio-accounting": "Comptabilité",
-    "studio-features": "Modules de la plateforme"
+    "studio-features": "Modules de la plateforme",
+    "studio-vault": "Coffre de secrets"
   },
   "settings_page": {
     "sections": {
@@ -821,7 +847,12 @@
     "invalid_start_date": "Date de début invalide",
     "invalid_end_date": "Date de fin invalide",
     "load_error": "Le journal d'activités n'a pas pu être chargé.",
+    "impersonated_by": "via un administrateur (n° {{id}})",
     "events": {
+      "impersonation": {
+        "started": "Voir en tant que : début",
+        "ended": "Voir en tant que : fin"
+      },
       "created": "Création",
       "updated": "Modification",
       "deleted": "Suppression",
@@ -2219,6 +2250,20 @@
     }
   },
   "studio_policies": {
+    "templates": "Modèles",
+    "tpl_public_read": "Lecture publique",
+    "tpl_own_rows": "Chacun ne voit que ses lignes",
+    "tpl_own_insert": "Chacun crée ses propres lignes",
+    "tpl_team_member": "Membres d'une organisation ou d'une équipe",
+    "tpl_signed_in_read": "Lecture pour les connectés",
+    "tpl_admins_only": "Administrateurs seulement",
+    "tpl_owner": "Colonne propriétaire",
+    "tpl_team_column": "Colonne de l'équipe (cette table)",
+    "tpl_membership_table": "Table des membres",
+    "tpl_membership_team": "Colonne équipe (table des membres)",
+    "tpl_membership_user": "Colonne utilisateur (table des membres)",
+    "tpl_apply": "Remplir le formulaire",
+    "tpl_invalid": "Colonne ou table inconnue : ce modèle ne peut pas être appliqué.",
     "title": "Règles de sécurité des lignes",
     "mode_read": "Lecture seule",
     "mode_write": "Modification autorisée",
@@ -2708,6 +2753,10 @@
       "production": "Production"
     },
     "groups": {
+      "security": {
+        "title": "Sécurité",
+        "hint": "Voir en tant que : prévenir le compte une fois la séance terminée."
+      },
       "captcha": {
         "title": "Captcha",
         "hint": "Clés et limites de la preuve de travail. L’activation et le fournisseur se règlent dans Authentification."
@@ -2777,6 +2826,7 @@
       "sms_retention_days": "Jours de conservation du journal SMS",
       "sms_webhook_signing_key": "Clé de signature des rapports de la passerelle",
       "payments_enabled_providers": "Fournisseurs activés (liste séparée par des virgules)",
+      "impersonation_notify_user": "Prévenir le compte après une séance « voir en tant que »",
       "payments_ttl_minutes": "Minutes avant expiration d’un paiement en attente",
       "payments_create_per_hour": "Paiements par heure et par utilisateur",
       "payments_wave_mode": "Wave : mode",
@@ -3092,7 +3142,7 @@
       "created": "Stockage distant ajouté. Le service de sauvegarde le prend en compte en une minute environ.",
       "saved": "Stockage distant enregistré. Le service de sauvegarde le prend en compte en une minute environ.",
       "switched_all": "« {{name}} » est ouvert à tout le monde.",
-    "switched_admins": "« {{name}} » est réservé aux administrateurs.",
+      "switched_admins": "« {{name}} » est réservé aux administrateurs.",
       "switched_off": "Stockage distant désactivé.",
       "deleted": "Stockage distant supprimé.",
       "columns": {
@@ -4799,6 +4849,174 @@
       "alert_value": "Valeur",
       "alert_unit": "Unité",
       "alert_at": "Date"
+    }
+  },
+  "studio_vault": {
+    "title": "Coffre de secrets",
+    "create": "Nouveau secret",
+    "lead": "Les clés d’API et mots de passe des intégrations sont chiffrés (une clé de données par version, protégée par la clé maître), versionnés et journalisés. Aucune valeur n’est jamais affichée ici, sauf à la demande, après une ré-authentification.",
+    "empty": "Aucun secret pour le moment.",
+    "never": "Jamais",
+    "cancel": "Annuler",
+    "deleted": "Secret supprimé.",
+    "confirm_delete": "Supprimer définitivement le secret « {{name}} » et toutes ses versions ?",
+    "delete_blocked": "Utilisé par un composant de la plateforme : détachez-le d’abord.",
+    "key": {
+      "title": "Clé maître",
+      "source_vault_key": "Définie par VAULT_KEY.",
+      "source_app_key": "Dérivée de APP_KEY (définissez VAULT_KEY pour une clé dédiée).",
+      "stale": "{{count}} clé(s) de données à ré-envelopper : php artisan vault:rotate-key"
+    },
+    "columns": {
+      "name": "Nom",
+      "used_by": "Utilisé par",
+      "version": "Version",
+      "last_access": "Dernier accès",
+      "actions": "Actions"
+    },
+    "used_by": {
+      "platform_settings": "Configuration"
+    },
+    "actions": {
+      "reveal": "Révéler",
+      "edit": "Modifier",
+      "rotate": "Renouveler",
+      "versions": "Versions",
+      "delete": "Supprimer"
+    },
+    "fields": {
+      "name": "Nom",
+      "name_hint": "Lettres, chiffres et « . _ : - », par exemple stripe.api_key",
+      "name_invalid": "Nom invalide.",
+      "description": "Description",
+      "value": "Valeur",
+      "new_value": "Nouvelle valeur (laisser vide pour la conserver)",
+      "value_hint": "La valeur est en écriture seule : elle ne sera plus jamais affichée sans ré-authentification.",
+      "value_required": "La valeur est obligatoire."
+    },
+    "dialog": {
+      "create": {
+        "title": "Nouveau secret",
+        "intro": "Le secret est chiffré dès l’enregistrement.",
+        "confirm": "Créer",
+        "done": "Secret créé."
+      },
+      "edit": {
+        "title": "Modifier le secret",
+        "intro": "Changez la description ou saisissez une nouvelle valeur (nouvelle version).",
+        "confirm": "Enregistrer",
+        "done": "Secret enregistré."
+      },
+      "rotate": {
+        "title": "Renouveler le secret",
+        "intro": "La nouvelle valeur devient une nouvelle version ; les composants qui l’utilisent la lisent aussitôt.",
+        "confirm": "Renouveler",
+        "done": "Secret renouvelé."
+      }
+    },
+    "reveal": {
+      "title": "Valeur de {{name}}",
+      "intro": "Cette valeur disparaît dans {{seconds}} s. Cet accès est journalisé.",
+      "copy": "Copier",
+      "copied": "Valeur copiée.",
+      "copy_failed": "Copie impossible.",
+      "close": "Fermer"
+    },
+    "versions": {
+      "title": "Versions de {{name}}",
+      "kept": "Versions conservées",
+      "current": "version actuelle",
+      "rollback": "Restaurer"
+    },
+    "log": {
+      "title": "Journal d’accès",
+      "none": "Aucun accès enregistré.",
+      "user": "utilisateur",
+      "actions": {
+        "read": "lecture",
+        "reveal": "révélation",
+        "write": "écriture",
+        "rotate": "renouvellement",
+        "rollback": "restauration",
+        "delete": "suppression"
+      }
+    },
+    "errors": {
+      "generic": "Opération impossible.",
+      "reauthentication_required": "Une authentification récente est requise : confirmez votre mot de passe."
+    }
+  },
+  "access_tokens": {
+    "title": "Jetons d’accès",
+    "loading": "Chargement des jetons",
+    "empty": "Aucun jeton d’accès.",
+    "cancel": "Annuler",
+    "card": {
+      "title": "Jetons d’accès",
+      "description": "Jetons personnels pour vos scripts et intégrations, avec portées, expiration et adresses autorisées."
+    },
+    "status": {
+      "active": "actif",
+      "expired": "expiré",
+      "revoked": "révoqué"
+    },
+    "tables": "tables :",
+    "buckets": "buckets :",
+    "ips": "adresses :",
+    "expires_on": "expire le",
+    "last_used": "dernier usage",
+    "never_used": "jamais utilisé",
+    "revoke": "Révoquer",
+    "revoke_named": "Révoquer le jeton {{name}}",
+    "confirm_revoke": "Révoquer le jeton « {{name}} » ? Les scripts qui l’utilisent seront refusés immédiatement.",
+    "revoked": "Jeton révoqué.",
+    "create": {
+      "open": "Créer un jeton",
+      "title": "Nouveau jeton d’accès",
+      "intro": "Le jeton n’agit jamais au-delà de vos propres droits, et seulement dans les portées choisies.",
+      "confirm": "Créer le jeton"
+    },
+    "fields": {
+      "name": "Nom",
+      "name_required": "Le nom est obligatoire.",
+      "expires": "Expiration",
+      "expires_hint": "Obligatoire, {{days}} jours au plus.",
+      "expires_invalid": "Date d’expiration invalide.",
+      "scopes": "Portées",
+      "scopes_required": "Choisissez au moins une portée.",
+      "tables": "Tables (facultatif)",
+      "tables_hint": "Séparées par des virgules ; vide : toutes les tables que vous pouvez lire ou écrire.",
+      "buckets": "Buckets (facultatif)",
+      "buckets_hint": "Séparés par des virgules ; vide : tous les buckets accessibles.",
+      "ips": "Adresses autorisées (facultatif)",
+      "ips_hint": "Adresses IP ou plages CIDR, séparées par des virgules ; vide : toutes."
+    },
+    "scopes": {
+      "rest_read": "lire les tables (API de données)",
+      "rest_write": "écrire dans les tables",
+      "storage_read": "lire les fichiers",
+      "storage_write": "écrire des fichiers",
+      "realtime": "temps réel",
+      "graphql": "GraphQL",
+      "mcp": "serveur MCP (assistants IA)",
+      "sync": "synchronisation",
+      "payments_read": "lire les paiements",
+      "payments_write": "créer des paiements",
+      "studio_read": "Studio en lecture (admin)",
+      "studio_write": "Studio en écriture (admin)"
+    },
+    "shown": {
+      "title": "Copiez votre jeton",
+      "intro": "Voici le jeton « {{name}} ». Il ne sera plus affiché : copiez-le maintenant et gardez-le secret.",
+      "copy": "Copier",
+      "copied": "Jeton copié.",
+      "copy_failed": "Copie impossible.",
+      "done": "J’ai copié le jeton"
+    },
+    "errors": {
+      "generic": "Opération impossible.",
+      "load": "Impossible de charger les jetons.",
+      "reauthentication_required": "Une authentification récente est requise : confirmez votre mot de passe."
     }
   }
 }

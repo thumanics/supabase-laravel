@@ -4,6 +4,7 @@ use App\Helpers\ResponseServer;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\CacheResponse;
 use App\Http\Middleware\CheckUserIsBlocked;
+use App\Http\Middleware\EnforceAccessToken;
 use App\Http\Middleware\EnforceMaintenance;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureFeatureEnabled;
@@ -36,6 +37,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->prepend(HandleCors::class);
 
+        // Reverse proxies whose X-Forwarded-* headers are believed, so that
+        // $request->ip() is the client's (the address allowlist of the personal
+        // access tokens relies on it). TRUSTED_PROXIES: comma separated
+        // addresses / CIDR ranges, `*` only when the application is reachable
+        // through the proxy alone. Empty (the default) trusts none.
+        $trusted = trim((string) env('TRUSTED_PROXIES', ''));
+        $middleware->trustProxies(at: $trusted === '' ? null : ($trusted === '*' ? '*' : array_values(array_filter(array_map('trim', explode(',', $trusted))))));
+
         // Sanctum SPA mode: requests whose Origin/Referer is one of the
         // SANCTUM_STATEFUL_DOMAINS get the full session pipeline (encrypt cookies,
         // start session, CSRF check). Everything else is stateless and must carry
@@ -51,6 +60,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Traffic counters of Studio > Reports (cache only, off with
         // STUDIO_METRICS_ENABLED=false); first, so a throttled request counts too.
         $middleware->api(prepend: [RecordApiMetrics::class]);
+
+        // Scoped personal access tokens (`Bearer sl_pat_…`): validated, rate limited and
+        // scope-checked before packages/auth looks at the credentials (AuthenticateSession).
+        $middleware->api(prepend: [EnforceAccessToken::class]);
 
         // Maintenance mode (Studio > Modules de la plateforme): last of the
         // group, so after the stateful session pipeline (the administrator is

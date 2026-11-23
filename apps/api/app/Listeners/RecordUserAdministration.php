@@ -7,6 +7,7 @@ namespace App\Listeners;
 use App\Actions\Activity\RecordModelActivity;
 use App\Actions\Users\HandleBlockStatusChange;
 use App\Models\User;
+use App\Services\Tokens\AccessTokens;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Events\Dispatcher;
 use SupabaseLaravel\Auth\Events\FactorsReset;
@@ -55,11 +56,19 @@ final class RecordUserAdministration
 
     public function onSessionsRevoked(SessionRevokedByAdmin $event): void
     {
+        if ($event->user instanceof User) {
+            app(AccessTokens::class)->revokeAllFor($event->user, 'sessions_revoked');
+        }
+
         $this->record('sessions_revoked', $event->user, $event->by, "{$event->count} session(s) revoked by an administrator");
     }
 
     public function onFactorsReset(FactorsReset $event): void
     {
+        if ($event->user instanceof User) {
+            app(AccessTokens::class)->revokeAllFor($event->user, 'factors_reset');
+        }
+
         $this->record('mfa_reset', $event->user, $event->by, 'MFA factors reset by an administrator');
     }
 

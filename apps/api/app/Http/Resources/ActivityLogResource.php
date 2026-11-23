@@ -23,7 +23,8 @@ class ActivityLogResource extends JsonResource
             'subject_type' => $this->subject_type,
             'causer_id' => $this->causer_id,
             'causer_type' => $this->getCauserName(),
-            'properties' => json_decode($this->properties, true), // Convertit JSON en tableau
+            'properties' => $properties = json_decode($this->properties, true), // Convertit JSON en tableau
+            'impersonated_by' => is_array($properties) ? ($properties['impersonated_by'] ?? null) : null,
             'created_at' => $this->created_at->toDateTimeString(),
             'updated_at' => $this->updated_at->toDateTimeString(),
         ];

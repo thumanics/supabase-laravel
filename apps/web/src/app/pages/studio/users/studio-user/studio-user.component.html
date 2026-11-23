@@ -41,7 +41,21 @@
     }
   </div>
 
-  @if (user()) {
+  @if (user(); as account) {
+    <section class="flex flex-col gap-3" aria-labelledby="studio-user-impersonation">
+      <h3 id="studio-user-impersonation" class="sp-heading">{{ 'impersonation.title' | translate }}</h3>
+      <div class="sp-row">
+        <div class="sp-row__text">
+          <div>{{ 'impersonation.action' | translate }}</div>
+          <div class="sp-row__help">{{ 'impersonation.intro' | translate }}</div>
+        </div>
+        <button mat-stroked-button color="warn" type="button" data-testid="impersonate" (click)="openImpersonation()" [disabled]="busy()">
+          {{ 'impersonation.action' | translate }}
+        </button>
+      </div>
+      <vex-impersonation-history [userId]="account.id" />
+    </section>
+
     <section class="flex flex-col gap-2" aria-labelledby="studio-user-sessions">
       <div class="flex items-center gap-2">
         <h3 id="studio-user-sessions" class="sp-heading flex-1">{{ 'studio_users.tabs.sessions' | translate }}</h3>
@@ -93,6 +107,11 @@
         [disabled]="busy() || sessions().length === 0">
         {{ 'studio_users.sessions.revoke_all' | translate }}
       </button>
+    </section>
+
+    <section class="flex flex-col gap-2" aria-labelledby="studio-user-tokens">
+      <h3 id="studio-user-tokens" class="sp-heading">{{ 'access_tokens.title' | translate }}</h3>
+      <vex-access-tokens-settings [slug]="account.slug" />
     </section>
 
     <section class="flex flex-col gap-3" aria-labelledby="studio-user-security">

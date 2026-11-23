@@ -8,6 +8,7 @@ use App\Actions\Activity\RecordModelActivity;
 use App\Actions\Users\HandleBlockStatusChange;
 use App\Models\User;
 use App\Services\NotificationService;
+use App\Services\Tokens\AccessTokens;
 use Closure;
 use Illuminate\Database\DatabaseTransactionRecord;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +72,10 @@ final class UserObserver
 
     public function updated(User $user): void
     {
+        if ($user->wasChanged('password')) {
+            app(AccessTokens::class)->revokeAllFor($user, 'password_changed');
+        }
+
         // A write that blocks or unblocks the account is acknowledged as such
         // ("user blocked"), even when it also changes the profile: one
         // message per write, not "blocked" and "updated" on top of it.
@@ -87,6 +92,8 @@ final class UserObserver
 
     public function deleted(User $user): void
     {
+        app(AccessTokens::class)->revokeAllFor($user, 'user_deleted');
+
         $this->acknowledge($user, 'deleted');
     }
 
