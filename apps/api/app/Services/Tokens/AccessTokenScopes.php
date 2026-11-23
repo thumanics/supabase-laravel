@@ -210,6 +210,7 @@ class AccessTokenScopes
             || self::isUnder($path, 'api/studio/maintenance')
             || self::isUnder($path, 'api/studio/features')
             || self::isUnder($path, 'api/studio/policies')
+            || self::isUnder($path, 'api/studio/schema')
             || self::isUnder($path, 'api/studio/database/remotes')
             || self::isUnder($path, 'api/studio/log-drains')
             || self::isUnder($path, 'api/studio/alerts/channels'));

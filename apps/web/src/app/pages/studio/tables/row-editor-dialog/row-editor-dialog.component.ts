@@ -5,7 +5,9 @@ import {
   inject,
   signal
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -16,6 +18,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslateModule } from '@ngx-translate/core';
+import { Subject, debounceTime, map, switchMap } from 'rxjs';
 import {
   CellInputError,
   columnKind,
@@ -27,6 +30,8 @@ import {
   ColumnKind,
   ExposedColumn,
   ExposedTable,
+  ForeignKeyOption,
+  ForeignKeyTarget,
   GridRow
 } from '../studio-tables.model';
 import { StudioTablesService } from '../studio-tables.service';
@@ -53,11 +58,16 @@ interface EditorField {
  * value (update) or takes its database default (insert). The request goes
  * through `StudioTablesService`, i.e. /rest/v1 under the caller's RLS role;
  * a refusal stays in the dialog with its message.
+ *
+ * A foreign key column whose target is exposed gets a selector: typing
+ * searches the rows of the target (through /rest/v1, so under the caller's
+ * policies) and picking one writes its key. A bare id can still be typed.
  */
 @Component({
   selector: 'vex-studio-row-editor-dialog',
   imports: [
     ReactiveFormsModule,
+    MatAutocompleteModule,
     MatDialogModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -90,6 +100,34 @@ export class RowEditorDialogComponent {
   readonly error = signal<ErrorMessage | null>(null);
   readonly invalid = signal<Record<string, string>>({});
   readonly hasInvalid = computed(() => Object.keys(this.invalid()).length > 0);
+
+  /** Foreign key columns of the table that get the selector, by column name. */
+  readonly foreignKeys = signal<Record<string, ForeignKeyTarget>>({});
+  /** Rows proposed for each foreign key column. */
+  readonly foreignOptions = signal<Record<string, ForeignKeyOption[]>>({});
+  private readonly foreignSearch$ = new Subject<{ column: string; target: ForeignKeyTarget; term: string }>();
+
+  constructor() {
+    this.service
+      .foreignKeys(this.data.table)
+      .pipe(takeUntilDestroyed())
+      .subscribe((targets) => this.foreignKeys.set(targets));
+
+    this.foreignSearch$
+      .pipe(
+        debounceTime(250),
+        switchMap((search) =>
+          this.service.lookup(search.target, search.term).pipe(map((options) => ({ column: search.column, options })))
+        ),
+        takeUntilDestroyed()
+      )
+      .subscribe(({ column, options }) => this.foreignOptions.update((all) => ({ ...all, [column]: options })));
+  }
+
+  /** Asks for the rows of the target that match what is typed (all of them when empty). */
+  searchForeign(column: string, target: ForeignKeyTarget, term: string): void {
+    this.foreignSearch$.next({ column, target, term });
+  }
 
   save(): void {
     const values: GridRow = {};

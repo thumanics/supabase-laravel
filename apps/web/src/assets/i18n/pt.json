@@ -922,7 +922,13 @@
       "storage_s3_key_created": "Chave de acesso S3 criada",
       "storage_s3_key_revoked": "Chave de acesso S3 revogada",
       "ai_assistant_generated": "Proposta do assistente de IA",
-      "ai_assistant_refused": "Pedido ao assistente de IA recusado"
+      "ai_assistant_refused": "Pedido ao assistente de IA recusado",
+      "schema_table_created": "Tabela criada",
+      "schema_column_added": "Coluna adicionada",
+      "schema_column_renamed": "Coluna renomeada",
+      "schema_column_dropped": "Coluna eliminada",
+      "schema_relation_added": "Chave estrangeira adicionada",
+      "schema_relation_dropped": "Chave estrangeira eliminada"
     },
     "actions": {
       "created": "Criação",
@@ -949,6 +955,7 @@
       "studio_platform_features": "Studio: módulos da plataforma",
       "studio_platform_settings": "Studio: configuração da plataforma",
       "studio_policies": "Studio: políticas RLS",
+      "studio_schema": "Studio: editor de esquema",
       "studio_sms": "Studio: SMS",
       "studio_sql": "Studio: editor SQL",
       "studio_vault": "Studio: cofre de segredos",
@@ -1557,7 +1564,8 @@
         "number": "número inválido",
         "json": "JSON inválido",
         "empty": "Preencha pelo menos um campo."
-      }
+      },
+      "foreign_key": "referencia {{target}}"
     },
     "delete": {
       "title": "Eliminar linha",
@@ -1599,6 +1607,109 @@
       "toggle": "Ordenar",
       "asc": "crescente",
       "desc": "decrescente"
+    },
+    "tabs": {
+      "data": "Dados",
+      "schema": "Esquema"
+    }
+  },
+  "studio_schema": {
+    "search": "Encontrar uma tabela ou uma coluna",
+    "match_count": "Tabelas encontradas: {{count}}",
+    "read_only": "Só de leitura: a alteração do esquema está desativada nesta instalação (STUDIO_SCHEMA_WRITES).",
+    "protected": "Tabela da plataforma: só de leitura",
+    "primary_key": "Chave primária",
+    "foreign_key": "Chave estrangeira",
+    "summary": "Tabelas: {{tables}} · relações: {{relations}}",
+    "hint": "Arraste uma tabela pelo título, o fundo para se deslocar, a roda para ampliar. Clique numa relação para a selecionar.",
+    "rls": {
+      "on": "Segurança por linha ativada, regras: {{count}}",
+      "no_policy": "Segurança por linha ativada sem regra: nenhuma linha é acessível pela Data API. Adicione uma regra.",
+      "off": "Segurança por linha desativada: todas as linhas são acessíveis."
+    },
+    "actions": {
+      "create_table": "Nova tabela",
+      "add_column": "Adicionar uma coluna",
+      "remove_column": "Retirar esta coluna",
+      "rename_column": "Renomear a coluna",
+      "drop_column": "Eliminar a coluna",
+      "add_relation": "Adicionar uma chave estrangeira",
+      "drop_relation": "Eliminar a relação",
+      "add_policy": "Adicionar uma regra",
+      "table_menu": "Ações sobre {{table}}",
+      "column_menu": "Ações sobre {{column}}",
+      "zoom_in": "Ampliar",
+      "zoom_out": "Reduzir",
+      "reset_layout": "Repor a disposição",
+      "refresh": "Atualizar",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "close": "Fechar"
+    },
+    "fields": {
+      "table_name": "Nome da tabela",
+      "name_hint": "Minúsculas, algarismos e sublinhados; começa por uma letra.",
+      "primary_key": "Chave primária",
+      "created_at": "Adicionar uma coluna created_at (data de criação)",
+      "column_name": "Nome da coluna",
+      "type": "Tipo",
+      "default": "Valor por omissão",
+      "default_value": "Valor",
+      "nullable": "Aceita null",
+      "new_name": "Novo nome",
+      "column": "Coluna",
+      "target_table": "Tabela de destino",
+      "target_column": "Coluna de destino",
+      "target_hint": "Chave primária ou coluna única",
+      "on_delete": "Quando a linha de destino é eliminada"
+    },
+    "primary_keys": {
+      "bigint": "id: número gerado pela base de dados",
+      "uuid": "id: UUID gerado pela base de dados"
+    },
+    "defaults": {
+      "none": "Nenhum",
+      "literal": "Um valor",
+      "now": "Data e hora atuais",
+      "current_date": "Data atual",
+      "gen_random_uuid": "UUID aleatório"
+    },
+    "on_delete": {
+      "restrict": "Recusar a eliminação",
+      "cascade": "Eliminar também estas linhas",
+      "set_null": "Definir a coluna como null",
+      "no_action": "Recusar a eliminação (verificado no fim)",
+      "set_default": "Repor o valor por omissão da coluna"
+    },
+    "dialog": {
+      "table_title": "Nova tabela",
+      "table_hint": "A tabela é criada com a segurança por linha ativada: adicione uma regra para a abrir à Data API.",
+      "column_title": "Nova coluna de {{table}}",
+      "rename_title": "Renomear {{table}}.{{column}}",
+      "rename_cascade": "Esta coluna participa em chaves estrangeiras ({{count}}): renomeá-la também nelas",
+      "relation_title": "Nova chave estrangeira de {{table}}",
+      "relation_hint": "Escolha a coluna, depois a tabela e a coluna que ela referencia.",
+      "type_mismatch": "Os tipos não correspondem: {{source}} não pode referenciar {{target}}.",
+      "set_null_refused": "Esta coluna recusa null: escolha outra ação ou torne-a anulável."
+    },
+    "confirm": {
+      "drop_column_title": "Eliminar a coluna",
+      "drop_column": "Eliminar {{table}}.{{column}}? Os seus dados perdem-se.",
+      "drop_column_relations": "Eliminar {{table}}.{{column}}? Os seus dados perdem-se, e estas chaves estrangeiras são eliminadas com ela: {{relations}}.",
+      "drop_relation_title": "Eliminar a relação",
+      "drop_relation": "Eliminar a chave estrangeira {{relation}}? As colunas e os seus dados são mantidos."
+    },
+    "messages": {
+      "table_created": "Tabela criada com a segurança por linha ativada. Adicione uma regra para a abrir.",
+      "column_added": "Coluna adicionada.",
+      "column_renamed": "Coluna renomeada.",
+      "column_dropped": "Coluna eliminada.",
+      "relation_added": "Chave estrangeira adicionada.",
+      "relation_dropped": "Relação eliminada."
+    },
+    "errors": {
+      "load": "Não foi possível carregar o esquema.",
+      "admin_only": "O esquema está reservado aos administradores."
     }
   },
   "studio_storage": {
@@ -3149,7 +3260,7 @@
       "keys_reason": "Protegem todos os valores cifrados, incluindo os segredos guardados aqui. Nunca são mostradas.",
       "keys_how": "Altere APP_KEY e BACKUP_SETTINGS_KEY apenas no .env; uma nova APP_KEY torna ilegíveis os segredos guardados.",
       "safety_reason": "Deliberadamente não editáveis a partir da interface, para que uma sessão de administrador roubada não os possa ativar.",
-      "safety_how": "Defina STUDIO_SQL_WRITES, STUDIO_POLICY_WRITES, STUDIO_DATABASE_RESTORE ou STUDIO_CONNECTIONS_ALLOW_SUPERUSER_KILL no .env e reinicie.",
+      "safety_how": "Defina STUDIO_SQL_WRITES, STUDIO_POLICY_WRITES, STUDIO_SCHEMA_WRITES, STUDIO_DATABASE_RESTORE ou STUDIO_CONNECTIONS_ALLOW_SUPERUSER_KILL no .env e reinicie.",
       "on": "Ativado",
       "off": "Desativado",
       "not_set": "não definido"

@@ -575,6 +575,7 @@ class PlatformSettings
                 'items' => [
                     $flag('STUDIO_SQL_WRITES', 'studio.sql.allow_writes'),
                     $flag('STUDIO_POLICY_WRITES', 'studio.policies.allow_writes'),
+                    $flag('STUDIO_SCHEMA_WRITES', 'studio.schema.allow_writes'),
                     $flag('STUDIO_DATABASE_RESTORE', 'studio.database.restore_enabled'),
                     $flag('STUDIO_CONNECTIONS_ALLOW_SUPERUSER_KILL', 'studio.connections.allow_superuser_kill'),
                 ],

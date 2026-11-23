@@ -1,6 +1,6 @@
 <div class="sp-page">
   <vex-page-toolbar [title]="'studio_tables.title' | translate">
-    @if (table(); as current) {
+    @if (tabs.active() === 'data' && table(); as current) {
       <span class="studio-current sp-muted">
         {{ current.name }}
         @if (current.public) {
@@ -8,7 +8,7 @@
         }
       </span>
     }
-    @if (table()) {
+    @if (table() && tabs.active() === 'data') {
       <button
         mat-icon-button
         type="button"
@@ -30,8 +30,17 @@
       </button>
     }
   </vex-page-toolbar>
+  <header class="sp-header sp-header--tabs">
+    <div class="sp-tabbar">
+      <vex-page-tabs data-testid="studio-tables-tabs" [tabs]="pageTabs" [active]="tabs.active()" [param]="tabs.key" />
+    </div>
+  </header>
 
-
+  @if (tabs.active() === 'schema') {
+    <div class="sp-tabpanel">
+      <vex-studio-schema-diagram (changed)="onSchemaChanged()" />
+    </div>
+  } @else {
   @if (catalogueError(); as key) {
     <p role="alert" class="studio-catalogue-error sp-alert">
       {{ key | translate }}
@@ -305,5 +314,6 @@
           (page)="onPage($event)"></mat-paginator>
       </section>
     </div>
+  }
   }
 </div>

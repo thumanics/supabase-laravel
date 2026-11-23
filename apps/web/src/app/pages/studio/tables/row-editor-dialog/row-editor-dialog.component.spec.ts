@@ -1,12 +1,12 @@
 import { importProvidersFrom } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { RestResponse } from 'src/app/core/data-client/rest-types';
-import { countriesTable } from '../studio-tables.fixtures';
-import { GridRow } from '../studio-tables.model';
+import { column, countriesTable } from '../studio-tables.fixtures';
+import { ExposedTable, ForeignKeyTarget, GridRow } from '../studio-tables.model';
 import { StudioTablesService } from '../studio-tables.service';
 import {
   RowEditorDialogComponent,
@@ -59,8 +59,12 @@ describe('RowEditorDialogComponent', () => {
   beforeEach(() => {
     service = jasmine.createSpyObj<StudioTablesService>('StudioTablesService', [
       'insert',
-      'update'
+      'update',
+      'foreignKeys',
+      'lookup'
     ]);
+    service.foreignKeys.and.returnValue(of({}));
+    service.lookup.and.returnValue(of([]));
     dialogRef = jasmine.createSpyObj<
       MatDialogRef<RowEditorDialogComponent, boolean>
     >('MatDialogRef', ['close']);
@@ -189,5 +193,65 @@ describe('RowEditorDialogComponent', () => {
 
     expect(component.error()?.key).toBe('studio_tables.errors.no_row_affected');
     expect(dialogRef.close).not.toHaveBeenCalled();
+  });
+
+  describe('foreign key selector', () => {
+    const cities: ExposedTable = {
+      name: 'cities',
+      table: 'cities',
+      public: false,
+      primary_key: ['id'],
+      columns: [
+        column('id', 'int8', { primary_key: true, upsert_only: true }),
+        column('label', 'varchar'),
+        column('country_id', 'int8')
+      ]
+    };
+    const target: ForeignKeyTarget = { resource: 'countries', key: 'id', display: 'country_name', keyFilterable: true };
+
+    it('searches the rows of the target while typing and writes the key of the row picked', fakeAsync(() => {
+      service.foreignKeys.and.returnValue(of({ country_id: target }));
+      service.lookup.and.returnValue(
+        of([
+          { value: '7', label: 'France' },
+          { value: '9', label: 'Finland' }
+        ])
+      );
+      service.insert.and.returnValue(of(written([{ id: 1 }])));
+      void open({ table: cities, row: null });
+      tick();
+      fixture.detectChanges();
+
+      const host = fixture.nativeElement as HTMLElement;
+      const input = host.querySelector('input.studio-fk-input') as HTMLInputElement;
+      expect(input).not.toBeNull();
+      expect(host.querySelectorAll('input.studio-fk-input').length).toBe(1);
+      expect(host.querySelector('.studio-fk-hint')?.textContent).toContain('studio_tables.editor.foreign_key');
+
+      input.value = 'f';
+      input.dispatchEvent(new Event('input'));
+      input.value = 'fr';
+      input.dispatchEvent(new Event('input'));
+      tick(250);
+      fixture.detectChanges();
+
+      // One request for what is typed once the typing paused.
+      expect(service.lookup).toHaveBeenCalledOnceWith(target, 'fr');
+      expect(component.foreignOptions()['country_id'].map((option) => option.label)).toEqual(['France', 'Finland']);
+
+      // Picking a row writes its key, as a typed id would (an int8 travels as text).
+      type('country_id', '7');
+      type('label', 'Paris');
+      component.save();
+
+      expect(service.insert).toHaveBeenCalledOnceWith(cities, { label: 'Paris', country_id: '7' });
+    }));
+
+    it('keeps the plain input for a column that references nothing exposed', async () => {
+      await open({ table: cities, row: null });
+
+      expect((fixture.nativeElement as HTMLElement).querySelector('input.studio-fk-input')).toBeNull();
+      expect(service.lookup).not.toHaveBeenCalled();
+    });
   });
 });

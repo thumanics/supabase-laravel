@@ -1,0 +1,204 @@
+<div class="sp-bar">
+  <mat-form-field subscriptSizing="dynamic" class="schema-search-field">
+    <mat-label>{{ "studio_schema.search" | translate }}</mat-label>
+    <input
+      matInput
+      type="search"
+      class="schema-search"
+      autocomplete="off"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
+      (keydown.enter)="focusFirstMatch()" />
+  </mat-form-field>
+  @if (matches(); as found) {
+    <span class="schema-match-count sp-muted">{{ "studio_schema.match_count" | translate: { count: found.size } }}</span>
+  }
+  <span class="flex-1"></span>
+  <button
+    mat-icon-button
+    type="button"
+    [matTooltip]="'studio_schema.actions.zoom_out' | translate"
+    [attr.aria-label]="'studio_schema.actions.zoom_out' | translate"
+    (click)="zoomBy(1 / 1.2)">
+    <mat-icon svgIcon="mat:remove"></mat-icon>
+  </button>
+  <span class="schema-zoom sp-muted">{{ (zoom() * 100).toFixed(0) }} %</span>
+  <button
+    mat-icon-button
+    type="button"
+    [matTooltip]="'studio_schema.actions.zoom_in' | translate"
+    [attr.aria-label]="'studio_schema.actions.zoom_in' | translate"
+    (click)="zoomBy(1.2)">
+    <mat-icon svgIcon="mat:add"></mat-icon>
+  </button>
+  <button mat-stroked-button type="button" class="schema-reset sp-compact" (click)="resetLayout()">
+    {{ "studio_schema.actions.reset_layout" | translate }}
+  </button>
+  <button
+    mat-icon-button
+    type="button"
+    [matTooltip]="'studio_schema.actions.refresh' | translate"
+    [attr.aria-label]="'studio_schema.actions.refresh' | translate"
+    (click)="reload()">
+    <mat-icon svgIcon="mat:refresh"></mat-icon>
+  </button>
+  @if (writable()) {
+    <button mat-flat-button color="primary" type="button" class="schema-create-table" (click)="createTable()">
+      {{ "studio_schema.actions.create_table" | translate }}
+    </button>
+  }
+</div>
+
+@if (error(); as key) {
+  <p role="alert" class="schema-error sp-alert">{{ key | translate }}</p>
+}
+
+@if (snapshot(); as current) {
+  @if (!current.meta.writable) {
+    <p class="schema-read-only sp-note">{{ "studio_schema.read_only" | translate }}</p>
+  }
+
+  <div
+    class="schema-canvas"
+    [class.is-readonly]="!current.meta.writable"
+    (pointerdown)="startDrag($event, null)"
+    (pointermove)="moveDrag($event)"
+    (pointerup)="endDrag()"
+    (pointerleave)="endDrag()"
+    (wheel)="onWheel($event)">
+    <div class="schema-stage" [style.transform]="transform()">
+      <svg class="schema-links" aria-hidden="true">
+        @for (drawn of relations(); track drawn.relation.table + "." + drawn.relation.name) {
+          <path class="schema-link" [class.is-selected]="selected() === drawn.relation" [attr.d]="drawn.path" />
+          <path
+            class="schema-link-hit"
+            [attr.d]="drawn.path"
+            [attr.data-relation]="drawn.relation.name"
+            (pointerdown)="$event.stopPropagation()"
+            (click)="selected.set(drawn.relation)" />
+        }
+      </svg>
+
+      @for (table of tables(); track table.name) {
+        <section
+          class="schema-card"
+          [class.is-dimmed]="dimmed(table)"
+          [class.is-protected]="table.protected"
+          [attr.data-table]="table.name"
+          [style.left.px]="position(table).x"
+          [style.top.px]="position(table).y"
+          [style.width.px]="cardWidth"
+          [style.height.px]="height(table)">
+          <header class="schema-card__header" (pointerdown)="startDrag($event, table)">
+            <span class="schema-card__name" [title]="table.name">{{ table.name }}</span>
+            @if (table.protected) {
+              <mat-icon
+                class="schema-card__lock"
+                svgIcon="mat:lock"
+                [matTooltip]="'studio_schema.protected' | translate"></mat-icon>
+            } @else {
+              <span
+                class="sp-pill"
+                [class.sp-pill--warn]="!table.rls || table.policies === 0"
+                [matTooltip]="
+                  (!table.rls ? 'studio_schema.rls.off' : table.policies === 0 ? 'studio_schema.rls.no_policy' : 'studio_schema.rls.on')
+                    | translate: { count: table.policies }
+                ">
+                RLS
+              </span>
+            }
+            @if (current.meta.writable && !table.protected) {
+              <button
+                mat-icon-button
+                type="button"
+                class="schema-card__menu"
+                [attr.aria-label]="'studio_schema.actions.table_menu' | translate: { table: table.name }"
+                [matMenuTriggerFor]="tableMenu"
+                [matMenuTriggerData]="{ table: table }"
+                (pointerdown)="$event.stopPropagation()">
+                <mat-icon svgIcon="mat:more_vert"></mat-icon>
+              </button>
+            }
+          </header>
+          @for (column of table.columns; track column.name) {
+            <div class="schema-column" [attr.data-column]="column.name">
+              <span class="schema-column__key">
+                @if (column.primary_key) {
+                  <mat-icon svgIcon="mat:key" [matTooltip]="'studio_schema.primary_key' | translate"></mat-icon>
+                } @else if (isForeignKey(table, column)) {
+                  <mat-icon svgIcon="mat:link" [matTooltip]="'studio_schema.foreign_key' | translate"></mat-icon>
+                }
+              </span>
+              <span class="schema-column__name" [title]="column.name">{{ column.name }}</span>
+              <span class="schema-column__type" [title]="column.type">
+                {{ column.type }}{{ column.nullable ? "?" : "" }}
+              </span>
+              @if (current.meta.writable && !table.protected) {
+                <button
+                  type="button"
+                  class="schema-column__menu"
+                  [attr.aria-label]="'studio_schema.actions.column_menu' | translate: { column: column.name }"
+                  [matMenuTriggerFor]="columnMenu"
+                  [matMenuTriggerData]="{ table: table, column: column }"
+                  (pointerdown)="$event.stopPropagation()">
+                  ⋯
+                </button>
+              }
+            </div>
+          }
+        </section>
+      }
+    </div>
+  </div>
+
+  @if (selected(); as relation) {
+    <div class="schema-selected sp-bar">
+      <span class="font-mono">{{ label(relation) }}</span>
+      <span class="sp-muted">
+        {{ relation.name }} · {{ "studio_schema.fields.on_delete" | translate }}:
+        {{ "studio_schema.on_delete." + relation.on_delete | translate }}
+      </span>
+      <span class="flex-1"></span>
+      @if (removable(relation)) {
+        <button mat-stroked-button color="warn" type="button" class="schema-drop-relation sp-compact" (click)="dropRelation(relation)">
+          {{ "studio_schema.actions.drop_relation" | translate }}
+        </button>
+      }
+      <button mat-button type="button" class="sp-compact" (click)="selected.set(null)">
+        {{ "studio_schema.actions.close" | translate }}
+      </button>
+    </div>
+  }
+  <p class="sp-note">
+    {{ "studio_schema.summary" | translate: { tables: current.tables.length, relations: current.relations.length } }}
+    · {{ "studio_schema.hint" | translate }}
+  </p>
+}
+
+<mat-menu #tableMenu="matMenu">
+  <ng-template matMenuContent let-table="table">
+    <button mat-menu-item type="button" class="schema-menu-add-column" (click)="addColumn(table)">
+      {{ "studio_schema.actions.add_column" | translate }}
+    </button>
+    <button mat-menu-item type="button" class="schema-menu-add-relation" (click)="addRelation(table)">
+      {{ "studio_schema.actions.add_relation" | translate }}
+    </button>
+    <a mat-menu-item [routerLink]="policiesUrl">{{ "studio_schema.actions.add_policy" | translate }}</a>
+  </ng-template>
+</mat-menu>
+
+<mat-menu #columnMenu="matMenu">
+  <ng-template matMenuContent let-table="table" let-column="column">
+    <button mat-menu-item type="button" (click)="renameColumn(table, column)">
+      {{ "studio_schema.actions.rename_column" | translate }}
+    </button>
+    <button mat-menu-item type="button" (click)="addRelation(table, column)">
+      {{ "studio_schema.actions.add_relation" | translate }}
+    </button>
+    @if (!column.primary_key) {
+      <button mat-menu-item type="button" (click)="dropColumn(table, column)">
+        {{ "studio_schema.actions.drop_column" | translate }}
+      </button>
+    }
+  </ng-template>
+</mat-menu>

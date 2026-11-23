@@ -1,0 +1,183 @@
+<h2 mat-dialog-title>
+  {{ "studio_schema.dialog." + mode + "_title" | translate: { table: data.table?.name, column: data.column } }}
+</h2>
+
+<mat-dialog-content class="flex flex-col gap-1">
+  @if (error(); as message) {
+    <p role="alert" class="schema-dialog-error sp-alert mb-3">{{ message }}</p>
+  }
+
+  @if (mode === "table") {
+    <p class="text-xs text-secondary mb-3">{{ "studio_schema.dialog.table_hint" | translate }}</p>
+    <div class="sp-fields">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ "studio_schema.fields.table_name" | translate }}</mat-label>
+        <input
+          matInput
+          class="schema-table-name"
+          maxlength="63"
+          autocomplete="off"
+          [ngModel]="tableName()"
+          (ngModelChange)="tableName.set($event)" />
+        <mat-hint>{{ "studio_schema.fields.name_hint" | translate }}</mat-hint>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ "studio_schema.fields.primary_key" | translate }}</mat-label>
+        <mat-select [ngModel]="primaryKey()" (ngModelChange)="primaryKey.set($event)">
+          @for (key of meta.primary_keys; track key) {
+            <mat-option [value]="key">{{ "studio_schema.primary_keys." + key | translate }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <mat-checkbox class="my-2" [ngModel]="createdAt()" (ngModelChange)="createdAt.set($event)">
+      {{ "studio_schema.fields.created_at" | translate }}
+    </mat-checkbox>
+  }
+
+  @if (mode === "table" || mode === "column") {
+    @for (column of columns(); track $index; let index = $index) {
+      <div class="schema-column-row flex flex-wrap items-start gap-2 mb-2">
+        <mat-form-field subscriptSizing="dynamic" class="flex-1 min-w-[140px]">
+          <mat-label>{{ "studio_schema.fields.column_name" | translate }}</mat-label>
+          <input
+            matInput
+            class="schema-column-name"
+            maxlength="63"
+            autocomplete="off"
+            [ngModel]="column.name"
+            (ngModelChange)="patchColumn(index, { name: $event })" />
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" class="w-[150px]">
+          <mat-label>{{ "studio_schema.fields.type" | translate }}</mat-label>
+          <mat-select [ngModel]="column.type" (ngModelChange)="patchColumn(index, { type: $event })">
+            @for (type of meta.types; track type) {
+              <mat-option [value]="type">{{ type }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" class="w-[170px]">
+          <mat-label>{{ "studio_schema.fields.default" | translate }}</mat-label>
+          <mat-select [ngModel]="column.defaultKind" (ngModelChange)="patchColumn(index, { defaultKind: $event })">
+            <mat-option value="none">{{ "studio_schema.defaults.none" | translate }}</mat-option>
+            <mat-option value="literal">{{ "studio_schema.defaults.literal" | translate }}</mat-option>
+            @for (expression of expressionsFor(column.type); track expression) {
+              <mat-option [value]="expression">{{ "studio_schema.defaults." + expression | translate }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        @if (column.defaultKind === "literal") {
+          <mat-form-field subscriptSizing="dynamic" class="flex-1 min-w-[120px]">
+            <mat-label>{{ "studio_schema.fields.default_value" | translate }}</mat-label>
+            <input
+              matInput
+              maxlength="255"
+              autocomplete="off"
+              [ngModel]="column.defaultValue"
+              (ngModelChange)="patchColumn(index, { defaultValue: $event })" />
+          </mat-form-field>
+        }
+        <mat-checkbox class="mt-1" [ngModel]="column.nullable" (ngModelChange)="patchColumn(index, { nullable: $event })">
+          {{ "studio_schema.fields.nullable" | translate }}
+        </mat-checkbox>
+        @if (mode === "table") {
+          <button
+            mat-icon-button
+            type="button"
+            [attr.aria-label]="'studio_schema.actions.remove_column' | translate"
+            (click)="removeColumn(index)">
+            <mat-icon svgIcon="mat:close"></mat-icon>
+          </button>
+        }
+      </div>
+    }
+    @if (mode === "table") {
+      <button mat-stroked-button type="button" class="schema-add-column self-start sp-compact" (click)="addColumn()">
+        {{ "studio_schema.actions.add_column" | translate }}
+      </button>
+    }
+  }
+
+  @if (mode === "rename") {
+    <mat-form-field subscriptSizing="dynamic" class="mb-2">
+      <mat-label>{{ "studio_schema.fields.new_name" | translate }}</mat-label>
+      <input
+        matInput
+        class="schema-new-name"
+        maxlength="63"
+        autocomplete="off"
+        [ngModel]="newName()"
+        (ngModelChange)="newName.set($event)" />
+      <mat-hint>{{ "studio_schema.fields.name_hint" | translate }}</mat-hint>
+    </mat-form-field>
+    @if (renameRelations.length > 0) {
+      <mat-checkbox class="schema-cascade" [ngModel]="cascade()" (ngModelChange)="cascade.set($event)">
+        {{ "studio_schema.dialog.rename_cascade" | translate: { count: renameRelations.length } }}
+      </mat-checkbox>
+    }
+  }
+
+  @if (mode === "relation") {
+    <p class="text-xs text-secondary mb-3">{{ "studio_schema.dialog.relation_hint" | translate }}</p>
+    <div class="sp-fields">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ "studio_schema.fields.column" | translate }}</mat-label>
+        <mat-select class="schema-fk-column" [ngModel]="sourceColumn()" (ngModelChange)="sourceColumn.set($event)">
+          @for (column of data.table?.columns ?? []; track column.name) {
+            <mat-option [value]="column.name">{{ column.name }} · {{ column.type }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ "studio_schema.fields.target_table" | translate }}</mat-label>
+        <mat-select class="schema-fk-table" [ngModel]="targetTable()" (ngModelChange)="selectTargetTable($event)">
+          @for (table of targetTables; track table.name) {
+            <mat-option [value]="table.name">{{ table.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ "studio_schema.fields.target_column" | translate }}</mat-label>
+        <mat-select
+          class="schema-fk-target"
+          [disabled]="targetColumns().length === 0"
+          [ngModel]="targetColumn()"
+          (ngModelChange)="targetColumn.set($event)">
+          @for (column of targetColumns(); track column.name) {
+            <mat-option [value]="column.name">{{ column.name }} · {{ column.type }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>{{ "studio_schema.fields.target_hint" | translate }}</mat-hint>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ "studio_schema.fields.on_delete" | translate }}</mat-label>
+        <mat-select [ngModel]="onDelete()" (ngModelChange)="onDelete.set($event)">
+          @for (action of meta.on_delete; track action) {
+            <mat-option [value]="action">{{ "studio_schema.on_delete." + action | translate }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    @if (typeMismatch()) {
+      <p role="alert" class="schema-fk-mismatch sp-alert mt-3">
+        {{ "studio_schema.dialog.type_mismatch" | translate: { source: source()?.type, target: target()?.type } }}
+      </p>
+    }
+    @if (setNullRefused()) {
+      <p role="alert" class="sp-alert mt-3">{{ "studio_schema.dialog.set_null_refused" | translate }}</p>
+    }
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="cancel()">{{ "studio_schema.actions.cancel" | translate }}</button>
+  <button
+    mat-flat-button
+    color="primary"
+    type="button"
+    class="schema-dialog-save"
+    [disabled]="!valid() || saving()"
+    (click)="save()">
+    {{ "studio_schema.actions.save" | translate }}
+  </button>
+</mat-dialog-actions>

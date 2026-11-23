@@ -26,6 +26,27 @@
   @for (field of fields; track field.column.name) {
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
       <mat-label>{{ field.column.name }}</mat-label>
+      @if (foreignKeys()[field.column.name]; as target) {
+        <input
+          matInput
+          type="text"
+          class="studio-fk-input"
+          autocomplete="off"
+          [formControl]="field.control"
+          [matAutocomplete]="foreignAuto"
+          (focus)="searchForeign(field.column.name, target, field.control.value)"
+          (input)="searchForeign(field.column.name, target, field.control.value)" />
+        <mat-autocomplete #foreignAuto="matAutocomplete" (optionSelected)="field.control.markAsDirty()">
+          @for (option of foreignOptions()[field.column.name] ?? []; track option.value) {
+            <mat-option class="studio-fk-option" [value]="option.value">
+              {{ option.label || option.value }}
+              @if (option.label) {
+                <span class="sp-type">{{ target.key }} = {{ option.value }}</span>
+              }
+            </mat-option>
+          }
+        </mat-autocomplete>
+      } @else {
       @switch (field.widget) {
         @case ("bool") {
           <mat-select [formControl]="field.control" (selectionChange)="field.control.markAsDirty()">
@@ -65,7 +86,13 @@
             [formControl]="field.control" />
         }
       }
+      }
       <mat-hint>
+        @if (foreignKeys()[field.column.name]; as target) {
+          <span class="studio-fk-hint">
+            {{ "studio_tables.editor.foreign_key" | translate: { target: target.resource + "." + (target.display ?? target.key) } }} ·
+          </span>
+        }
         {{ field.column.type }}{{ field.column.array ? "[]" : "" }}
         @if (field.column.nullable) {
           · {{ "studio_tables.editor.nullable" | translate }}

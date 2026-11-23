@@ -61,6 +61,7 @@ use App\Http\Controllers\Studio\PlatformFeaturesController;
 use App\Http\Controllers\Studio\PlatformSettingsController;
 use App\Http\Controllers\Studio\PolicyController;
 use App\Http\Controllers\Studio\ReportsController;
+use App\Http\Controllers\Studio\SchemaController;
 use App\Http\Controllers\Studio\SmsController;
 use App\Http\Controllers\Studio\SqlController;
 use App\Http\Controllers\Studio\StorageS3KeysController;
@@ -222,6 +223,18 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
         Route::post('/studio/policies', [PolicyController::class, 'store'])->middleware('throttle:60,1')->name('studio.policies.store');
         Route::put('/studio/policies/{table}/rls', [PolicyController::class, 'rls'])->middleware('throttle:60,1')->name('studio.policies.rls');
         Route::delete('/studio/policies/{table}/{policy}', [PolicyController::class, 'destroy'])->middleware('throttle:60,1')->name('studio.policies.destroy');
+
+        // Studio > Tables > Schema: read always; a change needs config studio.schema.allow_writes
+        // and a recent authentication, and is never reachable with a token.
+        Route::get('/studio/schema', [SchemaController::class, 'index'])->middleware('throttle:60,1')->name('studio.schema.index');
+        Route::prefix('studio/schema/tables')->name('studio.schema.')->middleware(['auth.reauth', 'throttle:30,1'])->group(function () {
+            Route::post('/', [SchemaController::class, 'storeTable'])->name('tables.store');
+            Route::post('/{table}/columns', [SchemaController::class, 'storeColumn'])->name('columns.store');
+            Route::patch('/{table}/columns/{column}', [SchemaController::class, 'renameColumn'])->name('columns.rename');
+            Route::delete('/{table}/columns/{column}', [SchemaController::class, 'destroyColumn'])->name('columns.destroy');
+            Route::post('/{table}/foreign-keys', [SchemaController::class, 'storeForeignKey'])->name('foreign-keys.store');
+            Route::delete('/{table}/foreign-keys/{constraint}', [SchemaController::class, 'destroyForeignKey'])->name('foreign-keys.destroy');
+        });
 
         // Studio > Database: WAL archiving (point in time), replica and backups.
         Route::get('/studio/database/status', DatabaseStatusController::class)->name('studio.database.status');

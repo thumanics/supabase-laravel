@@ -113,3 +113,24 @@ export interface GridQuery {
 }
 
 export type GridRow = Record<string, unknown>;
+
+/**
+ * Where a foreign key column of the edited table points, when the target is
+ * a table the Data API exposes: the row editor then proposes its rows
+ * instead of asking for a bare id.
+ */
+export interface ForeignKeyTarget {
+  /** Name of the target under /rest/v1. */
+  resource: string;
+  /** Referenced column: the value written in the foreign key. */
+  key: string;
+  /** Column shown and searched (`name`, `title`, `label`, `email`); null: the key alone. */
+  display: string | null;
+  /** The key accepts a filter: without a display column, the search is an exact match on it. */
+  keyFilterable: boolean;
+}
+
+export interface ForeignKeyOption {
+  value: string;
+  label: string;
+}

@@ -48,6 +48,9 @@ import {
 } from './studio-tables.model';
 import { StudioTablesService } from './studio-tables.service';
 import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
+import { PageTab, PageTabsComponent } from '../../../shared/page-tabs/page-tabs.component';
+import { tabQuery } from '../../../shared/tab-query/tab-query';
+import { SchemaDiagramComponent } from './schema/schema-diagram.component';
 
 interface GridColumn {
   column: ExposedColumn;
@@ -71,6 +74,8 @@ const DEFAULT_PAGE_SIZE = 25;
   selector: 'vex-studio-tables',
   imports: [
     PageToolbarComponent,
+    PageTabsComponent,
+    SchemaDiagramComponent,
     FormsModule,
     MatButtonModule,
     MatChipsModule,
@@ -97,6 +102,13 @@ export class StudioTablesComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly locale = inject(LOCALE_ID);
+
+  /** `?tab=data` (the grid, by default) or `?tab=schema` (the diagram of the tables and their relations). */
+  readonly tabs = tabQuery(() => ['data', 'schema']);
+  readonly pageTabs: PageTab[] = [
+    { key: 'data', label: 'studio_tables.tabs.data', blank: true },
+    { key: 'schema', label: 'studio_tables.tabs.schema' }
+  ];
 
   readonly operators = GRID_FILTER_OPERATORS;
   private readonly allPageSizes = [10, 25, 50, 100];
@@ -262,6 +274,28 @@ export class StudioTablesComponent {
       replaceUrl: true
     });
     this.refresh();
+  }
+
+  /**
+   * The schema designer changed a table: the catalogue of the grid is read
+   * again (a column added to an exposed table shows up without a reload).
+   */
+  onSchemaChanged(): void {
+    this.service.relations(true);
+    this.service
+      .tables(true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (tables) => {
+          this.tables.set(tables);
+          const current = tables.find((table) => table.name === this.table()?.name);
+          if (current) {
+            this.table.set(current);
+          }
+        },
+        // The diagram already shows the change; the grid keeps what it had.
+        error: () => undefined
+      });
   }
 
   refresh(): void {

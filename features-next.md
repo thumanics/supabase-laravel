@@ -50,7 +50,7 @@ Légende des tailles : **S** quelques jours, **M** une à deux semaines,
 | 12 | **Hooks d'authentification** | Personnaliser l'inscription ou la connexion (ajouter un rôle selon le domaine, refuser un pays) sans toucher au code du paquet. **Statut : fait (Studio › Hooks d'authentification : avant inscription, claims du jeton d'accès, après connexion, envoi des e-mails et des SMS ; fonction PostgreSQL sous rôle dédié avec délai maximal, ou webhook https signé façon Standard Webhooks ; échec ouvert ou fermé par hook ; bouton de test).** | M |
 | 13 | **Fournisseurs d'identité personnalisés** et **authentification tierce** | Accepter les jetons d'un système d'identité existant d'un ministère ou d'une banque. Le SSO OpenID Connect en couvre déjà une partie. **Statut : fait (Studio › Fournisseurs d'identité : connexion OpenID Connect générique avec bouton « Se connecter avec … », et émetteurs de jetons tiers acceptés par l'API de données et le stockage sous les règles d'accès par ligne ; le temps réel n'accepte pas encore ces jetons).** | M |
 | 14 | **Serveur OAuth 2.1** | Faire de la plateforme le fournisseur d'identité commun à plusieurs applications d'un même client. Fort intérêt pour les institutions. **Statut : fait (serveur d'autorisation OAuth 2.1 pour les clients tiers et MCP, Studio › Applications OAuth).** | L |
-| 15 | **Concepteur visuel de schéma** et **sélecteur de clés étrangères** | Créer tables et relations à la souris : rend la plateforme utilisable par un non-développeur. | M |
+| 15 | **Concepteur visuel de schéma** et **sélecteur de clés étrangères** | Créer tables et relations à la souris : rend la plateforme utilisable par un non-développeur. **Statut : fait (Studio › Tables, onglet Schéma : diagramme des tables du schéma public avec leurs relations, cartes déplaçables et mémorisées, zoom et recherche ; création de table avec la sécurité par ligne activée, ajout, renommage et suppression de colonne, ajout et suppression de clé étrangère avec le sélecteur table cible puis colonne cible ; désactivé par défaut, `STUDIO_SCHEMA_WRITES=true` pour l'ouvrir ; les tables de la plateforme restent en lecture seule ; dans l'éditeur de lignes, une colonne de clé étrangère propose les lignes de la table cible). Une nouvelle table n'est servie par `/rest/v1` qu'une fois déclarée dans `rest.resources` et ouverte aux rôles dans `rls.grants`.** | M |
 | 16 | **Schémas déclaratifs et CLI** | Décrire la base en fichiers SQL versionnés, générer les migrations, déployer depuis le terminal. | L |
 | 17 | **Branches de base de données** | Tester un changement de schéma sur une copie avant la production. La pile de restauration (pgBackRest) facilite la copie. | L |
 | 18 | **Broadcast depuis la base** et **relecture du broadcast** | Diffuser un message temps réel depuis un déclencheur SQL ; relire les messages manqués d'un canal privé (utile après une coupure, en complément du hors-ligne). **Statut : fait (fonctions SQL `realtime.send()` et `realtime.broadcast_changes()` relayées par `realtime:listen` ; relecture `GET /realtime/v1/replay` soumise à la règle du canal privé, messages conservés 3 jours ; option `replay` du client JavaScript).** | M |
@@ -227,13 +227,13 @@ Le numéro renvoie aux tableaux des sections 2 à 4.
 
 | Fonctionnalité | État | Remarque |
 |---|---|---|
-| Foreign Key Selector | ⬜ | n° 15 |
+| Foreign Key Selector | ✅ | dans le concepteur de schéma (table cible, colonne cible, action à la suppression) et dans l'éditeur de lignes (recherche des lignes de la table cible) (n° 15) |
 | Health Check Advisors | 🟡 | état des services sur le tableau de bord ; pas d'analyse des erreurs |
 | Log Drains | ✅ | HTTP, Loki, Sentry, S3 (n° 8) |
 | Policy Templates | ✅ | modèles dans l'éditeur de règles (n° 5) |
 | Security & Performance Advisor | ✅ | conseiller calculé à partir du catalogue de la base (n° 4) |
 | SQL Editor | ✅ | lecture seule par défaut, sur le réplica |
-| Visual Schema Designer | ⬜ | n° 15 |
+| Visual Schema Designer | ✅ | Studio › Tables › Schéma : diagramme, création de tables, colonnes et relations, sécurité par ligne activée à la création (n° 15) |
 
 ### Vecteurs (2)
 
@@ -246,13 +246,13 @@ Le numéro renvoie aux tableaux des sections 2 à 4.
 
 | État | Nombre |
 |---|---|
-| ✅ en place | 51 |
+| ✅ en place | 53 |
 | 🟡 partiel ou équivalent | 8 |
-| ⬜ à faire | 7 |
+| ⬜ à faire | 5 |
 | ➖ hors cible | 23 (dont les 4 fonctions Edge, reportées, et la bibliothèque Flutter, retirée) |
 | **Total** | **89** |
 
-Sur les 66 fonctionnalités pertinentes pour vos marchés (hors ➖), 51 sont en
+Sur les 66 fonctionnalités pertinentes pour vos marchés (hors ➖), 53 sont en
 place et 8 en partie : la pile couvre plus des quatre cinquièmes de ce que
 Supabase propose d'utile, sans compter le mode hors ligne que Supabase n'a pas.
-Les 7 restantes sont classées par priorité dans la section 3.
+Les 5 restantes sont classées par priorité dans la section 3.

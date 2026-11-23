@@ -65,6 +65,44 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Schema designer (Studio > Tables > Schema, /api/studio/schema)
+    |--------------------------------------------------------------------------
+    |
+    | Administrators always read the tables of the `public` schema and their
+    | foreign keys. With `allow_writes` (STUDIO_SCHEMA_WRITES=true) they also
+    | create tables, add / rename / drop columns and add / drop foreign keys:
+    | the statements are built from validated names and whitelisted types,
+    | never from free SQL, and every change is logged.
+    |
+    | Tables that hold secrets (realtime.unpublishable, studio.ai.refused_tables)
+    | are never listed nor targeted. `protected_tables` (names or `*`
+    | patterns): the tables of the platform itself, shown read-only; a new
+    | table may still reference them (owner_id -> users.id).
+    |
+    */
+
+    'schema' => [
+        'allow_writes' => (bool) env('STUDIO_SCHEMA_WRITES', false),
+        'lock_timeout_ms' => 5000,
+        // The longest one statement of a change may run (a default that
+        // rewrites the table, the validation of a foreign key, its index).
+        'statement_timeout_ms' => 15000,
+        'max_columns' => 60,
+        // The tables of the platform a foreign key may reference (names or
+        // `*` patterns), by their primary key, with cascade or set null.
+        'referencable_tables' => ['users'],
+        'protected_tables' => [
+            'users', 'roles', 'permissions', 'model_has_*', 'role_has_permissions', 'menus', 'categories', 'countries',
+            'modules', 'module_*', 'notifications', 'media', 'documents', 'languages', 'language_lines', 'user_languages',
+            'preferences', 'themes', 'colors', 'dynamic_routes', 'generate_ids', 'temporyfiles', 'employees', 'messages',
+            'conversations', 'conversation_user', 'impersonations', 'email_templates', 'app_settings_media',
+            'accounting_*', 'alert_*', 'backup_*', 'database_restore_requests', 'chat_*', 'cron_*', 'log_drain*', 'payment*', 'sms_*', 'storage_*', 'studio_*',
+            'realtime_*', 'vector_*', 'pulse_*', 'spatial_ref_sys',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Database (Studio > Database, /api/studio/database)
     |--------------------------------------------------------------------------
     |

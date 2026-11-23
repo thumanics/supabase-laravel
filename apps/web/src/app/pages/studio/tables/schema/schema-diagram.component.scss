@@ -1,0 +1,168 @@
+:host {
+  display: block;
+}
+
+.schema-search-field {
+  width: 260px;
+  max-width: 100%;
+}
+
+.schema-zoom {
+  min-width: 48px;
+  text-align: center;
+}
+
+// The viewport: what overflows is reached by panning, never by scrolling.
+.schema-canvas {
+  position: relative;
+  height: calc(100vh - 290px);
+  min-height: 360px;
+  overflow: hidden;
+  border: 1px solid var(--vex-foreground-divider, #e5e5e5);
+  border-radius: var(--vex-control-radius, 6px);
+  background-image: radial-gradient(var(--vex-foreground-divider, #e5e5e5) 1px, transparent 1px);
+  background-size: 20px 20px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.schema-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.schema-links {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+}
+
+.schema-link {
+  fill: none;
+  stroke: var(--vex-foreground-secondary-text, #6b6b6b);
+  stroke-width: 1.5;
+  pointer-events: none;
+
+  &.is-selected {
+    stroke: var(--vex-color-primary-600, #4f46e5);
+    stroke-width: 2.5;
+  }
+}
+
+// A wide invisible stroke: a 1.5px curve cannot be clicked.
+.schema-link-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  cursor: pointer;
+}
+
+.schema-card {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--vex-foreground-divider, #e5e5e5);
+  border-radius: var(--vex-control-radius, 6px);
+  background: var(--vex-background-card, #fff);
+  font-size: 12px;
+  cursor: default;
+
+  &.is-dimmed {
+    opacity: 0.3;
+  }
+}
+
+.schema-card__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 4px 0 10px;
+  border-bottom: 1px solid var(--vex-foreground-divider, #e5e5e5);
+  font-weight: 600;
+  cursor: move;
+}
+
+.schema-card__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schema-card__lock {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  font-size: 16px;
+}
+
+.schema-card__menu {
+  --mdc-icon-button-state-layer-size: 28px;
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+}
+
+.schema-column {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 6px 0 4px;
+}
+
+.schema-column__key {
+  flex: none;
+  width: 16px;
+  height: 16px;
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+  }
+}
+
+.schema-column__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schema-column__type {
+  flex: none;
+  max-width: 96px;
+  overflow: hidden;
+  color: var(--vex-foreground-secondary-text, #6b6b6b);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schema-column__menu {
+  flex: none;
+  width: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.45;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}

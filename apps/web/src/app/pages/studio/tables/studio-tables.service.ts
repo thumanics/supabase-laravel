@@ -1,14 +1,18 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, shareReplay, throwError } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, shareReplay, take, throwError } from 'rxjs';
 import { DATA_API_URL, DataClient } from 'src/app/core/data-client/data-client.service';
 import { RestFilterBuilder } from 'src/app/core/data-client/rest-query-builder';
 import { RestResponse } from 'src/app/core/data-client/rest-types';
+import { OPS_API_URL } from '../ops/ops-http';
 import { columnKind } from './column-kind';
+import { SchemaRelation } from './schema/schema.model';
 import {
   Envelope,
   ExposedColumn,
   ExposedTable,
+  ForeignKeyOption,
+  ForeignKeyTarget,
   GridFilter,
   GridQuery,
   GridRow,
@@ -29,7 +33,10 @@ export class StudioTablesService {
   private readonly db = inject(DataClient);
   private readonly baseUrl = inject(DATA_API_URL);
 
+  private readonly apiUrl = inject(OPS_API_URL);
+
   private catalogue$?: Observable<ExposedTable[]>;
+  private relations$?: Observable<SchemaRelation[]>;
 
   /** Every exposed table, cached for the session (`reload` to refresh). */
   tables(reload = false): Observable<ExposedTable[]> {
@@ -58,6 +65,65 @@ export class StudioTablesService {
         { withCredentials: true }
       )
       .pipe(map((envelope) => envelope.data));
+  }
+
+  /**
+   * The foreign keys of the `public` schema (`GET /api/studio/schema`),
+   * cached for the session. They only make the row editor more comfortable:
+   * a failure resolves to none and the editor keeps its plain inputs.
+   */
+  relations(reload = false): Observable<SchemaRelation[]> {
+    if (!this.relations$ || reload) {
+      this.relations$ = this.http
+        .get<{ data: { relations: SchemaRelation[] } }>(`${this.apiUrl}/studio/schema`, {
+          withCredentials: true
+        })
+        .pipe(
+          map((body) => body.data.relations),
+          catchError(() => of<SchemaRelation[]>([])),
+          shareReplay(1)
+        );
+    }
+    return this.relations$;
+  }
+
+  /** The foreign key columns of a table whose target is exposed, by column name. */
+  foreignKeys(table: ExposedTable): Observable<Record<string, ForeignKeyTarget>> {
+    return forkJoin([this.tables().pipe(take(1)), this.relations().pipe(take(1))]).pipe(
+      map(([tables, relations]) => foreignKeyTargets(table, tables, relations)),
+      catchError(() => of<Record<string, ForeignKeyTarget>>({}))
+    );
+  }
+
+  /**
+   * Rows of the target a foreign key may take, through /rest/v1 under the
+   * caller's own role: a row a policy hides is never proposed.
+   */
+  lookup(target: ForeignKeyTarget, term: string): Observable<ForeignKeyOption[]> {
+    return this.lookupRequest(target, term).pipe(
+      map((response) =>
+        (response.data ?? []).map((row) => ({
+          value: String(row[target.key]),
+          label: target.display ? String(row[target.display] ?? '') : ''
+        }))
+      )
+    );
+  }
+
+  /** Builds (without sending) the request of a lookup, see `rowsRequest`. */
+  lookupRequest(target: ForeignKeyTarget, term: string): RestFilterBuilder<GridRow> {
+    const builder = this.db
+      .from<GridRow>(target.resource)
+      .select(target.display ? `${target.key},${target.display}` : target.key);
+    const needle = term.trim();
+    if (needle !== '') {
+      if (target.display) {
+        builder.ilike(target.display, wildcard(needle));
+      } else if (target.keyFilterable) {
+        builder.eq(target.key, needle);
+      }
+    }
+    return builder.limit(FOREIGN_KEY_OPTIONS);
   }
 
   /** The page of rows a grid state asks for, with the exact count. */
@@ -108,6 +174,45 @@ export class StudioTablesService {
     // `return=representation`: an empty answer means a policy hid the row.
     return builder.select();
   }
+}
+
+const FOREIGN_KEY_OPTIONS = 10;
+const DISPLAY_COLUMNS = ['name', 'title', 'label', 'email'];
+
+/**
+ * Which columns of `table` are single-column foreign keys to a table the
+ * Data API exposes, and how the rows of that target are shown: by the first
+ * of `name` / `title` / `label` / `email` that is a filterable text column,
+ * otherwise by the referenced key alone.
+ */
+export function foreignKeyTargets(
+  table: ExposedTable,
+  tables: readonly ExposedTable[],
+  relations: readonly SchemaRelation[]
+): Record<string, ForeignKeyTarget> {
+  const targets: Record<string, ForeignKeyTarget> = {};
+  for (const relation of relations) {
+    if (relation.table !== table.table || relation.columns.length !== 1) {
+      continue;
+    }
+    const target = tables.find((candidate) => candidate.table === relation.foreign_table);
+    const key = target?.columns.find((column) => column.name === relation.foreign_columns[0]);
+    if (!target || !key) {
+      continue;
+    }
+    const display = DISPLAY_COLUMNS.find((name) =>
+      target.columns.some(
+        (column) => column.name === name && column.filterable && !column.array && columnKind(column) === 'text'
+      )
+    );
+    targets[relation.columns[0]] = {
+      resource: target.name,
+      key: key.name,
+      display: display ?? null,
+      keyFilterable: key.filterable
+    };
+  }
+  return targets;
 }
 
 /** Column filters → PostgREST operators (`col=eq.v`, `col=is.null`...). */

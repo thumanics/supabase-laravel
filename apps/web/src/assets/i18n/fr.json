@@ -934,7 +934,13 @@
       "storage_s3_key_created": "Clé d’accès S3 créée",
       "storage_s3_key_revoked": "Clé d’accès S3 révoquée",
       "ai_assistant_generated": "Proposition de l’assistant IA",
-      "ai_assistant_refused": "Demande à l’assistant IA refusée"
+      "ai_assistant_refused": "Demande à l’assistant IA refusée",
+      "schema_table_created": "Table créée",
+      "schema_column_added": "Colonne ajoutée",
+      "schema_column_renamed": "Colonne renommée",
+      "schema_column_dropped": "Colonne supprimée",
+      "schema_relation_added": "Clé étrangère ajoutée",
+      "schema_relation_dropped": "Clé étrangère supprimée"
     },
     "actions": {
       "created": "Création",
@@ -961,6 +967,7 @@
       "studio_platform_features": "Studio : modules de la plateforme",
       "studio_platform_settings": "Studio : configuration de la plateforme",
       "studio_policies": "Studio : règles RLS",
+      "studio_schema": "Studio : concepteur de schéma",
       "studio_sms": "Studio : SMS",
       "studio_sql": "Studio : éditeur SQL",
       "studio_vault": "Studio : coffre de secrets",
@@ -1557,7 +1564,8 @@
         "number": "nombre invalide",
         "json": "JSON invalide",
         "empty": "Renseignez au moins un champ."
-      }
+      },
+      "foreign_key": "référence {{target}}"
     },
     "delete": {
       "title": "Supprimer la ligne",
@@ -1599,6 +1607,109 @@
       "toggle": "Trier",
       "asc": "croissant",
       "desc": "décroissant"
+    },
+    "tabs": {
+      "data": "Données",
+      "schema": "Schéma"
+    }
+  },
+  "studio_schema": {
+    "search": "Trouver une table ou une colonne",
+    "match_count": "Tables trouvées : {{count}}",
+    "read_only": "Lecture seule : la modification du schéma est désactivée sur cette installation (STUDIO_SCHEMA_WRITES).",
+    "protected": "Table de la plateforme : lecture seule",
+    "primary_key": "Clé primaire",
+    "foreign_key": "Clé étrangère",
+    "summary": "Tables : {{tables}} · relations : {{relations}}",
+    "hint": "Déplacez une table par son titre, le fond pour vous déplacer, la molette pour zoomer. Cliquez sur une relation pour la sélectionner.",
+    "rls": {
+      "on": "Sécurité par ligne activée, règles : {{count}}",
+      "no_policy": "Sécurité par ligne activée sans règle : aucune ligne n'est accessible par la Data API. Ajoutez une règle.",
+      "off": "Sécurité par ligne désactivée : toutes les lignes sont accessibles."
+    },
+    "actions": {
+      "create_table": "Nouvelle table",
+      "add_column": "Ajouter une colonne",
+      "remove_column": "Retirer cette colonne",
+      "rename_column": "Renommer la colonne",
+      "drop_column": "Supprimer la colonne",
+      "add_relation": "Ajouter une clé étrangère",
+      "drop_relation": "Supprimer la relation",
+      "add_policy": "Ajouter une règle",
+      "table_menu": "Actions sur {{table}}",
+      "column_menu": "Actions sur {{column}}",
+      "zoom_in": "Zoom avant",
+      "zoom_out": "Zoom arrière",
+      "reset_layout": "Réinitialiser la disposition",
+      "refresh": "Actualiser",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "close": "Fermer"
+    },
+    "fields": {
+      "table_name": "Nom de la table",
+      "name_hint": "Minuscules, chiffres et tirets bas ; commence par une lettre.",
+      "primary_key": "Clé primaire",
+      "created_at": "Ajouter une colonne created_at (date de création)",
+      "column_name": "Nom de la colonne",
+      "type": "Type",
+      "default": "Valeur par défaut",
+      "default_value": "Valeur",
+      "nullable": "Accepte null",
+      "new_name": "Nouveau nom",
+      "column": "Colonne",
+      "target_table": "Table cible",
+      "target_column": "Colonne cible",
+      "target_hint": "Clé primaire ou colonne unique",
+      "on_delete": "Quand la ligne cible est supprimée"
+    },
+    "primary_keys": {
+      "bigint": "id : nombre généré par la base",
+      "uuid": "id : UUID généré par la base"
+    },
+    "defaults": {
+      "none": "Aucune",
+      "literal": "Une valeur",
+      "now": "Date et heure courantes",
+      "current_date": "Date du jour",
+      "gen_random_uuid": "UUID aléatoire"
+    },
+    "on_delete": {
+      "restrict": "Refuser la suppression",
+      "cascade": "Supprimer aussi ces lignes",
+      "set_null": "Mettre la colonne à null",
+      "no_action": "Refuser la suppression (vérifié à la fin)",
+      "set_default": "Remettre la colonne à sa valeur par défaut"
+    },
+    "dialog": {
+      "table_title": "Nouvelle table",
+      "table_hint": "La table est créée avec la sécurité par ligne activée : ajoutez une règle pour l'ouvrir à la Data API.",
+      "column_title": "Nouvelle colonne de {{table}}",
+      "rename_title": "Renommer {{table}}.{{column}}",
+      "rename_cascade": "Cette colonne participe à des clés étrangères ({{count}}) : la renommer aussi dans celles-ci",
+      "relation_title": "Nouvelle clé étrangère de {{table}}",
+      "relation_hint": "Choisissez la colonne, puis la table et la colonne qu'elle référence.",
+      "type_mismatch": "Les types ne correspondent pas : {{source}} ne peut pas référencer {{target}}.",
+      "set_null_refused": "Cette colonne refuse null : choisissez une autre action ou rendez-la nullable."
+    },
+    "confirm": {
+      "drop_column_title": "Supprimer la colonne",
+      "drop_column": "Supprimer {{table}}.{{column}} ? Ses données sont perdues.",
+      "drop_column_relations": "Supprimer {{table}}.{{column}} ? Ses données sont perdues, et ces clés étrangères sont supprimées avec elle : {{relations}}.",
+      "drop_relation_title": "Supprimer la relation",
+      "drop_relation": "Supprimer la clé étrangère {{relation}} ? Les colonnes et leurs données sont conservées."
+    },
+    "messages": {
+      "table_created": "Table créée avec la sécurité par ligne activée. Ajoutez une règle pour l'ouvrir.",
+      "column_added": "Colonne ajoutée.",
+      "column_renamed": "Colonne renommée.",
+      "column_dropped": "Colonne supprimée.",
+      "relation_added": "Clé étrangère ajoutée.",
+      "relation_dropped": "Relation supprimée."
+    },
+    "errors": {
+      "load": "Le schéma n'a pas pu être chargé.",
+      "admin_only": "Le schéma est réservé aux administrateurs."
     }
   },
   "studio_storage": {
@@ -3149,7 +3260,7 @@
       "keys_reason": "Elles protègent toutes les valeurs chiffrées, dont les secrets enregistrés ici. Elles ne sont jamais affichées.",
       "keys_how": "Modifiez APP_KEY et BACKUP_SETTINGS_KEY uniquement dans le .env ; une nouvelle APP_KEY rend les secrets enregistrés illisibles.",
       "safety_reason": "Volontairement non modifiables depuis l’interface, pour qu’une session d’administrateur volée ne puisse pas les activer.",
-      "safety_how": "Définissez STUDIO_SQL_WRITES, STUDIO_POLICY_WRITES, STUDIO_DATABASE_RESTORE ou STUDIO_CONNECTIONS_ALLOW_SUPERUSER_KILL dans le .env, puis redémarrez.",
+      "safety_how": "Définissez STUDIO_SQL_WRITES, STUDIO_POLICY_WRITES, STUDIO_SCHEMA_WRITES, STUDIO_DATABASE_RESTORE ou STUDIO_CONNECTIONS_ALLOW_SUPERUSER_KILL dans le .env, puis redémarrez.",
       "on": "Activé",
       "off": "Désactivé",
       "not_set": "non défini"

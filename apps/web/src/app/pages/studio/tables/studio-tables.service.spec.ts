@@ -9,7 +9,9 @@ import { DATA_API_URL } from 'src/app/core/data-client/data-client.service';
 import { RestRequest } from 'src/app/core/data-client/rest-types';
 import { column, countriesTable } from './studio-tables.fixtures';
 import { GridQuery, TableSecurity } from './studio-tables.model';
-import { StudioTablesService } from './studio-tables.service';
+import { StudioTablesService, foreignKeyTargets } from './studio-tables.service';
+import { OPS_API_URL } from '../ops/ops-http';
+import { SchemaRelation } from './schema/schema.model';
 
 /** Decoded `[key, value]` pairs of a request, in order (keys may repeat). */
 function params(request: RestRequest): [string, string][] {
@@ -34,7 +36,8 @@ describe('StudioTablesService', () => {
       providers: [
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        { provide: DATA_API_URL, useValue: base }
+        { provide: DATA_API_URL, useValue: base },
+        { provide: OPS_API_URL, useValue: 'http://api.test/api' }
       ]
     });
     service = TestBed.inject(StudioTablesService);
@@ -328,6 +331,94 @@ describe('StudioTablesService', () => {
         /no value for its key id/
       );
       http.expectNone(() => true);
+    });
+  });
+
+  describe('foreign keys', () => {
+    const cities = {
+      name: 'towns',
+      table: 'cities',
+      public: false,
+      primary_key: ['id'],
+      columns: [column('id', 'int8', { primary_key: true }), column('country_id', 'int8'), column('mayor_id', 'int8'), column('zone_id', 'int8')]
+    };
+    const people = {
+      name: 'people',
+      table: 'persons',
+      public: false,
+      primary_key: ['id'],
+      columns: [column('id', 'int8', { primary_key: true, filterable: false }), column('title', 'int4'), column('email', 'varchar', { filterable: false })]
+    };
+    const relation = (columnName: string, foreignTable: string, foreignColumns = ['id']): SchemaRelation => ({
+      name: `cities_${columnName}_fkey`,
+      table: 'cities',
+      columns: [columnName],
+      foreign_table: foreignTable,
+      foreign_columns: foreignColumns,
+      on_delete: 'restrict'
+    });
+
+    it('maps a foreign key to the exposed table it references and guesses the column shown', () => {
+      const targets = foreignKeyTargets(
+        cities,
+        [cities, people, { ...countriesTable(), columns: [...countriesTable().columns, column('name', 'varchar')] }],
+        [
+          relation('country_id', 'countries'),
+          relation('mayor_id', 'persons'),
+          // Not exposed, or a relation of another table: the plain input stays.
+          relation('zone_id', 'zones'),
+          { ...relation('id', 'countries'), table: 'elsewhere' }
+        ]
+      );
+
+      expect(targets).toEqual({
+        country_id: { resource: 'countries', key: 'id', display: 'name', keyFilterable: true },
+        // `title` is not a text, `email` cannot be filtered: the key alone, under the name of the resource.
+        mayor_id: { resource: 'people', key: 'id', display: null, keyFilterable: false }
+      });
+    });
+
+    it('searches the display column through the Data API, ten rows at most', () => {
+      const request = service
+        .lookupRequest({ resource: 'countries', key: 'id', display: 'name', keyFilterable: true }, ' fra ')
+        .toRequest();
+
+      expect(request.method).toBe('GET');
+      expect(request.table).toBe('countries');
+      expect(params(request)).toEqual([
+        ['select', 'id,name'],
+        ['name', 'ilike.*fra*'],
+        ['limit', '10']
+      ]);
+    });
+
+    it('matches the key itself when the target has no display column', () => {
+      const byKey = { resource: 'people', key: 'id', display: null, keyFilterable: true };
+
+      expect(params(service.lookupRequest(byKey, '12').toRequest())).toEqual([
+        ['select', 'id'],
+        ['id', 'eq.12'],
+        ['limit', '10']
+      ]);
+      expect(params(service.lookupRequest({ ...byKey, keyFilterable: false }, '12').toRequest())).toEqual([
+        ['select', 'id'],
+        ['limit', '10']
+      ]);
+    });
+
+    it('reads the relations of the schema once, and none when they cannot be read', async () => {
+      const targets = firstValueFrom(service.foreignKeys(cities));
+      http.expectOne(`${base}/admin/tables`).flush({ data: [cities, countriesTable()] });
+      http.expectOne('http://api.test/api/studio/schema').flush({ data: { tables: [], relations: [relation('country_id', 'countries')] }, meta: {} });
+
+      expect(Object.keys(await targets)).toEqual(['country_id']);
+
+      // Cached: no second request.
+      expect(Object.keys(await firstValueFrom(service.foreignKeys(cities)))).toEqual(['country_id']);
+
+      const failed = firstValueFrom(service.relations(true));
+      http.expectOne('http://api.test/api/studio/schema').flush({ message: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
+      expect(await failed).toEqual([]);
     });
   });
 });

@@ -303,7 +303,7 @@ class PlatformSettingsTest extends AuthTestCase
         $safety = collect($groups['safety']['items'])->keyBy('env');
         $this->assertTrue($safety['STUDIO_SQL_WRITES']['value']);
         $this->assertFalse($safety['STUDIO_POLICY_WRITES']['value']);
-        $this->assertSame(['STUDIO_SQL_WRITES', 'STUDIO_POLICY_WRITES', 'STUDIO_DATABASE_RESTORE', 'STUDIO_CONNECTIONS_ALLOW_SUPERUSER_KILL'], $safety->keys()->all());
+        $this->assertSame(['STUDIO_SQL_WRITES', 'STUDIO_POLICY_WRITES', 'STUDIO_SCHEMA_WRITES', 'STUDIO_DATABASE_RESTORE', 'STUDIO_CONNECTIONS_ALLOW_SUPERUSER_KILL'], $safety->keys()->all());
 
         $database = collect($groups['database']['items'])->pluck('env')->all();
         $this->assertContains('DB_HOST', $database);
