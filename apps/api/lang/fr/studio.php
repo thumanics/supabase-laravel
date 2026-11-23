@@ -67,6 +67,7 @@ return [
     'auth_hook_function_missing' => 'Aucune fonction de ce nom ne prend un argument jsonb et ne renvoie du jsonb.',
     'auth_hook_url_refused' => 'Cette adresse est refusée : :reason',
     'auth_hook_vault_unavailable' => 'Le coffre de secrets est indisponible : le secret de signature ne peut pas être enregistré.',
+    'storage_s3_vault_unavailable' => 'Le coffre de secrets est indisponible : le secret de la clé d’accès S3 ne peut pas être enregistré.',
     'third_party_issuer_local' => 'Cet émetteur est celui de cette application : ses jetons sont déjà acceptés.',
     'third_party_issuer_url' => 'Cette adresse est refusée : :reason',
     'third_party_issuer_role' => 'Un émetteur tiers ne peut jamais donner un rôle d\'administrateur.',

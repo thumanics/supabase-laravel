@@ -295,4 +295,37 @@ return [
 
     'subscriber_cache_ms' => (int) env('REALTIME_SUBSCRIBER_CACHE_MS', 2000),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Broadcast from the Database and Broadcast Replay
+    |--------------------------------------------------------------------------
+    |
+    | realtime.send(payload, event, topic, private) writes one row in `table`;
+    | the listener relays it to the channel of its topic and the row is kept
+    | `retention_days` for the replay (GET {prefix}/replay), then pruned by
+    | `php artisan realtime:prune-broadcasts`.
+    |
+    | `execute_roles`: the database roles that may call the functions (never
+    | PUBLIC nor anon). A trigger fired by a write made under `authenticated`
+    | must therefore live in a SECURITY DEFINER function, unless that role is
+    | listed here - which lets every signed-in account send to any topic
+    | through SQL it can run.
+    |
+    | `replay.authorizer`: class deciding who may replay a private channel
+    | (Contracts\TopicAuthorizer); default: the channel callbacks of the
+    | application, the rule of the join.
+    |
+    */
+
+    'broadcast' => [
+        'table' => 'realtime_broadcasts',
+        'retention_days' => (int) env('REALTIME_BROADCAST_RETENTION_DAYS', 3),
+        'execute_roles' => ['service_role'],
+        'replay' => [
+            'default_limit' => 25,
+            'max_limit' => (int) env('REALTIME_REPLAY_MAX_LIMIT', 100),
+            'authorizer' => null,
+        ],
+    ],
+
 ];

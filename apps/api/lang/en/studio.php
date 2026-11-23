@@ -67,6 +67,7 @@ return [
     'auth_hook_function_missing' => 'No function of that name takes one jsonb argument and returns jsonb.',
     'auth_hook_url_refused' => 'This address is refused: :reason',
     'auth_hook_vault_unavailable' => 'The secrets vault is unavailable: the signing secret cannot be stored.',
+    'storage_s3_vault_unavailable' => 'The secrets vault is unavailable: the secret of the S3 access key cannot be stored.',
     'third_party_issuer_local' => 'This issuer is the one of this application: its tokens are already accepted.',
     'third_party_issuer_url' => 'This address is refused: :reason',
     'third_party_issuer_role' => 'A third-party issuer can never give an administrator role.',

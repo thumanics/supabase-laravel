@@ -99,6 +99,7 @@ class PublicationRegistry
             (string) $this->config->get('realtime.outbox.table', 'realtime_outbox'),
             (string) $this->config->get('realtime.subscriptions.table', 'realtime_subscriptions'),
             StoredPublications::TABLE,
+            (string) $this->config->get('realtime.broadcast.table', 'realtime_broadcasts'),
         ]));
     }
 

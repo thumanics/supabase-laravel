@@ -40,6 +40,15 @@
         <mat-icon svgIcon="mat:policy"></mat-icon>
       </a>
 
+      <a
+        mat-icon-button
+        data-testid="s3-access"
+        [routerLink]="[root, 's3']"
+        [matTooltip]="'studio_storage.s3.tooltip' | translate"
+        [attr.aria-label]="'studio_storage.s3.title' | translate">
+        <mat-icon svgIcon="mat:vpn_key"></mat-icon>
+      </a>
+
       <button
         mat-icon-button
         type="button"

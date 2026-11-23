@@ -46,6 +46,7 @@ nouvelle version avant de supprimer l'ancienne.
 | POST / PUT | `object/upload/sign/{bucket}/{path}` → `{url, token}` ; PUT `?token=` | création : oui ; PUT : jeton |
 | GET | `render/image/{authenticated,public}/{bucket}/{path}?width&height&resize&quality` | selon le préfixe |
 | OPTIONS/POST, HEAD/PATCH/DELETE | `upload/resumable`, `upload/resumable/{id}` (TUS 1.0.0) | oui |
+| toutes | `s3/{bucket}/{clé}` : protocole S3 (voir « Compatibilité S3 ») | clé d'accès S3 (SigV4) |
 | GET | `admin/policies` → `{tables: [{name, rls_enabled, rls_forced}], policies: [{table, name, command, permissive, roles, using, with_check}]}` (Studio, lecture seule de `pg_policies`) | admin (403 sinon) |
 
 `object/list` ajoute `owner` (identifiant du propriétaire, `null` pour un dossier) à la forme Supabase : l'explorateur du
@@ -187,6 +188,82 @@ Côté API, une entité consomme ces références ainsi (première entité branc
   `photo_ref` (la référence à redonner au champ `file`).
 
 Tests : `tests/Feature/Storage/StorageObjectLinksTest.php` (/api, /rest/v1, remplacement, purge, SQL direct).
+
+## Compatibilité S3 (`/storage/v1/s3`)
+
+Point d'accès au protocole S3 pour les outils des clients (rclone, aws-cli, logiciels de sauvegarde) :
+adressage **par chemin** (`/{bucket}/{clé}`), signature **AWS SigV4** dans l'en-tête `Authorization` ou dans une
+URL présignée, région `SUPABASE_STORAGE_S3_REGION` (`us-east-1`), réponses et erreurs XML S3. Désactivable par
+`SUPABASE_STORAGE_S3=false`.
+
+```ini
+# rclone.conf
+[plateforme]
+type = s3
+provider = Other
+access_key_id = SL…
+secret_access_key = …
+endpoint = https://api.example.org/storage/v1/s3
+region = us-east-1
+force_path_style = true
+```
+
+```bash
+aws configure set default.s3.addressing_style path
+aws --endpoint-url https://api.example.org/storage/v1/s3 --region us-east-1 s3 ls s3://docs/
+aws --endpoint-url https://api.example.org/storage/v1/s3 --region us-east-1 s3 presign s3://docs/rapport.pdf --expires-in 3600
+```
+
+| Opération | Détail |
+| --- | --- |
+| ListBuckets | les seuls buckets de la clé |
+| ListObjectsV2 (et V1) | `prefix`, `delimiter`, `max-keys` (≤ 1000), `continuation-token`, `start-after`, `encoding-type=url` ; ordre des octets |
+| HeadBucket, GetBucketLocation | |
+| HeadObject, GetObject | `Range` (une plage, 206), `If-None-Match` (304), `x-amz-meta-*` |
+| PutObject | corps brut ou `aws-chunked` (morceaux signés ou non, en-têtes de fin ignorés) ; `Content-MD5` vérifié s'il est donné |
+| CopyObject | `x-amz-copy-source` ; la source doit être dans le périmètre de la clé ; `x-amz-metadata-directive: REPLACE` est ignoré (les métadonnées de la source sont copiées) |
+| DeleteObject, DeleteObjects | 1000 clés au plus, corps XML de 1 Mo au plus, sans DOCTYPE |
+| Multipart | Create, UploadPart, Complete, Abort, ListParts ; identifiant lié à la clé d'accès, au bucket et au nom |
+
+Répondent `NotImplemented` : ListMultipartUploads, UploadPartCopy, ACL, versions, étiquettes, cycle de vie… La
+création et la suppression de buckets (`AccessDenied`) restent dans le studio. L'adressage par sous-domaine
+(virtual-host) et la session S3 par JWT utilisateur de Supabase ne sont pas repris.
+
+**Clés d'accès.** Créées par un administrateur dans Studio › Stockage › Accès S3 (`/api/studio/storage/s3-keys`
+d'apps/api : session fraîche exigée, jamais avec un jeton d'accès, journalisé sans le secret). Le secret est
+affiché **une seule fois**, chiffré dans le coffre (`App\Services\Vault`, nom `storage.s3.<identifiant>`), jamais
+en colonne ; la table `storage_s3_keys` ne porte que le périmètre et l'état. Une clé est limitée à une liste de
+buckets, en lecture seule ou en lecture-écriture, avec une expiration facultative ; la révoquer détruit son
+secret. Le package ne connaît que le contrat `Contracts\S3CredentialResolver` (`supabase-storage.s3.resolver`) :
+sans résolveur, aucune clé n'existe.
+
+**Une clé S3 agit comme le service, pas comme un utilisateur** : dans ses buckets, elle lit et écrit tous les
+objets **sans passer par les politiques RLS** des objets (ni `BucketPolicy` / `StorageObjectPolicy`), et les
+objets qu'elle écrit n'ont pas de propriétaire. Hors de ses buckets, tout est refusé (`AccessDenied`, que le
+bucket existe ou non) : cible, source d'une copie, chaque clé d'une suppression groupée. Une clé en lecture
+seule est refusée sur toute écriture (envoi, copie, suppression, multipart, URL présignée d'envoi). Ne donnez
+une clé que pour des buckets dont tout le contenu peut être confié à son détenteur.
+
+**Mêmes règles d'écriture que le reste du stockage** : chaque objet est écrit par `Support\ObjectStore` (même
+disque, mêmes métadonnées, taille maximale du bucket, type MIME réel et liste de refus, noms). Les parties d'un
+envoi multipart attendent sous `s3-multipart/<id>/` ; leur total ne dépasse jamais la taille maximale du
+bucket, 20 envois en attente au plus par clé, expiration 24 h (`supabase-storage:prune-uploads`, planifié chaque
+jour dans apps/api, purge aussi les envois TUS expirés).
+
+**Signature et rejeu.** Portée `<date>/<région>/s3/aws4_request` ; `host` et tout en-tête `x-amz-*` présent
+doivent être signés (un `x-amz-copy-source` ajouté en route est refusé) ; comparaison à temps constant ;
+`x-amz-content-sha256` hexadécimal vérifié sur les octets reçus. Horloge : 15 minutes de tolérance
+(`RequestTimeTooSkewed` au-delà), une URL présignée vaut de sa date à son expiration (7 jours au plus) : une
+requête capturée ne se rejoue pas hors de cette fenêtre. Une erreur inattendue répond `InternalError` sans
+message, chemin ni clé de disque.
+
+**Déploiement.** La signature couvre le chemin et l'hôte tels que le client les envoie : le proxy doit
+transmettre l'en-tête `Host` d'origine et ne pas réécrire le chemin ; le serveur web ne doit pas rediriger les
+chemins finissant par `/` sous `/storage/v1/s3` (la règle `.htaccess` par défaut de Laravel le fait sous Apache).
+
+Tests : `apps/api/tests/Feature/Storage/S3CompatibilityTest.php` (exemples de signature publiés par AWS,
+chaque opération, périmètre, lecture seule, multipart, plages, `aws-chunked`),
+`apps/api/tests/Feature/Studio/StorageS3KeysTest.php`.
 
 ## Transformations d'images
 

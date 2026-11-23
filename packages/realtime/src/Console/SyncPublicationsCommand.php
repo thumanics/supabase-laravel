@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SupabaseLaravel\Realtime\Console;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Schema;
+use SupabaseLaravel\Realtime\Schema\BroadcastSchema;
 use SupabaseLaravel\Realtime\Schema\PublicationSchema;
 
 /**
@@ -18,7 +20,7 @@ class SyncPublicationsCommand extends Command
 
     protected $description = 'Install the realtime capture triggers declared in config/realtime.php';
 
-    public function handle(PublicationSchema $schema): int
+    public function handle(PublicationSchema $schema, BroadcastSchema $broadcasts): int
     {
         if ($schema->connection()->getDriverName() !== 'pgsql') {
             $this->error('Realtime publications need PostgreSQL.');
@@ -41,6 +43,12 @@ class SyncPublicationsCommand extends Command
         }
 
         $this->info(sprintf('%d table(s) published.', count($result['published'])));
+
+        // realtime.send() / realtime.broadcast_changes(): installed again, in
+        // case the Supabase Realtime server put its own back since.
+        if (Schema::connection($broadcasts->connection()->getName())->hasTable($broadcasts->table()) && ! $broadcasts->install()) {
+            $this->warn('realtime.send() belongs to another role and was left as it is.');
+        }
 
         return self::SUCCESS;
     }

@@ -172,6 +172,38 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | S3 compatible endpoint ({prefix}/s3)
+    |--------------------------------------------------------------------------
+    |
+    | Path-style S3 protocol signed with AWS Signature Version 4, for the S3
+    | tools of a client (rclone, aws-cli). `region` is the one clients must
+    | sign for. `resolver` (Contracts\S3CredentialResolver) finds an access
+    | key; without one no key exists and every request is refused.
+    | `clock_skew`: seconds a request may be away from the server clock.
+    */
+    's3' => [
+        'enabled' => (bool) env('SUPABASE_STORAGE_S3', true),
+        'region' => env('SUPABASE_STORAGE_S3_REGION', 'us-east-1'),
+        'resolver' => null,
+        'clock_skew' => 15 * 60,
+        'presigned_max_ttl' => 7 * 24 * 3600,
+        'multipart' => [
+            'max_pending' => 20,
+            'ttl_hours' => 24,
+        ],
+        // Requests per minute: of one access key from one address, and of
+        // one address without a verified signature. Over it: 503 SlowDown.
+        'rate_limit' => [
+            'per_minute' => (int) env('SUPABASE_STORAGE_S3_RATE_LIMIT', 1200),
+            'unsigned_per_minute' => (int) env('SUPABASE_STORAGE_S3_UNSIGNED_RATE_LIMIT', 60),
+        ],
+        // ListObjects with a delimiter: common prefixes looked up per call
+        // (one bounded query each); the listing is truncated after them.
+        'list_max_prefixes' => 100,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Administrators
     |--------------------------------------------------------------------------
     |

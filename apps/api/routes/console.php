@@ -31,6 +31,8 @@ if (app()->providerIsLoaded(TelescopeServiceProvider::class)) {
 // (users.photo replaced or cleared, upload never attached) are removed
 // after supabase-storage.links.orphan_ttl_hours.
 Schedule::command('storage:prune-orphans')->hourly()->when($brick('storage'));
+// Expired resumable (TUS) uploads and S3 multipart uploads never completed.
+Schedule::command('supabase-storage:prune-uploads')->dailyAt('03:10')->when($brick('storage'));
 // OAuth server: expired codes and refresh tokens, dynamic clients never used
 // (frees the registration cap).
 Schedule::command('oauth:prune')->hourly()->withoutOverlapping();
@@ -59,6 +61,10 @@ if ((bool) config('backup.schedule.enabled')) {
 }
 
 Schedule::command('webhooks:prune')->dailyAt('03:00')->when($brick('webhooks'));
+
+// packages/realtime: messages sent from the database (realtime.send) older
+// than the replay retention (realtime.broadcast.retention_days).
+Schedule::command('realtime:prune-broadcasts')->dailyAt('03:20')->when($brick('realtime'));
 
 // Studio > Reports: the counters of the API traffic that the middleware
 // RecordApiMetrics keeps in the cache go to studio_metric_buckets once a

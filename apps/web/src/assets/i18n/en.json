@@ -931,7 +931,9 @@
       "auth_hook_tested": "Auth hook tested",
       "third_party_issuer_created": "Third-party token issuer declared",
       "third_party_issuer_updated": "Third-party token issuer changed",
-      "third_party_issuer_deleted": "Third-party token issuer removed"
+      "third_party_issuer_deleted": "Third-party token issuer removed",
+      "storage_s3_key_created": "S3 access key created",
+      "storage_s3_key_revoked": "S3 access key revoked"
     },
     "actions": {
       "created": "Creation",
@@ -962,7 +964,8 @@
       "studio_sql": "Studio: SQL editor",
       "studio_vault": "Studio: secrets vault",
       "studio_auth_hooks": "Studio: auth hooks",
-      "studio_identity_providers": "Studio: identity providers"
+      "studio_identity_providers": "Studio: identity providers",
+      "studio_storage_s3": "Studio: storage S3 access"
     },
     "subjects": {
       "User": "user",
@@ -1730,6 +1733,68 @@
         "command": "Command",
         "roles": "Roles"
       }
+    },
+    "s3": {
+      "title": "S3 access",
+      "tooltip": "Access keys for S3 tools (rclone, aws-cli, backup)",
+      "lead": "S3 compatible endpoint for the tools of your clients (rclone, aws-cli, backup software). A key is limited to buckets, read-only or read-write. Inside those buckets it acts as the service: the row-level access rules do not apply to it.",
+      "disabled": "The S3 endpoint is turned off (SUPABASE_STORAGE_S3).",
+      "keys": "Access keys",
+      "empty": "No S3 access key.",
+      "revoke": "Revoke",
+      "revoke_confirm": "Revoke the key \"{{name}}\"? The tools that use it will stop working and its secret will be destroyed.",
+      "revoked": "Key revoked.",
+      "expires": "Expires on",
+      "summary": {
+        "endpoint": "Endpoint",
+        "path_style": "Path-style addressing",
+        "region": "Region",
+        "active": "Active keys"
+      },
+      "create": {
+        "title": "New access key",
+        "submit": "Create the key"
+      },
+      "fields": {
+        "name": "Name",
+        "buckets": "Buckets",
+        "buckets_hint": "The key only reaches these buckets.",
+        "expires_at": "Expiry",
+        "expires_hint": "Optional: the key stops working at the end of that day.",
+        "read_only": "Read-only",
+        "read_only_help": "The key lists and downloads; it cannot upload, overwrite or delete."
+      },
+      "columns": {
+        "access_key": "Access key ID",
+        "access": "Access",
+        "status": "Status",
+        "last_used": "Last used"
+      },
+      "access": {
+        "read": "Read-only",
+        "write": "Read and write"
+      },
+      "status": {
+        "active": "Active",
+        "expired": "Expired",
+        "revoked": "Revoked"
+      },
+      "secret": {
+        "title": "Key \"{{name}}\" created",
+        "intro": "Copy the secret now: it is shown only once and cannot be read again.",
+        "label": "Secret",
+        "done": "I copied the secret"
+      },
+      "usage": {
+        "title": "Tool configuration",
+        "help": "Use path-style addressing and the region shown; the clock of the tool must be right (15 minutes of tolerance)."
+      },
+      "errors": {
+        "load": "The S3 access keys could not be loaded.",
+        "invalid": "Give a name and at least one bucket.",
+        "generic": "The operation failed.",
+        "reauthentication_required": "Confirm your password to continue."
+      }
     }
   },
   "toolbar": {
@@ -2279,6 +2344,14 @@
       "title": "Open rooms",
       "help": "Presence and client-to-client messages (realtime.rooms.open, read-only).",
       "empty": "No open room."
+    },
+    "broadcasts": {
+      "title": "Broadcast from the database",
+      "help": "Messages sent by realtime.send() from a trigger, relayed to the channel of their topic and kept for the replay of private channels.",
+      "stored": "Stored messages",
+      "stored_help": "Replayable for {{days}} day(s), {{limit}} per replay at most.",
+      "pending": "Waiting to be broadcast",
+      "failed": "Failed"
     }
   },
   "studio_vector": {

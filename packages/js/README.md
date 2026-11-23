@@ -138,7 +138,13 @@ supabase.channel('notes', { kind: 'private' })                       // events b
   .on('broadcast', { event: 'menus.updated' }, ...)
   .subscribe();
 await supabase.removeChannel(room);
+
+supabase.channel('orders.7', { kind: 'private', replay: { since: lastSeenAt, limit: 50 } })   // Broadcast Replay
+  .on('broadcast', { event: 'order.saved' }, ({ payload, meta }) => ...)   // meta = { id, replayed, relayedAt? }
+  .subscribe();
 ```
+
+`replay` (private channels only): at each join and rejoin, the messages sent from the database (`realtime.send`) that were relayed since `since` (epoch ms, ISO date or `Date`) are fetched from `GET /realtime/v1/replay` and delivered oldest first (a live message may arrive while the request is in flight) with `meta.replayed = true`; a message already received (live or replayed) is dropped by its id. The server checks the rule of the channel again and caps `limit`.
 
 How it works: one Phoenix socket (heartbeat 25 s, reconnection with 1 / 2 / 5 / 10 s backoff, channels rejoin by themselves). The API grants a short-lived token and the list of private topics the account may join (`POST /api/broadcasting/phoenix`); it is renewed before it ends and before every reconnection. `postgres_changes` joins `private-realtime.{table}` and `private-realtime.user.{id}` (rows allowed by RLS). Channels wait (`status: 'waiting'`) while nobody is signed in, and join again at the next sign-in.
 

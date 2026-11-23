@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Storage\RlsDatabaseContext;
+use App\Services\Storage\VaultS3Credentials;
 
 /*
 |--------------------------------------------------------------------------
@@ -38,6 +39,29 @@ return [
         'middleware' => ['rls'],
         'authorizer' => null,
         'context' => RlsDatabaseContext::class,
+    ],
+
+    /*
+    | S3 compatible endpoint (/storage/v1/s3): the access keys are made in
+    | Studio > Stockage > Accès S3, their secret lives in the vault.
+    */
+    's3' => [
+        'enabled' => (bool) env('SUPABASE_STORAGE_S3', true),
+        'region' => env('SUPABASE_STORAGE_S3_REGION', 'us-east-1'),
+        'resolver' => VaultS3Credentials::class,
+        'clock_skew' => 15 * 60,
+        'presigned_max_ttl' => 7 * 24 * 3600,
+        'multipart' => [
+            'max_pending' => 20,
+            'ttl_hours' => 24,
+        ],
+        // Requests per minute: of one access key from one address, and of
+        // one address without a verified signature. Over it: 503 SlowDown.
+        'rate_limit' => [
+            'per_minute' => (int) env('SUPABASE_STORAGE_S3_RATE_LIMIT', 1200),
+            'unsigned_per_minute' => (int) env('SUPABASE_STORAGE_S3_UNSIGNED_RATE_LIMIT', 60),
+        ],
+        'list_max_prefixes' => 100,
     ],
 
 ];

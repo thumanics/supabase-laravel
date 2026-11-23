@@ -12,6 +12,9 @@ use PDO;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use SupabaseLaravel\Realtime\Broadcasting\ChangeDispatcher;
+use SupabaseLaravel\Realtime\Broadcasts\BroadcastMessage;
+use SupabaseLaravel\Realtime\Broadcasts\BroadcastStore;
+use SupabaseLaravel\Realtime\Events\DatabaseBroadcast;
 use SupabaseLaravel\Realtime\Outbox\OutboxEntry;
 use SupabaseLaravel\Realtime\Outbox\OutboxRepository;
 use SupabaseLaravel\Realtime\Subscriptions\SubscriptionStore;
@@ -44,6 +47,7 @@ class NotificationListener
         protected DatabaseManager $db,
         protected Repository $config,
         protected LoggerInterface $log,
+        protected ?BroadcastStore $broadcasts = null,
     ) {}
 
     /**
@@ -72,6 +76,15 @@ class NotificationListener
 
         $this->outbox->prune();
         $this->subscriptions->prune();
+
+        // Broadcast from the Database: what realtime.send() wrote goes to
+        // the channel of its topic, once; the rows stay for the replay.
+        if ($this->broadcasts !== null) {
+            $count += $this->broadcasts->drain(static function (BroadcastMessage $message): void {
+                event(new DatabaseBroadcast($message));
+            });
+        }
+
         $this->processed += $count;
 
         return $count;

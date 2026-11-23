@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use SupabaseLaravel\Realtime\Http\Controllers\AdminOutboxController;
 use SupabaseLaravel\Realtime\Http\Controllers\AdminPublicationController;
 use SupabaseLaravel\Realtime\Http\Controllers\BroadcastController;
+use SupabaseLaravel\Realtime\Http\Controllers\ReplayController;
 
 Route::group([
     'prefix' => (string) config('realtime.routes.prefix', 'realtime/v1'),
@@ -13,6 +14,8 @@ Route::group([
     'as' => 'realtime.',
 ], function (): void {
     Route::post('broadcast', BroadcastController::class)->name('broadcast');
+    // Broadcast Replay: the messages of a private channel sent from the database.
+    Route::get('replay', ReplayController::class)->middleware('throttle:120,1')->name('replay');
 
     // Studio: administrators only, checked by the Form Requests.
     Route::get('admin/publications', [AdminPublicationController::class, 'index'])->name('admin.publications.index');

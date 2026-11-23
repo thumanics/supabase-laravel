@@ -19,7 +19,8 @@ export function explorerMatcher(segments: UrlSegment[]): UrlMatchResult | null {
  * Studio › file explorer (`/index/studio/storage`), on top of
  * `core/storage-client`: one three-column view (buckets, objects of a bucket
  * with the prefix in `?prefix=`, detail of a file), the bucket settings table
- * (`buckets`) and the read-only RLS policies view.
+ * (`buckets`), the read-only RLS policies view and the access keys of the
+ * S3 compatible endpoint (`s3`).
  */
 export const storageRoutes: Routes = [
   {
@@ -34,6 +35,13 @@ export const storageRoutes: Routes = [
     loadComponent: () =>
       import('./storage-policies/storage-policies.component').then(
         (m) => m.StoragePoliciesComponent
+      )
+  },
+  {
+    path: 's3',
+    loadComponent: () =>
+      import('./storage-s3/storage-s3.component').then(
+        (m) => m.StorageS3Component
       )
   },
   {

@@ -53,8 +53,8 @@ Légende des tailles : **S** quelques jours, **M** une à deux semaines,
 | 15 | **Concepteur visuel de schéma** et **sélecteur de clés étrangères** | Créer tables et relations à la souris : rend la plateforme utilisable par un non-développeur. | M |
 | 16 | **Schémas déclaratifs et CLI** | Décrire la base en fichiers SQL versionnés, générer les migrations, déployer depuis le terminal. | L |
 | 17 | **Branches de base de données** | Tester un changement de schéma sur une copie avant la production. La pile de restauration (pgBackRest) facilite la copie. | L |
-| 18 | **Broadcast depuis la base** et **relecture du broadcast** | Diffuser un message temps réel depuis un déclencheur SQL ; relire les messages manqués d'un canal privé (utile après une coupure, en complément du hors-ligne). | M |
-| 19 | **Envoi de stockage compatible S3** | Permettre aux outils S3 des clients (sauvegarde, rclone) de lire et écrire dans le stockage de la plateforme. | M |
+| 18 | **Broadcast depuis la base** et **relecture du broadcast** | Diffuser un message temps réel depuis un déclencheur SQL ; relire les messages manqués d'un canal privé (utile après une coupure, en complément du hors-ligne). **Statut : fait (fonctions SQL `realtime.send()` et `realtime.broadcast_changes()` relayées par `realtime:listen` ; relecture `GET /realtime/v1/replay` soumise à la règle du canal privé, messages conservés 3 jours ; option `replay` du client JavaScript).** | M |
+| 19 | **Envoi de stockage compatible S3** | Permettre aux outils S3 des clients (sauvegarde, rclone) de lire et écrire dans le stockage de la plateforme. **Statut : fait (point d'accès `/storage/v1/s3` : signature AWS SigV4 en en-tête et en URL présignée, objets, listes, copie, suppression groupée, envoi multipart ; Studio › Stockage › Accès S3 : clés limitées à des buckets, lecture seule ou lecture-écriture, secret affiché une fois et gardé dans le coffre).** | M |
 | 20 | **API de gestion** | Créer et configurer des projets par programme : prérequis du multi-projets et de l'hébergement mutualisé. **Statut : partiel (API restreinte `/platform/v1` : projets, domaines, origines).** | L |
 | 21 | **Bibliothèques clientes** (JavaScript d'abord, puis Flutter) | Nécessaires dès que des tiers développent sur la plateforme ; Flutter pour les applications mobiles de terrain. **Statut : JavaScript fait (`packages/js`, `@supabase-laravel/client`) ; Flutter retiré par décision du propriétaire.** | L |
 | 22 | **Serveur MCP** | Brancher des outils d'IA (assistants, agents) sur la plateforme avec les droits de l'utilisateur. Différenciant et peu coûteux une fois l'API de gestion faite. **Statut : fait (serveur MCP avec les droits de l'utilisateur, autorisé par OAuth 2.1).** | M |
@@ -204,8 +204,8 @@ Le numéro renvoie aux tableaux des sections 2 à 4.
 |---|---|---|
 | Broadcast | ✅ | serveur Phoenix de Supabase |
 | Broadcast Authorization (Public Beta) | ✅ | règles sur `realtime.messages` |
-| Broadcast Replay (Public Alpha) | ⬜ | n° 18 |
-| Broadcast from the Database (Public Beta) | 🟡 | diffusion via la file du serveur ; pas d'appel direct depuis SQL (n° 18) |
+| Broadcast Replay (Public Alpha) | ✅ | relecture des messages manqués d'un canal privé, fenêtre et limite bornées (n° 18) |
+| Broadcast from the Database (Public Beta) | ✅ | `realtime.send()` et `realtime.broadcast_changes()` depuis un déclencheur (n° 18) |
 | Postgres changes | ✅ | |
 | Presence | ✅ | |
 | Presence Authorization (Public Beta) | ✅ | |
@@ -219,7 +219,7 @@ Le numéro renvoie aux tableaux des sections 2 à 4.
 | File storage | ✅ | compartiments, URL signées |
 | Image transformations | 🟡 | miniatures ; pas de redimensionnement à la demande |
 | Resumable uploads | ✅ | |
-| S3 compatibility | ⬜ | n° 19 |
+| S3 compatibility | ✅ | point d'accès `/storage/v1/s3` (SigV4, multipart), clés limitées à des buckets (n° 19) |
 | Smart Content Delivery Network | ➖ | |
 | Vector Buckets (Public Alpha) | ➖ | |
 
@@ -246,13 +246,13 @@ Le numéro renvoie aux tableaux des sections 2 à 4.
 
 | État | Nombre |
 |---|---|
-| ✅ en place | 46 |
-| 🟡 partiel ou équivalent | 10 |
-| ⬜ à faire | 10 |
+| ✅ en place | 49 |
+| 🟡 partiel ou équivalent | 9 |
+| ⬜ à faire | 8 |
 | ➖ hors cible | 23 (dont les 4 fonctions Edge, reportées, et la bibliothèque Flutter, retirée) |
 | **Total** | **89** |
 
-Sur les 66 fonctionnalités pertinentes pour vos marchés (hors ➖), 46 sont en
-place et 10 en partie : la pile couvre plus des quatre cinquièmes de ce que
+Sur les 66 fonctionnalités pertinentes pour vos marchés (hors ➖), 49 sont en
+place et 9 en partie : la pile couvre plus des quatre cinquièmes de ce que
 Supabase propose d'utile, sans compter le mode hors ligne que Supabase n'a pas.
-Les 10 restantes sont classées par priorité dans la section 3.
+Les 8 restantes sont classées par priorité dans la section 3.

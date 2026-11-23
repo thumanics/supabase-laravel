@@ -918,7 +918,9 @@
       "auth_hook_tested": "Hook de autenticação testado",
       "third_party_issuer_created": "Emissor de tokens de terceiros declarado",
       "third_party_issuer_updated": "Emissor de tokens de terceiros alterado",
-      "third_party_issuer_deleted": "Emissor de tokens de terceiros removido"
+      "third_party_issuer_deleted": "Emissor de tokens de terceiros removido",
+      "storage_s3_key_created": "Chave de acesso S3 criada",
+      "storage_s3_key_revoked": "Chave de acesso S3 revogada"
     },
     "actions": {
       "created": "Criação",
@@ -949,7 +951,8 @@
       "studio_sql": "Studio: editor SQL",
       "studio_vault": "Studio: cofre de segredos",
       "studio_auth_hooks": "Studio: hooks de autenticação",
-      "studio_identity_providers": "Studio: fornecedores de identidade"
+      "studio_identity_providers": "Studio: fornecedores de identidade",
+      "studio_storage_s3": "Studio: acesso S3 do armazenamento"
     },
     "subjects": {
       "User": "utilizador",
@@ -1729,6 +1732,68 @@
         "command": "Comando",
         "roles": "Papéis"
       }
+    },
+    "s3": {
+      "title": "Acesso S3",
+      "tooltip": "Chaves de acesso para as ferramentas S3 (rclone, aws-cli, cópias de segurança)",
+      "lead": "Ponto de acesso compatível com S3 para as ferramentas dos seus clientes (rclone, aws-cli, software de cópias de segurança). Uma chave é limitada a buckets, só de leitura ou de leitura e escrita. Nesses buckets atua como o serviço: as regras de acesso por linha não se lhe aplicam.",
+      "disabled": "O ponto de acesso S3 está desativado (SUPABASE_STORAGE_S3).",
+      "keys": "Chaves de acesso",
+      "empty": "Nenhuma chave de acesso S3.",
+      "revoke": "Revogar",
+      "revoke_confirm": "Revogar a chave «{{name}}»? As ferramentas que a utilizam deixarão de funcionar e o seu segredo será destruído.",
+      "revoked": "Chave revogada.",
+      "expires": "Expira em",
+      "summary": {
+        "endpoint": "Ponto de acesso",
+        "path_style": "Endereçamento por caminho (path-style)",
+        "region": "Região",
+        "active": "Chaves ativas"
+      },
+      "create": {
+        "title": "Nova chave de acesso",
+        "submit": "Criar a chave"
+      },
+      "fields": {
+        "name": "Nome",
+        "buckets": "Buckets",
+        "buckets_hint": "A chave só alcança estes buckets.",
+        "expires_at": "Expiração",
+        "expires_hint": "Opcional: a chave deixa de funcionar no fim desse dia.",
+        "read_only": "Só de leitura",
+        "read_only_help": "A chave lista e transfere, sem enviar, substituir nem eliminar."
+      },
+      "columns": {
+        "access_key": "Identificador da chave",
+        "access": "Acesso",
+        "status": "Estado",
+        "last_used": "Última utilização"
+      },
+      "access": {
+        "read": "Só de leitura",
+        "write": "Leitura e escrita"
+      },
+      "status": {
+        "active": "Ativa",
+        "expired": "Expirada",
+        "revoked": "Revogada"
+      },
+      "secret": {
+        "title": "Chave «{{name}}» criada",
+        "intro": "Copie o segredo agora: só é mostrado uma vez e não poderá voltar a ser lido.",
+        "label": "Segredo",
+        "done": "Copiei o segredo"
+      },
+      "usage": {
+        "title": "Configuração das ferramentas",
+        "help": "Utilize o endereçamento por caminho e a região indicada; o relógio da ferramenta deve estar certo (15 minutos de tolerância)."
+      },
+      "errors": {
+        "load": "Não foi possível carregar as chaves de acesso S3.",
+        "invalid": "Indique um nome e pelo menos um bucket.",
+        "generic": "A operação falhou.",
+        "reauthentication_required": "Confirme a sua palavra-passe para continuar."
+      }
     }
   },
   "toolbar": {
@@ -2278,6 +2343,14 @@
       "title": "Salas abertas",
       "help": "Presença e mensagens entre clientes (realtime.rooms.open, só de leitura).",
       "empty": "Nenhuma sala aberta."
+    },
+    "broadcasts": {
+      "title": "Difusão a partir da base de dados",
+      "help": "Mensagens enviadas por realtime.send() a partir de um gatilho, retransmitidas para o canal do seu tópico e conservadas para a releitura dos canais privados.",
+      "stored": "Mensagens conservadas",
+      "stored_help": "Relegíveis durante {{days}} dia(s), no máximo {{limit}} por releitura.",
+      "pending": "A aguardar difusão",
+      "failed": "Com falha"
     }
   },
   "studio_vector": {

@@ -32,6 +32,31 @@ export interface BroadcastMessage<T = unknown> {
   payload: T;
   /** Id of the member who sent it through the relay; null for a server event. */
   from: number | string | null;
+  /**
+   * Present on a message sent from the database (`realtime.send`): its id,
+   * and `replayed: true` when it was missed and comes from the replay.
+   */
+  meta?: { id: number; replayed: boolean; relayedAt?: string };
+}
+
+/**
+ * Broadcast Replay of a private channel: at each (re)join, the messages
+ * sent from the database (`realtime.send`) that the account missed since
+ * `since` (epoch milliseconds, ISO date or Date), the most recent `limit`
+ * ones (the server caps it). After the first replay the client goes on
+ * from where it stopped, so a network cut loses nothing kept by the server.
+ */
+export interface RealtimeReplayOptions {
+  since: number | string | Date;
+  limit?: number;
+}
+
+/** One message of `GET /realtime/v1/replay`. */
+export interface ReplayedMessage {
+  id: number;
+  event: string;
+  payload: unknown;
+  relayed_at: string | null;
 }
 
 export type PresenceEvent = 'sync' | 'join' | 'leave';
@@ -62,6 +87,8 @@ export type RealtimeChannelKind = 'room' | 'private';
 
 export interface RealtimeChannelOptions {
   kind?: RealtimeChannelKind;
+  /** Private channels only: replay the missed database broadcasts at each join. */
+  replay?: RealtimeReplayOptions;
 }
 
 /** supabase-js `REALTIME_SUBSCRIBE_STATES`. */
@@ -155,11 +182,22 @@ export class RealtimeChannel {
   private subscribed = false;
 
   /** @internal */
+  private readonly seenIds = new Set<number>();
+  private replayCursor: number | null = null;
+  private clockOffset = 0;
+  private replaying = false;
+  private replayUpToDate = false;
+
   constructor(
     readonly name: string,
     readonly kind: RealtimeChannelKind,
-    private readonly client: RealtimeClient
-  ) {}
+    private readonly client: RealtimeClient,
+    private readonly replay: RealtimeReplayOptions | null = null
+  ) {
+    if (replay && kind !== 'private') {
+      throw new Error('replay exists on private channels only.');
+    }
+  }
 
   on<T extends Record<string, unknown> = Record<string, unknown>>(type: 'postgres_changes', filter: PostgresChangesFilter, callback: (payload: PostgresChangesPayload<T>) => void): this;
   on<T = unknown>(type: 'broadcast', filter: { event: string }, callback: (message: BroadcastMessage<T>) => void): this;
@@ -289,8 +327,12 @@ export class RealtimeChannel {
       this.status = 'channel_error';
       this.report(timedOut ? 'TIMED_OUT' : 'CHANNEL_ERROR', error);
     } else if (states.length > 0 && states.every((s) => s === 'joined')) {
+      const rejoined = this.status !== 'subscribed';
       this.status = 'subscribed';
       this.report('SUBSCRIBED');
+      if (rejoined && this.replay) {
+        void this.runReplay();
+      }
       if (this.kind === 'room') {
         // Announce the account (and the tracked state, again after a rejoin), as a tab of the Angular app does.
         void this.pushPresence({ type: 'presence', event: 'track', payload: this.client.presenceInfo(this.mainTopic, this.tracked ?? {}) });
@@ -346,17 +388,80 @@ export class RealtimeChannel {
 
     let payload: unknown = data;
     let from: BroadcastMessage['from'] = null;
+    let meta: BroadcastMessage['meta'];
     if (this.kind === 'room' && isRecord(data) && 'payload' in data) {
       payload = data['payload'];
       from = (data['from'] as BroadcastMessage['from']) ?? null;
-    } else if (isRecord(data) && '__socket' in data) {
-      const { __socket: _ignored, ...rest } = data;
+    } else if (isRecord(data) && ('__socket' in data || '__id' in data)) {
+      const { __socket: _ignored, __id: id, ...rest } = data;
       payload = rest;
+      if (typeof id === 'number') {
+        if (this.replay) {
+          if (this.seenIds.has(id)) {
+            return;
+          }
+          this.remember(id);
+          // What arrives live moves the point the next replay starts from,
+          // once the last replay succeeded (otherwise a gap would be skipped).
+          if (this.replayUpToDate) {
+            this.replayCursor = Math.max(this.replayCursor ?? 0, Date.now() + this.clockOffset - REPLAY_OVERLAP_MS);
+          }
+        }
+        meta = { id, replayed: false };
+      }
     }
+    this.emit(event, payload, from, meta);
+  }
+
+  private emit(event: string, payload: unknown, from: BroadcastMessage['from'], meta: BroadcastMessage['meta']): void {
     for (const listener of this.broadcasts) {
       if (listener.event === '*' || listener.event === event) {
-        listener.callback({ type: 'broadcast', event, payload, from });
+        listener.callback(meta ? { type: 'broadcast', event, payload, from, meta } : { type: 'broadcast', event, payload, from });
       }
+    }
+  }
+
+  private remember(id: number): void {
+    this.seenIds.add(id);
+    if (this.seenIds.size > 2000) {
+      this.seenIds.delete(this.seenIds.values().next().value as number);
+    }
+  }
+
+  /**
+   * Asks the API for what the channel missed and hands it to the broadcast
+   * listeners, oldest first. A failure is logged by the client and tried
+   * again at the next join.
+   */
+  private async runReplay(): Promise<void> {
+    if (!this.replay || this.replaying) {
+      return;
+    }
+    this.replaying = true;
+    this.replayUpToDate = false;
+    try {
+      const since = this.replayCursor ?? toEpochMs(this.replay.since);
+      const { data } = await this.client.replay(this.mainTopic, since, this.replay.limit);
+      if (!data || !this.subscribed) {
+        return;
+      }
+      const serverNow = Date.parse(data.server_time);
+      if (Number.isFinite(serverNow)) {
+        this.clockOffset = serverNow - Date.now();
+        // A little overlap: a message relayed while the answer was built is
+        // asked again next time, and dropped here by its id.
+        this.replayCursor = Math.max(since, serverNow - REPLAY_OVERLAP_MS);
+        this.replayUpToDate = true;
+      }
+      for (const message of data.messages) {
+        if (this.seenIds.has(message.id)) {
+          continue;
+        }
+        this.remember(message.id);
+        this.emit(message.event, message.payload, null, { id: message.id, replayed: true, ...(message.relayed_at ? { relayedAt: message.relayed_at } : {}) });
+      }
+    } finally {
+      this.replaying = false;
     }
   }
 
@@ -399,6 +504,19 @@ export class RealtimeChannel {
       }
     }
   }
+}
+
+const REPLAY_OVERLAP_MS = 30_000;
+
+function toEpochMs(value: number | string | Date): number {
+  if (value instanceof Date) {
+    return value.getTime();
+  }
+  if (typeof value === 'number') {
+    return value;
+  }
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : Date.now();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -476,11 +594,11 @@ export class RealtimeClient {
   channel(name: string, options: RealtimeChannelOptions = {}): RealtimeChannel {
     const kind = options.kind ?? 'room';
     for (const existing of this.channels) {
-      if (existing.name === name && existing.kind === kind && !existing.isSubscribed) {
+      if (existing.name === name && existing.kind === kind && !existing.isSubscribed && !options.replay) {
         return existing;
       }
     }
-    const channel = new RealtimeChannel(name, kind, this);
+    const channel = new RealtimeChannel(name, kind, this, options.replay ?? null);
     this.channels.add(channel);
     return channel;
   }
@@ -583,6 +701,25 @@ export class RealtimeClient {
   }
 
   // ---- Authorization cycle -----------------------------------------------------
+
+  /**
+   * `GET {relayUrl}/replay`: the database broadcasts of one private topic
+   * relayed since `since` (epoch milliseconds), for an account that may join it.
+   */
+  async replay(topic: string, since: number, limit?: number): Promise<{ data: { topic: string; messages: ReplayedMessage[]; server_time: string } | null; error: RealtimeError | null }> {
+    const query = new URLSearchParams({ topic, since: String(Math.max(0, Math.floor(since))) });
+    if (limit !== undefined) {
+      query.set('limit', String(limit));
+    }
+    try {
+      const base = this.options.relayUrl.replace(/\/+$/, '');
+      const body = await this.options.transport.json<{ data: { topic: string; messages: ReplayedMessage[]; server_time: string } }>(`${base}/replay?${query.toString()}`, { method: 'GET' });
+      return { data: body.data, error: null };
+    } catch (error) {
+      this.options.logger?.('realtime', 'replay failed', error);
+      return { data: null, error: error instanceof RealtimeError ? error : new RealtimeError(String(error), 0, 'network_error') };
+    }
+  }
 
   private schedule(delay = this.options.authorizeDelayMs ?? 20): void {
     if (this.pending === null) {

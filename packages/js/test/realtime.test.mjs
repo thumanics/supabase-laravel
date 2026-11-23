@@ -506,3 +506,112 @@ describe('RealtimeClient: grant, join, events', () => {
     assert.equal(supabase.getChannels().length, 0);
   });
 });
+
+describe('RealtimeClient: broadcast replay of a private channel', () => {
+  const frame = (payload, event = 'order.saved') => ({ topic: 'realtime:private-orders.7', event: 'broadcast', payload: { type: 'broadcast', event, payload } });
+
+  async function bootReplay(answers) {
+    const calls = [];
+    const fetch = mockFetch((req) => {
+      if (req.url.includes('/token')) return tokenBody({ user: { id: 7 } });
+      if (req.url.includes('/realtime/v1/replay')) {
+        calls.push(new URL(req.url));
+        return answers[calls.length - 1] ?? { data: { topic: 'private-orders.7', messages: [], server_time: new Date(Date.now()).toISOString() }, error: null };
+      }
+      return {};
+    });
+    const supabase = createClient('https://api.test', {
+      fetch,
+      auth: { persistSession: false },
+      realtime: { WebSocket: FakeWebSocket, grant: async (topics) => ({ enabled: true, url: 'ws://rt.test/socket', token: 'tok', expires_in: 600, user_id: 7, topics, presence: {} }) }
+    });
+    await supabase.auth.signInWithPassword({ email: 'a@b.c', password: 'x' });
+    return { supabase, calls };
+  }
+
+  it('asks the missed messages at the join and delivers them once, before and after the live ones', async () => {
+    const since = 1_699_999_000_000;
+    const { supabase, calls } = await bootReplay([
+      {
+        data: {
+          topic: 'private-orders.7',
+          messages: [
+            { id: 11, event: 'order.saved', payload: { n: 1 }, relayed_at: '2023-11-14T22:00:00.000000Z' },
+            { id: 12, event: 'other', payload: { n: 2 }, relayed_at: '2023-11-14T22:05:00.000000Z' }
+          ],
+          server_time: new Date(1_700_000_000_000).toISOString()
+        },
+        error: null
+      }
+    ]);
+    const got = [];
+    supabase
+      .channel('orders.7', { kind: 'private', replay: { since, limit: 50 } })
+      .on('broadcast', { event: 'order.saved' }, (m) => got.push([m.payload, m.meta]))
+      .subscribe();
+    await tick(25);
+
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].pathname, '/realtime/v1/replay');
+    assert.equal(calls[0].searchParams.get('topic'), 'private-orders.7');
+    assert.equal(calls[0].searchParams.get('since'), String(since));
+    assert.equal(calls[0].searchParams.get('limit'), '50');
+    assert.deepEqual(got, [[{ n: 1 }, { id: 11, replayed: true, relayedAt: '2023-11-14T22:00:00.000000Z' }]]);
+
+    const ws = FakeWebSocket.instances.at(-1);
+    ws.receive(frame({ n: 1, __id: 11 })); // already replayed: dropped
+    ws.receive(frame({ n: 3, __id: 13 }));
+    ws.receive(frame({ plain: true })); // an event of the API, without id
+    await flush();
+    assert.deepEqual(got.slice(1), [
+      [{ n: 3 }, { id: 13, replayed: false }],
+      [{ plain: true }, undefined]
+    ]);
+  });
+
+  it('replays again after a cut, from where it stopped, and drops what it already has', async () => {
+    const { supabase, calls } = await bootReplay([
+      { data: { topic: 'private-orders.7', messages: [], server_time: new Date(1_700_000_000_000 + 60_000).toISOString() }, error: null },
+      {
+        data: {
+          topic: 'private-orders.7',
+          messages: [
+            { id: 20, event: 'order.saved', payload: { n: 20 }, relayed_at: null },
+            { id: 21, event: 'order.saved', payload: { n: 21 }, relayed_at: null }
+          ],
+          server_time: new Date(1_700_000_000_000 + 120_000).toISOString()
+        },
+        error: null
+      }
+    ]);
+    const got = [];
+    supabase
+      .channel('orders.7', { kind: 'private', replay: { since: new Date(1_600_000_000_000) } })
+      .on('broadcast', { event: '*' }, (m) => got.push([m.payload.n, m.meta.replayed]))
+      .subscribe();
+    await tick(25);
+    assert.equal(calls[0].searchParams.get('since'), '1600000000000');
+
+    FakeWebSocket.instances.at(-1).receive(frame({ n: 20, __id: 20 }));
+    await flush();
+    FakeWebSocket.instances.at(-1).drop();
+    await tick(1000);
+    await tick(25);
+
+    assert.equal(calls.length, 2);
+    // The server clock is one minute ahead: the cursor follows it, minus the overlap.
+    assert.equal(calls[1].searchParams.get('since'), String(1_700_000_000_000 + 60_000 - 30_000));
+    assert.equal(calls[1].searchParams.get('limit'), null);
+    assert.deepEqual(got, [[20, false], [21, true]]);
+  });
+
+  it('refuses the option on a room and keeps the channel alive when the replay fails', async () => {
+    const { supabase } = await bootReplay([{ data: null, error: { code: 'forbidden', message: 'no' } }]);
+    assert.throws(() => supabase.channel('chat', { replay: { since: 0 } }), /private channels only/);
+
+    const statuses = [];
+    supabase.channel('orders.7', { kind: 'private', replay: { since: 0 } }).on('broadcast', { event: '*' }, () => {}).subscribe((status) => statuses.push(status));
+    await tick(25);
+    assert.deepEqual(statuses, ['SUBSCRIBED']);
+  });
+});

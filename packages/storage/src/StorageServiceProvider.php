@@ -14,6 +14,7 @@ use SupabaseLaravel\Storage\Console\PruneResumableUploadsCommand;
 use SupabaseLaravel\Storage\Contracts\AdminResolver;
 use SupabaseLaravel\Storage\Contracts\DatabaseContext;
 use SupabaseLaravel\Storage\Contracts\ImageTransformer;
+use SupabaseLaravel\Storage\Contracts\S3CredentialResolver;
 use SupabaseLaravel\Storage\Contracts\StorageAuthorizer;
 use SupabaseLaravel\Storage\Image\GdImageTransformer;
 use SupabaseLaravel\Storage\Image\NullImageTransformer;
@@ -21,6 +22,7 @@ use SupabaseLaravel\Storage\Models\Bucket;
 use SupabaseLaravel\Storage\Models\StorageObject;
 use SupabaseLaravel\Storage\Policies\BucketPolicy;
 use SupabaseLaravel\Storage\Policies\StorageObjectPolicy;
+use SupabaseLaravel\Storage\S3\NullCredentialResolver;
 use SupabaseLaravel\Storage\Support\MimeSniffer;
 use SupabaseLaravel\Storage\Support\UrlSigner;
 
@@ -48,6 +50,12 @@ class StorageServiceProvider extends ServiceProvider
             $class = (bool) config('supabase-storage.rls.enabled') ? config('supabase-storage.rls.context') : null;
 
             return $app->make(is_string($class) && $class !== '' ? $class : DirectDatabaseContext::class);
+        });
+
+        $this->app->bindIf(S3CredentialResolver::class, function (Application $app): S3CredentialResolver {
+            $class = config('supabase-storage.s3.resolver');
+
+            return is_string($class) && $class !== '' ? $app->make($class) : new NullCredentialResolver;
         });
 
         $this->app->bindIf(ImageTransformer::class, function (Application $app): ImageTransformer {

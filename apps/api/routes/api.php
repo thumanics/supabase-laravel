@@ -62,6 +62,7 @@ use App\Http\Controllers\Studio\PolicyController;
 use App\Http\Controllers\Studio\ReportsController;
 use App\Http\Controllers\Studio\SmsController;
 use App\Http\Controllers\Studio\SqlController;
+use App\Http\Controllers\Studio\StorageS3KeysController;
 use App\Http\Controllers\Studio\ThirdPartyIssuersController;
 use App\Http\Controllers\Studio\VaultController;
 use App\Http\Controllers\UserCountryController;
@@ -320,6 +321,16 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             Route::put('/{hook}', [AuthHooksController::class, 'update'])->where('hook', $hook)->middleware(['auth.reauth', 'throttle:30,1'])->name('update');
             Route::post('/{hook}/secret', [AuthHooksController::class, 'rotateSecret'])->where('hook', $hook)->middleware(['auth.reauth', 'throttle:30,1'])->name('secret');
             Route::post('/{hook}/test', [AuthHooksController::class, 'test'])->where('hook', $hook)->middleware(['auth.reauth', 'throttle:30,1'])->name('test');
+        });
+
+        // Studio > Stockage > Accès S3: the access keys of the S3 compatible
+        // endpoint (/storage/v1/s3). The secret is shown once, at creation;
+        // creating and revoking need a recent authentication. Never reachable
+        // with a token.
+        Route::prefix('studio/storage/s3-keys')->name('studio.storage.s3-keys.')->middleware('feature:storage')->group(function () {
+            Route::get('/', [StorageS3KeysController::class, 'index'])->middleware('throttle:60,1')->name('index');
+            Route::post('/', [StorageS3KeysController::class, 'store'])->middleware(['auth.reauth', 'throttle:30,1'])->name('store');
+            Route::delete('/{id}', [StorageS3KeysController::class, 'destroy'])->whereNumber('id')->middleware(['auth.reauth', 'throttle:30,1'])->name('destroy');
         });
 
         // Studio > Fournisseurs d'identité > Jetons tiers: the token issuers the Data

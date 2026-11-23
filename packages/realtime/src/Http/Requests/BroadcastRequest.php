@@ -27,8 +27,8 @@ class BroadcastRequest extends FormRequest
     {
         return [
             'room' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_\-:]+$/'],
-            // Event names are free but `pusher:` and `client-` are protocol prefixes.
-            'event' => ['required', 'string', 'max:100', 'regex:/^(?!pusher:)(?!client-)[A-Za-z0-9_.\-:]+$/'],
+            // Event names are free but `pusher:`, `pusher_internal:` and `client-` are protocol prefixes.
+            'event' => ['required', 'string', 'max:100', 'regex:/^(?!pusher:)(?!pusher_internal:)(?!client-)[A-Za-z0-9_.\-:]+$/'],
             'payload' => ['sometimes', 'array'],
             'socket_id' => ['sometimes', 'nullable', 'string', 'max:64', 'regex:/^\d+\.\d+$/'],
         ];

@@ -1,11 +1,15 @@
 <?php
 
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Routing\Middleware\ThrottleRequestsWithRedis;
 use Illuminate\Support\Facades\Route;
 use SupabaseLaravel\Storage\Http\Controllers\AdminPolicyController;
 use SupabaseLaravel\Storage\Http\Controllers\BucketController;
 use SupabaseLaravel\Storage\Http\Controllers\ObjectController;
 use SupabaseLaravel\Storage\Http\Controllers\ResumableUploadController;
+use SupabaseLaravel\Storage\Http\Controllers\S3Controller;
 use SupabaseLaravel\Storage\Http\Controllers\SignedUrlController;
+use SupabaseLaravel\Storage\Http\Middleware\ThrottleS3Requests;
 
 /*
 | Supabase Storage API layout. Order matters: the fixed /object/<word>/
@@ -25,6 +29,18 @@ Route::prefix((string) $config['prefix'])
     ->name('supabase-storage.')
     ->group(function () use ($authMiddleware): void {
         $path = '.+';
+
+        // S3 protocol: no session, each request is signed with an S3 access
+        // key (AWS Signature Version 4), checked by the controller. Its own
+        // rate limit (per access key and address, answered in S3 XML) in
+        // place of the `api` limiter of the group.
+        if ((bool) config('supabase-storage.s3.enabled', true)) {
+            Route::any('s3/{path?}', S3Controller::class)
+                ->where('path', '.*')
+                ->withoutMiddleware(['throttle:api', ThrottleRequests::class.':api', ThrottleRequestsWithRedis::class.':api'])
+                ->middleware(ThrottleS3Requests::class)
+                ->name('s3');
+        }
 
         // Without authentication: public buckets and signed URLs.
         Route::get('object/public/{bucket}/{path}', [ObjectController::class, 'downloadPublic'])->where('path', $path)->name('object.public');

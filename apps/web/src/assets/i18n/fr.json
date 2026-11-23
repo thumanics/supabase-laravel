@@ -930,7 +930,9 @@
       "auth_hook_tested": "Hook d’authentification testé",
       "third_party_issuer_created": "Émetteur de jetons tiers déclaré",
       "third_party_issuer_updated": "Émetteur de jetons tiers modifié",
-      "third_party_issuer_deleted": "Émetteur de jetons tiers supprimé"
+      "third_party_issuer_deleted": "Émetteur de jetons tiers supprimé",
+      "storage_s3_key_created": "Clé d’accès S3 créée",
+      "storage_s3_key_revoked": "Clé d’accès S3 révoquée"
     },
     "actions": {
       "created": "Création",
@@ -961,7 +963,8 @@
       "studio_sql": "Studio : éditeur SQL",
       "studio_vault": "Studio : coffre de secrets",
       "studio_auth_hooks": "Studio : hooks d’authentification",
-      "studio_identity_providers": "Studio : fournisseurs d’identité"
+      "studio_identity_providers": "Studio : fournisseurs d’identité",
+      "studio_storage_s3": "Studio : accès S3 du stockage"
     },
     "subjects": {
       "User": "utilisateur",
@@ -1729,6 +1732,68 @@
         "command": "Commande",
         "roles": "Rôles"
       }
+    },
+    "s3": {
+      "title": "Accès S3",
+      "tooltip": "Clés d'accès pour les outils S3 (rclone, aws-cli, sauvegarde)",
+      "lead": "Point d'accès compatible S3 pour les outils de vos clients (rclone, aws-cli, logiciels de sauvegarde). Une clé est limitée à des buckets, en lecture seule ou en lecture-écriture. Dans ces buckets, elle agit comme le service : les règles d'accès par ligne ne s'appliquent pas à elle.",
+      "disabled": "Le point d'accès S3 est désactivé (SUPABASE_STORAGE_S3).",
+      "keys": "Clés d'accès",
+      "empty": "Aucune clé d'accès S3.",
+      "revoke": "Révoquer",
+      "revoke_confirm": "Révoquer la clé « {{name}} » ? Les outils qui l'utilisent cesseront de fonctionner et son secret sera détruit.",
+      "revoked": "Clé révoquée.",
+      "expires": "Expire le",
+      "summary": {
+        "endpoint": "Point d'accès",
+        "path_style": "Adressage par chemin (path-style)",
+        "region": "Région",
+        "active": "Clés actives"
+      },
+      "create": {
+        "title": "Nouvelle clé d'accès",
+        "submit": "Créer la clé"
+      },
+      "fields": {
+        "name": "Nom",
+        "buckets": "Buckets",
+        "buckets_hint": "La clé n'atteint que ces buckets.",
+        "expires_at": "Expiration",
+        "expires_hint": "Facultative : la clé cesse de fonctionner à la fin de ce jour.",
+        "read_only": "Lecture seule",
+        "read_only_help": "La clé liste et télécharge, sans envoyer, écraser ni supprimer."
+      },
+      "columns": {
+        "access_key": "Identifiant de clé",
+        "access": "Accès",
+        "status": "État",
+        "last_used": "Dernière utilisation"
+      },
+      "access": {
+        "read": "Lecture seule",
+        "write": "Lecture et écriture"
+      },
+      "status": {
+        "active": "Active",
+        "expired": "Expirée",
+        "revoked": "Révoquée"
+      },
+      "secret": {
+        "title": "Clé « {{name}} » créée",
+        "intro": "Copiez le secret maintenant : il n'est affiché qu'une fois et ne pourra plus être relu.",
+        "label": "Secret",
+        "done": "J'ai copié le secret"
+      },
+      "usage": {
+        "title": "Configuration des outils",
+        "help": "Utilisez l'adressage par chemin et la région indiquée ; l'horloge de l'outil doit être à l'heure (15 minutes de tolérance)."
+      },
+      "errors": {
+        "load": "Impossible de charger les clés d'accès S3.",
+        "invalid": "Donnez un nom et au moins un bucket.",
+        "generic": "L'opération a échoué.",
+        "reauthentication_required": "Confirmez votre mot de passe pour continuer."
+      }
     }
   },
   "toolbar": {
@@ -2278,6 +2343,14 @@
       "title": "Salles ouvertes",
       "help": "Présence et messages entre clients (realtime.rooms.open, lecture seule).",
       "empty": "Aucune salle ouverte."
+    },
+    "broadcasts": {
+      "title": "Diffusion depuis la base",
+      "help": "Messages envoyés par realtime.send() depuis un déclencheur, relayés au canal de leur sujet et conservés pour la relecture des canaux privés.",
+      "stored": "Messages conservés",
+      "stored_help": "Relisibles pendant {{days}} jour(s), {{limit}} par relecture au plus.",
+      "pending": "En attente de diffusion",
+      "failed": "En échec"
     }
   },
   "studio_vector": {

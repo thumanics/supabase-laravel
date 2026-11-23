@@ -67,6 +67,7 @@ return [
     'auth_hook_function_missing' => 'Nenhuma função com esse nome recebe um argumento jsonb e devolve jsonb.',
     'auth_hook_url_refused' => 'Este endereço é recusado: :reason',
     'auth_hook_vault_unavailable' => 'O cofre de segredos está indisponível: o segredo de assinatura não pode ser guardado.',
+    'storage_s3_vault_unavailable' => 'O cofre de segredos está indisponível: o segredo da chave de acesso S3 não pode ser guardado.',
     'third_party_issuer_local' => 'Este emissor é o desta aplicação: os seus tokens já são aceites.',
     'third_party_issuer_url' => 'Este endereço é recusado: :reason',
     'third_party_issuer_role' => 'Um emissor de terceiros nunca pode dar um papel de administrador.',

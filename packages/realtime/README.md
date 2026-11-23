@@ -243,6 +243,58 @@ les refuse sauf `SOKETI_DEFAULT_APP_ENABLE_CLIENT_MESSAGES=true`), ou relais ser
 la salle sous le nom `event` avec `{payload, from}` et sans l'émetteur (`socket_id`), après la même
 règle d'admission.
 
+## Diffusion depuis la base et relecture
+
+Repris de [Broadcast from the Database](https://supabase.com/docs/guides/realtime/broadcast#broadcast-from-the-database)
+et de Broadcast Replay.
+
+```sql
+-- Dans une fonction de déclencheur (SECURITY DEFINER, voir « Droits ») :
+perform realtime.send(jsonb_build_object('id', NEW.id, 'status', NEW.status), 'order.saved', 'orders.' || NEW.user_id, true);
+-- ou la ligne entière, forme {schema, table, operation, record, old_record} :
+perform realtime.broadcast_changes('orders.' || NEW.user_id, TG_OP, TG_OP, TG_TABLE_NAME, TG_TABLE_SCHEMA, NEW, OLD);
+```
+
+- `realtime.send(payload jsonb, event text, topic text, private boolean default true)` écrit une ligne dans
+  `realtime_broadcasts` **dans la transaction de l'appelant** (rien n'est envoyé après un rollback) et réveille
+  `realtime:listen`, qui la relaie une fois par le broadcaster de l'application (événement
+  `Events\DatabaseBroadcast`), sous le nom d'événement donné. Le payload est un objet JSON (256 Ko au plus).
+- Un sujet privé `orders.5` est le canal `private-orders.5` : c'est ce nom que rejoint le client
+  (`channel('orders.5', { kind: 'private' })`) et c'est la règle déclarée dans `routes/channels.php`
+  (`Broadcast::channel('orders.{id}', …)`) qui décide qui le rejoint, comme pour tout canal privé (jeton de
+  sujets du serveur Phoenix, `/broadcasting/auth` en Pusher). Aucune autorisation parallèle n'est créée.
+  `private = false` garde le nom tel quel (canal public, jamais relu).
+- **Droits** : `EXECUTE` est retiré à `PUBLIC` et accordé aux seuls rôles de `realtime.broadcast.execute_roles`
+  (défaut `service_role`, jamais `anon`). Les fonctions sont `SECURITY DEFINER`, `search_path = ''`. Un
+  déclencheur exécuté par une écriture sous `authenticated` (`/rest/v1`) doit donc appeler `realtime.send`
+  depuis une fonction `SECURITY DEFINER` ; une fonction ordinaire échoue (42501) et annule l'écriture. Ajouter
+  `authenticated` à la liste laisserait tout compte connecté écrire sur n'importe quel sujet par le SQL qu'il
+  peut exécuter. `realtime_broadcasts` n'est accordée ni à `anon` ni à `authenticated` et ne peut pas être publiée.
+- **Qui l'emporte** : le serveur Supabase Realtime (Phoenix) installe des fonctions de même nom et de même
+  signature, qui écrivent dans sa table `realtime.messages`. La migration les **remplace** : ici toute
+  diffusion passe par l'application (règles des canaux, conservation pour la relecture). Si le serveur rejoue
+  ses migrations après coup, `php artisan realtime:sync` réinstalle celles du package. Les fonctions du
+  package portent un commentaire marqueur ; le `down()` ne supprime que celles-là.
+- **Relecture** : `GET /realtime/v1/replay?topic=orders.5&since=<ms epoch ou date ISO>&limit=25` →
+  `{data: {topic, messages: [{id, event, payload, relayed_at}], server_time}}` : les `limit` derniers messages
+  (défaut 25, plafond `realtime.broadcast.replay.max_limit`, 100) **déjà relayés** depuis `since` sur CE canal
+  privé, jamais ceux d'un autre sujet ni d'un canal public. Avant de répondre, la règle du canal est rejouée
+  pour le compte (`Contracts\TopicAuthorizer`, défaut `ChannelTopicAuthorizer` : les callbacks de canal du
+  broadcaster par défaut ; refus si aucun ne correspond, s'il renvoie faux, ou si le compte est bloqué / non
+  vérifié) : 403, identique pour un canal refusé et un canal inconnu. La fenêtre ne remonte jamais au-delà de
+  la conservation.
+- **Conservation et purge** : `realtime.broadcast.retention_days` (`REALTIME_BROADCAST_RETENTION_DAYS`, 3 jours),
+  `php artisan realtime:prune-broadcasts` (planifié chaque jour dans `routes/console.php` d'apps/api).
+- Chaque message relayé porte son identifiant sous la clé réservée `__id` : le client JS
+  (`packages/js`, option `replay: { since, limit }` d'un canal privé) la retire, l'expose dans `meta.id` et
+  écarte ce qu'il a déjà reçu, en direct ou par relecture. Il relit à chaque (re)connexion du canal, depuis
+  l'endroit où il s'était arrêté.
+- Limites : livraison *au moins une fois* (comme l'outbox) ; un message relayé pendant qu'aucun listener ne
+  tournait est relayé à son redémarrage ; seuls les messages envoyés par `realtime.send` sont relisibles
+  (pas les événements diffusés par l'API, comme chez Supabase).
+
+Tests : `apps/api/tests/Feature/Realtime/DatabaseBroadcastTest.php`, `packages/js/test/realtime.test.mjs`.
+
 ## Tests
 
 `apps/api/tests/Feature/Realtime` (base dédiée) : capture dans la même transaction et

@@ -57,6 +57,16 @@ export interface OutboxStats {
   oldest_pending_at: string | null;
   max_attempts: number;
   failures: OutboxFailure[];
+  /** Messages sent with realtime.send(), kept for the replay (counters only). */
+  broadcasts?: BroadcastStats;
+}
+
+export interface BroadcastStats {
+  stored: number;
+  pending: number;
+  failed: number;
+  retention_days: number;
+  max_replay_limit: number;
 }
 
 interface PublicationsBody {

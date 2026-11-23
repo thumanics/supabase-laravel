@@ -8,22 +8,27 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use SupabaseLaravel\Realtime\Authorization\AuthenticatedRoomAuthorizer;
+use SupabaseLaravel\Realtime\Authorization\ChannelTopicAuthorizer;
 use SupabaseLaravel\Realtime\Authorization\RlsTableAccess;
 use SupabaseLaravel\Realtime\Authorization\RlsVisibility;
 use SupabaseLaravel\Realtime\Broadcasting\ChangeDispatcher;
 use SupabaseLaravel\Realtime\Broadcasting\NullConnectionTerminator;
 use SupabaseLaravel\Realtime\Broadcasting\PayloadBuilder;
 use SupabaseLaravel\Realtime\Broadcasting\PusherConnectionTerminator;
+use SupabaseLaravel\Realtime\Broadcasts\BroadcastStore;
 use SupabaseLaravel\Realtime\Console\ListenCommand;
+use SupabaseLaravel\Realtime\Console\PruneBroadcastsCommand;
 use SupabaseLaravel\Realtime\Console\SyncPublicationsCommand;
 use SupabaseLaravel\Realtime\Contracts\ConnectionTerminator;
 use SupabaseLaravel\Realtime\Contracts\RoomAuthorizer;
 use SupabaseLaravel\Realtime\Contracts\TableAccessAuthorizer;
+use SupabaseLaravel\Realtime\Contracts\TopicAuthorizer;
 use SupabaseLaravel\Realtime\Contracts\Visibility;
 use SupabaseLaravel\Realtime\Listener\NotificationListener;
 use SupabaseLaravel\Realtime\Outbox\OutboxRepository;
 use SupabaseLaravel\Realtime\Publications\PublicationRegistry;
 use SupabaseLaravel\Realtime\Publications\StoredPublications;
+use SupabaseLaravel\Realtime\Schema\BroadcastSchema;
 use SupabaseLaravel\Realtime\Schema\PublicationSchema;
 use SupabaseLaravel\Realtime\Subscriptions\SubscriptionStore;
 
@@ -37,6 +42,8 @@ class RealtimeServiceProvider extends ServiceProvider
         $this->app->singleton(PublicationRegistry::class);
         $this->app->singleton(PublicationSchema::class);
         $this->app->singleton(OutboxRepository::class);
+        $this->app->singleton(BroadcastSchema::class);
+        $this->app->singleton(BroadcastStore::class);
         $this->app->singleton(SubscriptionStore::class);
         $this->app->singleton(PayloadBuilder::class);
         $this->app->singleton(ChangeDispatcher::class);
@@ -61,6 +68,13 @@ class RealtimeServiceProvider extends ServiceProvider
             return $app->make($class);
         });
 
+        $this->app->bindIf(TopicAuthorizer::class, function (Application $app): TopicAuthorizer {
+            /** @var class-string<TopicAuthorizer> $class */
+            $class = $app->make(Repository::class)->get('realtime.broadcast.replay.authorizer') ?: ChannelTopicAuthorizer::class;
+
+            return $app->make($class);
+        });
+
         $this->app->bindIf(RoomAuthorizer::class, function (Application $app): RoomAuthorizer {
             /** @var class-string<RoomAuthorizer> $class */
             $class = $app->make(Repository::class)->get('realtime.rooms.authorizer', AuthenticatedRoomAuthorizer::class);
@@ -76,7 +90,7 @@ class RealtimeServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__.'/../config/realtime.php' => config_path('realtime.php')], 'realtime-config');
             $this->publishes([__DIR__.'/../database/migrations' => database_path('migrations')], 'realtime-migrations');
-            $this->commands([ListenCommand::class, SyncPublicationsCommand::class]);
+            $this->commands([ListenCommand::class, SyncPublicationsCommand::class, PruneBroadcastsCommand::class]);
         }
 
         if (! (bool) config('realtime.enabled', true)) {

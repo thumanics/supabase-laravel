@@ -284,6 +284,8 @@ class PublicationAdminTest extends RealtimeTestCase
             ->assertJsonPath('data.failed', 1)
             ->assertJsonPath('data.published', 1)
             ->assertJsonPath('data.max_attempts', 5)
+            ->assertJsonPath('data.broadcasts.stored', 0)
+            ->assertJsonPath('data.broadcasts.retention_days', 3)
             ->assertJsonCount(2, 'data.failures')
             ->assertJsonPath('data.failures.0.last_error', 'RuntimeException: gave up')
             ->assertJsonPath('data.failures.0.abandoned', true)

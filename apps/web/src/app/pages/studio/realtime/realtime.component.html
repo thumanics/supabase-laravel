@@ -143,6 +143,43 @@
       </form>
     </section>
 
+    <!-- Broadcast from the database -->
+    @if (outbox()?.broadcasts; as broadcasts) {
+      <section class="sp-section" aria-labelledby="realtime-broadcasts-title" data-testid="broadcasts">
+        <div>
+          <h2 id="realtime-broadcasts-title" class="sp-section__title">{{ 'studio_realtime.broadcasts.title' | translate }}</h2>
+          <div class="sp-row__help">{{ 'studio_realtime.broadcasts.help' | translate }}</div>
+        </div>
+        <div class="sp-row" data-testid="broadcasts-stored">
+          <div class="sp-row__text">
+            <div>{{ 'studio_realtime.broadcasts.stored' | translate }}</div>
+            <div class="sp-row__help">
+              {{ 'studio_realtime.broadcasts.stored_help' | translate: { days: broadcasts.retention_days, limit: broadcasts.max_replay_limit } }}
+            </div>
+          </div>
+          <div class="sp-row__control">
+            <span class="sp-pill sp-pill--ok">{{ broadcasts.stored }}</span>
+          </div>
+        </div>
+        <div class="sp-row" data-testid="broadcasts-pending">
+          <div class="sp-row__text">
+            <div>{{ 'studio_realtime.broadcasts.pending' | translate }}</div>
+          </div>
+          <div class="sp-row__control">
+            <span class="sp-pill" [class.sp-pill--warn]="broadcasts.pending > 0">{{ broadcasts.pending }}</span>
+          </div>
+        </div>
+        <div class="sp-row" data-testid="broadcasts-failed">
+          <div class="sp-row__text">
+            <div>{{ 'studio_realtime.broadcasts.failed' | translate }}</div>
+          </div>
+          <div class="sp-row__control">
+            <span class="sp-pill" [class.sp-pill--danger]="broadcasts.failed > 0">{{ broadcasts.failed }}</span>
+          </div>
+        </div>
+      </section>
+    }
+
     <!-- Outbox -->
     <section class="sp-section" aria-labelledby="realtime-outbox-title">
       <div>

@@ -138,7 +138,13 @@ supabase.channel('notes', { kind: 'private' })                       // événem
   .on('broadcast', { event: 'menus.updated' }, ...)
   .subscribe();
 await supabase.removeChannel(room);
+
+supabase.channel('orders.7', { kind: 'private', replay: { since: dernierePassage, limit: 50 } })   // relecture
+  .on('broadcast', { event: 'order.saved' }, ({ payload, meta }) => ...)   // meta = { id, replayed, relayedAt? }
+  .subscribe();
 ```
+
+`replay` (canaux privés seulement) : à chaque connexion et reconnexion du canal, les messages envoyés depuis la base (`realtime.send`) et relayés depuis `since` (ms epoch, date ISO ou `Date`) sont demandés à `GET /realtime/v1/replay` et livrés du plus ancien au plus récent (un message en direct peut arriver pendant la demande), avec `meta.replayed = true` ; un message déjà reçu (en direct ou relu) est écarté par son identifiant. Le serveur revérifie la règle du canal et plafonne `limit`.
 
 Fonctionnement : un seul socket Phoenix (battement de cœur 25 s, reconnexion avec attente de 1 / 2 / 5 / 10 s, les canaux se rejoignent seuls). L'API accorde un jeton de courte durée et la liste des canaux privés que le compte peut rejoindre (`POST /api/broadcasting/phoenix`) ; il est renouvelé avant son terme et avant chaque reconnexion. `postgres_changes` rejoint `private-realtime.{table}` et `private-realtime.user.{id}` (lignes permises par la RLS). Les canaux attendent (`status: 'waiting'`) tant que personne n'est connecté et rejoignent à la connexion suivante.
 

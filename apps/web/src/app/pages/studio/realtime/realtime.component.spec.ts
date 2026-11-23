@@ -47,7 +47,8 @@ const stats: OutboxStats = {
   max_attempts: 5,
   failures: [
     { id: 9, table: 'notes', operation: 'INSERT', attempts: 5, abandoned: true, last_error: 'RuntimeException: gave up', created_at: '2026-11-11T09:00:00+00:00' }
-  ]
+  ],
+  broadcasts: { stored: 12, pending: 2, failed: 0, retention_days: 3, max_replay_limit: 100 }
 };
 
 describe('RealtimeAdminService', () => {
@@ -160,6 +161,8 @@ describe('RealtimeComponent', () => {
     expect(rows[1].querySelector('button')).toBeNull();
     expect(rows[1].textContent).toContain('studio_realtime.read_only');
     expect(element.querySelector('[data-testid="outbox-pending"]')?.textContent).toContain('3');
+    expect(element.querySelector('[data-testid="broadcasts-stored"]')?.textContent).toContain('12');
+    expect(element.querySelector('[data-testid="broadcasts-pending"]')?.textContent).toContain('2');
     expect(element.querySelector('[data-testid="outbox-failures"]')?.textContent).toContain('gave up');
     expect(element.querySelector('[data-testid="realtime-rooms"]')?.textContent).toContain('lobby');
     expect(component.subscribers()).toBe(3);
