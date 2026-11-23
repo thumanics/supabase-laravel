@@ -7,9 +7,11 @@ namespace App\Http\Middleware;
 use App\Projects\Project;
 use App\Projects\ProjectContext;
 use App\Projects\ProjectResolver;
+use App\Projects\RegistryDatabase;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -33,6 +35,9 @@ class ResolveProject
 
     private const ENTERED = 'project.entered';
 
+    /** Set on a request this middleware let through as one for the console host. */
+    public const CONSOLE = 'project.console';
+
     public function __construct(
         private readonly ProjectContext $context,
         private readonly ProjectResolver $resolver,
@@ -42,6 +47,12 @@ class ResolveProject
     {
         if (! $this->context->isRegistry()) {
             return $next($request);
+        }
+
+        if (! app(RegistryDatabase::class)->isSafe()) {
+            report(new RuntimeException(RegistryDatabase::refusal()));
+
+            return $this->refuse(503, 'platform_misconfigured');
         }
 
         if ($request->headers->has(self::HEADER)) {
@@ -61,6 +72,11 @@ class ResolveProject
             // stay reachable through it).
             foreach ((array) config('projects.console_paths', []) as $pattern) {
                 if (is_string($pattern) && $request->is($pattern)) {
+                    // The ONE decision about the console host: what runs
+                    // behind (the platform API) trusts this mark, not a host
+                    // it would read again (a forwarded host could differ).
+                    $request->attributes->set(self::CONSOLE, true);
+
                     return $next($request);
                 }
             }

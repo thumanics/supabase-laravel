@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Platform;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * A host that selects a project (registry of the projects, connection `platform`).
@@ -12,6 +13,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $project_id
  * @property string $host
+ * @property string $kind
+ * @property bool $is_primary
+ * @property Carbon|null $verified_at
+ * @property Carbon|null $created_at
  */
 class ProjectDomain extends Model
 {

@@ -9,6 +9,7 @@ use App\Models\Platform\ProjectDomain;
 use App\Models\Platform\ProjectOrigin;
 use App\Projects\Project;
 use App\Projects\ProjectContext;
+use App\Projects\RegistryDatabase;
 use Illuminate\Console\Command;
 
 /**
@@ -29,6 +30,12 @@ class PlatformInstall extends Command
 
     public function handle(ProjectContext $context): int
     {
+        if (! app(RegistryDatabase::class)->isSafe()) {
+            $this->error(RegistryDatabase::refusal());
+
+            return self::FAILURE;
+        }
+
         $this->call('migrate', [
             '--database' => 'platform',
             '--path' => 'database/migrations/platform',

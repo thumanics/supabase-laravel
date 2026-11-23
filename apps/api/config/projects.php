@@ -36,7 +36,22 @@ return [
     'console_host' => env('PROJECTS_CONSOLE_HOST'),
 
     /* Paths the console host serves (Request::is patterns); anything else is 404 there. */
-    'console_paths' => ['up'],
+    'console_paths' => ['up', 'platform/v1/*'],
+
+    /* Requests per minute and per key of the platform management API. */
+    'api_rate_limit' => (int) env('PROJECTS_API_RATE_LIMIT', 60),
+
+    /* Failed key checks per minute and per address before 429 (valid keys are never counted). */
+    'api_failure_limit' => (int) env('PROJECTS_API_FAILURE_LIMIT', 30),
+
+    /*
+    | The registry (connection `platform`) must live in a database of its own:
+    | in the database of project 1, its administrators could read it with the
+    | SQL editor (and forge a platform key with SQL writes on). Registry mode,
+    | platform:install and platform:key:create refuse a shared database unless
+    | this is true (the test suite only).
+    */
+    'allow_shared_registry' => (bool) env('PROJECTS_ALLOW_SHARED_REGISTRY', false),
 
     /* Seconds a host -> project resolution is kept in the cache. */
     'host_cache_ttl' => (int) env('PROJECTS_HOST_CACHE_TTL', 60),

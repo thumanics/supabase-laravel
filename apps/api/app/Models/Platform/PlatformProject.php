@@ -6,6 +6,7 @@ namespace App\Models\Platform;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * One project of the registry (connection `platform`). The password of its
@@ -25,6 +26,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $cache_prefix
  * @property string|null $jwt_issuer
  * @property string|null $realtime_tenant
+ * @property Carbon|null $suspended_at
+ * @property string|null $suspension_reason
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
 class PlatformProject extends Model
 {

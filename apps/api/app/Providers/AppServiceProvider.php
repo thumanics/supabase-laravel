@@ -211,6 +211,7 @@ class AppServiceProvider extends ServiceProvider
             Limit::perDay(max(1, (int) config('oauth.registration.daily_limit', 50)))->by('oauth-register-day:'.$request->ip()),
         ]);
 
+        // Platform management API: per client address, counted before the key is checked.
         RateLimiter::for('api', function (Request $request) {
             $user = $request->user();
 

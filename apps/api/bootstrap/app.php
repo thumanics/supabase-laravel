@@ -36,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: function (): void {
             require __DIR__.'/../routes/oauth.php';
+            // Platform management API: outside the `api` group (no session, no tokens).
+            require __DIR__.'/../routes/platform.php';
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
@@ -47,7 +49,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // addresses / CIDR ranges, `*` only when the application is reachable
         // through the proxy alone. Empty (the default) trusts none.
         $trusted = trim((string) env('TRUSTED_PROXIES', ''));
-        $middleware->trustProxies(at: $trusted === '' ? null : ($trusted === '*' ? '*' : array_values(array_filter(array_map('trim', explode(',', $trusted))))));
+        $middleware->trustProxies(
+            at: $trusted === '' ? null : ($trusted === '*' ? '*' : array_values(array_filter(array_map('trim', explode(',', $trusted))))),
+            // Never X-Forwarded-Host: the host selects the project (ResolveProject)
+            // and must be the one the client really reached.
+            headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO,
+        );
 
         // Sanctum SPA mode: requests whose Origin/Referer is one of the
         // SANCTUM_STATEFUL_DOMAINS get the full session pipeline (encrypt cookies,

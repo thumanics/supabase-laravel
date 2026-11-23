@@ -194,6 +194,16 @@ Mode `PROJECTS_MODE=single` par défaut : aucune lecture du registre, aucune con
 
 **Registre** : connexion `platform` (`PLATFORM_DB_*`, sinon la base de l'application), migrations dans `database/migrations/platform` (jamais lancées par `php artisan migrate`), `php artisan platform:install` (rejouable ; enregistre l'installation comme projet 1 : `id` est un entier, pas un uuid ; mot de passe de base chiffré avec `APP_KEY` ; origines en lignes `cors` et `stateful` de `project_origins`). Le registre est lu par `ProjectRegistry`.
 
+### API de gestion, version restreinte
+
+Préfixe `/platform/v1`, servi **uniquement** sur l'hôte console (`PROJECTS_CONSOLE_HOST`) en mode `registry` (`platform/v1/*` est dans `projects.console_paths`) ; ailleurs, et en mode `single`, c'est un 404 sans jamais ouvrir la connexion `platform`. Routes dans `routes/platform.php`, chargé hors du groupe `api` : ni session, ni Sanctum, ni jeton personnel ou OAuth (`sl_pat_…` / `sl_oat_…` reçoivent 401). Limiteur dédié `platform-api` (`PROJECTS_API_RATE_LIMIT`, 60/min par adresse). Erreurs : `{error, message}`.
+
+**Authentification** : clé de plateforme `Authorization: Bearer sl_plk_…`, stockée hachée (sha256) dans `platform_api_keys` (id, name, prefix, hash, last_used_at, expires_at, revoked_at), comparaison à temps constant, jamais journalisée. Commandes : `platform:key:create {name} {--expires=}` (la clé n'est affichée qu'une fois), `platform:key:list` (préfixe seulement), `platform:key:revoke {prefix}`. Une clé donne tous les droits de cette API : la garder côté serveur.
+
+**Endpoints** : `GET /projects`, `GET /projects/{ref}` (jamais de mot de passe de base ni de secret) ; `POST /projects/{ref}/suspend` (`reason` requis, ≤ 500) et `/resume` (409 hors `active` -> `suspended` -> `active`) ; `GET|POST|DELETE /projects/{ref}/domains[/{id}]` (hôte en minuscules, unique globalement, hôte console refusé, `kind` platform|custom, on ne supprime pas le dernier domaine primaire d'un projet actif : 409) ; `GET|POST|DELETE /projects/{ref}/origins[/{id}]` (`cors` : `http(s)://hôte[:port]` sans chemin ; `stateful` : `hôte[:port]`). Chaque modification écrit une ligne `project_operations` (statut `done`, `requested_by` = `platform_key:<préfixe>`) et oublie le cache hôte -> projet de `ProjectRegistry` : une suspension est immédiate. La colonne `suspension_reason` passe en `text` (migration `2026_11_23_100100`).
+
+**Ce qui manque** : création, suppression et provisionnement de projets (étape 6), administrateurs de plateforme, clés par portée et `X-Project-Ref` (étape 10), plans et facturation, vérification des domaines personnalisés.
+
 ## 11. Risques
 
 - **Fuite d'état dans les workers** : étape 1, test de deux tâches enchaînées, `DB::purge` à chaque bascule.
