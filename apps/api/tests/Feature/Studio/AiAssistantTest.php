@@ -127,7 +127,7 @@ class AiAssistantTest extends AuthTestCase
 
         // A `$` inside an identifier never opens a dollar quote: the delete
         // after it is seen, and a lexer ambiguity fails closed.
-        foreach (['select 1 as a$b$c; delete from users', "select E'\\'' ; delete from users", "select 'never closed", "select E'it\\'s' as x"] as $reply) {
+        foreach (['select 1 as a$b$c; delete from users', "select E'\\'' ; delete from users", "select 'never closed", "select E'it\\'s' as x", "select 1 -- it's\ndelete from users -- '", "select 1 /* it's */"] as $reply) {
             $this->fake->reply = $reply;
             $this->generate(['action' => 'sql', 'prompt' => 'Tricky'])
                 ->assertOk()

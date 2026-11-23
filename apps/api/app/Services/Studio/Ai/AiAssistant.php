@@ -184,7 +184,10 @@ class AiAssistant
         // PostgreSQL may not agree on where a literal ends: fail closed.
         // A backslash anywhere (E'…' escape strings end where this lexer does
         // not expect) and more than one statement fail closed too.
-        $ambiguous = strpbrk($bare, '\'"$') !== false || str_contains($code, '\\');
+        // A comment too: a quote inside it would be read as a literal opening
+        // by this lexer and hide what follows (`-- it's` then a write).
+        $ambiguous = strpbrk($bare, '\'"$') !== false || str_contains($code, '\\')
+            || str_contains($code, '--') || str_contains($code, '/*');
         $several = str_contains(rtrim($bare, "; \t\n\r"), ';');
         $readOnly = ! $ambiguous && ! $several && preg_match(self::READ_STARTS, $bare) === 1 && preg_match(self::WRITE_KEYWORDS, $bare) !== 1;
 
