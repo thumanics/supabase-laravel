@@ -231,7 +231,8 @@
     "studio-payments": "Pagamentos",
     "studio-accounting": "Contabilidade",
     "studio-features": "Módulos da plataforma",
-    "studio-vault": "Cofre de segredos"
+    "studio-vault": "Cofre de segredos",
+    "studio-oauth": "Aplicações OAuth"
   },
   "settings_page": {
     "sections": {
@@ -5016,6 +5017,79 @@
     "errors": {
       "generic": "Operação impossível.",
       "load": "Não foi possível carregar os tokens.",
+      "reauthentication_required": "É necessária uma autenticação recente: confirme a sua palavra-passe."
+    }
+  },
+  "oauth": {
+    "card": {
+      "title": "Aplicações autorizadas",
+      "description": "Os assistentes (MCP) e aplicações de terceiros com acesso à sua conta, e a sua revogação."
+    },
+    "consent": {
+      "loading": "A carregar o pedido",
+      "title": "{{name}} pede acesso à sua conta",
+      "unverified": "Esta aplicação registou-se sozinha: ninguém garante a sua identidade. Só autorize se a iniciou você mesmo.",
+      "redirect": "Depois da sua escolha, será reencaminhado para:",
+      "scopes": "Poderá, em seu nome e nunca além dos seus direitos:",
+      "notice": "Pode retirar este acesso a qualquer momento em Definições > Segurança > Aplicações autorizadas.",
+      "allow": "Autorizar",
+      "deny": "Recusar",
+      "invalid": "Este pedido de autorização é inválido ou expirou. Volte à aplicação e tente de novo.",
+      "failed": "Não foi possível guardar a sua escolha. Tente de novo."
+    },
+    "apps": {
+      "title": "Aplicações autorizadas",
+      "loading": "A carregar as aplicações",
+      "empty": "Nenhuma aplicação autorizada.",
+      "unverified": "não verificada",
+      "authorized_on": "autorizada em",
+      "last_used": "última utilização",
+      "never_used": "nunca utilizada",
+      "revoke": "Revogar",
+      "revoke_named": "Revogar a aplicação {{name}}",
+      "confirm_revoke": "Revogar o acesso de «{{name}}»? Os seus tokens são recusados de imediato.",
+      "revoked": "Aplicação revogada."
+    },
+    "errors": {
+      "generic": "A operação falhou.",
+      "load": "Não foi possível carregar as aplicações."
+    }
+  },
+  "studio_oauth": {
+    "title": "Aplicações OAuth",
+    "lead": "Os clientes autorizados a pedir acesso em nome dos utilizadores. Os clientes que se registam sozinhos (assistentes MCP) são públicos e não verificados.",
+    "create": "Criar um cliente",
+    "submit": "Criar",
+    "cancel": "Cancelar",
+    "empty": "Nenhum cliente OAuth.",
+    "secret_intro": "Segredo do cliente «{{name}}». Não será mostrado de novo: copie-o agora.",
+    "secret_done": "Copiei o segredo",
+    "fields": {
+      "name": "Nome",
+      "redirects": "URI de redirecionamento",
+      "redirects_hint": "Uma por linha: https, ou http em 127.0.0.1 / localhost. Comparadas exatamente.",
+      "scopes": "Scopes permitidos",
+      "confidential": "Cliente confidencial (com segredo)"
+    },
+    "columns": {
+      "name": "Cliente",
+      "type": "Tipo",
+      "scopes": "Scopes",
+      "tokens": "Tokens ativos",
+      "created": "Criado em",
+      "actions": "Ações"
+    },
+    "type_public": "público",
+    "type_confidential": "confidencial",
+    "dynamic": "auto-registado",
+    "revoked": "revogado",
+    "revoke": "Revogar",
+    "confirm_revoke": "Revogar o cliente «{{name}}» e todos os tokens que detém?",
+    "revoked_done": "Cliente revogado.",
+    "errors": {
+      "load": "Não foi possível carregar os clientes.",
+      "generic": "A operação falhou.",
+      "invalid": "Verifique o nome, os URI de redirecionamento (https ou loopback) e os scopes.",
       "reauthentication_required": "É necessária uma autenticação recente: confirme a sua palavra-passe."
     }
   }

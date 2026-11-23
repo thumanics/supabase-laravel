@@ -67,6 +67,16 @@ export const appRoutes: VexRoutes = [
   },
 
   {
+    // Consent screen of the OAuth server: outside the shell, for a signed-in
+    // account (the guard sends a visitor to sign in and back here).
+    path: 'oauth/consent',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/oauth/consent/oauth-consent.component').then(
+        (m) => m.OAuthConsentComponent
+      )
+  },
+  {
     path: 'index',
     component: LayoutComponent,
 
@@ -250,6 +260,7 @@ export const appRoutes: VexRoutes = [
       { path: 'studio/payments', canActivate: [permissionGuard, featureGuard], data: { feature: 'payments', permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/payments/payments.routes') },
       { path: 'studio/accounting', canActivate: [permissionGuard, featureGuard], data: { feature: 'accounting', permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/accounting/accounting.routes') },
       { path: 'studio/vault', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/vault/vault.routes') },
+      { path: 'studio/oauth', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/oauth/oauth-clients.routes') },
       { path: 'studio/email-templates', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/email-templates/email-templates.routes') },
       { path: 'studio/sms', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/sms/sms.routes') },
       { path: 'studio/features', canActivate: [permissionGuard], data: { permissions: { only: [Authority.ADMIN], redirectTo: '/access-denied' } }, loadChildren: () => import('./pages/studio/features/features.routes') },

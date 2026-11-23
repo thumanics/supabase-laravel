@@ -91,7 +91,7 @@ class AccessTokenController extends Controller
         }
 
         $owner = $this->owner($request);
-        $token = AccessToken::query()->where('user_id', $owner->getKey())->whereKey($id)->first() ?? throw new NotFoundHttpException;
+        $token = AccessToken::query()->where('user_id', $owner->getKey())->where('kind', 'personal')->whereKey($id)->first() ?? throw new NotFoundHttpException;
 
         $this->revoke($request, $token, $owner);
 
@@ -110,7 +110,7 @@ class AccessTokenController extends Controller
         }
 
         $user = $this->user($slug);
-        $token = AccessToken::query()->where('user_id', $user->getKey())->whereKey($id)->first() ?? throw new NotFoundHttpException;
+        $token = AccessToken::query()->where('user_id', $user->getKey())->where('kind', 'personal')->whereKey($id)->first() ?? throw new NotFoundHttpException;
 
         $this->revoke($request, $token, $this->owner($request));
 
@@ -144,7 +144,7 @@ class AccessTokenController extends Controller
 
     private function list(User $user): JsonResponse
     {
-        $tokens = AccessToken::query()->where('user_id', $user->getKey())->latest('created_at')->get();
+        $tokens = AccessToken::query()->where('user_id', $user->getKey())->where('kind', 'personal')->latest('created_at')->get();
 
         return new JsonResponse(['data' => $tokens->map(fn (AccessToken $token): array => $this->present($token))->values()]);
     }

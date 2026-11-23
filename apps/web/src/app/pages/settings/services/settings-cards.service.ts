@@ -9,6 +9,7 @@ import { BackupComponent } from '../../backup/backup.component';
 import { OtpStatusComponent } from '../../ui/otp-status/otp-status.component';
 import { ModulesAdminEntryComponent } from '../../modules-admin/modules-admin-entry/modules-admin-entry.component';
 import { AccessTokensSettingsComponent } from '../access-tokens/access-tokens-settings.component';
+import { AuthorizedAppsSettingsComponent } from '../oauth-apps/authorized-apps-settings.component';
 import { MfaTotpSettingsComponent } from '../mfa-totp/mfa-totp-settings.component';
 import { PasskeysSettingsComponent } from '../passkeys/passkeys-settings.component';
 import { PhoneSettingsComponent } from '../phone/phone-settings.component';
@@ -102,6 +103,14 @@ export class SettingsCardsService {
         title: this.translate.instant('access_tokens.card.title'),
         description: this.translate.instant('access_tokens.card.description'),
         component: AccessTokensSettingsComponent,
+        section: 'security',
+        layout: 'block'
+      },
+      {
+        icon: 'apps',
+        title: this.translate.instant('oauth.card.title'),
+        description: this.translate.instant('oauth.card.description'),
+        component: AuthorizedAppsSettingsComponent,
         section: 'security',
         layout: 'block'
       },

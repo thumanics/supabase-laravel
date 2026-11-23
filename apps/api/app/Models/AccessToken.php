@@ -27,6 +27,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $last_used_ip
  * @property Carbon|null $revoked_at
  * @property string|null $revoked_reason
+ * @property string $kind personal|oauth
+ * @property string|null $oauth_client_id
  */
 class AccessToken extends Model
 {
@@ -58,6 +60,19 @@ class AccessToken extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * @return BelongsTo<OAuthClient, $this>
+     */
+    public function oauthClient(): BelongsTo
+    {
+        return $this->belongsTo(OAuthClient::class, 'oauth_client_id');
+    }
+
+    public function isOauth(): bool
+    {
+        return $this->kind === 'oauth';
     }
 
     public function isRevoked(): bool

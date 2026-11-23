@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Models\AccessToken;
 use App\Models\User;
+use App\Services\OAuth\OAuthMetadata;
 use App\Services\Tokens\AccessTokenEmbeds;
 use App\Services\Tokens\AccessTokens;
 use App\Services\Tokens\AccessTokenScopes;
@@ -53,15 +54,15 @@ class EnforceAccessToken
         $token = $this->tokens->find((string) $bearer);
 
         if ($token === null || $token->isRevoked()) {
-            return $this->refuse('invalid_token', 401);
+            return $this->unauthorized($request, 'invalid_token');
         }
         if ($token->isExpired()) {
-            return $this->refuse('token_expired', 401);
+            return $this->unauthorized($request, 'token_expired', 'invalid_token');
         }
 
         $owner = $token->owner;
         if (! $owner instanceof User) {
-            return $this->refuse('invalid_token', 401);
+            return $this->unauthorized($request, 'invalid_token');
         }
         if ($owner->isBlocked()) {
             return $this->refuse('user_blocked', 403, null, ['is_blocked' => true]);
@@ -163,6 +164,21 @@ class EnforceAccessToken
         }
 
         AccessToken::query()->whereKey($token->id)->toBase()->update(['last_used_at' => now(), 'last_used_ip' => $ip]);
+    }
+
+    /**
+     * A 401; on the MCP endpoint it points the client at the protected resource
+     * metadata (RFC 9728), so an OAuth client can start the authorization flow.
+     */
+    private function unauthorized(Request $request, string $error, ?string $challengeError = null): JsonResponse
+    {
+        $response = $this->refuse($error, 401);
+
+        if ($request->is('api/mcp')) {
+            $response->header('WWW-Authenticate', OAuthMetadata::challenge($request, $challengeError ?? $error));
+        }
+
+        return $response;
     }
 
     /**

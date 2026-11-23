@@ -205,6 +205,12 @@ class AppServiceProvider extends ServiceProvider
         // (login page bootstrap: settings, languages...) are not counted here;
         // their sensitive endpoints have dedicated limiters below. Chunk uploads
         // have their own `uploads` budget.
+        // Dynamic client registration of the OAuth server (anonymous): per address.
+        RateLimiter::for('oauth-register', fn (Request $request) => [
+            Limit::perMinute(max(1, (int) config('oauth.registration.rate_limit', 10)))->by('oauth-register:'.$request->ip()),
+            Limit::perDay(max(1, (int) config('oauth.registration.daily_limit', 50)))->by('oauth-register-day:'.$request->ip()),
+        ]);
+
         RateLimiter::for('api', function (Request $request) {
             $user = $request->user();
 

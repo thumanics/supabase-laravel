@@ -88,6 +88,11 @@ export function clearRedirectUrl(): void {
  * own (enabled) menus; otherwise the caller falls back to the user's home.
  */
 export function isReturnUrlAllowed(url: string | null, menus: Menu[] | null | undefined): boolean {
+  // The consent page of an OAuth client sends the user to sign in and back: it
+  // belongs to no menu and acts only on the signed-in account's own consent.
+  if (url && (url === '/oauth/consent' || url.startsWith('/oauth/consent?'))) {
+    return true;
+  }
   if (!url || !url.startsWith('/index')) {
     return false;
   }

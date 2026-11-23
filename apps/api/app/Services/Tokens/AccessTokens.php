@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Tokens;
 
 use App\Models\AccessToken;
+use App\Models\OAuthAuthCode;
+use App\Models\OAuthClient;
+use App\Models\OAuthRefreshToken;
 use App\Models\User;
 use App\Notifications\UserSpecificNotification;
 use Illuminate\Support\Carbon;
@@ -22,9 +25,12 @@ class AccessTokens
 {
     public const PREFIX = 'sl_pat_';
 
+    /** OAuth access tokens (OAuth server): rows of the same table, kind 'oauth'. */
+    public const OAUTH_PREFIX = 'sl_oat_';
+
     public static function looksLikeToken(?string $bearer): bool
     {
-        return is_string($bearer) && str_starts_with($bearer, self::PREFIX);
+        return is_string($bearer) && (str_starts_with($bearer, self::PREFIX) || str_starts_with($bearer, self::OAUTH_PREFIX));
     }
 
     public static function hash(string $token): string
@@ -45,6 +51,7 @@ class AccessTokens
 
         $token = AccessToken::query()->create([
             'user_id' => $owner->getKey(),
+            'kind' => 'personal',
             'name' => $name,
             'prefix' => substr($plain, 0, 12),
             'token_hash' => self::hash($plain),
@@ -52,6 +59,31 @@ class AccessTokens
             'tables' => $tables !== null && $tables !== [] ? $tables : null,
             'buckets' => $buckets !== null && $buckets !== [] ? $buckets : null,
             'ip_allowlist' => $ips !== null && $ips !== [] ? $ips : null,
+            'expires_at' => $expiresAt,
+        ]);
+
+        return ['token' => $token, 'plain' => $plain];
+    }
+
+    /**
+     * A short-lived OAuth access token (`sl_oat_…`) of a user for a client:
+     * a row like any other, so every rule of the personal tokens applies.
+     *
+     * @param  list<string>  $scopes
+     * @return array{token: AccessToken, plain: string}
+     */
+    public function createForOAuth(User $owner, OAuthClient $client, array $scopes, Carbon $expiresAt): array
+    {
+        $plain = self::OAUTH_PREFIX.Str::random(40);
+
+        $token = AccessToken::query()->create([
+            'user_id' => $owner->getKey(),
+            'kind' => 'oauth',
+            'oauth_client_id' => $client->getKey(),
+            'name' => mb_substr($client->name, 0, 120),
+            'prefix' => substr($plain, 0, 12),
+            'token_hash' => self::hash($plain),
+            'scopes' => array_values(array_unique($scopes)),
             'expires_at' => $expiresAt,
         ]);
 
@@ -87,6 +119,19 @@ class AccessTokens
             ->toBase()
             ->update(['revoked_at' => now(), 'revoked_reason' => $reason, 'updated_at' => now()]));
 
+        // The refresh tokens of the OAuth applications go with the access
+        // tokens, and so do the codes not exchanged yet.
+        Rls::asService(fn (): int => OAuthRefreshToken::query()
+            ->where('user_id', $user->getKey())
+            ->whereNull('revoked_at')
+            ->toBase()
+            ->update(['revoked_at' => now(), 'updated_at' => now()]));
+        Rls::asService(fn (): int => OAuthAuthCode::query()
+            ->where('user_id', $user->getKey())
+            ->whereNull('used_at')
+            ->toBase()
+            ->update(['used_at' => now()]));
+
         if ($count > 0) {
             $this->notifyRevoked($user, $count);
         }
@@ -96,7 +141,7 @@ class AccessTokens
 
     public function activeCount(User $owner): int
     {
-        return AccessToken::query()->where('user_id', $owner->getKey())->whereNull('revoked_at')->where('expires_at', '>', now())->count();
+        return AccessToken::query()->where('user_id', $owner->getKey())->where('kind', 'personal')->whereNull('revoked_at')->where('expires_at', '>', now())->count();
     }
 
     public function ipAllowed(AccessToken $token, ?string $ip): bool

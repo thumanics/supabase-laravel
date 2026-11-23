@@ -25,6 +25,8 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\JobStatusController;
 use App\Http\Controllers\ManageMenuController;
 use App\Http\Controllers\McpController;
+use App\Http\Controllers\OAuth\AuthorizationController;
+use App\Http\Controllers\OAuth\AuthorizedApplicationController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\ModuleRecordController;
 use App\Http\Controllers\Payments\PaymentController;
@@ -51,6 +53,7 @@ use App\Http\Controllers\Studio\ImpersonationController;
 use App\Http\Controllers\Studio\LogDrainsController;
 use App\Http\Controllers\Studio\MaintenanceController;
 use App\Http\Controllers\Studio\MetricsController;
+use App\Http\Controllers\Studio\OAuthClientsController;
 use App\Http\Controllers\Studio\PaymentsController as StudioPaymentsController;
 use App\Http\Controllers\Studio\PlatformFeaturesController;
 use App\Http\Controllers\Studio\PlatformSettingsController;
@@ -305,6 +308,14 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             Route::delete('/{name}', [VaultController::class, 'destroy'])->where('name', $name)->middleware(['auth.reauth', 'throttle:30,1'])->name('destroy');
         });
 
+        // Studio > Applications OAuth: clients (a confidential client's secret is shown once).
+        // Never reachable with a token (AccessTokenScopes::neverWithToken).
+        Route::prefix('studio/oauth/clients')->name('studio.oauth.clients.')->group(function () {
+            Route::get('/', [OAuthClientsController::class, 'index'])->middleware('throttle:60,1')->name('index');
+            Route::post('/', [OAuthClientsController::class, 'store'])->middleware(['auth.reauth', 'throttle:30,1'])->name('store');
+            Route::delete('/{id}', [OAuthClientsController::class, 'destroy'])->whereUuid('id')->middleware(['auth.reauth', 'throttle:30,1'])->name('destroy');
+        });
+
         // Studio > Comptabilité (SYSCOHADA): entries, chart, journals, rules, periods
         // and export links. Validating, reversing and closing need a recent authentication.
         Route::prefix('studio/accounting')->name('studio.accounting.')->middleware(['feature:accounting', 'throttle:120,1'])->group(function () {
@@ -443,6 +454,16 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
 
     // ---- Mobile money payments (brick `payments`) ---------------------------
     // The reads run under `rls` (row policy: the owner only); the writes are the server's.
+    // OAuth 2.1 authorization server, the part that needs the user's session (never a token,
+    // see AccessTokenScopes::neverWithToken): the consent page's context, the decision, and the
+    // applications the user authorised. The protocol endpoints are in routes/oauth.php.
+    Route::prefix('oauth')->name('oauth.')->group(function () {
+        Route::get('/authorization', [AuthorizationController::class, 'context'])->middleware('throttle:60,1')->name('context');
+        Route::post('/authorize/decision', [AuthorizationController::class, 'decision'])->middleware('throttle:30,1')->name('decision');
+        Route::get('/applications', [AuthorizedApplicationController::class, 'index'])->middleware('throttle:60,1')->name('applications.index');
+        Route::delete('/applications/{client}', [AuthorizedApplicationController::class, 'destroy'])->whereUuid('client')->middleware('throttle:30,1')->name('applications.destroy');
+    });
+
     // Scoped personal access tokens (`sl_pat_…`): an account's own tokens, managed
     // with a session or an ordinary access token, never with a personal access token.
     Route::prefix('access-tokens')->name('access-tokens.')->group(function () {

@@ -31,6 +31,9 @@ if (app()->providerIsLoaded(TelescopeServiceProvider::class)) {
 // (users.photo replaced or cleared, upload never attached) are removed
 // after supabase-storage.links.orphan_ttl_hours.
 Schedule::command('storage:prune-orphans')->hourly()->when($brick('storage'));
+// OAuth server: expired codes and refresh tokens, dynamic clients never used
+// (frees the registration cap).
+Schedule::command('oauth:prune')->hourly()->withoutOverlapping();
 // Horizon metrics (throughput, runtime per job and per queue) are sampled by
 // this snapshot; without it the Metrics tab stays empty. Redis only: the
 // command needs the Horizon Redis store (tests and `sync` setups skip it).

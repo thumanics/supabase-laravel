@@ -243,7 +243,8 @@
     "studio-payments": "Paiements",
     "studio-accounting": "Comptabilité",
     "studio-features": "Modules de la plateforme",
-    "studio-vault": "Coffre de secrets"
+    "studio-vault": "Coffre de secrets",
+    "studio-oauth": "Applications OAuth"
   },
   "settings_page": {
     "sections": {
@@ -5016,6 +5017,79 @@
     "errors": {
       "generic": "Opération impossible.",
       "load": "Impossible de charger les jetons.",
+      "reauthentication_required": "Une authentification récente est requise : confirmez votre mot de passe."
+    }
+  },
+  "oauth": {
+    "card": {
+      "title": "Applications autorisées",
+      "description": "Les assistants (MCP) et applications tierces qui ont accès à votre compte, et leur révocation."
+    },
+    "consent": {
+      "loading": "Chargement de la demande",
+      "title": "{{name}} demande l’accès à votre compte",
+      "unverified": "Cette application s’est enregistrée elle-même : personne ne garantit son identité. N’autorisez que si vous l’avez vous-même lancée.",
+      "redirect": "Après votre choix, vous serez renvoyé vers :",
+      "scopes": "Elle pourra, en votre nom et jamais au-delà de vos droits :",
+      "notice": "Vous pourrez retirer cet accès à tout moment dans Paramètres > Sécurité > Applications autorisées.",
+      "allow": "Autoriser",
+      "deny": "Refuser",
+      "invalid": "Cette demande d’autorisation est invalide ou a expiré. Retournez dans l’application et recommencez.",
+      "failed": "Impossible d’enregistrer votre choix. Réessayez."
+    },
+    "apps": {
+      "title": "Applications autorisées",
+      "loading": "Chargement des applications",
+      "empty": "Aucune application autorisée.",
+      "unverified": "non vérifiée",
+      "authorized_on": "autorisée le",
+      "last_used": "dernier usage",
+      "never_used": "jamais utilisée",
+      "revoke": "Révoquer",
+      "revoke_named": "Révoquer l’application {{name}}",
+      "confirm_revoke": "Révoquer l’accès de « {{name}} » ? Ses jetons sont refusés immédiatement.",
+      "revoked": "Application révoquée."
+    },
+    "errors": {
+      "generic": "L’opération a échoué.",
+      "load": "Impossible de charger les applications."
+    }
+  },
+  "studio_oauth": {
+    "title": "Applications OAuth",
+    "lead": "Les clients autorisés à demander un accès au nom des utilisateurs. Les clients enregistrés d’eux-mêmes (assistants MCP) sont publics et non vérifiés.",
+    "create": "Créer un client",
+    "submit": "Créer",
+    "cancel": "Annuler",
+    "empty": "Aucun client OAuth.",
+    "secret_intro": "Secret du client « {{name}} ». Il ne sera plus affiché : copiez-le maintenant.",
+    "secret_done": "J’ai copié le secret",
+    "fields": {
+      "name": "Nom",
+      "redirects": "URI de redirection",
+      "redirects_hint": "Une par ligne : https, ou http sur 127.0.0.1 / localhost. Comparées à l’identique.",
+      "scopes": "Scopes autorisés",
+      "confidential": "Client confidentiel (avec un secret)"
+    },
+    "columns": {
+      "name": "Client",
+      "type": "Type",
+      "scopes": "Scopes",
+      "tokens": "Jetons actifs",
+      "created": "Créé le",
+      "actions": "Actions"
+    },
+    "type_public": "public",
+    "type_confidential": "confidentiel",
+    "dynamic": "auto-enregistré",
+    "revoked": "révoqué",
+    "revoke": "Révoquer",
+    "confirm_revoke": "Révoquer le client « {{name}} » et tous les jetons qu’il détient ?",
+    "revoked_done": "Client révoqué.",
+    "errors": {
+      "load": "Impossible de charger les clients.",
+      "generic": "L’opération a échoué.",
+      "invalid": "Vérifiez le nom, les URI de redirection (https ou loopback) et les scopes.",
       "reauthentication_required": "Une authentification récente est requise : confirmez votre mot de passe."
     }
   }

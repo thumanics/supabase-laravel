@@ -243,7 +243,8 @@
     "studio-payments": "Payments",
     "studio-accounting": "Accounting",
     "studio-features": "Platform features",
-    "studio-vault": "Secrets vault"
+    "studio-vault": "Secrets vault",
+    "studio-oauth": "OAuth applications"
   },
   "settings_page": {
     "sections": {
@@ -5017,6 +5018,79 @@
     "errors": {
       "generic": "Operation failed.",
       "load": "Could not load the tokens.",
+      "reauthentication_required": "A recent authentication is required: confirm your password."
+    }
+  },
+  "oauth": {
+    "card": {
+      "title": "Authorised applications",
+      "description": "The assistants (MCP) and third-party applications that can access your account, and their revocation."
+    },
+    "consent": {
+      "loading": "Loading the request",
+      "title": "{{name}} asks for access to your account",
+      "unverified": "This application registered itself: nobody vouches for its identity. Only allow it if you started it yourself.",
+      "redirect": "After your choice you will be sent back to:",
+      "scopes": "It will be able to, on your behalf and never beyond your rights:",
+      "notice": "You can remove this access at any time in Settings > Security > Authorised applications.",
+      "allow": "Allow",
+      "deny": "Deny",
+      "invalid": "This authorization request is invalid or has expired. Go back to the application and try again.",
+      "failed": "Your choice could not be saved. Try again."
+    },
+    "apps": {
+      "title": "Authorised applications",
+      "loading": "Loading applications",
+      "empty": "No authorised application.",
+      "unverified": "unverified",
+      "authorized_on": "authorised on",
+      "last_used": "last used",
+      "never_used": "never used",
+      "revoke": "Revoke",
+      "revoke_named": "Revoke application {{name}}",
+      "confirm_revoke": "Revoke the access of “{{name}}”? Its tokens are refused at once.",
+      "revoked": "Application revoked."
+    },
+    "errors": {
+      "generic": "Operation failed.",
+      "load": "Could not load the applications."
+    }
+  },
+  "studio_oauth": {
+    "title": "OAuth applications",
+    "lead": "The clients allowed to ask for access on behalf of users. Self-registered clients (MCP assistants) are public and unverified.",
+    "create": "Create a client",
+    "submit": "Create",
+    "cancel": "Cancel",
+    "empty": "No OAuth client.",
+    "secret_intro": "Secret of the client “{{name}}”. It will not be shown again: copy it now.",
+    "secret_done": "I copied the secret",
+    "fields": {
+      "name": "Name",
+      "redirects": "Redirect URIs",
+      "redirects_hint": "One per line: https, or http on 127.0.0.1 / localhost. Compared exactly.",
+      "scopes": "Allowed scopes",
+      "confidential": "Confidential client (with a secret)"
+    },
+    "columns": {
+      "name": "Client",
+      "type": "Type",
+      "scopes": "Scopes",
+      "tokens": "Active tokens",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "type_public": "public",
+    "type_confidential": "confidential",
+    "dynamic": "self-registered",
+    "revoked": "revoked",
+    "revoke": "Revoke",
+    "confirm_revoke": "Revoke the client “{{name}}” and every token it holds?",
+    "revoked_done": "Client revoked.",
+    "errors": {
+      "load": "Could not load the clients.",
+      "generic": "Operation failed.",
+      "invalid": "Check the name, the redirect URIs (https or loopback) and the scopes.",
       "reauthentication_required": "A recent authentication is required: confirm your password."
     }
   }

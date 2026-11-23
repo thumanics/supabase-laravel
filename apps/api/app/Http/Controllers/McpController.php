@@ -9,6 +9,7 @@ use App\Mcp\McpContext;
 use App\Mcp\McpServer;
 use App\Models\AccessToken;
 use App\Models\User;
+use App\Services\OAuth\OAuthMetadata;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -32,7 +33,7 @@ class McpController extends Controller
         $owner = $token instanceof AccessToken ? $token->owner : null;
 
         if (! $token instanceof AccessToken || ! $owner instanceof User) {
-            return $this->reply(McpServer::error(null, -32001, __('mcp.unauthorized')), 401)->header('WWW-Authenticate', 'Bearer');
+            return $this->reply(McpServer::error(null, -32001, __('mcp.unauthorized')), 401)->header('WWW-Authenticate', OAuthMetadata::challenge($request));
         }
 
         $body = (string) $request->getContent();
