@@ -14,6 +14,7 @@ use App\Http\Middleware\ExtendSessionForRememberedUsers;
 use App\Http\Middleware\FixLocaleMiddleware;
 use App\Http\Middleware\InvalidateMenuCache;
 use App\Http\Middleware\RecordApiMetrics;
+use App\Http\Middleware\ResolveProject;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -84,6 +85,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: [
             'auth_session_minutes',
         ]);
+
+        // Hosted projects: the host selects the project BEFORE anything reads the
+        // config (CORS origins, session cookie, database). No-op in single mode.
+        // Prepended last on purpose: it must run before HandleCors.
+        $middleware->prepend(ResolveProject::class);
 
         $middleware->alias([
             'auth' => Authenticate::class,

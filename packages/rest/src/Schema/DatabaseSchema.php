@@ -26,6 +26,14 @@ class DatabaseSchema
     private array $columns = [];
 
     /**
+     * Forgets the columns read so far (another database is about to be served).
+     */
+    public function flush(): void
+    {
+        $this->columns = [];
+    }
+
+    /**
      * Columns in their declaration order; empty when the table does not
      * exist. `$table` may be schema-qualified (`auth.users`).
      *

@@ -23,7 +23,7 @@ class VectorServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/vector.php', 'vector');
 
         $this->app->singleton(VectorSchema::class);
-        $this->app->singleton(EmbeddedTableRegistry::class);
+        $this->app->scoped(EmbeddedTableRegistry::class);
         $this->app->singleton(EmbeddingManager::class);
         $this->app->alias(EmbeddingManager::class, 'vector.embeddings');
         $this->app->bindIf(EmbeddingProvider::class, EmbeddingManager::class);

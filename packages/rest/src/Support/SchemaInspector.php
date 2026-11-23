@@ -18,6 +18,16 @@ class SchemaInspector
     private array $vectorColumns = [];
 
     /**
+     * Forgets everything read so far (another database is about to be served,
+     * see App\Projects\ProjectContext).
+     */
+    public function flush(): void
+    {
+        $this->columns = [];
+        $this->vectorColumns = [];
+    }
+
+    /**
      * @return list<string>
      */
     public function columns(Model $model): array

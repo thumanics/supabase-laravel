@@ -27,8 +27,8 @@ class RestServiceProvider extends ServiceProvider
         $this->app->singleton(ResourceRegistry::class, fn (): ResourceRegistry => new ResourceRegistry(
             (array) config('rest.resources', []),
         ));
-        $this->app->singleton(SchemaInspector::class);
-        $this->app->singleton(DatabaseSchema::class);
+        $this->app->scoped(SchemaInspector::class);
+        $this->app->scoped(DatabaseSchema::class);
         $this->app->singleton(ErrorTranslator::class);
         $this->app->singleton(ReadReplica::class);
         $this->app->scoped(GatewayFactory::class);

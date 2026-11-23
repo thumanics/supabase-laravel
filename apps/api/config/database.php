@@ -176,6 +176,24 @@ return [
             ],
         ],
 
+        // Registry of the projects hosted by this installation (docs/conception-multi-projets.md).
+        // Only opened in PROJECTS_MODE=registry and by `platform:install`. Without PLATFORM_DB_*
+        // it is the application database under another name.
+        'platform' => [
+            'driver' => 'pgsql',
+            'host' => env('PLATFORM_DB_HOST') ?: env('DB_HOST', '127.0.0.1'),
+            'port' => env('PLATFORM_DB_PORT') ?: env('DB_PORT', '5432'),
+            'database' => env('PLATFORM_DB_DATABASE') ?: env('DB_DATABASE', 'laravel'),
+            'username' => env('PLATFORM_DB_USERNAME') ?: env('DB_USERNAME', 'root'),
+            'password' => env('PLATFORM_DB_PASSWORD') ?: env('DB_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => env('PLATFORM_DB_SCHEMA', 'public'),
+            'sslmode' => env('PLATFORM_DB_SSLMODE') ?: env('DB_SSLMODE', 'prefer'),
+            'application_name' => env('DB_APPLICATION_NAME', 'laravel-api'),
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

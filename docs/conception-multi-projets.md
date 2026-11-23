@@ -173,6 +173,27 @@ Aucune donnée ni aucun fichier n'est déplacé ; les appareils hors ligne garde
 
 Les étapes 1 à 4 sont livrables seules et laissent l'installation actuelle intacte. Un second client peut être hébergé à partir de l'étape 6, une fois les étapes 7 et 8 faites.
 
+### Audit de l'état des processus (étapes 1 à 4, réalisées)
+
+Mode `PROJECTS_MODE=single` par défaut : aucune lecture du registre, aucune connexion `platform` ouverte, `ProjectContext` ne touche pas à la configuration. En mode `registry`, `ResolveProject` (premier middleware global, avant `HandleCors`) choisit le projet par l'hôte (cache 60 s), applique `ProjectContext::enter()` puis `leave()` à `terminate`. `X-Project-Ref` n'est **pas** honoré (il faut un administrateur de plateforme authentifié, étape 10) : une requête qui l'envoie reçoit 403 `project_header_refused`. L'hôte de la console (`PROJECTS_CONSOLE_HOST`) n'appartient à aucun projet.
+
+**Ce que `ProjectContext` applique et restaure** : les connexions `pgsql`, `pgsql_read`, `pgsql_log` (réécrites en place : tout le code qui les nomme suit ; `database.default` ne change pas ; une connexion dont la cible change est purgée, une connexion inchangée ne l'est jamais) ; le préfixe de clés des magasins de cache (donc des sessions et des limiteurs) quand le magasin accepte `setPrefix` (Redis, base de données ; pas `array` ni `file`) ; la racine des disques locaux ; `cors.allowed_origins` et `sanctum.stateful` (toujours ceux du projet : une origine non listée est refusée) ; l'`iss` des jetons ; les réglages `PlatformSettings` / `PlatformFeatures` du projet (la configuration est restaurée en entier à la sortie, les « originaux » des deux services restent donc exacts) ; les instances `scoped`, les caches par processus (`projects.flush`) et le cache de `spatie/permission`. Ne pas changer de projet dans une transaction ouverte.
+
+**Passé en `scoped`** : `SchemaInspector` et `DatabaseSchema` (packages/rest), `EmbeddedTableRegistry` (packages/vector) : ils mémorisent les colonnes ou les tables de la base connectée et personne ne les retient dans un singleton. `flush()` ajouté aux deux premiers. Déjà `scoped` : `PushTables`, `GatewayFactory`, `ChatProfiles`, `ImpersonationManager`.
+
+**Reste en singleton, vidé par `projects.flush`** (d'autres singletons les retiennent, un `scoped` créerait deux instances) : `PublicationRegistry`, `PayloadBuilder`, `ChangeDispatcher`, `ChangeWebhookConsumer`.
+
+**Reste à traiter** (étapes suivantes) :
+- `PlatformSettings`, `PlatformFeatures`, `AuthSettings` : singletons qui mémorisent la configuration d'origine ; sûrs avec la restauration complète de la configuration, mais `AuthSettings::$defaults` est figé à la première résolution (ne pas la résoudre à l'intérieur d'un projet).
+- Étape 5 : `ScheduleRegistrar`, `AllowList`, `JobHistoryRecorder`, files Horizon, préfixe Redis des files (`database.redis.options.prefix`).
+- Étape 7 : `UrlSigner` (clé tirée d'`APP_KEY`), chemins des médias.
+- Étape 8 : `NotificationListener`, `SubscriptionStore`, `OutboxRepository`, `VectorSchema`, `EmbeddingManager`, `ReadReplica` (connexion unique, un `LISTEN`).
+- Étape 9 : `KeyManager` / `TokenService` (clés par base : suffisantes, `iss` déjà par projet) et claim `ref`.
+- Statiques à sens unique, sans état de projet : `PlatformSettings::$registry`, `PlatformFeatures::$catalogue`, `DefaultClaimsProvider::$extensions`, `PendingKey`, `MenuResource::$roleDisplayNamesCache` (noms de rôles, **à vider**), `LogDrainBuffer` (seuils et mémo), `UserObserver`/`MenuObserver` (compteurs de transaction).
+- Un store de cache `array` ou `file` n'est pas isolé par projet : utiliser Redis (ou la base) dès que `PROJECTS_MODE=registry`.
+
+**Registre** : connexion `platform` (`PLATFORM_DB_*`, sinon la base de l'application), migrations dans `database/migrations/platform` (jamais lancées par `php artisan migrate`), `php artisan platform:install` (rejouable ; enregistre l'installation comme projet 1 : `id` est un entier, pas un uuid ; mot de passe de base chiffré avec `APP_KEY` ; origines en lignes `cors` et `stateful` de `project_origins`). Le registre est lu par `ProjectRegistry`.
+
 ## 11. Risques
 
 - **Fuite d'état dans les workers** : étape 1, test de deux tâches enchaînées, `DB::purge` à chaque bascule.
