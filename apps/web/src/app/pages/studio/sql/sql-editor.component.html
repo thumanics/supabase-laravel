@@ -3,6 +3,7 @@
     <span class="sp-pill" [class.sp-pill--info]="!write.value" data-testid="sql-mode">
       {{ (write.value ? 'studio_sql.mode_write' : 'studio_sql.mode_read') | translate }}
     </span>
+    <vex-ai-assistant-button action="sql" (proposal)="adopt($event)"></vex-ai-assistant-button>
     <mat-slide-toggle [formControl]="write" data-testid="sql-write">{{ 'studio_sql.allow_write' | translate }}</mat-slide-toggle>
     <button mat-flat-button color="primary" type="button" [disabled]="running() || query.value.trim() === ''" (click)="run()" data-testid="sql-run">
       <mat-icon svgIcon="mat:play_arrow"></mat-icon>

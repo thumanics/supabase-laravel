@@ -191,7 +191,7 @@ class AccessTokenScopes
         $path = trim($route->uri(), '/');
         $read = in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true);
 
-        foreach (['api/studio/sql', 'api/studio/vault', 'api/studio/database/restore', 'api/studio/impersonation', 'api/access-tokens', 'api/studio/accounting/exports/link', 'api/accounting/exports/download', 'api/oauth', 'api/studio/oauth', 'api/studio/auth-hooks', 'api/studio/identity-providers', 'api/studio/storage/s3-keys', 'oauth', '.well-known'] as $prefix) {
+        foreach (['api/studio/sql', 'api/studio/vault', 'api/studio/database/restore', 'api/studio/impersonation', 'api/access-tokens', 'api/studio/accounting/exports/link', 'api/accounting/exports/download', 'api/oauth', 'api/studio/oauth', 'api/studio/auth-hooks', 'api/studio/identity-providers', 'api/studio/storage/s3-keys', 'api/studio/ai', 'oauth', '.well-known'] as $prefix) {
             if (self::isUnder($path, $prefix)) {
                 return true;
             }

@@ -111,6 +111,7 @@ class PlatformFeatures
             'payments' => $brick(null, null, ['studio-payments'], '/index/studio/payments', icon: 'payments'),
             'accounting' => $brick(null, null, ['studio-accounting'], '/index/studio/accounting', icon: 'account_balance', adminOnly: true),
             'alerts' => $brick('alerts_enabled', 'studio.alerts.enabled', ['studio-alerts'], '/index/studio/alerts', ['metrics'], icon: 'notifications_active', adminOnly: true),
+            'ai_assistant' => $brick('ai_enabled', 'studio.ai.enabled', [], null, icon: 'auto_awesome', adminOnly: true),
         ];
     }
 

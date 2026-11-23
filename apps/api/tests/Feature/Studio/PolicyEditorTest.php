@@ -85,6 +85,26 @@ class PolicyEditorTest extends TestCase
             $this->postJson('/api/studio/policies', $this->policy(['using' => $expression]))->assertStatus(422);
         }
 
+        // A parenthesis inside a literal balances nothing, however it is quoted.
+        foreach ([
+            "'(' = 'x') with check (true or 'y' = ')'",
+            '"(" = 1) with check (true or 1 = ")"',
+            '$a$($a$ = note) with check (true or note = $a$)$a$',
+            "'$$' = '(') with check (true or ')' = '$$'",
+            "note = E'\\'' ) with check (true or '' = E'\\''",
+            '$é$($é$ = note) with check (true or note = $é$)$é$',
+            'é$$ = note) with check (true or note = é$$',
+            "note = 'never closed",
+        ] as $expression) {
+            $this->postJson('/api/studio/policies', $this->policy(['using' => $expression]))->assertStatus(422)->assertJsonValidationErrors('using');
+        }
+
+        $this->assertSame(0, DB::table('pg_policies')->where('tablename', 'policy_probe')->count());
+
+        // Parentheses that close before the end, or sit in a literal, are fine.
+        $this->postJson('/api/studio/policies', $this->policy(['using' => "(select auth.uid()) = owner_id and (note <> ')' or note = \$a\$(\$a\$)"]))->assertCreated();
+        $this->deleteJson('/api/studio/policies/policy_probe/probe_owner_reads')->assertOk();
+
         $this->postJson('/api/studio/policies', $this->policy(['table' => 'no_such_table']))->assertNotFound();
         $this->postJson('/api/studio/policies', $this->policy(['table' => 'users; drop table users']))->assertStatus(422);
         $this->postJson('/api/studio/policies', $this->policy(['roles' => ['postgres']]))->assertStatus(422);

@@ -52,6 +52,22 @@ describe('SqlEditorComponent', () => {
     expect(byTestId('sql-error')).toBeNull();
   });
 
+  it('puts a proposal of the assistant in the editor without running it', async () => {
+    const write = byTestId<HTMLElement>('sql-write')?.querySelector('button');
+    write?.click();
+    await settle();
+
+    const component = fixture.componentInstance as unknown as { adopt(proposal: { text: string }): void };
+    component.adopt({ text: 'delete from users' });
+    await settle();
+
+    expect(byTestId('ai-assistant-open')).not.toBeNull();
+    expect(byTestId<HTMLTextAreaElement>('sql-query')?.value).toBe('delete from users');
+    // Back to read only, and nothing was sent: the administrator reviews and runs.
+    expect(byTestId('sql-mode')?.textContent).toContain('studio_sql.mode_read');
+    http.expectNone('/api/studio/sql');
+  });
+
   it('shows the message of the database when the statement fails', async () => {
     byTestId<HTMLButtonElement>('sql-run')?.click();
     http.expectOne('/api/studio/sql').flush({ message: 'relation "nope" does not exist' }, { status: 422, statusText: 'Unprocessable' });

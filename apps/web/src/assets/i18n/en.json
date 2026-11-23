@@ -933,7 +933,9 @@
       "third_party_issuer_updated": "Third-party token issuer changed",
       "third_party_issuer_deleted": "Third-party token issuer removed",
       "storage_s3_key_created": "S3 access key created",
-      "storage_s3_key_revoked": "S3 access key revoked"
+      "storage_s3_key_revoked": "S3 access key revoked",
+      "ai_assistant_generated": "AI assistant proposal",
+      "ai_assistant_refused": "AI assistant request refused"
     },
     "actions": {
       "created": "Creation",
@@ -965,7 +967,8 @@
       "studio_vault": "Studio: secrets vault",
       "studio_auth_hooks": "Studio: auth hooks",
       "studio_identity_providers": "Studio: identity providers",
-      "studio_storage_s3": "Studio: storage S3 access"
+      "studio_storage_s3": "Studio: storage S3 access",
+      "studio_ai_assistant": "Studio: AI assistant"
     },
     "subjects": {
       "User": "user",
@@ -2460,6 +2463,39 @@
     "affected": "{{count}} row(s) changed · {{ms}} ms",
     "truncated": "result truncated"
   },
+  "studio_ai": {
+    "button": "AI assistant",
+    "title": {
+      "sql": "AI assistant: SQL query",
+      "policy": "AI assistant: row policy",
+      "module": "AI assistant: module"
+    },
+    "lead": {
+      "sql": "Describe what you are looking for: the assistant proposes a PostgreSQL query. Nothing is run.",
+      "policy": "Describe who may read or write what in the table {{table}}: the assistant proposes a policy. Nothing is created.",
+      "module": "Describe the data-entry screen you want: the assistant proposes a module definition, as a draft. Nothing is created."
+    },
+    "privacy": "Only the structure of the tables (names, columns, types, foreign keys, existing policies) and your sentence are sent to the AI provider: never data, masked columns or secrets.",
+    "prompt": "Your request",
+    "prompt_hint": "Ctrl + Enter to generate.",
+    "generate": "Generate",
+    "generating": "Generating…",
+    "proposal": "Proposal",
+    "disclaimer": "Text written by an AI: review it before using it. It can be wrong or dangerous.",
+    "copy": "Copy",
+    "copied": "Proposal copied.",
+    "close": "Close",
+    "open": {
+      "sql": "Open in the SQL editor",
+      "policy": "Open in the policy editor",
+      "module": "Create the module (draft)"
+    },
+    "quota": "{{remaining}} request(s) left today out of {{limit}}.",
+    "warnings": {
+      "not_read_only": "This query is not read only: it can change the database. The editor only runs it when writes are allowed.",
+      "multiple_statements": "The proposal holds several statements: the editor runs one at a time."
+    }
+  },
   "studio_backups": {
     "title": "Backups",
     "running": "Backup running",
@@ -2925,7 +2961,9 @@
     "captcha_link": "Captcha switch and provider: Authentication",
     "enum": {
       "test": "Test (sandbox)",
-      "production": "Production"
+      "production": "Production",
+      "openai": "OpenAI or compatible service",
+      "ollama": "Ollama"
     },
     "groups": {
       "security": {
@@ -2979,6 +3017,10 @@
       "alerts": {
         "title": "Alerts",
         "hint": "Rule evaluation and how long the history is kept. Rules, channels and silences are managed in Alerts."
+      },
+      "ai": {
+        "title": "AI assistant",
+        "hint": "Provider of the language model used by the assistant of the SQL editor, the row policies and the modules. Only the structure of the tables is sent to it. The API key is kept in the vault."
       }
     },
     "fields": {
@@ -3059,7 +3101,14 @@
       "rest_read_primary_after_write_seconds": "Read from the primary after a write (seconds)",
       "cron_retention_days": "Cron run history retention (days)",
       "alerts_enabled": "Evaluate the alert rules every minute",
-      "alerts_retention_days": "Alert history retention (days)"
+      "alerts_retention_days": "Alert history retention (days)",
+      "ai_enabled": "Turn the AI assistant on (administrators)",
+      "ai_driver": "Provider",
+      "ai_model": "Model",
+      "ai_base_url": "Base URL (empty: OpenAI API)",
+      "ai_api_key": "API key",
+      "ai_max_tokens": "Tokens at most per answer",
+      "ai_daily_quota": "Requests per administrator and per day (0: no limit)"
     },
     "source": {
       "default": "default (.env)",
@@ -3115,6 +3164,7 @@
       "metrics": "Metrics",
       "log_drains": "External logs",
       "payments": "Payments",
+      "ai": "AI",
       "misc": "Other",
       "env": "Kept in the environment"
     }
@@ -4080,6 +4130,11 @@
         "name": "Alerts",
         "description": "Rules, notification channels, history and silences.",
         "effect": "Rule evaluation and notifications stop, and the Alerts screen disappears."
+      },
+      "ai_assistant": {
+        "name": "AI assistant",
+        "description": "Proposes a SQL query, a row policy or a module from a sentence. Needs a provider in Configuration › AI.",
+        "effect": "The \"AI assistant\" button leaves the SQL editor, the policies and the modules."
       },
       "sms_signin": {
         "name": "SMS sign-in",

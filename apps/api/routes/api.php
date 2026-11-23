@@ -40,6 +40,7 @@ use App\Http\Controllers\Studio\AccountingEntriesController;
 use App\Http\Controllers\Studio\AccountingExportsController;
 use App\Http\Controllers\Studio\AccountingSetupController;
 use App\Http\Controllers\Studio\AdvisorController;
+use App\Http\Controllers\Studio\AiAssistantController;
 use App\Http\Controllers\Studio\AlertChannelsController;
 use App\Http\Controllers\Studio\AlertRulesController;
 use App\Http\Controllers\Studio\AlertsController;
@@ -212,6 +213,9 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
 
         // Studio > SQL: one statement, read only unless config studio.sql.allow_writes.
         Route::post('/studio/sql', SqlController::class)->middleware('throttle:60,1')->name('studio.sql');
+
+        // Studio > AI assistant: proposes a SQL query, a row policy or a module; runs nothing.
+        Route::post('/studio/ai/generate', AiAssistantController::class)->middleware(['feature:ai_assistant', 'throttle:10,1'])->name('studio.ai.generate');
 
         // Studio > Row policies: read always; writes need config studio.policies.allow_writes.
         Route::get('/studio/policies', [PolicyController::class, 'index'])->name('studio.policies.index');

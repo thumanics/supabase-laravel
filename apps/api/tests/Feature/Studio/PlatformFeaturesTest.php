@@ -82,7 +82,8 @@ class PlatformFeaturesTest extends AuthTestCase
 
         foreach (array_keys(PlatformFeatures::catalogue()) as $key) {
             $this->assertSame('brick', $features[$key]['kind']);
-            $this->assertTrue($features[$key]['enabled'], $key.' is on by default');
+            // The AI assistant sends the schema to a provider: off until an administrator turns it on.
+            $this->assertSame($key !== 'ai_assistant', $features[$key]['enabled'], $key.' default state');
         }
         $this->assertSame(['realtime', 'storage'], $features['chat']['requires']);
         $this->assertSame(['metrics'], $features['alerts']['requires']);

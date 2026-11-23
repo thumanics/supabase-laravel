@@ -64,6 +64,8 @@ describe('PoliciesComponent', () => {
     expect(byTestId('policies-list')?.textContent).toContain('owner_id = auth.uid()');
     expect(byTestId('policies-add')).toBeNull();
     expect(byTestId('policy-drop')).toBeNull();
+    // The assistant only proposes: it stays reachable while writes are off.
+    expect(byTestId('ai-assistant-open')).not.toBeNull();
   });
 
   it('drops a policy and reloads when writing is allowed', async () => {
@@ -76,6 +78,24 @@ describe('PoliciesComponent', () => {
     await settle();
 
     expect(byTestId('policies-error')).toBeNull();
+  });
+
+  it('fills the editor from a proposal of the assistant without saving anything', async () => {
+    await mount(true);
+    expect(byTestId('ai-assistant-open')).not.toBeNull();
+
+    const component = fixture.componentInstance as unknown as { adopt(proposal: unknown): void };
+    const draft = { table: 'notes', name: 'notes_ai', command: 'select', roles: ['authenticated'], permissive: true, using: 'owner_id = auth.uid()', check: null };
+    // A proposal for another table is ignored.
+    component.adopt({ action: 'policy', draft: { ...draft, table: 'other' } });
+    await settle();
+    expect(byTestId('policies-form')).toBeNull();
+
+    component.adopt({ action: 'policy', draft });
+    await settle();
+
+    expect(byTestId<HTMLInputElement>('policy-name')?.value).toBe('notes_ai');
+    expect(byTestId<HTMLTextAreaElement>('policy-using')?.value).toBe('owner_id = auth.uid()');
   });
 
   it('fills the editor from a template without saving anything', async () => {

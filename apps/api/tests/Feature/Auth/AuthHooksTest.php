@@ -255,6 +255,28 @@ class AuthHooksTest extends AuthTestCase
         $this->assertTrue($progress(1025, 0, 0, 0));
     }
 
+    public function test_a_compressed_answer_of_a_webhook_is_refused_and_no_decoding_is_asked_for(): void
+    {
+        $this->hook(AuthHooks::CUSTOM_ACCESS_TOKEN, AuthHook::TYPE_HTTP, 'https://packed.example.test/auth');
+        $decode = null;
+        $headers = [];
+        Http::fake(['https://packed.example.test/*' => function (Request $request, array $options) use (&$decode, &$headers) {
+            $decode = $options['decode_content'] ?? null;
+
+            return Http::response(['claims' => []], 200, $headers);
+        }]);
+
+        // The size limit counts what was read: nothing is inflated afterwards.
+        $this->assertTrue(app(AuthHooks::class)->test(AuthHooks::CUSTOM_ACCESS_TOKEN)['ok']);
+        $this->assertFalse($decode);
+
+        $headers = ['Content-Encoding' => 'gzip'];
+        $result = app(AuthHooks::class)->test(AuthHooks::CUSTOM_ACCESS_TOKEN);
+        $this->assertFalse($result['ok']);
+        $this->assertSame('invalid_response', $result['reason']);
+        $this->assertStringContainsString('compressed', (string) $result['detail']);
+    }
+
     public function test_a_failing_hook_refuses_the_token_by_default_and_lets_it_through_when_told_to(): void
     {
         Log::spy();

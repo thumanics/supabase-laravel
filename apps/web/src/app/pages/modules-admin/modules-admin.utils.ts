@@ -110,6 +110,38 @@ export function toModuleInput(
 }
 
 /**
+ * The input of the composer for a module proposed by the AI assistant: an
+ * untrusted, possibly partial definition laid over a blank one, always a
+ * disabled draft with managed records. The API validates it again on save.
+ */
+export function toDraftInput(
+  draft: Partial<ModuleDefinitionInput>
+): ModuleDefinitionInput {
+  const blank = createEmptyModuleInput();
+  const text = (value: unknown, fallback: string): string =>
+    typeof value === 'string' && value.trim() !== '' ? value : fallback;
+  const label = text(draft.label, '');
+  return {
+    ...blank,
+    slug: slugify(text(draft.slug, label)),
+    label,
+    labelSingular: text(draft.labelSingular, label),
+    description: typeof draft.description === 'string' ? draft.description : null,
+    icon: text(draft.icon, blank.icon),
+    color: text(draft.color, blank.color),
+    isEnabled: false,
+    fields: (Array.isArray(draft.fields) ? draft.fields : []).map(
+      (field, index) => ({
+        ...createEmptyField(index),
+        ...field,
+        options: (field.options ?? []).map((option) => ({ ...option })),
+        order: index
+      })
+    )
+  };
+}
+
+/**
  * Build the "-copy" variant used by the duplicate action. The slug must stay
  * unique, so it gets the suffix; the id is dropped by `toModuleInput`.
  */

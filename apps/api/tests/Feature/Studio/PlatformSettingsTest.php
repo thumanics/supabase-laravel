@@ -427,6 +427,31 @@ class PlatformSettingsTest extends AuthTestCase
         $this->write(['sms_gateway_url' => 'http://192.168.1.50:3080', 'sms_gateway_password' => 'typed-again-for-it'])->assertOk();
     }
 
+    public function test_the_env_password_of_the_sms_gateway_never_comes_back_for_another_address(): void
+    {
+        $this->actAs('admin');
+        config([
+            'supabase-auth.sms.android_gateway.url' => 'http://192.168.1.13:3080',
+            'supabase-auth.sms.android_gateway.password' => 'env-gateway-password',
+        ]);
+
+        // Two requests: a new address with any password, then the .env password back.
+        $this->write(['sms_gateway_url' => 'http://192.168.1.50:3080', 'sms_gateway_password' => 'x'])->assertOk();
+        $this->assertSame('x', config('supabase-auth.sms.android_gateway.password'));
+
+        $this->send($this->device, 'PUT', self::URL, ['reset' => ['sms_gateway_password']])
+            ->assertStatus(422)->assertJsonValidationErrors('settings.sms_gateway_password');
+        $this->send($this->device, 'PUT', self::URL, ['reset' => ['sms_gateway_password'], 'clear' => ['sms_gateway_password']])
+            ->assertStatus(422)->assertJsonValidationErrors('settings.sms_gateway_password');
+        $this->assertSame('x', config('supabase-auth.sms.android_gateway.password'));
+        $this->assertSame('http://192.168.1.50:3080', config('supabase-auth.sms.android_gateway.url'));
+
+        // Together with the address, the .env pair is back.
+        $this->send($this->device, 'PUT', self::URL, ['reset' => ['sms_gateway_password', 'sms_gateway_url']])->assertOk();
+        $this->assertSame('env-gateway-password', config('supabase-auth.sms.android_gateway.password'));
+        $this->assertSame('http://192.168.1.13:3080', config('supabase-auth.sms.android_gateway.url'));
+    }
+
     private function read(): TestResponse
     {
         return $this->send($this->device, 'GET', self::URL);

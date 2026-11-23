@@ -306,4 +306,47 @@ return [
         'device_offline_minutes' => 10,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | AI assistant (Studio > SQL, Row policies, Modules)
+    |--------------------------------------------------------------------------
+    |
+    | Writes a SQL query, a row policy or a module definition from a sentence.
+    | It only proposes text: nothing is run. Off until an administrator turns
+    | it on and names a provider (Studio > Configuration > AI). `driver`:
+    | openai (Chat Completions API, also spoken by compatible servers through
+    | `base_url`) or ollama (/api/chat). The API key is kept in the vault by
+    | PlatformSettings and never returned. Only schema metadata is sent to
+    | the provider (tables, columns, types, foreign keys, the policies of the
+    | targeted table): never a row, never a masked column, never a table
+    | that holds secrets (`refused_tables`).
+    |
+    | `allow_private_networks` (environment only): accept a provider on a
+    | private or loopback address (a local Ollama), over http as well.
+    | `audit_content` (environment only): also write the prompt and the
+    | answer to the activity log; off, only their lengths are kept.
+    |
+    */
+
+    'ai' => [
+        'enabled' => (bool) env('STUDIO_AI_ENABLED', false),
+        'driver' => env('STUDIO_AI_DRIVER'),
+        'model' => env('STUDIO_AI_MODEL'),
+        'base_url' => env('STUDIO_AI_BASE_URL'),
+        'api_key' => env('STUDIO_AI_API_KEY'),
+        'max_tokens' => (int) env('STUDIO_AI_MAX_TOKENS', 1024),
+        'daily_quota' => (int) env('STUDIO_AI_DAILY_QUOTA', 50),
+        'timeout' => (int) env('STUDIO_AI_TIMEOUT', 60),
+        'allow_private_networks' => (bool) env('STUDIO_AI_ALLOW_PRIVATE_NETWORKS', false),
+        'audit_content' => (bool) env('STUDIO_AI_AUDIT_CONTENT', false),
+        // Tables never described nor targeted, on top of realtime.unpublishable.
+        'refused_tables' => ['vault_*', 'platform_settings', 'storage_s3_keys', 'access_tokens', 'activity_log', '*token*', '*secret*', '*password*'],
+        'max_response_bytes' => 262144,
+        'max_output_chars' => 20000,
+        'max_prompt_chars' => 2000,
+        'max_context_chars' => 12000,
+        'max_context_tables' => 60,
+        'max_context_columns' => 60,
+    ],
+
 ];

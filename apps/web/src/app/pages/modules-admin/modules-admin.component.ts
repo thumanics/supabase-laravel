@@ -12,12 +12,18 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { TableColumn } from '@vex/interfaces/table-column.interface';
 import {
   ModuleDefinition,
+  ModuleDefinitionInput,
   MODULE_ROUTE_PREFIX
 } from 'src/app/core/modules/module.model';
 import { ActionEvent } from 'src/app/shared/dynamic-data-table/Dynamic-Table-Interface';
 import { GenericResourceListComponent } from 'src/app/shared/generic-resource-list/generic-resource-list.component';
 import { ResourceService } from 'src/app/shared/generic-resource-list/generic-method-interface';
 
+import { AiAssistantButtonComponent } from '../studio/ai-assistant/ai-assistant-button.component';
+import {
+  AiAssistantService,
+  AiProposal
+} from '../studio/ai-assistant/ai-assistant.service';
 import { ModuleDeleteConfirmComponent } from './module-delete-confirm/module-delete-confirm.component';
 import {
   ModuleEditorComponent,
@@ -28,7 +34,11 @@ import {
   ModuleRowActionsComponent
 } from './module-row-actions/module-row-actions.component';
 import { ModulesAdminService } from './modules-admin.service';
-import { toDuplicateInput, toModuleInput } from './modules-admin.utils';
+import {
+  toDraftInput,
+  toDuplicateInput,
+  toModuleInput
+} from './modules-admin.utils';
 
 const SNACKBAR_DURATION = 4000;
 const EDITOR_WIDTH = '900px';
@@ -44,7 +54,11 @@ const EDITOR_WIDTH = '900px';
   selector: 'vex-modules-admin',
   templateUrl: './modules-admin.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [GenericResourceListComponent, TranslateModule]
+  imports: [
+    AiAssistantButtonComponent,
+    GenericResourceListComponent,
+    TranslateModule
+  ]
 })
 export class ModulesAdminComponent {
   private readonly modulesService = inject(ModulesAdminService);
@@ -52,6 +66,9 @@ export class ModulesAdminComponent {
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
+
+  /** The AI assistant brick is on: its button gets a bar above the list. */
+  readonly assistant = inject(AiAssistantService).available();
 
   readonly type = 'modules';
   readonly dataService: ResourceService<ModuleDefinition>;
@@ -176,6 +193,21 @@ export class ModulesAdminComponent {
         }
         break;
     }
+  }
+
+  /**
+   * A module proposed by the AI assistant opens in the composer as a disabled
+   * draft: nothing exists until the administrator reviews it and saves, through
+   * the same endpoint and validation as any other module.
+   */
+  openDraft(proposal: AiProposal): void {
+    if (proposal.action !== 'module' || !proposal.draft) {
+      return;
+    }
+    this.openEditor({
+      mode: 'create',
+      input: toDraftInput(proposal.draft as Partial<ModuleDefinitionInput>)
+    });
   }
 
   /** Create / edit / duplicate all go through the same dialog. */

@@ -920,7 +920,9 @@
       "third_party_issuer_updated": "Emissor de tokens de terceiros alterado",
       "third_party_issuer_deleted": "Emissor de tokens de terceiros removido",
       "storage_s3_key_created": "Chave de acesso S3 criada",
-      "storage_s3_key_revoked": "Chave de acesso S3 revogada"
+      "storage_s3_key_revoked": "Chave de acesso S3 revogada",
+      "ai_assistant_generated": "Proposta do assistente de IA",
+      "ai_assistant_refused": "Pedido ao assistente de IA recusado"
     },
     "actions": {
       "created": "Criação",
@@ -952,7 +954,8 @@
       "studio_vault": "Studio: cofre de segredos",
       "studio_auth_hooks": "Studio: hooks de autenticação",
       "studio_identity_providers": "Studio: fornecedores de identidade",
-      "studio_storage_s3": "Studio: acesso S3 do armazenamento"
+      "studio_storage_s3": "Studio: acesso S3 do armazenamento",
+      "studio_ai_assistant": "Studio: assistente de IA"
     },
     "subjects": {
       "User": "utilizador",
@@ -2459,6 +2462,39 @@
     "affected": "{{count}} linha(s) alterada(s) · {{ms}} ms",
     "truncated": "resultado truncado"
   },
+  "studio_ai": {
+    "button": "Assistente de IA",
+    "title": {
+      "sql": "Assistente de IA: consulta SQL",
+      "policy": "Assistente de IA: regra de acesso",
+      "module": "Assistente de IA: módulo"
+    },
+    "lead": {
+      "sql": "Descreva o que procura: o assistente propõe uma consulta PostgreSQL. Nada é executado.",
+      "policy": "Descreva quem pode ler ou escrever o quê na tabela {{table}}: o assistente propõe uma regra. Nada é criado.",
+      "module": "Descreva o ecrã de introdução de dados pretendido: o assistente propõe a definição de um módulo, em rascunho. Nada é criado."
+    },
+    "privacy": "Apenas a estrutura das tabelas (nomes, colunas, tipos, chaves estrangeiras, regras existentes) e a sua frase são enviadas ao fornecedor de IA: nunca dados, colunas ocultas ou segredos.",
+    "prompt": "O seu pedido",
+    "prompt_hint": "Ctrl + Enter para gerar.",
+    "generate": "Gerar",
+    "generating": "A gerar…",
+    "proposal": "Proposta",
+    "disclaimer": "Texto produzido por uma IA: reveja-o antes de o utilizar. Pode estar errado ou ser perigoso.",
+    "copy": "Copiar",
+    "copied": "Proposta copiada.",
+    "close": "Fechar",
+    "open": {
+      "sql": "Abrir no editor SQL",
+      "policy": "Abrir no editor de regras",
+      "module": "Criar o módulo (rascunho)"
+    },
+    "quota": "{{remaining}} pedido(s) restante(s) hoje de {{limit}}.",
+    "warnings": {
+      "not_read_only": "Esta consulta não é só de leitura: pode alterar a base de dados. O editor só a executa se as escritas estiverem autorizadas.",
+      "multiple_statements": "A proposta contém várias instruções: o editor executa uma de cada vez."
+    }
+  },
   "studio_backups": {
     "title": "Cópias de segurança",
     "running": "Cópia em curso",
@@ -2924,7 +2960,9 @@
     "captcha_link": "Ativação e fornecedor do captcha: Autenticação",
     "enum": {
       "test": "Teste (sandbox)",
-      "production": "Produção"
+      "production": "Produção",
+      "openai": "OpenAI ou serviço compatível",
+      "ollama": "Ollama"
     },
     "groups": {
       "security": {
@@ -2978,6 +3016,10 @@
       "alerts": {
         "title": "Alertas",
         "hint": "Avaliação das regras e duração do histórico. As regras, canais e silêncios gerem-se em Alertas."
+      },
+      "ai": {
+        "title": "Assistente de IA",
+        "hint": "Fornecedor do modelo de linguagem usado pelo assistente do editor SQL, das regras de acesso e dos módulos. Só a estrutura das tabelas lhe é enviada. A chave de API é guardada no cofre."
       }
     },
     "fields": {
@@ -3058,7 +3100,14 @@
       "rest_read_primary_after_write_seconds": "Leitura no primário após uma escrita (segundos)",
       "cron_retention_days": "Retenção do histórico das tarefas cron (dias)",
       "alerts_enabled": "Avaliar as regras de alerta a cada minuto",
-      "alerts_retention_days": "Conservação do histórico de alertas (dias)"
+      "alerts_retention_days": "Conservação do histórico de alertas (dias)",
+      "ai_enabled": "Ativar o assistente de IA (administradores)",
+      "ai_driver": "Fornecedor",
+      "ai_model": "Modelo",
+      "ai_base_url": "URL de base (vazio: API OpenAI)",
+      "ai_api_key": "Chave de API",
+      "ai_max_tokens": "Tokens no máximo por resposta",
+      "ai_daily_quota": "Pedidos por administrador e por dia (0: sem limite)"
     },
     "source": {
       "default": "predefinido (.env)",
@@ -3114,6 +3163,7 @@
       "metrics": "Métricas",
       "log_drains": "Registos externos",
       "payments": "Pagamentos",
+      "ai": "IA",
       "misc": "Outros",
       "env": "Mantido no ambiente"
     }
@@ -4079,6 +4129,11 @@
         "name": "Alertas",
         "description": "Regras, canais de notificação, histórico e silêncios.",
         "effect": "A avaliação das regras e as notificações param, e o ecrã Alertas desaparece."
+      },
+      "ai_assistant": {
+        "name": "Assistente de IA",
+        "description": "Propõe uma consulta SQL, uma regra de acesso ou um módulo a partir de uma frase. Requer um fornecedor em Configuração › IA.",
+        "effect": "O botão «Assistente de IA» desaparece do editor SQL, das regras e dos módulos."
       },
       "sms_signin": {
         "name": "Início de sessão por SMS",

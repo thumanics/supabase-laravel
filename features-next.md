@@ -58,7 +58,7 @@ Légende des tailles : **S** quelques jours, **M** une à deux semaines,
 | 20 | **API de gestion** | Créer et configurer des projets par programme : prérequis du multi-projets et de l'hébergement mutualisé. **Statut : partiel (API restreinte `/platform/v1` : projets, domaines, origines).** | L |
 | 21 | **Bibliothèques clientes** (JavaScript d'abord, puis Flutter) | Nécessaires dès que des tiers développent sur la plateforme ; Flutter pour les applications mobiles de terrain. **Statut : JavaScript fait (`packages/js`, `@supabase-laravel/client`) ; Flutter retiré par décision du propriétaire.** | L |
 | 22 | **Serveur MCP** | Brancher des outils d'IA (assistants, agents) sur la plateforme avec les droits de l'utilisateur. Différenciant et peu coûteux une fois l'API de gestion faite. **Statut : fait (serveur MCP avec les droits de l'utilisateur, autorisé par OAuth 2.1).** | M |
-| 23 | **Assistant IA dans le studio** | Écrire une requête SQL, une règle d'accès ou un module en langage naturel. | M |
+| 23 | **Assistant IA dans le studio** | Écrire une requête SQL, une règle d'accès ou un module en langage naturel. **Statut : fait (bouton « Assistant IA » dans l'éditeur SQL, l'éditeur de règles et les modules ; fournisseur OpenAI ou compatible, ou Ollama, réglé dans Studio › Configuration › IA, clé gardée dans le coffre ; seule la structure des tables est envoyée, jamais de données ni de colonnes masquées ; l'assistant propose, il n'exécute rien ; réservé aux administrateurs, quota par jour, journalisé).** | M |
 
 ## 4. Peu prioritaire ou hors cible
 
@@ -194,7 +194,7 @@ Le numéro renvoie aux tableaux des sections 2 à 4.
 | Reports & Metrics | ✅ | écran Rapports : trafic de l'API, base, tâches, temps réel (n° 7) |
 | Role-Based Access Control | ✅ | |
 | SOC 2 Compliance | ➖ | |
-| Supabase AI Assistant (Public Alpha) | ⬜ | n° 23 |
+| Supabase AI Assistant (Public Alpha) | ✅ | assistant du studio : requête SQL, règle d'accès, module ; il propose et n'exécute rien (n° 23) |
 | Supavisor (Public Beta) | ➖ | |
 | Vault (Public Alpha) | ✅ | secrets chiffrés, versionnés et journalisés (n° 10) |
 
@@ -239,20 +239,20 @@ Le numéro renvoie aux tableaux des sections 2 à 4.
 
 | Fonctionnalité | État | Remarque |
 |---|---|---|
-| AI Integrations | 🟡 | fournisseur d'embeddings configurable ; pas d'intégration générative |
+| AI Integrations | ✅ | fournisseurs d'embeddings et de génération de texte configurables (OpenAI ou compatible, Ollama) (n° 23) |
 | Automatic Embeddings | ✅ | génération en file d'attente |
 
 ### Bilan
 
 | État | Nombre |
 |---|---|
-| ✅ en place | 49 |
-| 🟡 partiel ou équivalent | 9 |
-| ⬜ à faire | 8 |
+| ✅ en place | 51 |
+| 🟡 partiel ou équivalent | 8 |
+| ⬜ à faire | 7 |
 | ➖ hors cible | 23 (dont les 4 fonctions Edge, reportées, et la bibliothèque Flutter, retirée) |
 | **Total** | **89** |
 
-Sur les 66 fonctionnalités pertinentes pour vos marchés (hors ➖), 49 sont en
-place et 9 en partie : la pile couvre plus des quatre cinquièmes de ce que
+Sur les 66 fonctionnalités pertinentes pour vos marchés (hors ➖), 51 sont en
+place et 8 en partie : la pile couvre plus des quatre cinquièmes de ce que
 Supabase propose d'utile, sans compter le mode hors ligne que Supabase n'a pas.
-Les 8 restantes sont classées par priorité dans la section 3.
+Les 7 restantes sont classées par priorité dans la section 3.

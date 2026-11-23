@@ -21,6 +21,8 @@ import {
   guessColumn
 } from './policy-templates';
 import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
+import { AiAssistantButtonComponent } from '../ai-assistant/ai-assistant-button.component';
+import { AiPolicyDraft, AiProposal } from '../ai-assistant/ai-assistant.service';
 
 export interface RowPolicy {
   name: string;
@@ -55,6 +57,7 @@ interface PoliciesBody {
   selector: 'vex-studio-policies',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AiAssistantButtonComponent,
     PageToolbarComponent,
     ReactiveFormsModule,
     MatButtonModule,
@@ -191,6 +194,18 @@ export class PoliciesComponent implements OnInit {
     } catch {
       this.templateError.set('studio_policies.tpl_invalid');
     }
+  }
+
+  /** Fills the editor from a proposal of the assistant; the administrator reviews and saves. */
+  protected adopt(proposal: AiProposal): void {
+    const draft = proposal.draft as AiPolicyDraft | null;
+    if (proposal.action !== 'policy' || !draft || draft.table !== this.selected()) {
+      return;
+    }
+    this.form.reset({ name: draft.name, command: draft.command, roles: draft.roles, using: draft.using ?? '', check: draft.check ?? '' });
+    this.template.set(null);
+    this.templateError.set(null);
+    this.adding.set(true);
   }
 
   protected pick(table: string): void {

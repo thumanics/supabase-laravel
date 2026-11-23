@@ -38,6 +38,7 @@
             data-testid="policies-rls">
             {{ 'studio_policies.rls' | translate }}
           </mat-slide-toggle>
+          <vex-ai-assistant-button action="policy" [table]="table.table" (proposal)="adopt($event)"></vex-ai-assistant-button>
           @if (writable()) {
             <button mat-stroked-button type="button" [matMenuTriggerFor]="templatesMenu" data-testid="policies-templates">
               <mat-icon svgIcon="mat:description"></mat-icon>

@@ -44,6 +44,7 @@ export const CONFIGURATION_TABS: readonly { id: string; groups: readonly string[
   { id: 'metrics', groups: ['metrics'] },
   { id: 'log_drains', groups: ['log_drains'] },
   { id: 'payments', groups: ['payments'] },
+  { id: 'ai', groups: ['ai'] },
   { id: 'misc', groups: ['sql', 'rest', 'cron', 'alerts'] }
 ];
 

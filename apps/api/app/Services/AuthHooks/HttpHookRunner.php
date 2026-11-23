@@ -122,8 +122,9 @@ class HttpHookRunner
                 ->withoutRedirecting()
                 // The transfer is stopped as soon as the answer is known to be
                 // (Content-Length) or has become larger than the limit: it is
-                // never downloaded whole first.
-                ->withOptions($options + ['progress' => function (int $expected, int $received) use ($limit, &$tooLarge): bool {
+                // never downloaded whole first. No compression is asked for or
+                // undone, so that the limit counts the bytes that were read.
+                ->withOptions(['decode_content' => false] + $options + ['progress' => function (int $expected, int $received) use ($limit, &$tooLarge): bool {
                     return $tooLarge = $tooLarge || $expected > $limit || $received > $limit;
                 }])
                 ->withHeaders([
@@ -150,6 +151,10 @@ class HttpHookRunner
 
         if (! $response->successful()) {
             throw new HookError('http_status', 'The webhook answered HTTP '.$response->status().'.');
+        }
+
+        if (! in_array(strtolower(trim($response->header('Content-Encoding'))), ['', 'identity'], true)) {
+            throw new HookError('invalid_response', 'The answer of the webhook is compressed.');
         }
 
         if ((int) $response->header('Content-Length') > $limit) {

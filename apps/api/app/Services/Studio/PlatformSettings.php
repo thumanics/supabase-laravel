@@ -59,7 +59,7 @@ class PlatformSettings
     public const SMS_SIGNING_KEY = 'sms_webhook_signing_key';
 
     /** @var list<string> */
-    public const GROUPS = ['captcha', 'sms', 'backups', 'graphql', 'sync', 'metrics', 'log_drains', 'sql', 'rest', 'cron', 'alerts', 'payments', 'security'];
+    public const GROUPS = ['captcha', 'sms', 'backups', 'graphql', 'sync', 'metrics', 'log_drains', 'sql', 'rest', 'cron', 'alerts', 'payments', 'security', 'ai'];
 
     /** @var array<string, array<string, mixed>>|null */
     private static ?array $registry = null;
@@ -191,6 +191,15 @@ class PlatformSettings
 
             // Studio > Voir en tant que.
             'impersonation_notify_user' => ['security', 'impersonation.notify_user', 'bool', $request],
+
+            // Studio > AI assistant (the key is kept in the vault; the `fake` driver is not offered).
+            'ai_enabled' => ['ai', 'studio.ai.enabled', 'bool', $request],
+            'ai_driver' => ['ai', 'studio.ai.driver', 'enum', $request, ['values' => ['openai', 'ollama']]],
+            'ai_model' => ['ai', 'studio.ai.model', 'string', $request, ['rules' => ['regex:/^[A-Za-z0-9][A-Za-z0-9._:\/-]{0,119}$/']]],
+            'ai_base_url' => ['ai', 'studio.ai.base_url', 'url', $request],
+            'ai_api_key' => ['ai', 'studio.ai.api_key', 'secret', $request],
+            'ai_max_tokens' => ['ai', 'studio.ai.max_tokens', 'int', $request, ['min' => 64, 'max' => 8192]],
+            'ai_daily_quota' => ['ai', 'studio.ai.daily_quota', 'int', $request, ['min' => 0, 'max' => 10000]],
         ];
 
         $registry = [];

@@ -9,6 +9,8 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslateModule } from '@ngx-translate/core';
 import { OPS_API_URL, runOps } from '../ops/ops-http';
 import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
+import { AiAssistantButtonComponent } from '../ai-assistant/ai-assistant-button.component';
+import { AiProposal } from '../ai-assistant/ai-assistant.service';
 
 /** Answer of POST /api/studio/sql. */
 export interface SqlResult {
@@ -34,6 +36,7 @@ const HISTORY_KEY = 'studio_sql_last_query';
   selector: 'vex-sql-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AiAssistantButtonComponent,
     PageToolbarComponent,
     ReactiveFormsModule,
     MatButtonModule,
@@ -72,6 +75,14 @@ export class SqlEditorComponent {
     this.result.set(data);
     this.failure.set(error?.message ?? null);
     this.remember(query);
+  }
+
+  /** Puts a proposal of the assistant in the editor, read only: the administrator reviews it and runs it. */
+  protected adopt(proposal: AiProposal): void {
+    this.query.setValue(proposal.text);
+    this.write.setValue(false);
+    this.result.set(null);
+    this.failure.set(null);
   }
 
   /** Ctrl + Enter (or ⌘ + Enter) runs the statement. */
