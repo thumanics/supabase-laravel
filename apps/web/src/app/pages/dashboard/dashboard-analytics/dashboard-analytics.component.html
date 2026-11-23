@@ -1,8 +1,4 @@
-<vex-secondary-toolbar [current]="'menu.dashboards' | translate">
-  <vex-breadcrumbs
-    [crumbs]="['menu.dashboards' | translate, 'menu.analytics' | translate]"
-    class="flex-auto"></vex-breadcrumbs>
-</vex-secondary-toolbar>
+<vex-page-toolbar [title]="'menu.analytics' | translate" [group]="'menu.dashboards' | translate" />
 
 <div class="container p-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
   <vex-widget-assistant class="sm:col-span-2"></vex-widget-assistant>
@@ -73,13 +69,6 @@
     </div>
   }
 
-  @if (!isRolesChartReady()) {
-    <div class="sm:col-span-2 flex items-center justify-center h-full">
-      <mat-progress-spinner
-        mode="indeterminate"
-        diameter="50"></mat-progress-spinner>
-    </div>
-  }
 
   <!-- <vex-widget-large-chart [series]="userSessionsSeries" class="sm:col-span-2">
 </vex-widget-large-chart> -->

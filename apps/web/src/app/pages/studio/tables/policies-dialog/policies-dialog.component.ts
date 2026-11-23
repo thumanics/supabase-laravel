@@ -7,7 +7,6 @@ import {
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslateModule } from '@ngx-translate/core';
 import { ExposedTable, TableSecurity } from '../studio-tables.model';
 import { StudioTablesService } from '../studio-tables.service';
@@ -20,7 +19,7 @@ import { StudioTablesService } from '../studio-tables.service';
  */
 @Component({
   selector: 'vex-studio-policies-dialog',
-  imports: [MatDialogModule, MatButtonModule, MatProgressBarModule, TranslateModule],
+  imports: [MatDialogModule, MatButtonModule, TranslateModule],
   templateUrl: './policies-dialog.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })

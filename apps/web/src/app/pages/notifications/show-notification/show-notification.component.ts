@@ -21,7 +21,6 @@ import {
 } from 'rxjs/operators';
 
 import { ShowDynamicCardComponent } from '../../show-dynamic-card/show-dynamic-card.component'; // Ajustez le chemin
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { getUserFormlyFields } from 'src/app/models/user.model'; // Ajustez le chemin
@@ -38,7 +37,6 @@ import { getSettingFormlyFields } from 'src/app/interfaces/setting'; // Ajustez 
     PageToolbarComponent,
     TranslateModule,
     ShowDynamicCardComponent,
-    MatProgressSpinnerModule,
     MatIconModule,
     MatButtonModule
   ]

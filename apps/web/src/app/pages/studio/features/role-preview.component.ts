@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -18,7 +17,7 @@ import { FeaturesService, RoleMenu, RolePreview } from './features.service';
 @Component({
   selector: 'vex-role-preview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, TranslateModule],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, TranslateModule],
   templateUrl: './role-preview.component.html'
 })
 export class RolePreviewComponent implements OnInit {

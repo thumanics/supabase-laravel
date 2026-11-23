@@ -17,7 +17,6 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute } from '@angular/router';
@@ -61,7 +60,6 @@ type BanChoice = (typeof BAN_PRESETS)[number] | 'custom';
     MatIconModule,
     MatInputModule,
     MatSelectModule,
-    MatProgressBarModule,
     MatTooltipModule,
     TranslateModule
   ],

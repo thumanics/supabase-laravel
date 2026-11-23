@@ -23,7 +23,6 @@ import { FormlyMatInputModule } from '@ngx-formly/material/input';
 import { FormlyMatSelectModule } from '@ngx-formly/material/select';
 
 import { Category, getCategoryFormlyFields } from 'src/app/interfaces/Category';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
@@ -68,7 +67,6 @@ export interface CategoryUpdateModel {
     FormlyMatInputModule,
     FormlyMatCheckboxModule,
     MatDividerModule,
-    MatProgressSpinnerModule,
     FormlyMatSelectModule,
     SharedModule,
     TranslateModule

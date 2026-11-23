@@ -7,7 +7,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { PageTab, PageTabsComponent } from 'src/app/shared/page-tabs/page-tabs.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -73,7 +72,6 @@ export type DatabaseTab = 'overview' | 'remotes';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressBarModule,
     PageTabsComponent,
     MatTooltipModule,
     RouterLink,

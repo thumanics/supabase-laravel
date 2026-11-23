@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal 
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -37,7 +36,6 @@ export const LOG_DRAINS_REFRESH_MS = 30_000;
     DatePipe,
     MatButtonModule,
     MatIconModule,
-    MatProgressBarModule,
     MatSlideToggleModule,
     MatTooltipModule,
     TranslateModule

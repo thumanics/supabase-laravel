@@ -2,7 +2,6 @@ import { DOCUMENT, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { BackupService } from 'src/app/services/BackupService';
@@ -22,7 +21,7 @@ import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.
   selector: 'vex-studio-backups',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    PageToolbarComponent,DatePipe, MatButtonModule, MatProgressBarModule, TranslateModule, BackupComponent],
+    PageToolbarComponent,DatePipe, MatButtonModule, TranslateModule, BackupComponent],
   templateUrl: './backups.component.html'
 })
 export class BackupsComponent implements OnInit {

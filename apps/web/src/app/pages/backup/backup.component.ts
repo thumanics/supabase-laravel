@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -53,7 +52,6 @@ import { SharedModule } from 'src/app/shared/shared.module';
   ],
   imports: [
     MatIconModule,
-    MatProgressBarModule,
     MatButtonModule,
     NgClass,
     SharedModule,

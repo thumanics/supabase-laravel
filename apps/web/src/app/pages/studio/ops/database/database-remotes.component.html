@@ -1,6 +1,3 @@
-@if (loading() && !remotes()) {
-  <mat-progress-bar mode="indeterminate" />
-}
 @if (error(); as failure) {
   <p role="alert" class="sp-alert p-0 m-0" data-testid="remotes-error">
     {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}

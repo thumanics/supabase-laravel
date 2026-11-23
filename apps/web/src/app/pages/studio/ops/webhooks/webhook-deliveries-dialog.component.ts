@@ -5,7 +5,6 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -48,7 +47,6 @@ export function deliveryDetail(delivery: WebhookDelivery): OpsDetailData {
     MatDialogModule,
     MatIconModule,
     MatPaginatorModule,
-    MatProgressBarModule,
     MatTableModule,
     MatTooltipModule,
     TranslateModule

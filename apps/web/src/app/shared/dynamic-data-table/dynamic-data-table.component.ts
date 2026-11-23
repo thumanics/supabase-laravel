@@ -18,7 +18,6 @@ import {
 } from '@angular/material/paginator';
 import { MatSort, MatSortModule, Sort } from '@angular/material/sort';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
@@ -29,7 +28,6 @@ import { TableColumn } from '@vex/interfaces/table-column.interface';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { stagger40ms } from '@vex/animations/stagger.animation';
 import { TranslateModule } from '@ngx-translate/core';
-import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner/loading-spinner.component';
 import {
   ActionEvent,
   PaginationConfig,
@@ -53,14 +51,12 @@ import { environment } from 'src/environments/environment';
     MatPaginatorModule,
     MatSortModule,
     MatCheckboxModule,
-    MatProgressSpinnerModule,
     MatIconModule,
     MatButtonModule,
     MatMenuModule,
     MatTooltipModule,
     MatSlideToggleModule,
     TranslateModule,
-    LoadingSpinnerComponent,
     UploadStatusIndicatorComponent
   ],
   templateUrl: './dynamic-data-table.component.html',

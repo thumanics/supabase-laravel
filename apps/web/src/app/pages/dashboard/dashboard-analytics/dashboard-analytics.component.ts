@@ -12,8 +12,7 @@ import {
 import { defaultChartOptions } from '@vex/utils/default-chart-options';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { VexBreadcrumbsComponent } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
-import { VexSecondaryToolbarComponent } from '@vex/components/vex-secondary-toolbar/vex-secondary-toolbar.component';
+import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.component';
 import { WidgetAssistantComponent } from '../../components/widgets/widget-assistant/widget-assistant.component';
 import { WidgetLargeChartComponent } from '../../components/widgets/widget-large-chart/widget-large-chart.component';
 import { WidgetQuickLineChartComponent } from '../../components/widgets/widget-quick-line-chart/widget-quick-line-chart.component';
@@ -36,7 +35,6 @@ import {
   UserStatsWithHistory
 } from 'src/app/interfaces/UserStats';
 
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ApexOptions } from 'src/@vex/components/vex-chart/vex-chart.component';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -53,15 +51,13 @@ import {
   styleUrls: ['./dashboard-analytics.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    VexSecondaryToolbarComponent,
-    VexBreadcrumbsComponent,
+    PageToolbarComponent,
     MatButtonModule,
     MatIconModule,
     WidgetAssistantComponent,
     WidgetQuickLineChartComponent,
     WidgetQuickValueCenterComponent,
     WidgetLargeChartComponent,
-    MatProgressSpinnerModule,
     TranslateModule
   ]
 })

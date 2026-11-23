@@ -16,7 +16,6 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatStepperModule } from '@angular/material/stepper';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
@@ -49,8 +48,6 @@ import { SharedModule } from 'src/app/shared/shared.module';
     MatIconModule,
     MatCheckboxModule,
     MatStepperModule,
-    MatProgressSpinnerModule,
-    MatProgressSpinnerModule,
     FormlyMatCheckboxModule,
     FormlyModule,
     LoadingSpinnerComponent,

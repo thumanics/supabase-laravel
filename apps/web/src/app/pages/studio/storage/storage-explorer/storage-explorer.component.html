@@ -105,9 +105,6 @@
     </div>
   </header>
 
-  @if (loading() || busy()) {
-    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-  }
 
   @if (bucketsError()) {
     <p class="sp-alert">{{ bucketsError() }}</p>

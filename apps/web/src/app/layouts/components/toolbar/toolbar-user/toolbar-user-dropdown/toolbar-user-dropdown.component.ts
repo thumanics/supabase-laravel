@@ -20,7 +20,6 @@ import { AuthService } from 'src/app/services/auth-service';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog } from '@angular/material/dialog';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { TranslateModule } from '@ngx-translate/core';
@@ -51,7 +50,6 @@ export interface OnlineStatus {
     NgClass,
     MatSnackBarModule,
     MatSlideToggleModule,
-    MatProgressSpinnerModule,
     SharedModule,
     TranslateModule
   ]

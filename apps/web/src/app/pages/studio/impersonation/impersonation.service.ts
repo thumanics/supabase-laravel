@@ -1,4 +1,5 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { SILENT_REQUEST } from 'src/app/core/loading/request-loading.interceptor';
 import { Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { OPS_API_URL, OpsResult, runOps } from '../ops/ops-http';
 
@@ -59,7 +60,7 @@ export class ImpersonationService {
 
   /** Reads the state again; returns it. A failed read leaves the last known state. */
   async refresh(): Promise<ImpersonationState> {
-    const { data } = await runOps(this.http.get<{ impersonation?: Partial<ImpersonationState> | null }>(`${this.api}/authenticate`));
+    const { data } = await runOps(this.http.get<{ impersonation?: Partial<ImpersonationState> | null }>(`${this.api}/authenticate`, { context: new HttpContext().set(SILENT_REQUEST, true) }));
     if (data) {
       const next = data.impersonation?.active ? { ...NO_IMPERSONATION, ...data.impersonation } : NO_IMPERSONATION;
       this.state.set(next);

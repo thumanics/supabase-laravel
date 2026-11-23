@@ -11,9 +11,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { VexBreadcrumbsComponent } from '@vex/components/vex-breadcrumbs/vex-breadcrumbs.component';
 import { ApexOptions, VexChartComponent } from '@vex/components/vex-chart/vex-chart.component';
-import { VexSecondaryToolbarComponent } from '@vex/components/vex-secondary-toolbar/vex-secondary-toolbar.component';
+import { PageToolbarComponent } from '../../shared/page-toolbar/page-toolbar.component';
 import { FeatureFlagsService } from 'src/app/core/features/feature-flags.service';
 import { OutboxService } from 'src/app/core/offline/outbox.service';
 import { ChatApiService } from '../chat/chat-api.service';
@@ -68,9 +67,8 @@ export function menuLinks(items: NavigationItem[]): NavigationLink[] {
     MatIconModule,
     MatSelectModule,
     TranslateModule,
-    VexBreadcrumbsComponent,
     VexChartComponent,
-    VexSecondaryToolbarComponent
+    PageToolbarComponent
   ]
 })
 export class DashboardComponent {

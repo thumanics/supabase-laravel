@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
@@ -36,7 +35,6 @@ import { PageToolbarComponent } from '../../../../shared/page-toolbar/page-toolb
     RouterLink,
     MatButtonModule,
     MatIconModule,
-    MatProgressBarModule,
     MatSlideToggleModule,
     MatTableModule,
     MatTooltipModule,

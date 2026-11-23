@@ -6,9 +6,6 @@
 </h2>
 
 <mat-dialog-content class="flex flex-col gap-1">
-  @if (saving()) {
-    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-  }
   @if (isUpdate && keyLabel) {
     <p class="font-mono text-xs text-secondary mb-3">{{ keyLabel }}</p>
   }

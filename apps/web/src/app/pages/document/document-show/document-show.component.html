@@ -51,16 +51,6 @@
   <!-- Files section -->
   <div class="overflow-y-auto flex-auto">
     <div class="p-6">
-      @if (isLoading()) {
-        <div class="flex justify-center items-center h-64">
-          <vex-loading-spinner></vex-loading-spinner>
-        </div>
-      }
-      @if (isGlobalUpdating() && !isLoading()) {
-        <div class="flex justify-center items-center h-64">
-          <vex-loading-spinner></vex-loading-spinner>
-        </div>
-      }
 
       @if (
         !isLoading() && !isGlobalUpdating() && document()?.files_info?.length

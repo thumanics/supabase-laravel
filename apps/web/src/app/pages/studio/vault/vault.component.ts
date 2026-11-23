@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -23,7 +22,7 @@ import { VaultOverview, VaultSecret, VaultService } from './vault.service';
 @Component({
   selector: 'vex-studio-vault',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatProgressBarModule, PageToolbarComponent, TranslateModule],
+  imports: [DatePipe, MatButtonModule, PageToolbarComponent, TranslateModule],
   templateUrl: './vault.component.html'
 })
 export class VaultComponent implements OnInit {

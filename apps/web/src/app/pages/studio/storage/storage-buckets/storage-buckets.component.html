@@ -21,9 +21,6 @@
       </button>
   </vex-page-toolbar>
 
-    @if (loading()) {
-      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-    }
 
     @if (error()) {
       <p role="alert" class="sp-alert">{{ error() }}</p>

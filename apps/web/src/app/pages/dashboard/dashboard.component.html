@@ -1,5 +1,4 @@
-<vex-secondary-toolbar [current]="'menu.home' | translate">
-  <vex-breadcrumbs [crumbs]="['menu.home' | translate]" class="flex-auto"></vex-breadcrumbs>
+<vex-page-toolbar [title]="'menu.home' | translate">
   @if (isAdmin) {
     <mat-form-field subscriptSizing="dynamic" class="w-44">
       <mat-label>{{ 'admin_dashboard.period' | translate }}</mat-label>
@@ -12,7 +11,7 @@
       </mat-select>
     </mat-form-field>
   }
-</vex-secondary-toolbar>
+</vex-page-toolbar>
 
 <div class="dashboard container p-6 sp-stack">
   @if (!isAdmin) {

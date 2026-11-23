@@ -7,7 +7,6 @@ import {
   ChangeDetectionStrategy
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import {
   MatSlideToggleChange,
   MatSlideToggleModule
@@ -24,7 +23,6 @@ import { ConfirmDialogComponent } from '../confirm-dialog-component/confirm-dial
   imports: [
     MatSnackBarModule,
     MatSlideToggleModule,
-    MatProgressSpinnerModule,
     SharedModule,
     TranslateModule
   ],

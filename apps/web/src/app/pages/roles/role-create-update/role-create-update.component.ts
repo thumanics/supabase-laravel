@@ -17,7 +17,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
@@ -47,7 +46,6 @@ import { TranslateModule } from '@ngx-translate/core';
     FormsModule,
     MatDialogModule,
     MatInputModule,
-    MatProgressSpinnerModule,
     MatSnackBarModule,
     FormlyModule,
     FormlyMaterialModule

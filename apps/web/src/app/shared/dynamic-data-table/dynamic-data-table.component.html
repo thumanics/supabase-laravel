@@ -1,9 +1,4 @@
 <!-- État de chargement -->
-@if (isLoading) {
-  <div class="flex items-center justify-center p-10">
-    <vex-loading-spinner></vex-loading-spinner>
-  </div>
-}
 
 <!-- État sans données -->
 @if (!isLoading && data().length === 0) {

@@ -12,7 +12,6 @@ import { NgClass } from '@angular/common';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatStepperModule } from '@angular/material/stepper';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { AuthService } from 'src/app/services/auth-service';
@@ -34,7 +33,6 @@ import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-s
     MatSnackBarModule,
     NgClass,
     MatStepperModule,
-    MatProgressSpinnerModule,
     LoadingSpinnerComponent,
     TranslateModule
   ]

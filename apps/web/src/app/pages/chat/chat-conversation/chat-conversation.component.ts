@@ -17,7 +17,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -61,7 +60,6 @@ interface MessageRow {
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
-    MatProgressBarModule,
     MatTooltipModule,
     TranslateModule,
     ChatComposerComponent,

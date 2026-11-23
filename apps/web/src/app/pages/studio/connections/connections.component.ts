@@ -4,7 +4,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -48,57 +47,18 @@ export const CONNECTIONS_REFRESH_MS = 5_000;
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
-    MatProgressBarModule,
     MatSelectModule,
     MatTooltipModule,
     TranslateModule
   ],
   templateUrl: './connections.component.html',
   styles: `
-    .cx-summary {
-      display: grid;
-      gap: 12px;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      padding: 0 24px;
+    .cx-filters {
+      padding: 0;
     }
 
-    @media (min-width: 720px) {
-      .cx-summary {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-      }
-    }
-
-    @media (min-width: 1200px) {
-      .cx-summary {
-        grid-template-columns: repeat(8, minmax(0, 1fr));
-      }
-    }
-
-    .cx-stat {
-      border: 1px solid var(--vex-foreground-divider);
-      border-radius: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 0;
-      padding: 10px 14px;
-    }
-
-    .cx-stat__value {
-      font-size: 18px;
-      font-weight: 600;
-    }
-
-    .cx-bar {
-      align-items: center;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-      padding: 0 24px;
-
-      mat-form-field {
-        min-width: 200px;
-      }
+    .cx-app {
+      min-width: 220px;
     }
 
     .cx-mono {
@@ -109,6 +69,7 @@ export const CONNECTIONS_REFRESH_MS = 5_000;
     .cx-query {
       display: block;
       max-width: 420px;
+      min-width: 260px;
       overflow-wrap: anywhere;
       white-space: normal;
     }

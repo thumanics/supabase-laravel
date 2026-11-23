@@ -21,9 +21,6 @@
     </div>
   </header>
 
-  @if (saving()) {
-    <mat-progress-bar mode="indeterminate" />
-  }
 
   <!-- The profile and application forms stay mounted (hidden) so that one Save sends both. -->
   <div [hidden]="tabs.active() !== 'profile'">

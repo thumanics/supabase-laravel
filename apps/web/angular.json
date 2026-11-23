@@ -118,7 +118,7 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "maxWarnings": 352,
+            "maxWarnings": 340,
             "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
           }
         }

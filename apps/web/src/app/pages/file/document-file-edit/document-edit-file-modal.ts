@@ -21,7 +21,6 @@ import { MatDialogModule } from '@angular/material/dialog';
 import { getFileFields } from 'src/app/models/document.model';
 import { TranslateService } from '@ngx-translate/core';
 import { MatIconModule } from '@angular/material/icon';
-import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner/loading-spinner.component';
 
 @Component({
   selector: 'vex-document-edit-file-modal',
@@ -32,8 +31,7 @@ import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner
     MatButtonModule,
     TranslateModule,
     MatDialogModule,
-    MatIconModule,
-    LoadingSpinnerComponent
+    MatIconModule
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './document-edit-file-modal.component.html'

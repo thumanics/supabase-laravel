@@ -34,9 +34,6 @@
     </div>
   </header>
 
-  @if (loading() || saving()) {
-    <mat-progress-bar mode="indeterminate" />
-  }
 
   @if (!loadError() && reauthRequired()) {
     <div class="sp-settings">

@@ -3,7 +3,6 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { OpsError } from '../ops/ops-http';
@@ -34,7 +33,7 @@ import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.
   selector: 'vex-studio-advisor',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    PageToolbarComponent,DatePipe, MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule],
+    PageToolbarComponent,DatePipe, MatButtonModule, MatIconModule, TranslateModule],
   templateUrl: './advisor.component.html',
   styles: `
     .ad-summary {

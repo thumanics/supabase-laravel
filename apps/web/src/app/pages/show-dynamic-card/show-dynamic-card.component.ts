@@ -18,7 +18,6 @@ import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { fadeInRight400ms } from '@vex/animations/fade-in-right.animation';
 import { scaleIn400ms } from '@vex/animations/scale-in.animation';
 import { stagger40ms } from '@vex/animations/stagger.animation';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -56,7 +55,6 @@ import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
     FormlyModule,
     FormlyMaterialModule,
     MatIconModule,
-    MatProgressSpinnerModule,
     MatButtonModule,
     MatTooltipModule,
     SharedModule,

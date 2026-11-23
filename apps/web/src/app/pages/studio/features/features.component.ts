@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
@@ -35,7 +34,7 @@ import { PageToolbarComponent } from '../../../shared/page-toolbar/page-toolbar.
   selector: 'vex-studio-features',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    PageToolbarComponent,MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, PageTabsComponent, RolePreviewComponent, RouterLink, TranslateModule],
+    PageToolbarComponent,MatButtonModule, MatButtonToggleModule, MatIconModule, PageTabsComponent, RolePreviewComponent, RouterLink, TranslateModule],
   templateUrl: './features.component.html'
 })
 export class FeaturesComponent implements OnInit {

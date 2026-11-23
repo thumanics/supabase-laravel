@@ -41,9 +41,6 @@
         </mat-form-field>
       </div>
 
-      @if (store.loading()) {
-        <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-      }
 
       <div class="chat-filters" role="tablist" [attr.aria-label]="'chat.list.title' | translate">
         @for (choice of filters; track choice) {

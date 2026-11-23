@@ -11,7 +11,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { PageTabsComponent, PageTab } from 'src/app/shared/page-tabs/page-tabs.component';
 import { ActivatedRoute } from '@angular/router';
@@ -74,7 +73,6 @@ const SECTION_ORDER: SettingsSection[] = ['preferences', 'security', 'administra
     NgTemplateOutlet,
     ReactiveFormsModule,
     MatButtonModule,
-    MatProgressBarModule,
     PageTabsComponent,
     FormlyModule,
     FormlyMaterialModule,

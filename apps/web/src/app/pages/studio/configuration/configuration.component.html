@@ -18,9 +18,6 @@
     </div>
   </header>
 
-  @if (loading() || saving()) {
-    <mat-progress-bar mode="indeterminate" />
-  }
 
   @if (loadError(); as error) {
     <div class="sp-settings">

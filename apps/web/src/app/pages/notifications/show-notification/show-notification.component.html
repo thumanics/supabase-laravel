@@ -12,12 +12,6 @@
   </div>
 
   <!-- SECTION POUR LE CHARGEMENT -->
-  @if (isLoading) {
-    <div class="flex justify-center items-center py-10">
-      <mat-spinner diameter="50"></mat-spinner>
-      <p class="ml-4">{{ 'global.loading' | translate }}</p>
-    </div>
-  }
 
   <!-- SECTION POUR LES ERREURS (affichée si !isLoading ET errorMessage existe) -->
   @if (errorMessage && !isLoading) {

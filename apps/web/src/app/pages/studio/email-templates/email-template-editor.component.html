@@ -29,9 +29,6 @@
     </div>
   </header>
 
-  @if (loading()) {
-    <mat-progress-bar mode="indeterminate" />
-  }
   @if (loadError(); as failure) {
     <p role="alert" class="sp-alert" data-testid="et-load-error">{{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}</p>
   }

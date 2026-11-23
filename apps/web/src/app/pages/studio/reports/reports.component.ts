@@ -1,7 +1,6 @@
 import { DOCUMENT, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { VexChartComponent } from '@vex/components/vex-chart/vex-chart.component';
@@ -43,7 +42,7 @@ export const REPORTS_REFRESH_MS = 30_000;
   selector: 'vex-studio-reports',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    PageToolbarComponent,DatePipe, NgTemplateOutlet, MatButtonModule, MatProgressBarModule, MatSlideToggleModule, TranslateModule, VexChartComponent],
+    PageToolbarComponent,DatePipe, NgTemplateOutlet, MatButtonModule, MatSlideToggleModule, TranslateModule, VexChartComponent],
   templateUrl: './reports.component.html',
   styles: `
     .rp-bar {

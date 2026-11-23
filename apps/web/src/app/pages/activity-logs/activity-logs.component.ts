@@ -40,7 +40,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { formatDate } from '@angular/common';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
 import { CustomPaginatorIntl } from 'src/app/services/CustomPaginatorIntl';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -58,7 +57,6 @@ import { stagger40ms } from '@vex/animations/stagger.animation';
     ReactiveFormsModule,
     MatDatepickerModule,
     MatNativeDateModule,
-    MatProgressSpinnerModule,
     MatIconModule,
     SharedModule,
     TranslateModule

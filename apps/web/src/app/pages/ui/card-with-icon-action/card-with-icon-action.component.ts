@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslateModule } from '@ngx-translate/core';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { trigger, transition, style, animate } from '@angular/animations';
@@ -18,7 +17,6 @@ import { MatExpansionModule } from '@angular/material/expansion';
   selector: 'vex-card-with-icon-action',
   imports: [
     MatIconModule,
-    MatProgressBarModule,
     MatButtonModule,
     NgComponentOutlet,
     SharedModule,

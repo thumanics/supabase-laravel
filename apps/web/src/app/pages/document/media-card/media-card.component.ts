@@ -21,7 +21,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { DocumentPreviewModalComponent } from '../document-preview-modal/document-preview-modal.component';
 import { FormlyMatInputModule } from '@ngx-formly/material/input';
 import { DocumentEditFileModalComponent } from '../../file/document-file-edit/document-edit-file-modal';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { HttpClient } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
 
@@ -36,8 +35,7 @@ import { environment } from 'src/environments/environment';
     ReactiveFormsModule,
     FormlyModule,
     FormlyMatInputModule,
-    SharedModule,
-    MatProgressSpinnerModule
+    SharedModule
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './media-card.component.html'

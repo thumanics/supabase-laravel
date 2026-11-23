@@ -4,9 +4,6 @@
     <div class="sp-row__help">{{ 'studio_features.preview.lead' | translate }}</div>
   </div>
 
-  @if (loading()) {
-    <mat-progress-bar mode="indeterminate" />
-  }
 
   @if (loadError(); as error) {
     <div role="alert" class="sp-box">

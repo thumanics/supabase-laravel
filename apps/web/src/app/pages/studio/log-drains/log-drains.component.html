@@ -9,9 +9,6 @@
     </button>
   </vex-page-toolbar>
 
-  @if (loading() && !list()) {
-    <mat-progress-bar mode="indeterminate" />
-  }
   @if (error(); as failure) {
     <p role="alert" class="sp-alert" data-testid="drains-error">
       {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}

@@ -5,9 +5,6 @@
     </button>
   </vex-page-toolbar>
 
-  @if (loading()) {
-    <mat-progress-bar mode="indeterminate" />
-  }
   @if (error(); as failure) {
     <p role="alert" class="sp-alert">
       {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}

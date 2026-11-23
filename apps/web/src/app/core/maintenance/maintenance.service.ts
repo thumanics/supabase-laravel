@@ -1,4 +1,5 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { SILENT_REQUEST } from 'src/app/core/loading/request-loading.interceptor';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -95,7 +96,7 @@ export class MaintenanceService {
   /** Asks the settings again (public, never refused). Resolves to the new state. */
   async refresh(): Promise<MaintenanceInfo> {
     try {
-      const setting = await firstValueFrom(this.http.get<Setting>(`${environment.apiUrl}/settings`));
+      const setting = await firstValueFrom(this.http.get<Setting>(`${environment.apiUrl}/settings`, { context: new HttpContext().set(SILENT_REQUEST, true) }));
       this.adopt(setting.maintenance ?? NO_MAINTENANCE);
     } catch {
       // The server cannot be reached: the state stays as it was.

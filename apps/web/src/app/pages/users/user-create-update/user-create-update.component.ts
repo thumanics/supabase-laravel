@@ -33,7 +33,6 @@ import {
   UserUpdateModel
 } from 'src/app/interfaces/User';
 import { getUserFormlyFields } from 'src/app/models/user.model';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FormUtilsService } from 'src/app/services/FormUtilsService';
@@ -61,7 +60,6 @@ import { forkJoin } from 'rxjs';
     FormlyMatInputModule,
     FormlyMatCheckboxModule,
     MatDividerModule,
-    MatProgressSpinnerModule,
     FormlyMatSelectModule,
     SharedModule,
     TranslateModule,

@@ -10,9 +10,6 @@
     </div>
   </header>
 
-  @if (loading() || busy() !== null) {
-    <mat-progress-bar mode="indeterminate" />
-  }
 
   @switch (tabs.active()) {
     @case ('modules') {

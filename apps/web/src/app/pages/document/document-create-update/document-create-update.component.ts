@@ -15,10 +15,7 @@ import { FormlyModule } from '@ngx-formly/core';
 import { getDocumentCreationFormlyFields } from 'src/app/models/document.model';
 import { Router } from '@angular/router';
 import { GenericApiService } from 'src/app/services/generic-api.service';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { SharedModule } from 'src/app/shared/shared.module';
-import { LoadingSpinnerComponent } from 'src/app/auth/components/loading-spinner/loading-spinner.component';
 import { fadeInRight400ms } from '@vex/animations/fade-in-right.animation';
 import { fadeInUp400ms } from '@vex/animations/fade-in-up.animation';
 import { scaleFadeIn400ms } from '@vex/animations/scale-fade-in.animation';
@@ -46,10 +43,7 @@ import { UploadStatusService } from 'src/app/services/upload-status.service';
     FormlyMaterialModule,
     FormlyModule,
     SharedModule,
-    ReactiveFormsModule,
-    MatProgressSpinnerModule,
-    MatProgressBarModule,
-    LoadingSpinnerComponent
+    ReactiveFormsModule
   ]
 })
 export class DocumentCreateUpdateComponent implements OnInit {

@@ -35,11 +35,6 @@
 
   <mat-dialog-content class="w-full">
     <!-- Loading -->
-    @if (loading) {
-      <div class="flex items-center justify-center p-10">
-        <mat-spinner diameter="40"></mat-spinner>
-      </div>
-    }
 
     @if (!loading) {
       <!-- Server-side validation feedback (422) -->
@@ -434,9 +429,6 @@
       type="button"
       [disabled]="!canSubmit"
       (click)="submit()">
-      @if (saving) {
-        <mat-spinner diameter="18" class="mr-2 inline-block"></mat-spinner>
-      }
       {{ (mode === "edit" ? "global.update" : "global.create") | translate }}
     </button>
   </mat-dialog-actions>

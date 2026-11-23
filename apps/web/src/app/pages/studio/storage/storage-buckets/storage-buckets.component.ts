@@ -14,7 +14,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -52,7 +51,6 @@ const SNACKBAR_DURATION = 4000;
     MatInputModule,
     MatIconModule,
     MatMenuModule,
-    MatProgressBarModule,
     MatTableModule,
     MatTooltipModule,
     TranslateModule,

@@ -3,6 +3,7 @@ import { jwtInterceptor } from './jwt.interceptor';
 import { errorInterceptor } from './error.interceptor';
 import { connectivityInterceptor } from '../core/offline/connectivity.interceptor';
 import { offlineHttpCacheInterceptor } from '../core/offline/offline-http-cache.interceptor';
+import { requestLoadingInterceptor } from '../core/loading/request-loading.interceptor';
 
 /**
  * Functional interceptors, in order, for `provideHttpClient(withInterceptors(...))`:
@@ -14,6 +15,8 @@ import { offlineHttpCacheInterceptor } from '../core/offline/offline-http-cache.
  * by `errorInterceptor`.
  */
 export const httpInterceptors: HttpInterceptorFn[] = [
+  // The single loading bar of the shell follows every request a screen waits for.
+  requestLoadingInterceptor,
   offlineHttpCacheInterceptor,
   connectivityInterceptor,
   jwtInterceptor,

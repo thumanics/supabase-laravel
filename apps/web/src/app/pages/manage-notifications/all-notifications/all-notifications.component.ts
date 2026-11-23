@@ -38,7 +38,6 @@ import {
 import { MatDividerModule } from '@angular/material/divider';
 import { MatListModule } from '@angular/material/list';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from 'src/app/services/auth-service';
 import { WebsocketService } from 'src/app/services/websocket.service';
 import { CardNotificationComponent } from './card-notification/card-notification.component';
@@ -69,7 +68,6 @@ import { PageToolbarComponent } from 'src/app/shared/page-toolbar/page-toolbar.c
     AsyncPipe,
     MatDividerModule,
     MatListModule,
-    MatProgressSpinnerModule,
     CardNotificationComponent,
     MatPaginatorModule,
     SharedModule,

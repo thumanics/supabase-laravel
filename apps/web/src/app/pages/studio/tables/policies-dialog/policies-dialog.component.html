@@ -3,9 +3,6 @@
 </h2>
 
 <mat-dialog-content>
-  @if (loading()) {
-    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-  }
   @if (failed(); as key) {
     <p role="alert" class="text-sm text-red-600">{{ key | translate }}</p>
   }

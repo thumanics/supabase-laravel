@@ -1,12 +1,20 @@
 // The layout the application runs on. The sidenav and the toolbar take their
 // look from the shell tokens (partials/styles/_tokens.scss): nothing is
 // overridden here but the pieces specific to this layout.
+//
+// The secondary toolbar (title, breadcrumbs, page actions: `vex-page-toolbar`,
+// the one component every screen uses) is drawn as in the Poseidon layout of
+// the Vex demo: a 54px translucent band with a hairline above and below and a
+// soft shadow, blurred over the content that scrolls under it. Change it HERE.
 .vex-layout-ares {
-  --vex-secondary-toolbar-height: 64px;
+  --vex-secondary-toolbar-height: 54px;
+  --vex-secondary-toolbar-background: color-mix(in srgb, var(--vex-background-card) 70%, transparent);
 
   vex-secondary-toolbar {
     .secondary-toolbar {
-      @apply bg-transparent shadow-none border-t-0 border-b-0 -mb-6;
+      border-bottom: 1px solid var(--vex-foreground-divider);
+      border-top: 1px solid var(--vex-foreground-divider);
+      box-shadow: 0 10px 30px 0 rgb(82 63 104 / 0.06);
     }
   }
 }

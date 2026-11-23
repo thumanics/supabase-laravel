@@ -13,7 +13,6 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatStepperModule } from '@angular/material/stepper';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -32,7 +31,6 @@ import {
   User
 } from 'src/app/interfaces/User';
 import { AuthService } from 'src/app/services/auth-service';
-import { LoadingSpinnerComponent } from '../components/loading-spinner/loading-spinner.component';
 import { credentialsFormForgot } from 'src/app/interfaces/Credentials-form-forgot';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { trigger, style, animate, transition } from '@angular/animations';
@@ -69,8 +67,6 @@ export const fadeInUp = trigger('fadeInUp', [
     MatIconModule,
     MatCheckboxModule,
     MatStepperModule,
-    MatProgressSpinnerModule,
-    MatProgressSpinnerModule,
     FormlyMatCheckboxModule,
     FormlyModule,
     SharedModule
