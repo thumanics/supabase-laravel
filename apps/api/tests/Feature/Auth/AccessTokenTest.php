@@ -258,6 +258,26 @@ class AccessTokenTest extends AuthTestCase
         $this->viaToken($token, 'DELETE', 'storage/v1/bucket/b')->assertStatus(403)->assertJsonPath('error', 'insufficient_scope');
     }
 
+    public function test_studio_writes_that_amount_to_ddl_or_exfiltration_refuse_every_token(): void
+    {
+        $admin = $this->makeUser('admin');
+        $token = $this->issue($admin, AccessTokenScopes::ALL)['plain'];
+
+        foreach ([
+            ['POST', 'api/studio/policies'],
+            ['PUT', 'api/studio/policies/categories/rls'],
+            ['DELETE', 'api/studio/policies/categories/owner_only'],
+            ['POST', 'api/studio/database/remotes'],
+            ['POST', 'api/studio/log-drains'],
+            ['POST', 'api/studio/alerts/channels'],
+        ] as [$method, $uri]) {
+            $refused = $this->viaToken($token, $method, $uri, []);
+            $this->assertSame('insufficient_scope', $refused->json('error'), "$method $uri (".$refused->status().')');
+        }
+
+        $this->assertNotSame('insufficient_scope', $this->viaToken($token, 'GET', 'api/studio/policies')->json('error'));
+    }
+
     public function test_a_token_is_refused_on_routes_that_are_not_mapped(): void
     {
         $user = $this->makeUser('user');

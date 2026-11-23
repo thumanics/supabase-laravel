@@ -81,6 +81,12 @@ class ResolveProjectTest extends ProjectsTestCase
         config(['projects.console_host' => 'console.projects.test']);
 
         $this->atHost('console.projects.test')->get('/up')->assertOk();
+
+        // The API of the installation (project 1) is not served there: a
+        // suspended project 1 must not stay reachable through the console.
+        $this->atHost('console.projects.test')->getJson('/api/settings/public')
+            ->assertNotFound()
+            ->assertJsonPath('code', 'project_not_found');
     }
 
     public function test_the_origin_of_a_project_is_refused_by_another(): void

@@ -203,9 +203,16 @@ class AccessTokenScopes
             return true;
         }
 
+        // Writes that are DDL in disguise (row policies, RLS switch) or that
+        // point data at a new destination (backup remotes, log drains, alert
+        // channels) stay as out of reach as the SQL editor.
         return ! $read && (self::isUnder($path, 'api/studio/platform-settings')
             || self::isUnder($path, 'api/studio/maintenance')
-            || self::isUnder($path, 'api/studio/features'));
+            || self::isUnder($path, 'api/studio/features')
+            || self::isUnder($path, 'api/studio/policies')
+            || self::isUnder($path, 'api/studio/database/remotes')
+            || self::isUnder($path, 'api/studio/log-drains')
+            || self::isUnder($path, 'api/studio/alerts/channels'));
     }
 
     private static function isUnder(string $path, string $prefix): bool

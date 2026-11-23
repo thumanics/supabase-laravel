@@ -216,4 +216,33 @@ class ProjectContextTest extends TestCase
 
         $this->assertSame($before, config('filesystems.disks.local.root'));
     }
+
+    public function test_a_project_without_prefix_or_root_never_shares_those_of_the_installation(): void
+    {
+        config(['projects.mode' => 'registry']);
+        $base = $this->context()->base();
+        $b = $this->projectB();
+        $bare = new Project(
+            id: 4,
+            ref: str_repeat('d', 20),
+            name: 'Project D',
+            status: Project::STATUS_ACTIVE,
+            dbHost: $b->dbHost,
+            dbPort: $b->dbPort,
+            dbName: $b->dbName,
+            dbUsername: $b->dbUsername,
+            dbPassword: null,
+        );
+        $baseRoot = (string) config('filesystems.disks.local.root');
+
+        $this->context()->run($bare, function () use ($base, $baseRoot): void {
+            $this->assertNotSame((string) $base->cachePrefix, (string) config('cache.prefix'));
+            $this->assertStringContainsString(str_repeat('d', 20), (string) config('cache.prefix'));
+            $this->assertNotSame($baseRoot, (string) config('filesystems.disks.local.root'));
+            $this->assertStringContainsString(str_repeat('d', 20), (string) config('filesystems.disks.local.root'));
+        });
+
+        $this->assertSame((string) $base->cachePrefix, (string) config('cache.prefix'));
+        $this->assertSame($baseRoot, (string) config('filesystems.disks.local.root'));
+    }
 }

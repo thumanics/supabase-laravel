@@ -235,6 +235,43 @@ class McpServerTest extends AuthTestCase
         $this->assertContains('name', array_column($data['columns'], 'name'));
     }
 
+    public function test_describe_table_shows_only_the_columns_the_data_api_shows(): void
+    {
+        $plain = $this->token($this->makeUser('admin'), ['mcp', 'rest:read']);
+
+        $data = json_decode($this->callTool($plain, 'describe_table', ['table' => 'users'])->json('result.content.0.text'), true);
+
+        $this->assertSame('users', $data['table']);
+        $names = array_column($data['columns'], 'name');
+        $this->assertContains('email', $names);
+        $this->assertNotContains('password', $names);
+        $this->assertNotContains('remember_token', $names);
+        $this->assertSame([true], array_values(array_unique(array_column($data['columns'], 'readable'))));
+    }
+
+    public function test_get_logs_keeps_the_sensitive_entries_and_the_properties_out(): void
+    {
+        foreach (['sql.write', 'vault.revealed', 'impersonation.started', 'access_token.created'] as $event) {
+            activity('studio')->event($event)->withProperties(['query' => 'ALTER ROLE x PASSWORD secret'])->log($event);
+        }
+        activity('studio')->event('settings.updated')->withProperties(['secret' => 'nope'])->log('settings updated');
+
+        $plain = $this->token($this->makeUser('admin'), ['mcp', 'studio:read']);
+        $rows = json_decode($this->callTool($plain, 'get_logs', ['limit' => 50])->assertOk()->json('result.content.0.text'), true)['rows'];
+
+        $events = array_column($rows, 'event');
+        $this->assertContains('settings.updated', $events);
+        foreach (['sql.write', 'vault.revealed', 'impersonation.started', 'access_token.created'] as $event) {
+            $this->assertNotContains($event, $events);
+        }
+        foreach ($rows as $row) {
+            $this->assertArrayNotHasKey('properties', $row);
+        }
+
+        $filtered = json_decode($this->callTool($plain, 'get_logs', ['event' => 'sql.write'])->json('result.content.0.text'), true);
+        $this->assertSame([], $filtered['rows']);
+    }
+
     public function test_unknown_method_and_unknown_tool_and_bad_arguments(): void
     {
         $plain = $this->token($this->makeUser(), ['mcp', 'rest:read']);
