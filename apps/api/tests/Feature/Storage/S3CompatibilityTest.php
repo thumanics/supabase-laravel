@@ -580,6 +580,29 @@ class S3CompatibilityTest extends StorageTestCase
         $this->s3('GET', '/docs', ['list-type' => '2'])->assertOk();
     }
 
+    public function test_a_verified_key_id_buys_no_budget_to_another_address_nor_to_a_bad_signature(): void
+    {
+        config(['supabase-storage.s3.rate_limit.unsigned_per_minute' => 2]);
+
+        // Address A verifies a signature of the key.
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1']);
+        $this->s3('GET', '/docs', ['list-type' => '2'])->assertOk();
+
+        // Address B names the same (public) key id with forged signatures: it
+        // stays on the low budget of its own address.
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2']);
+        $forged = ['secret' => 'wrong'] + $this->key;
+        $this->assertS3Error($this->s3('GET', '/docs/a.txt', key: $forged), 403, 'SignatureDoesNotMatch');
+        $this->assertS3Error($this->s3('GET', '/docs/a.txt', key: $forged), 403, 'SignatureDoesNotMatch');
+        $this->assertS3Error($this->s3('GET', '/docs/a.txt', key: $forged), 503, 'SlowDown');
+
+        // On address A, a refused signature takes the advantage back.
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1']);
+        $this->assertS3Error($this->s3('GET', '/docs/a.txt', key: $forged), 403, 'SignatureDoesNotMatch');
+        $this->assertS3Error($this->s3('GET', '/docs/a.txt', key: $forged), 403, 'SignatureDoesNotMatch');
+        $this->assertS3Error($this->s3('GET', '/docs/a.txt', key: $forged), 503, 'SlowDown');
+    }
+
     public function test_unknown_key_ids_are_counted_on_the_budget_of_the_address(): void
     {
         config(['supabase-storage.s3.rate_limit.unsigned_per_minute' => 2]);

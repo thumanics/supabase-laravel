@@ -50,7 +50,10 @@ class ThrottleS3Requests
         $addressBudget = max(1, (int) config('supabase-storage.s3.rate_limit.unsigned_per_minute', 60));
         $keyBucket = $keyId === null ? null : 's3|key|'.sha1($keyId).'|'.$ip;
         $keyBudget = max(1, (int) config('supabase-storage.s3.rate_limit.per_minute', 1200));
-        $verifiedFlag = $keyId === null ? null : 's3|verified|'.sha1($keyId);
+        // Earned by THIS address with a verified signature of THIS key: a key
+        // id is not a secret, so another address naming it gets nothing, and
+        // a refused signature takes the flag back.
+        $verifiedFlag = $keyId === null ? null : 's3|verified|'.sha1($keyId.'|'.$ip);
 
         if ($keyBucket !== null && $this->limiter->tooManyAttempts($keyBucket, $keyBudget)) {
             return $this->slowDown($request, $this->limiter->availableIn($keyBucket));
@@ -70,6 +73,9 @@ class ThrottleS3Requests
             $this->cache->put($verifiedFlag, true, self::VERIFIED_TTL);
         } else {
             // Not signed, or signed with a key or a signature that was refused.
+            if ($verifiedFlag !== null) {
+                $this->cache->forget($verifiedFlag);
+            }
             $this->limiter->hit($addressBucket, self::DECAY);
         }
 
