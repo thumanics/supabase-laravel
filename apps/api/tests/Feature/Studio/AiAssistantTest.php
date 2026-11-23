@@ -117,6 +117,15 @@ class AiAssistantTest extends AuthTestCase
             ->assertOk()
             ->assertJsonPath('data.read_only', true)
             ->assertJsonPath('data.warnings', ['multiple_statements']);
+
+        // A `$` inside an identifier never opens a dollar quote: the delete
+        // after it is seen, and a lexer ambiguity fails closed.
+        foreach (['select 1 as a$b$c; delete from users', "select E'\\'' ; delete from users", "select 'never closed"] as $reply) {
+            $this->fake->reply = $reply;
+            $this->generate(['action' => 'sql', 'prompt' => 'Tricky'])
+                ->assertOk()
+                ->assertJsonPath('data.read_only', false);
+        }
     }
 
     public function test_it_proposes_a_policy_validated_like_the_editor(): void

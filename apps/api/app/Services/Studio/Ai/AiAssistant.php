@@ -180,7 +180,10 @@ class AiAssistant
         $bare = $this->withoutLiterals($code);
         $warnings = [];
 
-        $readOnly = preg_match(self::READ_STARTS, $bare) === 1 && preg_match(self::WRITE_KEYWORDS, $bare) !== 1;
+        // A quote or a `$` left once the literals are gone means the lexer and
+        // PostgreSQL may not agree on where a literal ends: fail closed.
+        $ambiguous = strpbrk($bare, '\'"$') !== false;
+        $readOnly = ! $ambiguous && preg_match(self::READ_STARTS, $bare) === 1 && preg_match(self::WRITE_KEYWORDS, $bare) !== 1;
 
         if (! $readOnly) {
             $warnings[] = 'not_read_only';
@@ -199,9 +202,12 @@ class AiAssistant
      */
     private function withoutLiterals(string $sql): string
     {
-        $patterns = ['/--[^\n]*/', '~/\*.*?\*/~s', '/\$([A-Za-z_]*)\$.*?\$\1\$/s', "/'(?:[^']|'')*'/", '/"(?:[^"]|"")*"/'];
+        // Literals first, with the lexer of the policy form (a `$` inside an
+        // identifier never opens a dollar quote, a tag never starts with a
+        // digit), then the comments left outside them.
+        $bare = (string) preg_replace(StorePolicyRequest::literalsPattern(), ' ', $sql);
 
-        return (string) preg_replace($patterns, ' ', $sql);
+        return (string) preg_replace(['/--[^\n]*/', '~/\*.*?\*/~s'], ' ', $bare);
     }
 
     /**

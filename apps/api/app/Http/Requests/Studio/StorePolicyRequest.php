@@ -83,6 +83,12 @@ class StorePolicyRequest extends FormRequest
      * over (never closed, or not an opening one), are
      * refused, since the server may not read them the way this scan does.
      */
+    /** The literal lexer, shared with the AI assistant's read-only check. */
+    public static function literalsPattern(): string
+    {
+        return self::LITERALS;
+    }
+
     public static function isSafeExpression(string $expression): bool
     {
         foreach ([';', '--', '/*', "\\'"] as $forbidden) {
