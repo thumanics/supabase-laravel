@@ -60,6 +60,33 @@ abstract class PlatformController extends Controller
         return $validator->validated();
     }
 
+    /** Who asks, as written in `project_operations.requested_by`. */
+    protected function requester(Request $request): ?string
+    {
+        $key = AuthenticatePlatformKey::keyOf($request);
+
+        return $key === null ? null : 'platform_key:'.$key->prefix;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function presentOperation(ProjectOperation $operation, ?string $ref = null): array
+    {
+        return [
+            'id' => $operation->id,
+            'project' => $ref ?? PlatformProject::query()->whereKey($operation->project_id)->value('ref'),
+            'type' => $operation->type,
+            'status' => $operation->status,
+            'step' => $operation->step,
+            'error' => $operation->error,
+            'requested_by' => $operation->requested_by,
+            'started_at' => $operation->started_at?->toIso8601String(),
+            'finished_at' => $operation->finished_at?->toIso8601String(),
+            'created_at' => $operation->created_at?->toIso8601String(),
+        ];
+    }
+
     /**
      * Journal of the change (type, done, who) and the end of the cached
      * host -> project resolutions of the project, so the change is served

@@ -5,9 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature\Projects;
 
 use App\Projects\ProjectContext;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 class ResolveProjectTest extends ProjectsTestCase
 {
+    /** @var list<array{string, string, mixed}> what ran at the end of a request, and in which project */
+    public static array $seen = [];
+
+    public static function probe(string $what): void
+    {
+        self::$seen[] = [$what, app(ProjectContext::class)->current()->ref, config('cors.allowed_origins')];
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -65,6 +76,66 @@ class ResolveProjectTest extends ProjectsTestCase
         $this->atHost('a.projects.test')->get('/up')->assertOk();
 
         $this->assertSame(0, $this->app->make(ProjectContext::class)->depth());
+    }
+
+    public function test_what_a_request_defers_to_the_end_still_runs_inside_its_project(): void
+    {
+        $this->registerProject('a', 'a.projects.test', cors: ['https://app-a.test']);
+        $this->registerProject('b', 'b.projects.test', cors: ['https://app-b.test']);
+        $context = $this->app->make(ProjectContext::class);
+        self::$seen = [];
+
+        Route::get('/_probe/deferred', function () {
+            // What PhoneOtpController does to send its code once the answer has left.
+            app()->terminating(function (): void {
+                self::probe('terminating');
+
+                // Deferred again, during termination itself.
+                app()->terminating(fn () => self::probe('nested'));
+                dispatch(fn () => self::probe('after response of a callback'))->afterResponse();
+            });
+
+            dispatch(fn () => self::probe('after response'))->afterResponse();
+
+            return response()->json(['ref' => app(ProjectContext::class)->current()->ref]);
+        });
+
+        $a = str_repeat('a', 20);
+        $this->atHost('a.projects.test')->getJson('/_probe/deferred')->assertOk()->assertJsonPath('ref', $a);
+
+        $this->assertSame([
+            ['terminating', $a, ['https://app-a.test']],
+            ['after response', $a, ['https://app-a.test']],
+            ['nested', $a, ['https://app-a.test']],
+            ['after response of a callback', $a, ['https://app-a.test']],
+        ], self::$seen);
+        $this->assertSame(0, $context->depth(), 'left once everything deferred has run');
+
+        // The same process serves another project next: the callbacks of the
+        // first request are still registered and change nothing.
+        self::$seen = [];
+        $b = str_repeat('b', 20);
+        $this->atHost('b.projects.test')->getJson('/_probe/deferred')->assertOk()->assertJsonPath('ref', $b);
+
+        $this->assertSame([$b], array_values(array_unique(array_column(self::$seen, 1))));
+        $this->assertContains(['terminating', $b, ['https://app-b.test']], self::$seen);
+        $this->assertContains(['after response of a callback', $b, ['https://app-b.test']], self::$seen);
+        $this->assertSame(0, $context->depth());
+    }
+
+    public function test_a_request_whose_termination_never_ran_does_not_hold_the_next_one(): void
+    {
+        $this->registerProject('a', 'a.projects.test');
+        $this->registerProject('b', 'b.projects.test');
+        $context = $this->app->make(ProjectContext::class);
+
+        // Handled, never terminated: its project is still entered.
+        $this->app->make(Kernel::class)->handle(Request::create('http://a.projects.test/up'));
+        $this->assertSame(1, $context->depth());
+
+        $this->atHost('b.projects.test')->get('/up')->assertOk();
+
+        $this->assertSame(0, $context->depth(), 'both are left, and the termination ends');
     }
 
     public function test_the_project_header_is_refused(): void

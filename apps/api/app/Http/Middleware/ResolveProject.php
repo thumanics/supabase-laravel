@@ -9,11 +9,13 @@ use App\Projects\ProjectContext;
 use App\Projects\ProjectResolver;
 use App\Projects\RegistryDatabase;
 use Closure;
+use Illuminate\Foundation\Application;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
+use WeakMap;
 
 /**
  * First middleware of the stack, before HandleCors: the host of the request
@@ -35,12 +37,18 @@ class ResolveProject
 
     private const ENTERED = 'project.entered';
 
+    private const LEAVING = 'project.leaving';
+
     /** Set on a request this middleware let through as one for the console host. */
     public const CONSOLE = 'project.console';
+
+    /** @var WeakMap<Closure, true>|null the callbacks that leave a project at the end of a request */
+    private static ?WeakMap $leaving = null;
 
     public function __construct(
         private readonly ProjectContext $context,
         private readonly ProjectResolver $resolver,
+        private readonly Application $app,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -105,19 +113,87 @@ class ResolveProject
         $this->context->enter($project);
         $request->attributes->set(self::ENTERED, true);
 
-        return $next($request);
+        try {
+            return $next($request);
+        } finally {
+            $this->leaveAtTheEnd($request);
+        }
     }
 
     /**
-     * After the response is sent: a process that serves several requests
-     * (Octane, tests) starts the next one from the installation itself.
+     * Safety net only: the project is left by the terminating callback of
+     * handle(), which runs after this. If it was never registered, the
+     * project is left here rather than kept for the next request.
      */
     public function terminate(Request $request, Response $response): void
     {
-        if ($request->attributes->get(self::ENTERED) === true) {
-            $request->attributes->remove(self::ENTERED);
-            $this->context->leave();
+        if ($request->attributes->get(self::ENTERED) === true && $request->attributes->get(self::LEAVING) !== true) {
+            $this->leave($request);
         }
+    }
+
+    /**
+     * The project is left once the response is sent AND everything the
+     * request deferred to the end has run inside it: the application's
+     * terminating callbacks (a code sent by SMS, `dispatch()->afterResponse()`)
+     * run after the terminate() of the middleware, in the order they were
+     * registered. This one is registered after the request was handled, and
+     * steps behind any callback added later, during termination itself.
+     */
+    private function leaveAtTheEnd(Request $request): void
+    {
+        $app = $this->app;
+
+        $leave = function () use ($request, $app, &$leave): void {
+            if ($request->attributes->get(self::ENTERED) !== true) {
+                return;
+            }
+
+            if (! self::isLastTerminatingCallback($app, $leave)) {
+                $app->terminating($leave);
+
+                return;
+            }
+
+            $this->leave($request);
+        };
+
+        self::$leaving ??= new WeakMap;
+        self::$leaving[$leave] = true;
+        $app->terminating($leave);
+        $request->attributes->set(self::LEAVING, true);
+    }
+
+    /** One-shot: a process that serves several requests starts the next one from the installation itself. */
+    private function leave(Request $request): void
+    {
+        $request->attributes->remove(self::ENTERED);
+        $request->attributes->remove(self::LEAVING);
+        $this->context->leave();
+    }
+
+    /**
+     * Is nothing but callbacks of this kind left to run after this one? (Two
+     * of them waiting on each other would otherwise step behind one another
+     * for ever: a request whose termination never ran, then another.)
+     */
+    private static function isLastTerminatingCallback(Application $app, Closure $callback): bool
+    {
+        $ours = self::$leaving ??= new WeakMap;
+
+        return Closure::bind(static function (Application $app, Closure $callback) use ($ours): bool {
+            foreach (array_reverse($app->terminatingCallbacks) as $registered) {
+                if ($registered === $callback) {
+                    return true;
+                }
+
+                if (! $registered instanceof Closure || ! isset($ours[$registered])) {
+                    return false;
+                }
+            }
+
+            return true;
+        }, null, Application::class)($app, $callback);
     }
 
     private function refuse(int $status, string $code): JsonResponse

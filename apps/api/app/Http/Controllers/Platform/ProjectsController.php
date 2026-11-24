@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Platform;
 
+use App\Jobs\Platform\RunProjectOperation;
 use App\Models\Platform\PlatformProject;
+use App\Models\Platform\ProjectOperation;
+use App\Platform\Provisioning\ProjectLifecycle;
+use App\Platform\Provisioning\ProjectNames;
+use App\Platform\Provisioning\ProjectProvisioner;
+use App\Platform\Provisioning\ProvisioningException;
 use App\Projects\Project;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,6 +33,70 @@ class ProjectsController extends PlatformController
         }
 
         return response()->json(['data' => $this->present($project->loadMissing('domains'))]);
+    }
+
+    /**
+     * Asynchronous creation: the project is registered (provisioning) and an
+     * operation is queued; the answer carries the id of the operation.
+     */
+    public function store(Request $request, ProjectProvisioner $provisioner): JsonResponse
+    {
+        $input = $this->validated($request, [
+            'ref' => ['sometimes', 'nullable', 'string', 'regex:/^[a-z0-9]{20}$/'],
+            'name' => ['required', 'string', 'max:100'],
+            'host' => ['required', 'string', 'max:253'],
+        ]);
+
+        if ($input instanceof JsonResponse) {
+            return $input;
+        }
+
+        $ref = (string) ($input['ref'] ?? '') ?: ProjectNames::randomRef();
+
+        try {
+            $operation = $provisioner->request($ref, (string) $input['name'], (string) $input['host'], [], $this->requester($request));
+        } catch (ProvisioningException $e) {
+            return $this->refused($e);
+        }
+
+        return $this->queued($operation, $ref);
+    }
+
+    /**
+     * Deferred deletion: served no more from now on, purged after the retention.
+     */
+    public function destroy(Request $request, string $ref, ProjectLifecycle $lifecycle): JsonResponse
+    {
+        $project = $this->project($ref);
+
+        if ($project === null) {
+            return $this->projectNotFound();
+        }
+
+        try {
+            $lifecycle->delete($project, null, $this->requester($request));
+        } catch (ProvisioningException $e) {
+            return $this->refused($e);
+        }
+
+        return response()->json(['data' => $this->present($project->loadMissing('domains'))], 202);
+    }
+
+    public function migrate(Request $request, string $ref, ProjectProvisioner $provisioner): JsonResponse
+    {
+        $project = $this->project($ref);
+
+        if ($project === null) {
+            return $this->projectNotFound();
+        }
+
+        try {
+            $operation = $provisioner->requestMigration($project, $this->requester($request));
+        } catch (ProvisioningException $e) {
+            return $this->refused($e);
+        }
+
+        return $this->queued($operation, $project->ref);
     }
 
     public function suspend(Request $request, string $ref): JsonResponse
@@ -81,6 +151,22 @@ class ProjectsController extends PlatformController
         return response()->json(['data' => $this->present($project->loadMissing('domains'))]);
     }
 
+    private function queued(ProjectOperation $operation, string $ref): JsonResponse
+    {
+        $queue = config('projects.provisioning.queue');
+
+        RunProjectOperation::dispatch($operation->id)->onQueue(is_string($queue) && $queue !== '' ? $queue : null);
+
+        return response()->json(['data' => $this->presentOperation($operation->refresh(), $ref)], 202);
+    }
+
+    private function refused(ProvisioningException $e): JsonResponse
+    {
+        $conflict = ['ref_taken', 'host_taken', 'database_exists', 'role_exists', 'target_forbidden', 'invalid_transition', 'project_protected', 'operation_in_progress', 'cluster_open', 'admin_role_forbidden'];
+
+        return $this->error(in_array($e->reason, $conflict, true) ? 409 : 422, $e->reason, $e->getMessage());
+    }
+
     /**
      * No database coordinates, no secret.
      *
@@ -99,6 +185,8 @@ class ProjectsController extends PlatformController
             ])->values()->all(),
             'suspended_at' => $project->suspended_at?->toIso8601String(),
             'suspension_reason' => $project->suspension_reason,
+            'purge_after' => $project->purge_after?->toIso8601String(),
+            'last_migration' => $project->last_migration,
             'created_at' => $project->created_at?->toIso8601String(),
             'updated_at' => $project->updated_at?->toIso8601String(),
         ];

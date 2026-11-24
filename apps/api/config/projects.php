@@ -11,8 +11,8 @@ use SupabaseLaravel\Webhooks\Delivery\ChangeWebhookConsumer;
 | Hosting several isolated projects on one installation
 |--------------------------------------------------------------------------
 |
-| See docs/conception-multi-projets.md. Steps 1 to 4 of the delivery plan
-| only: the current installation stays the one and only project.
+| See docs/conception-multi-projets.md. Steps 1 to 6 of the delivery plan.
+| In single mode the current installation stays the one and only project.
 |
 */
 return [
@@ -80,6 +80,46 @@ return [
         PayloadBuilder::class => 'flush',
         ChangeDispatcher::class => 'flush',
         ChangeWebhookConsumer::class => 'flush',
+    ],
+
+    /*
+    | Queued jobs (registry mode). A job pushed inside a project carries its
+    | reference and is run inside it. A job without one runs in the context
+    | of the installation, unless this is true: it is then failed (the jobs of
+    | the platform itself, App\Projects\Queue\PlatformJob, are never refused).
+    */
+    'queue' => [
+        'require_ref' => (bool) env('PROJECTS_QUEUE_REQUIRE_REF', false),
+    ],
+
+    /*
+    | `projects:schedule-run`: how many projects have their scheduler run at
+    | the same time, and the seconds after which the scheduler of a project
+    | that is not done is stopped (the tick comes back every minute).
+    */
+    'schedule' => [
+        'concurrency' => max(1, (int) env('PROJECTS_SCHEDULE_CONCURRENCY', 4)),
+        'timeout' => max(1, (int) env('PROJECTS_SCHEDULE_TIMEOUT', 55)),
+    ],
+
+    /*
+    | Provisioning (projects:create, projects:purge…). The database and the
+    | login role of a project are both named <name_prefix><ref>: never chosen
+    | by the caller. They are created through the connection `platform_admin`
+    | (PLATFORM_ADMIN_DB_*, a role with CREATEDB and CREATEROLE).
+    */
+    'provisioning' => [
+        'name_prefix' => env('PROJECTS_DB_PREFIX', 'p_'),
+        /* Template database of a new project (empty: the cluster default). */
+        'template' => env('PROJECTS_DB_TEMPLATE'),
+        /* Extensions the administration role creates in a new database (the project role is not a superuser). */
+        'extensions' => array_values(array_filter(array_map('trim', explode(',', (string) env('PROJECTS_DB_EXTENSIONS', ''))))),
+        /* Cluster roles the project role is made a member of, when they exist (packages/rls). */
+        'member_of' => array_values(array_filter(array_map('trim', explode(',', (string) env('PROJECTS_DB_MEMBER_OF', 'anon,authenticated,service_role'))))),
+        /* Queue of the operations started by the management API (empty: the default one). */
+        'queue' => env('PROJECTS_PROVISIONING_QUEUE'),
+        /* Days between projects:delete and the purge of the database, role and files. */
+        'purge_after_days' => max(0, (int) env('PROJECTS_PURGE_AFTER_DAYS', 30)),
     ],
 
     /* Pattern of the reference of a project: also its sub-domain. */

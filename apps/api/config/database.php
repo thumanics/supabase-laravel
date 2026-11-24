@@ -194,6 +194,25 @@ return [
             'application_name' => env('DB_APPLICATION_NAME', 'laravel-api'),
         ],
 
+        // Administration of the cluster for the provisioning of the projects (projects:create,
+        // projects:purge): CREATE / DROP DATABASE and ROLE. A role with CREATEDB and CREATEROLE;
+        // without PLATFORM_ADMIN_DB_* it is the role of PLATFORM_DB_*, never the role of the
+        // installation (DB_USERNAME): provisioning refuses to run with that one.
+        'platform_admin' => [
+            'driver' => 'pgsql',
+            'host' => env('PLATFORM_ADMIN_DB_HOST') ?: (env('PLATFORM_DB_HOST') ?: env('DB_HOST', '127.0.0.1')),
+            'port' => env('PLATFORM_ADMIN_DB_PORT') ?: (env('PLATFORM_DB_PORT') ?: env('DB_PORT', '5432')),
+            'database' => env('PLATFORM_ADMIN_DB_DATABASE') ?: (env('PLATFORM_DB_DATABASE') ?: env('DB_DATABASE', 'laravel')),
+            'username' => env('PLATFORM_ADMIN_DB_USERNAME') ?: (env('PLATFORM_DB_USERNAME') ?: null),
+            'password' => env('PLATFORM_ADMIN_DB_PASSWORD') ?: (env('PLATFORM_DB_PASSWORD') ?: ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('PLATFORM_ADMIN_DB_SSLMODE') ?: (env('PLATFORM_DB_SSLMODE') ?: env('DB_SSLMODE', 'prefer')),
+            'application_name' => env('DB_APPLICATION_NAME', 'laravel-api'),
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

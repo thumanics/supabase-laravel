@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Platform\DomainsController;
+use App\Http\Controllers\Platform\OperationsController;
 use App\Http\Controllers\Platform\OriginsController;
 use App\Http\Controllers\Platform\ProjectsController;
 use App\Http\Middleware\AuthenticatePlatformKey;
@@ -22,7 +23,11 @@ Route::prefix('platform/v1')
     ->middleware([EnsurePlatformConsole::class, AuthenticatePlatformKey::class])
     ->group(function () {
         Route::get('projects', [ProjectsController::class, 'index']);
+        Route::post('projects', [ProjectsController::class, 'store']);
         Route::get('projects/{ref}', [ProjectsController::class, 'show']);
+        Route::delete('projects/{ref}', [ProjectsController::class, 'destroy']);
+        Route::post('projects/{ref}/migrate', [ProjectsController::class, 'migrate']);
+        Route::get('operations/{id}', [OperationsController::class, 'show']);
         Route::post('projects/{ref}/suspend', [ProjectsController::class, 'suspend']);
         Route::post('projects/{ref}/resume', [ProjectsController::class, 'resume']);
 

@@ -28,6 +28,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $realtime_tenant
  * @property Carbon|null $suspended_at
  * @property string|null $suspension_reason
+ * @property string|null $last_migration
+ * @property Carbon|null $purge_after
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */

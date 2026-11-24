@@ -55,7 +55,7 @@ Légende des tailles : **S** quelques jours, **M** une à deux semaines,
 | 17 | **Branches de base de données** | Tester un changement de schéma sur une copie avant la production. La pile de restauration (pgBackRest) facilite la copie. | L |
 | 18 | **Broadcast depuis la base** et **relecture du broadcast** | Diffuser un message temps réel depuis un déclencheur SQL ; relire les messages manqués d'un canal privé (utile après une coupure, en complément du hors-ligne). **Statut : fait (fonctions SQL `realtime.send()` et `realtime.broadcast_changes()` relayées par `realtime:listen` ; relecture `GET /realtime/v1/replay` soumise à la règle du canal privé, messages conservés 3 jours ; option `replay` du client JavaScript).** | M |
 | 19 | **Envoi de stockage compatible S3** | Permettre aux outils S3 des clients (sauvegarde, rclone) de lire et écrire dans le stockage de la plateforme. **Statut : fait (point d'accès `/storage/v1/s3` : signature AWS SigV4 en en-tête et en URL présignée, objets, listes, copie, suppression groupée, envoi multipart ; Studio › Stockage › Accès S3 : clés limitées à des buckets, lecture seule ou lecture-écriture, secret affiché une fois et gardé dans le coffre).** | M |
-| 20 | **API de gestion** | Créer et configurer des projets par programme : prérequis du multi-projets et de l'hébergement mutualisé. **Statut : partiel (API restreinte `/platform/v1` : projets, domaines, origines).** | L |
+| 20 | **API de gestion** | Créer et configurer des projets par programme : prérequis du multi-projets et de l'hébergement mutualisé. **Statut : partiel (API restreinte `/platform/v1` : projets, domaines, origines, création et suppression différée de projets, migration, suivi des opérations).** | L |
 | 21 | **Bibliothèques clientes** (JavaScript d'abord, puis Flutter) | Nécessaires dès que des tiers développent sur la plateforme ; Flutter pour les applications mobiles de terrain. **Statut : JavaScript fait (`packages/js`, `@supabase-laravel/client`) ; Flutter retiré par décision du propriétaire.** | L |
 | 22 | **Serveur MCP** | Brancher des outils d'IA (assistants, agents) sur la plateforme avec les droits de l'utilisateur. Différenciant et peu coûteux une fois l'API de gestion faite. **Statut : fait (serveur MCP avec les droits de l'utilisateur, autorisé par OAuth 2.1).** | M |
 | 23 | **Assistant IA dans le studio** | Écrire une requête SQL, une règle d'accès ou un module en langage naturel. **Statut : fait (bouton « Assistant IA » dans l'éditeur SQL, l'éditeur de règles et les modules ; fournisseur OpenAI ou compatible, ou Ollama, réglé dans Studio › Configuration › IA, clé gardée dans le coffre ; seule la structure des tables est envoyée, jamais de données ni de colonnes masquées ; l'assistant propose, il n'exécute rien ; réservé aux administrateurs, quota par jour, journalisé).** | M |
@@ -82,7 +82,7 @@ distingue.
 | # | Fonctionnalité | Pourquoi | Taille |
 |---|---|---|---|
 | A | **Écran « Modules »** : activer ou couper chaque brique (GraphQL, temps réel, SMS, hors ligne…) et masquer les menus correspondants | Adapter la plateforme à chaque client sans toucher au code. | M |
-| B | **Multi-projets** : plusieurs clients isolés sur une même installation | Condition de l'abonnement et de l'hébergement mutualisé. | L |
+| B | **Multi-projets** : plusieurs clients isolés sur une même installation | Condition de l'abonnement et de l'hébergement mutualisé. **Statut : partiel (étapes 1 à 6 sur 12 de `docs/conception-multi-projets.md` : contexte de projet, registre, résolution par l'hôte, files et planificateur par projet, provisionnement `projects:create` / `migrate` / `suspend` / `delete` / `purge` ; restent stockage, temps réel, clés, console, exploitation).** | L |
 | C | **Fichiers hors ligne** : file d'envoi et consultation des fichiers déjà ouverts | Complète le mode hors ligne (étape 7 non terminée). | M |
 | D | **Messagerie hors ligne** | Idem, pour les équipes de terrain. | M |
 | E | **Paiement mobile** (Wave, Orange Money, MTN…) comme brique native | Indispensable pour coopératives, microfinance, écoles ; barrière forte pour un concurrent étranger. | L |
@@ -186,7 +186,7 @@ Le numéro renvoie aux tableaux des sections 2 à 4.
 | Enterprise-Managed Authorization for MCP | ➖ | |
 | Local development (Public Alpha) | ✅ | Docker et environnement local |
 | Logs & Analytics | 🟡 | journal d'activité et écran des journaux ; pas d'analyse (n° 7) |
-| Management API | 🟡 | API restreinte `/platform/v1` (projets, domaines, origines) ; pas d'API de gestion complète (n° 20) |
+| Management API | 🟡 | API restreinte `/platform/v1` (projets, domaines, origines, création asynchrone, suppression différée, migration, opérations) ; pas d'API de gestion complète (n° 20) |
 | Native runtime for local development (Public Alpha) | ➖ | |
 | Parallel local projects (Public Alpha) | ➖ | |
 | Personal Access Tokens | ✅ | jetons limités par droits, tables, buckets, adresses et durée (n° 11) |

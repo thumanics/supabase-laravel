@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
+use App\Projects\Queue\ProjectJobContext;
 use App\Services\Jobs\JobHistoryRecorder;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Queue\Events\JobExceptionOccurred;
@@ -41,8 +42,15 @@ final class RecordJobHistory
         $this->guard(fn () => $this->recorder->queued($event));
     }
 
+    /**
+     * The history of a job is written in the database of its project: the
+     * project is entered first (idempotent, whatever the order of the
+     * listeners). A refusal is not swallowed: it is what stops the job.
+     */
     public function onProcessing(JobProcessing $event): void
     {
+        $this->projects()->processing($event);
+
         $this->guard(fn () => $this->recorder->processing($event));
     }
 
@@ -53,12 +61,23 @@ final class RecordJobHistory
 
     public function onExceptionOccurred(JobExceptionOccurred $event): void
     {
+        // Dropped outside any project: nothing of it is written in the installation.
+        if ($this->projects()->discarded($event->job)) {
+            return;
+        }
+
         $this->guard(fn () => $this->recorder->exceptionOccurred($event));
     }
 
     public function onFailed(JobFailed $event): void
     {
         $this->guard(fn () => $this->recorder->failed($event));
+    }
+
+    /** Resolved when a job comes, never when the subscriber is registered (nothing of the projects is built at boot). */
+    private function projects(): ProjectJobContext
+    {
+        return app(ProjectJobContext::class);
     }
 
     private function guard(callable $record): void
