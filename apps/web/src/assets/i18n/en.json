@@ -4302,6 +4302,7 @@
     "requires": "Needs:",
     "soft": "Works better with:",
     "open": "Open the screen",
+    "open_settings": "Open the configuration",
     "to_authentication": "Open Authentication",
     "sms_status": "Last 24 h: {{sent}} sent, {{delivered}} delivered, {{failed}} failed.",
     "sms_screen": "Open SMS",

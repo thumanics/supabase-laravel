@@ -91,6 +91,14 @@
                         </a>
                       </div>
                     }
+
+                    @if (feature.settings_tab; as tab) {
+                      <div>
+                        <a mat-button class="sp-compact" routerLink="/index/studio/configuration" [queryParams]="{ tab: tab }" [attr.data-testid]="'settings-' + feature.key">
+                          {{ 'studio_features.open_settings' | translate }}
+                        </a>
+                      </div>
+                    }
                   </article>
                 }
               </div>

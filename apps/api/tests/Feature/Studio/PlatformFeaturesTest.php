@@ -85,6 +85,8 @@ class PlatformFeaturesTest extends AuthTestCase
             // The AI assistant sends the schema to a provider: off until an administrator turns it on.
             $this->assertSame($key !== 'ai_assistant', $features[$key]['enabled'], $key.' default state');
         }
+        $this->assertSame('ai', $features['ai_assistant']['settings_tab'], 'no screen of its own: its tab of the configuration');
+        $this->assertNull($features['chat']['settings_tab']);
         $this->assertSame(['realtime', 'storage'], $features['chat']['requires']);
         $this->assertSame(['metrics'], $features['alerts']['requires']);
         $this->assertSame(['realtime'], $features['sync']['soft']);

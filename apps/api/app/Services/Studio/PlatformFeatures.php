@@ -56,6 +56,9 @@ class PlatformFeatures
 
     public const AUTH_SCREEN = '/index/studio/ops/auth-settings';
 
+    /** Bricks with no screen of their own: the tab of Studio > Configuration that sets them. */
+    public const SETTINGS_TABS = ['graphql' => 'graphql', 'ai_assistant' => 'ai'];
+
     /** @var array<string, array<string, mixed>>|null */
     private static ?array $catalogue = null;
 
@@ -609,6 +612,7 @@ class PlatformFeatures
                 'dependents' => $this->dependents($key),
                 'menus' => $def['menus'],
                 'route' => $def['route'],
+                'settings_tab' => self::SETTINGS_TABS[$key] ?? null,
                 'icon' => $def['icon'],
                 'admin_only' => $def['admin_only'],
                 'link' => null,

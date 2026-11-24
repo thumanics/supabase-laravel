@@ -35,6 +35,8 @@ export interface PlatformFeature {
   menus: string[];
   /** Its own screen. */
   route: string | null;
+  /** No screen of its own: the tab of Studio › Configuration that sets it. */
+  settings_tab?: string | null;
   icon: string;
   /** For administrators only (its screens and routes are in the admin group). */
   admin_only?: boolean;

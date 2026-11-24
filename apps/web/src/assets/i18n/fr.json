@@ -4301,6 +4301,7 @@
     "requires": "Nécessite :",
     "soft": "Fonctionne mieux avec :",
     "open": "Ouvrir l’écran",
+    "open_settings": "Ouvrir la configuration",
     "to_authentication": "Ouvrir Authentification",
     "sms_status": "Dernières 24 h : {{sent}} envoyés, {{delivered}} remis, {{failed}} en échec.",
     "sms_screen": "Ouvrir SMS",
