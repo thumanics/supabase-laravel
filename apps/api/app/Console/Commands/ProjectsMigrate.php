@@ -11,7 +11,10 @@ use App\Platform\Provisioning\ProvisioningException;
 use App\Projects\Project;
 
 /**
- * Runs the migrations project by project, one after the other. A project
+ * Runs the migrations project by project, one after the other, then gives
+ * its reference data (roles, permissions, sidebar… the `seed` step) to a
+ * project that has none: one created before that step existed. A project
+ * that already has its roles is not seeded again. A project
  * that fails does not stop the others: it is reported (operation `failed`,
  * exit code 1) and its status is left as it was.
  */

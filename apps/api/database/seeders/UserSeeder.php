@@ -8,8 +8,8 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Role;
 use RuntimeException;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 class UserSeeder extends Seeder
@@ -26,11 +26,7 @@ class UserSeeder extends Seeder
         Role::firstOrCreate(['name' => 'user', 'guard_name' => 'api']);
         Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'api']);
 
-        $availableLanguages = [
-            ['code' => 'en', 'name' => 'English', 'flag' => 'https://cdn.jsdelivr.net/npm/country-flag-emoji-json@2.0.0/dist/images/GB.svg'],
-            ['code' => 'fr', 'name' => 'Français', 'flag' => 'https://cdn.jsdelivr.net/npm/country-flag-emoji-json@2.0.0/dist/images/FR.svg'],
-            ['code' => 'pt', 'name' => 'Portuguese', 'flag' => 'https://cdn.jsdelivr.net/npm/country-flag-emoji-json@2.0.0/dist/images/PT.svg'],
-        ];
+        $availableLanguages = LanguageSeeder::LANGUAGES;
 
         // En production, faker (et donc les factories) n'est pas installé (composer --no-dev).
         // On crée donc uniquement l'admin, de façon idempotente, sans factory.

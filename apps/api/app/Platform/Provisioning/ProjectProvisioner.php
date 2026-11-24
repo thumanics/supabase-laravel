@@ -32,9 +32,15 @@ use Throwable;
  * and every step is safe to repeat, so an operation that failed (or whose
  * process died) is resumed without recreating what exists.
  *
- *   provision  role -> database -> secure -> migrate -> activate
- *   migrate    migrate
+ *   provision  role -> database -> secure -> migrate -> seed -> activate
+ *   migrate    migrate -> seed
  *   purge      database -> role -> files -> finish
+ *
+ * `seed` gives the project its reference data (ProjectSeeder: roles,
+ * permissions, sidebar… never an account). A provisioning always runs it; a
+ * migration only for a database that has no role yet (a project created
+ * before the step existed), so what its administrators changed since is
+ * kept, and never for the installation (seeded by `app:init`).
  *
  * Statuses: pending -> running -> done | failed (a failed one can be run
  * again). One operation runs at a time per project (advisory lock), and a
@@ -52,14 +58,15 @@ class ProjectProvisioner
     public const LOCK_NAMESPACE = 1886547818;
 
     public const STEPS = [
-        self::TYPE_PROVISION => ['role', 'database', 'secure', 'migrate', 'activate'],
-        self::TYPE_MIGRATE => ['migrate'],
+        self::TYPE_PROVISION => ['role', 'database', 'secure', 'migrate', 'seed', 'activate'],
+        self::TYPE_MIGRATE => ['migrate', 'seed'],
         self::TYPE_PURGE => ['database', 'role', 'files', 'finish'],
     ];
 
     public function __construct(
         private readonly DatabaseProvisioner $databases,
         private readonly ProjectMigrator $migrator,
+        private readonly ProjectSeeder $seeder,
         private readonly ProjectNames $names,
         private readonly ProjectRegistry $registry,
         private readonly ProjectContext $context,
@@ -444,6 +451,11 @@ class ProjectProvisioner
         $this->stepMigrateMigrate($project);
     }
 
+    private function stepProvisionSeed(PlatformProject $project): void
+    {
+        $this->seeder->seed($this->registry->toProject($project));
+    }
+
     private function stepProvisionActivate(PlatformProject $project): void
     {
         if (! $this->transition($project, [Project::STATUS_PROVISIONING], Project::STATUS_ACTIVE)) {
@@ -456,6 +468,22 @@ class ProjectProvisioner
         $last = $this->migrator->migrate($this->registry->toProject($project));
 
         $project->forceFill(['last_migration' => $last])->save();
+    }
+
+    /**
+     * The reference data of a project that has none (created before the
+     * `seed` step existed). Never the installation, which `projects:migrate
+     * --all` also migrates: its data and its accounts come from `app:init`.
+     */
+    private function stepMigrateSeed(PlatformProject $project): void
+    {
+        $target = $this->registry->toProject($project);
+
+        if ($this->context->isInstallation($target)) {
+            return;
+        }
+
+        $this->seeder->seed($target, onlyWhenMissing: true);
     }
 
     private function stepPurgeDatabase(PlatformProject $project): void

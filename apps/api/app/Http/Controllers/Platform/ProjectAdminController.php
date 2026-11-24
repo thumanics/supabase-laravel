@@ -12,7 +12,9 @@ use App\Models\Platform\ProjectOperation;
 use App\Models\Platform\ProjectUsageDaily;
 use App\Platform\Backup\ProjectBackups;
 use App\Platform\PlatformLimits;
+use App\Platform\ProjectAdministrators;
 use App\Platform\ProjectApiKeys;
+use App\Platform\Provisioning\ProvisioningException;
 use App\Platform\Usage\ProjectUsageCollector;
 use App\Projects\Project;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +25,7 @@ use Throwable;
 
 /**
  * What the console manages on one project besides its life cycle: API keys,
- * limits, usage, backups and the journal of its operations.
+ * administrators, limits, usage, backups and the journal of its operations.
  */
 class ProjectAdminController extends PlatformController
 {
@@ -82,6 +84,42 @@ class ProjectAdminController extends PlatformController
         $this->applied($request, $project, 'key_create');
 
         return response()->json(['data' => $this->presentKey($record) + ['key' => $key]], 201);
+    }
+
+    /**
+     * An administrator of the project (a user with the admin role in its
+     * database). The password is in this answer and nowhere else, ever.
+     */
+    public function storeAdmin(Request $request, string $ref, ProjectAdministrators $administrators): JsonResponse
+    {
+        $project = $this->project($ref);
+
+        if ($project === null) {
+            return $this->projectNotFound();
+        }
+
+        $input = $this->validated($request, [
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'name' => ['sometimes', 'nullable', 'string', 'max:100'],
+        ]);
+
+        if ($input instanceof JsonResponse) {
+            return $input;
+        }
+
+        $email = ProjectAdministrators::normalizeEmail((string) $input['email']);
+
+        try {
+            $password = $administrators->create($project, $email, isset($input['name']) ? (string) $input['name'] : null);
+        } catch (ProvisioningException $e) {
+            $status = ['invalid_email' => 422, 'project_limit_reached' => 403][$e->reason] ?? 409;
+
+            return $this->error($status, $e->reason, $e->getMessage());
+        }
+
+        $this->applied($request, $project, 'admin_create');
+
+        return response()->json(['data' => ['email' => $email, 'password' => $password]], 201);
     }
 
     public function revokeKey(Request $request, string $ref, string $id, ProjectApiKeys $keys): JsonResponse

@@ -21,6 +21,8 @@ vont dans le `.env` (ou dans le coffre du Studio quand l'écran le propose).
    `2026_11_25_110000_add_failed_attempts_to_platform_sessions`, sans laquelle
    la ré-authentification de la console échoue).
 3. **Migrations des projets hébergés** (mode `registry`) : `php artisan projects:migrate --all`.
+   Un projet créé avant l'étape `seed` (aucun rôle dans sa base) y reçoit aussi
+   ses données de référence ; un projet qui a déjà ses rôles n'est pas resemé.
 4. **Synchroniser le temps réel** si les publications ou `realtime.send` ont
    changé : `php artisan realtime:sync`.
 5. **Redémarrer les processus longs** (serveur PHP / php-fpm, `queue:work` ou
@@ -123,8 +125,17 @@ coupée tant qu'elle n'est pas réglée. La liste complète est dans
 |---|---|---|
 | Serveur HTTP (php-fpm / Octane) | inchangé | inchangé |
 | Files | `queue:work` / Horizon | inchangé (la ref du projet voyage dans la tâche) |
-| Planificateur | `schedule:run` chaque minute | **`projects:schedule-run`** chaque minute (remplace `schedule:run` dans le service `scheduler-worker` de l'image de production) |
-| Temps réel | `realtime:listen` | **`projects:realtime-listen`** (remplace `realtime:listen` dans le service `realtime-listener`) |
+| Planificateur | `schedule:run` chaque minute | **`projects:schedule-run`** chaque minute |
+| Temps réel | `realtime:listen` | **`projects:realtime-listen`** |
+
+L'image de production (`apps/api/production`) suit `PROJECTS_MODE` toute seule :
+ses services `scheduler-worker` et `realtime-listener` lancent la commande du
+mode en cours, et au démarrage, en mode `registry`, elle lance les migrations
+du registre puis `projects:migrate --all` (un échec est écrit en erreur dans
+les journaux et les projets ne sont pas migrés sur un registre qui n'a pas pu
+l'être ; `PROJECTS_MIGRATE_STRICT=1` fait échouer le démarrage à la place).
+`platform:install` reste une commande lancée une fois, à la main.
+Hors de cette image, remplacer les deux commandes à la main.
 
 Tâches planifiées ajoutées (lancées par le planificateur, rien à faire) :
 `oauth:prune` (horaire), `realtime:prune-broadcasts` (quotidienne),
@@ -156,6 +167,36 @@ les points 1 à 3 ne sont pas faits.**
    l'installation et celle de chaque projet, donner `CONNECT` au rôle propre
    puis `REVOKE CONNECT ON DATABASE … FROM PUBLIC`. Tant qu'une base du
    registre est ouverte à tous, `projects:create` répond `cluster_open`.
+
+   **Ce que fait une fois l'administrateur de la base (superutilisateur)**,
+   vérifié sur PostgreSQL 18 avec des rôles applicatifs sans aucun privilège
+   de superutilisateur (liste complète et rejouable :
+   `apps/api/production/registry-check/dba.sql`) :
+   - créer les trois rôles de la couche RLS, `anon`, `authenticated` et
+     `service_role` (ce dernier avec `BYPASSRLS`, que seul un superutilisateur
+     peut donner), et les donner au rôle de l'installation ;
+   - les donner au rôle d'administration **avec `ADMIN OPTION`**
+     (`grant anon, authenticated, service_role to <admin> with admin option,
+     inherit false, set false`) : depuis PostgreSQL 16, `CREATEROLE` ne suffit
+     plus pour les attribuer au rôle d'un nouveau projet ;
+   - `PLATFORM_ADMIN_DB_DATABASE` : la base où le rôle d'administration se
+     connecte. Par défaut c'est celle du registre, qu'il ne peut plus ouvrir
+     une fois fermée à `PUBLIC` : indiquer `postgres` (ou lui donner `CONNECT`
+     sur le registre) ;
+   - **pgvector** n'est pas une extension « de confiance » : ni le rôle de
+     l'installation ni le rôle d'administration ne peuvent la créer. La créer
+     une fois dans la base de l'installation, et dans une base modèle
+     (`create database … ; create extension vector ; alter database … with
+     is_template true allow_connections false`) désignée par
+     `PROJECTS_DB_TEMPLATE` : chaque projet en est copié. Ne pas mettre
+     `vector` dans `PROJECTS_DB_EXTENSIONS` dans ce cas. Sans cela, les
+     migrations passent quand même (un avertissement, pas de recherche
+     sémantique).
+
+   Depuis PostgreSQL 16, le rôle d'administration devient membre (`INHERIT`,
+   `SET`) du rôle de chaque projet qu'il crée : c'est ce qui lui permet de lui
+   attribuer sa base et de la fermer. Il peut donc lire les bases des projets ;
+   ses identifiants se protègent comme ceux d'un superutilisateur.
 4. **Installer le registre** : `php artisan platform:install` (l'installation
    actuelle devient le projet 1, sans déplacement de données).
 5. **Hôte de la console** : `PROJECTS_CONSOLE_HOST` (ex. `console.exemple.com`),
@@ -167,7 +208,24 @@ les points 1 à 3 ne sont pas faits.**
 8. **Basculer** : `PROJECTS_MODE=registry`, remplacer les processus (§ 4),
    redémarrer.
 9. **Créer un projet** : `php artisan projects:create <ref> "<nom>" --host=<hôte>`
-   ou depuis la console. Puis, pour chaque projet :
+   ou depuis la console. La création migre la base du projet puis y écrit les
+   **données de référence** (étape `seed` : rôles `admin` et `user`,
+   permissions, menus et groupes de la barre latérale, pays, langues,
+   traductions, préférences par défaut), sans aucun compte : ni
+   `ADMIN_EMAIL` / `ADMIN_PASSWORD` (réservés à l'installation), ni données de
+   démonstration. Un projet créé avant cette étape les reçoit à sa prochaine
+   migration : `php artisan projects:migrate <ref>` (ou `--all`).
+   Puis, pour chaque projet :
+   - **premier administrateur** du projet :
+     `php artisan projects:admin:create <ref> <email> [--name="Prénom Nom"]`
+     (utilisateur au rôle `admin` dans la base du projet ; mot de passe généré,
+     affiché une seule fois, jamais journalisé ; connexion sur `/admin/login`
+     de l'hôte du projet). Refusé si l'e-mail existe déjà dans ce projet, si sa
+     limite de comptes (`max_users`) est atteinte ou s'il n'a pas encore ses
+     données de référence. En une fois à la création :
+     `php artisan projects:create <ref> "<nom>" --host=<hôte> --admin-email=<email> [--admin-name=]` ;
+     par l'API de gestion : `POST /platform/v1/projects/{ref}/admins`
+     (`{"email": …, "name": …}`, mot de passe dans la réponse seulement) ;
    - **temps réel** : créer son locataire sur le serveur Phoenix, puis
      `php artisan projects:realtime-tenant <ref> --tenant=<locataire>` (sans
      locataire, le projet n'a pas de temps réel, jamais celui de l'installation) ;
@@ -335,11 +393,19 @@ une liste d'adresses IP autorisées.
 - Point d'accès S3 avec un vrai `rclone` ou `aws-cli` (signature vérifiée par
   une implémentation indépendante, mais jamais avec ces outils).
 - Assistant IA avec un vrai fournisseur (OpenAI ou Ollama).
-- Mode `registry` complet : création de projet, locataire Phoenix réel,
-  restauration avec un rôle d'administration non superutilisateur, migrations
-  avec `pgvector`.
-- Console de la plateforme ouverte dans un navigateur (seuls les tests la
-  couvrent).
+- Mode `registry` : **éprouvé le 24/11/2026** sur un serveur réel (PostgreSQL
+  18, image de production, rôles sans superutilisateur) par
+  `apps/api/production/registry-check` — bascule depuis le mode `single`, deux
+  projets, isolation en base et par HTTP, API de gestion, CORS par projet,
+  sauvegarde et restauration, planificateur, écoute temps réel et Horizon,
+  front servi. À rejouer après tout changement de l'image, du provisionnement
+  ou des migrations : `sh up.sh && bash check.sh`, puis `sh down.sh`.
+  Restent à éprouver : un locataire Phoenix réel, plusieurs serveurs, une
+  base volumineuse, HTTPS derrière un proxy (`TRUSTED_PROXIES`, cookies
+  `Secure`, certificat joker).
+- Console de la plateforme ouverte dans un navigateur : connexion et TOTP
+  (seuls les tests les couvrent ; l'API de gestion, elle, est éprouvée avec
+  une vraie clé).
 - Branches de base de données : création avec un rôle d'administration non
   superutilisateur (copie `TEMPLATE` comprise), sur une base volumineuse (la
   création est synchrone dans la requête), et fusion avec la vraie sauvegarde

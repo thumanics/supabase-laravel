@@ -125,6 +125,7 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
         if ($this->roleExists($role)) {
             $this->assertUnprivileged($role);
             $this->exec("alter role {$name} login{$limit} password {$verifier}", 'alter_role', detail: false);
+            $this->holdRole($role);
 
             return;
         }
@@ -134,6 +135,30 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
             'create_role',
             detail: false,
         );
+        $this->holdRole($role);
+    }
+
+    /**
+     * Since PostgreSQL 16 a role with CREATEROLE only gets the ADMIN option on
+     * the roles it creates: giving a database to one of them, or closing that
+     * database, needs to be a member with SET and INHERIT. A superuser needs
+     * nothing; before 16 CREATEROLE was enough.
+     */
+    private function holdRole(string $role): void
+    {
+        $row = $this->row(
+            "select pg_catalog.current_setting('server_version_num')::int >= 160000 as modern,
+                    (select rolsuper from pg_catalog.pg_roles where rolname = current_user) as superuser",
+        );
+
+        if ($row === null || ! (bool) $row['modern'] || (bool) $row['superuser']) {
+            return;
+        }
+
+        // Never a role that holds cluster privileges: only the role of a project or of a branch.
+        $this->assertUnprivileged($role);
+
+        $this->exec('grant '.$this->identifier($role).' to current_user with inherit true, set true', 'hold_role');
     }
 
     public function ensureDatabase(string $database, string $owner): void
@@ -146,6 +171,9 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
 
             return;
         }
+
+        // A creation resumed after the role step: the role may not be held yet.
+        $this->holdRole($owner);
 
         $template = (string) $this->config->get('projects.provisioning.template', '');
         $suffix = $template === '' ? '' : ' template '.$this->identifier($template);
@@ -360,6 +388,8 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
             );
             $statement->execute(['^'.$prefix.'[a-z0-9]{16}$']);
             $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        } catch (ProvisioningException $e) {
+            throw $e;
         } catch (Throwable $e) {
             throw new ProvisioningException('catalog_unreadable', 'The cluster catalog could not be read (SQLSTATE '.$this->state($e).').');
         }
@@ -448,7 +478,19 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
 
     private function pdo(): PDO
     {
-        return $this->db->connection(self::CONNECTION)->getPdo();
+        try {
+            return $this->db->connection(self::CONNECTION)->getPdo();
+        } catch (Throwable $e) {
+            // Typically the administration role has no CONNECT on the registry
+            // once it is closed to PUBLIC: said plainly, not "catalog unreadable".
+            $database = (string) $this->config->get('database.connections.'.self::CONNECTION.'.database', '');
+
+            throw new ProvisioningException(
+                'admin_unreachable',
+                "The administration connection could not be opened on database {$database} (SQLSTATE ".$this->state($e).'): '
+                .'grant CONNECT on it to the role of PLATFORM_ADMIN_DB_USERNAME, or set PLATFORM_ADMIN_DB_DATABASE to a database that role may open.',
+            );
+        }
     }
 
     /**
@@ -461,6 +503,8 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
             $statement = $this->pdo()->prepare($sql);
             $statement->execute($bindings);
             $row = $statement->fetch(PDO::FETCH_ASSOC);
+        } catch (ProvisioningException $e) {
+            throw $e;
         } catch (Throwable $e) {
             throw new ProvisioningException('catalog_unreadable', 'The cluster catalog could not be read (SQLSTATE '.$this->state($e).').');
         }
@@ -472,6 +516,8 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
     {
         try {
             ($pdo ?? $this->pdo())->exec($sql);
+        } catch (ProvisioningException $e) {
+            throw $e;
         } catch (Throwable $e) {
             $message = "{$action} failed (SQLSTATE ".$this->state($e).')';
 

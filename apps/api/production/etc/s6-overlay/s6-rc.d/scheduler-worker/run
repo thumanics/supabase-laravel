@@ -1,6 +1,17 @@
-#!/command/execlineb -P
-with-contenv
+#!/bin/sh
+
+# Scheduler: one pass every minute. With PROJECTS_MODE=registry the pass is
+# `projects:schedule-run` (the tasks of every active project, each in its own
+# context) instead of `schedule:run`.
 cd /var/www/html
-loopwhilex
-foreground { php artisan schedule:run }
-s6-sleep 60
+
+if [ "${PROJECTS_MODE:-single}" = "registry" ]; then
+    command="projects:schedule-run"
+else
+    command="schedule:run"
+fi
+
+while true; do
+    php artisan "$command"
+    sleep 60
+done

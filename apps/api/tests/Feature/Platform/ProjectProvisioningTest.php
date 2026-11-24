@@ -64,7 +64,8 @@ class ProjectProvisioningTest extends ProvisioningTestCase
             'database' => ['database', 'role'],
             'secure' => ['secure', 'database'],
             'migrate' => ['migrate', 'secure'],
-            'activate' => ['activate', 'migrate'],
+            'seed' => ['seed', 'migrate'],
+            'activate' => ['activate', 'seed'],
         ];
     }
 
@@ -416,7 +417,7 @@ class ProjectProvisioningTest extends ProvisioningTestCase
         $operation = $this->provisioner()->run($operation);
         $project = PlatformProject::query()->where('ref', self::REF)->firstOrFail();
 
-        $this->assertSame(['failed', 'migrate'], [$operation->status, $operation->step]);
+        $this->assertSame(['failed', 'seed'], [$operation->status, $operation->step]);
         $this->assertStringContainsString('deleting', (string) $operation->error);
         $this->assertSame('deleting', $project->status, 'neither active nor failed');
         $this->atHost('new.projects.test')->getJson('/up')->assertNotFound();

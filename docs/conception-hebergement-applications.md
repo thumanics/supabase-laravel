@@ -56,7 +56,7 @@ Couverture des fonctionnalités demandées :
 | Paiement mobile, comptabilité | `app/Services/Payments/Gateways` (Wave, Orange Money, MTN MoMo), `app/Services/Accounting/SyscohadaChart.php` | présent | Livrés et testés (`features-next.md`, blocs E et G marqués faits) ; **jamais éprouvés avec les opérateurs réels** (comptes marchands Wave, Orange Money, MTN). |
 | Image de production | `production/Dockerfile`, `production/etc/s6-overlay` (services `horizon`, `scheduler-worker`, `realtime-listener`, `db-migration`) | code (début du Dockerfile) + présent | Base d'un **modèle d'image Laravel** (web, worker, planificateur, migration au déploiement). |
 | PostgreSQL haute disponibilité | `production/postgres-ha` (primaire, réplica, sauvegarde continue, restauration) | présent + doc | Sert le plan de contrôle. |
-| Mode `registry` | `docs/deploiement.md` § 6 | doc | **Jamais éprouvé en conditions réelles.** C'est le socle de tout le reste. |
+| Mode `registry` | `docs/deploiement.md` § 6, `apps/api/production/registry-check` | code | **Éprouvé le 24/11/2026** sur un serveur réel, sur une pile isolée (PostgreSQL 18, rôles sans superutilisateur, image de production) : étape 0.1 faite pour un serveur. Restent un locataire Phoenix réel, HTTPS derrière un proxy et plusieurs serveurs. |
 
 ## 3. Étude de faisabilité (livrable 1)
 

@@ -13,4 +13,9 @@ if [ "${REALTIME_ENABLED:-true}" = "false" ]; then
     exec sleep infinity
 fi
 
+# With PROJECTS_MODE=registry one process listens to every active project.
+if [ "${PROJECTS_MODE:-single}" = "registry" ]; then
+    exec php artisan projects:realtime-listen --timeout=3600
+fi
+
 exec php artisan realtime:listen --timeout=3600

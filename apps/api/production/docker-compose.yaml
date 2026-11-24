@@ -14,6 +14,17 @@ services:
       - storage_data:/var/www/html/storage
       # - ./:/var/www/html # Décommenter uniquement en développement local
 
+    # Toutes les variables du .env du déploiement (l'onglet Environment de
+    # Dokploy / Coolify l'écrit à côté de ce fichier) sont transmises au
+    # conteneur. Sans cela, seules celles listées sous `environment` y
+    # arrivent : ni TRUSTED_PROXIES, ni OAUTH_ISSUER, ni STUDIO_*, ni
+    # PROJECTS_* / PLATFORM_* (mode multi-projets, docs/deploiement.md § 5).
+    # `environment` ci-dessous garde la priorité (valeurs par défaut et
+    # contrôle des variables requises). Compose >= 2.24.
+    env_file:
+      - path: .env
+        required: false
+
     # Variables d'environnement : aucune valeur figée, tout vient du .env (ou de
     # l'orchestrateur Coolify/Dokploy) ; les valeurs par défaut ci-dessous sont
     # celles qui étaient auparavant écrites en dur.

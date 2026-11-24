@@ -50,7 +50,10 @@ class VectorSchema
 
     /**
      * `create extension if not exists vector`; false when the server does
-     * not ship it. Needs a superuser (or pgvector marked trusted) the first time.
+     * not ship it, or when the role of the connection may not create it (a
+     * superuser is needed unless pgvector is marked trusted): a superuser
+     * then creates it once, and nothing is attempted here, so that the
+     * transaction of a migration is not aborted.
      */
     public function install(?string $connection = null): bool
     {
@@ -58,9 +61,37 @@ class VectorSchema
             return false;
         }
 
+        if ($this->installedVersion($connection) !== null) {
+            return true;
+        }
+
+        if (! $this->mayCreate($connection)) {
+            return false;
+        }
+
         $this->connection($connection)->unprepared('create extension if not exists '.self::EXTENSION);
 
         return true;
+    }
+
+    /**
+     * May the role of the connection create the extension: a superuser, or
+     * the extension is trusted and the role may create objects in the database.
+     */
+    public function mayCreate(?string $connection = null): bool
+    {
+        if (! $this->isPostgres($connection)) {
+            return false;
+        }
+
+        $row = $this->connection($connection)->selectOne(
+            "select coalesce((select rolsuper from pg_catalog.pg_roles where rolname = current_user), false) as superuser,
+                    coalesce((select bool_or(trusted) from pg_catalog.pg_available_extension_versions where name = ?), false) as trusted,
+                    pg_catalog.has_database_privilege(current_database(), 'CREATE') as may_create",
+            [self::EXTENSION],
+        );
+
+        return $row !== null && ((bool) $row->superuser || ((bool) $row->trusted && (bool) $row->may_create));
     }
 
     public function installedVersion(?string $connection = null): ?string

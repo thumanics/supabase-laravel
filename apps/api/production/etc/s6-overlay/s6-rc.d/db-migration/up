@@ -9,4 +9,6 @@ foreground {
     migrate
     --force
 }
-
+# With PROJECTS_MODE=registry: the registry is migrated (platform:install is
+# safe to run again), then the database of every project.
+sh /etc/s6-overlay/scripts/projects-migrate.sh

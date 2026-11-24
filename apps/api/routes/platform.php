@@ -72,6 +72,7 @@ Route::prefix('platform/v1')
             Route::delete('projects/{ref}', [ProjectsController::class, 'destroy']);
             Route::post('projects/{ref}/keys', [ProjectAdminController::class, 'storeKey']);
             Route::delete('projects/{ref}/keys/{id}', [ProjectAdminController::class, 'revokeKey']);
+            Route::post('projects/{ref}/admins', [ProjectAdminController::class, 'storeAdmin']);
             Route::put('projects/{ref}/limits', [ProjectAdminController::class, 'updateLimits']);
             Route::put('settings', [SettingsController::class, 'update']);
         });

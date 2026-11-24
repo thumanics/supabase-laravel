@@ -11,9 +11,11 @@ use App\Models\User;
 use App\Platform\Backup\DatabaseDumper;
 use App\Platform\Backup\PgDumper;
 use App\Platform\Provisioning\ArtisanProjectMigrator;
+use App\Platform\Provisioning\ArtisanProjectSeeder;
 use App\Platform\Provisioning\DatabaseProvisioner;
 use App\Platform\Provisioning\PostgresDatabaseProvisioner;
 use App\Platform\Provisioning\ProjectMigrator;
+use App\Platform\Provisioning\ProjectSeeder;
 use App\Projects\Auth\ProjectKeyManager;
 use App\Projects\ConsoleProject;
 use App\Projects\ProjectContext;
@@ -61,6 +63,7 @@ class ProjectsServiceProvider extends ServiceProvider
 
         $this->app->bind(DatabaseProvisioner::class, PostgresDatabaseProvisioner::class);
         $this->app->bind(ProjectMigrator::class, ArtisanProjectMigrator::class);
+        $this->app->bind(ProjectSeeder::class, ArtisanProjectSeeder::class);
         $this->app->bind(DatabaseDumper::class, PgDumper::class);
 
         // Database branches: the branch a Studio request works on is forgotten with the request.

@@ -9,12 +9,14 @@ use App\Platform\Provisioning\DatabaseProvisioner;
 use App\Platform\Provisioning\PostgresDatabaseProvisioner;
 use App\Platform\Provisioning\ProjectMigrator;
 use App\Platform\Provisioning\ProjectProvisioner;
+use App\Platform\Provisioning\ProjectSeeder;
 use Illuminate\Filesystem\Filesystem;
 use Tests\Feature\Platform\Support\FakeDatabaseProvisioner;
 use Tests\Feature\Platform\Support\FakeProjectMigrator;
+use Tests\Feature\Platform\Support\FakeProjectSeeder;
 
 /**
- * Provisioning with a cluster in memory and a fake migrator: no PostgreSQL
+ * Provisioning with a cluster in memory, a fake migrator and a fake seeder: no PostgreSQL
  * database or role is created, the registry is rolled back with the test.
  */
 abstract class ProvisioningTestCase extends PlatformApiTestCase
@@ -25,6 +27,8 @@ abstract class ProvisioningTestCase extends PlatformApiTestCase
 
     protected FakeProjectMigrator $migrator;
 
+    protected FakeProjectSeeder $seeder;
+
     protected string $storageRoot;
 
     protected function setUp(): void
@@ -34,7 +38,9 @@ abstract class ProvisioningTestCase extends PlatformApiTestCase
         $this->cluster = new FakeDatabaseProvisioner;
         $this->migrator = new FakeProjectMigrator;
         $this->app->instance(DatabaseProvisioner::class, $this->cluster);
+        $this->seeder = new FakeProjectSeeder;
         $this->app->instance(ProjectMigrator::class, $this->migrator);
+        $this->app->instance(ProjectSeeder::class, $this->seeder);
 
         $this->storageRoot = storage_path('framework/testing/projects-'.bin2hex(random_bytes(6)));
         config([

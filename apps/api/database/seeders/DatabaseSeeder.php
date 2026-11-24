@@ -7,23 +7,16 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Seed the application's database: the reference data every database
+     * needs (ReferenceDataSeeder, also what a hosted project receives), then
+     * the accounts of the installation (UserSeeder).
      */
     public function run(): void
     {
         if (app()->environment('local')) {
             $this->call([
-                TranslationLoaderSeeder::class,
-                RoleSeeder::class,
-                PermissionSeeder::class,
-                CountrySeeder::class,
-                CategorySeeder::class,
+                ReferenceDataSeeder::class,
                 UserSeeder::class,
-                PermissionRoleTableSeeder::class,
-                MenuSeeder::class,
-
-                PreferenceTableSeeder::class,
-                MenuDescriptionSeeder::class,
             ]);
 
             $this->command->info('DatabaseSeeder a terminé avec succès.');
@@ -35,17 +28,8 @@ class DatabaseSeeder extends Seeder
             UserSeeder::assertAdminCredentialsConfigured();
 
             $this->call([
-                TranslationLoaderSeeder::class,
-                RoleSeeder::class,
-                PermissionSeeder::class,
-                CountrySeeder::class,
-                CategorySeeder::class,
+                ReferenceDataSeeder::class,
                 UserSeeder::class,
-                PermissionRoleTableSeeder::class,
-                MenuSeeder::class,
-
-                PreferenceTableSeeder::class,
-                MenuDescriptionSeeder::class,
             ]);
 
             $this->command->info('DatabaseSeeder a terminé avec succès.');

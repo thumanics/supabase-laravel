@@ -11,7 +11,8 @@ use SupabaseLaravel\Vector\Schema\VectorSchema;
  * it from the dashboard or with the same statement:
  * https://supabase.com/docs/guides/ai/vector-columns
  *
- * Skipped, with a warning, when the server does not ship pgvector: the
+ * Skipped, with a warning, when the server does not ship pgvector or the
+ * role may not create it (a superuser then creates it once): the
  * application still migrates; vector columns, indexes and the semantic
  * search are simply not available there. The extension is never dropped
  * by down(): other schemas may use it.
@@ -27,7 +28,7 @@ return new class extends Migration
         }
 
         if (! $schema->install()) {
-            Log::warning('vector: the pgvector extension is not available on this PostgreSQL server; vector columns and semantic search are disabled.');
+            Log::warning('vector: the pgvector extension is not available on this PostgreSQL server, or the role of the connection may not create it (a superuser runs `create extension vector` once in this database); vector columns and semantic search are disabled.');
         }
     }
 

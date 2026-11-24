@@ -62,6 +62,11 @@ if [ -n "${APP_CSP_CONNECT_EXTRA:-}" ]; then
     connect="$connect $APP_CSP_CONNECT_EXTRA"
 fi
 
+# index.html porte une CSP <meta> pour `ng serve` (elle n'autorise en HTTP que
+# localhost:8000). Dans l'image, la CSP est servie par nginx en en-tête : la
+# balise s'y ajouterait et bloquerait toute API en HTTP hors localhost. Retirée.
+sed -i 's#<meta http-equiv="Content-Security-Policy"[^>]*>##' "$HTML_DIR/index.html"
+
 # Le gabarit est conservé intact pour que chaque redémarrage reparte de zéro.
 sed "s#__APP_CONNECT_SRC__#$connect#" "$TEMPLATE" > "$TARGET"
 
