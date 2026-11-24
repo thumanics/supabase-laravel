@@ -207,6 +207,21 @@ class PlatformFeaturesTest extends AuthTestCase
         $this->assertTrue(app(PlatformFeatures::class)->enabled('graphql'));
     }
 
+    public function test_the_ai_assistant_is_switched_on_and_off_from_the_screen(): void
+    {
+        $this->actAs('admin');
+
+        // What the screen sends: the audience, not a boolean.
+        $this->send($this->device, 'PUT', self::URL.'/ai_assistant', ['state' => PlatformFeatures::ADMINS, 'cascade' => false])->assertOk();
+        $features = collect($this->send($this->device, 'GET', self::URL)->assertOk()->json('data.features'))->keyBy('key');
+        $this->assertTrue($features['ai_assistant']['enabled'], 'on after the switch');
+        $this->assertSame(PlatformFeatures::ADMINS, $features['ai_assistant']['state']);
+
+        $this->toggle('ai_assistant', false)->assertOk();
+        $features = collect($this->send($this->device, 'GET', self::URL)->assertOk()->json('data.features'))->keyBy('key');
+        $this->assertFalse($features['ai_assistant']['enabled'], 'off after the switch');
+    }
+
     public function test_the_menu_entries_of_a_brick_leave_the_sidebar_and_come_back(): void
     {
         $categoryId = DB::table('categories')->insertGetId(['name' => 'Exploitation', 'slug' => 'exploitation', 'created_at' => now(), 'updated_at' => now()]);

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,10 +10,12 @@ import { AuthClient } from 'src/app/core/auth-client';
 /**
  * Asks the administrator's password again (POST /auth/v1/reauthenticate)
  * before a write guarded by `auth.reauth`. Closes with `true` once accepted.
+ * FormsModule gives the form its NgForm: without it `ngSubmit` never fires
+ * and the browser reloads the page instead.
  */
 @Component({
   selector: 'vex-studio-reauth-dialog',
-  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, TranslateModule],
+  imports: [FormsModule, ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ 'studio_users.reauth.title' | translate }}</h2>
