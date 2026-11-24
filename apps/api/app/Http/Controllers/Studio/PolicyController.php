@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Studio;
 
+use App\Branches\BranchConnection;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Studio\StorePolicyRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use SupabaseLaravel\Rls\Facades\Rls;
 use Throwable;
@@ -26,14 +26,19 @@ use Throwable;
  * read or write what: it needs config studio.policies.allow_writes
  * (STUDIO_POLICY_WRITES), runs as ONE statement built by the policy builder
  * of packages/rls, and is written to the activity log.
+ *
+ * With a branch selected (`X-Branch`, App\Http\Middleware\UseStudioBranch)
+ * everything here reads and writes the branch, never the main database.
  */
 class PolicyController extends Controller
 {
     public const IDENTIFIER = '/^[a-z_][a-z0-9_]{0,62}$/';
 
+    public function __construct(private readonly BranchConnection $branch) {}
+
     public function index(): JsonResponse
     {
-        $rows = DB::select(<<<'SQL'
+        $rows = $this->branch->connection()->select(<<<'SQL'
             select c.relname as "table",
                    c.relrowsecurity as rls,
                    c.relforcerowsecurity as forced,
@@ -131,7 +136,7 @@ class PolicyController extends Controller
             return new JsonResponse(['message' => __('studio.policy_writes_disabled')], 403);
         }
 
-        $known = preg_match(self::IDENTIFIER, $table) === 1 && DB::selectOne(
+        $known = preg_match(self::IDENTIFIER, $table) === 1 && $this->branch->connection()->selectOne(
             "select 1 as found from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname = ?",
             [$table],
         ) !== null;
@@ -145,14 +150,15 @@ class PolicyController extends Controller
      */
     private function run(Request $request, string $sql, string $event, int $status): JsonResponse
     {
-        DB::beginTransaction();
+        $connection = $this->branch->connection();
+        $connection->beginTransaction();
 
         try {
-            DB::getPdo()->prepare($sql)->execute();
-            DB::commit();
+            $connection->getPdo()->prepare($sql)->execute();
+            $connection->commit();
         } catch (Throwable $exception) {
             // The refusal must not leave a surrounding transaction unusable.
-            DB::rollBack();
+            $connection->rollBack();
 
             return new JsonResponse(['message' => Str::limit(trim((string) preg_replace('/\s+/', ' ', $exception->getMessage())), 600)], 422);
         }
@@ -160,7 +166,7 @@ class PolicyController extends Controller
         activity('studio')
             ->causedBy($request->user())
             ->event($event)
-            ->withProperties(['statement' => Str::limit($sql, 2000), 'ip' => $request->ip()])
+            ->withProperties(['statement' => Str::limit($sql, 2000), 'ip' => $request->ip(), 'branch' => $this->branch->branch()?->name])
             ->log('studio policies');
 
         return new JsonResponse(['data' => ['statement' => $sql]], $status);

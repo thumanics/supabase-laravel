@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Studio;
 
+use App\Branches\BranchConnection;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Studio\SqlQueryRequest;
 use Illuminate\Http\JsonResponse;
@@ -20,11 +21,16 @@ use Throwable;
  *   committed;
  * - one statement per run (the extended protocol refuses several), a
  *   statement timeout, a cap on the rows returned, secret-looking columns
- *   masked, and a line in the activity log for every run.
+ *   masked, and a line in the activity log for every run;
+ * - with a branch selected (`X-Branch`, App\Http\Middleware\UseStudioBranch)
+ *   the statement runs on the branch, never on the main database or its
+ *   read replica.
  */
 class SqlController extends Controller
 {
     private const MASK = '••••••';
+
+    public function __construct(private readonly BranchConnection $branch) {}
 
     public function __invoke(SqlQueryRequest $request): JsonResponse
     {
@@ -38,7 +44,7 @@ class SqlController extends Controller
         $maxRows = max(1, (int) config('studio.sql.max_rows', 500));
         $started = microtime(true);
 
-        $connection = DB::connection($write ? null : config('studio.sql.read_connection'));
+        $connection = DB::connection($this->branch->name() ?? ($write ? null : config('studio.sql.read_connection')));
         $connection->beginTransaction();
 
         try {
@@ -137,6 +143,7 @@ class SqlController extends Controller
                 'query' => Str::limit($sql, 2000),
                 'rows' => $rows,
                 'error' => $error === null ? null : Str::limit($error, 300),
+                'branch' => $this->branch->branch()?->name,
                 'ip' => $request->ip(),
             ])
             ->log('studio sql');

@@ -114,4 +114,8 @@ return [
     'schema_target_not_referencable' => 'Cette table de la plateforme ne peut pas être référencée depuis le concepteur.',
     'schema_target_primary_key' => 'Une table de la plateforme n\'est référencée que par sa clé primaire.',
     'schema_target_on_delete' => 'Une relation vers une table de la plateforme utilise « cascade » ou « set null » : elle ne doit jamais bloquer la suppression de ses lignes.',
+    'branch_forbidden' => 'Une branche n\'est utilisable que par un administrateur connecté par session, jamais avec un jeton.',
+    'branch_not_found' => 'Cette branche n\'existe pas, n\'est pas prête ou a expiré.',
+    'branch_merge_disabled' => 'La fusion des branches est désactivée sur cette installation (BRANCHES_MERGE).',
+    'branch_confirm' => 'Saisissez le nom de la branche pour confirmer la fusion.',
 ];

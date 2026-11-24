@@ -230,6 +230,7 @@
     "studio-email-templates": "Modelos de e-mail",
     "studio-payments": "Pagamentos",
     "studio-accounting": "Contabilidade",
+    "studio-branches": "Ramos",
     "studio-features": "Módulos da plataforma",
     "studio-vault": "Cofre de segredos",
     "studio-oauth": "Aplicações OAuth",
@@ -928,7 +929,12 @@
       "schema_column_renamed": "Coluna renomeada",
       "schema_column_dropped": "Coluna eliminada",
       "schema_relation_added": "Chave estrangeira adicionada",
-      "schema_relation_dropped": "Chave estrangeira eliminada"
+      "schema_relation_dropped": "Chave estrangeira eliminada",
+      "branch_created": "Ramo da base de dados criado",
+      "branch_merged": "Ramo fundido na base principal",
+      "branch_merge_failed": "Fusão de ramo recusada ou falhada",
+      "branch_merge_security_changes": "Fusão de ramo que alterou regras de acesso ou privilégios",
+      "branch_deleted": "Ramo da base de dados eliminado"
     },
     "actions": {
       "created": "Criação",
@@ -958,6 +964,7 @@
       "studio_schema": "Studio: editor de esquema",
       "studio_sms": "Studio: SMS",
       "studio_sql": "Studio: editor SQL",
+      "studio_branches": "Studio: ramos da base de dados",
       "studio_vault": "Studio: cofre de segredos",
       "studio_auth_hooks": "Studio: hooks de autenticação",
       "studio_identity_providers": "Studio: fornecedores de identidade",
@@ -3799,6 +3806,136 @@
     "offline": "É necessária uma ligação para a verificação.",
     "error": "A verificação falhou.",
     "retry": "Tentar novamente"
+  },
+  "studio_branches": {
+    "errors": {
+      "invalid_name": "Nome de ramo inválido: 2 a 40 caracteres, minúsculas, algarismos, hífenes e sublinhados, começando por uma letra.",
+      "validation_failed": "Nome de ramo inválido: 2 a 40 caracteres, minúsculas, algarismos, hífenes e sublinhados, começando por uma letra.",
+      "admin_role_missing": "Os ramos precisam de um papel de administração capaz de criar bases de dados e papéis (PLATFORM_ADMIN_DB_USERNAME, com CREATEDB e CREATEROLE).",
+      "tools_missing": "pg_dump e pg_restore não foram encontrados no servidor da API.",
+      "name_taken": "Já existe um ramo com este nome.",
+      "too_many_branches": "O número máximo de ramos foi atingido: elimine um primeiro.",
+      "source_open": "A base principal aceita ligações de todos os papéis: o papel de um ramo poderia alcançá-la. Retire CONNECT a PUBLIC nessa base (ver as instruções de implementação) e tente de novo.",
+      "source_unsupported": "Os ramos precisam de uma base PostgreSQL descrita por DB_HOST, DB_DATABASE e DB_USERNAME (não por DB_URL).",
+      "create_failed": "Não foi possível criar o ramo.",
+      "delete_failed": "Não foi possível eliminar o ramo.",
+      "branch_not_found": "Este ramo não existe ou já não existe.",
+      "branch_not_ready": "Este ramo não está pronto.",
+      "branch_expired": "Este ramo expirou.",
+      "branch_protected": "Esta base de dados não é a de um ramo: não foi tocada.",
+      "branch_unusable": "Este ramo não guardou o esquema de que partiu: não pode ser comparado.",
+      "branch_unreachable": "Não foi possível ler a base de dados do ramo.",
+      "nothing_to_merge": "O esquema do ramo é aquele de que partiu: nada a fundir.",
+      "source_changed": "O esquema da base principal mudou desde a criação do ramo: a fusão exige uma confirmação explícita.",
+      "destructive_changes": "A fusão elimina uma tabela ou uma coluna, ou muda um tipo: exige uma confirmação explícita.",
+      "code_changes": "A fusão faz a base principal executar funções ou expressões escritas no ramo: exige uma confirmação explícita.",
+      "security_changes": "A fusão enfraquece regras de acesso (RLS, política, privilégio concedido, função SECURITY DEFINER): exige uma confirmação explícita.",
+      "diff_changed": "O ramo mudou desde que as suas diferenças foram mostradas: compare-o de novo antes de fundir.",
+      "merge_failed": "A fusão falhou e nada foi alterado.",
+      "merge_disabled": "A fusão a partir do Studio está desativada nesta instalação (BRANCHES_MERGE).",
+      "confirmation_required": "Escreva o nome do ramo para confirmar a fusão.",
+      "backup_failed": "A cópia de segurança prévia falhou: nada foi fundido.",
+      "operation_in_progress": "Outra operação está em curso: tente de novo dentro de momentos."
+    },
+    "title": "Ramos",
+    "intro": "Um ramo é uma cópia da base de dados, numa base e com um papel próprios, para testar uma alteração de esquema antes da produção. O editor SQL, o desenhador de esquema e as regras RLS podem trabalhar num ramo; o resto da aplicação (utilizadores, API de dados) fica sempre na base principal.",
+    "use_main": "Voltar à base principal",
+    "use": "Mudar",
+    "active": "Ramo ativo do Studio",
+    "compare": "Comparar",
+    "delete": "Eliminar",
+    "delete_confirm": "Confirmar a eliminação",
+    "cancel": "Cancelar",
+    "never": "Nunca",
+    "empty": "Ainda não há ramos.",
+    "created": "Ramo {{name}} criado.",
+    "deleted": "Ramo {{name}} eliminado.",
+    "merged": "Ramo {{name}} fundido: {{count}} instrução(ões) aplicada(s) à base principal.",
+    "switched": "O Studio trabalha agora no ramo {{name}}.",
+    "switched_main": "O Studio trabalha de novo na base principal.",
+    "missing": {
+      "admin_role": "Os ramos precisam de um papel de administração do cluster capaz de criar bases de dados e papéis (PLATFORM_ADMIN_DB_USERNAME, com CREATEDB e CREATEROLE).",
+      "pg_dump": "pg_dump e pg_restore não foram encontrados no servidor da API (PROJECTS_BACKUP_BIN_PATH ou DB_DUMP_BINARY_PATH)."
+    },
+    "create": {
+      "title": "Novo ramo",
+      "name": "Nome do ramo",
+      "name_hint": "2 a 40 caracteres: minúsculas, algarismos, hífenes e sublinhados",
+      "with_data": "Copiar também os dados",
+      "with_data_warning": "Atenção: o ramo conterá uma cópia de todas as linhas, incluindo dados pessoais e segredos. Prefira um ramo «só esquema» para testar uma alteração de estrutura.",
+      "schema_only_note": "Só esquema (recomendado): as tabelas, índices, restrições, regras e funções são copiados, nenhuma linha.",
+      "submit": "Criar o ramo",
+      "limits": "No máximo {{max}} ramo(s) de cada vez; um ramo é eliminado automaticamente após {{hours}} hora(s) (0: nunca)."
+    },
+    "columns": {
+      "name": "Nome",
+      "status": "Estado",
+      "content": "Conteúdo",
+      "created": "Criação",
+      "expires": "Expiração",
+      "actions": "Ações"
+    },
+    "status": {
+      "creating": "Em criação",
+      "ready": "Pronto",
+      "merging": "Em fusão",
+      "failed": "Falhado",
+      "expired": "Expirado"
+    },
+    "content": {
+      "schema_only": "Só esquema",
+      "with_data": "Esquema e dados"
+    },
+    "diff": {
+      "title": "Diferenças do ramo {{name}}",
+      "empty": "O esquema do ramo é aquele de que partiu: nada a fundir.",
+      "changes": "Alterações de esquema",
+      "migration": "Migração SQL gerada",
+      "destructive": "Destrutivo",
+      "code": "Executa código",
+      "security": "Segurança",
+      "close": "Fechar",
+      "columns": {
+        "change": "Alteração",
+        "kind": "Objeto",
+        "object": "Nome"
+      },
+      "actions": {
+        "add": "Adição",
+        "drop": "Eliminação",
+        "alter": "Modificação"
+      },
+      "kinds": {
+        "table": "Tabela",
+        "column": "Coluna",
+        "sequence": "Sequência",
+        "constraint": "Restrição",
+        "index": "Índice",
+        "rls": "Segurança das linhas (RLS)",
+        "policy": "Regra RLS",
+        "grant": "Permissão",
+        "function": "Função"
+      }
+    },
+    "merge": {
+      "note": "Fundir aplica estas alterações de esquema (nunca os dados) à base principal, numa única transação, depois de uma cópia de segurança automática. É pedida uma nova autenticação.",
+      "source_changed": "O esquema da base principal mudou desde a criação do ramo: a migração pode entrar em conflito com essas alterações.",
+      "accept_source_changes": "Fundir apesar das alterações da base principal",
+      "destructive": "{{count}} alteração(ões) elimina(m) uma tabela ou uma coluna, ou muda(m) um tipo: podem perder-se dados.",
+      "allow_destructive": "Permitir alterações destrutivas",
+      "code": "{{count}} alteração(ões) faz(em) a base principal executar funções ou expressões escritas no ramo (função, restrição CHECK, índice sobre expressão, valor por omissão, coluna gerada, política): esse código pode ler e escrever tudo nela.",
+      "allow_code": "Permitir que a base principal execute este código",
+      "security": "{{count}} alteração(ões) enfraquece(m) regras de acesso: RLS desativada, política eliminada ou substituída, privilégio concedido a public ou anon, função SECURITY DEFINER ou função usada por políticas.",
+      "allow_security_changes": "Permitir estas alterações de segurança",
+      "confirm": "Escreva «{{name}}» para confirmar",
+      "submit": "Fundir na base principal",
+      "disabled": "A fusão a partir do Studio está desativada nesta instalação (BRANCHES_MERGE). O comando «php artisan branches:merge» continua disponível."
+    },
+    "switcher": {
+      "main": "Base principal",
+      "manage": "Gerir os ramos",
+      "note": "O ramo aplica-se ao editor SQL, ao desenhador de esquema e às regras RLS. As linhas das tabelas e o resto da aplicação vêm sempre da base principal."
+    }
   },
   "studio_connections": {
     "title": "Ligações à base de dados",

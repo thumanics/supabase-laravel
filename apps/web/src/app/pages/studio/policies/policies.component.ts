@@ -1,3 +1,4 @@
+import { BranchSwitcherComponent } from '../branches/branch-switcher.component';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -57,6 +58,7 @@ interface PoliciesBody {
   selector: 'vex-studio-policies',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BranchSwitcherComponent,
     AiAssistantButtonComponent,
     PageToolbarComponent,
     ReactiveFormsModule,

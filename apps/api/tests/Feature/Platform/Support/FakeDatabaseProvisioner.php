@@ -39,8 +39,17 @@ class FakeDatabaseProvisioner implements DatabaseProvisioner
     /** @var list<array{0: string, 1: string, 2: string}> live, replacement, retired */
     public array $swapped = [];
 
+    /** May a database be copied as a template (nobody connected to the source)? */
+    public bool $copyable = false;
+
+    /** @var list<array{0: string, 1: string}> source, target */
+    public array $copied = [];
+
     /** @var list<string> databases that still let every role connect */
     public array $open = [];
+
+    /** Sessions of another role found on a database that has just been closed. */
+    public int $intruders = 0;
 
     public function capable(): bool
     {
@@ -88,6 +97,21 @@ class FakeDatabaseProvisioner implements DatabaseProvisioner
     {
         $this->maybeFail(__FUNCTION__);
         $this->secured[] = $database;
+    }
+
+    public function copyDatabase(string $source, string $target, string $owner, string $sourceOwner): bool
+    {
+        $this->maybeFail(__FUNCTION__);
+
+        if (! $this->copyable) {
+            return false;
+        }
+
+        $this->created['database']++;
+        $this->databases[$target] = $owner;
+        $this->copied[] = [$source, $target];
+
+        return true;
     }
 
     public function dropDatabase(string $database, string $owner): void
@@ -147,6 +171,11 @@ class FakeDatabaseProvisioner implements DatabaseProvisioner
     public function publicCanConnect(string $database): bool
     {
         return in_array($database, $this->open, true);
+    }
+
+    public function foreignSessions(string $database, string $role): int
+    {
+        return $this->intruders;
     }
 
     private function maybeFail(string $method): void

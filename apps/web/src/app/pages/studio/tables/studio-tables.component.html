@@ -1,5 +1,6 @@
 <div class="sp-page">
   <vex-page-toolbar [title]="'studio_tables.title' | translate">
+    <vex-studio-branch-switcher></vex-studio-branch-switcher>
     @if (tabs.active() === 'data' && table(); as current) {
       <span class="studio-current sp-muted">
         {{ current.name }}

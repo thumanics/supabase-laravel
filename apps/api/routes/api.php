@@ -46,6 +46,7 @@ use App\Http\Controllers\Studio\AlertRulesController;
 use App\Http\Controllers\Studio\AlertsController;
 use App\Http\Controllers\Studio\AlertSilencesController;
 use App\Http\Controllers\Studio\AuthHooksController;
+use App\Http\Controllers\Studio\BranchesController;
 use App\Http\Controllers\Studio\ConnectionsController;
 use App\Http\Controllers\Studio\DashboardController as StudioDashboardController;
 use App\Http\Controllers\Studio\DatabaseBackupController;
@@ -212,28 +213,43 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             ->middleware('throttle:30,1')
             ->name('backup.archives.link');
 
-        // Studio > SQL: one statement, read only unless config studio.sql.allow_writes.
-        Route::post('/studio/sql', SqlController::class)->middleware('throttle:60,1')->name('studio.sql');
+        // Studio > Branches: copies of the database to try a schema change on.
+        // Never with a token; creating, merging and deleting need a recent authentication.
+        Route::get('/studio/branches', [BranchesController::class, 'index'])->middleware('throttle:60,1')->name('studio.branches.index');
+        Route::get('/studio/branches/{name}/diff', [BranchesController::class, 'diff'])->where('name', '[a-z][a-z0-9_-]{1,39}')->middleware('throttle:30,1')->name('studio.branches.diff');
+        Route::middleware(['auth.reauth', 'throttle:10,1'])->group(function () {
+            Route::post('/studio/branches', [BranchesController::class, 'store'])->name('studio.branches.store');
+            Route::post('/studio/branches/{name}/merge', [BranchesController::class, 'merge'])->where('name', '[a-z][a-z0-9_-]{1,39}')->name('studio.branches.merge');
+            Route::delete('/studio/branches/{name}', [BranchesController::class, 'destroy'])->where('name', '[a-z][a-z0-9_-]{1,39}')->name('studio.branches.destroy');
+        });
 
         // Studio > AI assistant: proposes a SQL query, a row policy or a module; runs nothing.
         Route::post('/studio/ai/generate', AiAssistantController::class)->middleware(['feature:ai_assistant', 'throttle:10,1'])->name('studio.ai.generate');
 
-        // Studio > Row policies: read always; writes need config studio.policies.allow_writes.
-        Route::get('/studio/policies', [PolicyController::class, 'index'])->name('studio.policies.index');
-        Route::post('/studio/policies', [PolicyController::class, 'store'])->middleware('throttle:60,1')->name('studio.policies.store');
-        Route::put('/studio/policies/{table}/rls', [PolicyController::class, 'rls'])->middleware('throttle:60,1')->name('studio.policies.rls');
-        Route::delete('/studio/policies/{table}/{policy}', [PolicyController::class, 'destroy'])->middleware('throttle:60,1')->name('studio.policies.destroy');
+        // The SQL editor, the row policies and the schema designer work on a
+        // database branch when the session of an administrator sends `X-Branch`
+        // (UseStudioBranch): nothing else ever reads a branch.
+        Route::middleware('studio.branch')->group(function () {
+            // Studio > SQL: one statement, read only unless config studio.sql.allow_writes.
+            Route::post('/studio/sql', SqlController::class)->middleware('throttle:60,1')->name('studio.sql');
 
-        // Studio > Tables > Schema: read always; a change needs config studio.schema.allow_writes
-        // and a recent authentication, and is never reachable with a token.
-        Route::get('/studio/schema', [SchemaController::class, 'index'])->middleware('throttle:60,1')->name('studio.schema.index');
-        Route::prefix('studio/schema/tables')->name('studio.schema.')->middleware(['auth.reauth', 'throttle:30,1'])->group(function () {
-            Route::post('/', [SchemaController::class, 'storeTable'])->name('tables.store');
-            Route::post('/{table}/columns', [SchemaController::class, 'storeColumn'])->name('columns.store');
-            Route::patch('/{table}/columns/{column}', [SchemaController::class, 'renameColumn'])->name('columns.rename');
-            Route::delete('/{table}/columns/{column}', [SchemaController::class, 'destroyColumn'])->name('columns.destroy');
-            Route::post('/{table}/foreign-keys', [SchemaController::class, 'storeForeignKey'])->name('foreign-keys.store');
-            Route::delete('/{table}/foreign-keys/{constraint}', [SchemaController::class, 'destroyForeignKey'])->name('foreign-keys.destroy');
+            // Studio > Row policies: read always; writes need config studio.policies.allow_writes.
+            Route::get('/studio/policies', [PolicyController::class, 'index'])->name('studio.policies.index');
+            Route::post('/studio/policies', [PolicyController::class, 'store'])->middleware('throttle:60,1')->name('studio.policies.store');
+            Route::put('/studio/policies/{table}/rls', [PolicyController::class, 'rls'])->middleware('throttle:60,1')->name('studio.policies.rls');
+            Route::delete('/studio/policies/{table}/{policy}', [PolicyController::class, 'destroy'])->middleware('throttle:60,1')->name('studio.policies.destroy');
+
+            // Studio > Tables > Schema: read always; a change needs config studio.schema.allow_writes
+            // and a recent authentication, and is never reachable with a token.
+            Route::get('/studio/schema', [SchemaController::class, 'index'])->middleware('throttle:60,1')->name('studio.schema.index');
+            Route::prefix('studio/schema/tables')->name('studio.schema.')->middleware(['auth.reauth', 'throttle:30,1'])->group(function () {
+                Route::post('/', [SchemaController::class, 'storeTable'])->name('tables.store');
+                Route::post('/{table}/columns', [SchemaController::class, 'storeColumn'])->name('columns.store');
+                Route::patch('/{table}/columns/{column}', [SchemaController::class, 'renameColumn'])->name('columns.rename');
+                Route::delete('/{table}/columns/{column}', [SchemaController::class, 'destroyColumn'])->name('columns.destroy');
+                Route::post('/{table}/foreign-keys', [SchemaController::class, 'storeForeignKey'])->name('foreign-keys.store');
+                Route::delete('/{table}/foreign-keys/{constraint}', [SchemaController::class, 'destroyForeignKey'])->name('foreign-keys.destroy');
+            });
         });
 
         // Studio > Database: WAL archiving (point in time), replica and backups.

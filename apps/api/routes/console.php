@@ -92,5 +92,9 @@ Schedule::command('alerts:evaluate')->everyMinute()->withoutOverlapping(5);
 Schedule::command('payments:reconcile')->everyFiveMinutes()->withoutOverlapping(10)
     ->when($brick('payments'));
 
+// Studio > Branches: the database branches whose time is over are dropped
+// (database and role). In registry mode, those of every project.
+Schedule::command('branches:prune')->dailyAt((string) config('branches.prune_at', '04:10'))->withoutOverlapping();
+
 // Studio > SMS: the log of the text messages is kept studio.sms.retention_days (30).
 Schedule::command('sms:prune')->dailyAt('03:45');

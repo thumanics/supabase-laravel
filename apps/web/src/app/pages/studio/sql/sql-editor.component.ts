@@ -1,3 +1,4 @@
+import { BranchSwitcherComponent } from '../branches/branch-switcher.component';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -36,6 +37,7 @@ const HISTORY_KEY = 'studio_sql_last_query';
   selector: 'vex-sql-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BranchSwitcherComponent,
     AiAssistantButtonComponent,
     PageToolbarComponent,
     ReactiveFormsModule,

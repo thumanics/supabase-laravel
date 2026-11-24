@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Branches\BranchConnection;
+use App\Branches\DefaultSourceBackup;
+use App\Branches\SourceBackup;
 use App\Models\User;
 use App\Platform\Backup\DatabaseDumper;
 use App\Platform\Backup\PgDumper;
@@ -59,6 +62,10 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->bind(DatabaseProvisioner::class, PostgresDatabaseProvisioner::class);
         $this->app->bind(ProjectMigrator::class, ArtisanProjectMigrator::class);
         $this->app->bind(DatabaseDumper::class, PgDumper::class);
+
+        // Database branches: the branch a Studio request works on is forgotten with the request.
+        $this->app->scoped(BranchConnection::class);
+        $this->app->bind(SourceBackup::class, DefaultSourceBackup::class);
 
         // Registered here, not in boot(): every provider is registered before
         // any is booted, so entering the project of a job comes before the

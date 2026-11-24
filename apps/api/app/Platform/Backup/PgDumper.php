@@ -26,24 +26,26 @@ class PgDumper implements DatabaseDumper
         return $this->binary('pg_dump') !== null && $this->binary('pg_restore') !== null;
     }
 
-    public function dump(array $connection, string $file): void
+    public function dump(array $connection, string $file, bool $schemaOnly = false): void
     {
         $this->run('pg_dump', [
             '--format=custom',
             '--no-owner',
+            ...($schemaOnly ? ['--schema-only'] : []),
             '--file='.$file,
             ...$this->target($connection),
         ], $connection);
     }
 
-    public function restore(array $connection, string $file, bool $clean = false): void
+    public function restore(array $connection, string $file, bool $clean = false, bool $otherRole = false): void
     {
         // Extensions belong to the administration role, which creates them
         // with the database: the role of the project restores everything but
         // them (it could neither create, drop nor comment an extension).
         $list = $file.'.list';
         $entries = preg_split('/\R/', $this->run('pg_restore', ['--list', $file], $connection)) ?: [];
-        $kept = array_filter($entries, static fn (string $line): bool => preg_match('/^\d+; \d+ \d+ (EXTENSION - |COMMENT - EXTENSION )/', $line) !== 1);
+        $skipped = $otherRole ? 'EXTENSION - |COMMENT - EXTENSION |DEFAULT ACL ' : 'EXTENSION - |COMMENT - EXTENSION ';
+        $kept = array_filter($entries, static fn (string $line): bool => preg_match('/^\d+; \d+ \d+ ('.$skipped.')/', $line) !== 1);
 
         if (file_put_contents($list, implode("\n", $kept)."\n") === false) {
             throw new RuntimeException('The list of the objects to restore could not be written.');
@@ -56,6 +58,8 @@ class PgDumper implements DatabaseDumper
                 '--single-transaction',
                 '--exit-on-error',
                 '--use-list='.$list,
+                // A branch: no grant comes with the copy, its creator gives them afterwards.
+                ...($otherRole ? ['--no-privileges'] : []),
                 ...($clean ? ['--clean', '--if-exists'] : []),
                 ...$this->target($connection),
                 $file,

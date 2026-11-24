@@ -27,6 +27,73 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
 
     private const TARGET = 'platform_admin_target';
 
+    /**
+     * Hands every object one role owns in the current database to another
+     * (tables with their own sequences, views, free sequences, routines,
+     * types and schemas). Two quoted role names are put in with sprintf.
+     *
+     * The block runs as the administration role inside a database whose
+     * content somebody else wrote: it looks nothing up outside pg_catalog
+     * (search_path first, every function qualified), so no object of that
+     * database can stand in for a built in one.
+     */
+    private const ADOPT = <<<'SQL'
+        do $adopt$
+        declare
+            old_owner oid;
+            new_owner name;
+            item record;
+        begin
+            set local search_path = pg_catalog;
+            old_owner := (select r.oid from pg_catalog.pg_roles r where r.rolname = %1$s);
+            new_owner := %2$s;
+
+            for item in
+                select c.oid::regclass::text as name,
+                       case c.relkind when 'v' then 'view' when 'm' then 'materialized view' when 'S' then 'sequence' when 'f' then 'foreign table' else 'table' end as kind
+                from pg_catalog.pg_class c
+                join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+                where c.relowner = old_owner and c.relkind in ('r', 'p', 'v', 'm', 'S', 'f')
+                  and n.nspname <> 'information_schema' and n.nspname !~ '^pg_'
+                  and not (c.relkind = 'S' and exists (
+                      select 1 from pg_catalog.pg_depend d
+                      where d.classid = 'pg_catalog.pg_class'::regclass and d.objid = c.oid and d.deptype in ('a', 'i')))
+                order by (c.relkind = 'S'), c.oid
+            loop
+                execute pg_catalog.format('alter %%s %%s owner to %%I', item.kind, item.name, new_owner);
+            end loop;
+
+            for item in
+                select p.oid::regprocedure::text as name
+                from pg_catalog.pg_proc p
+                join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+                where p.proowner = old_owner and n.nspname <> 'information_schema' and n.nspname !~ '^pg_'
+            loop
+                execute pg_catalog.format('alter routine %%s owner to %%I', item.name, new_owner);
+            end loop;
+
+            for item in
+                select t.oid::regtype::text as name
+                from pg_catalog.pg_type t
+                join pg_catalog.pg_namespace n on n.oid = t.typnamespace
+                where t.typowner = old_owner and n.nspname <> 'information_schema' and n.nspname !~ '^pg_'
+                  and (t.typtype in ('e', 'd', 'r')
+                       or (t.typtype = 'c' and exists (select 1 from pg_catalog.pg_class c where c.oid = t.typrelid and c.relkind = 'c')))
+            loop
+                execute pg_catalog.format('alter type %%s owner to %%I', item.name, new_owner);
+            end loop;
+
+            for item in
+                select n.nspname as name
+                from pg_catalog.pg_namespace n
+                where n.nspowner = old_owner and n.nspname <> 'information_schema' and n.nspname !~ '^pg_'
+            loop
+                execute pg_catalog.format('alter schema %%I owner to %%I', item.name, new_owner);
+            end loop;
+        end
+        $adopt$
+        SQL;
+
     public function __construct(
         private readonly DatabaseManager $db,
         private readonly Config $config,
@@ -105,10 +172,62 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
         }
 
         $statements = array_map(
-            fn (string $extension): string => 'create extension if not exists '.$this->identifier($extension),
+            fn (string $extension): string => 'create extension if not exists '.$this->extension($extension),
             $extensions,
         );
 
+        $this->inDatabase($database, 'create_extension', $statements);
+    }
+
+    public function copyDatabase(string $source, string $target, string $owner, string $sourceOwner): bool
+    {
+        $sourceName = $this->identifier($source);
+        $targetName = $this->identifier($target);
+        $role = $this->identifier($owner);
+        $this->identifier($sourceOwner);
+
+        $this->assertOwner($source, $sourceOwner);
+
+        if ($this->databaseExists($target)) {
+            throw new ProvisioningException('database_exists', "Database {$target} already exists.");
+        }
+
+        $busy = $this->row('select count(*) as sessions from pg_catalog.pg_stat_activity where datname = ? and pid <> pg_backend_pid()', [$source]);
+
+        if ((int) ($busy['sessions'] ?? 1) > 0) {
+            return false;
+        }
+
+        try {
+            $this->exec("create database {$targetName} owner {$role} template {$sourceName}", 'copy_database');
+        } catch (ProvisioningException) {
+            // Somebody connected meanwhile (SQLSTATE 55006): the caller takes the other way.
+            return false;
+        }
+
+        try {
+            // Closed before anything else: a new database lets every role connect.
+            $this->exec("revoke all on database {$targetName} from public", 'revoke_public');
+            // What the copy holds still belongs to the role of the source:
+            // handed over object by object (REASSIGN OWNED would also move
+            // the databases that role owns, the source itself included).
+            $this->inDatabase($target, 'adopt_objects', [sprintf(self::ADOPT, $this->pdo()->quote($sourceOwner), $this->pdo()->quote($owner))]);
+        } catch (ProvisioningException $e) {
+            $this->exec("drop database if exists {$targetName} with (force)", 'drop_database');
+
+            throw $e;
+        }
+
+        return true;
+    }
+
+    /**
+     * Runs statements inside $database, as the administration role.
+     *
+     * @param  list<string>  $statements
+     */
+    private function inDatabase(string $database, string $action, array $statements): void
+    {
         $connection = array_merge((array) $this->config->get('database.connections.'.self::CONNECTION), ['database' => $database]);
 
         try {
@@ -116,12 +235,12 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
             $pdo = $this->db->connection(self::TARGET)->getPdo();
 
             foreach ($statements as $statement) {
-                $this->exec($statement, 'create_extension', $pdo);
+                $this->exec($statement, $action, $pdo);
             }
         } catch (ProvisioningException $e) {
             throw $e;
         } catch (Throwable $e) {
-            throw new ProvisioningException('create_extension', 'create_extension failed: the new database could not be reached.');
+            throw new ProvisioningException($action, $action.' failed: the new database could not be reached.');
         } finally {
             $this->db->purge(self::TARGET);
         }
@@ -202,6 +321,24 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
         ) !== null;
     }
 
+    public function foreignSessions(string $database, string $role): int
+    {
+        $this->identifier($database);
+        $this->identifier($role);
+
+        // The kind of backend of somebody else's session is hidden (NULL) from a role
+        // without pg_read_all_stats: such a session counts. Workers have no role.
+        $row = $this->row(
+            "select count(*) as sessions from pg_catalog.pg_stat_activity
+             where datname = ? and pid <> pg_backend_pid() and usename is not null
+               and (backend_type is null or backend_type = 'client backend')
+               and usename <> ? and usename <> current_user",
+            [$database, $role],
+        );
+
+        return (int) ($row['sessions'] ?? 1);
+    }
+
     /**
      * What PostgreSQL stores for a password (RFC 5803). The password is ASCII
      * (random hexadecimal), so no SASLprep is needed.
@@ -245,6 +382,16 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
     {
         if (! ProjectNames::isIdentifier($name)) {
             throw new ProvisioningException('invalid_identifier', 'Refused identifier: lower case letters, digits and underscores only.');
+        }
+
+        return '"'.$name.'"';
+    }
+
+    /** An extension name: as an identifier, plus the hyphen of `uuid-ossp`. */
+    private function extension(string $name): string
+    {
+        if (preg_match('/^[a-z_][a-z0-9_-]{0,62}$/', $name) !== 1) {
+            throw new ProvisioningException('invalid_identifier', 'Refused extension name.');
         }
 
         return '"'.$name.'"';

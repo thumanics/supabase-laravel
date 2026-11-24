@@ -52,7 +52,7 @@ Légende des tailles : **S** quelques jours, **M** une à deux semaines,
 | 14 | **Serveur OAuth 2.1** | Faire de la plateforme le fournisseur d'identité commun à plusieurs applications d'un même client. Fort intérêt pour les institutions. **Statut : fait (serveur d'autorisation OAuth 2.1 pour les clients tiers et MCP, Studio › Applications OAuth).** | L |
 | 15 | **Concepteur visuel de schéma** et **sélecteur de clés étrangères** | Créer tables et relations à la souris : rend la plateforme utilisable par un non-développeur. **Statut : fait (Studio › Tables, onglet Schéma : diagramme des tables du schéma public avec leurs relations, cartes déplaçables et mémorisées, zoom et recherche ; création de table avec la sécurité par ligne activée, ajout, renommage et suppression de colonne, ajout et suppression de clé étrangère avec le sélecteur table cible puis colonne cible ; désactivé par défaut, `STUDIO_SCHEMA_WRITES=true` pour l'ouvrir ; les tables de la plateforme restent en lecture seule ; dans l'éditeur de lignes, une colonne de clé étrangère propose les lignes de la table cible). Une nouvelle table n'est servie par `/rest/v1` qu'une fois déclarée dans `rest.resources` et ouverte aux rôles dans `rls.grants`.** | M |
 | 16 | **Schémas déclaratifs et CLI** | Décrire la base en fichiers SQL versionnés, générer les migrations, déployer depuis le terminal. | L |
-| 17 | **Branches de base de données** | Tester un changement de schéma sur une copie avant la production. La pile de restauration (pgBackRest) facilite la copie. | L |
+| 17 | **Branches de base de données** | Tester un changement de schéma sur une copie avant la production. **Statut : fait (Studio › Branches et commandes `branches:*` : une branche est une base PostgreSQL à elle, sous un rôle à elle sans droit sur les autres bases, copiée par `pg_dump` / `pg_restore` — schéma seulement par défaut, avec données sur demande — ou par `CREATE DATABASE … TEMPLATE` quand personne n'est connecté à la source ; l'éditeur SQL, le concepteur de schéma et les règles RLS basculent sur une branche par l'en-tête `X-Branch`, réservé à la session d'un administrateur, le reste de l'application restant sur la base principale ; différences lisibles et migration SQL générée depuis les catalogues ; fusion du schéma seul, dans une transaction, après sauvegarde automatique, ré-authentification et confirmation, refusée si la source a changé sans accord explicite ; expiration et purge planifiée `branches:prune`). Reste : vues, déclencheurs et types personnalisés dans la comparaison, création en tâche de fond pour les grosses bases.** | L |
 | 18 | **Broadcast depuis la base** et **relecture du broadcast** | Diffuser un message temps réel depuis un déclencheur SQL ; relire les messages manqués d'un canal privé (utile après une coupure, en complément du hors-ligne). **Statut : fait (fonctions SQL `realtime.send()` et `realtime.broadcast_changes()` relayées par `realtime:listen` ; relecture `GET /realtime/v1/replay` soumise à la règle du canal privé, messages conservés 3 jours ; option `replay` du client JavaScript).** | M |
 | 19 | **Envoi de stockage compatible S3** | Permettre aux outils S3 des clients (sauvegarde, rclone) de lire et écrire dans le stockage de la plateforme. **Statut : fait (point d'accès `/storage/v1/s3` : signature AWS SigV4 en en-tête et en URL présignée, objets, listes, copie, suppression groupée, envoi multipart ; Studio › Stockage › Accès S3 : clés limitées à des buckets, lecture seule ou lecture-écriture, secret affiché une fois et gardé dans le coffre).** | M |
 | 20 | **API de gestion** | Créer et configurer des projets par programme : prérequis du multi-projets et de l'hébergement mutualisé. **Statut : partiel (API restreinte `/platform/v1` : projets, domaines, origines, création et suppression différée de projets, migration, suivi des opérations, clés d'API des projets, limites, consommation, sauvegardes, réglages d'installation ; session d'administrateur de plateforme en plus des clés). Restent plans et facturation, domaines personnalisés vérifiés, organisations, clés par portée.** | L |
@@ -142,7 +142,7 @@ Le numéro renvoie aux tableaux des sections 2 à 4.
 | Authorization via Row Level Security | ✅ | avec éditeur de règles |
 | Auto-generated GraphQL API | ✅ | Lighthouse, mêmes règles d'accès que REST |
 | Auto-generated REST API | ✅ | |
-| Branching | ⬜ | n° 17 |
+| Branching | ✅ | branches de base de données : copie, bascule du Studio, différences et fusion du schéma (n° 17) |
 | Cron (Beta) | ✅ | |
 | Custom domains | ➖ | géré au déploiement |
 | Database Connections | ✅ | requêtes en cours, annulation et arrêt depuis le studio (n° 6) |
@@ -246,13 +246,13 @@ Le numéro renvoie aux tableaux des sections 2 à 4.
 
 | État | Nombre |
 |---|---|
-| ✅ en place | 53 |
+| ✅ en place | 54 |
 | 🟡 partiel ou équivalent | 8 |
-| ⬜ à faire | 5 |
+| ⬜ à faire | 4 |
 | ➖ hors cible | 23 (dont les 4 fonctions Edge, reportées, et la bibliothèque Flutter, retirée) |
 | **Total** | **89** |
 
-Sur les 66 fonctionnalités pertinentes pour vos marchés (hors ➖), 53 sont en
+Sur les 66 fonctionnalités pertinentes pour vos marchés (hors ➖), 54 sont en
 place et 8 en partie : la pile couvre plus des quatre cinquièmes de ce que
 Supabase propose d'utile, sans compter le mode hors ligne que Supabase n'a pas.
-Les 5 restantes sont classées par priorité dans la section 3.
+Les 4 restantes sont classées par priorité dans la section 3.

@@ -16,12 +16,16 @@ interface DatabaseDumper
 
     /**
      * @param  array{host: string, port: string, database: string, username: string, password: string}  $connection
+     * @param  bool  $schemaOnly  the definitions without any row (a branch that copies no personal data)
      */
-    public function dump(array $connection, string $file): void;
+    public function dump(array $connection, string $file, bool $schemaOnly = false): void;
 
     /**
      * @param  array{host: string, port: string, database: string, username: string, password: string}  $connection
      * @param  bool  $clean  drop what the dump recreates first (restore over a database that holds data)
+     * @param  bool  $otherRole  the role that restores is not the one that was dumped (a branch): NO privilege
+     *                           is restored (neither the grants nor the default privileges of the dumped
+     *                           role); the caller gives the rights it wants once the copy is whole
      */
-    public function restore(array $connection, string $file, bool $clean = false): void;
+    public function restore(array $connection, string $file, bool $clean = false, bool $otherRole = false): void;
 }

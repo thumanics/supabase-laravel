@@ -30,13 +30,13 @@ class FakeDatabaseDumper implements DatabaseDumper
         return true;
     }
 
-    public function dump(array $connection, string $file): void
+    public function dump(array $connection, string $file, bool $schemaOnly = false): void
     {
-        $this->calls[] = ['dump', $connection['database'], $connection['username'], false];
+        $this->calls[] = ['dump', $connection['database'], $connection['username'], $schemaOnly];
         file_put_contents($file, 'DUMP:'.($this->contents[$connection['database']] ?? ''));
     }
 
-    public function restore(array $connection, string $file, bool $clean = false): void
+    public function restore(array $connection, string $file, bool $clean = false, bool $otherRole = false): void
     {
         $this->calls[] = ['restore', $connection['database'], $connection['username'], $clean];
 

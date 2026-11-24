@@ -114,4 +114,8 @@ return [
     'schema_target_not_referencable' => 'Esta tabela da plataforma não pode ser referenciada a partir do designer.',
     'schema_target_primary_key' => 'Uma tabela da plataforma só é referenciada pela sua chave primária.',
     'schema_target_on_delete' => 'Uma relação para uma tabela da plataforma usa "cascade" ou "set null": nunca deve bloquear a eliminação das suas linhas.',
+    'branch_forbidden' => 'Um ramo só pode ser usado por um administrador com sessão iniciada, nunca com um token.',
+    'branch_not_found' => 'Este ramo não existe, não está pronto ou expirou.',
+    'branch_merge_disabled' => 'A fusão de ramos está desativada nesta instalação (BRANCHES_MERGE).',
+    'branch_confirm' => 'Escreva o nome do ramo para confirmar a fusão.',
 ];

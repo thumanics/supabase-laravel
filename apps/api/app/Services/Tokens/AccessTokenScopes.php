@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
  * request to the scope it needs. Deny by default: a route that is not mapped
  * here and needs authentication refuses every token (`insufficient_scope`),
  * which keeps tokens away from the account, the sessions and the token
- * management itself. A short list of sensitive studio routes (SQL, vault,
+ * management itself. A short list of sensitive studio routes (SQL, branches, vault,
  * restore, backup links, impersonation, token management, test e-mails and the
  * writes of the platform settings, maintenance and features) is refused to
  * every token whatever its scopes (neverWithToken).
@@ -191,7 +191,7 @@ class AccessTokenScopes
         $path = trim($route->uri(), '/');
         $read = in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true);
 
-        foreach (['api/studio/sql', 'api/studio/vault', 'api/studio/database/restore', 'api/studio/impersonation', 'api/access-tokens', 'api/studio/accounting/exports/link', 'api/accounting/exports/download', 'api/oauth', 'api/studio/oauth', 'api/studio/auth-hooks', 'api/studio/identity-providers', 'api/studio/storage/s3-keys', 'api/studio/ai', 'oauth', '.well-known'] as $prefix) {
+        foreach (['api/studio/sql', 'api/studio/branches', 'api/studio/vault', 'api/studio/database/restore', 'api/studio/impersonation', 'api/access-tokens', 'api/studio/accounting/exports/link', 'api/accounting/exports/download', 'api/oauth', 'api/studio/oauth', 'api/studio/auth-hooks', 'api/studio/identity-providers', 'api/studio/storage/s3-keys', 'api/studio/ai', 'oauth', '.well-known'] as $prefix) {
             if (self::isUnder($path, $prefix)) {
                 return true;
             }

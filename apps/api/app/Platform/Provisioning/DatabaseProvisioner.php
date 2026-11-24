@@ -37,6 +37,15 @@ interface DatabaseProvisioner
      */
     public function secureDatabase(string $database, string $role, array $memberOf, array $extensions): void;
 
+    /**
+     * Copies $source into the new database $target (CREATE DATABASE ...
+     * TEMPLATE, rows included), owned by $owner, closes it to PUBLIC at once
+     * and hands what $sourceOwner owned inside the copy to $owner. Only when nobody else is connected to
+     * the source (no session is ever ended): false, and nothing created,
+     * otherwise.
+     */
+    public function copyDatabase(string $source, string $target, string $owner, string $sourceOwner): bool;
+
     /** Drops the database when it exists; refuses one that the role does not own. */
     public function dropDatabase(string $database, string $owner): void;
 
@@ -59,4 +68,10 @@ interface DatabaseProvisioner
 
     /** Can any role of the cluster connect to this database (CONNECT granted to PUBLIC)? */
     public function publicCanConnect(string $database): bool;
+
+    /**
+     * Client sessions connected to the database under a role that is neither
+     * $role nor the administration role (revoking CONNECT ends no session).
+     */
+    public function foreignSessions(string $database, string $role): int;
 }

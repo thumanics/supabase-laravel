@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Studio\Schema;
 
+use App\Branches\BranchConnection;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -416,7 +417,7 @@ class SchemaDesigner
 
     private function connection(): Connection
     {
-        return DB::connection();
+        return DB::connection(app(BranchConnection::class)->name());
     }
 
     private function assertWritable(): void

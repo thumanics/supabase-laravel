@@ -16,6 +16,7 @@ use App\Http\Middleware\InvalidateMenuCache;
 use App\Http\Middleware\RecordApiMetrics;
 use App\Http\Middleware\ResolveProject;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\UseStudioBranch;
 use App\Http\Middleware\VerifyProjectApiKey;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -117,6 +118,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'user.is.blocked' => CheckUserIsBlocked::class,
             'isadmin' => EnsureUserIsAdmin::class,
             'feature' => EnsureFeatureEnabled::class,
+            'studio.branch' => UseStudioBranch::class,
         ]);
 
         // CSRF stays enforced on the API: the Angular front primes /sanctum/csrf-cookie

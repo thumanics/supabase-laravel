@@ -1,0 +1,253 @@
+<div class="sp-page">
+  <vex-page-toolbar [title]="'studio_branches.title' | translate">
+    <span class="sp-pill" [class.sp-pill--warn]="current() !== null" data-testid="branches-current">
+      {{ current() ?? ('studio_branches.switcher.main' | translate) }}
+    </span>
+    @if (current() !== null) {
+      <button mat-stroked-button type="button" data-testid="branches-use-main" (click)="use(null)">
+        {{ 'studio_branches.use_main' | translate }}
+      </button>
+    }
+    <button mat-stroked-button type="button" data-testid="branches-refresh" [disabled]="loading()" (click)="load()">
+      <mat-icon>refresh</mat-icon>
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+  </vex-page-toolbar>
+
+  <div class="sp-tabpanel sp-stack">
+    @if (error(); as failure) {
+      <p role="alert" class="sp-alert" data-testid="branches-error">
+        {{ 'studio_ops.common.load_error' | translate }} {{ failure.message }}
+      </p>
+    }
+
+    <p class="sp-note m-0">{{ 'studio_branches.intro' | translate }}</p>
+
+    @if (meta(); as info) {
+      @for (missing of info.missing; track missing) {
+        <p role="alert" class="sp-alert m-0" [attr.data-testid]="'branches-missing-' + missing">
+          {{ 'studio_branches.missing.' + missing | translate }}
+        </p>
+      }
+
+      <section class="sp-card">
+        <div class="sp-card__body sp-stack">
+          <h2 class="sp-title m-0">{{ 'studio_branches.create.title' | translate }}</h2>
+          <div class="br-form">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ 'studio_branches.create.name' | translate }}</mat-label>
+              <input matInput type="text" autocomplete="off" maxlength="40" [formControl]="name" data-testid="branch-name" />
+              <mat-hint>{{ 'studio_branches.create.name_hint' | translate }}</mat-hint>
+            </mat-form-field>
+            <mat-slide-toggle [formControl]="withData" data-testid="branch-with-data">
+              {{ 'studio_branches.create.with_data' | translate }}
+            </mat-slide-toggle>
+            <button
+              mat-flat-button
+              color="primary"
+              type="button"
+              data-testid="branch-create"
+              [disabled]="busy() || !creatable() || name.invalid"
+              (click)="create()">
+              {{ 'studio_branches.create.submit' | translate }}
+            </button>
+          </div>
+          @if (withData.value) {
+            <p role="alert" class="sp-alert m-0" data-testid="branch-data-warning">
+              {{ 'studio_branches.create.with_data_warning' | translate }}
+            </p>
+          } @else {
+            <p class="sp-note m-0">{{ 'studio_branches.create.schema_only_note' | translate }}</p>
+          }
+          <p class="sp-note m-0" data-testid="branches-limits">
+            {{ 'studio_branches.create.limits' | translate: { max: info.max, hours: info.ttl_hours } }}
+          </p>
+        </div>
+      </section>
+    }
+
+    <section class="sp-card sp-card--flush">
+      @if (branches().length === 0) {
+        <div class="sp-card__body">
+          <p class="sp-note m-0" data-testid="branches-empty">{{ 'studio_branches.empty' | translate }}</p>
+        </div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="sp-table" [attr.aria-label]="'studio_branches.title' | translate">
+            <thead>
+              <tr>
+                <th>{{ 'studio_branches.columns.name' | translate }}</th>
+                <th>{{ 'studio_branches.columns.status' | translate }}</th>
+                <th>{{ 'studio_branches.columns.content' | translate }}</th>
+                <th>{{ 'studio_branches.columns.created' | translate }}</th>
+                <th>{{ 'studio_branches.columns.expires' | translate }}</th>
+                <th><span class="sr-only">{{ 'studio_branches.columns.actions' | translate }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (branch of branches(); track branch.name) {
+                <tr [attr.data-testid]="'branch-' + branch.name">
+                  <td>
+                    <div class="font-medium br-mono">{{ branch.name }}</div>
+                    @if (current() === branch.name) {
+                      <span class="sp-pill sp-pill--warn" data-testid="branch-active">{{ 'studio_branches.active' | translate }}</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="sp-pill" [class]="tone(branch)" data-testid="branch-status">
+                      {{ 'studio_branches.status.' + (branch.expired ? 'expired' : branch.status) | translate }}
+                    </span>
+                    @if (branch.error) {
+                      <div class="sp-muted sp-small" data-testid="branch-error">{{ branch.error }}</div>
+                    }
+                  </td>
+                  <td>
+                    {{ (branch.with_data ? 'studio_branches.content.with_data' : 'studio_branches.content.schema_only') | translate }}
+                  </td>
+                  <td>
+                    <div class="whitespace-nowrap">{{ branch.created_at | date: 'short' }}</div>
+                    <div class="sp-muted sp-small">{{ branch.created_by ?? '—' }}</div>
+                  </td>
+                  <td class="whitespace-nowrap">
+                    {{ branch.expires_at ? (branch.expires_at | date: 'short') : ('studio_branches.never' | translate) }}
+                  </td>
+                  <td>
+                    <div class="br-actions">
+                      @if (deleting() === branch.name) {
+                        <button mat-flat-button color="warn" type="button" data-testid="branch-delete-confirm" [disabled]="busy()" (click)="remove(branch)">
+                          {{ 'studio_branches.delete_confirm' | translate }}
+                        </button>
+                        <button mat-stroked-button type="button" data-testid="branch-delete-cancel" (click)="cancelDelete()">
+                          {{ 'studio_branches.cancel' | translate }}
+                        </button>
+                      } @else {
+                        @if (branch.status === 'ready' && !branch.expired) {
+                          @if (current() !== branch.name) {
+                            <button mat-stroked-button type="button" data-testid="branch-use" (click)="use(branch.name)">
+                              {{ 'studio_branches.use' | translate }}
+                            </button>
+                          }
+                          <button mat-stroked-button type="button" data-testid="branch-diff" [disabled]="busy()" (click)="compare(branch)">
+                            {{ 'studio_branches.compare' | translate }}
+                          </button>
+                        }
+                        <button mat-stroked-button color="warn" type="button" data-testid="branch-delete" [disabled]="busy()" (click)="askDelete(branch)">
+                          {{ 'studio_branches.delete' | translate }}
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    @if (diff(); as result) {
+      <section class="sp-card" data-testid="branch-diff-panel">
+        <div class="sp-card__body sp-stack">
+          <h2 class="sp-title m-0">{{ 'studio_branches.diff.title' | translate: { name: result.branch.name } }}</h2>
+
+          @if (result.changes.length === 0) {
+            <p class="sp-note m-0" data-testid="diff-empty">{{ 'studio_branches.diff.empty' | translate }}</p>
+          } @else {
+            <div class="overflow-x-auto">
+              <table class="sp-table" [attr.aria-label]="'studio_branches.diff.changes' | translate">
+                <thead>
+                  <tr>
+                    <th>{{ 'studio_branches.diff.columns.change' | translate }}</th>
+                    <th>{{ 'studio_branches.diff.columns.kind' | translate }}</th>
+                    <th>{{ 'studio_branches.diff.columns.object' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (change of result.changes; track $index) {
+                    <tr data-testid="diff-change">
+                      <td>
+                        <span
+                          class="sp-pill"
+                          [class.sp-pill--ok]="change.action === 'add'"
+                          [class.sp-pill--danger]="change.action === 'drop'"
+                          [class.sp-pill--warn]="change.action === 'alter'">
+                          {{ 'studio_branches.diff.actions.' + change.action | translate }}
+                        </span>
+                        @if (change.destructive) {
+                          <span class="sp-pill sp-pill--danger" data-testid="diff-destructive">{{ 'studio_branches.diff.destructive' | translate }}</span>
+                        }
+                        @if (change.code) {
+                          <span class="sp-pill sp-pill--warn" data-testid="diff-code">{{ 'studio_branches.diff.code' | translate }}</span>
+                        }
+                        @if (change.security) {
+                          <span class="sp-pill sp-pill--danger" data-testid="diff-security">{{ 'studio_branches.diff.security' | translate }}</span>
+                        }
+                      </td>
+                      <td>{{ 'studio_branches.diff.kinds.' + change.kind | translate }}</td>
+                      <td class="br-mono">{{ label(change) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <h3 class="sp-title m-0">{{ 'studio_branches.diff.migration' | translate }}</h3>
+            <pre class="br-mono br-sql" data-testid="diff-migration">{{ result.migration }}</pre>
+
+            <p class="sp-note m-0">{{ 'studio_branches.merge.note' | translate }}</p>
+
+            @if (meta()?.mergeable) {
+              @if (result.source_changed) {
+                <p role="alert" class="sp-alert m-0" data-testid="diff-source-changed">{{ 'studio_branches.merge.source_changed' | translate }}</p>
+                <mat-checkbox [formControl]="acceptSourceChanges" data-testid="merge-accept-source">
+                  {{ 'studio_branches.merge.accept_source_changes' | translate }}
+                </mat-checkbox>
+              }
+              @if (result.destructive > 0) {
+                <p role="alert" class="sp-alert m-0">{{ 'studio_branches.merge.destructive' | translate: { count: result.destructive } }}</p>
+                <mat-checkbox [formControl]="allowDestructive" data-testid="merge-allow-destructive">
+                  {{ 'studio_branches.merge.allow_destructive' | translate }}
+                </mat-checkbox>
+              }
+              @if (result.code > 0) {
+                <p role="alert" class="sp-alert m-0" data-testid="diff-code-warning">{{ 'studio_branches.merge.code' | translate: { count: result.code } }}</p>
+                <mat-checkbox [formControl]="allowCode" data-testid="merge-allow-code">
+                  {{ 'studio_branches.merge.allow_code' | translate }}
+                </mat-checkbox>
+              }
+              @if (result.security > 0) {
+                <p role="alert" class="sp-alert m-0" data-testid="diff-security-warning">{{ 'studio_branches.merge.security' | translate: { count: result.security } }}</p>
+                <mat-checkbox [formControl]="allowSecurity" data-testid="merge-allow-security">
+                  {{ 'studio_branches.merge.allow_security_changes' | translate }}
+                </mat-checkbox>
+              }
+              <div class="br-form">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ 'studio_branches.merge.confirm' | translate: { name: result.branch.name } }}</mat-label>
+                  <input matInput type="text" autocomplete="off" [formControl]="confirmName" data-testid="merge-confirm" />
+                </mat-form-field>
+                <button
+                  mat-flat-button
+                  color="warn"
+                  type="button"
+                  data-testid="merge-submit"
+                  [disabled]="busy() || !mergeReady(result)"
+                  (click)="merge(result)">
+                  {{ 'studio_branches.merge.submit' | translate }}
+                </button>
+              </div>
+            } @else {
+              <p class="sp-note m-0" data-testid="merge-disabled">{{ 'studio_branches.merge.disabled' | translate }}</p>
+            }
+          }
+
+          <div>
+            <button mat-stroked-button type="button" data-testid="diff-close" (click)="closeDiff()">
+              {{ 'studio_branches.diff.close' | translate }}
+            </button>
+          </div>
+        </div>
+      </section>
+    }
+  </div>
+</div>

@@ -114,4 +114,8 @@ return [
     'schema_target_not_referencable' => 'This table of the platform cannot be referenced from the designer.',
     'schema_target_primary_key' => 'A table of the platform is referenced by its primary key only.',
     'schema_target_on_delete' => 'A relation to a table of the platform must use "cascade" or "set null": it may never block the deletion of its rows.',
+    'branch_forbidden' => 'A branch can only be used by an administrator signed in with a session, never with a token.',
+    'branch_not_found' => 'This branch does not exist, is not ready or has expired.',
+    'branch_merge_disabled' => 'Merging branches is switched off on this installation (BRANCHES_MERGE).',
+    'branch_confirm' => 'Type the name of the branch to confirm the merge.',
 ];

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Studio;
 
+use App\Branches\BranchConnection;
 use App\Http\Controllers\Controller;
 use App\Services\Studio\Schema\SchemaDesigner;
 use App\Services\Studio\Schema\SchemaDesignerException;
@@ -144,7 +145,7 @@ class SchemaController extends Controller
         activity('studio')
             ->causedBy($request->user())
             ->event($event)
-            ->withProperties(['statement' => Str::limit(implode('; ', $statements), 2000), 'ip' => $request->ip()])
+            ->withProperties(['statement' => Str::limit(implode('; ', $statements), 2000), 'ip' => $request->ip(), 'branch' => app(BranchConnection::class)->branch()?->name])
             ->log('studio schema');
 
         return new JsonResponse(['data' => ['statements' => $statements]], $status);

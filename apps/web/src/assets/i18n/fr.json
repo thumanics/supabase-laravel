@@ -242,6 +242,7 @@
     "studio-email-templates": "Modèles d’e-mails",
     "studio-payments": "Paiements",
     "studio-accounting": "Comptabilité",
+    "studio-branches": "Branches",
     "studio-features": "Modules de la plateforme",
     "studio-vault": "Coffre de secrets",
     "studio-oauth": "Applications OAuth",
@@ -940,7 +941,12 @@
       "schema_column_renamed": "Colonne renommée",
       "schema_column_dropped": "Colonne supprimée",
       "schema_relation_added": "Clé étrangère ajoutée",
-      "schema_relation_dropped": "Clé étrangère supprimée"
+      "schema_relation_dropped": "Clé étrangère supprimée",
+      "branch_created": "Branche de base de données créée",
+      "branch_merged": "Branche fusionnée dans la base principale",
+      "branch_merge_failed": "Fusion de branche refusée ou en échec",
+      "branch_merge_security_changes": "Fusion de branche ayant modifié des règles d’accès ou des droits",
+      "branch_deleted": "Branche de base de données supprimée"
     },
     "actions": {
       "created": "Création",
@@ -970,6 +976,7 @@
       "studio_schema": "Studio : concepteur de schéma",
       "studio_sms": "Studio : SMS",
       "studio_sql": "Studio : éditeur SQL",
+      "studio_branches": "Studio : branches de base de données",
       "studio_vault": "Studio : coffre de secrets",
       "studio_auth_hooks": "Studio : hooks d’authentification",
       "studio_identity_providers": "Studio : fournisseurs d’identité",
@@ -3799,6 +3806,136 @@
     "offline": "Connexion requise pour la vérification.",
     "error": "La vérification a échoué.",
     "retry": "Réessayer"
+  },
+  "studio_branches": {
+    "errors": {
+      "invalid_name": "Nom de branche invalide : 2 à 40 caractères, minuscules, chiffres, tirets et tirets bas, en commençant par une lettre.",
+      "validation_failed": "Nom de branche invalide : 2 à 40 caractères, minuscules, chiffres, tirets et tirets bas, en commençant par une lettre.",
+      "admin_role_missing": "Les branches demandent un rôle d’administration capable de créer des bases et des rôles (PLATFORM_ADMIN_DB_USERNAME, avec CREATEDB et CREATEROLE).",
+      "tools_missing": "pg_dump et pg_restore sont introuvables sur le serveur de l’API.",
+      "name_taken": "Une branche porte déjà ce nom.",
+      "too_many_branches": "Le nombre maximal de branches est atteint : supprimez-en une d’abord.",
+      "source_open": "La base principale accepte les connexions de tous les rôles : le rôle d’une branche pourrait l’atteindre. Retirez CONNECT à PUBLIC sur cette base (voir les consignes de déploiement), puis recommencez.",
+      "source_unsupported": "Les branches demandent une base PostgreSQL décrite par DB_HOST, DB_DATABASE et DB_USERNAME (pas par DB_URL).",
+      "create_failed": "La branche n’a pas pu être créée.",
+      "delete_failed": "La branche n’a pas pu être supprimée.",
+      "branch_not_found": "Cette branche n’existe pas ou plus.",
+      "branch_not_ready": "Cette branche n’est pas prête.",
+      "branch_expired": "Cette branche a expiré.",
+      "branch_protected": "Cette base n’est pas celle d’une branche : elle n’a pas été touchée.",
+      "branch_unusable": "Cette branche n’a pas gardé le schéma dont elle est partie : elle ne peut pas être comparée.",
+      "branch_unreachable": "La base de la branche n’a pas pu être lue.",
+      "nothing_to_merge": "Le schéma de la branche est celui dont elle est partie : rien à fusionner.",
+      "source_changed": "Le schéma de la base principale a changé depuis la création de la branche : la fusion demande une confirmation explicite.",
+      "destructive_changes": "La fusion supprime une table ou une colonne, ou change un type : elle demande une confirmation explicite.",
+      "code_changes": "La fusion fait exécuter par la base principale des fonctions ou des expressions écrites sur la branche : elle demande une confirmation explicite.",
+      "security_changes": "La fusion affaiblit des règles d’accès (RLS, politique, droit accordé, fonction SECURITY DEFINER) : elle demande une confirmation explicite.",
+      "diff_changed": "La branche a changé depuis l’affichage de ses différences : comparez-la de nouveau avant de fusionner.",
+      "merge_failed": "La fusion a échoué et rien n’a été modifié.",
+      "merge_disabled": "La fusion depuis le Studio est désactivée sur cette installation (BRANCHES_MERGE).",
+      "confirmation_required": "Saisissez le nom de la branche pour confirmer la fusion.",
+      "backup_failed": "La sauvegarde préalable a échoué : rien n’a été fusionné.",
+      "operation_in_progress": "Une autre opération est en cours : réessayez dans un instant."
+    },
+    "title": "Branches",
+    "intro": "Une branche est une copie de la base, dans une base et sous un rôle à elle, pour tester un changement de schéma avant la production. L’éditeur SQL, le concepteur de schéma et les règles RLS peuvent travailler sur une branche ; le reste de l’application (utilisateurs, API de données) reste toujours sur la base principale.",
+    "use_main": "Revenir à la base principale",
+    "use": "Basculer",
+    "active": "Branche active du Studio",
+    "compare": "Comparer",
+    "delete": "Supprimer",
+    "delete_confirm": "Confirmer la suppression",
+    "cancel": "Annuler",
+    "never": "Jamais",
+    "empty": "Aucune branche pour le moment.",
+    "created": "Branche {{name}} créée.",
+    "deleted": "Branche {{name}} supprimée.",
+    "merged": "Branche {{name}} fusionnée : {{count}} instruction(s) appliquée(s) à la base principale.",
+    "switched": "Le Studio travaille maintenant sur la branche {{name}}.",
+    "switched_main": "Le Studio travaille de nouveau sur la base principale.",
+    "missing": {
+      "admin_role": "Les branches demandent un rôle d’administration du cluster capable de créer des bases et des rôles (PLATFORM_ADMIN_DB_USERNAME, avec CREATEDB et CREATEROLE).",
+      "pg_dump": "pg_dump et pg_restore sont introuvables sur le serveur de l’API (PROJECTS_BACKUP_BIN_PATH ou DB_DUMP_BINARY_PATH)."
+    },
+    "create": {
+      "title": "Nouvelle branche",
+      "name": "Nom de la branche",
+      "name_hint": "2 à 40 caractères : minuscules, chiffres, tirets et tirets bas",
+      "with_data": "Copier aussi les données",
+      "with_data_warning": "Attention : la branche contiendra une copie de toutes les lignes, données personnelles et secrets compris. Préférez une branche « schéma seulement » pour tester un changement de structure.",
+      "schema_only_note": "Schéma seulement (recommandé) : les tables, index, contraintes, règles et fonctions sont copiés, aucune ligne.",
+      "submit": "Créer la branche",
+      "limits": "Au plus {{max}} branche(s) à la fois ; une branche est supprimée automatiquement après {{hours}} heure(s) (0 : jamais)."
+    },
+    "columns": {
+      "name": "Nom",
+      "status": "Statut",
+      "content": "Contenu",
+      "created": "Création",
+      "expires": "Expiration",
+      "actions": "Actions"
+    },
+    "status": {
+      "creating": "Création en cours",
+      "ready": "Prête",
+      "merging": "Fusion en cours",
+      "failed": "En échec",
+      "expired": "Expirée"
+    },
+    "content": {
+      "schema_only": "Schéma seulement",
+      "with_data": "Schéma et données"
+    },
+    "diff": {
+      "title": "Différences de la branche {{name}}",
+      "empty": "Le schéma de la branche est celui dont elle est partie : rien à fusionner.",
+      "changes": "Changements de schéma",
+      "migration": "Migration SQL générée",
+      "destructive": "Destructif",
+      "code": "Exécute du code",
+      "security": "Sécurité",
+      "close": "Fermer",
+      "columns": {
+        "change": "Changement",
+        "kind": "Objet",
+        "object": "Nom"
+      },
+      "actions": {
+        "add": "Ajout",
+        "drop": "Suppression",
+        "alter": "Modification"
+      },
+      "kinds": {
+        "table": "Table",
+        "column": "Colonne",
+        "sequence": "Séquence",
+        "constraint": "Contrainte",
+        "index": "Index",
+        "rls": "Sécurité des lignes (RLS)",
+        "policy": "Règle RLS",
+        "grant": "Droit",
+        "function": "Fonction"
+      }
+    },
+    "merge": {
+      "note": "Fusionner applique ces changements de schéma (jamais les données) à la base principale, dans une seule transaction, après une sauvegarde automatique. Une nouvelle authentification est demandée.",
+      "source_changed": "Le schéma de la base principale a changé depuis la création de la branche : la migration peut entrer en conflit avec ces changements.",
+      "accept_source_changes": "Fusionner malgré les changements de la base principale",
+      "destructive": "{{count}} changement(s) supprime(nt) une table ou une colonne, ou change(nt) un type : des données peuvent être perdues.",
+      "allow_destructive": "Autoriser les changements destructifs",
+      "code": "{{count}} changement(s) fait/font exécuter par la base principale des fonctions ou des expressions écrites sur la branche (fonction, contrainte CHECK, index sur expression, valeur par défaut, colonne générée, politique) : ce code peut tout y lire et y écrire.",
+      "allow_code": "Autoriser la base principale à exécuter ce code",
+      "security": "{{count}} changement(s) affaiblit/affaiblissent des règles d’accès : RLS désactivée, politique supprimée ou remplacée, droit accordé à public ou anon, fonction SECURITY DEFINER ou fonction utilisée par des politiques.",
+      "allow_security_changes": "Autoriser ces changements de sécurité",
+      "confirm": "Saisissez « {{name}} » pour confirmer",
+      "submit": "Fusionner dans la base principale",
+      "disabled": "La fusion depuis le Studio est désactivée sur cette installation (BRANCHES_MERGE). La commande « php artisan branches:merge » reste disponible."
+    },
+    "switcher": {
+      "main": "Base principale",
+      "manage": "Gérer les branches",
+      "note": "La branche s’applique à l’éditeur SQL, au concepteur de schéma et aux règles RLS. Les lignes des tables et le reste de l’application viennent toujours de la base principale."
+    }
   },
   "studio_connections": {
     "title": "Connexions à la base",

@@ -1,3 +1,4 @@
+import { BranchSwitcherComponent } from '../branches/branch-switcher.component';
 import { formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -73,6 +74,7 @@ const DEFAULT_PAGE_SIZE = 25;
 @Component({
   selector: 'vex-studio-tables',
   imports: [
+    BranchSwitcherComponent,
     PageToolbarComponent,
     PageTabsComponent,
     SchemaDiagramComponent,

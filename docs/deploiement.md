@@ -73,6 +73,13 @@ coupée tant qu'elle n'est pas réglée. La liste complète est dans
 | `STUDIO_SCHEMA_WRITES` | Écritures du concepteur de schéma (`false` par défaut). Une table créée n'est exposée par `/rest/v1` qu'une fois déclarée dans `rest.resources` et dotée de droits. |
 | `STUDIO_AI_ENABLED`, `STUDIO_AI_DRIVER`, `STUDIO_AI_MODEL`, `STUDIO_AI_BASE_URL`, `STUDIO_AI_API_KEY`, `STUDIO_AI_MAX_TOKENS`, `STUDIO_AI_DAILY_QUOTA`, `STUDIO_AI_TIMEOUT` | Assistant IA (coupé par défaut). De préférence, régler le fournisseur dans Studio › Configuration › IA (clé au coffre) et activer la brique dans Studio › Modules de la plateforme. |
 | `STUDIO_AI_ALLOW_PRIVATE_NETWORKS` | `true` seulement pour un Ollama local. |
+| `BRANCHES_MERGE` | Fusion d'une branche depuis le Studio (`false` par défaut ; la commande `branches:merge` reste disponible). La fusion écrit dans la base principale : ne l'ouvrir qu'en connaissance de cause. |
+| `BRANCHES_WRITES` | Sur une branche, l'éditeur SQL, le concepteur de schéma et les règles RLS écrivent même si `STUDIO_SQL_WRITES`, `STUDIO_SCHEMA_WRITES` et `STUDIO_POLICY_WRITES` sont à `false` (`true` par défaut). |
+| `BRANCHES_MAX`, `BRANCHES_TTL_HOURS`, `BRANCHES_PRUNE_AT` | Nombre de branches par installation ou projet (5), durée de vie en heures (168 ; `0` : jamais) et heure de la purge quotidienne (`04:10`). |
+| `BRANCHES_STRATEGY` | `auto` (défaut : une branche avec données est copiée par `CREATE DATABASE … TEMPLATE` si personne n'est connecté à la source, sinon par `pg_dump`) ou `dump` (toujours `pg_dump` / `pg_restore`). |
+| `BRANCHES_DB_PREFIX` | Préfixe des bases et des rôles des branches (`br_`). |
+| `BRANCHES_ALLOW_OPEN_SOURCE` | `false` par défaut : une branche est refusée tant que la base source accepte les connexions de tous les rôles (voir ci-dessous). |
+| `BRANCHES_LOCK_TIMEOUT_MS`, `BRANCHES_STATEMENT_TIMEOUT_MS` | Délais d'une fusion : attente d'un verrou (5000) et durée d'une instruction (60000). |
 | `STUDIO_AI_AUDIT_CONTENT` | `true` pour garder le prompt et la réponse dans le journal (non recommandé). |
 
 ### Stockage compatible S3 et temps réel
@@ -115,7 +122,9 @@ coupée tant qu'elle n'est pas réglée. La liste complète est dans
 
 Tâches planifiées ajoutées (lancées par le planificateur, rien à faire) :
 `oauth:prune` (horaire), `realtime:prune-broadcasts` (quotidienne),
-`supabase-storage:prune-uploads`, et en mode `registry` `projects:purge`,
+`supabase-storage:prune-uploads`, `branches:prune` (quotidienne, heure
+`BRANCHES_PRUNE_AT` : supprime la base et le rôle des branches expirées ; en
+mode `registry`, celles de tous les projets), et en mode `registry` `projects:purge`,
 `projects:backup --all`, `projects:collect-usage` (heures `PROJECTS_BACKUP_AT`
 et `PROJECTS_USAGE_AT`).
 
@@ -178,6 +187,48 @@ Réglages utiles du mode `registry` :
 
 ---
 
+## 5 bis. Branches de base de données (Studio › Branches)
+
+Prérequis, dans les deux modes :
+
+- **Migrations** : `php artisan migrate` crée `database_branches` et
+  `database_branch_operations` et l'entrée de menu « Branches » ; en mode
+  `registry`, relancer aussi `php artisan platform:install` (le registre des
+  branches vit dans la base de la plateforme).
+- **Rôle d'administration du cluster** : `PLATFORM_ADMIN_DB_USERNAME` /
+  `PLATFORM_ADMIN_DB_PASSWORD` (connexion `platform_admin`), avec `CREATEDB`
+  et `CREATEROLE`, de préférence distinct du rôle de l'installation. Sans lui,
+  l'écran l'indique et la création est refusée. La copie par `TEMPLATE` (une
+  branche avec données, source sans session) demande en plus que ce rôle puisse
+  changer le propriétaire des objets copiés (superutilisateur, ou membre des
+  deux rôles) ; sinon laisser `BRANCHES_STRATEGY=dump`.
+- **`pg_dump` / `pg_restore`** de la même version majeure que le serveur, dans
+  le `PATH` ou sous `PROJECTS_BACKUP_BIN_PATH` (`DB_DUMP_BINARY_PATH` à défaut).
+- **Base source fermée** : le rôle d'une branche n'a aucun droit sur les autres
+  bases à condition que celles-ci n'acceptent pas tous les rôles. Sur la base de
+  l'installation (mode `single`) : `GRANT CONNECT ON DATABASE "<base>" TO
+  "<rôle de l'application>"` puis `REVOKE CONNECT ON DATABASE "<base>" FROM
+  PUBLIC`. Tant que ce n'est pas fait la création répond `source_open`
+  (`BRANCHES_ALLOW_OPEN_SOURCE=true` lève le refus, non recommandé).
+- **`DB_HOST` / `DB_DATABASE` / `DB_USERNAME`** : la source doit être décrite
+  ainsi (pas par `DB_URL`).
+- **Sauvegarde avant fusion** : en mode `single`, `backup:run --only-db` doit
+  fonctionner (disque et chiffrement de `config/backup.php`) ; en mode
+  `registry`, la sauvegarde par projet (`PROJECTS_BACKUP_ROOT`,
+  `PROJECTS_BACKUP_KEY`). Une sauvegarde qui échoue empêche la fusion.
+
+Commandes : `branches:create {name} [--from=main] [--with-data]`,
+`branches:list`, `branches:diff {name} [--sql]`, `branches:merge {name}
+[--accept-source-changes] [--allow-destructive] [--allow-code] [--allow-security] [--force]`,
+`branches:delete {name} [--force]`, `branches:prune`. En mode `registry`,
+ajouter `--project=<ref>` (sauf `branches:prune`, qui traite tous les projets).
+
+Une branche « avec données » contient une copie de toutes les lignes, données
+personnelles et secrets compris : la réserver aux cas où le schéma seul ne
+suffit pas, et la supprimer dès la fin de l'essai.
+
+---
+
 ## 6. Points non vérifiés en conditions réelles
 
 À tester sur un environnement de préproduction avant la production :
@@ -190,3 +241,8 @@ Réglages utiles du mode `registry` :
   avec `pgvector`.
 - Console de la plateforme ouverte dans un navigateur (seuls les tests la
   couvrent).
+- Branches de base de données : création avec un rôle d'administration non
+  superutilisateur (copie `TEMPLATE` comprise), sur une base volumineuse (la
+  création est synchrone dans la requête), et fusion avec la vraie sauvegarde
+  préalable (`backup:run` ou `projects:backup`) ; écran Studio › Branches dans
+  un navigateur.

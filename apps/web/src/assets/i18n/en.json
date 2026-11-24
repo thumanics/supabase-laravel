@@ -242,6 +242,7 @@
     "studio-email-templates": "E-mail templates",
     "studio-payments": "Payments",
     "studio-accounting": "Accounting",
+    "studio-branches": "Branches",
     "studio-features": "Platform features",
     "studio-vault": "Secrets vault",
     "studio-oauth": "OAuth applications",
@@ -941,7 +942,12 @@
       "schema_column_renamed": "Column renamed",
       "schema_column_dropped": "Column dropped",
       "schema_relation_added": "Foreign key added",
-      "schema_relation_dropped": "Foreign key dropped"
+      "schema_relation_dropped": "Foreign key dropped",
+      "branch_created": "Database branch created",
+      "branch_merged": "Branch merged into the main database",
+      "branch_merge_failed": "Branch merge refused or failed",
+      "branch_merge_security_changes": "Branch merge that changed access rules or privileges",
+      "branch_deleted": "Database branch deleted"
     },
     "actions": {
       "created": "Creation",
@@ -971,6 +977,7 @@
       "studio_schema": "Studio: schema designer",
       "studio_sms": "Studio: SMS",
       "studio_sql": "Studio: SQL editor",
+      "studio_branches": "Studio: database branches",
       "studio_vault": "Studio: secrets vault",
       "studio_auth_hooks": "Studio: auth hooks",
       "studio_identity_providers": "Studio: identity providers",
@@ -3800,6 +3807,136 @@
     "offline": "A connection is needed for the check.",
     "error": "The check failed.",
     "retry": "Try again"
+  },
+  "studio_branches": {
+    "errors": {
+      "invalid_name": "Invalid branch name: 2 to 40 characters, lower case letters, digits, hyphens and underscores, starting with a letter.",
+      "validation_failed": "Invalid branch name: 2 to 40 characters, lower case letters, digits, hyphens and underscores, starting with a letter.",
+      "admin_role_missing": "Branches need an administration role that can create databases and roles (PLATFORM_ADMIN_DB_USERNAME, with CREATEDB and CREATEROLE).",
+      "tools_missing": "pg_dump and pg_restore were not found on the API server.",
+      "name_taken": "A branch with this name already exists.",
+      "too_many_branches": "The maximum number of branches is reached: delete one first.",
+      "source_open": "The main database accepts connections from every role: the role of a branch could reach it. Revoke CONNECT from PUBLIC on that database (see the deployment instructions), then try again.",
+      "source_unsupported": "Branches need a PostgreSQL database described by DB_HOST, DB_DATABASE and DB_USERNAME (not DB_URL).",
+      "create_failed": "The branch could not be created.",
+      "delete_failed": "The branch could not be deleted.",
+      "branch_not_found": "This branch does not exist, or no longer.",
+      "branch_not_ready": "This branch is not ready.",
+      "branch_expired": "This branch has expired.",
+      "branch_protected": "This database is not the database of a branch: it was left untouched.",
+      "branch_unusable": "This branch did not keep the schema it started from: it cannot be compared.",
+      "branch_unreachable": "The database of the branch could not be read.",
+      "nothing_to_merge": "The schema of the branch is the one it started from: nothing to merge.",
+      "source_changed": "The schema of the main database changed since the branch was created: merging needs an explicit confirmation.",
+      "destructive_changes": "The merge drops a table or a column, or changes a type: it needs an explicit confirmation.",
+      "code_changes": "The merge makes the main database run functions or expressions written on the branch: it needs an explicit confirmation.",
+      "security_changes": "The merge weakens access rules (row level security, policy, grant, SECURITY DEFINER function): it needs an explicit confirmation.",
+      "diff_changed": "The branch changed since its differences were shown: compare it again before merging.",
+      "merge_failed": "The merge failed and nothing was changed.",
+      "merge_disabled": "Merging from the Studio is switched off on this installation (BRANCHES_MERGE).",
+      "confirmation_required": "Type the name of the branch to confirm the merge.",
+      "backup_failed": "The backup taken before a merge failed: nothing was merged.",
+      "operation_in_progress": "Another operation is running: try again in a moment."
+    },
+    "title": "Branches",
+    "intro": "A branch is a copy of the database, in a database and under a role of its own, to try a schema change before production. The SQL editor, the schema designer and the row policies can work on a branch; the rest of the application (users, Data API) always stays on the main database.",
+    "use_main": "Back to the main database",
+    "use": "Switch",
+    "active": "Active Studio branch",
+    "compare": "Compare",
+    "delete": "Delete",
+    "delete_confirm": "Confirm deletion",
+    "cancel": "Cancel",
+    "never": "Never",
+    "empty": "No branch yet.",
+    "created": "Branch {{name}} created.",
+    "deleted": "Branch {{name}} deleted.",
+    "merged": "Branch {{name}} merged: {{count}} statement(s) applied to the main database.",
+    "switched": "The Studio now works on branch {{name}}.",
+    "switched_main": "The Studio works on the main database again.",
+    "missing": {
+      "admin_role": "Branches need a cluster administration role that can create databases and roles (PLATFORM_ADMIN_DB_USERNAME, with CREATEDB and CREATEROLE).",
+      "pg_dump": "pg_dump and pg_restore were not found on the API server (PROJECTS_BACKUP_BIN_PATH or DB_DUMP_BINARY_PATH)."
+    },
+    "create": {
+      "title": "New branch",
+      "name": "Branch name",
+      "name_hint": "2 to 40 characters: lower case letters, digits, hyphens and underscores",
+      "with_data": "Copy the data too",
+      "with_data_warning": "Warning: the branch will hold a copy of every row, personal data and secrets included. Prefer a “schema only” branch to try a structure change.",
+      "schema_only_note": "Schema only (recommended): tables, indexes, constraints, policies and functions are copied, no row.",
+      "submit": "Create the branch",
+      "limits": "At most {{max}} branch(es) at a time; a branch is deleted automatically after {{hours}} hour(s) (0: never)."
+    },
+    "columns": {
+      "name": "Name",
+      "status": "Status",
+      "content": "Content",
+      "created": "Created",
+      "expires": "Expires",
+      "actions": "Actions"
+    },
+    "status": {
+      "creating": "Being created",
+      "ready": "Ready",
+      "merging": "Merging",
+      "failed": "Failed",
+      "expired": "Expired"
+    },
+    "content": {
+      "schema_only": "Schema only",
+      "with_data": "Schema and data"
+    },
+    "diff": {
+      "title": "Differences of branch {{name}}",
+      "empty": "The schema of the branch is the one it started from: nothing to merge.",
+      "changes": "Schema changes",
+      "migration": "Generated SQL migration",
+      "destructive": "Destructive",
+      "code": "Runs code",
+      "security": "Security",
+      "close": "Close",
+      "columns": {
+        "change": "Change",
+        "kind": "Object",
+        "object": "Name"
+      },
+      "actions": {
+        "add": "Added",
+        "drop": "Dropped",
+        "alter": "Changed"
+      },
+      "kinds": {
+        "table": "Table",
+        "column": "Column",
+        "sequence": "Sequence",
+        "constraint": "Constraint",
+        "index": "Index",
+        "rls": "Row level security",
+        "policy": "Row policy",
+        "grant": "Grant",
+        "function": "Function"
+      }
+    },
+    "merge": {
+      "note": "Merging applies these schema changes (never the data) to the main database, in a single transaction, after an automatic backup. A new authentication is asked.",
+      "source_changed": "The schema of the main database changed since the branch was created: the migration may conflict with those changes.",
+      "accept_source_changes": "Merge despite the changes of the main database",
+      "destructive": "{{count}} change(s) drop a table or a column, or change a type: data may be lost.",
+      "allow_destructive": "Allow destructive changes",
+      "code": "{{count}} change(s) make the main database run functions or expressions written on the branch (function, check, index expression, default, generated column, policy): such code can read and write anything there.",
+      "allow_code": "Allow the main database to run this code",
+      "security": "{{count}} change(s) weaken access rules: row level security switched off, policy dropped or replaced, grant to public or anon, SECURITY DEFINER function or function used by policies.",
+      "allow_security_changes": "Allow these security changes",
+      "confirm": "Type “{{name}}” to confirm",
+      "submit": "Merge into the main database",
+      "disabled": "Merging from the Studio is switched off on this installation (BRANCHES_MERGE). The command “php artisan branches:merge” remains available."
+    },
+    "switcher": {
+      "main": "Main database",
+      "manage": "Manage branches",
+      "note": "The branch applies to the SQL editor, the schema designer and the row policies. Table rows and the rest of the application always come from the main database."
+    }
   },
   "studio_connections": {
     "title": "Database connections",

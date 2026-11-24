@@ -378,7 +378,7 @@ return [
         'allow_private_networks' => (bool) env('STUDIO_AI_ALLOW_PRIVATE_NETWORKS', false),
         'audit_content' => (bool) env('STUDIO_AI_AUDIT_CONTENT', false),
         // Tables never described nor targeted, on top of realtime.unpublishable.
-        'refused_tables' => ['vault_*', 'platform_settings', 'storage_s3_keys', 'access_tokens', 'activity_log', '*token*', '*secret*', '*password*'],
+        'refused_tables' => ['vault_*', 'database_branch*', 'platform_settings', 'storage_s3_keys', 'access_tokens', 'activity_log', '*token*', '*secret*', '*password*'],
         'max_response_bytes' => 262144,
         'max_output_chars' => 20000,
         'max_prompt_chars' => 2000,

@@ -1,5 +1,6 @@
 <div class="sp-page">
   <vex-page-toolbar [title]="'studio_sql.title' | translate">
+    <vex-studio-branch-switcher></vex-studio-branch-switcher>
     <span class="sp-pill" [class.sp-pill--info]="!write.value" data-testid="sql-mode">
       {{ (write.value ? 'studio_sql.mode_write' : 'studio_sql.mode_read') | translate }}
     </span>
