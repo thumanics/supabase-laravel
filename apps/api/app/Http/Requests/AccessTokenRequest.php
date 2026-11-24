@@ -33,7 +33,7 @@ class AccessTokenRequest extends FormRequest
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'expires_at' => ['required', 'date', 'after:now', 'before_or_equal:'.$max->toDateTimeString()],
             'scopes' => ['required', 'array', 'min:1'],
-            'scopes.*' => ['required', 'string', 'distinct', 'in:'.implode(',', AccessTokenScopes::ALL)],
+            'scopes.*' => ['required', 'string', 'distinct', 'in:'.implode(',', AccessTokenScopes::personal(true))],
             'tables' => ['nullable', 'array', 'max:100'],
             'tables.*' => ['string', 'regex:/^[A-Za-z_][A-Za-z0-9_]{0,62}$/'],
             'buckets' => ['nullable', 'array', 'max:100'],

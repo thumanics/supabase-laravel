@@ -42,6 +42,21 @@ class AccessTokenScopes
 
     public const STUDIO_WRITE = 'studio:write';
 
+    /** Declarative schemas of the CLI (/api/cli/v1/schema): dump and types. */
+    public const SCHEMA_READ = 'schema:read';
+
+    /**
+     * Declarative schemas of the CLI: computing a diff (the files run in a
+     * disposable database of the cluster) and applying it to the main database.
+     */
+    public const SCHEMA_WRITE = 'schema:write';
+
+    /** Database branches of the CLI (/api/cli/v1/branches). */
+    public const BRANCHES = 'branches';
+
+    /** The route answers any valid token, whatever its scopes (`whoami`). */
+    public const ANY = '*';
+
     /** @var list<string> every scope of the catalogue */
     public const ALL = [
         self::REST_READ, self::REST_WRITE,
@@ -52,7 +67,16 @@ class AccessTokenScopes
     ];
 
     /** @var list<string> only an administrator holds these */
-    public const ADMIN_ONLY = [self::STUDIO_READ, self::STUDIO_WRITE];
+    public const ADMIN_ONLY = [self::STUDIO_READ, self::STUDIO_WRITE, self::SCHEMA_READ, self::SCHEMA_WRITE, self::BRANCHES];
+
+    /**
+     * The scopes of the CLI: a personal access token of an administrator may
+     * hold them, an OAuth client never (they are not in ALL, which is what
+     * the OAuth server offers).
+     *
+     * @var list<string>
+     */
+    public const CLI = [self::SCHEMA_READ, self::SCHEMA_WRITE, self::BRANCHES];
 
     /** @var list<string> the scopes that can be restricted to tables */
     public const TABLE_SCOPES = [self::REST_READ, self::REST_WRITE];
@@ -66,6 +90,14 @@ class AccessTokenScopes
     public static function grantable(bool $isAdmin): array
     {
         return $isAdmin ? self::ALL : array_values(array_diff(self::ALL, self::ADMIN_ONLY));
+    }
+
+    /**
+     * @return list<string> the scopes a user may give a personal access token (the CLI ones included)
+     */
+    public static function personal(bool $isAdmin): array
+    {
+        return $isAdmin ? [...self::ALL, ...self::CLI] : self::grantable(false);
     }
 
     /**
@@ -162,6 +194,16 @@ class AccessTokenScopes
 
         if (self::isUnder($path, 'api/files')) {
             return $result($read ? self::STORAGE_READ : self::STORAGE_WRITE, null, [], true);
+        }
+
+        if (($cli = self::under($path, 'api/cli/v1')) !== null) {
+            return match (true) {
+                $cli === 'whoami' => $result(self::ANY),
+                $cli === 'schema/push', $cli === 'schema/diff' => $result(self::SCHEMA_WRITE),
+                self::isUnder($cli, 'schema') => $result(self::SCHEMA_READ),
+                self::isUnder($cli, 'branches') => $result(self::BRANCHES),
+                default => null,
+            };
         }
 
         if (self::isUnder($path, 'api/studio/impersonation')) {

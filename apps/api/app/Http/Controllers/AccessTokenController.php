@@ -39,7 +39,7 @@ class AccessTokenController extends Controller
         $isAdmin = (bool) $request->user()?->hasRole('admin');
 
         return new JsonResponse(['data' => [
-            'scopes' => AccessTokenScopes::grantable($isAdmin),
+            'scopes' => AccessTokenScopes::personal($isAdmin),
             'max_days' => (int) config('access-tokens.max_days', 365),
             'rate_limit' => (int) config('access-tokens.rate_limit', 120),
         ]]);

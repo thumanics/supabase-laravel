@@ -112,6 +112,10 @@ class EnforceAccessToken
     {
         $scope = $needs['scope'];
 
+        if ($scope === AccessTokenScopes::ANY) {
+            return null;
+        }
+
         if (! $token->can($scope)) {
             return $scope;
         }

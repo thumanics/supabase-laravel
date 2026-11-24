@@ -946,9 +946,11 @@
       "branch_merged": "Branche fusionnée dans la base principale",
       "branch_merge_failed": "Fusion de branche refusée ou en échec",
       "branch_merge_security_changes": "Fusion de branche ayant modifié des règles d’accès ou des droits",
-      "branch_deleted": "Branche de base de données supprimée"
+      "branch_deleted": "Branche de base de données supprimée",
+      "schema_cli_diff": "Différence de schéma calculée par la CLI (fichiers exécutés dans une base jetable)"
     },
     "actions": {
+      "declarative_schema": "Schéma déclaratif",
       "created": "Création",
       "updated": "Modification",
       "deleted": "Suppression",
@@ -3925,7 +3927,7 @@
       "allow_destructive": "Autoriser les changements destructifs",
       "code": "{{count}} changement(s) fait/font exécuter par la base principale des fonctions ou des expressions écrites sur la branche (fonction, contrainte CHECK, index sur expression, valeur par défaut, colonne générée, politique) : ce code peut tout y lire et y écrire.",
       "allow_code": "Autoriser la base principale à exécuter ce code",
-      "security": "{{count}} changement(s) affaiblit/affaiblissent des règles d’accès : RLS désactivée, politique supprimée ou remplacée, droit accordé à public ou anon, fonction SECURITY DEFINER ou fonction utilisée par des politiques.",
+      "security": "{{count}} changement(s) affaiblit/affaiblissent des règles d’accès : RLS désactivée, politique supprimée, remplacée ou ajoutée en mode permissif, droit accordé à un rôle autre que le propriétaire, fonction SECURITY DEFINER ou fonction utilisée par des politiques.",
       "allow_security_changes": "Autoriser ces changements de sécurité",
       "confirm": "Saisissez « {{name}} » pour confirmer",
       "submit": "Fusionner dans la base principale",
@@ -5480,7 +5482,10 @@
       "payments_read": "lire les paiements",
       "payments_write": "créer des paiements",
       "studio_read": "Studio en lecture (admin)",
-      "studio_write": "Studio en écriture (admin)"
+      "studio_write": "Studio en écriture (admin)",
+      "schema_read": "Schéma déclaratif : lecture du schéma et des types (CLI, admin)",
+      "schema_write": "Schéma déclaratif : différence et application (CLI, admin)",
+      "branches": "Branches de base de données (CLI, admin)"
     },
     "shown": {
       "title": "Copiez votre jeton",

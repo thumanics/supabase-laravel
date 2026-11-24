@@ -26,8 +26,10 @@ namespace App\Branches;
  * type (`using`), a row policy. A function called there may write anything.
  *
  * A change is `security` when it opens something: row level security switched
- * off or no longer forced, a policy dropped or replaced, a grant to `public`
- * or `anon`, a SECURITY DEFINER function, a function that policies call.
+ * off or no longer forced, a policy dropped or replaced, a PERMISSIVE policy
+ * added (it lets more rows through as soon as the table has another one), a
+ * grant to any role (the snapshot leaves out what the owner holds), a
+ * SECURITY DEFINER function, a function that policies call.
  * Each of the three needs an agreement of its own.
  *
  * A function is merged WITH its rights: `revoke all ... from public`, then
@@ -44,9 +46,6 @@ class BranchDiff
     private const EMPTY_TABLE = ['rls' => false, 'force_rls' => false, 'columns' => [], 'constraints' => [], 'indexes' => [], 'expression_indexes' => [], 'policies' => [], 'grants' => []];
 
     private const NO_ROUTINE = ['definer' => false, 'grants' => []];
-
-    /** Roles that are everybody, or nobody in particular. */
-    private const OPEN_ROLES = ['public', 'anon'];
 
     private const SEQUENCE_DEFAULT = '/^nextval\(\'([A-Za-z0-9_."]+)\'::regclass\)$/';
 
@@ -101,14 +100,14 @@ class BranchDiff
                 $changes[] = $this->change(
                     'function', $existed ? 'alter' : 'add', null, $signature, false, $statements, 10,
                     code: true,
-                    security: $routine['definer'] || $this->open($added) || $this->calledByPolicies($signature, $policies),
+                    security: $routine['definer'] || $added !== [] || $this->calledByPolicies($signature, $policies),
                 );
 
                 continue;
             }
 
             foreach ($added as $grant) {
-                $changes[] = $this->change('grant', 'add', null, $signature.' '.$grant, false, [$this->execute($keyword, $signature, $grant, true)], 90, security: $this->open([$grant]));
+                $changes[] = $this->change('grant', 'add', null, $signature.' '.$grant, false, [$this->execute($keyword, $signature, $grant, true)], 90, security: true);
             }
 
             foreach ($removed as $grant) {
@@ -331,7 +330,7 @@ class BranchDiff
                 $changes[] = $this->change('policy', 'drop', $name, $policy, false, ['drop policy '.$this->quote($policy)." on {$table}"], 40, security: true);
             }
 
-            $changes[] = $this->change('policy', 'add', $name, $policy, false, [$this->policy($name, $policy, $definition)], 85, code: true, security: $old !== null);
+            $changes[] = $this->change('policy', 'add', $name, $policy, false, [$this->policy($name, $policy, $definition)], 85, code: true, security: $old !== null || strtoupper($definition['permissive']) !== 'RESTRICTIVE');
         }
 
         foreach (array_keys(array_diff_key($before['policies'], $after['policies'])) as $policy) {
@@ -342,7 +341,7 @@ class BranchDiff
             $statement = $this->grant($name, $grant, true);
 
             if ($statement !== null) {
-                $changes[] = $this->change('grant', 'add', $name, $grant, false, [$statement], 90, security: $this->open([$grant]));
+                $changes[] = $this->change('grant', 'add', $name, $grant, false, [$statement], 90, security: true);
             }
         }
 
@@ -437,22 +436,6 @@ class BranchDiff
     private function routineKeyword(string $definition): string
     {
         return preg_match('/^CREATE OR REPLACE PROCEDURE/i', $definition) === 1 ? 'procedure' : 'function';
-    }
-
-    /**
-     * Does a grant of the list go to everybody (`public`, `anon`)?
-     *
-     * @param  list<string>  $grants
-     */
-    private function open(array $grants): bool
-    {
-        foreach ($grants as $grant) {
-            if (in_array(explode(':', $grant, 2)[0], self::OPEN_ROLES, true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

@@ -21,8 +21,10 @@ interface DatabaseProvisioner
     /**
      * A login role without any cluster privilege, with this password (set
      * again when the role exists). Refuses a role that holds a privilege.
+     *
+     * @param  int|null  $connectionLimit  sessions the role may hold at once (null: no limit of its own)
      */
-    public function ensureRole(string $role, string $password): void;
+    public function ensureRole(string $role, string $password, ?int $connectionLimit = null): void;
 
     /** The database, owned by the role. Refuses an existing database owned by another role. */
     public function ensureDatabase(string $database, string $owner): void;
@@ -74,4 +76,16 @@ interface DatabaseProvisioner
      * $role nor the administration role (revoking CONNECT ends no session).
      */
     public function foreignSessions(string $database, string $role): int;
+
+    /** Writes the label of a database (its comment in the cluster), which strayDatabases() reads back. */
+    public function labelDatabase(string $database, string $label): void;
+
+    /**
+     * The databases named <prefix> + 16 lower case letters or digits that a
+     * role of the same name owns, with their label, their age when the
+     * cluster lets it be read (null otherwise) and the sessions connected.
+     *
+     * @return list<array{name: string, label: string, age_minutes: int|null, sessions: int}>
+     */
+    public function strayDatabases(string $prefix): array;
 }

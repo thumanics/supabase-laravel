@@ -1,0 +1,27 @@
+{
+  "name": "supabase-laravel",
+  "version": "0.1.0",
+  "description": "Command line of supabase-laravel: declarative schemas (db dump / diff / push), database branches, TypeScript types. Zero runtime dependencies.",
+  "license": "MIT",
+  "bin": {
+    "supabase-laravel": "bin/supabase-laravel"
+  },
+  "main": "./dist/cli.js",
+  "files": [
+    "bin",
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/tsc.mjs build",
+    "typecheck": "node scripts/tsc.mjs typecheck",
+    "test": "node scripts/tsc.mjs build && node --test",
+    "clean": "node scripts/tsc.mjs clean"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  }
+}

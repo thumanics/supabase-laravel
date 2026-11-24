@@ -18,6 +18,9 @@ use App\Http\Controllers\Chat\MemberController;
 use App\Http\Controllers\Chat\MessageActionController;
 use App\Http\Controllers\Chat\MessageController;
 use App\Http\Controllers\Chat\RealtimeTokenController;
+use App\Http\Controllers\Cli\BranchesController as CliBranchesController;
+use App\Http\Controllers\Cli\SchemaController as CliSchemaController;
+use App\Http\Controllers\Cli\WhoamiController;
 use App\Http\Controllers\CountryController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FileUploadController;
@@ -72,6 +75,7 @@ use App\Http\Controllers\UserCountryController;
 use App\Http\Controllers\UserLanguageController;
 use App\Http\Controllers\UserNotificationsController;
 use App\Http\Controllers\UsersController;
+use App\Http\Middleware\RequireAccessToken;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 use Orion\Facades\Orion;
@@ -603,3 +607,34 @@ Route::prefix('chat')
             ->middleware('throttle:chat-messages')->name('messages.update');
         Route::delete('messages/{message}', [MessageController::class, 'destroy'])->whereUuid('message')->name('messages.destroy');
     });
+
+/*
+|--------------------------------------------------------------------------
+| CLI (`supabase-laravel`, packages/cli)
+|--------------------------------------------------------------------------
+| Personal access tokens only (RequireAccessToken), each route under a scope
+| of its own (AccessTokenScopes: schema:read, schema:write, branches), which
+| only an administrator holds. The SQL files of a diff run in a disposable
+| database only, but a push applies to the main database the definitions
+| computed from them, function bodies, policies and grants included: it is
+| the SQL of whoever holds the token (SCHEMA_PUSH, off by default, then
+| DECLARATIVE_ALLOW_CODE_PUSH and DECLARATIVE_ALLOW_SECURITY_PUSH).
+*/
+Route::prefix('cli/v1')->middleware(['auth:sanctum', 'user.is.blocked', 'verified', 'otp.verified', 'language', RequireAccessToken::class])->group(function () {
+    Route::get('whoami', WhoamiController::class)->middleware('throttle:60,1')->name('cli.whoami');
+
+    Route::middleware('role:admin')->group(function () {
+        Route::get('schema/dump', [CliSchemaController::class, 'dump'])->middleware('throttle:30,1')->name('cli.schema.dump');
+        Route::get('schema/types', [CliSchemaController::class, 'types'])->middleware('throttle:30,1')->name('cli.schema.types');
+        Route::post('schema/diff', [CliSchemaController::class, 'diff'])->middleware('throttle:10,1')->name('cli.schema.diff');
+        Route::post('schema/push', [CliSchemaController::class, 'push'])->middleware('throttle:5,1')->name('cli.schema.push');
+
+        Route::get('branches', [CliBranchesController::class, 'index'])->middleware('throttle:60,1')->name('cli.branches.index');
+        Route::get('branches/{name}/diff', [CliBranchesController::class, 'diff'])->where('name', '[a-z][a-z0-9_-]{1,39}')->middleware('throttle:30,1')->name('cli.branches.diff');
+        Route::middleware('throttle:10,1')->group(function () {
+            Route::post('branches', [CliBranchesController::class, 'store'])->name('cli.branches.store');
+            Route::post('branches/{name}/merge', [CliBranchesController::class, 'merge'])->where('name', '[a-z][a-z0-9_-]{1,39}')->name('cli.branches.merge');
+            Route::delete('branches/{name}', [CliBranchesController::class, 'destroy'])->where('name', '[a-z][a-z0-9_-]{1,39}')->name('cli.branches.destroy');
+        });
+    });
+});

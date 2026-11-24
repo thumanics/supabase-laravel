@@ -934,9 +934,11 @@
       "branch_merged": "Ramo fundido na base principal",
       "branch_merge_failed": "Fusão de ramo recusada ou falhada",
       "branch_merge_security_changes": "Fusão de ramo que alterou regras de acesso ou privilégios",
-      "branch_deleted": "Ramo da base de dados eliminado"
+      "branch_deleted": "Ramo da base de dados eliminado",
+      "schema_cli_diff": "Diferença de esquema calculada pela CLI (ficheiros executados numa base descartável)"
     },
     "actions": {
+      "declarative_schema": "Esquema declarativo",
       "created": "Criação",
       "updated": "Modificação",
       "deleted": "Eliminação",
@@ -3925,7 +3927,7 @@
       "allow_destructive": "Permitir alterações destrutivas",
       "code": "{{count}} alteração(ões) faz(em) a base principal executar funções ou expressões escritas no ramo (função, restrição CHECK, índice sobre expressão, valor por omissão, coluna gerada, política): esse código pode ler e escrever tudo nela.",
       "allow_code": "Permitir que a base principal execute este código",
-      "security": "{{count}} alteração(ões) enfraquece(m) regras de acesso: RLS desativada, política eliminada ou substituída, privilégio concedido a public ou anon, função SECURITY DEFINER ou função usada por políticas.",
+      "security": "{{count}} alteração(ões) enfraquece(m) regras de acesso: RLS desativada, política eliminada, substituída ou adicionada em modo permissivo, privilégio concedido a um papel que não o proprietário, função SECURITY DEFINER ou função usada por políticas.",
       "allow_security_changes": "Permitir estas alterações de segurança",
       "confirm": "Escreva «{{name}}» para confirmar",
       "submit": "Fundir na base principal",
@@ -5480,7 +5482,10 @@
       "payments_read": "ler pagamentos",
       "payments_write": "criar pagamentos",
       "studio_read": "Studio em leitura (admin)",
-      "studio_write": "Studio em escrita (admin)"
+      "studio_write": "Studio em escrita (admin)",
+      "schema_read": "Esquema declarativo: leitura do esquema e dos tipos (CLI, admin)",
+      "schema_write": "Esquema declarativo: diferença e aplicação (CLI, admin)",
+      "branches": "Ramos da base de dados (CLI, admin)"
     },
     "shown": {
       "title": "Copie o seu token",

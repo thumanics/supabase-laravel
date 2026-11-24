@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+'use strict';
+
+const { main } = require('../dist/cli.js');
+
+main().then(
+  (code) => {
+    process.exitCode = code;
+  },
+  () => {
+    // Never a stack trace: it could quote a request.
+    process.stderr.write('supabase-laravel: unexpected error.\n');
+    process.exitCode = 1;
+  }
+);

@@ -16,6 +16,7 @@ use App\Platform\Provisioning\ProvisioningException;
 use App\Projects\ProjectContext;
 use Closure;
 use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\PostgresConnection;
@@ -79,7 +80,7 @@ class BranchManager
     {
         return DatabaseBranch::query()
             ->where('project_ref', $this->projectRef())
-            ->where('status', '!=', DatabaseBranch::STATUS_DELETED)
+            ->whereNotIn('status', DatabaseBranch::HIDDEN)
             ->orderBy('name')
             ->get();
     }
@@ -93,7 +94,7 @@ class BranchManager
         return DatabaseBranch::query()
             ->where('project_ref', $this->projectRef())
             ->where('name', $name)
-            ->where('status', '!=', DatabaseBranch::STATUS_DELETED)
+            ->whereNotIn('status', DatabaseBranch::HIDDEN)
             ->first();
     }
 
@@ -171,19 +172,7 @@ class BranchManager
                 throw new BranchException('too_many_branches', 'The maximum number of branches is reached: delete one first.', 409);
             }
 
-            try {
-                $open = $this->databases->publicCanConnect($source['database']);
-            } catch (ProvisioningException $e) {
-                throw new BranchException('create_failed', $e->getMessage(), 409);
-            }
-
-            if ($open && ! (bool) $this->config->get('branches.allow_open_source', false)) {
-                throw new BranchException(
-                    'source_open',
-                    "Database {$source['database']} accepts connections from every role, so the role of a branch could reach it: grant CONNECT to its own role, then REVOKE CONNECT ON DATABASE \"{$source['database']}\" FROM PUBLIC (or set BRANCHES_ALLOW_OPEN_SOURCE).",
-                    409,
-                );
-            }
+            $this->assertSourceClosed($source['database']);
 
             $identifier = $this->newIdentifier();
             $password = bin2hex(random_bytes(24));
@@ -259,16 +248,19 @@ class BranchManager
     }
 
     /**
-     * Drops the branches whose time is over (and what a failed creation left).
+     * Drops the branches whose time is over (and what a failed creation
+     * left), the disposable databases of scratch() a dead process left
+     * (their row expires after a few minutes), and the disposable databases
+     * of this installation that no row names at all.
      *
      * @param  bool  $everyProject  registry mode, from the command line: the branches of every project
-     * @return int branches dropped
+     * @return int databases dropped
      */
     public function prune(bool $everyProject = false): int
     {
         $branches = DatabaseBranch::query()
             ->when(! $everyProject, fn ($query) => $query->where('project_ref', $this->projectRef()))
-            ->whereNotIn('status', [DatabaseBranch::STATUS_DELETED, DatabaseBranch::STATUS_MERGING])
+            ->whereNotIn('status', [DatabaseBranch::STATUS_DELETED, DatabaseBranch::STATUS_MERGING, DatabaseBranch::STATUS_STRAY])
             ->whereNotNull('expires_at')
             ->where('expires_at', '<', Carbon::now())
             ->orderBy('id')
@@ -285,7 +277,91 @@ class BranchManager
             }
         }
 
+        try {
+            $dropped += $this->collectStrays();
+        } catch (Throwable $e) {
+            logger()->warning('The disposable databases without a row could not be looked for.', ['error' => $this->describe($e)]);
+        }
+
         return $dropped;
+    }
+
+    /**
+     * The disposable databases nothing names any more: <prefix> + 16
+     * characters, owned by the role of the same name, labelled by THIS
+     * installation (another one may share the cluster and the prefix), and
+     * without any row in the registry. One is dropped once it is older than
+     * branches.orphan_minutes. When the cluster does not tell its age (the
+     * files of a database are read by a superuser only), it is written down
+     * (status `stray`) and dropped by a later pass, that much later, if
+     * nobody is connected to it.
+     *
+     * @return int databases dropped
+     */
+    private function collectStrays(): int
+    {
+        if (trim((string) $this->config->get('database.connections.'.PostgresDatabaseProvisioner::CONNECTION.'.username')) === '') {
+            return 0;
+        }
+
+        $minutes = (int) $this->config->get('branches.orphan_minutes', 30);
+        $label = $this->scratchLabel();
+        $dropped = 0;
+
+        foreach ($this->databases->strayDatabases($this->prefix()) as $stray) {
+            if (! hash_equals($label, $stray['label'])) {
+                continue;
+            }
+
+            $row = DatabaseBranch::query()->where('db_name', $stray['name'])->first();
+
+            if ($row !== null && $row->status !== DatabaseBranch::STATUS_STRAY) {
+                continue;
+            }
+
+            $age = $stray['age_minutes'];
+
+            if ($row === null && $age === null) {
+                if ($stray['sessions'] === 0) {
+                    DatabaseBranch::query()->create([
+                        'project_ref' => $this->projectRef(),
+                        'name' => 'stray-'.substr($stray['name'], -16),
+                        'source_database' => '',
+                        'db_name' => $stray['name'],
+                        'db_username' => $stray['name'],
+                        'db_password' => '',
+                        'status' => DatabaseBranch::STATUS_STRAY,
+                        'created_by' => 'prune',
+                    ]);
+                }
+
+                continue;
+            }
+
+            $old = $row === null
+                ? $age >= $minutes
+                : $stray['sessions'] === 0 && $row->created_at !== null && $row->created_at->lte(Carbon::now()->subMinutes($minutes));
+
+            if (! $old) {
+                continue;
+            }
+
+            try {
+                $this->drop(new DatabaseBranch(['source_database' => '', 'db_name' => $stray['name'], 'db_username' => $stray['name']]));
+                $row?->delete();
+                $dropped++;
+            } catch (Throwable $e) {
+                logger()->warning('A disposable database without a row could not be dropped.', ['database' => $stray['name'], 'error' => $this->describe($e)]);
+            }
+        }
+
+        return $dropped;
+    }
+
+    /** What marks a disposable database as one of this installation, whatever the project. */
+    private function scratchLabel(): string
+    {
+        return 'supabase-laravel scratch '.substr(hash_hmac('sha256', 'scratch-database', (string) $this->config->get('app.key')), 0, 24);
     }
 
     /**
@@ -433,6 +509,22 @@ class BranchManager
             throw new BranchException('source_changed', 'The schema of the source changed since the branch was created: merging needs an explicit confirmation.', 409);
         }
 
+        $this->assertAgreed($diff, $agreed);
+
+        return $diff;
+    }
+
+    /**
+     * The three agreements a set of changes may need before it reaches the
+     * main database (a merge, or the push of declarative schema files).
+     *
+     * @param  array{destructive: int, code: int, security: int, ...}  $diff
+     * @param  array{destructive: bool, code: bool, security: bool, ...}  $agreed
+     *
+     * @throws BranchException
+     */
+    public function assertAgreed(array $diff, array $agreed): void
+    {
         if ($diff['destructive'] > 0 && ! $agreed['destructive']) {
             throw new BranchException('destructive_changes', 'The merge drops a table or a column, or changes a type: it needs an explicit confirmation.', 409);
         }
@@ -442,10 +534,139 @@ class BranchManager
         }
 
         if ($diff['security'] > 0 && ! $agreed['security']) {
-            throw new BranchException('security_changes', 'The merge opens something (row level security switched off, policy dropped or replaced, grant to public or anon, SECURITY DEFINER function, function used by policies): it needs an explicit confirmation.', 409);
+            throw new BranchException('security_changes', 'The merge opens something (row level security switched off, policy dropped, replaced or added as permissive, grant to another role than the owner, SECURITY DEFINER function, function used by policies): it needs an explicit confirmation.', 409);
+        }
+    }
+
+    /**
+     * Runs the callback on a disposable, empty database: a database and a
+     * login role of their own, named and closed exactly like a branch (no
+     * cluster privilege, no membership, nobody else may connect, one
+     * session at a time), with the extensions of the source except the ones
+     * that reach the network or the files of the server
+     * (declarative.refused_extensions). Both are dropped when the callback
+     * returns or throws. The database is in the registry BEFORE it exists
+     * (status `scratch`, a short `expires_at`): when the process dies, or
+     * the drop fails, `branches:prune` drops it; the row goes with it
+     * otherwise.
+     *
+     * @template T
+     *
+     * @param  Closure(Connection): T  $work  receives a connection opened as the disposable role
+     * @return T
+     *
+     * @throws BranchException
+     */
+    public function scratch(Closure $work): mixed
+    {
+        if (in_array('admin_role', $this->missing(), true)) {
+            throw new BranchException('admin_role_missing', 'A disposable database needs an administration role that can create databases and roles (PLATFORM_ADMIN_DB_USERNAME with CREATEDB and CREATEROLE).', 409);
         }
 
-        return $diff;
+        $source = $this->source();
+
+        return $this->locked(function () use ($work, $source): mixed {
+            $this->assertSourceClosed($source['database']);
+
+            $identifier = $this->newIdentifier();
+            $password = bin2hex(random_bytes(24));
+            $refused = array_map('strtolower', (array) $this->config->get('declarative.refused_extensions', []));
+            // Written before anything is created: what a dead process leaves has a row, and `branches:prune` drops it.
+            $scratch = DatabaseBranch::query()->create([
+                'project_ref' => $this->projectRef(),
+                'name' => 'scratch-'.substr($identifier, -16),
+                'source_database' => $source['database'],
+                'db_name' => $identifier,
+                'db_username' => $identifier,
+                'db_password' => $password,
+                'status' => DatabaseBranch::STATUS_SCRATCH,
+                'expires_at' => Carbon::now()->addMinutes(max(1, (int) $this->config->get('declarative.scratch_ttl_minutes', 15))),
+            ]);
+
+            try {
+                $this->databases->ensureRole($identifier, $password, 1);
+                $this->databases->ensureDatabase($identifier, $identifier);
+
+                try {
+                    $this->databases->labelDatabase($identifier, $this->scratchLabel());
+                } catch (ProvisioningException $e) {
+                    // Without its label the database is still in the registry; only the search for databases without a row skips it.
+                    logger()->warning('A disposable database could not be labelled.', ['database' => $identifier, 'error' => $e->getMessage()]);
+                }
+
+                $this->databases->secureDatabase($identifier, $identifier, [], array_values(array_filter(
+                    $this->schema->extensions($this->db->connection()),
+                    static fn (string $extension): bool => ! in_array(strtolower($extension), $refused, true),
+                )));
+                $this->assertAlone($identifier, $identifier);
+
+                return $this->connections->using($scratch, $work);
+            } catch (BranchException $e) {
+                throw $e;
+            } catch (Throwable $e) {
+                throw new BranchException('scratch_failed', 'The disposable database could not be used: '.$this->describe($e, [$password, $source['password']]), 409);
+            } finally {
+                try {
+                    $this->drop($scratch);
+                    $scratch->delete();
+                } catch (Throwable $e) {
+                    // Its row stays: `branches:prune` tries again once it has expired.
+                    logger()->error('A disposable database could not be dropped.', ['database' => $identifier, 'error' => $this->describe($e, [$password, $source['password']])]);
+                }
+            }
+        });
+    }
+
+    /**
+     * Applies statements that were read and agreed to (the diff of
+     * declarative schema files) the way a merge does: after a backup, under
+     * the lock of the project, in one transaction. Refused when the schema
+     * of the main database is no longer the one the statements were computed
+     * against.
+     *
+     * @param  list<string>  $statements
+     * @param  string  $sourceFingerprint  BranchSchema::fingerprint() of the main database when the diff was computed
+     * @return string the backup
+     *
+     * @throws BranchException
+     */
+    public function applyReviewed(array $statements, string $sourceFingerprint, ?string $requestedBy = null): string
+    {
+        $backup = $this->backup->run($requestedBy);
+
+        return $this->locked(fn (): string => $this->exclusiveOfProject($requestedBy, function () use ($statements, $sourceFingerprint, $backup): string {
+            if (! hash_equals($sourceFingerprint, $this->schema->fingerprint($this->schema->snapshot($this->db->connection())))) {
+                throw new BranchException('diff_changed', 'The schema of the main database changed since the differences were read: read them again.', 409);
+            }
+
+            try {
+                $this->apply($statements);
+            } catch (Throwable $e) {
+                throw new BranchException('apply_failed', 'The changes failed and nothing was changed: '.$this->describe($e), 422);
+            }
+
+            return $backup;
+        }));
+    }
+
+    /**
+     * @throws BranchException
+     */
+    private function assertSourceClosed(string $database): void
+    {
+        try {
+            $open = $this->databases->publicCanConnect($database);
+        } catch (ProvisioningException $e) {
+            throw new BranchException('create_failed', $e->getMessage(), 409);
+        }
+
+        if ($open && ! (bool) $this->config->get('branches.allow_open_source', false)) {
+            throw new BranchException(
+                'source_open',
+                "Database {$database} accepts connections from every role, so the role of a branch could reach it: grant CONNECT to its own role, then REVOKE CONNECT ON DATABASE \"{$database}\" FROM PUBLIC (or set BRANCHES_ALLOW_OPEN_SOURCE).",
+                409,
+            );
+        }
     }
 
     /**

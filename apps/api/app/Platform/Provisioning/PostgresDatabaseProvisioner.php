@@ -116,20 +116,21 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
         return $this->row('select 1 as found from pg_catalog.pg_roles where rolname = ?', [$role]) !== null;
     }
 
-    public function ensureRole(string $role, string $password): void
+    public function ensureRole(string $role, string $password, ?int $connectionLimit = null): void
     {
         $name = $this->identifier($role);
         $verifier = $this->pdo()->quote(self::scramVerifier($password));
+        $limit = $connectionLimit === null ? '' : ' connection limit '.max(1, $connectionLimit);
 
         if ($this->roleExists($role)) {
             $this->assertUnprivileged($role);
-            $this->exec("alter role {$name} login password {$verifier}", 'alter_role', detail: false);
+            $this->exec("alter role {$name} login{$limit} password {$verifier}", 'alter_role', detail: false);
 
             return;
         }
 
         $this->exec(
-            "create role {$name} login nosuperuser nocreatedb nocreaterole noreplication nobypassrls password {$verifier}",
+            "create role {$name} login nosuperuser nocreatedb nocreaterole noreplication nobypassrls{$limit} password {$verifier}",
             'create_role',
             detail: false,
         );
@@ -337,6 +338,54 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
         );
 
         return (int) ($row['sessions'] ?? 1);
+    }
+
+    public function labelDatabase(string $database, string $label): void
+    {
+        $this->exec('comment on database '.$this->identifier($database).' is '.$this->pdo()->quote($label), 'label_database');
+    }
+
+    public function strayDatabases(string $prefix): array
+    {
+        if (preg_match('/^[a-z_][a-z0-9_]{0,30}\z/', $prefix) !== 1) {
+            throw new ProvisioningException('invalid_prefix', 'The prefix of the databases must be a short lower case identifier.');
+        }
+
+        try {
+            $statement = $this->pdo()->prepare(
+                "select d.oid as oid, d.datname as name, coalesce(pg_catalog.shobj_description(d.oid, 'pg_database'), '') as label,
+                        (select count(*) from pg_catalog.pg_stat_activity a where a.datname = d.datname) as sessions
+                 from pg_catalog.pg_database d join pg_catalog.pg_roles r on r.oid = d.datdba
+                 where r.rolname = d.datname and d.datname ~ ? order by d.datname",
+            );
+            $statement->execute(['^'.$prefix.'[a-z0-9]{16}$']);
+            $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {
+            throw new ProvisioningException('catalog_unreadable', 'The cluster catalog could not be read (SQLSTATE '.$this->state($e).').');
+        }
+
+        $strays = [];
+
+        foreach ($rows as $row) {
+            try {
+                // The files of the database: readable by a superuser (or a role granted pg_stat_file) only.
+                $age = $this->row(
+                    "select floor(extract(epoch from now() - (pg_catalog.pg_stat_file('base/' || ?::text || '/PG_VERSION')).modification) / 60) as minutes",
+                    [(string) $row['oid']],
+                );
+            } catch (ProvisioningException) {
+                $age = null;
+            }
+
+            $strays[] = [
+                'name' => (string) $row['name'],
+                'label' => (string) $row['label'],
+                'age_minutes' => is_numeric($age['minutes'] ?? null) ? max(0, (int) $age['minutes']) : null,
+                'sessions' => (int) $row['sessions'],
+            ];
+        }
+
+        return $strays;
     }
 
     /**

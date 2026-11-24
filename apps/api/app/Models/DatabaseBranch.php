@@ -49,6 +49,15 @@ class DatabaseBranch extends Model
 
     public const STATUS_DELETED = 'deleted';
 
+    /** A disposable database (BranchManager::scratch): never listed, dropped by `branches:prune` once expired. */
+    public const STATUS_SCRATCH = 'scratch';
+
+    /** A disposable database found without a row, whose age the cluster would not tell: dropped on a later pass. */
+    public const STATUS_STRAY = 'stray';
+
+    /** @var list<string> the rows that are not branches anybody sees */
+    public const HIDDEN = [self::STATUS_DELETED, self::STATUS_SCRATCH, self::STATUS_STRAY];
+
     protected $table = 'database_branches';
 
     protected $guarded = [];

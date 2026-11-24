@@ -947,9 +947,11 @@
       "branch_merged": "Branch merged into the main database",
       "branch_merge_failed": "Branch merge refused or failed",
       "branch_merge_security_changes": "Branch merge that changed access rules or privileges",
-      "branch_deleted": "Database branch deleted"
+      "branch_deleted": "Database branch deleted",
+      "schema_cli_diff": "Schema diff computed by the CLI (files run in a disposable database)"
     },
     "actions": {
+      "declarative_schema": "Declarative schema",
       "created": "Creation",
       "updated": "Update",
       "deleted": "Deletion",
@@ -3926,7 +3928,7 @@
       "allow_destructive": "Allow destructive changes",
       "code": "{{count}} change(s) make the main database run functions or expressions written on the branch (function, check, index expression, default, generated column, policy): such code can read and write anything there.",
       "allow_code": "Allow the main database to run this code",
-      "security": "{{count}} change(s) weaken access rules: row level security switched off, policy dropped or replaced, grant to public or anon, SECURITY DEFINER function or function used by policies.",
+      "security": "{{count}} change(s) weaken access rules: row level security switched off, policy dropped, replaced or added as permissive, grant to another role than the owner, SECURITY DEFINER function or function used by policies.",
       "allow_security_changes": "Allow these security changes",
       "confirm": "Type “{{name}}” to confirm",
       "submit": "Merge into the main database",
@@ -5481,7 +5483,10 @@
       "payments_read": "read payments",
       "payments_write": "create payments",
       "studio_read": "Studio read (admin)",
-      "studio_write": "Studio write (admin)"
+      "studio_write": "Studio write (admin)",
+      "schema_read": "Declarative schema: read the schema and the types (CLI, admin)",
+      "schema_write": "Declarative schema: diff and push (CLI, admin)",
+      "branches": "Database branches (CLI, admin)"
     },
     "shown": {
       "title": "Copy your token",

@@ -466,7 +466,8 @@ class DatabaseBranchesTest extends AuthTestCase
             'add constraint notes.notes_no_overlap' => 'code',
             'add index notes.notes_lower_idx' => 'code',
             'add index notes.notes_some_idx' => 'code',
-            'add policy notes.notes_new' => 'code',
+            // A new PERMISSIVE policy lets more rows through: both agreements.
+            'add policy notes.notes_new' => 'codesecurity',
             'add table fresh.fresh' => 'code',
             // Opens something: its own agreement.
             'drop rls notes.notes' => 'security',
@@ -476,6 +477,8 @@ class DatabaseBranchesTest extends AuthTestCase
             'add policy notes.notes_read' => 'codesecurity',
             'add grant notes.anon:SELECT' => 'security',
             'add grant notes.public:INSERT' => 'security',
+            // A grant to any role but the owner, not only to `public` and `anon`.
+            'add grant notes.app_reader:SELECT' => 'security',
             // Neither.
             'add column notes.label' => '',
             'add column notes.amount' => '',
@@ -484,7 +487,6 @@ class DatabaseBranchesTest extends AuthTestCase
             'add constraint notes.notes_pkey' => '',
             'add constraint notes.notes_owner_fk' => '',
             'add index notes.notes_label_idx' => '',
-            'add grant notes.app_reader:SELECT' => '',
             'add table plain.plain' => '',
         ];
 
@@ -548,7 +550,8 @@ class DatabaseBranchesTest extends AuthTestCase
             'grant execute on function public.changed() to "app_role"',
         ], $changes['alter function public.changed()']['statements']);
         $this->assertTrue($changes['alter function public.changed()']['code']);
-        $this->assertFalse($changes['alter function public.changed()']['security']);
+        // Given to another role than its owner: an agreement of its own, whoever the role is.
+        $this->assertTrue($changes['alter function public.changed()']['security']);
 
         // SECURITY DEFINER: PUBLIC is revoked and never granted again, and the change is a security one.
         $this->assertSame([

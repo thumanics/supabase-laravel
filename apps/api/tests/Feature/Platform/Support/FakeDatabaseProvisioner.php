@@ -48,6 +48,21 @@ class FakeDatabaseProvisioner implements DatabaseProvisioner
     /** @var list<string> databases that still let every role connect */
     public array $open = [];
 
+    /** @var array<string, int|null> role => the connection limit it was given */
+    public array $limits = [];
+
+    /** @var array<string, list<string>> database => the extensions it was given */
+    public array $extensions = [];
+
+    /** @var array<string, string> database => label */
+    public array $labels = [];
+
+    /** @var array<string, int> database => minutes since it was created, when the cluster can tell */
+    public array $ages = [];
+
+    /** @var array<string, int> database => sessions connected */
+    public array $sessions = [];
+
     /** Sessions of another role found on a database that has just been closed. */
     public int $intruders = 0;
 
@@ -66,9 +81,10 @@ class FakeDatabaseProvisioner implements DatabaseProvisioner
         return isset($this->roles[$role]);
     }
 
-    public function ensureRole(string $role, string $password): void
+    public function ensureRole(string $role, string $password, ?int $connectionLimit = null): void
     {
         $this->maybeFail(__FUNCTION__);
+        $this->limits[$role] = $connectionLimit;
 
         if (! isset($this->roles[$role])) {
             $this->created['role']++;
@@ -97,6 +113,7 @@ class FakeDatabaseProvisioner implements DatabaseProvisioner
     {
         $this->maybeFail(__FUNCTION__);
         $this->secured[] = $database;
+        $this->extensions[$database] = $extensions;
     }
 
     public function copyDatabase(string $source, string $target, string $owner, string $sourceOwner): bool
@@ -176,6 +193,24 @@ class FakeDatabaseProvisioner implements DatabaseProvisioner
     public function foreignSessions(string $database, string $role): int
     {
         return $this->intruders;
+    }
+
+    public function labelDatabase(string $database, string $label): void
+    {
+        $this->labels[$database] = $label;
+    }
+
+    public function strayDatabases(string $prefix): array
+    {
+        $strays = [];
+
+        foreach ($this->databases as $database => $owner) {
+            if ($owner === $database && preg_match('/^'.preg_quote($prefix, '/').'[a-z0-9]{16}\z/', $database) === 1) {
+                $strays[] = ['name' => $database, 'label' => $this->labels[$database] ?? '', 'age_minutes' => $this->ages[$database] ?? null, 'sessions' => $this->sessions[$database] ?? 0];
+            }
+        }
+
+        return $strays;
     }
 
     private function maybeFail(string $method): void

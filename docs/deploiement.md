@@ -53,6 +53,12 @@ coupée tant qu'elle n'est pas réglée. La liste complète est dans
 | Variable | Rôle |
 |---|---|
 | `ACCESS_TOKENS_RATE_LIMIT` | Requêtes par minute et par jeton d'accès personnel. |
+| `SCHEMA_PUSH` | `true` pour autoriser `supabase-laravel db push` (portée `schema:write`) à modifier la base principale. Désactivé par défaut ; c'est le seul interrupteur (`STUDIO_SCHEMA_WRITES` ne l'ouvre pas). Voir la section 5 ter. |
+| `DECLARATIVE_ALLOW_CODE_PUSH`, `DECLARATIVE_ALLOW_SECURITY_PUSH` | `false` par défaut. Un `db push` par jeton dont la différence porte le drapeau `code` (fonction, contrainte `CHECK`, valeur par défaut, index sur expression, règle d'accès…), respectivement `security` (RLS, règle d'accès, droits, `SECURITY DEFINER`), est refusé (403) tant que l'interrupteur correspondant est fermé, même si le client donne son accord. `php artisan schema:apply` n'est pas concerné. |
+| `SCHEMA_PATH`, `SCHEMA_MAX_FILES`, `SCHEMA_MAX_BYTES`, `SCHEMA_MAX_STATEMENTS` | Dossier des fichiers de schéma (`database/schema`) et bornes d'un envoi (2000 fichiers, 8 Mo, 20000 instructions). |
+| `SCHEMA_TIMEOUT_MS`, `SCHEMA_MAX_ROUNDS` | Bornes du chargement des fichiers dans la base jetable : durée totale à l'horloge (120000 ms) et nombre de tours de rejeu d'une instruction qui dépend d'un fichier lu plus tard (100). Chaque instruction reste sous `BRANCHES_STATEMENT_TIMEOUT_MS` et `BRANCHES_LOCK_TIMEOUT_MS`, renvoyés avant chacune. |
+| `SCHEMA_SCRATCH_TTL_MINUTES`, `BRANCHES_ORPHAN_MINUTES` | Durée de vie de la ligne de registre d'une base jetable (15 min) et âge à partir duquel `branches:prune` supprime une base jetable de cette installation qu'aucune ligne ne nomme (30 min). |
+| `SCHEMA_REFUSED_EXTENSIONS` | Extensions de la base principale qui ne sont **pas** recréées dans la base jetable (`dblink,postgres_fdw,file_fdw,http,pg_net` : elles atteignent le réseau ou les fichiers du serveur). |
 | `OAUTH_ENABLED`, `OAUTH_ISSUER` | Serveur OAuth 2.1. **Fixer `OAUTH_ISSUER`** à l'URL publique HTTPS de l'API (sinon l'émetteur vient d'`APP_URL`). |
 | `OAUTH_DYNAMIC_REGISTRATION`, `OAUTH_REGISTRATION_*` | Enregistrement dynamique des clients (MCP) et ses limites. |
 | `OAUTH_ACCESS_TOKEN_TTL`, `OAUTH_AUTH_CODE_TTL`, `OAUTH_REFRESH_TOKEN_DAYS` | Durées de vie. |
@@ -123,7 +129,9 @@ coupée tant qu'elle n'est pas réglée. La liste complète est dans
 Tâches planifiées ajoutées (lancées par le planificateur, rien à faire) :
 `oauth:prune` (horaire), `realtime:prune-broadcasts` (quotidienne),
 `supabase-storage:prune-uploads`, `branches:prune` (quotidienne, heure
-`BRANCHES_PRUNE_AT` : supprime la base et le rôle des branches expirées ; en
+`BRANCHES_PRUNE_AT` : supprime la base et le rôle des branches expirées, des
+bases jetables des schémas déclaratifs qu'un processus mort a laissées, et de
+celles de cette installation qu'aucune ligne du registre ne nomme ; en
 mode `registry`, celles de tous les projets), et en mode `registry` `projects:purge`,
 `projects:backup --all`, `projects:collect-usage` (heures `PROJECTS_BACKUP_AT`
 et `PROJECTS_USAGE_AT`).
@@ -229,6 +237,97 @@ suffit pas, et la supprimer dès la fin de l'essai.
 
 ---
 
+## 5 ter. Schémas déclaratifs et CLI
+
+Le schéma `public` se décrit en fichiers SQL versionnés (`database/schema` :
+`tables/<table>.sql`, `functions.sql`, `policies.sql`). Rien à migrer : la
+fonction réutilise les branches (section 5 bis).
+
+Prérequis : le **rôle d'administration du cluster** (`PLATFORM_ADMIN_DB_*`,
+`CREATEDB` et `CREATEROLE`) et la **base source fermée** de la section 5 bis.
+`pg_dump` n'est pas nécessaire. Avant d'appliquer, la **sauvegarde** de la
+section 5 bis doit fonctionner.
+
+| Commande | Effet |
+|---|---|
+| `php artisan schema:dump [--path=] [--clean]` | Écrit l'état actuel en fichiers. Deux exécutions de suite donnent les mêmes octets. Un fichier de `tables/` sans table correspondante est signalé et conservé ; `--clean` le supprime. |
+| `php artisan schema:diff [--path=] [--prune] [--json]` | Charge les fichiers dans une base jetable (supprimée à la fin, même en cas d'échec) et affiche ce qui manque à la base principale, avec les drapeaux `destructive`, `code`, `security`. Ne modifie rien. |
+| `php artisan schema:diff --write [--name=] [--migrations-path=]` | Écrit la différence dans `database/migrations/<date>_schema_<nom>.php` ; `down()` revient en arrière, ou lève une exception si la migration perd des données. **Voie recommandée en production** : relire la migration, puis `php artisan migrate`. |
+| `php artisan schema:apply [--path=] [--prune] [--allow-destructive] [--allow-code] [--allow-security] [--force]` | Applique comme une fusion de branche : sauvegarde, verrou du projet, une transaction. **Refusé en production sans `--force`.** |
+
+En mode `registry`, ajouter `--project=<ref>`.
+
+À savoir :
+
+- Les fichiers ne sont exécutés **que dans la base jetable**, sous un rôle sans
+  droit sur les autres bases. Avant toute exécution, une liste blanche refuse
+  tout ce qui n'est pas une définition : seuls passent `create` / `alter` /
+  `drop` de `table`, `index`, `function`, `procedure`, `policy`, `type`,
+  `sequence`, `view`, `grant` / `revoke` de droits sur un objet, et `comment`.
+  Sont refusés entre autres les commandes psql, `copy`, `do`, `select`,
+  `alter system`, les rôles, les bases, les extensions, `create table … as`.
+- La base principale ne reçoit que le SQL reconstruit depuis les catalogues de
+  la base jetable, jamais le texte des fichiers. **Ce SQL reste celui de
+  l'auteur des fichiers** : le corps des fonctions, les règles d'accès et les
+  droits y sont repris tels quels. Un `db push` par jeton revient donc à
+  exécuter le SQL du porteur du jeton sur la base principale ; d'où
+  `SCHEMA_PUSH`, puis `DECLARATIVE_ALLOW_CODE_PUSH` et
+  `DECLARATIVE_ALLOW_SECURITY_PUSH`, tous fermés par défaut.
+- Du code des fichiers peut s'exécuter dans la base jetable (une borne de
+  partition, une valeur par défaut ou un index évaluent une fonction). Elle est
+  donc bornée : rôle limité à une session, délais renvoyés avant chaque
+  instruction, durée totale et tours de rejeu plafonnés, tout dans une seule
+  transaction annulée à la fin (rien n'est jamais validé), sans les extensions
+  de `SCHEMA_REFUSED_EXTENSIONS`. Une instruction en échec est signalée par son
+  fichier, sa position et son code SQLSTATE ; le texte de l'erreur PostgreSQL
+  n'est écrit que dans le journal du serveur.
+- La base jetable est inscrite au registre des branches avant d'être créée
+  (statut `scratch`, jamais listée) : si le processus meurt, `branches:prune`
+  la supprime. La purge supprime aussi les bases jetables de cette installation
+  (étiquetées par un commentaire dérivé de `APP_KEY`) qu'aucune ligne ne nomme.
+- Le schéma `public` contient aussi les tables de la plateforme. **Une table ou
+  une fonction qu'aucun fichier ne déclare est laissée en place** ; `--prune`
+  demande explicitement de la supprimer (changement `destructive`).
+- La base jetable reçoit les autres schémas de la base principale avec leurs
+  fonctions (`auth.uid()` dans une règle d'accès) et les droits par défaut du
+  schéma `public`. Les tables, vues ou types d'un autre schéma ne sont pas
+  reproduits.
+- **Vues, déclencheurs et types personnalisés ne sont pas comparés** : ils
+  restent du ressort des migrations. Une fonction `SECURITY DEFINER` n'est
+  jamais redonnée à `PUBLIC` par le dump.
+
+### CLI `supabase-laravel` (`packages/cli`)
+
+Installation et exemples : `packages/cli/README.md`. La CLI parle à
+`/api/cli/v1`, réservé aux **jetons d'accès personnels** (une session de
+navigateur y est refusée) d'un **administrateur**, avec ces portées, absentes
+du serveur OAuth :
+
+| Portée | Ouvre |
+|---|---|
+| `schema:read` | `db dump`, `gen types` |
+| `schema:write` | `db diff` (les fichiers s'exécutent dans une base jetable du cluster ; chaque appel est journalisé, événement `schema.cli_diff`) et `db push` (en plus : `SCHEMA_PUSH=true`, et `DECLARATIVE_ALLOW_CODE_PUSH` / `DECLARATIVE_ALLOW_SECURITY_PUSH` selon les drapeaux de la différence) |
+| `branches` | `branches list | create | diff | merge | delete` (`merge` demande aussi `BRANCHES_MERGE=true`) |
+
+`studio:write` n'ouvre aucune de ces routes, et ces portées n'ouvrent pas le
+Studio. `db push` envoie les fichiers ; la base principale reçoit les
+définitions reconstruites depuis la base jetable, corps de fonctions, règles
+d'accès et droits compris : **un jeton `schema:write` avec `SCHEMA_PUSH=true`
+et les deux interrupteurs `DECLARATIVE_ALLOW_*` ouverts exécute le SQL de son
+porteur sur la base principale**. L'application exige la référence du projet
+(`confirm`), l'empreinte de la différence lue (`expected`) et les accords ;
+sans les interrupteurs serveur, les accords du client ne suffisent pas.
+
+**Compromis à connaître** : dans le Studio, créer, fusionner ou supprimer une
+branche demande une ré-authentification récente. Un jeton ne peut pas la
+fournir : la CLI la remplace par le nom de la branche retapé (ou `--yes`),
+l'empreinte de la différence pour la fusion, et la portée `branches`. Un jeton
+volé portant cette portée peut donc créer et supprimer des branches, et
+fusionner si `BRANCHES_MERGE=true`. Donner ces jetons avec une durée courte et
+une liste d'adresses IP autorisées.
+
+---
+
 ## 6. Points non vérifiés en conditions réelles
 
 À tester sur un environnement de préproduction avant la production :
@@ -246,3 +345,10 @@ suffit pas, et la supprimer dès la fin de l'essai.
   création est synchrone dans la requête), et fusion avec la vraie sauvegarde
   préalable (`backup:run` ou `projects:backup`) ; écran Studio › Branches dans
   un navigateur.
+- Schémas déclaratifs et CLI : `schema:diff` et `db push` avec un rôle
+  d'administration non superutilisateur et une base source fermée (les tests
+  tournent avec le superutilisateur local), sur un schéma contenant des vues,
+  des types personnalisés ou des tables hors de `public` ; la CLI contre une
+  vraie API (ses tests simulent `fetch`) ; le fichier d'identifiants sous
+  Windows, où les droits `0600` n'existent pas (il est dans le profil de
+  l'utilisateur).

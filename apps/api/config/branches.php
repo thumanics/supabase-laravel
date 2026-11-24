@@ -49,4 +49,9 @@ return [
 
     // Hour of the daily `branches:prune`.
     'prune_at' => env('BRANCHES_PRUNE_AT', '04:10'),
+
+    // `branches:prune` also drops the disposable databases of this
+    // installation (config/declarative.php) that no row of the registry
+    // names, once they are older than this.
+    'orphan_minutes' => max(1, (int) env('BRANCHES_ORPHAN_MINUTES', 30)),
 ];

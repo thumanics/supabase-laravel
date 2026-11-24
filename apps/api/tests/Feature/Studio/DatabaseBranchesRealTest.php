@@ -185,9 +185,10 @@ class DatabaseBranchesRealTest extends AuthTestCase
         $this->sql('select count(*) from pg_database', 'feature-a')->assertOk();
 
         $diff = $this->branches('GET', '/feature-a/diff')->assertOk()->assertJsonPath('data.destructive', 0)->assertJsonPath('data.source_changed', false);
-        // The policy and the function are code the main database will evaluate; the grant to PUBLIC opens the table.
+        // The policy and the function are code the main database will evaluate; the grant to PUBLIC opens the table,
+        // and so does a new PERMISSIVE policy.
         $this->assertGreaterThanOrEqual(2, $diff->json('data.code'));
-        $this->assertSame(1, $diff->json('data.security'));
+        $this->assertSame(2, $diff->json('data.security'));
         $read = (string) $diff->json('data.fingerprint');
         $this->assertSame(hash('sha256', (string) $diff->json('data.migration')), $read);
         $changes = array_map(static fn (array $change): string => $change['action'].' '.$change['kind'].' '.($change['table'] ?? '').'.'.$change['name'], $diff->json('data.changes'));
@@ -221,7 +222,7 @@ class DatabaseBranchesRealTest extends AuthTestCase
 
         $this->branches('POST', '/feature-a/merge', ['confirm' => 'feature-a', 'expected' => $read, 'allow_code' => true, 'allow_security_changes' => true])->assertOk()->assertJsonPath('data.backup', 'test-backup');
         $this->assertSame(1, $this->backups);
-        $this->assertSame(['add grant branch_notes.public:SELECT'], Activity::query()->where('event', 'branch.merge_security_changes')->sole()->properties['changes']);
+        $this->assertSame(['add policy branch_notes.branch_notes_read', 'add grant branch_notes.public:SELECT'], Activity::query()->where('event', 'branch.merge_security_changes')->sole()->properties['changes']);
         $this->assertTrue($this->mainHas('branch_notes'));
         $this->assertTrue((bool) DB::selectOne("select relrowsecurity as rls from pg_class where oid = 'public.branch_notes'::regclass")->rls);
         $this->assertSame(1, (int) DB::selectOne("select count(*) as total from pg_policies where tablename = 'branch_notes' and policyname = 'branch_notes_read'")->total);
@@ -315,13 +316,14 @@ class DatabaseBranchesRealTest extends AuthTestCase
         }
 
         $this->assertSame('codesecurity', $flags['add function .public.trap_sneak(integer)']);
-        $this->assertSame('code', $flags['add function .public.trap_plain()']);
+        // Granted to another role than its owner (not only to `public` or `anon`).
+        $this->assertSame('codesecurity', $flags['add function .public.trap_plain()']);
         $this->assertSame('code', $flags['add index trap_notes.trap_notes_lower_idx']);
         $this->assertSame('code', $flags['add index trap_notes.trap_notes_some_idx']);
         $this->assertSame('', $flags['add index trap_notes.trap_notes_title_idx']);
         $this->assertSame('code', $flags['add constraint trap_notes.trap_notes_checked']);
         $this->assertSame('code', $flags['add table trap_notes.trap_notes']);
-        $this->assertSame(1, $diff->json('data.security'));
+        $this->assertSame(2, $diff->json('data.security'));
 
         // The functions come with their rights; the SECURITY DEFINER one is never left to PUBLIC.
         $migration = (string) $diff->json('data.migration');
@@ -340,7 +342,7 @@ class DatabaseBranchesRealTest extends AuthTestCase
 
         $this->branches('POST', '/feature-c/merge', ['confirm' => 'feature-c', 'expected' => $read, 'allow_code' => true, 'allow_security_changes' => true])->assertOk();
         $this->assertTrue($this->mainHas('trap_notes'));
-        $this->assertSame(['add function public.trap_sneak(integer)'], Activity::query()->where('event', 'branch.merge_security_changes')->sole()->properties['changes']);
+        $this->assertSame(['add function public.trap_plain()', 'add function public.trap_sneak(integer)'], Activity::query()->where('event', 'branch.merge_security_changes')->sole()->properties['changes']);
 
         $may = static fn (string $role, string $function): bool => (bool) DB::selectOne('select has_function_privilege(?, ?, ?) as granted', [$role, $function, 'execute'])->granted;
         $this->assertFalse($may('public', 'public.trap_sneak(integer)'));
