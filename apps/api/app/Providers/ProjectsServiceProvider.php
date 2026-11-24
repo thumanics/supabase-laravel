@@ -8,10 +8,12 @@ use App\Platform\Provisioning\ArtisanProjectMigrator;
 use App\Platform\Provisioning\DatabaseProvisioner;
 use App\Platform\Provisioning\PostgresDatabaseProvisioner;
 use App\Platform\Provisioning\ProjectMigrator;
+use App\Projects\Auth\ProjectKeyManager;
 use App\Projects\ConsoleProject;
 use App\Projects\ProjectContext;
 use App\Projects\ProjectRegistry;
 use App\Projects\ProjectResolver;
+use App\Projects\ProjectSecrets;
 use App\Projects\Queue\ProjectJobContext;
 use App\Projects\Scheduling\ProjectEventMutex;
 use App\Projects\Scheduling\ProjectSchedulingMutex;
@@ -22,6 +24,7 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Queue;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use SupabaseLaravel\Auth\Services\KeyManager;
 
 /**
  * Hosting several projects (docs/conception-multi-projets.md). Registers the
@@ -37,6 +40,7 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->singleton(ProjectRegistry::class);
         $this->app->singleton(ProjectResolver::class);
         $this->app->singleton(ProjectJobContext::class);
+        $this->app->singleton(ProjectSecrets::class);
 
         // Scheduler locks named per project. Outside a project (and always in
         // single mode) they are the framework's cache locks, name for name.
@@ -55,6 +59,12 @@ class ProjectsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Signing keys of the project being served. Decided at each call: in
+        // single mode, and for a project without a keyring of its own, these
+        // are the keys of the database, as before. Bound here,
+        // once every provider is registered: the binding of the package is replaced.
+        $this->app->singleton(KeyManager::class, ProjectKeyManager::class);
+
         // The hook is static on the queue: it reads the application of the moment.
         Queue::createPayloadUsing(static fn (?string $connection, ?string $queue, array $payload): array => app()->bound(ProjectJobContext::class)
             ? app(ProjectJobContext::class)->payload($payload)

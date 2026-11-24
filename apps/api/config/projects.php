@@ -1,5 +1,6 @@
 <?php
 
+use App\Projects\ProjectSecrets;
 use Illuminate\Support\Str;
 use SupabaseLaravel\Realtime\Broadcasting\ChangeDispatcher;
 use SupabaseLaravel\Realtime\Broadcasting\PayloadBuilder;
@@ -11,7 +12,7 @@ use SupabaseLaravel\Webhooks\Delivery\ChangeWebhookConsumer;
 | Hosting several isolated projects on one installation
 |--------------------------------------------------------------------------
 |
-| See docs/conception-multi-projets.md. Steps 1 to 6 of the delivery plan.
+| See docs/conception-multi-projets.md. Steps 1 to 9 of the delivery plan.
 | In single mode the current installation stays the one and only project.
 |
 */
@@ -80,6 +81,7 @@ return [
         PayloadBuilder::class => 'flush',
         ChangeDispatcher::class => 'flush',
         ChangeWebhookConsumer::class => 'flush',
+        ProjectSecrets::class => 'flush',
     ],
 
     /*
@@ -120,6 +122,37 @@ return [
         'queue' => env('PROJECTS_PROVISIONING_QUEUE'),
         /* Days between projects:delete and the purge of the database, role and files. */
         'purge_after_days' => max(0, (int) env('PROJECTS_PURGE_AFTER_DAYS', 30)),
+    ],
+
+    /*
+    | Access tokens (registry mode) carry the reference of their project and
+    | are refused anywhere else. The installation registered as project 1
+    | still accepts its own tokens issued before (no `ref` claim) unless this
+    | is true: turn it on one token lifetime after the switch.
+    */
+    'auth' => [
+        'installation_requires_ref' => (bool) env('PROJECTS_INSTALLATION_REQUIRE_REF', false),
+    ],
+
+    /*
+    | API keys of the projects (`projects:key:create`): a presented key must
+    | be a live key of the project of the host. true: every request to a
+    | project must present one.
+    */
+    'api_keys' => [
+        'required' => (bool) env('PROJECTS_API_KEYS_REQUIRED', false),
+    ],
+
+    /*
+    | Realtime (registry mode). A project other than the installation only
+    | broadcasts to its own Phoenix tenant (`projects:realtime-tenant`); a
+    | shared Pusher / Soketi application is switched off for it unless
+    | `allow_shared_broadcaster`. `projects:realtime-listen` checks the list
+    | of the active projects every `refresh` seconds.
+    */
+    'realtime' => [
+        'allow_shared_broadcaster' => (bool) env('PROJECTS_REALTIME_SHARED_BROADCASTER', false),
+        'refresh' => max(1, (int) env('PROJECTS_REALTIME_REFRESH', 30)),
     ],
 
     /* Pattern of the reference of a project: also its sub-domain. */

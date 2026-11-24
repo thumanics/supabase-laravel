@@ -53,7 +53,7 @@ class PhoenixAuthController extends Controller
 
         return new JsonResponse(['data' => [
             'enabled' => true,
-            'url' => (string) config('chat.phoenix.ws_url'),
+            'url' => $phoenix->wsUrl(),
             'user_id' => $user->getKey(),
             'topics' => $granted['topics'],
             'presence' => (object) $granted['presence'],

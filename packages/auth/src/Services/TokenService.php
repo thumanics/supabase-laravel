@@ -181,6 +181,13 @@ class TokenService
         $event = new CustomizingAccessToken($user, $session, $claims);
         event($event);
 
+        // The project the token belongs to (several projects on one
+        // installation): set after the hooks, which can never change it.
+        $ref = config('supabase-auth.jwt.ref');
+        if (is_string($ref) && $ref !== '') {
+            $event->claims['ref'] = $ref;
+        }
+
         return ['token' => $this->jwt->encode($event->claims), 'claims' => $event->claims];
     }
 

@@ -33,7 +33,7 @@ class KeysCommand extends Command
 
         $this->table(
             ['kid', 'status', 'alg', 'activated', 'retired'],
-            SigningKey::query()->orderByDesc('created_at')->get()->map(fn (SigningKey $key) => [
+            $keys->all()->map(fn (SigningKey $key) => [
                 $key->id, $key->status, $key->algorithm,
                 $key->activated_at?->toDateTimeString() ?? '-',
                 $key->retired_at?->toDateTimeString() ?? '-',

@@ -85,6 +85,16 @@ class Jwt
         if (($claims['iss'] ?? null) !== config('supabase-auth.jwt.issuer')) {
             return null;
         }
+        // Several projects on one installation: a token only counts in the
+        // project it names, even if the signing key were shared. A token
+        // without the claim is refused when the project requires it.
+        $ref = config('supabase-auth.jwt.ref');
+        if (is_string($ref) && $ref !== '') {
+            $claimed = $claims['ref'] ?? null;
+            if ($claimed === null ? (bool) config('supabase-auth.jwt.ref_required', true) : $claimed !== $ref) {
+                return null;
+            }
+        }
         $aud = $claims['aud'] ?? null;
         $expectedAud = config('supabase-auth.jwt.audience');
         if ($expectedAud !== null && ! in_array($expectedAud, (array) $aud, true)) {

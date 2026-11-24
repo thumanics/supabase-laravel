@@ -16,6 +16,7 @@ use App\Http\Middleware\InvalidateMenuCache;
 use App\Http\Middleware\RecordApiMetrics;
 use App\Http\Middleware\ResolveProject;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\VerifyProjectApiKey;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -100,6 +101,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // config (CORS origins, session cookie, database). No-op in single mode.
         // Prepended last on purpose: it must run before HandleCors.
         $middleware->prepend(ResolveProject::class);
+        // After every global middleware (HandleCors included): the API key of a project.
+        $middleware->append(VerifyProjectApiKey::class);
 
         $middleware->alias([
             'auth' => Authenticate::class,

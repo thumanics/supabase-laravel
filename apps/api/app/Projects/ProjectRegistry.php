@@ -102,7 +102,7 @@ class ProjectRegistry
             corsOrigins: array_values($origins->where('kind', 'cors')->pluck('origin')->all()),
             statefulDomains: array_values($origins->where('kind', 'stateful')->pluck('origin')->all()),
             realtimeTenant: $record->realtime_tenant,
-            domains: array_values($record->domains->pluck('host')->all()),
+            domains: array_values($record->domains->sortByDesc('is_primary')->pluck('host')->all()),
         );
     }
 

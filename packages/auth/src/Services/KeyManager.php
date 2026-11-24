@@ -35,6 +35,16 @@ class KeyManager
 
     public function generateStandby(): SigningKey
     {
+        return SigningKey::query()->create($this->material());
+    }
+
+    /**
+     * A fresh ES256 key, not stored: the attributes of a standby SigningKey.
+     *
+     * @return array{status: string, algorithm: string, private_key: string, public_jwk: array<string, string>}
+     */
+    protected function material(): array
+    {
         $resource = openssl_pkey_new([
             'curve_name' => 'prime256v1',
             'private_key_type' => OPENSSL_KEYTYPE_EC,
@@ -46,7 +56,7 @@ class KeyManager
 
         $details = openssl_pkey_get_details($resource);
 
-        return SigningKey::query()->create([
+        return [
             'status' => SigningKey::STANDBY,
             'algorithm' => 'ES256',
             'private_key' => $pem,
@@ -56,7 +66,7 @@ class KeyManager
                 'x' => self::base64url(str_pad($details['ec']['x'], 32, "\0", STR_PAD_LEFT)),
                 'y' => self::base64url(str_pad($details['ec']['y'], 32, "\0", STR_PAD_LEFT)),
             ],
-        ]);
+        ];
     }
 
     /**
@@ -105,6 +115,16 @@ class KeyManager
             ->whereIn('status', [SigningKey::CURRENT, SigningKey::PREVIOUS, SigningKey::STANDBY])
             ->orderByRaw("case status when 'current' then 0 when 'previous' then 1 else 2 end")
             ->get();
+    }
+
+    /**
+     * Every key, the most recent first (the `list` of the keys command).
+     *
+     * @return Collection<int, SigningKey>
+     */
+    public function all(): Collection
+    {
+        return SigningKey::query()->orderByDesc('created_at')->get();
     }
 
     /**

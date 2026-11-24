@@ -171,7 +171,7 @@ Aucune donnée ni aucun fichier n'est déplacé ; les appareils hors ligne garde
 | 11 | Exploitation : sauvegarde par projet, restauration ciblée, consommation | L | Restauration d'un projet sans toucher aux autres |
 | 12 | API de gestion (n° 20), plans et facturation, domaines personnalisés | L | — |
 
-**Statut** : étapes 1 à 6 réalisées (étapes 5 et 6 : voir « Files, planificateur et provisionnement » ci-dessous). Restent les étapes 7 à 12.
+**Statut** : étapes 1 à 9 réalisées (étapes 5 et 6 : voir « Files, planificateur et provisionnement » ; étapes 7 à 9 : voir « Stockage, temps réel et auth par projet » ci-dessous). Restent les étapes 10 à 12.
 
 Les étapes 1 à 4 sont livrables seules et laissent l'installation actuelle intacte. Un second client peut être hébergé à partir de l'étape 6, une fois les étapes 7 et 8 faites.
 
@@ -188,9 +188,9 @@ Mode `PROJECTS_MODE=single` par défaut : aucune lecture du registre, aucune con
 **Reste à traiter** (étapes suivantes) :
 - `PlatformSettings`, `PlatformFeatures`, `AuthSettings` : singletons qui mémorisent la configuration d'origine ; sûrs avec la restauration complète de la configuration, mais `AuthSettings::$defaults` est figé à la première résolution (ne pas la résoudre à l'intérieur d'un projet).
 - Étape 5 (faite pour le contexte des tâches et du planificateur) : `failed_jobs`, `job_batches` et l'historique `job_statuses` sont écrits dans la base du projet de la tâche : le worker entre dans le projet avant tout autre écouteur de `JobProcessing`, et une tâche refusée parce que son projet est suspendu, en création ou en cours de suppression échoue elle aussi à l'intérieur de son contexte (`failed()`, `JobFailed`, `failed_jobs`). Une tâche dont le projet est inconnu, purgé ou jamais construit, ou sans référence quand `PROJECTS_QUEUE_REQUIRE_REF=true`, n'a aucune base où échouer : elle est supprimée de la file et journalisée (uuid, référence, classe, jamais la charge utile), sans `failed()` ni `failed_jobs` dans l'installation ; étiquette Horizon et limiteur de files par projet restent à faire.
-- Étape 7 : `UrlSigner` (clé tirée d'`APP_KEY`), chemins des médias.
-- Étape 8 : `NotificationListener`, `SubscriptionStore`, `OutboxRepository`, `VectorSchema`, `EmbeddingManager`, `ReadReplica` (connexion unique, un `LISTEN`).
-- Étape 9 : `KeyManager` / `TokenService` (clés par base : suffisantes, `iss` déjà par projet) et claim `ref`.
+- Étape 7 (faite) : `UrlSigner` a une clé et un claim `ref` par projet ; les médias suivent les disques.
+- Étape 8 (faite pour le temps réel) : `NotificationListener`, `SubscriptionStore`, `OutboxRepository` résolvent leur connexion à chaque appel et tournent dans un processus par projet (`projects:realtime-listen`). `VectorSchema`, `EmbeddingManager`, `ReadReplica` : **non vérifié**.
+- Étape 9 (faite) : `KeyManager` est remplacé par `ProjectKeyManager` (trousseau du projet), `TokenService` ajoute le claim `ref`, `Jwt` le vérifie.
 - Statiques à sens unique, sans état de projet : `PlatformSettings::$registry`, `PlatformFeatures::$catalogue`, `DefaultClaimsProvider::$extensions`, `PendingKey`, `MenuResource::$roleDisplayNamesCache` (noms de rôles, **à vider**), `LogDrainBuffer` (seuils et mémo), `UserObserver`/`MenuObserver` (compteurs de transaction).
 - Un store de cache `array` ou `file` n'est pas isolé par projet : utiliser Redis (ou la base) dès que `PROJECTS_MODE=registry`.
 
@@ -235,8 +235,52 @@ En mode `single`, rien de ce qui suit n'agit : aucune clé ajoutée aux tâches,
 **Reste à faire après l'étape 6** :
 - **Préalable à la première création** : fermer les bases antérieures, `REVOKE CONNECT ON DATABASE <plateforme> FROM PUBLIC` et de même pour la base du projet 1 (après `GRANT CONNECT` à leur propre rôle). Le rôle d'un projet est membre de `anon`, `authenticated` et `service_role`, qui ont des droits sur les tables de **chaque** base de projet : dans une base ouverte à `PUBLIC` il lirait les données d'un autre client. `projects:create` et `POST /projects` refusent donc (`cluster_open`, 409) tant que la base plateforme, celle de l'installation ou celle d'un projet du registre accepte encore tous les rôles. Les bases du cluster hors registre ne sont pas contrôlées.
 - Migrations d'un nouveau projet sous son rôle non superutilisateur : vérifiées sur le cluster local des tests (rôles communs déjà présents, sans `pgvector`) ; **non vérifié** avec `pgvector` (`PROJECTS_DB_EXTENSIONS=vector`) ni sur un cluster vierge, où les rôles communs doivent être créés par un rôle `CREATEROLE` avant la première création.
-- Premier administrateur du projet, `jwt_issuer` et clés par projet (étape 9), fichiers (étape 7), sauvegarde finale avant purge (étape 11), limite de connexions par rôle, étiquette Horizon et limiteur de files par projet.
+- Premier administrateur du projet, sauvegarde finale avant purge (étape 11), limite de connexions par rôle, étiquette Horizon et limiteur de files par projet. (`jwt_issuer`, trousseau de signature et secret temps réel sont créés avec le projet depuis l'étape 9.)
 - Les colonnes `timestamptz` du registre sont écrites sans fuseau : avec un serveur PostgreSQL qui n'est pas en UTC, `purge_after` relu en PHP est décalé du fuseau du serveur (la sélection SQL de la purge reste cohérente).
+
+### Stockage, temps réel et auth par projet (étapes 7 à 9, réalisées)
+
+En mode `single`, rien de ce qui suit n'agit : pas de claim `ref`, clés de signature de la table `auth_signing_keys`, `UrlSigner` et `PhoenixRealtime` inchangés, en-tête `apikey` ignoré, `projects:realtime-listen` est `realtime:listen`.
+
+**L'installation (projet 1)** est reconnue par sa référence (celle que `platform:install` a dérivée de sa base). Elle garde ce qu'elle a signé avant le registre : ses clés de signature en base, sa clé d'URL signée, son locataire et son secret Phoenix, son diffuseur. Tout autre projet a les siens.
+
+**Stockage (étape 7)**
+- Disques locaux : racine du projet (étape 2). Disques `s3` (S3, MinIO) : `root` = `<root du disque>/projects/<ref>` (`ProjectContext::objectPrefix`), disque reconstruit à l'entrée et à la sortie. L'installation n'a pas de préfixe.
+- Médias (Spatie) : chemins `{id}/…` sur un disque déjà propre au projet (racine ou préfixe) : pas de générateur de chemins dédié.
+- URL signées et jetons d'envoi signés (`packages/storage`, `UrlSigner`) : `supabase-storage.signing_scope` = référence du projet ; clé = HMAC de la clé de l'installation par la référence, claim `ref` ajouté (jamais repris de l'appelant) et vérifié. Une URL signée de A est refusée par B et par l'installation, même seau et même nom.
+- Point d'accès S3 et clés S3 (n° 19) : les clés et leurs secrets sont dans la base et le coffre du projet ; la signature SigV4 couvre l'en-tête `Host`. Rien n'a été ajouté.
+- `storage:prune-orphans` et les autres purges : lancées par le planificateur du projet (`PROJECT_REF`), donc sur sa base et ses disques.
+- Purge d'un projet : en plus de `<racine>/projects/<ref>`, le préfixe `projects/<ref>` de chaque disque `s3` qui a un seau, depuis l'installation seulement (jamais depuis un projet), puis les secrets et les clés d'API du projet.
+- Sauvegardes (`backup:run`, spatie) : la base est celle du projet (connexion réécrite) ; l'archive va sur le disque de sauvegarde, donc sous la racine ou le préfixe du projet ; le répertoire temporaire et les fichiers sources sont ceux du projet. pgBackRest reste par cluster (étape 11).
+
+**Temps réel (étape 8)**
+- Un locataire Phoenix par projet : `realtime_tenant` du registre (un libellé d'hôte) et le secret `realtime_jwt_secret` (`project_secrets`, créé avec le projet). `PhoenixRealtime` envoie à l'adresse `CHAT_PHOENIX_URL` avec l'en-tête `Host` du locataire (premier libellé remplacé), signe diffusions et jetons avec le secret du projet, ajoute `ref` au jeton et donne au navigateur l'adresse du socket du locataire.
+- Sans locataire ou sans secret : pas de temps réel pour ce projet (`enabled: false`, rien n'est envoyé, rien n'est signé). Jamais le locataire ni le secret de l'installation.
+- Diffuseur partagé (Pusher, Soketi, Reverb : `private-user.5` serait le même canal partout) : coupé pour tout projet autre que l'installation (`broadcasting.default` = `null`), sauf `PROJECTS_REALTIME_SHARED_BROADCASTER=true`.
+- `php artisan projects:realtime-listen` (**à lancer à la place de `realtime:listen`** ; le service `realtime-listener` appelle encore l'ancienne commande) : un processus `realtime:listen` par projet actif, lancé avec `PROJECT_REF` ; la liste est relue toutes les `PROJECTS_REALTIME_REFRESH` secondes (30) : écouteur d'un nouveau projet démarré, d'un projet suspendu ou supprimé arrêté, écouteur mort relancé. `--drain` : les changements en attente de chaque projet actif, dans son contexte, puis sortie.
+- Outbox, abonnements, messages de `realtime.send()` (n° 18), relecture : dans la base du projet. Autorisation des canaux privés (`/api/broadcasting/phoenix`) : dans la requête, donc dans le projet.
+- `php artisan projects:realtime-tenant {ref} [--tenant=] [--show-secret] [--off]` : fixe le locataire (la référence par défaut, unique) et affiche le secret sur demande. **Le locataire lui-même est créé sur le serveur Phoenix par l'exploitant** (nom, secret, base du projet) : non automatisé, **non vérifié** sur un serveur réel.
+
+**Auth (étape 9)**
+- `iss` = `jwt_issuer` du projet, fixé à la création (l'émetteur de l'installation avec l'hôte du projet) ; à défaut il est dérivé du domaine principal.
+- Claim `ref` : ajouté par `TokenService` après les hooks (un hook ne peut pas le changer), vérifié par `Jwt::decode`. Un jeton de A est refusé par B même avec la même clé et le même émetteur ; un jeton sans `ref` est refusé partout sauf sur l'installation, qui accepte encore ses jetons d'avant le registre. `PROJECTS_INSTALLATION_REQUIRE_REF=true` ferme cette tolérance (à activer une durée de vie de jeton après la bascule).
+- Clés de signature : trousseau ES256 du projet dans `project_secrets` (`jwt_keys`, chiffré avec `APP_KEY`), créé avec le projet. `App\Projects\Auth\ProjectKeyManager` signe, vérifie et publie le JWKS avec ce trousseau ; rien n'est écrit dans `auth_signing_keys`. Rotation : `PROJECT_REF=<ref> php artisan supabase-auth:keys rotate` (verrou de ligne sur le secret). Un projet sans trousseau (l'installation) garde les clés de sa base.
+- Clés d'API : table `project_api_keys` du registre (migration `2026_11_24_100000` : **relancer `platform:install`**). `sl_pk_…` (publiable) et `sl_sk_…` (secrète), sha256 seul stocké, préfixe de 14 caractères, expiration, révocation immédiate. `projects:key:create {ref} {name} [--kind=publishable|secret] [--expires=]`, `projects:key:list {ref}`, `projects:key:revoke {prefix}`.
+- Middleware global `VerifyProjectApiKey` (après `HandleCors`) : une clé présentée (`apikey`, ou `Authorization: Bearer sl_pk_…`) doit être une clé vivante du projet de l'hôte, sinon 401 `invalid_api_key`. Elle n'est pas exigée (décision du début), sauf `PROJECTS_API_KEYS_REQUIRED=true` (401 `api_key_required`). Une valeur `apikey` qui n'a pas la forme d'une clé de projet est ignorée. Le client JavaScript envoie déjà `apikey` (option `apiKey`).
+- Jetons personnels (`sl_pat_`), jetons OAuth, clés S3 : stockés dans la base du projet, donc isolés par la base (pas de contrôle supplémentaire). Clés de plateforme (`sl_plk_`) : hôte console seulement.
+
+**Reste à faire après l'étape 9** :
+- La clé secrète identifie un appel serveur mais **ne donne pas** le rôle `service_role` : à décider avec l'étape 10. Pas d'endpoint `/platform/v1` pour les clés ni pour le locataire temps réel.
+- Création du locataire Phoenix par l'API du serveur ; domaine `*.rt.exemple.com` ; émetteurs tiers pour le temps réel.
+- URL publique des fichiers d'un projet sur un disque local `public` : `/storage` pointe sur le répertoire de l'installation ; il faut un alias par hôte dans Nginx (ou un disque objet).
+- Restauration d'une sauvegarde par projet (étape 11).
+- `projects:realtime-listen --drain` enchaîne les projets dans un seul processus : le consommateur Phoenix du chat est choisi à la première résolution ; le mode normal (un processus par projet) n'a pas cette limite.
+- Jetons sans état tirés d'`APP_KEY` hors stockage : la preuve de travail du captcha (`PowCaptcha`) reste valable d'un projet à l'autre (sans effet sur les données) ; le curseur de synchronisation porte déjà l'oid de la base.
+- Trousseau et secrets chiffrés avec `APP_KEY` : la « clé de chiffrement par projet » des décisions n'est pas faite.
+- Les secrets d'un projet (trousseau, secret temps réel) sont lus dans le registre à la demande et oubliés à chaque entrée et sortie de projet : en mode `registry`, une requête qui vérifie ou signe un jeton, ou qui présente une clé d'API, ouvre la connexion `platform`. À mettre en cache chiffré (comme le mot de passe de base dans `ProjectRegistry`) si le nombre de connexions devient un problème.
+- L'installation est reconnue par l'hôte, le port et le nom de sa base : si l'un change après `platform:install` (PgBouncer, nouvel hôte), elle est traitée comme un projet ordinaire (plus de temps réel sans locataire, jetons et URL signées d'avant refusés) : relancer `platform:install` ne suffit pas, il faut mettre à jour sa ligne du registre.
+- `realtime.terminate.connection` (coupure des connexions Pusher d'un compte banni) nomme sa connexion : sur une application Pusher partagée, un projet couperait les connexions du même identifiant d'un autre projet. Sans objet avec Phoenix.
+- Liens signés de Laravel (`URL::temporarySignedRoute` : archives de sauvegarde, exports, vérification d'e-mail) : la signature couvre l'URL complète, donc l'hôte du projet ; rien n'a été changé.
 
 ## 11. Risques
 

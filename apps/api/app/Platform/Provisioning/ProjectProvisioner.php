@@ -5,17 +5,21 @@ declare(strict_types=1);
 namespace App\Platform\Provisioning;
 
 use App\Models\Platform\PlatformProject;
+use App\Models\Platform\ProjectApiKey;
 use App\Models\Platform\ProjectDomain;
 use App\Models\Platform\ProjectOperation;
 use App\Models\Platform\ProjectOrigin;
 use App\Models\Platform\ProjectSecret;
+use App\Projects\Auth\ProjectKeyManager;
 use App\Projects\Project;
 use App\Projects\ProjectContext;
 use App\Projects\ProjectRegistry;
+use App\Projects\ProjectSecrets;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Filesystem\FilesystemManager;
 use Illuminate\Support\Carbon;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -93,7 +97,10 @@ class ProjectProvisioner
             throw new ProvisioningException('invalid_host', 'The console host cannot be the host of a project.');
         }
 
-        if (PlatformProject::query()->where('ref', $ref)->exists()) {
+        // The reference of the installation is never given to a new project
+        // (it would be treated as the installation: no S3 prefix, its signing
+        // key and realtime secret), even if its row left the registry.
+        if ($ref === $this->context->base()->ref || PlatformProject::query()->where('ref', $ref)->exists()) {
             throw new ProvisioningException('ref_taken', 'A project already has this reference.');
         }
 
@@ -134,7 +141,14 @@ class ProjectProvisioner
                 'db_username' => $role,
                 'db_password' => bin2hex(random_bytes(24)),
                 'db_read_host' => $readHost === '' ? null : $readHost,
+                'jwt_issuer' => Project::issuerFor($host, (string) $this->config->get('supabase-auth.jwt.issuer')),
             ]);
+
+            // Its own signing keyring (its JWKS) and the secret of its future
+            // realtime tenant: never the ones of the installation.
+            $secrets = app(ProjectSecrets::class);
+            $secrets->put($project->id, ProjectSecrets::JWT_KEYS, app(ProjectKeyManager::class)->newKeyring());
+            $secrets->put($project->id, ProjectSecrets::REALTIME_JWT_SECRET, bin2hex(random_bytes(32)));
 
             ProjectDomain::query()->create(['project_id' => $project->id, 'host' => $host, 'kind' => 'platform', 'is_primary' => true]);
 
@@ -417,6 +431,8 @@ class ProjectProvisioner
             return;
         }
 
+        $this->purgeObjects($project);
+
         $directory = $base.DIRECTORY_SEPARATOR.'projects'.DIRECTORY_SEPARATOR.$project->ref;
 
         if ($project->storage_root !== null && rtrim($project->storage_root, '/\\') !== $directory) {
@@ -428,6 +444,35 @@ class ProjectProvisioner
         }
     }
 
+    /**
+     * The prefix `projects/<ref>` of every object store (S3 disk with a
+     * bucket): only that prefix, on the disk as the installation sees it.
+     */
+    private function purgeObjects(PlatformProject $project): void
+    {
+        $prefix = ProjectContext::objectPrefix($this->registry->toProject($project));
+
+        if ($this->context->depth() !== 0 || ! str_ends_with($prefix, '/'.$project->ref)) {
+            throw new ProvisioningException('delete_files', 'The objects of a project are only deleted from outside any project.');
+        }
+
+        foreach ((array) $this->config->get('filesystems.disks', []) as $name => $disk) {
+            if (! is_array($disk) || ($disk['driver'] ?? null) !== 's3' || trim((string) ($disk['bucket'] ?? '')) === '') {
+                continue;
+            }
+
+            try {
+                $deleted = app(FilesystemManager::class)->disk((string) $name)->deleteDirectory($prefix);
+            } catch (Throwable) {
+                $deleted = false;
+            }
+
+            if (! $deleted) {
+                throw new ProvisioningException('delete_files', "The objects of the project could not be deleted from the disk {$name}.");
+            }
+        }
+    }
+
     private function stepPurgeFinish(PlatformProject $project): void
     {
         $this->forget($project);
@@ -436,6 +481,7 @@ class ProjectProvisioner
         ProjectDomain::query()->where('project_id', $project->id)->delete();
         ProjectOrigin::query()->where('project_id', $project->id)->delete();
         ProjectSecret::query()->where('project_id', $project->id)->delete();
+        ProjectApiKey::query()->where('project_id', $project->id)->delete();
 
         $project->forceFill(['status' => Project::STATUS_DELETED, 'db_password' => null, 'purge_after' => null])->save();
     }

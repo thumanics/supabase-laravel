@@ -7,4 +7,6 @@ return [
     'project_provisioning' => 'Este projeto está a ser criado, tente novamente dentro de alguns minutos.',
     'project_unavailable' => 'Este projeto está indisponível.',
     'project_header_refused' => 'O cabeçalho X-Project-Ref não é aceite.',
+    'invalid_api_key' => 'A chave de API não é uma chave válida deste projeto.',
+    'api_key_required' => 'É necessária uma chave de API deste projeto.',
 ];

@@ -61,6 +61,15 @@ class ProjectContext
         return $first !== null ? Project::fromConfigArray($first) : Project::fromConfig($this->config);
     }
 
+    /**
+     * Is the project the installation itself (the one `platform:install`
+     * registered)? What it signed before the registry existed stays valid.
+     */
+    public function isInstallation(Project $project): bool
+    {
+        return $project->ref === $this->base()->ref;
+    }
+
     public function current(): Project
     {
         $frame = end($this->frames);
@@ -121,6 +130,7 @@ class ProjectContext
             $this->applyCachePrefix($project->cachePrefix ?? (string) data_get($frame['config'], 'cache.prefix', '').'p_'.$project->ref.'_');
             $this->frames[$index]['disks'] = $this->applyStorage($project);
             $this->applyHttp($project);
+            $this->applyRealtime($project);
             $this->resetProcessState();
             $this->applySettings();
         } catch (Throwable $e) {
@@ -252,11 +262,30 @@ class ProjectContext
             ? rtrim($project->storageRoot, '/\\')
             : ($base === '' ? null : $base.DIRECTORY_SEPARATOR.'projects'.DIRECTORY_SEPARATOR.$project->ref);
 
-        if ($base === '' || $root === null || $root === $base) {
-            return [];
+        $moved = [];
+
+        // Whatever its directories, a project other than the installation
+        // has its own prefix on the object stores (S3, MinIO: one bucket for
+        // all) and its own key and claim for the signed URLs
+        // (packages/storage UrlSigner).
+        if (! $this->isInstallation($project)) {
+            foreach ((array) $this->config->get('filesystems.disks', []) as $name => $disk) {
+                if (is_array($disk) && ($disk['driver'] ?? null) === 's3') {
+                    $this->config->set("filesystems.disks.{$name}.root", ltrim(trim((string) ($disk['root'] ?? ''), '/').'/'.self::objectPrefix($project), '/'));
+                    $moved[] = (string) $name;
+                }
+            }
+
+            $this->config->set('supabase-storage.signing_scope', $project->ref);
         }
 
-        $moved = [];
+        if ($base === '' || $root === null || $root === $base) {
+            if ($moved !== []) {
+                $this->app->make(FilesystemManager::class)->forgetDisk($moved);
+            }
+
+            return $moved;
+        }
 
         foreach ((array) $this->config->get('filesystems.disks', []) as $name => $disk) {
             $current = is_array($disk) ? (string) ($disk['root'] ?? '') : '';
@@ -273,7 +302,28 @@ class ProjectContext
             $this->app->make(FilesystemManager::class)->forgetDisk($moved);
         }
 
+        // Backups: the scratch directory and the files of the project only;
+        // the archives follow the disks (local root or object prefix above).
+        $temporary = (string) $this->config->get('backup.backup.temporary_directory', '');
+        if ($temporary !== '' && str_starts_with($temporary, $base)) {
+            $temporary = $root.substr($temporary, strlen($base));
+            $this->config->set('backup.backup.temporary_directory', $temporary);
+        }
+        if (is_array($this->config->get('backup.backup.source.files.include'))) {
+            $this->config->set('backup.backup.source.files.include', [$root]);
+            $this->config->set('backup.backup.source.files.exclude', array_values(array_filter([
+                $temporary,
+                $root.DIRECTORY_SEPARATOR.'private'.DIRECTORY_SEPARATOR.$this->config->get('backup.backup.name'),
+            ])));
+        }
+
         return $moved;
+    }
+
+    /** Where the objects of a project live on a shared object store. */
+    public static function objectPrefix(Project $project): string
+    {
+        return 'projects/'.$project->ref;
     }
 
     /**
@@ -285,8 +335,37 @@ class ProjectContext
         $this->config->set('cors.allowed_origins', $project->corsOrigins);
         $this->config->set('sanctum.stateful', $project->statefulDomains);
 
-        if ($project->issuer !== null) {
-            $this->config->set('supabase-auth.jwt.issuer', $project->issuer);
+        $installation = $this->isInstallation($project);
+        $domain = $project->domains[0] ?? null;
+        $issuer = $project->issuer ?? ($installation || $domain === null
+            ? null
+            : Project::issuerFor($domain, (string) $this->config->get('supabase-auth.jwt.issuer')));
+
+        if ($issuer !== null) {
+            $this->config->set('supabase-auth.jwt.issuer', $issuer);
+        }
+
+        // Access tokens name their project and only count there. The tokens
+        // the installation issued before it was a project carry no `ref`:
+        // they stay accepted there (and nowhere else) unless told otherwise.
+        $this->config->set('supabase-auth.jwt.ref', $project->ref);
+        $this->config->set('supabase-auth.jwt.ref_required', ! $installation || (bool) $this->config->get('projects.auth.installation_requires_ref', false));
+    }
+
+    /**
+     * Realtime: a project never broadcasts on a server it shares with the
+     * others (one Pusher / Soketi application: `private-user.5` would be the
+     * same channel in every project). Its events go to its own Phoenix tenant
+     * (App\Services\Chat\PhoenixRealtime) or nowhere.
+     */
+    private function applyRealtime(Project $project): void
+    {
+        if ($this->isInstallation($project) || (bool) $this->config->get('projects.realtime.allow_shared_broadcaster', false)) {
+            return;
+        }
+
+        if (! in_array($this->config->get('broadcasting.default'), ['phoenix', 'null', 'log'], true)) {
+            $this->config->set('broadcasting.default', 'null');
         }
     }
 

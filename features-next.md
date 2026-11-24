@@ -82,7 +82,7 @@ distingue.
 | # | Fonctionnalité | Pourquoi | Taille |
 |---|---|---|---|
 | A | **Écran « Modules »** : activer ou couper chaque brique (GraphQL, temps réel, SMS, hors ligne…) et masquer les menus correspondants | Adapter la plateforme à chaque client sans toucher au code. | M |
-| B | **Multi-projets** : plusieurs clients isolés sur une même installation | Condition de l'abonnement et de l'hébergement mutualisé. **Statut : partiel (étapes 1 à 6 sur 12 de `docs/conception-multi-projets.md` : contexte de projet, registre, résolution par l'hôte, files et planificateur par projet, provisionnement `projects:create` / `migrate` / `suspend` / `delete` / `purge` ; restent stockage, temps réel, clés, console, exploitation).** | L |
+| B | **Multi-projets** : plusieurs clients isolés sur une même installation | Condition de l'abonnement et de l'hébergement mutualisé. **Statut : partiel (étapes 1 à 9 sur 12 de `docs/conception-multi-projets.md` : contexte de projet, registre, résolution par l'hôte, files et planificateur par projet, provisionnement `projects:create` / `migrate` / `suspend` / `delete` / `purge` ; stockage, préfixe S3, URL signées et sauvegardes par projet ; temps réel par locataire Phoenix avec `projects:realtime-listen` ; jetons avec `iss` et `ref` du projet, trousseau de signature et JWKS par projet, clés d'API publiables et secrètes `projects:key:*` ; restent réglages par portée et console, exploitation, API de gestion complète).** | L |
 | C | **Fichiers hors ligne** : file d'envoi et consultation des fichiers déjà ouverts | Complète le mode hors ligne (étape 7 non terminée). | M |
 | D | **Messagerie hors ligne** | Idem, pour les équipes de terrain. | M |
 | E | **Paiement mobile** (Wave, Orange Money, MTN…) comme brique native | Indispensable pour coopératives, microfinance, écoles ; barrière forte pour un concurrent étranger. | L |
@@ -122,7 +122,7 @@ Le numéro renvoie aux tableaux des sections 2 à 4.
 | Custom Identity Providers | ✅ | fournisseur OpenID Connect générique configurable dans le studio, bouton sur la page de connexion (n° 13) |
 | Email Templates | ✅ | modifiables dans le studio, par langue (n° 2) |
 | Email login | ✅ | |
-| JWT Signing Keys | ✅ | clés publiées (JWKS), commande de gestion des clés |
+| JWT Signing Keys | ✅ | clés publiées (JWKS), commande de gestion des clés ; en multi-projets, trousseau et JWKS propres à chaque projet (point B) |
 | Multi-Factor Authentication | ✅ | TOTP, code e-mail, passkeys |
 | OAuth 2.1 Server (Public Beta) | ✅ | serveur d'autorisation pour les clients tiers et MCP (n° 14) |
 | Passwordless login via Magic Links | ✅ | |

@@ -7,4 +7,6 @@ return [
     'project_provisioning' => 'This project is being created, try again in a few minutes.',
     'project_unavailable' => 'This project is unavailable.',
     'project_header_refused' => 'The X-Project-Ref header is not accepted.',
+    'invalid_api_key' => 'The API key is not a valid key of this project.',
+    'api_key_required' => 'An API key of this project is required.',
 ];

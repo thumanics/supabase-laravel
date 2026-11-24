@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Chat;
 
 use App\Models\User;
+use App\Projects\Project;
+use App\Projects\ProjectContext;
+use App\Projects\ProjectSecrets;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -18,14 +22,59 @@ use Throwable;
  * members of the channel.
  *
  * Off unless config chat.phoenix.enabled; nothing else changes then.
+ *
+ * Several projects on one installation (registry mode): a project other than
+ * the installation talks to ITS tenant of the server (`realtime_tenant` of
+ * the registry: the first label of the host) and signs with ITS secret
+ * (project secret `realtime_jwt_secret`), so what it broadcasts only reaches
+ * its own subscribers and its tokens open nothing elsewhere. Without a tenant
+ * or a secret it has no realtime at all: never the tenant or the secret of
+ * the installation.
  */
 class PhoenixRealtime
 {
     public const EVENT = 'postgres_changes';
 
+    public function __construct(
+        private readonly ProjectContext $context,
+        private readonly ProjectSecrets $secrets,
+    ) {}
+
     public function enabled(): bool
     {
         return (bool) config('chat.phoenix.enabled') && $this->secret() !== '' && (string) config('chat.phoenix.url') !== '';
+    }
+
+    /**
+     * The Host header sent to the server (it picks its tenant from the first
+     * label); empty: the host of the address.
+     */
+    public function host(): string
+    {
+        $host = (string) config('chat.phoenix.host');
+        $tenant = $this->tenant();
+
+        if ($tenant === null) {
+            return $host;
+        }
+
+        return self::hostOfTenant($host !== '' ? $host : self::authority((string) config('chat.phoenix.url')), $tenant);
+    }
+
+    /** What the browser opens: the socket of the tenant of the project. */
+    public function wsUrl(): string
+    {
+        $url = (string) config('chat.phoenix.ws_url');
+        $tenant = $this->tenant();
+        $authority = self::authority($url);
+
+        if ($tenant === null || $authority === '') {
+            return $url;
+        }
+
+        $position = (int) strpos($url, $authority);
+
+        return substr($url, 0, $position).self::hostOfTenant($authority, $tenant).substr($url, $position + strlen($authority));
     }
 
     public static function topic(string $channelId): string
@@ -47,6 +96,10 @@ class PhoenixRealtime
     {
         $ttl = max(60, (int) config('chat.phoenix.token_ttl', 600));
         $claims = ['role' => 'authenticated', 'sub' => (string) $user->getKey()] + ($topics === [] ? [] : ['topics' => $topics]);
+
+        if (($project = $this->project()) !== null) {
+            $claims['ref'] = $project->ref;
+        }
 
         return ['token' => $this->sign($claims, $ttl), 'expires_in' => $ttl];
     }
@@ -90,13 +143,18 @@ class PhoenixRealtime
      */
     public function send(array $messages): bool
     {
+        // A project without a tenant of its own sends nothing, anywhere.
+        if ($this->project() !== null && $this->secret() === '') {
+            return false;
+        }
+
         try {
             $request = Http::timeout((int) config('chat.phoenix.timeout', 3))
                 ->withToken($this->sign(['role' => 'service_role'], 60))
                 ->acceptJson();
 
             // The server picks its tenant from the first label of the host.
-            if (($host = (string) config('chat.phoenix.host')) !== '') {
+            if (($host = $this->host()) !== '') {
                 $request = $request->withHeaders(['Host' => $host]);
             }
 
@@ -121,6 +179,10 @@ class PhoenixRealtime
      */
     public function sign(array $claims, int $ttl): string
     {
+        if ($this->project() !== null && $this->secret() === '') {
+            throw new RuntimeException('The project has no realtime tenant: nothing is signed for it.');
+        }
+
         $now = now()->getTimestamp();
         $segments = [
             $this->encode(['alg' => 'HS256', 'typ' => 'JWT']),
@@ -141,6 +203,66 @@ class PhoenixRealtime
 
     private function secret(): string
     {
-        return (string) config('chat.phoenix.jwt_secret');
+        $project = $this->project();
+
+        if ($project === null) {
+            return (string) config('chat.phoenix.jwt_secret');
+        }
+
+        return $this->tenant() === '' ? '' : (string) $this->secrets->get($project, ProjectSecrets::REALTIME_JWT_SECRET);
+    }
+
+    /** The project that must use a tenant of its own; null: the settings of the installation apply. */
+    private function project(): ?Project
+    {
+        if (! $this->context->isRegistry() || $this->context->depth() === 0) {
+            return null;
+        }
+
+        $project = $this->context->current();
+
+        return $this->context->isInstallation($project) ? null : $project;
+    }
+
+    /** Tenant of the project ('' when it has none); null for the installation. */
+    private function tenant(): ?string
+    {
+        $project = $this->project();
+
+        if ($project === null) {
+            return null;
+        }
+
+        $tenant = strtolower(trim((string) $project->realtimeTenant));
+
+        return preg_match('/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/', $tenant) === 1 ? $tenant : '';
+    }
+
+    /** host[:port] of a URL. */
+    private static function authority(string $url): string
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+        $port = parse_url($url, PHP_URL_PORT);
+
+        return is_string($host) ? $host.(is_int($port) ? ':'.$port : '') : '';
+    }
+
+    /**
+     * The same host with the tenant as its first label
+     * (`realtime-dev.example.org:4000` -> `<tenant>.example.org:4000`); a
+     * single name or an address becomes the tenant alone.
+     */
+    private static function hostOfTenant(string $authority, string $tenant): string
+    {
+        [$host, $port] = array_pad(explode(':', $authority, 2), 2, null);
+        $labels = explode('.', (string) $host);
+
+        if (count($labels) < 2 || filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            return $tenant.($port === null ? '' : ':'.$port);
+        }
+
+        $labels[0] = $tenant;
+
+        return implode('.', $labels).($port === null ? '' : ':'.$port);
     }
 }

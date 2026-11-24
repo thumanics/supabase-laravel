@@ -28,7 +28,7 @@ class RealtimeTokenController extends Controller
 
         return new JsonResponse(['data' => [
             'enabled' => true,
-            'url' => (string) config('chat.phoenix.ws_url'),
+            'url' => $phoenix->wsUrl(),
             'event' => PhoenixRealtime::EVENT,
             'topic_prefix' => 'chat:',
         ] + $phoenix->tokenFor($user)]);

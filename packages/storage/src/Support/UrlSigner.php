@@ -12,6 +12,11 @@ use SupabaseLaravel\Storage\Exceptions\StorageException;
  * Upload tokens add {"upload": true, "owner": "<id>", "upsert": bool}. The
  * secret is SUPABASE_STORAGE_SIGNING_KEY or a key derived from APP_KEY, so it
  * never equals a secret used elsewhere.
+ *
+ * Several projects on one installation: `supabase-storage.signing_scope`
+ * (the reference of the project being served) derives a key of its own and
+ * adds a `ref` claim that is checked, so a URL signed for a project is
+ * refused by every other one, even for the same bucket and object name.
  */
 final class UrlSigner
 {
@@ -26,7 +31,7 @@ final class UrlSigner
             'url' => $bucketId.'/'.$name,
             'iat' => $now,
             'exp' => $now + $expiresIn,
-        ]);
+        ], $this->scope() === '' ? [] : ['ref' => $this->scope()]);
 
         $header = $this->encode(['alg' => 'HS256', 'typ' => 'JWT']);
         $body = $this->encode($payload);
@@ -63,6 +68,10 @@ final class UrlSigner
             throw StorageException::invalidSignature('The signed URL has expired');
         }
 
+        if ($this->scope() !== '' && ! hash_equals($this->scope(), is_string($claims['ref'] ?? null) ? $claims['ref'] : '')) {
+            throw StorageException::invalidSignature('The token does not match this project');
+        }
+
         if (! hash_equals($bucketId.'/'.$name, (string) ($claims['url'] ?? ''))) {
             throw StorageException::invalidSignature('The token does not match this object');
         }
@@ -75,7 +84,21 @@ final class UrlSigner
         return $this->base64UrlEncode(hash_hmac('sha256', $data, $this->secret(), true));
     }
 
+    private function scope(): string
+    {
+        $scope = config('supabase-storage.signing_scope');
+
+        return is_string($scope) ? $scope : '';
+    }
+
     private function secret(): string
+    {
+        $secret = $this->baseSecret();
+
+        return $this->scope() === '' ? $secret : hash_hmac('sha256', 'project|'.$this->scope(), $secret, true);
+    }
+
+    private function baseSecret(): string
     {
         $configured = (string) config('supabase-storage.signing_key');
 

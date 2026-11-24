@@ -167,6 +167,11 @@ class ProjectProvisioningTest extends ProvisioningTestCase
         $refuse('ref_taken', str_repeat('a', 20));
         $refuse('host_taken', self::REF, 'a.projects.test');
 
+        // The reference of the installation, even when its row left the registry.
+        $installation = $this->app->make(ProjectContext::class)->base()->ref;
+        PlatformProject::query()->where('ref', $installation)->delete();
+        $refuse('ref_taken', $installation, 'installation-copy.projects.test');
+
         // A prefix that would make the name the platform database's.
         config(['projects.provisioning.name_prefix' => 'drop table; ']);
         $refuse('invalid_prefix');

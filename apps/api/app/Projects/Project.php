@@ -134,6 +134,21 @@ final class Project
         return substr(hash('sha256', 'project|'.strtolower($host).'|'.$port.'|'.$database), 0, 20);
     }
 
+    /**
+     * Token issuer of a project served at $host: the issuer of the
+     * installation with the host replaced (null when that one is not a URL).
+     */
+    public static function issuerFor(string $host, string $installationIssuer): ?string
+    {
+        $parts = parse_url($installationIssuer);
+
+        if (! is_array($parts) || ! isset($parts['scheme'], $parts['host']) || $host === '') {
+            return null;
+        }
+
+        return $parts['scheme'].'://'.strtolower($host).(isset($parts['port']) ? ':'.$parts['port'] : '').($parts['path'] ?? '');
+    }
+
     public static function isValidRef(string $ref): bool
     {
         return preg_match('/^[a-z0-9]{20}$/', $ref) === 1;

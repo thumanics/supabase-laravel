@@ -66,6 +66,11 @@ return [
                     // wherever it lands. Restore them from the secret store.
                     base_path('.env'),
                     storage_path('logs'),
+                    // Hosted projects (docs/conception-multi-projets.md): their
+                    // files and their own backups live under <base>/projects and
+                    // are backed up per project, never in the installation's
+                    // archive (its administrators would get every client's data).
+                    rtrim(env('PROJECTS_STORAGE_BASE_ROOT') ?: storage_path('app'), '/\\').DIRECTORY_SEPARATOR.'projects',
                 ],
 
                 /*
