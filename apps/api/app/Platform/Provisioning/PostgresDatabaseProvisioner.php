@@ -139,6 +139,48 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
         $this->exec("drop database {$name} with (force)", 'drop_database');
     }
 
+    public function swapDatabases(string $live, string $replacement, string $retired, string $owner): void
+    {
+        $liveName = $this->identifier($live);
+        $replacementName = $this->identifier($replacement);
+        $retiredName = $this->identifier($retired);
+
+        $this->assertOwner($live, $owner);
+        $this->assertOwner($replacement, $owner);
+
+        if ($this->databaseExists($retired)) {
+            throw new ProvisioningException('database_exists', "Database {$retired} already exists.");
+        }
+
+        // A database cannot be renamed while a session is connected to it.
+        $this->row(
+            'select count(pg_terminate_backend(pid)) as ended from pg_catalog.pg_stat_activity where datname in (?, ?) and pid <> pg_backend_pid()',
+            [$live, $replacement],
+        );
+
+        $this->exec("alter database {$liveName} rename to {$retiredName}", 'rename_database');
+
+        try {
+            $this->exec("alter database {$replacementName} rename to {$liveName}", 'rename_database');
+        } catch (ProvisioningException $e) {
+            // The project keeps the database it had.
+            $this->exec("alter database {$retiredName} rename to {$liveName}", 'rename_database');
+
+            throw $e;
+        }
+    }
+
+    public function databasesOwnedBy(string $role): array
+    {
+        $row = $this->row(
+            "select coalesce(string_agg(d.datname, ',' order by d.datname), '') as names
+             from pg_catalog.pg_database d join pg_catalog.pg_roles r on r.oid = d.datdba where r.rolname = ?",
+            [$role],
+        );
+
+        return array_values(array_filter(explode(',', (string) ($row['names'] ?? '')), static fn (string $name): bool => $name !== ''));
+    }
+
     public function dropRole(string $role): void
     {
         $name = $this->identifier($role);

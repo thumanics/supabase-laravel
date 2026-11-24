@@ -9,4 +9,6 @@ return [
     'project_header_refused' => 'The X-Project-Ref header is not accepted.',
     'invalid_api_key' => 'The API key is not a valid key of this project.',
     'api_key_required' => 'An API key of this project is required.',
+    'limit_max_users' => 'This project reached its maximum number of accounts. Contact the platform administrator.',
+    'limit_max_storage_bytes' => 'This project reached its storage quota. Contact the platform administrator.',
 ];

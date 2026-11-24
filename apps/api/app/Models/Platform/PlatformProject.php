@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $suspension_reason
  * @property string|null $last_migration
  * @property Carbon|null $purge_after
+ * @property array<string, mixed>|null $limits
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -49,6 +50,7 @@ class PlatformProject extends Model
             'db_password' => 'encrypted',
             'suspended_at' => 'datetime',
             'purge_after' => 'datetime',
+            'limits' => 'array',
         ];
     }
 

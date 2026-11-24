@@ -393,6 +393,9 @@ class ObjectStore
 
         try {
             $object = DB::transaction(function () use ($bucket, $name, $version, $metadata, $user, $upsert, $mustExist, $userMetadata, &$previousVersion): StorageObject {
+                // In the transaction that writes the row: the total is read under a lock it holds until it commits.
+                $this->assertWithinQuota((int) ($metadata['size'] ?? 0));
+
                 $existing = StorageObject::query()
                     ->where('bucket_id', $bucket->id)
                     ->where('name', $name)
@@ -448,6 +451,39 @@ class ObjectStore
         }
 
         return $object;
+    }
+
+    /**
+     * Total size the installation allows for every object together
+     * (`supabase-storage.max_total_bytes`, null: no ceiling). Counted as the
+     * service: under RLS the caller only sees its own rows.
+     *
+     * Called inside the transaction of the write, it first takes an advisory
+     * lock for that transaction (advisory locks are per database, so the key
+     * is the one of this installation or project): two uploads at once
+     * cannot both read the total before either is counted.
+     */
+    private function assertWithinQuota(int $size): void
+    {
+        $max = config('supabase-storage.max_total_bytes');
+
+        if (! is_int($max)) {
+            return;
+        }
+
+        $connection = DB::connection();
+
+        if ($connection->getDriverName() === 'pgsql' && $connection->transactionLevel() > 0) {
+            $connection->select("select pg_advisory_xact_lock(hashtext('storage-quota:' || current_database()))");
+        }
+
+        $used = (int) $this->context->asService(fn (): mixed => StorageObject::query()
+            ->selectRaw("coalesce(sum((metadata->>'size')::bigint), 0) as total")
+            ->value('total'));
+
+        if ($used + $size > $max) {
+            throw StorageException::quotaExceeded();
+        }
     }
 
     private function assertFitsBucket(StorageObject $object, Bucket $bucket): void

@@ -10,6 +10,7 @@ use App\Platform\Provisioning\ProjectNames;
 use App\Platform\Provisioning\ProvisioningException;
 use App\Projects\Project;
 use App\Projects\ProjectContext;
+use App\Projects\ProjectUserGuard;
 use Illuminate\Support\Facades\DB;
 use PDO;
 use PDOException;
@@ -131,6 +132,8 @@ class PostgresDatabaseProvisionerTest extends TestCase
         $this->assertTrue($provisioner->roleExists($this->name));
         $this->assertTrue($provisioner->databaseExists($this->name));
         $this->assertFalse($provisioner->publicCanConnect($this->name));
+        $this->assertSame([$this->name], $provisioner->databasesOwnedBy($this->name));
+        $this->assertSame([], $provisioner->databasesOwnedBy($this->other));
 
         // The role logs in with its password, into its own database, without any cluster privilege.
         $pdo = $this->connect($this->name, $this->name, $password);
@@ -221,6 +224,7 @@ class PostgresDatabaseProvisionerTest extends TestCase
             id: 999, ref: substr($this->name, 3), name: 'Real', status: Project::STATUS_ACTIVE,
             dbHost: (string) $connection['host'], dbPort: (string) $connection['port'],
             dbName: $this->name, dbUsername: $this->name, dbPassword: $password,
+            limits: ['max_users' => 1000],
         );
 
         try {
@@ -234,6 +238,24 @@ class PostgresDatabaseProvisionerTest extends TestCase
         $pdo = $this->connect($this->name, $this->name, $password);
         $this->assertSame($last, $pdo->query('select migration from migrations order by id desc limit 1')->fetchColumn());
         $this->assertSame($this->name, $pdo->query("select tableowner from pg_tables where schemaname = 'public' and tablename = 'users'")->fetchColumn());
+
+        // The limit of accounts was put in place by the unprivileged role, and its database enforces it:
+        // the trigger counts every account (not what a policy would show) and refuses before anything else.
+        $this->assertSame(1000, (int) $pdo->query("select value from _platform.limits where key = 'max_users'")->fetchColumn());
+        $state = static function (PDO $pdo): string {
+            try {
+                $pdo->exec('insert into users default values');
+            } catch (PDOException $e) {
+                return (string) $e->getCode();
+            }
+
+            return 'inserted';
+        };
+        $users = (int) $pdo->query('select count(*) from users')->fetchColumn();
+        $pdo->exec("update _platform.limits set value = {$users} where key = 'max_users'");
+        $this->assertSame(ProjectUserGuard::SQLSTATE, $state($pdo), 'at the limit: refused by the trigger');
+        $pdo->exec('update _platform.limits set value = '.($users + 1)." where key = 'max_users'");
+        $this->assertNotSame(ProjectUserGuard::SQLSTATE, $state($pdo), 'under the limit: the trigger lets the insert go on');
         $pdo = null;
     }
 

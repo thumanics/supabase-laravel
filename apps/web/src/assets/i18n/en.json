@@ -5599,5 +5599,133 @@
     "visible": "Visible",
     "search_hint": "Press Enter to search",
     "search_placeholder": "Search…"
+  },
+  "platform_console": {
+    "title": "Platform console",
+    "common": {
+      "cancel": "Cancel",
+      "save": "Save",
+      "logout": "Sign out",
+      "actions": "Actions"
+    },
+    "login": {
+      "title": "Platform console",
+      "lead": "Reserved to the administrators of the platform.",
+      "email": "E-mail",
+      "password": "Password",
+      "submit": "Continue",
+      "code": "Authenticator code",
+      "code_lead": "Enter the 6-digit code of your authenticator app.",
+      "enroll_lead": "First sign-in: add this secret to your authenticator app, then enter the code it shows. The second factor is mandatory.",
+      "enroll_open": "Open in the authenticator app",
+      "verify": "Sign in",
+      "restart": "Start again"
+    },
+    "reauth": {
+      "title": "Confirm it is you",
+      "lead": "This action is sensitive: enter your password and a new authenticator code.",
+      "confirm": "Confirm"
+    },
+    "errors": {
+      "generic": "The action failed.",
+      "invalid_credentials": "These credentials do not match.",
+      "invalid_code": "The code is not valid (a code works only once).",
+      "invalid_challenge": "The sign-in has expired, start again.",
+      "account_locked": "This account is locked after too many failures. Try again later.",
+      "too_many_attempts": "Too many attempts. Try again in a minute.",
+      "reauthentication_required": "The action was not confirmed."
+    },
+    "status": {
+      "provisioning": "Being created",
+      "active": "Active",
+      "suspended": "Suspended",
+      "deleting": "Deleted, purge pending",
+      "deleted": "Purged",
+      "failed": "Creation failed"
+    },
+    "operation_status": {
+      "pending": "Waiting",
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed"
+    },
+    "projects": {
+      "title": "Projects",
+      "create": "New project",
+      "name": "Name",
+      "host": "Host",
+      "host_hint": "Empty: named under the base domain of the installation.",
+      "status": "Status",
+      "domains": "Domains",
+      "limits": "Limits",
+      "empty": "No project yet.",
+      "suspend": "Suspend",
+      "resume": "Resume",
+      "delete": "Delete",
+      "suspend_reason": "Suspended from the console",
+      "confirm_suspend": "Suspend the project “{{name}}”? It stops answering at once.",
+      "confirm_delete": "Delete the project “{{name}}”? It stops answering at once; its data is purged after the retention.",
+      "created": "Project creation started.",
+      "suspended": "Project suspended.",
+      "resumed": "Project resumed.",
+      "deleted": "Project deleted."
+    },
+    "project": {
+      "title": "Project",
+      "overview": "Overview",
+      "suspension_reason": "Suspension reason",
+      "purge_after": "Purged after"
+    },
+    "limits": {
+      "title": "Limits set by the platform",
+      "lead": "The project cannot go over these limits. An empty field follows the default of the installation.",
+      "max_users": "Maximum accounts",
+      "max_storage_mb": "Maximum storage (MB)",
+      "max_storage_bytes": "Storage over the limit",
+      "default": "Default: {{value}}",
+      "restrict_features": "Restrict the modules this project may turn on",
+      "within": "Within limits",
+      "saved": "Limits saved."
+    },
+    "keys": {
+      "title": "API keys",
+      "name": "Name",
+      "kind": "Kind",
+      "publishable": "Publishable",
+      "secret": "Secret",
+      "prefix": "Prefix",
+      "last_used": "Last used",
+      "create": "Create a key",
+      "created": "Copy this key now, it will never be shown again:",
+      "revoke": "Revoke",
+      "revoked": "Key revoked.",
+      "revoked_pill": "Revoked"
+    },
+    "usage": {
+      "title": "Daily usage",
+      "empty": "No usage collected yet.",
+      "day": "Day",
+      "database": "Database (MB)",
+      "storage": "Storage (MB)",
+      "requests": "API requests",
+      "realtime": "Realtime messages",
+      "active_users": "Active accounts",
+      "users": "Accounts"
+    },
+    "backups": {
+      "title": "Backups",
+      "lead": "Encrypted archives of the database and the files of this project. A restore is run from the server (projects:restore).",
+      "run": "Back up now",
+      "queued": "Backup queued.",
+      "empty": "No archive yet."
+    },
+    "operations": {
+      "title": "Operations",
+      "empty": "No operation yet.",
+      "type": "Operation",
+      "by": "Requested by",
+      "at": "Date",
+      "detail": "Detail"
+    }
   }
 }

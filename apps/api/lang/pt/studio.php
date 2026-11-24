@@ -60,6 +60,7 @@ return [
     'feature_not_switchable' => 'Este módulo não se define aqui: um módulo de base está sempre ativo, o início de sessão por SMS, chave de acesso e SSO define-se em Autenticação.',
     'feature_has_dependents' => 'Não é possível desativar este módulo: outros módulos ativos dependem dele (:features). Desative-os também.',
     'feature_requires_disabled' => 'Não é possível ativar este módulo: precisa de módulos desativados (:features). Ative-os também.',
+    'feature_not_allowed' => 'Este módulo não está incluído na oferta deste projeto (:features). Contacte o administrador da plataforma.',
     'maintenance_default' => 'O serviço está em manutenção. Tente novamente dentro de alguns instantes.',
     'maintenance_until_after' => 'O fim previsto deve ser posterior a agora e ao início anunciado.',
     'maintenance_start_past' => 'O início anunciado deve estar no futuro.',

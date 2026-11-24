@@ -60,6 +60,7 @@ return [
     'feature_not_switchable' => 'This module is not set here: a core module is always on, SMS, passkey and SSO sign-in are set in Authentication.',
     'feature_has_dependents' => 'This module cannot be turned off: other modules that are on depend on it (:features). Turn them off too.',
     'feature_requires_disabled' => 'This module cannot be turned on: it needs modules that are off (:features). Turn them on too.',
+    'feature_not_allowed' => 'This module is not included in the offer of this project (:features). Contact the platform administrator.',
     'maintenance_default' => 'The service is under maintenance. Please try again in a few moments.',
     'maintenance_until_after' => 'The planned end must be after now and after the announced start.',
     'maintenance_start_past' => 'The announced start must be in the future.',

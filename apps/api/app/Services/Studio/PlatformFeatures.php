@@ -173,8 +173,22 @@ class PlatformFeatures
      */
     public function apply(array $rows): void
     {
+        self::cutForbidden($this->config);
+
         foreach (self::catalogue() as $key => $def) {
             if ($def['setting'] !== null) {
+                // The Configuration setting was applied just before: a brick
+                // the platform does not allow stays cut whatever it says.
+                if ($def['flag'] !== null && ! $this->allowedByPlatform($key)) {
+                    $this->config->set((string) $def['flag'], false);
+                }
+
+                continue;
+            }
+
+            // Cut by the platform (cutForbidden): not a choice of the project
+            // to remember and put back, the flag returns when the project is left.
+            if (! $this->allowedByPlatform($key)) {
                 continue;
             }
 
@@ -194,6 +208,33 @@ class PlatformFeatures
             } elseif (array_key_exists($key, $this->originals)) {
                 $this->config->set((string) $def['flag'], $this->originals[$key]);
                 unset($this->originals[$key]);
+            }
+        }
+    }
+
+    /**
+     * Cuts the bricks the platform does not allow the project being served
+     * (limit `allowed_features`, from the registry): their `features.<key>`
+     * and their package flag. Reads nothing but the configuration, so it
+     * holds when the settings of the project cannot be read or applied.
+     */
+    public static function cutForbidden(Config $config): void
+    {
+        $allowed = $config->get('projects.current_limits.allowed_features');
+
+        if (! is_array($allowed)) {
+            return;
+        }
+
+        foreach (self::catalogue() as $key => $def) {
+            if (in_array($key, $allowed, true)) {
+                continue;
+            }
+
+            $config->set('features.'.$key, false);
+
+            if ($def['flag'] !== null) {
+                $config->set((string) $def['flag'], false);
             }
         }
     }
@@ -337,10 +378,27 @@ class PlatformFeatures
     }
 
     /**
+     * May the project run this brick at all? The platform can cap the bricks
+     * of a project (limit `allowed_features`, set by ProjectContext): a brick
+     * outside the list is off whatever the project stored. No limit (single
+     * mode, the installation by default): everything is allowed.
+     */
+    public function allowedByPlatform(string $key): bool
+    {
+        $allowed = $this->config->get('projects.current_limits.allowed_features');
+
+        return ! is_array($allowed) || in_array($key, $allowed, true);
+    }
+
+    /**
      * @param  array<string, string|null>  $rows
      */
     private function stateFromRows(string $key, array $rows): string
     {
+        if (! $this->allowedByPlatform($key)) {
+            return self::OFF;
+        }
+
         $def = self::catalogue()[$key];
         $open = self::normalize($key, self::ALL);
         $stored = $this->decodeRow($rows[self::ROW_PREFIX.$key] ?? null);
@@ -473,6 +531,15 @@ class PlatformFeatures
 
         $related = $raise + $lower;
 
+        $refused = array_values(array_filter(
+            $state === self::OFF ? [] : [$key, ...array_keys($raise)],
+            fn (string $brick): bool => ! $this->allowedByPlatform($brick),
+        ));
+
+        if ($refused !== []) {
+            throw new FeatureConflict(FeatureConflict::PLATFORM, $refused);
+        }
+
         if ($related !== [] && ! $cascade) {
             throw new FeatureConflict($raise !== [] ? FeatureConflict::REQUIRES : FeatureConflict::DEPENDENTS, array_keys($related));
         }
@@ -536,6 +603,7 @@ class PlatformFeatures
                 'state' => $this->state($key),
                 'states' => self::statesOf($key),
                 'locked' => $this->lockedByEnvironment($key),
+                'allowed' => $this->allowedByPlatform($key),
                 'requires' => $def['requires'],
                 'soft' => $def['soft'],
                 'dependents' => $this->dependents($key),

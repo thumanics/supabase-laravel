@@ -6,6 +6,7 @@ namespace App\Projects;
 
 use App\Models\Platform\PlatformProject;
 use App\Models\Platform\ProjectDomain;
+use App\Platform\PlatformLimits;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Encryption\Encrypter;
@@ -103,6 +104,7 @@ class ProjectRegistry
             statefulDomains: array_values($origins->where('kind', 'stateful')->pluck('origin')->all()),
             realtimeTenant: $record->realtime_tenant,
             domains: array_values($record->domains->sortByDesc('is_primary')->pluck('host')->all()),
+            limits: app(PlatformLimits::class)->effective($record),
         );
     }
 
@@ -125,6 +127,7 @@ class ProjectRegistry
             'stateful' => $project->statefulDomains,
             'tenant' => $project->realtimeTenant,
             'domains' => $project->domains,
+            'limits' => $project->limits,
         ];
     }
 
@@ -154,6 +157,7 @@ class ProjectRegistry
                 statefulDomains: $data['stateful'],
                 realtimeTenant: $data['tenant'],
                 domains: $data['domains'],
+                limits: is_array($data['limits'] ?? null) ? $data['limits'] : [],
             );
         } catch (Throwable) {
             return null;

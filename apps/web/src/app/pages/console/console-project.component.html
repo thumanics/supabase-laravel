@@ -1,0 +1,249 @@
+<div class="sp-page">
+  <vex-page-toolbar [title]="project()?.name ?? ('platform_console.project.title' | translate)" [group]="'platform_console.title' | translate" [trail]="trail">
+    @if (project(); as current) {
+      <span class="sp-pill" [class]="pill(current.status)" data-testid="console-project-status">{{ 'platform_console.status.' + current.status | translate }}</span>
+    }
+  </vex-page-toolbar>
+
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert" data-testid="console-project-error">{{ 'platform_console.errors.generic' | translate }} {{ failure.message }}</p>
+  }
+
+  @if (project(); as current) {
+    <section class="sp-card" data-testid="console-overview">
+      <div class="sp-card__head">
+        <h2 class="font-medium">{{ 'platform_console.project.overview' | translate }}</h2>
+        <code class="sp-mono sp-small">{{ current.ref }}</code>
+      </div>
+      <div class="sp-card__body">
+        <div class="sp-row">
+          <div class="sp-row__text">{{ 'platform_console.projects.domains' | translate }}</div>
+          <div>
+            @for (domain of current.domains; track domain.host) {
+              <div>{{ domain.host }}</div>
+            } @empty {
+              <span class="sp-muted">—</span>
+            }
+          </div>
+        </div>
+        @if (current.suspension_reason) {
+          <div class="sp-row">
+            <div class="sp-row__text">{{ 'platform_console.project.suspension_reason' | translate }}</div>
+            <div>{{ current.suspension_reason }}</div>
+          </div>
+        }
+        @if (current.purge_after) {
+          <div class="sp-row">
+            <div class="sp-row__text">{{ 'platform_console.project.purge_after' | translate }}</div>
+            <div>{{ current.purge_after | date: 'short' }}</div>
+          </div>
+        }
+      </div>
+    </section>
+
+    @if (limits(); as data) {
+      <section class="sp-card" data-testid="console-limits">
+        <div class="sp-card__head">
+          <h2 class="font-medium">{{ 'platform_console.limits.title' | translate }}</h2>
+          <button mat-flat-button color="primary" type="button" data-testid="console-limits-save" [disabled]="busy()" (click)="saveLimits()">
+            {{ 'platform_console.common.save' | translate }}
+          </button>
+        </div>
+        <div class="sp-card__body">
+          <p class="sp-note">{{ 'platform_console.limits.lead' | translate }}</p>
+          <div class="sp-fields">
+            <mat-form-field>
+              <mat-label>{{ 'platform_console.limits.max_users' | translate }}</mat-label>
+              <input matInput type="number" min="0" name="maxUsers" data-testid="console-limit-users" [(ngModel)]="form.maxUsers" />
+              <mat-hint>{{ 'platform_console.limits.default' | translate: { value: data.defaults.max_users ?? '∞' } }}</mat-hint>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'platform_console.limits.max_storage_mb' | translate }}</mat-label>
+              <input matInput type="number" min="0" name="maxStorage" data-testid="console-limit-storage" [(ngModel)]="form.maxStorageMb" />
+              <mat-hint>{{ 'platform_console.limits.default' | translate: { value: data.defaults.max_storage_bytes === null ? '∞' : (data.defaults.max_storage_bytes / megabyte | number: '1.0-1') } }}</mat-hint>
+            </mat-form-field>
+          </div>
+          <mat-checkbox data-testid="console-limit-restrict" [(ngModel)]="form.restrictFeatures">{{ 'platform_console.limits.restrict_features' | translate }}</mat-checkbox>
+          @if (form.restrictFeatures) {
+            <div class="flex flex-wrap gap-x-4">
+              @for (feature of features(); track feature) {
+                <mat-checkbox [checked]="form.features.includes(feature)" (change)="toggleFeature(feature, $event.checked)">{{ feature }}</mat-checkbox>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <section class="sp-card" data-testid="console-keys">
+      <div class="sp-card__head">
+        <h2 class="font-medium">{{ 'platform_console.keys.title' | translate }}</h2>
+      </div>
+      <div class="sp-card__body">
+        @if (created(); as fresh) {
+          <p class="sp-note" data-testid="console-key-created">
+            {{ 'platform_console.keys.created' | translate }} <code class="sp-mono break-all">{{ fresh.key }}</code>
+          </p>
+        }
+        <form class="sp-fields" (ngSubmit)="createKey()">
+          <mat-form-field>
+            <mat-label>{{ 'platform_console.keys.name' | translate }}</mat-label>
+            <input matInput name="keyName" maxlength="255" data-testid="console-key-name" [(ngModel)]="keyName" required />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'platform_console.keys.kind' | translate }}</mat-label>
+            <mat-select name="keyKind" [(ngModel)]="keyKind">
+              <mat-option value="publishable">{{ 'platform_console.keys.publishable' | translate }}</mat-option>
+              <mat-option value="secret">{{ 'platform_console.keys.secret' | translate }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <div>
+            <button mat-flat-button color="primary" type="submit" data-testid="console-key-create" [disabled]="busy() || keyName.trim() === ''">
+              {{ 'platform_console.keys.create' | translate }}
+            </button>
+          </div>
+        </form>
+      </div>
+      @if (keys().length > 0) {
+        <div class="sp-scroll">
+          <table class="sp-table sp-table--flush" [attr.aria-label]="'platform_console.keys.title' | translate">
+            <thead>
+              <tr>
+                <th>{{ 'platform_console.keys.name' | translate }}</th>
+                <th>{{ 'platform_console.keys.kind' | translate }}</th>
+                <th>{{ 'platform_console.keys.prefix' | translate }}</th>
+                <th>{{ 'platform_console.keys.last_used' | translate }}</th>
+                <th><span class="sr-only">{{ 'platform_console.common.actions' | translate }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (key of keys(); track key.id) {
+                <tr [attr.data-testid]="'console-key-' + key.id">
+                  <td>{{ key.name }}</td>
+                  <td>{{ 'platform_console.keys.' + key.kind | translate }}</td>
+                  <td class="sp-mono">{{ key.prefix }}…</td>
+                  <td>{{ (key.last_used_at | date: 'short') || '—' }}</td>
+                  <td>
+                    @if (key.revoked_at) {
+                      <span class="sp-pill sp-pill--danger">{{ 'platform_console.keys.revoked_pill' | translate }}</span>
+                    } @else {
+                      <button mat-button color="warn" type="button" [attr.data-testid]="'console-key-revoke-' + key.id" [disabled]="busy()" (click)="revokeKey(key)">
+                        {{ 'platform_console.keys.revoke' | translate }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="sp-card" data-testid="console-usage">
+      <div class="sp-card__head">
+        <h2 class="font-medium">{{ 'platform_console.usage.title' | translate }}</h2>
+      </div>
+      @if (usage().length === 0) {
+        <div class="sp-card__body">
+          <p class="sp-muted">{{ 'platform_console.usage.empty' | translate }}</p>
+        </div>
+      } @else {
+        <div class="sp-scroll">
+          <table class="sp-table sp-table--flush" [attr.aria-label]="'platform_console.usage.title' | translate">
+            <thead>
+              <tr>
+                <th>{{ 'platform_console.usage.day' | translate }}</th>
+                <th>{{ 'platform_console.usage.database' | translate }}</th>
+                <th>{{ 'platform_console.usage.storage' | translate }}</th>
+                <th>{{ 'platform_console.usage.requests' | translate }}</th>
+                <th>{{ 'platform_console.usage.realtime' | translate }}</th>
+                <th>{{ 'platform_console.usage.active_users' | translate }}</th>
+                <th>{{ 'platform_console.usage.users' | translate }}</th>
+                <th>{{ 'platform_console.projects.limits' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (day of usage(); track day.day) {
+                <tr>
+                  <td>{{ day.day }}</td>
+                  <td>{{ day.db_bytes / megabyte | number: '1.0-1' }}</td>
+                  <td>{{ day.storage_bytes / megabyte | number: '1.0-1' }}</td>
+                  <td>{{ day.api_requests | number }}</td>
+                  <td>{{ day.realtime_messages | number }}</td>
+                  <td>{{ day.active_users | number }}</td>
+                  <td>{{ day.users | number }}</td>
+                  <td>
+                    @for (limit of day.over_limits; track limit) {
+                      <span class="sp-pill sp-pill--danger mr-1">{{ 'platform_console.limits.' + limit | translate }}</span>
+                    } @empty {
+                      <span class="sp-muted">{{ 'platform_console.limits.within' | translate }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="sp-card" data-testid="console-backups">
+      <div class="sp-card__head">
+        <h2 class="font-medium">{{ 'platform_console.backups.title' | translate }}</h2>
+        <button mat-stroked-button type="button" data-testid="console-backup-now" [disabled]="busy()" (click)="backupNow()">
+          {{ 'platform_console.backups.run' | translate }}
+        </button>
+      </div>
+      <div class="sp-card__body">
+        <p class="sp-note">{{ 'platform_console.backups.lead' | translate }}</p>
+        @for (archive of archives(); track archive.name) {
+          <div class="sp-row">
+            <div class="sp-row__text sp-mono">{{ archive.name }}</div>
+            <div class="sp-muted">{{ archive.size / megabyte | number: '1.0-2' }} · {{ archive.created_at | date: 'short' }}</div>
+          </div>
+        } @empty {
+          <p class="sp-muted">{{ 'platform_console.backups.empty' | translate }}</p>
+        }
+      </div>
+    </section>
+
+    <section class="sp-card" data-testid="console-operations">
+      <div class="sp-card__head">
+        <h2 class="font-medium">{{ 'platform_console.operations.title' | translate }}</h2>
+      </div>
+      @if (operations().length === 0) {
+        <div class="sp-card__body">
+          <p class="sp-muted">{{ 'platform_console.operations.empty' | translate }}</p>
+        </div>
+      } @else {
+        <div class="sp-scroll">
+          <table class="sp-table sp-table--flush" [attr.aria-label]="'platform_console.operations.title' | translate">
+            <thead>
+              <tr>
+                <th>{{ 'platform_console.operations.type' | translate }}</th>
+                <th>{{ 'platform_console.projects.status' | translate }}</th>
+                <th>{{ 'platform_console.operations.by' | translate }}</th>
+                <th>{{ 'platform_console.operations.at' | translate }}</th>
+                <th>{{ 'platform_console.operations.detail' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (operation of operations(); track operation.id) {
+                <tr>
+                  <td class="sp-mono">{{ operation.type }}</td>
+                  <td>
+                    <span class="sp-pill" [class]="operation.status === 'done' ? 'sp-pill--ok' : operation.status === 'failed' ? 'sp-pill--danger' : 'sp-pill--info'">{{ 'platform_console.operation_status.' + operation.status | translate }}</span>
+                  </td>
+                  <td>{{ operation.requested_by || '—' }}</td>
+                  <td>{{ operation.created_at | date: 'short' }}</td>
+                  <td class="sp-small">{{ operation.error || operation.step || '' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

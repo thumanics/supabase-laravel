@@ -340,6 +340,11 @@ class PlatformSettings
             }
         } catch (Throwable) {
             // The defaults stay.
+        } finally {
+            // Whatever was read or not: a brick the platform forbids the project stays cut.
+            if (! $restartOnly) {
+                PlatformFeatures::cutForbidden($this->config);
+            }
         }
     }
 

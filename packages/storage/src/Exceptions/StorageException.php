@@ -63,6 +63,11 @@ class StorageException extends RuntimeException
         return new self(413, 'payload_too_large', 'The object exceeded the maximum allowed size');
     }
 
+    public static function quotaExceeded(): self
+    {
+        return new self(413, 'quota_exceeded', 'The storage quota is reached');
+    }
+
     public static function invalidMimeType(string $mimeType): self
     {
         return new self(415, 'invalid_mime_type', "mime type {$mimeType} is not supported");

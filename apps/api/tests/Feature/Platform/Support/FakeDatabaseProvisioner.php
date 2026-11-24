@@ -36,6 +36,9 @@ class FakeDatabaseProvisioner implements DatabaseProvisioner
 
     public bool $capable = true;
 
+    /** @var list<array{0: string, 1: string, 2: string}> live, replacement, retired */
+    public array $swapped = [];
+
     /** @var list<string> databases that still let every role connect */
     public array $open = [];
 
@@ -103,9 +106,37 @@ class FakeDatabaseProvisioner implements DatabaseProvisioner
         $this->dropped['database']++;
     }
 
+    public function swapDatabases(string $live, string $replacement, string $retired, string $owner): void
+    {
+        $this->maybeFail(__FUNCTION__);
+
+        if (($this->databases[$live] ?? null) !== $owner || ($this->databases[$replacement] ?? null) !== $owner) {
+            throw new ProvisioningException('database_foreign', 'Database not owned by the role of the project.');
+        }
+
+        if (isset($this->databases[$retired])) {
+            throw new ProvisioningException('database_exists', 'The retired name is taken.');
+        }
+
+        $this->databases[$retired] = $owner;
+        $this->databases[$live] = $owner;
+        unset($this->databases[$replacement]);
+        $this->swapped[] = [$live, $replacement, $retired];
+    }
+
+    public function databasesOwnedBy(string $role): array
+    {
+        return array_keys(array_filter($this->databases, static fn (string $owner): bool => $owner === $role));
+    }
+
     public function dropRole(string $role): void
     {
         $this->maybeFail(__FUNCTION__);
+
+        // As PostgreSQL: a role that owns a database is not dropped.
+        if ($this->databasesOwnedBy($role) !== []) {
+            throw new ProvisioningException('drop_role', 'drop_role failed (SQLSTATE 2BP01).');
+        }
 
         if (isset($this->roles[$role])) {
             unset($this->roles[$role]);

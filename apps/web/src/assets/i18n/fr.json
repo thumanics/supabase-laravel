@@ -5598,5 +5598,133 @@
     "visible": "Visible",
     "search_hint": "Appuyez sur Entrée pour rechercher",
     "search_placeholder": "Rechercher…"
+  },
+  "platform_console": {
+    "title": "Console de la plateforme",
+    "common": {
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "logout": "Se déconnecter",
+      "actions": "Actions"
+    },
+    "login": {
+      "title": "Console de la plateforme",
+      "lead": "Réservée aux administrateurs de la plateforme.",
+      "email": "E-mail",
+      "password": "Mot de passe",
+      "submit": "Continuer",
+      "code": "Code de l'application d'authentification",
+      "code_lead": "Saisissez le code à 6 chiffres de votre application d'authentification.",
+      "enroll_lead": "Première connexion : ajoutez ce secret à votre application d'authentification, puis saisissez le code qu'elle affiche. Le second facteur est obligatoire.",
+      "enroll_open": "Ouvrir dans l'application d'authentification",
+      "verify": "Se connecter",
+      "restart": "Recommencer"
+    },
+    "reauth": {
+      "title": "Confirmez que c'est bien vous",
+      "lead": "Cette action est sensible : saisissez votre mot de passe et un nouveau code d'authentification.",
+      "confirm": "Confirmer"
+    },
+    "errors": {
+      "generic": "L'action a échoué.",
+      "invalid_credentials": "Ces identifiants ne correspondent pas.",
+      "invalid_code": "Le code n'est pas valide (un code ne sert qu'une fois).",
+      "invalid_challenge": "La connexion a expiré, recommencez.",
+      "account_locked": "Ce compte est verrouillé après trop d'échecs. Réessayez plus tard.",
+      "too_many_attempts": "Trop de tentatives. Réessayez dans une minute.",
+      "reauthentication_required": "L'action n'a pas été confirmée."
+    },
+    "status": {
+      "provisioning": "En création",
+      "active": "Actif",
+      "suspended": "Suspendu",
+      "deleting": "Supprimé, purge en attente",
+      "deleted": "Purgé",
+      "failed": "Création échouée"
+    },
+    "operation_status": {
+      "pending": "En attente",
+      "running": "En cours",
+      "done": "Terminée",
+      "failed": "Échouée"
+    },
+    "projects": {
+      "title": "Projets",
+      "create": "Nouveau projet",
+      "name": "Nom",
+      "host": "Hôte",
+      "host_hint": "Vide : nommé sous le domaine de base de l'installation.",
+      "status": "Statut",
+      "domains": "Domaines",
+      "limits": "Limites",
+      "empty": "Aucun projet pour le moment.",
+      "suspend": "Suspendre",
+      "resume": "Reprendre",
+      "delete": "Supprimer",
+      "suspend_reason": "Suspendu depuis la console",
+      "confirm_suspend": "Suspendre le projet « {{name}} » ? Il cesse de répondre immédiatement.",
+      "confirm_delete": "Supprimer le projet « {{name}} » ? Il cesse de répondre immédiatement ; ses données sont purgées après le délai de rétention.",
+      "created": "Création du projet lancée.",
+      "suspended": "Projet suspendu.",
+      "resumed": "Projet repris.",
+      "deleted": "Projet supprimé."
+    },
+    "project": {
+      "title": "Projet",
+      "overview": "Vue d'ensemble",
+      "suspension_reason": "Motif de suspension",
+      "purge_after": "Purgé après le"
+    },
+    "limits": {
+      "title": "Limites fixées par la plateforme",
+      "lead": "Le projet ne peut pas dépasser ces limites. Un champ vide suit la valeur par défaut de l'installation.",
+      "max_users": "Nombre maximal de comptes",
+      "max_storage_mb": "Stockage maximal (Mo)",
+      "max_storage_bytes": "Stockage au-delà de la limite",
+      "default": "Par défaut : {{value}}",
+      "restrict_features": "Restreindre les modules que ce projet peut activer",
+      "within": "Dans les limites",
+      "saved": "Limites enregistrées."
+    },
+    "keys": {
+      "title": "Clés d'API",
+      "name": "Nom",
+      "kind": "Type",
+      "publishable": "Publiable",
+      "secret": "Secrète",
+      "prefix": "Préfixe",
+      "last_used": "Dernière utilisation",
+      "create": "Créer une clé",
+      "created": "Copiez cette clé maintenant, elle ne sera plus jamais affichée :",
+      "revoke": "Révoquer",
+      "revoked": "Clé révoquée.",
+      "revoked_pill": "Révoquée"
+    },
+    "usage": {
+      "title": "Consommation quotidienne",
+      "empty": "Aucune consommation collectée pour le moment.",
+      "day": "Jour",
+      "database": "Base (Mo)",
+      "storage": "Stockage (Mo)",
+      "requests": "Requêtes API",
+      "realtime": "Messages temps réel",
+      "active_users": "Comptes actifs",
+      "users": "Comptes"
+    },
+    "backups": {
+      "title": "Sauvegardes",
+      "lead": "Archives chiffrées de la base et des fichiers de ce projet. Une restauration se lance depuis le serveur (projects:restore).",
+      "run": "Sauvegarder maintenant",
+      "queued": "Sauvegarde mise en file.",
+      "empty": "Aucune archive pour le moment."
+    },
+    "operations": {
+      "title": "Opérations",
+      "empty": "Aucune opération pour le moment.",
+      "type": "Opération",
+      "by": "Demandée par",
+      "at": "Date",
+      "detail": "Détail"
+    }
   }
 }

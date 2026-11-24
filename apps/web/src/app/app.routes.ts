@@ -2,6 +2,7 @@ import { moduleGuard } from 'src/app/guards/module-enabled.guard';
 import { MODULE_ROUTE_PREFIX } from './core/modules/module.model';
 import { modulesResolver } from './core/modules/modules.resolver';
 import { authGuard } from './guards/auth.guard';
+import { consoleHostGuard } from './pages/console/console.guard';
 import { otpGuard } from './guards/otp.guard';
 import { menuGuard } from './guards/menu.guard';
 import { featureGuard } from './guards/feature.guard';
@@ -75,6 +76,14 @@ export const appRoutes: VexRoutes = [
       import('./pages/oauth/consent/oauth-consent.component').then(
         (m) => m.OAuthConsentComponent
       )
+  },
+  {
+    // Console of the platform administrators: served on the console host
+    // only (the guard sends any other host back to the application), outside
+    // the shell, and never linked from a menu.
+    path: 'console',
+    canActivate: [consoleHostGuard],
+    loadChildren: () => import('./pages/console/console.routes')
   },
   {
     path: 'index',

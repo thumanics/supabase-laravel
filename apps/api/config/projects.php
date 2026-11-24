@@ -12,7 +12,7 @@ use SupabaseLaravel\Webhooks\Delivery\ChangeWebhookConsumer;
 | Hosting several isolated projects on one installation
 |--------------------------------------------------------------------------
 |
-| See docs/conception-multi-projets.md. Steps 1 to 9 of the delivery plan.
+| See docs/conception-multi-projets.md. Steps 1 to 11 of the delivery plan.
 | In single mode the current installation stays the one and only project.
 |
 */
@@ -30,9 +30,9 @@ return [
 
     /*
     | Host of the platform console (registry mode). Requests for this host
-    | belong to no project. The X-Project-Ref header is NOT honoured yet
-    | (it needs an authenticated platform administrator, which is not in
-    | place before step 10): a request that sends it is refused.
+    | belong to no project. The X-Project-Ref header is honoured there only,
+    | by the platform API, for a signed-in platform administrator; on the
+    | host of a project a request that sends it is refused.
     */
     'console_host' => env('PROJECTS_CONSOLE_HOST'),
 
@@ -153,6 +153,68 @@ return [
     'realtime' => [
         'allow_shared_broadcaster' => (bool) env('PROJECTS_REALTIME_SHARED_BROADCASTER', false),
         'refresh' => max(1, (int) env('PROJECTS_REALTIME_REFRESH', 30)),
+    ],
+
+    /*
+    | Console of the platform administrators (`platform:admin:create`): their
+    | sessions exist on the console host only, in a host-only cookie. Minutes:
+    | life of a session, idle time that ends it, life of a login challenge,
+    | how long an authentication counts as recent for the sensitive actions,
+    | and how long an account stays locked after `max_attempts` failures
+    | (password or authenticator code).
+    */
+    'console' => [
+        'cookie' => env('PROJECTS_CONSOLE_COOKIE', 'sl_console'),
+        'totp_issuer' => env('PROJECTS_CONSOLE_TOTP_ISSUER', env('APP_NAME', 'Laravel').' console'),
+        'session_minutes' => max(1, (int) env('PROJECTS_CONSOLE_SESSION_MINUTES', 480)),
+        'idle_minutes' => max(1, (int) env('PROJECTS_CONSOLE_IDLE_MINUTES', 30)),
+        'challenge_minutes' => max(1, (int) env('PROJECTS_CONSOLE_CHALLENGE_MINUTES', 5)),
+        'reauth_minutes' => max(1, (int) env('PROJECTS_CONSOLE_REAUTH_MINUTES', 10)),
+        'max_attempts' => max(1, (int) env('PROJECTS_CONSOLE_MAX_ATTEMPTS', 5)),
+        'lock_minutes' => max(1, (int) env('PROJECTS_CONSOLE_LOCK_MINUTES', 15)),
+        /* Login attempts per minute and per address. */
+        'login_rate_limit' => max(1, (int) env('PROJECTS_CONSOLE_LOGIN_RATE_LIMIT', 10)),
+        /* Requests per minute and per console session. */
+        'rate_limit' => max(1, (int) env('PROJECTS_CONSOLE_RATE_LIMIT', 300)),
+    ],
+
+    /*
+    | Limits of the platform a project cannot go over: the defaults of every
+    | project until the registry says otherwise (`installation_settings`, key
+    | `default_limits`, then `projects.limits` of one project). Empty: no
+    | limit. `current_limits` is written by ProjectContext for the project
+    | being served: never set it by hand.
+    */
+    'limits' => [
+        'defaults' => [
+            'allowed_features' => env('PROJECTS_LIMIT_FEATURES') === null ? null : array_values(array_filter(array_map('trim', explode(',', (string) env('PROJECTS_LIMIT_FEATURES'))))),
+            'max_storage_bytes' => env('PROJECTS_LIMIT_STORAGE_BYTES') === null ? null : (int) env('PROJECTS_LIMIT_STORAGE_BYTES'),
+            'max_users' => env('PROJECTS_LIMIT_USERS') === null ? null : (int) env('PROJECTS_LIMIT_USERS'),
+        ],
+    ],
+    'current_limits' => null,
+
+    /*
+    | Backups per project (`projects:backup`, `projects:restore`): encrypted
+    | archives under <root>/projects/<ref>/backups (root: the storage base
+    | root by default). `keep` newest archives are kept, none older than
+    | `keep_days` days (0: no age limit). `at`: time of the daily run started
+    | by `projects:schedule-run` (empty: never). `key`: secret the key of
+    | each archive is derived from (the application key by default).
+    */
+    'backup' => [
+        'root' => env('PROJECTS_BACKUP_ROOT'),
+        'key' => env('PROJECTS_BACKUP_KEY'),
+        'keep' => max(1, (int) env('PROJECTS_BACKUP_KEEP', 7)),
+        'keep_days' => max(0, (int) env('PROJECTS_BACKUP_KEEP_DAYS', 0)),
+        'at' => env('PROJECTS_BACKUP_AT', '02:30'),
+        'bin_path' => env('PROJECTS_BACKUP_BIN_PATH'),
+        'timeout' => max(1, (int) env('PROJECTS_BACKUP_TIMEOUT', 3600)),
+    ],
+
+    /* Daily usage of every project (`projects:collect-usage`), started by `projects:schedule-run` at this time (empty: never). */
+    'usage' => [
+        'at' => env('PROJECTS_USAGE_AT', '23:55'),
     ],
 
     /* Pattern of the reference of a project: also its sub-domain. */

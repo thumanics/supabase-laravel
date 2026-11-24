@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Projects;
 
+use App\Services\Studio\PlatformFeatures;
 use App\Services\Studio\PlatformSettings;
 use Closure;
 use Illuminate\Contracts\Config\Repository as Config;
@@ -132,7 +133,13 @@ class ProjectContext
             $this->applyHttp($project);
             $this->applyRealtime($project);
             $this->resetProcessState();
-            $this->applySettings();
+            $this->applyLimits($project);
+
+            try {
+                $this->applySettings();
+            } finally {
+                $this->cutForbiddenFeatures($project);
+            }
         } catch (Throwable $e) {
             $this->leave();
 
@@ -393,6 +400,32 @@ class ProjectContext
             } catch (Throwable) {
                 // The cache is not reachable: nothing is cached.
             }
+        }
+    }
+
+    /**
+     * What the platform caps for this project, where the project side reads
+     * it (App\Projects\ProjectLimits, PlatformFeatures, packages/storage).
+     * Plain configuration: restored with the rest when the project is left.
+     */
+    private function applyLimits(Project $project): void
+    {
+        $this->config->set('projects.current_limits', $project->limits);
+
+        $storage = $project->limits['max_storage_bytes'] ?? null;
+        $this->config->set('supabase-storage.max_total_bytes', is_int($storage) ? $storage : null);
+    }
+
+    /**
+     * The bricks the platform does not allow this project are cut here, from
+     * the registry alone: the settings of the project (its database, its
+     * cache) may be unreadable, a forbidden brick is never left running for
+     * that. Runs after the settings, so nothing they hold switches it back on.
+     */
+    private function cutForbiddenFeatures(Project $project): void
+    {
+        if (is_array($project->limits['allowed_features'] ?? null)) {
+            PlatformFeatures::cutForbidden($this->config);
         }
     }
 

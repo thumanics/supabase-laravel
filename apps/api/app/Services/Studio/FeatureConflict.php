@@ -16,6 +16,9 @@ class FeatureConflict extends RuntimeException
 
     public const REQUIRES = 'feature_requires_disabled';
 
+    /** The platform does not allow the brick in this project. */
+    public const PLATFORM = 'feature_not_allowed';
+
     /**
      * @param  list<string>  $related
      */

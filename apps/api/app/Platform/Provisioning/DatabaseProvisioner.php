@@ -40,6 +40,20 @@ interface DatabaseProvisioner
     /** Drops the database when it exists; refuses one that the role does not own. */
     public function dropDatabase(string $database, string $owner): void;
 
+    /**
+     * Puts $replacement in the place of $live: the sessions of both are
+     * ended, $live is renamed $retired and $replacement takes its name.
+     * Refuses databases the role does not own, and an existing $retired.
+     */
+    public function swapDatabases(string $live, string $replacement, string $retired, string $owner): void;
+
+    /**
+     * Names of the databases the role owns (the live one, and what a restore left).
+     *
+     * @return list<string>
+     */
+    public function databasesOwnedBy(string $role): array;
+
     /** Drops the role when it exists; refuses a role that holds a privilege. */
     public function dropRole(string $role): void;
 

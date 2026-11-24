@@ -81,6 +81,10 @@ return [
     // Global ceiling; a bucket `file_size_limit` can only lower it.
     'max_file_size' => (int) env('SUPABASE_STORAGE_MAX_FILE_SIZE', 50 * 1024 * 1024),
 
+    // Ceiling for the size of every object together, in bytes (null: none). In a
+    // multi-project installation the platform sets it per project.
+    'max_total_bytes' => env('SUPABASE_STORAGE_MAX_TOTAL_BYTES') === null ? null : (int) env('SUPABASE_STORAGE_MAX_TOTAL_BYTES'),
+
     // Maximum length of an object name, in bytes (Supabase: 1024).
     'max_name_length' => 1024,
 

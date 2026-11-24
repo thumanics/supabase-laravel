@@ -47,6 +47,7 @@ final class Project
      * @param  list<string>  $corsOrigins  complete origins (scheme://host[:port])
      * @param  list<string>  $statefulDomains  host[:port] of the Sanctum stateful SPA
      * @param  list<string>  $domains  hosts that select this project
+     * @param  array<string, mixed>  $limits  what the platform caps for this project (App\Platform\PlatformLimits); empty: nothing
      */
     public function __construct(
         public readonly int|string|null $id,
@@ -66,6 +67,7 @@ final class Project
         public readonly array $statefulDomains = [],
         public readonly ?string $realtimeTenant = null,
         public readonly array $domains = [],
+        public readonly array $limits = [],
     ) {}
 
     /**
@@ -167,7 +169,7 @@ final class Project
         return new self(
             $this->id, $this->ref, $this->name, $status, $this->dbHost, $this->dbPort, $this->dbName,
             $this->dbUsername, $this->dbPassword, $this->dbReadHost, $this->storageRoot, $this->cachePrefix,
-            $this->issuer, $this->corsOrigins, $this->statefulDomains, $this->realtimeTenant, $this->domains,
+            $this->issuer, $this->corsOrigins, $this->statefulDomains, $this->realtimeTenant, $this->domains, $this->limits,
         );
     }
 

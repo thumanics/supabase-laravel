@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Platform;
 use App\Jobs\Platform\RunProjectOperation;
 use App\Models\Platform\PlatformProject;
 use App\Models\Platform\ProjectOperation;
+use App\Models\Platform\ProjectUsageDaily;
+use App\Platform\PlatformLimits;
 use App\Platform\Provisioning\ProjectLifecycle;
 use App\Platform\Provisioning\ProjectNames;
 use App\Platform\Provisioning\ProjectProvisioner;
@@ -44,7 +46,7 @@ class ProjectsController extends PlatformController
         $input = $this->validated($request, [
             'ref' => ['sometimes', 'nullable', 'string', 'regex:/^[a-z0-9]{20}$/'],
             'name' => ['required', 'string', 'max:100'],
-            'host' => ['required', 'string', 'max:253'],
+            'host' => ['sometimes', 'nullable', 'string', 'max:253'],
         ]);
 
         if ($input instanceof JsonResponse) {
@@ -52,6 +54,17 @@ class ProjectsController extends PlatformController
         }
 
         $ref = (string) ($input['ref'] ?? '') ?: ProjectNames::randomRef();
+
+        // Without a host, the project is named under the base domain of the installation.
+        if (! is_string($input['host'] ?? null) || $input['host'] === '') {
+            $domain = app(PlatformLimits::class)->setting(PlatformLimits::BASE_DOMAIN);
+
+            if (! is_string($domain) || $domain === '') {
+                return $this->error(422, 'validation_failed', 'The host is required (no base domain is set).');
+            }
+
+            $input['host'] = $ref.'.'.$domain;
+        }
 
         try {
             $operation = $provisioner->request($ref, (string) $input['name'], (string) $input['host'], [], $this->requester($request));
@@ -187,6 +200,8 @@ class ProjectsController extends PlatformController
             'suspension_reason' => $project->suspension_reason,
             'purge_after' => $project->purge_after?->toIso8601String(),
             'last_migration' => $project->last_migration,
+            'limits' => app(PlatformLimits::class)->effective($project),
+            'over_limits' => (array) (ProjectUsageDaily::query()->where('project_id', $project->id)->orderByDesc('day')->first()?->over_limits),
             'created_at' => $project->created_at?->toIso8601String(),
             'updated_at' => $project->updated_at?->toIso8601String(),
         ];

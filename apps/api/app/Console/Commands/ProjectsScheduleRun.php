@@ -53,6 +53,16 @@ class ProjectsScheduleRun extends ProjectCommand
             $exit = self::FAILURE;
         }
 
+        // Daily work of the platform itself, run once the tick of every
+        // project is over: a long backup never delays the projects.
+        $daily = [];
+
+        foreach (['projects:collect-usage' => 'projects.usage.at', 'projects:backup' => 'projects.backup.at'] as $task => $setting) {
+            if (now()->format('H:i') === trim((string) config($setting))) {
+                $daily[] = $task;
+            }
+        }
+
         $refs = PlatformProject::query()->where('status', Project::STATUS_ACTIVE)->orderBy('id')->pluck('ref')->all();
         $command = [(new PhpExecutableFinder)->find(false) ?: 'php', base_path('artisan'), 'schedule:run'];
         $concurrency = max(1, (int) config('projects.schedule.concurrency', 4));
@@ -109,6 +119,12 @@ class ProjectsScheduleRun extends ProjectCommand
 
             if ($running !== []) {
                 Sleep::usleep(100_000);
+            }
+        }
+
+        foreach ($daily as $task) {
+            if ($this->call($task, ['--all' => true]) !== self::SUCCESS) {
+                $exit = self::FAILURE;
             }
         }
 

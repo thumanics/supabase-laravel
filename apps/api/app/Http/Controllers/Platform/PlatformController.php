@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
-use App\Http\Middleware\AuthenticatePlatformKey;
+use App\Http\Middleware\AuthenticatePlatform;
 use App\Models\Platform\PlatformProject;
 use App\Models\Platform\ProjectOperation;
 use App\Projects\Project;
 use App\Projects\ProjectRegistry;
+use App\Projects\ProjectUserGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Throwable;
 
 /**
  * Shared helpers of the platform management API: error shape
@@ -60,12 +62,29 @@ abstract class PlatformController extends Controller
         return $validator->validated();
     }
 
+    /**
+     * The limit of accounts as the database of the project enforces it
+     * (ProjectUserGuard). Best effort: a project that cannot be reached now
+     * gets it with its next migration or usage collection.
+     */
+    protected function syncUserGuard(PlatformProject $project): void
+    {
+        if (! in_array($project->status, [Project::STATUS_ACTIVE, Project::STATUS_SUSPENDED], true)) {
+            return;
+        }
+
+        try {
+            $project->unsetRelation('domains')->unsetRelation('origins');
+            app(ProjectUserGuard::class)->sync($this->registry->toProject($project));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
     /** Who asks, as written in `project_operations.requested_by`. */
     protected function requester(Request $request): ?string
     {
-        $key = AuthenticatePlatformKey::keyOf($request);
-
-        return $key === null ? null : 'platform_key:'.$key->prefix;
+        return AuthenticatePlatform::actor($request);
     }
 
     /**
@@ -96,13 +115,11 @@ abstract class PlatformController extends Controller
      */
     protected function applied(Request $request, PlatformProject $project, string $type, array $extraHosts = []): void
     {
-        $key = AuthenticatePlatformKey::keyOf($request);
-
         ProjectOperation::query()->create([
             'project_id' => $project->id,
             'type' => $type,
             'status' => 'done',
-            'requested_by' => $key === null ? null : 'platform_key:'.$key->prefix,
+            'requested_by' => $this->requester($request),
             'started_at' => now(),
             'finished_at' => now(),
         ]);

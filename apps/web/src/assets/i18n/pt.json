@@ -5598,5 +5598,133 @@
     "visible": "Visível",
     "search_hint": "Prima Enter para pesquisar",
     "search_placeholder": "Pesquisar…"
+  },
+  "platform_console": {
+    "title": "Consola da plataforma",
+    "common": {
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "logout": "Terminar sessão",
+      "actions": "Ações"
+    },
+    "login": {
+      "title": "Consola da plataforma",
+      "lead": "Reservada aos administradores da plataforma.",
+      "email": "E-mail",
+      "password": "Palavra-passe",
+      "submit": "Continuar",
+      "code": "Código da aplicação de autenticação",
+      "code_lead": "Introduza o código de 6 dígitos da sua aplicação de autenticação.",
+      "enroll_lead": "Primeiro início de sessão: adicione este segredo à sua aplicação de autenticação e introduza o código que ela mostra. O segundo fator é obrigatório.",
+      "enroll_open": "Abrir na aplicação de autenticação",
+      "verify": "Iniciar sessão",
+      "restart": "Recomeçar"
+    },
+    "reauth": {
+      "title": "Confirme que é você",
+      "lead": "Esta ação é sensível: introduza a sua palavra-passe e um novo código de autenticação.",
+      "confirm": "Confirmar"
+    },
+    "errors": {
+      "generic": "A ação falhou.",
+      "invalid_credentials": "Estas credenciais não correspondem.",
+      "invalid_code": "O código não é válido (um código só serve uma vez).",
+      "invalid_challenge": "O início de sessão expirou, recomece.",
+      "account_locked": "Esta conta está bloqueada após demasiadas falhas. Tente mais tarde.",
+      "too_many_attempts": "Demasiadas tentativas. Tente novamente dentro de um minuto.",
+      "reauthentication_required": "A ação não foi confirmada."
+    },
+    "status": {
+      "provisioning": "Em criação",
+      "active": "Ativo",
+      "suspended": "Suspenso",
+      "deleting": "Eliminado, purga pendente",
+      "deleted": "Purgado",
+      "failed": "Criação falhada"
+    },
+    "operation_status": {
+      "pending": "Em espera",
+      "running": "Em curso",
+      "done": "Concluída",
+      "failed": "Falhada"
+    },
+    "projects": {
+      "title": "Projetos",
+      "create": "Novo projeto",
+      "name": "Nome",
+      "host": "Anfitrião",
+      "host_hint": "Vazio: nomeado sob o domínio de base da instalação.",
+      "status": "Estado",
+      "domains": "Domínios",
+      "limits": "Limites",
+      "empty": "Ainda não há projetos.",
+      "suspend": "Suspender",
+      "resume": "Retomar",
+      "delete": "Eliminar",
+      "suspend_reason": "Suspenso a partir da consola",
+      "confirm_suspend": "Suspender o projeto “{{name}}”? Deixa de responder de imediato.",
+      "confirm_delete": "Eliminar o projeto “{{name}}”? Deixa de responder de imediato; os dados são purgados após o período de retenção.",
+      "created": "Criação do projeto iniciada.",
+      "suspended": "Projeto suspenso.",
+      "resumed": "Projeto retomado.",
+      "deleted": "Projeto eliminado."
+    },
+    "project": {
+      "title": "Projeto",
+      "overview": "Visão geral",
+      "suspension_reason": "Motivo da suspensão",
+      "purge_after": "Purgado após"
+    },
+    "limits": {
+      "title": "Limites definidos pela plataforma",
+      "lead": "O projeto não pode ultrapassar estes limites. Um campo vazio segue o valor por defeito da instalação.",
+      "max_users": "Número máximo de contas",
+      "max_storage_mb": "Armazenamento máximo (MB)",
+      "max_storage_bytes": "Armazenamento acima do limite",
+      "default": "Por defeito: {{value}}",
+      "restrict_features": "Restringir os módulos que este projeto pode ativar",
+      "within": "Dentro dos limites",
+      "saved": "Limites guardados."
+    },
+    "keys": {
+      "title": "Chaves de API",
+      "name": "Nome",
+      "kind": "Tipo",
+      "publishable": "Publicável",
+      "secret": "Secreta",
+      "prefix": "Prefixo",
+      "last_used": "Última utilização",
+      "create": "Criar uma chave",
+      "created": "Copie esta chave agora, nunca mais será mostrada:",
+      "revoke": "Revogar",
+      "revoked": "Chave revogada.",
+      "revoked_pill": "Revogada"
+    },
+    "usage": {
+      "title": "Consumo diário",
+      "empty": "Ainda não há consumo recolhido.",
+      "day": "Dia",
+      "database": "Base de dados (MB)",
+      "storage": "Armazenamento (MB)",
+      "requests": "Pedidos à API",
+      "realtime": "Mensagens em tempo real",
+      "active_users": "Contas ativas",
+      "users": "Contas"
+    },
+    "backups": {
+      "title": "Cópias de segurança",
+      "lead": "Arquivos cifrados da base de dados e dos ficheiros deste projeto. Um restauro é lançado a partir do servidor (projects:restore).",
+      "run": "Fazer cópia agora",
+      "queued": "Cópia de segurança em fila.",
+      "empty": "Ainda não há arquivos."
+    },
+    "operations": {
+      "title": "Operações",
+      "empty": "Ainda não há operações.",
+      "type": "Operação",
+      "by": "Pedida por",
+      "at": "Data",
+      "detail": "Detalhe"
+    }
   }
 }

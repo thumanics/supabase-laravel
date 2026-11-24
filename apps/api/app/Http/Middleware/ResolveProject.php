@@ -27,9 +27,10 @@ use WeakMap;
  *
  * Registry mode: unknown host 404, suspended project 503 `project_suspended`,
  * project being created 503 `project_provisioning`. The console host belongs
- * to no project. The `X-Project-Ref` header is not honoured (it would need an
- * authenticated platform administrator, step 10 of the plan): a request that
- * carries it is refused, so that no client relies on it.
+ * to no project. The `X-Project-Ref` header is refused on every host of a
+ * project. On the console host it is left undecided here: the platform API
+ * honours it for a signed-in platform administrator only
+ * (AuthenticatePlatform), and nothing else is served there.
  */
 class ResolveProject
 {
@@ -63,10 +64,6 @@ class ResolveProject
             return $this->refuse(503, 'platform_misconfigured');
         }
 
-        if ($request->headers->has(self::HEADER)) {
-            return $this->refuse(403, 'project_header_refused');
-        }
-
         try {
             $host = strtolower($request->getHost());
         } catch (Throwable) {
@@ -90,6 +87,11 @@ class ResolveProject
             }
 
             return $this->refuse(404, 'project_not_found');
+        }
+
+        // Never on the host of a project: the host alone selects it.
+        if ($request->headers->has(self::HEADER)) {
+            return $this->refuse(403, 'project_header_refused');
         }
 
         $project = $this->resolver->forHost($host);

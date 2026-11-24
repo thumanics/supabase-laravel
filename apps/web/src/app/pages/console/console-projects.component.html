@@ -1,0 +1,107 @@
+<div class="sp-page">
+  <vex-page-toolbar [title]="'platform_console.projects.title' | translate" [group]="'platform_console.title' | translate">
+    <span class="sp-muted sp-small" data-testid="console-user">{{ session()?.user?.email }}</span>
+    <button mat-flat-button color="primary" type="button" data-testid="console-create" (click)="creating.set(!creating())">
+      {{ 'platform_console.projects.create' | translate }}
+    </button>
+    <button mat-button type="button" data-testid="console-logout" (click)="logout()">{{ 'platform_console.common.logout' | translate }}</button>
+  </vex-page-toolbar>
+
+  @if (error(); as failure) {
+    <p role="alert" class="sp-alert" data-testid="console-error">{{ 'platform_console.errors.generic' | translate }} {{ failure.message }}</p>
+  }
+
+  @if (creating()) {
+    <section class="sp-card" data-testid="console-create-form">
+      <div class="sp-card__head">
+        <h2 class="font-medium">{{ 'platform_console.projects.create' | translate }}</h2>
+      </div>
+      <form class="sp-card__body" (ngSubmit)="create()">
+        <div class="sp-fields">
+          <mat-form-field>
+            <mat-label>{{ 'platform_console.projects.name' | translate }}</mat-label>
+            <input matInput name="name" maxlength="100" data-testid="console-create-name" [(ngModel)]="name" required />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'platform_console.projects.host' | translate }}</mat-label>
+            <input matInput name="host" maxlength="253" data-testid="console-create-host" [(ngModel)]="host" />
+            <mat-hint>{{ 'platform_console.projects.host_hint' | translate }}</mat-hint>
+          </mat-form-field>
+        </div>
+        <div>
+          <button mat-flat-button color="primary" type="submit" data-testid="console-create-submit" [disabled]="busy() || name.trim() === ''">
+            {{ 'platform_console.common.save' | translate }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (projects(); as rows) {
+    <section class="sp-card">
+      @if (rows.length === 0) {
+        <div class="sp-card__body">
+          <p class="sp-muted" data-testid="console-empty">{{ 'platform_console.projects.empty' | translate }}</p>
+        </div>
+      } @else {
+        <div class="sp-scroll">
+          <table class="sp-table sp-table--flush" [attr.aria-label]="'platform_console.projects.title' | translate">
+            <thead>
+              <tr>
+                <th>{{ 'platform_console.projects.name' | translate }}</th>
+                <th>{{ 'platform_console.projects.status' | translate }}</th>
+                <th>{{ 'platform_console.projects.domains' | translate }}</th>
+                <th>{{ 'platform_console.projects.limits' | translate }}</th>
+                <th><span class="sr-only">{{ 'platform_console.common.actions' | translate }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (project of rows; track project.ref) {
+                <tr [attr.data-testid]="'console-project-' + project.ref">
+                  <td>
+                    <a class="sp-link font-medium" [routerLink]="['/console/projects', project.ref]">{{ project.name }}</a>
+                    <div class="sp-muted sp-small sp-mono">{{ project.ref }}</div>
+                  </td>
+                  <td>
+                    <span class="sp-pill" [class]="pill(project.status)">{{ 'platform_console.status.' + project.status | translate }}</span>
+                  </td>
+                  <td>
+                    @for (domain of project.domains; track domain.host) {
+                      <div>{{ domain.host }}</div>
+                    } @empty {
+                      <span class="sp-muted">—</span>
+                    }
+                  </td>
+                  <td>
+                    @for (limit of project.over_limits; track limit) {
+                      <span class="sp-pill sp-pill--danger mr-1" [attr.data-testid]="'console-over-' + project.ref">{{ 'platform_console.limits.' + limit | translate }}</span>
+                    } @empty {
+                      <span class="sp-muted">{{ 'platform_console.limits.within' | translate }}</span>
+                    }
+                  </td>
+                  <td class="whitespace-nowrap">
+                    @if (project.status === 'active') {
+                      <button mat-button type="button" [attr.data-testid]="'console-suspend-' + project.ref" [disabled]="busy()" (click)="suspend(project)">
+                        {{ 'platform_console.projects.suspend' | translate }}
+                      </button>
+                    }
+                    @if (project.status === 'suspended') {
+                      <button mat-button type="button" [attr.data-testid]="'console-resume-' + project.ref" [disabled]="busy()" (click)="resume(project)">
+                        {{ 'platform_console.projects.resume' | translate }}
+                      </button>
+                    }
+                    @if (project.status !== 'deleting' && project.status !== 'deleted') {
+                      <button mat-button color="warn" type="button" [attr.data-testid]="'console-delete-' + project.ref" [disabled]="busy()" (click)="remove(project)">
+                        {{ 'platform_console.projects.delete' | translate }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

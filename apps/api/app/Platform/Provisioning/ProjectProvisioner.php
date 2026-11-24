@@ -15,6 +15,7 @@ use App\Projects\Project;
 use App\Projects\ProjectContext;
 use App\Projects\ProjectRegistry;
 use App\Projects\ProjectSecrets;
+use Closure;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\PostgresConnection;
@@ -298,6 +299,54 @@ class ProjectProvisioner
     }
 
     /**
+     * Runs work that is not a step machine (backup, restore) as ONE traced
+     * operation of the project, under the same lock as every other operation:
+     * nothing else runs on the project meanwhile. Never throws for failing
+     * work: the operation comes back `failed` with a clean error.
+     *
+     * @param  Closure(ProjectOperation): void  $work
+     *
+     * @throws ProvisioningException when another operation holds the project
+     */
+    public function exclusive(PlatformProject $project, string $type, ?string $requestedBy, Closure $work): ProjectOperation
+    {
+        $this->assertRegistry();
+
+        if (! $this->lock((int) $project->id)) {
+            throw new ProvisioningException('operation_in_progress', 'Another operation is running on this project.');
+        }
+
+        try {
+            $operation = ProjectOperation::query()->create([
+                'project_id' => $project->id,
+                'type' => $type,
+                'status' => 'running',
+                'requested_by' => $requestedBy,
+                'started_at' => Carbon::now(),
+            ]);
+
+            try {
+                $work($operation);
+                $operation->forceFill(['status' => 'done', 'finished_at' => Carbon::now()])->save();
+            } catch (Throwable $e) {
+                $error = $this->describe($e, [(string) $project->db_password]);
+                $operation->forceFill(['status' => 'failed', 'error' => $error, 'finished_at' => Carbon::now()])->save();
+                $this->log->warning('projects: operation failed', [
+                    'operation' => $operation->getKey(),
+                    'type' => $type,
+                    'project' => $project->ref,
+                    'after_step' => $operation->step,
+                    'error' => $error,
+                ]);
+            }
+
+            return $operation;
+        } finally {
+            $this->unlock((int) $project->id);
+        }
+    }
+
+    /**
      * The message kept in the registry and the log: ours as is, anything else
      * with its class, every known secret masked, one bounded line.
      *
@@ -416,7 +465,29 @@ class ProjectProvisioner
 
     private function stepPurgeRole(PlatformProject $project): void
     {
+        // What a restore left (`<db>_o<hex>`, `<db>_r<hex>`) is owned by the
+        // role: it goes first, or the role could never be dropped.
+        foreach ($this->restoreLeftovers($project->db_name, $project->db_username) as $database) {
+            $this->databases->dropDatabase($database, $project->db_username);
+        }
+
         $this->databases->dropRole($project->db_username);
+    }
+
+    /**
+     * The databases a restore of this project left behind: owned by its
+     * role, named after its database (ProjectBackups::restoreAndSwap).
+     *
+     * @return list<string>
+     */
+    private function restoreLeftovers(string $database, string $role): array
+    {
+        $pattern = '/\A'.preg_quote($database, '/').'_[or][0-9a-f]{8}\z/';
+
+        return array_values(array_filter(
+            $this->databases->databasesOwnedBy($role),
+            static fn (string $name): bool => preg_match($pattern, $name) === 1,
+        ));
     }
 
     /**
@@ -607,10 +678,18 @@ class ProjectProvisioner
      */
     private function assertClusterClosed(): void
     {
+        $projects = PlatformProject::query()->where('status', '!=', Project::STATUS_DELETED)->get(['db_name', 'db_username']);
+        $leftovers = [];
+
+        foreach ($projects as $project) {
+            $leftovers = [...$leftovers, ...$this->restoreLeftovers((string) $project->db_name, (string) $project->db_username)];
+        }
+
         $databases = array_unique(array_filter([
             (string) $this->config->get('database.connections.platform.database'),
             $this->context->base()->dbName,
-            ...PlatformProject::query()->where('status', '!=', Project::STATUS_DELETED)->pluck('db_name')->all(),
+            ...$projects->pluck('db_name')->all(),
+            ...$leftovers,
         ]));
 
         foreach ($databases as $database) {

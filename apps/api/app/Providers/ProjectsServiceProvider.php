@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Platform\Backup\DatabaseDumper;
+use App\Platform\Backup\PgDumper;
 use App\Platform\Provisioning\ArtisanProjectMigrator;
 use App\Platform\Provisioning\DatabaseProvisioner;
 use App\Platform\Provisioning\PostgresDatabaseProvisioner;
@@ -11,20 +14,26 @@ use App\Platform\Provisioning\ProjectMigrator;
 use App\Projects\Auth\ProjectKeyManager;
 use App\Projects\ConsoleProject;
 use App\Projects\ProjectContext;
+use App\Projects\ProjectLimits;
 use App\Projects\ProjectRegistry;
 use App\Projects\ProjectResolver;
 use App\Projects\ProjectSecrets;
+use App\Projects\ProjectUserGuard;
 use App\Projects\Queue\ProjectJobContext;
 use App\Projects\Scheduling\ProjectEventMutex;
 use App\Projects\Scheduling\ProjectSchedulingMutex;
 use Illuminate\Console\Scheduling\EventMutex;
 use Illuminate\Console\Scheduling\SchedulingMutex;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Queue;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use SupabaseLaravel\Auth\Services\KeyManager;
+use Throwable;
 
 /**
  * Hosting several projects (docs/conception-multi-projets.md). Registers the
@@ -49,6 +58,7 @@ class ProjectsServiceProvider extends ServiceProvider
 
         $this->app->bind(DatabaseProvisioner::class, PostgresDatabaseProvisioner::class);
         $this->app->bind(ProjectMigrator::class, ArtisanProjectMigrator::class);
+        $this->app->bind(DatabaseDumper::class, PgDumper::class);
 
         // Registered here, not in boot(): every provider is registered before
         // any is booted, so entering the project of a job comes before the
@@ -71,6 +81,18 @@ class ProjectsServiceProvider extends ServiceProvider
             : []);
 
         Event::listen(JobAttempted::class, fn (JobAttempted $event) => $this->app->make(ProjectJobContext::class)->attempted($event));
+
+        // Limit of accounts the platform sets for a project. Nothing is set in
+        // single mode: the check passes without a query.
+        Event::listen('eloquent.creating: '.User::class, fn () => $this->app->make(ProjectLimits::class)->assertUserCanBeCreated());
+
+        // The same limit refused by the database itself (ProjectUserGuard: two
+        // inserts at once, or an insert that is not Eloquent's) is the same answer.
+        $this->callAfterResolving(ExceptionHandler::class, static function (ExceptionHandler $handler): void {
+            if ($handler instanceof Handler) {
+                $handler->map(static fn (QueryException $e): Throwable => ProjectUserGuard::translate($e));
+            }
+        });
 
         // A console process started for one project (PROJECT_REF): entered
         // once everything is booted, before the command and its schedule load.
