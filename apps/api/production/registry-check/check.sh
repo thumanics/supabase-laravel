@@ -6,6 +6,16 @@
 #
 # Secrets (passwords, keys, tokens) are written under the state directory and
 # never printed.
+#
+# Two ways to run it:
+#   bash check.sh                      on the stack of up.sh (loopback ports)
+#   SL_REG_MANAGED=1 SL_PREPROD_DOMAIN=<base domain> bash check.sh
+#                                      on the stack of ../preprod/docker-compose.yml,
+#                                      deployed by an orchestrator: the requests go
+#                                      through its proxy (port 80 of this server),
+#                                      and the stack already runs in the registry mode.
+#                                      SL_API_CONTAINER, SL_PG_CONTAINER and
+#                                      SL_WEB_CONTAINER name its containers.
 set -u
 
 DIR=$(cd "$(dirname "$0")" && pwd)
@@ -13,17 +23,49 @@ STATE=${SL_REG_STATE:-/root/sl-reg/state}
 API_PORT=${SL_REG_API_PORT:-18080}
 WEB_PORT=${SL_REG_WEB_PORT:-18081}
 B="http://127.0.0.1:$API_PORT"
+MANAGED=${SL_REG_MANAGED:-0}
+API=${SL_API_CONTAINER:-sl-reg-api}
+PG=${SL_PG_CONTAINER:-sl-reg-pg}
+WEB=${SL_WEB_CONTAINER:-sl-reg-web}
+HOST_PREFIX=''
+HOST_SUFFIX='.localhost'
+FRONT="http://127.0.0.1:$WEB_PORT"
+FRONT_A="http://127.0.0.1:$((WEB_PORT + 1))"
+FRONT_A_ORIGIN="http://a.localhost:$((WEB_PORT + 1))"
+FRONT_HOST=''
+FRONT_A_HOST=''
+
+if [ "$MANAGED" = "1" ]; then
+    DOMAIN=${SL_PREPROD_DOMAIN:?SL_PREPROD_DOMAIN is required with SL_REG_MANAGED=1}
+    STATE=${SL_REG_STATE:-/etc/sl-preprod/state}
+    B="http://127.0.0.1"
+    HOST_PREFIX='slp-'
+    HOST_SUFFIX=".$DOMAIN"
+    FRONT="http://127.0.0.1"
+    FRONT_A="http://127.0.0.1"
+    FRONT_HOST="slp-app.$DOMAIN"
+    FRONT_A_HOST="slp-app-a.$DOMAIN"
+    FRONT_A_ORIGIN="${SL_PREPROD_SCHEME:-http}://slp-app-a.$DOMAIN"
+    mkdir -p "$STATE"
+fi
+h() { echo "$HOST_PREFIX$1$HOST_SUFFIX"; }
 RA=aaaaaaaaaaaaaaaaaaa1
 RB=bbbbbbbbbbbbbbbbbbb2
 FAILED=0
 umask 077
-# shellcheck disable=SC1091
-. "$STATE/secrets"
+if [ "$MANAGED" = "1" ]; then
+    # shellcheck disable=SC1091
+    . /etc/sl-preprod/db.env
+    PG_SUPER_PASSWORD=$POSTGRES_PASSWORD
+else
+    # shellcheck disable=SC1091
+    . "$STATE/secrets"
+fi
 
-artisan() { docker exec sl-reg-api php artisan "$@"; }
-sql() { docker exec -e PGPASSWORD="$PG_SUPER_PASSWORD" sl-reg-pg psql -U postgres -At -d "$1" -c "$2" 2>&1; }
-code() { local host=$1; shift; curl -s -o /dev/null -w '%{http_code}' -H "Host: $host.localhost" -H 'Accept: application/json' -H 'Content-Type: application/json' "$@"; }
-body() { local host=$1; shift; curl -s -H "Host: $host.localhost" -H 'Accept: application/json' -H 'Content-Type: application/json' "$@"; }
+artisan() { docker exec "$API" php artisan "$@"; }
+sql() { docker exec -e PGPASSWORD="$PG_SUPER_PASSWORD" "$PG" psql -U postgres -At -d "$1" -c "$2" 2>&1; }
+code() { local host=$1; shift; curl -s -o /dev/null -w '%{http_code}' -H "Host: $(h "$host")" -H 'Accept: application/json' -H 'Content-Type: application/json' "$@"; }
+body() { local host=$1; shift; curl -s -H "Host: $(h "$host")" -H 'Accept: application/json' -H 'Content-Type: application/json' "$@"; }
 
 check() { # check <label> <actual> <expected>
     if [ "$2" = "$3" ]; then
@@ -34,24 +76,36 @@ check() { # check <label> <actual> <expected>
     fi
 }
 
-echo "== 1. single mode"
-check "installation answers /up" "$(code p1 "$B/up")" 200
-check "installation answers /api/settings" "$(code p1 "$B/api/settings")" 200
-check "every migration ran" "$(artisan migrate:status 2>&1 | grep -c Pending)" 0
-check "no role of the application is a superuser" "$(sql postgres "select count(*) from pg_roles where rolsuper and rolname <> 'postgres'")" 0
+if [ "$MANAGED" = "1" ]; then
+    echo "== 1-2. registry (the stack was deployed in that mode)"
+    check "every migration ran" "$(artisan migrate:status 2>&1 | grep -c Pending)" 0
+    check "no role of the application is a superuser" "$(sql postgres "select count(*) from pg_roles where rolsuper and rolname <> 'postgres'")" 0
+    artisan platform:install > "$STATE/install.log" 2>&1
+    check "platform:install" "$?" 0
+    i=0
+    until [ "$(code p1 "$B/api/settings")" = "200" ] || [ "$i" -gt 45 ]; do i=$((i + 1)); sleep 2; done
+    check "installation answers through the proxy" "$(code p1 "$B/api/settings")" 200
+    check "installation answers /up" "$(code p1 "$B/up")" 200
+else
+    echo "== 1. single mode"
+    check "installation answers /up" "$(code p1 "$B/up")" 200
+    check "installation answers /api/settings" "$(code p1 "$B/api/settings")" 200
+    check "every migration ran" "$(artisan migrate:status 2>&1 | grep -c Pending)" 0
+    check "no role of the application is a superuser" "$(sql postgres "select count(*) from pg_roles where rolsuper and rolname <> 'postgres'")" 0
 
-echo "== 2. registry"
-artisan platform:install > "$STATE/install.log" 2>&1
-check "platform:install" "$?" 0
-echo "PROJECTS_DB_TEMPLATE=sl_template" > "$STATE/extra.env"
-PROJECTS_MODE=registry sh "$DIR/up.sh" > "$STATE/up-registry.log" 2>&1
-check "the image starts in the registry mode" "$?" 0
-check "installation still answers" "$(code p1 "$B/api/settings")" 200
+    echo "== 2. registry"
+    artisan platform:install > "$STATE/install.log" 2>&1
+    check "platform:install" "$?" 0
+    echo "PROJECTS_DB_TEMPLATE=sl_template" > "$STATE/extra.env"
+    PROJECTS_MODE=registry sh "$DIR/up.sh" > "$STATE/up-registry.log" 2>&1
+    check "the image starts in the registry mode" "$?" 0
+    check "installation still answers" "$(code p1 "$B/api/settings")" 200
+fi
 
 echo "== 3. projects"
 for pair in "$RA:a:Projet A" "$RB:b:Projet B"; do
     ref=${pair%%:*}; rest=${pair#*:}; host=${rest%%:*}; name=${rest#*:}
-    artisan projects:create "$ref" "$name" --host="$host.localhost" --admin-email="admin@$host.test" > "$STATE/create-$host.log" 2>&1
+    artisan projects:create "$ref" "$name" --host="$(h "$host")" --admin-email="admin@$host.test" > "$STATE/create-$host.log" 2>&1
     check "projects:create $host (role, database, migrations, reference data, administrator)" "$?" 0
     # The password is on the line after "shown once": kept in a file, never printed.
     grep -A1 'shown once' "$STATE/create-$host.log" | tail -1 | tr -d '[:space:]' > "$STATE/admin-$host.password"
@@ -98,10 +152,10 @@ KEY=$(cat "$STATE/platform.key")
 check "key accepted on the console host" "$(code console "$B/platform/v1/projects" -H "Authorization: Bearer $KEY")" 200
 check "management API absent from a project host" "$(code a "$B/platform/v1/projects" -H "Authorization: Bearer $KEY")" 404
 check "management API refuses a request without key" "$(code console "$B/platform/v1/projects")" 401
-check "front of A declared (CORS)" "$(code console -X POST "$B/platform/v1/projects/$RA/origins" -H "Authorization: Bearer $KEY" -d "{\"kind\":\"cors\",\"origin\":\"http://a.localhost:$((WEB_PORT + 1))\"}")" 201
-check "front of A declared (stateful)" "$(code console -X POST "$B/platform/v1/projects/$RA/origins" -H "Authorization: Bearer $KEY" -d "{\"kind\":\"stateful\",\"origin\":\"a.localhost:$((WEB_PORT + 1))\"}")" 201
+check "front of A declared (CORS)" "$(code console -X POST "$B/platform/v1/projects/$RA/origins" -H "Authorization: Bearer $KEY" -d "{\"kind\":\"cors\",\"origin\":\"$FRONT_A_ORIGIN\"}")" 201
+check "front of A declared (stateful)" "$(code console -X POST "$B/platform/v1/projects/$RA/origins" -H "Authorization: Bearer $KEY" -d "{\"kind\":\"stateful\",\"origin\":\"${FRONT_A_ORIGIN#*://}\"}")" 201
 sleep 2
-cors() { curl -s -D - -o /dev/null -H "Host: $1.localhost" -H "Origin: http://a.localhost:$((WEB_PORT + 1))" "$B/api/settings" | grep -ci '^access-control-allow-origin'; }
+cors() { curl -s -D - -o /dev/null -H "Host: $(h "$1")" -H "Origin: $FRONT_A_ORIGIN" "$B/api/settings" | grep -ci '^access-control-allow-origin'; }
 check "A accepts its own front" "$(cors a)" 1
 check "B refuses the front of A" "$(cors b)" 0
 
@@ -122,21 +176,21 @@ check "no database left open to PUBLIC after the swap" "$(sql postgres "select c
 
 echo "== 9. processes of the image"
 sleep 65
-LOGS=$(docker logs sl-reg-api 2>&1)
+LOGS=$(docker logs "$API" 2>&1)
 for ref in $RA $RB; do
     check "scheduler ran for $ref" "$(echo "$LOGS" | grep -c "Project $ref: schedule run" | awk '{print ($1 > 0) ? "yes" : "no"}')" yes
     check "realtime listener started for $ref" "$(echo "$LOGS" | grep -c "Project $ref: listener started" | awk '{print ($1 > 0) ? "yes" : "no"}')" yes
 done
-check "Horizon is running" "$(docker exec sl-reg-api php artisan horizon:status 2>&1 | grep -ci 'running')" 1
+check "Horizon is running" "$(docker exec "$API" php artisan horizon:status 2>&1 | grep -ci 'running')" 1
 check "no error in the logs of the API" "$(echo "$LOGS" | grep -c 'production.ERROR')" 0
 
 echo "== 10. front"
-if docker inspect sl-reg-web >/dev/null 2>&1; then
-    check "front of the installation is served" "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$WEB_PORT/")" 200
-    check "front of project A is served" "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$((WEB_PORT + 1))/")" 200
-    check "no development CSP left in the page" "$(docker exec sl-reg-web grep -c 'http-equiv="Content-Security-Policy"' /usr/share/nginx/html/index.html)" 0
+if docker inspect "$WEB" >/dev/null 2>&1; then
+    check "front of the installation is served" "$(curl -s -o /dev/null -w '%{http_code}' ${FRONT_HOST:+-H "Host: $FRONT_HOST"} "$FRONT/")" 200
+    check "front of project A is served" "$(curl -s -o /dev/null -w '%{http_code}' ${FRONT_A_HOST:+-H "Host: $FRONT_A_HOST"} "$FRONT_A/")" 200
+    check "no development CSP left in the page" "$(docker exec "$WEB" grep -c 'http-equiv="Content-Security-Policy"' /usr/share/nginx/html/index.html)" 0
 else
-    echo "skip  no front image (sl-reg-web:test)"
+    echo "skip  no front container ($WEB)"
 fi
 
 echo

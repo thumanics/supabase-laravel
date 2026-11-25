@@ -1,0 +1,95 @@
+# Pre-production stack of the multi-project mode (PROJECTS_MODE=registry),
+# deployed by Dokploy / Coolify from the repository, behind their Traefik.
+# Everything is built from the sources of the commit; nothing is shared with
+# another stack: its own PostgreSQL (pgvector), Redis and volumes.
+#
+# 1. On the server, once: `sh make-env.sh <base domain>` (writes the
+#    configuration and the generated secrets to /etc/sl-preprod/stack.env
+#    and db.env, 0600; no secret goes through the interface of the orchestrator).
+# 2. Deploy this file with the variable SL_PREPROD_DOMAIN=<base domain> and
+#    these domains (HTTP is enough on a LAN):
+#      api    port 8080  slp-p1.<base>, slp-a.<base>, slp-b.<base>, slp-console.<base>
+#      web    port 80    slp-app.<base>
+#      web-a  port 80    slp-app-a.<base>
+# 3. Run the acceptance list: ../registry-check/check.sh (see its header).
+#
+# The service names are prefixed: on the shared network of the orchestrator a
+# plain `postgres` or `redis` could resolve to somebody else's container.
+services:
+  sl-preprod-pg:
+    image: pgvector/pgvector:pg18
+    restart: unless-stopped
+    env_file: ${SL_PREPROD_DB_ENV_FILE:-/etc/sl-preprod/db.env}
+    environment:
+      POSTGRES_INITDB_ARGS: '--locale=C'
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./initdb/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+      - ../registry-check/dba.sql:/dba/dba.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d sl_install -q']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  sl-preprod-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  # A new named volume belongs to root: the application runs as www-data.
+  sl-preprod-init:
+    image: sl-preprod-api:latest
+    pull_policy: never
+    user: root
+    entrypoint: ['sh', '-c', 'chown "$$(stat -c %u:%g /var/www/html/storage)" /var/backups/projects']
+    restart: 'no'
+    volumes:
+      - backups:/var/backups/projects
+
+  api:
+    image: sl-preprod-api:latest
+    build:
+      context: ../..
+      dockerfile: production/Dockerfile
+      additional_contexts:
+        packages: ../../../../packages
+    restart: unless-stopped
+    env_file: ${SL_PREPROD_ENV_FILE:-/etc/sl-preprod/stack.env}
+    depends_on:
+      sl-preprod-pg:
+        condition: service_healthy
+      sl-preprod-redis:
+        condition: service_started
+      sl-preprod-init:
+        condition: service_completed_successfully
+    volumes:
+      - storage:/var/www/html/storage/app
+      - backups:/var/backups/projects
+    expose:
+      - '8080'
+
+  web:
+    image: sl-preprod-web:latest
+    build:
+      context: ../../../web
+    restart: unless-stopped
+    environment:
+      APP_API_URL: '${SL_PREPROD_SCHEME:-http}://slp-p1.${SL_PREPROD_DOMAIN:?requise}/api'
+    expose:
+      - '80'
+
+  web-a:
+    image: sl-preprod-web:latest
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      APP_API_URL: '${SL_PREPROD_SCHEME:-http}://slp-a.${SL_PREPROD_DOMAIN:?requise}/api'
+    expose:
+      - '80'
+
+volumes:
+  pgdata:
+  storage:
+  backups:
