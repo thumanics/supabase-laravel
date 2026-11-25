@@ -1,6 +1,6 @@
 #!/bin/sh
 # Writes the two environment files of the pre-production stack (stack.env for
-# the application, db.env for PostgreSQL), with generated secrets that are
+# the application, db.env for PostgreSQL, redis.env for Redis), with generated secrets that are
 # never printed. Run once on the server, as root:
 #
 #   sh make-env.sh 192.168.1.13.sslip.io          (HTTP, LAN)
@@ -15,6 +15,7 @@ SCHEME=${2:-http}
 DIR=${SL_PREPROD_DIR:-/etc/sl-preprod}
 FILE="$DIR/stack.env"
 DBFILE="$DIR/db.env"
+REDISFILE="$DIR/redis.env"
 
 if [ -f "$FILE" ]; then
     echo "$FILE already exists: left as it is"
@@ -32,6 +33,7 @@ fi
 INSTALL_DB_PASSWORD=$(secret)
 REGISTRY_DB_PASSWORD=$(secret)
 ADMIN_DB_PASSWORD=$(secret)
+REDIS_PASSWORD=$(secret)
 
 # For the PostgreSQL container only: the application never gets the password
 # of the superuser.
@@ -40,6 +42,11 @@ POSTGRES_PASSWORD=$(secret)
 INSTALL_DB_PASSWORD=$INSTALL_DB_PASSWORD
 REGISTRY_DB_PASSWORD=$REGISTRY_DB_PASSWORD
 ADMIN_DB_PASSWORD=$ADMIN_DB_PASSWORD
+ENV
+
+# For the Redis container only.
+cat > "$REDISFILE" <<ENV
+REDIS_PASSWORD=$REDIS_PASSWORD
 ENV
 
 cat > "$FILE" <<ENV
@@ -62,6 +69,7 @@ DB_USERNAME=sl_install
 DB_PASSWORD=$INSTALL_DB_PASSWORD
 REDIS_HOST=sl-preprod-redis
 REDIS_PORT=6379
+REDIS_PASSWORD=$REDIS_PASSWORD
 CACHE_STORE=redis
 SESSION_DRIVER=redis
 QUEUE_CONNECTION=redis
@@ -69,7 +77,8 @@ BROADCAST_CONNECTION=log
 MAIL_MAILER=log
 FILESYSTEM_DISK=local
 TRUSTED_PROXIES=*
-SESSION_DOMAIN=.$DOMAIN
+# SESSION_DOMAIN stays empty: a cookie belongs to the host that set it, so to
+# one project (docs/conception-multi-projets.md).
 SESSION_SECURE_COOKIE=$SECURE
 SANCTUM_STATEFUL_DOMAINS=slp-app.$DOMAIN,slp-app-a.$DOMAIN
 CORS_ALLOWED_ORIGINS=$SCHEME://slp-app.$DOMAIN
@@ -89,4 +98,4 @@ PROJECTS_BACKUP_ROOT=/var/backups/projects
 PROJECTS_BACKUP_KEY=base64:$(openssl rand -base64 32)
 ENV
 
-echo "$FILE and $DBFILE written (0600). Variables of the orchestrator: SL_PREPROD_DOMAIN=$DOMAIN SL_PREPROD_SCHEME=$SCHEME"
+echo "$FILE, $DBFILE and $REDISFILE written (0600). Variables of the orchestrator: SL_PREPROD_DOMAIN=$DOMAIN SL_PREPROD_SCHEME=$SCHEME"

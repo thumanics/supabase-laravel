@@ -4,8 +4,8 @@
 # another stack: its own PostgreSQL (pgvector), Redis and volumes.
 #
 # 1. On the server, once: `sh make-env.sh <base domain>` (writes the
-#    configuration and the generated secrets to /etc/sl-preprod/stack.env
-#    and db.env, 0600; no secret goes through the interface of the orchestrator).
+#    configuration and the generated secrets to /etc/sl-preprod/stack.env,
+#    db.env and redis.env, 0600; no secret goes through the interface of the orchestrator).
 # 2. Deploy this file with the variable SL_PREPROD_DOMAIN=<base domain> and
 #    these domains (HTTP is enough on a LAN):
 #      api    port 8080  slp-p1.<base>, slp-a.<base>, slp-b.<base>, slp-console.<base>
@@ -35,6 +35,8 @@ services:
   sl-preprod-redis:
     image: redis:7-alpine
     restart: unless-stopped
+    env_file: ${SL_PREPROD_REDIS_ENV_FILE:-/etc/sl-preprod/redis.env}
+    command: ['sh', '-c', 'exec redis-server --requirepass "$$REDIS_PASSWORD"']
 
   # A new named volume belongs to root: the application runs as www-data.
   sl-preprod-init:
