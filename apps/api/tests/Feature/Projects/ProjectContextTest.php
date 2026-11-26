@@ -193,7 +193,8 @@ class ProjectContextTest extends TestCase
 
         $this->context()->run($this->projectB(), function (): void {
             $this->assertSame(['https://app-b.test'], config('cors.allowed_origins'));
-            $this->assertSame(['app-b.test'], config('sanctum.stateful'));
+            // What it declared, and its own host: a front on the address of the project needs nothing declared.
+            $this->assertSame(['app-b.test', 'b.projects.test'], config('sanctum.stateful'));
         });
 
         $this->assertSame($origins, config('cors.allowed_origins'));

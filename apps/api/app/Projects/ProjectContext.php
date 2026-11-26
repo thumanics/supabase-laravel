@@ -336,11 +336,14 @@ class ProjectContext
     /**
      * CORS origins and Sanctum stateful domains are the project's own: an
      * origin that is not listed is refused, whatever the other projects allow.
+     * The hosts of the project are stateful by themselves.
      */
     private function applyHttp(Project $project): void
     {
         $this->config->set('cors.allowed_origins', $project->corsOrigins);
-        $this->config->set('sanctum.stateful', $project->statefulDomains);
+        // Its own hosts as well: a front served on the address of the project
+        // (same origin) signs in with the cookie session without anything to declare.
+        $this->config->set('sanctum.stateful', array_values(array_unique([...$project->statefulDomains, ...$project->domains])));
 
         $installation = $this->isInstallation($project);
         $domain = $project->domains[0] ?? null;

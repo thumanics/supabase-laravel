@@ -159,7 +159,11 @@ check "key accepted on the console host" "$(code console "$B/platform/v1/project
 check "management API absent from a project host" "$(code a "$B/platform/v1/projects" -H "Authorization: Bearer $KEY")" 404
 check "management API refuses a request without key" "$(code console "$B/platform/v1/projects")" 401
 check "front of A declared (CORS)" "$(code console -X POST "$B/platform/v1/projects/$RA/origins" -H "Authorization: Bearer $KEY" -d "{\"kind\":\"cors\",\"origin\":\"$FRONT_A_ORIGIN\"}")" 201
-check "front of A declared (stateful)" "$(code console -X POST "$B/platform/v1/projects/$RA/origins" -H "Authorization: Bearer $KEY" -d "{\"kind\":\"stateful\",\"origin\":\"${FRONT_A_ORIGIN#*://}\"}")" 201
+# On its own address a project needs no stateful origin (browser-flow.sh
+# proves it): declared only when the front is on another host or port.
+if [ "$MANAGED" != "1" ]; then
+    check "front of A declared (stateful)" "$(code console -X POST "$B/platform/v1/projects/$RA/origins" -H "Authorization: Bearer $KEY" -d "{\"kind\":\"stateful\",\"origin\":\"${FRONT_A_ORIGIN#*://}\"}")" 201
+fi
 sleep 2
 cors() { curl -s -D - -o /dev/null -H "Host: $(h "$1")" -H "Origin: $FRONT_A_ORIGIN" "$B/api/settings" | grep -ci '^access-control-allow-origin'; }
 check "A accepts its own front" "$(cors a)" 1
