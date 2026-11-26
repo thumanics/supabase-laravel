@@ -67,8 +67,11 @@ describe('ConsoleService', () => {
     expect(request.request.withCredentials).toBeTrue();
     request.flush({ error: 'unauthenticated' }, { status: 401, statusText: 'Unauthorized' });
     expect(await anonymous).toBe('anonymous');
+    // The guards of one navigation ask in a row: not asked again at once.
+    expect(await service.probe()).toBe('anonymous');
+    http.expectNone(`${API}/auth/me`);
 
-    const signedIn = service.probe();
+    const signedIn = service.probe(true);
     http.expectOne(`${API}/auth/me`).flush({ data: session() });
     expect(await signedIn).toBe('signed-in');
     expect(service.session()?.user.email).toBe('root@platform.test');

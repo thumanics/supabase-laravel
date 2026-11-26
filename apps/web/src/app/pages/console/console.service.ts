@@ -133,6 +133,11 @@ export class ConsoleService {
   /** 'console' once the API answered here, 'elsewhere' when this host is not the console. */
   private host: 'unknown' | 'console' | 'elsewhere' = 'unknown';
 
+  private static readonly ANONYMOUS_MEMORY_MS = 3000;
+
+  /** Until when the last "nobody is signed in" answer stands (a sign-in sets the session, which wins). */
+  private anonymousUntil = 0;
+
   /** Is this host the console, and is somebody signed in? Asked once, then remembered. */
   async probe(force = false): Promise<'signed-in' | 'anonymous' | 'elsewhere'> {
     if (!force && this.host === 'console' && this.session()) {
@@ -140,6 +145,10 @@ export class ConsoleService {
     }
     if (!force && this.host === 'elsewhere') {
       return 'elsewhere';
+    }
+    // The guards of one navigation ask in a row: "nobody is signed in" is not asked again at once.
+    if (!force && this.host === 'console' && Date.now() < this.anonymousUntil) {
+      return 'anonymous';
     }
     const { data, error } = await this.run(this.http.get<{ data: ConsoleSession }>(`${this.base}/auth/me`, { withCredentials: true }));
     if (data) {
@@ -149,6 +158,7 @@ export class ConsoleService {
     }
     this.session.set(null);
     this.host = error?.status === 401 ? 'console' : 'elsewhere';
+    this.anonymousUntil = this.host === 'console' ? Date.now() + ConsoleService.ANONYMOUS_MEMORY_MS : 0;
     return this.host === 'console' ? 'anonymous' : 'elsewhere';
   }
 
