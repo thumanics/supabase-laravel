@@ -386,6 +386,51 @@ une liste d'adresses IP autorisées.
 
 ---
 
+## 5 quater. Une adresse par projet, et la pré-production Dokploy
+
+**Une adresse par projet.** En mode `registry`, `SESSION_DOMAIN` reste vide :
+le cookie de session appartient à l'hôte qui l'a posé, donc à un seul projet.
+Le front d'un projet doit alors être servi **sur le même hôte que son API**
+(sur un autre hôte, il ne peut pas lire le cookie anti-CSRF). L'image du front
+le fait seule avec `APP_API_UPSTREAM` (ex. `http://api:8080`) : nginx relaie
+vers l'API les chemins `/api`, `/auth/v1`, `/rest/v1`, `/storage`,
+`/realtime/v1`, `/sync/v1`, `/vector/v1`, `/platform/v1`, `/graphql`,
+`/horizon`, `/.well-known`, `/oauth/{authorize,register,revoke,token}` et
+`/up`, en gardant l'hôte demandé ; tout le reste est le front. Un seul
+conteneur de front sert ainsi l'installation, tous les projets et la console
+(`/console` sur l'hôte console). `APP_API_URL` vaut alors `/api`, et
+`APP_API_MAX_BODY` (défaut `100m`) borne les envois relayés. Le proxy
+(Traefik) n'a qu'une règle par hôte, vers le front. Côté API : déclarer
+l'hôte du projet parmi ses origines « stateful » (console ou
+`POST /platform/v1/projects/{ref}/origins`), et `TRUSTED_PROXIES`.
+
+**Pré-production déployée par Dokploy** (`apps/api/production/preprod`) :
+
+1. Sur le serveur, une fois : `sh make-env.sh <domaine de base>` (ex.
+   `192.168.1.13.sslip.io`). Il écrit sous `/etc/dokploy/sl-preprod/` trois
+   fichiers `0600` avec des secrets générés, jamais affichés : `stack.env`
+   (application), `db.env` (PostgreSQL seul : l'application ne reçoit pas le
+   mot de passe du superutilisateur), `redis.env`. Le dossier est sous
+   `/etc/dokploy` parce que Dokploy lance `docker compose` depuis son propre
+   conteneur, qui ne voit que cette arborescence.
+2. Dans Dokploy : un service Compose, source GitHub, chemin
+   `./apps/api/production/preprod/docker-compose.yml`. Onglet *Environment* :
+   `SL_PREPROD_DOMAIN=<domaine de base>` et, au besoin, toute variable non
+   secrète (ce qui y est écrit l'emporte sur `stack.env`). Onglet *Domains* :
+   `slp-p1.<base>`, `slp-a.<base>`, `slp-b.<base>`, `slp-console.<base>`, tous
+   vers le service `web`, port 80.
+3. Déployer, puis, sur le serveur, depuis
+   `/etc/dokploy/compose/<appName>/code/apps/api/production/registry-check` :
+   `SL_REG_MANAGED=1 SL_PREPROD_DOMAIN=<base> SL_API_CONTAINER=<appName>-api-1
+   SL_PG_CONTAINER=<appName>-sl-preprod-pg-1 SL_WEB_CONTAINER=<appName>-web-1
+   bash check.sh`. La liste crée deux projets : pour la rejouer, supprimer
+   d'abord les conteneurs et les trois volumes de la pile.
+4. Console : `php artisan platform:admin:create <email>` dans le conteneur de
+   l'API, puis `http://slp-console.<base>/console` (mot de passe affiché une
+   fois ; le TOTP s'enrôle à la première connexion).
+
+---
+
 ## 6. Points non vérifiés en conditions réelles
 
 À tester sur un environnement de préproduction avant la production :
@@ -393,16 +438,21 @@ une liste d'adresses IP autorisées.
 - Point d'accès S3 avec un vrai `rclone` ou `aws-cli` (signature vérifiée par
   une implémentation indépendante, mais jamais avec ces outils).
 - Assistant IA avec un vrai fournisseur (OpenAI ou Ollama).
-- Mode `registry` : **éprouvé le 24/11/2026** sur un serveur réel (PostgreSQL
-  18, image de production, rôles sans superutilisateur) par
-  `apps/api/production/registry-check` — bascule depuis le mode `single`, deux
-  projets, isolation en base et par HTTP, API de gestion, CORS par projet,
-  sauvegarde et restauration, planificateur, écoute temps réel et Horizon,
-  front servi. À rejouer après tout changement de l'image, du provisionnement
-  ou des migrations : `sh up.sh && bash check.sh`, puis `sh down.sh`.
-  Restent à éprouver : un locataire Phoenix réel, plusieurs serveurs, une
-  base volumineuse, HTTPS derrière un proxy (`TRUSTED_PROXIES`, cookies
-  `Secure`, certificat joker).
+- Mode `registry` : **éprouvé** sur un serveur réel (PostgreSQL 18, image de
+  production, rôles sans superutilisateur), de deux façons :
+  - le 24/11/2026, pile lancée à la main, `apps/api/production/registry-check`
+    (`sh up.sh && bash check.sh`, puis `sh down.sh`) ;
+  - le 26/11/2026, pile **déployée par Dokploy depuis GitHub**, derrière son
+    Traefik : `apps/api/production/preprod` (voir § 5 quater), même liste de
+    vérifications lancée avec `SL_REG_MANAGED=1`.
+
+  Couvert : deux projets avec leur administrateur, isolation en base et par
+  HTTP, API de gestion, CORS par projet, sauvegarde et restauration,
+  planificateur, écoute temps réel, Horizon, front et console servis, une
+  adresse par projet. À rejouer après tout changement de l'image, du
+  provisionnement ou des migrations. Restent à éprouver : un locataire Phoenix
+  réel, plusieurs serveurs, une base volumineuse, HTTPS (certificat joker,
+  cookies `Secure`).
 - Console de la plateforme ouverte dans un navigateur : connexion et TOTP
   (seuls les tests les couvrent ; l'API de gestion, elle, est éprouvée avec
   une vraie clé).
