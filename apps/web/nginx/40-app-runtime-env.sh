@@ -23,6 +23,8 @@
 #                          de session reste lié à cet hôte (mode multi-projets),
 #                          et un seul conteneur sert tous les hôtes. APP_API_URL
 #                          vaut alors /api par défaut.
+#   APP_API_MAX_BODY       taille maximale d'un envoi relayé à l'API (défaut 100m ;
+#                          l'API garde ses propres limites, plus strictes).
 set -eu
 
 HTML_DIR=/usr/share/nginx/html
@@ -52,6 +54,10 @@ if [ -n "${APP_API_UPSTREAM:-}" ]; then
         exit 1
     fi
     APP_API_URL=${APP_API_URL:-/api}
+    if ! printf '%s' "${APP_API_MAX_BODY:-100m}" | grep -Eq '^[0-9]+[kKmMgG]?$' || [ "${APP_API_MAX_BODY:-100m}" = "0" ]; then
+        echo "40-app-runtime-env: APP_API_MAX_BODY invalide (ex. 100m ; 0, sans limite, est refusé)" >&2
+        exit 1
+    fi
 
     cat > "$PROXY_HTTP" <<'CONF'
 # Le schéma vu par le client : celui que le proxy amont annonce, sinon le nôtre.
@@ -79,7 +85,7 @@ proxy_set_header X-Forwarded-Proto \$app_forwarded_proto;
 proxy_set_header Connection "";
 proxy_buffering off;
 proxy_read_timeout 300s;
-client_max_body_size 0;
+client_max_body_size ${APP_API_MAX_BODY:-100m};
 # Un en-tête déclaré ici : les en-têtes du front (sa CSP) ne s'ajoutent pas aux réponses de l'API.
 add_header X-Content-Type-Options "nosniff" always;
 CONF
