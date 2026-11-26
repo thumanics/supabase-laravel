@@ -93,6 +93,10 @@ services:
         condition: service_healthy
     environment:
       APP_API_UPSTREAM: 'http://api:8080'
+      # On the console host, / leads to /console.
+      APP_CONSOLE_HOST: 'slp-console.${SL_PREPROD_DOMAIN:?requise}'
+      # No Soketi in this stack: the front opens no realtime connection.
+      APP_REALTIME: 'off'
     expose:
       - '80'
 

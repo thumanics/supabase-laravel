@@ -18,6 +18,9 @@ export const environment = {
   // 'pusher' (Soketi) or 'phoenix' (Supabase Realtime); the API must broadcast
   // on the same server (BROADCAST_CONNECTION).
   realtime_driver: 'pusher',
+  // APP_REALTIME=off: the deployment has no realtime server, the front opens
+  // no connection at all (neither Echo/Pusher nor Phoenix). Anything else: on.
+  realtime: runtimeEnv['realtime'] === 'off' ? 'off' : 'on',
   pusher_host: runtimeEnv['pusherHost'] || 'soketi.192.168.1.13.sslip.io',
   // ws:// (page en http) et wss:// (page en https : pusher-js passe alors en TLS)
   pusher_port_dev: runtimeNumber(runtimeEnv['pusherPort'], 80),

@@ -56,7 +56,9 @@ class CronSchedulerTest extends CronTestCase
         $parisDue = $this->cronJob(['name' => 'paris-due', 'schedule' => '0 5 * * *', 'timezone' => 'Europe/Paris']);
         $parisNotDue = $this->cronJob(['name' => 'paris-not-due', 'schedule' => '0 3 * * *', 'timezone' => 'Europe/Paris']);
 
-        $old = $due->runs()->create(['status' => CronJobRun::STATUS_SUCCEEDED, 'started_at' => now()->subDays(40), 'finished_at' => now()->subDays(40)]);
+        // Old against the frozen time below, not against today: the test must not depend on the day it runs.
+        $longAgo = Carbon::parse('2026-10-23 03:00:00')->subDays(40);
+        $old = $due->runs()->create(['status' => CronJobRun::STATUS_SUCCEEDED, 'started_at' => $longAgo, 'finished_at' => $longAgo]);
 
         Carbon::setTestNow('2026-10-23 03:00:00');
         $this->freshSchedule();

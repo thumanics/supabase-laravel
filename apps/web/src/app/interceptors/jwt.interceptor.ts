@@ -5,6 +5,7 @@ import { Observable, of, switchMap, shareReplay, catchError, throwError } from '
 import { AuthService } from '../services/auth-service';
 import { LanguageService } from '../services/language.service';
 import { ConnectivityService } from '../core/offline/connectivity.service';
+import { PLATFORM_CONSOLE } from '../core/platform-console';
 
 /**
  * Primes the Sanctum CSRF cookie once per application: the first request
@@ -40,6 +41,14 @@ export class CsrfCookiePrimer {
  * from the `XSRF-TOKEN` cookie, which the first request primes.
  */
 export const jwtInterceptor: HttpInterceptorFn = (request, next) => {
+  // The console of the platform has no project API: no CSRF cookie to prime,
+  // no project session to stamp. What goes through here on that page is only
+  // what the application serves itself (translations, icons); the console's
+  // own calls (`ConsoleService`) never use the interceptors.
+  if (inject(PLATFORM_CONSOLE)) {
+    return next(request);
+  }
+
   const primer = inject(CsrfCookiePrimer);
   const languageService = inject(LanguageService);
   const connectivity = inject(ConnectivityService);

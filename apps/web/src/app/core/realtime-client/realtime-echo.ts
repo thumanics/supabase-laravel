@@ -2,8 +2,30 @@ import { HttpClient } from '@angular/common/http';
 import { InjectionToken, inject } from '@angular/core';
 import Echo, { EchoOptions } from 'laravel-echo';
 import { environment } from 'src/environments/environment';
+import { PLATFORM_CONSOLE } from '../platform-console';
 import { PhoenixEcho } from './phoenix-echo';
 import { BROADCAST_AUTH_URL, BROADCAST_USER_AUTH_URL } from './realtime-client.config';
+import { SilentEcho } from './silent-echo';
+
+/**
+ * The deployment switch: the container variable `APP_REALTIME=off` (written
+ * to `/env.js` as `realtime: "off"`, read by `environment.prod.ts`) says no
+ * realtime server exists. Anything else, and `ng serve`, leaves realtime on.
+ */
+export function realtimeSwitchedOff(): boolean {
+  return (environment as { realtime?: string }).realtime === 'off';
+}
+
+/**
+ * May this page open a realtime connection? No when the deployment switched
+ * realtime off, and no on the console of the platform (its host has no
+ * project API to authorize a channel). `REALTIME_ECHO` is then a silent
+ * stand-in: nothing connects, nothing throws, no observable emits.
+ */
+export const REALTIME_ENABLED = new InjectionToken<boolean>('REALTIME_ENABLED', {
+  providedIn: 'root',
+  factory: () => !inject(PLATFORM_CONSOLE) && !realtimeSwitchedOff()
+});
 
 /**
  * The ONE Laravel Echo (pusher-js) connection of the application, shared by
@@ -13,6 +35,11 @@ import { BROADCAST_AUTH_URL, BROADCAST_USER_AUTH_URL } from './realtime-client.c
 export const REALTIME_ECHO = new InjectionToken<Echo<'pusher'>>('REALTIME_ECHO', {
   providedIn: 'root',
   factory: () => {
+    // Decided before anything is built: pusher-js connects as soon as it is
+    // constructed, and "off" wins over the driver chosen in localStorage.
+    if (!inject(REALTIME_ENABLED)) {
+      return new SilentEcho() as unknown as Echo<'pusher'>;
+    }
     const http = inject(HttpClient);
     const authUrl = inject(BROADCAST_AUTH_URL);
     const userAuthUrl = inject(BROADCAST_USER_AUTH_URL);

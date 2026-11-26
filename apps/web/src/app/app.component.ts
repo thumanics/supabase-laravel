@@ -20,6 +20,7 @@ import {
   take
 } from 'rxjs';
 import { IdleTimeoutService } from './core/offline/idle-timeout.service';
+import { PLATFORM_CONSOLE } from './core/platform-console';
 import {
   VexColorScheme,
   VexConfigName
@@ -43,6 +44,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly snackbar = inject(MatSnackBar);
   private readonly idleTimeout = inject(IdleTimeoutService);
+  private readonly platformConsole = inject(PLATFORM_CONSOLE);
 
   private subscriptions: Subscription[] = [];
   private idleSub?: Subscription;
@@ -56,6 +58,12 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // The console of the platform: no project behind this host, so no
+    // settings to read (the theme keeps its defaults), no project session to
+    // time out and no block status to follow.
+    if (this.platformConsole) {
+      return;
+    }
     this.getSettings();
     this.manageSession();
     this.authService.initBlockStatusCheck();

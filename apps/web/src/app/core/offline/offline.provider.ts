@@ -1,5 +1,6 @@
 import { EnvironmentProviders, inject, isDevMode, makeEnvironmentProviders, provideAppInitializer } from '@angular/core';
 import { AuthClient } from '../auth-client';
+import { PLATFORM_CONSOLE } from '../platform-console';
 import { AccountStateService } from './account-state.service';
 import { ServerClock } from './server-clock.service';
 import { StorageBudgetService } from './storage-budget.service';
@@ -24,10 +25,19 @@ import { SyncService } from './sync.service';
  * - the application shell service worker is registered, in production builds
  *   only. In `ng serve` (dev mode) the shell is not cached and nothing is
  *   registered.
+ *
+ * On the console of the platform (`PLATFORM_CONSOLE`) none of the services
+ * above is started: only the shell worker is registered.
  */
 export function provideOfflineSupport(): EnvironmentProviders {
   return makeEnvironmentProviders([
     provideAppInitializer(() => {
+      // The console of the platform holds no copy of a project and has no
+      // project API to synchronise with: only the shell cache is kept.
+      if (inject(PLATFORM_CONSOLE)) {
+        registerShellWorker();
+        return;
+      }
       const cache = inject(OfflineCache);
       const auth = inject(AuthClient);
       const account = inject(AccountStateService);

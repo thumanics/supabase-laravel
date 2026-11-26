@@ -3,6 +3,7 @@ import { Injectable, NgZone, OnDestroy, computed, inject, signal } from '@angula
 import { Observable, Subject, firstValueFrom } from 'rxjs';
 import { isNetworkFailure } from '../offline/connectivity.service';
 import { PendingSignOutService } from '../offline/pending-signout.service';
+import { PLATFORM_CONSOLE } from '../platform-console';
 import { SessionSnapshotService } from '../offline/session-snapshot.service';
 import { AuthBroadcast } from './auth-broadcast';
 import { AUTH_BROADCAST_CHANNEL, AUTH_STATUS_URL, AUTH_URL } from './auth-client.config';
@@ -80,6 +81,8 @@ export class AuthClient implements OnDestroy {
   private readonly statusUrl = inject(AUTH_STATUS_URL);
   private readonly snapshots = inject(SessionSnapshotService);
   private readonly pendingSignOut = inject(PendingSignOutService);
+  /** The console of the platform: its host has no project session to ask for. */
+  private readonly console = inject(PLATFORM_CONSOLE);
 
   private readonly state = signal<AuthState>({ status: 'loading', session: null });
   private readonly rawStatus = signal<AuthStatusPayload | null>(null);
@@ -450,6 +453,9 @@ export class AuthClient implements OnDestroy {
    * behind the last known state: the idle timeout needs to tell them apart.
    */
   async verifyWithServer(): Promise<'confirmed' | 'ended' | 'unreachable' | 'error'> {
+    if (this.console) {
+      return 'ended';
+    }
     const generation = ++this.generation;
     let payload: AuthStatusPayload;
     try {
@@ -536,6 +542,11 @@ export class AuthClient implements OnDestroy {
     origin: 'local' | 'remote' = 'local',
     forced?: AuthChangeEvent
   ): Promise<AuthResult<{ session: AuthSession | null }>> {
+    // On the console of the platform nothing asks the project API (it answers
+    // 404 there): no session, no request, no replay of an owed sign-out.
+    if (this.console) {
+      return Promise.resolve({ data: { session: null }, error: null });
+    }
     const generation = this.generation;
     if (this.load && this.load.generation === generation && !forced) {
       return this.load.promise;

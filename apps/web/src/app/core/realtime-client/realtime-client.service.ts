@@ -12,7 +12,7 @@ import {
   RealtimeErrorCode,
   RealtimeResult
 } from './realtime-client.types';
-import { REALTIME_ECHO } from './realtime-echo';
+import { REALTIME_ECHO, REALTIME_ENABLED } from './realtime-echo';
 
 /** The pusher-js instance behind Laravel Echo, as far as the client drives it. */
 interface PusherLike {
@@ -51,6 +51,7 @@ interface PusherLike {
 @Injectable({ providedIn: 'root' })
 export class RealtimeClient implements OnDestroy, RealtimeChannelHost {
   private readonly echo = inject(REALTIME_ECHO);
+  private readonly enabled = inject(REALTIME_ENABLED);
   private readonly auth = inject(AuthClient);
   private readonly http = inject(HttpClient);
   private readonly url = inject(REALTIME_URL).replace(/\/+$/, '');
@@ -156,6 +157,10 @@ export class RealtimeClient implements OnDestroy, RealtimeChannelHost {
 
   /** POST /realtime/v1/broadcast {room, event, payload, socket_id} -> 202. */
   async relay(room: string, event: string, payload: Record<string, unknown>, socketId: string | null): Promise<RealtimeResult<'ok'>> {
+    // Realtime is off (or this is the console): nobody is listening, nothing is sent.
+    if (!this.enabled) {
+      return { data: 'ok', error: null };
+    }
     try {
       await firstValueFrom(this.http.post(`${this.url}/broadcast`, { room, event, payload, socket_id: socketId }));
       return { data: 'ok', error: null };

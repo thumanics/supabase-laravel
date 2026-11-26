@@ -20,6 +20,8 @@ export const environment = {
   // 'pusher' (Soketi) or 'phoenix' (Supabase Realtime); the API must broadcast
   // on the same server (BROADCAST_CONNECTION).
   realtime_driver: 'phoenix',
+  // 'off' opens no realtime connection at all (container variable APP_REALTIME, production build only).
+  realtime: 'on',
   pusher_host: '192.168.1.13',
   pusher_port_dev: 6001,
   pusher_port_prod: 6001,

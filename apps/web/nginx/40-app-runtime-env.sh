@@ -14,6 +14,13 @@
 #   APP_PUSHER_HOST        ex. ws.example.com (hôte seul, sans port)
 #   APP_PUSHER_PORT        port ws:// (page servie en http), ex. 6001
 #   APP_PUSHER_WSS_PORT    port wss:// (page servie en https), ex. 443
+#   APP_CONSOLE_HOST       hôte de la console de plateforme (PROJECTS_CONSOLE_HOST de
+#                          l'API) : sur cet hôte, la racine redirige vers /console.
+#   APP_REALTIME           `off` : ce déploiement n'a pas de serveur temps réel.
+#                          Le front n'ouvre alors aucune connexion (ni Soketi,
+#                          ni Supabase Realtime) et les origines Soketi/Pusher
+#                          sortent de connect-src. Toute autre valeur, ou
+#                          l'absence de la variable : temps réel actif.
 #   APP_CSP_CONNECT_EXTRA  origines supplémentaires pour connect-src
 #   APP_API_UPSTREAM       ex. http://api:8080 — mode « même origine » : nginx
 #                          relaie vers ce conteneur les chemins de l'API
@@ -45,7 +52,23 @@ entry() {
 
 PROXY_HTTP=/etc/nginx/app/api-proxy-http.conf
 PROXY_SERVER=/etc/nginx/app/api-proxy-server.conf
-rm -f "$PROXY_HTTP" "$PROXY_SERVER"
+CONSOLE_SERVER=/etc/nginx/app/api-proxy-server-console.conf
+rm -f "$PROXY_HTTP" "$PROXY_SERVER" "$CONSOLE_SERVER"
+
+# Sur l'hôte de la console, la racine mène à /console : la page d'accueil d'un
+# projet n'y existe pas (toutes les routes d'un projet y répondent 404).
+if [ -n "${APP_CONSOLE_HOST:-}" ]; then
+    if ! printf '%s' "$APP_CONSOLE_HOST" | grep -Eq '^[A-Za-z0-9.-]+$'; then
+        echo "40-app-runtime-env: APP_CONSOLE_HOST invalide (attendu un nom d'hôte)" >&2
+        exit 1
+    fi
+    cat > "$CONSOLE_SERVER" <<CONF
+    location = / {
+        if (\$host = "$APP_CONSOLE_HOST") { return 302 /console; }
+        try_files /index.html =404;
+    }
+CONF
+fi
 
 if [ -n "${APP_API_UPSTREAM:-}" ]; then
     # Une adresse http(s)://hôte[:port] et rien d'autre : elle est écrite dans la configuration.
@@ -91,6 +114,12 @@ add_header X-Content-Type-Options "nosniff" always;
 CONF
 fi
 
+# Seule la valeur exacte `off` coupe le temps réel.
+REALTIME=on
+if [ "${APP_REALTIME:-}" = "off" ]; then
+    REALTIME=off
+fi
+
 {
     echo "// Généré au démarrage du conteneur par 40-app-runtime-env.sh"
     echo "window.__env = {"
@@ -99,12 +128,19 @@ fi
     entry pusherHost "${APP_PUSHER_HOST:-}"
     entry pusherPort "${APP_PUSHER_PORT:-}"
     entry pusherWssPort "${APP_PUSHER_WSS_PORT:-}"
+    if [ "$REALTIME" = "off" ]; then
+        entry realtime off
+    fi
     echo "};"
 } > "$HTML_DIR/env.js"
 
 # connect-src : origines historiques + celles dérivées de la configuration.
-connect="'self' http://server.192.168.1.13.sslip.io ws://soketi.192.168.1.13.sslip.io"
-connect="$connect https://js.pusher.com wss://*.pusher.com wss://ws.humanicsgroup.com"
+# Sans temps réel (APP_REALTIME=off), aucune origine Soketi/Pusher n'est autorisée.
+connect="'self' http://server.192.168.1.13.sslip.io"
+if [ "$REALTIME" != "off" ]; then
+    connect="$connect ws://soketi.192.168.1.13.sslip.io"
+    connect="$connect https://js.pusher.com wss://*.pusher.com wss://ws.humanicsgroup.com"
+fi
 
 # Une adresse relative (/api, mode « même origine ») est couverte par 'self'.
 if printf '%s' "${APP_API_URL:-}" | grep -Eq '^[a-zA-Z]+://'; then
@@ -112,7 +148,7 @@ if printf '%s' "${APP_API_URL:-}" | grep -Eq '^[a-zA-Z]+://'; then
     api_origin=$(printf '%s' "$APP_API_URL" | sed -E 's#^([a-zA-Z]+://[^/]+).*#\1#')
     connect="$connect $api_origin"
 fi
-if [ -n "${APP_PUSHER_HOST:-}" ]; then
+if [ -n "${APP_PUSHER_HOST:-}" ] && [ "$REALTIME" != "off" ]; then
     ws_port=${APP_PUSHER_PORT:+:$APP_PUSHER_PORT}
     wss_port=${APP_PUSHER_WSS_PORT:+:$APP_PUSHER_WSS_PORT}
     connect="$connect ws://$APP_PUSHER_HOST$ws_port wss://$APP_PUSHER_HOST$wss_port"
