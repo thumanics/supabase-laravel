@@ -10,10 +10,11 @@
 #    from its own container, which sees that tree only; elsewhere, set
 #    SL_PREPROD_DIR for make-env.sh and the three SL_PREPROD_*_ENV_FILE variables.
 # 2. Deploy this file with the variable SL_PREPROD_DOMAIN=<base domain> and
-#    these domains (HTTP is enough on a LAN):
-#      api    port 8080  slp-p1.<base>, slp-a.<base>, slp-b.<base>, slp-console.<base>
-#      web    port 80    slp-app.<base>
-#      web-a  port 80    slp-app-a.<base>
+#    these domains, all on the service `web`, port 80 (HTTP is enough on a LAN):
+#      slp-p1.<base>       the installation
+#      slp-a.<base>        project A
+#      slp-b.<base>        project B
+#      slp-console.<base>  the console of the platform (/console)
 # 3. Run the acceptance list: ../registry-check/check.sh (see its header).
 #
 # The service names are prefixed: on the shared network of the orchestrator a
@@ -79,24 +80,19 @@ services:
     expose:
       - '8080'
 
+  # One front for every host: it relays the paths of the API to the api service
+  # and keeps the requested host, so a project has a single address for its
+  # screens and its API (its session cookie stays bound to that host).
   web:
     image: sl-preprod-web:latest
     build:
       context: ../../../web
     restart: unless-stopped
-    environment:
-      APP_API_URL: '${SL_PREPROD_SCHEME:-http}://slp-p1.${SL_PREPROD_DOMAIN:?requise}/api'
-    expose:
-      - '80'
-
-  web-a:
-    image: sl-preprod-web:latest
-    pull_policy: never
-    restart: unless-stopped
     depends_on:
-      - web
+      api:
+        condition: service_healthy
     environment:
-      APP_API_URL: '${SL_PREPROD_SCHEME:-http}://slp-a.${SL_PREPROD_DOMAIN:?requise}/api'
+      APP_API_UPSTREAM: 'http://api:8080'
     expose:
       - '80'
 

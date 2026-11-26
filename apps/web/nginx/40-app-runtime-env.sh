@@ -15,6 +15,14 @@
 #   APP_PUSHER_PORT        port ws:// (page servie en http), ex. 6001
 #   APP_PUSHER_WSS_PORT    port wss:// (page servie en https), ex. 443
 #   APP_CSP_CONNECT_EXTRA  origines supplémentaires pour connect-src
+#   APP_API_UPSTREAM       ex. http://api:8080 — mode « même origine » : nginx
+#                          relaie vers ce conteneur les chemins de l'API
+#                          (/api, /auth/v1, /rest/v1, /storage, /platform/v1…)
+#                          en gardant l'hôte demandé. Le front et l'API d'un
+#                          projet partagent alors une seule adresse : le cookie
+#                          de session reste lié à cet hôte (mode multi-projets),
+#                          et un seul conteneur sert tous les hôtes. APP_API_URL
+#                          vaut alors /api par défaut.
 set -eu
 
 HTML_DIR=/usr/share/nginx/html
@@ -33,6 +41,50 @@ entry() {
     fi
 }
 
+PROXY_HTTP=/etc/nginx/app/api-proxy-http.conf
+PROXY_SERVER=/etc/nginx/app/api-proxy-server.conf
+rm -f "$PROXY_HTTP" "$PROXY_SERVER"
+
+if [ -n "${APP_API_UPSTREAM:-}" ]; then
+    # Une adresse http(s)://hôte[:port] et rien d'autre : elle est écrite dans la configuration.
+    if ! printf '%s' "$APP_API_UPSTREAM" | grep -Eq '^https?://[A-Za-z0-9._-]+(:[0-9]+)?$'; then
+        echo "40-app-runtime-env: APP_API_UPSTREAM invalide (attendu http://hôte:port)" >&2
+        exit 1
+    fi
+    APP_API_URL=${APP_API_URL:-/api}
+
+    cat > "$PROXY_HTTP" <<'CONF'
+# Le schéma vu par le client : celui que le proxy amont annonce, sinon le nôtre.
+map $http_x_forwarded_proto $app_forwarded_proto {
+    default $http_x_forwarded_proto;
+    ''      $scheme;
+}
+CONF
+
+    {
+        # `^~` : ces préfixes passent avant les règles par extension (.js, .png…).
+        for prefix in /api/ /auth/v1/ /rest/v1 /storage/ /realtime/v1/ /sync/v1/ /vector/v1/ /platform/v1/             /graphql/ /horizon /vendor/horizon/ /.well-known/ /oauth/authorize /oauth/register /oauth/revoke /oauth/token; do
+            echo "    location ^~ $prefix { include /etc/nginx/app/api-proxy-pass.conf; }"
+        done
+        echo "    location = /up { include /etc/nginx/app/api-proxy-pass.conf; }"
+    } > "$PROXY_SERVER"
+
+    cat > /etc/nginx/app/api-proxy-pass.conf <<CONF
+proxy_pass $APP_API_UPSTREAM;
+proxy_http_version 1.1;
+proxy_set_header Host \$host;
+proxy_set_header X-Real-IP \$remote_addr;
+proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto \$app_forwarded_proto;
+proxy_set_header Connection "";
+proxy_buffering off;
+proxy_read_timeout 300s;
+client_max_body_size 0;
+# Un en-tête déclaré ici : les en-têtes du front (sa CSP) ne s'ajoutent pas aux réponses de l'API.
+add_header X-Content-Type-Options "nosniff" always;
+CONF
+fi
+
 {
     echo "// Généré au démarrage du conteneur par 40-app-runtime-env.sh"
     echo "window.__env = {"
@@ -48,7 +100,8 @@ entry() {
 connect="'self' http://server.192.168.1.13.sslip.io ws://soketi.192.168.1.13.sslip.io"
 connect="$connect https://js.pusher.com wss://*.pusher.com wss://ws.humanicsgroup.com"
 
-if [ -n "${APP_API_URL:-}" ]; then
+# Une adresse relative (/api, mode « même origine ») est couverte par 'self'.
+if printf '%s' "${APP_API_URL:-}" | grep -Eq '^[a-zA-Z]+://'; then
     # Origine = schéma + hôte[:port], sans le chemin.
     api_origin=$(printf '%s' "$APP_API_URL" | sed -E 's#^([a-zA-Z]+://[^/]+).*#\1#')
     connect="$connect $api_origin"

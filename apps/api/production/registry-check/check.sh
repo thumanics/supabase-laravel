@@ -43,9 +43,10 @@ if [ "$MANAGED" = "1" ]; then
     HOST_SUFFIX=".$DOMAIN"
     FRONT="http://127.0.0.1"
     FRONT_A="http://127.0.0.1"
-    FRONT_HOST="slp-app.$DOMAIN"
-    FRONT_A_HOST="slp-app-a.$DOMAIN"
-    FRONT_A_ORIGIN="${SL_PREPROD_SCHEME:-http}://slp-app-a.$DOMAIN"
+    # One address per project: its front and its API share the host.
+    FRONT_HOST="slp-p1.$DOMAIN"
+    FRONT_A_HOST="slp-a.$DOMAIN"
+    FRONT_A_ORIGIN="${SL_PREPROD_SCHEME:-http}://slp-a.$DOMAIN"
     mkdir -p "$STATE"
 fi
 h() { echo "$HOST_PREFIX$1$HOST_SUFFIX"; }
@@ -191,6 +192,16 @@ if docker inspect "$WEB" >/dev/null 2>&1; then
     check "no development CSP left in the page" "$(docker exec "$WEB" grep -c 'http-equiv="Content-Security-Policy"' /usr/share/nginx/html/index.html)" 0
 else
     echo "skip  no front container ($WEB)"
+fi
+
+if [ "$MANAGED" = "1" ]; then
+    echo "== 11. one address per project (front and API on the same host)"
+    check "screen of the console served on the console host" "$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $(h console)" "$B/console")" 200
+    check "management API on the same host" "$(code console "$B/platform/v1/projects" -H "Authorization: Bearer $KEY")" 200
+    COOKIES=$(curl -s -D - -o /dev/null -H "Host: $(h a)" "$B/api/csrf-cookie" | grep -i '^set-cookie')
+    check "the API of A sets its CSRF cookie" "$(echo "$COOKIES" | grep -ci 'XSRF-TOKEN=')" 1
+    check "cookies are bound to the host (no Domain attribute)" "$(echo "$COOKIES" | grep -ci 'domain=')" 0
+    check "a screen path of the front is not sent to the API" "$(curl -s -H "Host: $(h a)" "$B/oauth/consent" | grep -c '<vex-root')" 1
 fi
 
 echo

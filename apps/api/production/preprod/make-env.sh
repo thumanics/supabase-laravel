@@ -56,7 +56,7 @@ APP_DEBUG=false
 APP_KEY=base64:$(openssl rand -base64 32)
 APP_URL=$SCHEME://slp-p1.$DOMAIN
 APP_URL_API=$SCHEME://slp-p1.$DOMAIN/api
-APP_URL_FRONTEND=$SCHEME://slp-app.$DOMAIN
+APP_URL_FRONTEND=$SCHEME://slp-p1.$DOMAIN
 ADMIN_EMAIL=admin@sl-preprod.test
 ADMIN_PASSWORD=Aa1!$(secret)
 LOG_CHANNEL=stderr
@@ -80,8 +80,8 @@ TRUSTED_PROXIES=*
 # SESSION_DOMAIN stays empty: a cookie belongs to the host that set it, so to
 # one project (docs/conception-multi-projets.md).
 SESSION_SECURE_COOKIE=$SECURE
-SANCTUM_STATEFUL_DOMAINS=slp-app.$DOMAIN,slp-app-a.$DOMAIN
-CORS_ALLOWED_ORIGINS=$SCHEME://slp-app.$DOMAIN
+SANCTUM_STATEFUL_DOMAINS=slp-p1.$DOMAIN
+CORS_ALLOWED_ORIGINS=$SCHEME://slp-p1.$DOMAIN
 BACKUP_SETTINGS_KEY=base64:$(openssl rand -base64 32)
 PROJECTS_MODE=registry
 PROJECTS_CONSOLE_HOST=slp-console.$DOMAIN
