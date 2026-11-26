@@ -150,6 +150,11 @@ if [ ! -s "$STATE/platform.key" ]; then
     artisan platform:key:create registry-check 2>&1 | grep -o 'sl_plk_[A-Za-z0-9]*' | head -1 > "$STATE/platform.key"
 fi
 KEY=$(cat "$STATE/platform.key")
+# A key kept from an earlier run on a database that was reset since: replaced.
+if [ "$(code console "$B/platform/v1/projects" -H "Authorization: Bearer $KEY")" = "401" ]; then
+    artisan platform:key:create "registry-check-$(date +%s)" 2>&1 | grep -o 'sl_plk_[A-Za-z0-9]*' | head -1 > "$STATE/platform.key"
+    KEY=$(cat "$STATE/platform.key")
+fi
 check "key accepted on the console host" "$(code console "$B/platform/v1/projects" -H "Authorization: Bearer $KEY")" 200
 check "management API absent from a project host" "$(code a "$B/platform/v1/projects" -H "Authorization: Bearer $KEY")" 404
 check "management API refuses a request without key" "$(code console "$B/platform/v1/projects")" 401
