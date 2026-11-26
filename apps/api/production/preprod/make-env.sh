@@ -98,4 +98,4 @@ PROJECTS_BACKUP_ROOT=/var/backups/projects
 PROJECTS_BACKUP_KEY=base64:$(openssl rand -base64 32)
 ENV
 
-echo "$FILE, $DBFILE and $REDISFILE written (0600). Variables of the orchestrator: SL_PREPROD_DOMAIN=$DOMAIN SL_PREPROD_SCHEME=$SCHEME"
+echo "$FILE, $DBFILE and $REDISFILE written (0600). Variables of the orchestrator: SL_PREPROD_DOMAIN=$DOMAIN SL_PREPROD_SCHEME=$SCHEME SL_PREPROD_SECURE_COOKIE=$SECURE"
