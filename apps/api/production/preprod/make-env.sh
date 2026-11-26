@@ -12,7 +12,7 @@ set -eu
 
 DOMAIN=${1:?usage: sh make-env.sh <base domain> [http|https]}
 SCHEME=${2:-http}
-DIR=${SL_PREPROD_DIR:-/etc/sl-preprod}
+DIR=${SL_PREPROD_DIR:-/etc/dokploy/sl-preprod}
 FILE="$DIR/stack.env"
 DBFILE="$DIR/db.env"
 REDISFILE="$DIR/redis.env"

@@ -37,7 +37,7 @@ FRONT_A_HOST=''
 
 if [ "$MANAGED" = "1" ]; then
     DOMAIN=${SL_PREPROD_DOMAIN:?SL_PREPROD_DOMAIN is required with SL_REG_MANAGED=1}
-    STATE=${SL_REG_STATE:-/etc/sl-preprod/state}
+    STATE=${SL_REG_STATE:-/etc/dokploy/sl-preprod/state}
     B="http://127.0.0.1"
     HOST_PREFIX='slp-'
     HOST_SUFFIX=".$DOMAIN"
@@ -55,7 +55,7 @@ FAILED=0
 umask 077
 if [ "$MANAGED" = "1" ]; then
     # shellcheck disable=SC1091
-    . /etc/sl-preprod/db.env
+    . /etc/dokploy/sl-preprod/db.env
     PG_SUPER_PASSWORD=$POSTGRES_PASSWORD
 else
     # shellcheck disable=SC1091

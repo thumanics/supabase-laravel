@@ -4,8 +4,11 @@
 # another stack: its own PostgreSQL (pgvector), Redis and volumes.
 #
 # 1. On the server, once: `sh make-env.sh <base domain>` (writes the
-#    configuration and the generated secrets to /etc/sl-preprod/stack.env,
+#    configuration and the generated secrets to /etc/dokploy/sl-preprod/stack.env,
 #    db.env and redis.env, 0600; no secret goes through the interface of the orchestrator).
+#    The directory is under /etc/dokploy because Dokploy runs `docker compose`
+#    from its own container, which sees that tree only; elsewhere, set
+#    SL_PREPROD_DIR for make-env.sh and the three SL_PREPROD_*_ENV_FILE variables.
 # 2. Deploy this file with the variable SL_PREPROD_DOMAIN=<base domain> and
 #    these domains (HTTP is enough on a LAN):
 #      api    port 8080  slp-p1.<base>, slp-a.<base>, slp-b.<base>, slp-console.<base>
@@ -19,7 +22,7 @@ services:
   sl-preprod-pg:
     image: pgvector/pgvector:pg18
     restart: unless-stopped
-    env_file: ${SL_PREPROD_DB_ENV_FILE:-/etc/sl-preprod/db.env}
+    env_file: ${SL_PREPROD_DB_ENV_FILE:-/etc/dokploy/sl-preprod/db.env}
     environment:
       POSTGRES_INITDB_ARGS: '--locale=C'
     volumes:
@@ -35,7 +38,7 @@ services:
   sl-preprod-redis:
     image: redis:7-alpine
     restart: unless-stopped
-    env_file: ${SL_PREPROD_REDIS_ENV_FILE:-/etc/sl-preprod/redis.env}
+    env_file: ${SL_PREPROD_REDIS_ENV_FILE:-/etc/dokploy/sl-preprod/redis.env}
     command: ['sh', '-c', 'exec redis-server --requirepass "$$REDIS_PASSWORD"']
 
   # A new named volume belongs to root: the application runs as www-data.
@@ -56,7 +59,7 @@ services:
       additional_contexts:
         packages: ../../../../packages
     restart: unless-stopped
-    env_file: ${SL_PREPROD_ENV_FILE:-/etc/sl-preprod/stack.env}
+    env_file: ${SL_PREPROD_ENV_FILE:-/etc/dokploy/sl-preprod/stack.env}
     depends_on:
       sl-preprod-pg:
         condition: service_healthy
