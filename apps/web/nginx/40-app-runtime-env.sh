@@ -15,7 +15,7 @@
 #   APP_PUSHER_PORT        port ws:// (page servie en http), ex. 6001
 #   APP_PUSHER_WSS_PORT    port wss:// (page servie en https), ex. 443
 #   APP_CONSOLE_HOST       hôte de la console de plateforme (PROJECTS_CONSOLE_HOST de
-#                          l'API) : sur cet hôte, la racine redirige vers /console.
+#                          l'API) : sur cet hôte, tout écran hors /console redirige vers /console.
 #   APP_REALTIME           `off` : ce déploiement n'a pas de serveur temps réel.
 #                          Le front n'ouvre alors aucune connexion (ni Soketi,
 #                          ni Supabase Realtime) et les origines Soketi/Pusher
@@ -55,16 +55,19 @@ PROXY_SERVER=/etc/nginx/app/api-proxy-server.conf
 CONSOLE_SERVER=/etc/nginx/app/api-proxy-server-console.conf
 rm -f "$PROXY_HTTP" "$PROXY_SERVER" "$CONSOLE_SERVER"
 
-# Sur l'hôte de la console, la racine mène à /console : la page d'accueil d'un
-# projet n'y existe pas (toutes les routes d'un projet y répondent 404).
+# Sur l'hôte de la console, tout écran mène à /console : les écrans d'un
+# projet n'y existent pas (toutes ses routes y répondent 404).
 if [ -n "${APP_CONSOLE_HOST:-}" ]; then
     if ! printf '%s' "$APP_CONSOLE_HOST" | grep -Eq '^[A-Za-z0-9.-]+$'; then
         echo "40-app-runtime-env: APP_CONSOLE_HOST invalide (attendu un nom d'hôte)" >&2
         exit 1
     fi
-    # Au niveau du serveur : `/` reste servi par `location /`, avec ses limites et ses en-têtes.
+    # Au niveau du serveur, pour garder les limites et les en-têtes de `location /`.
+    # Tout écran (un chemin sans extension) hors /console y mène : la connexion
+    # d'un projet ouverte ici n'aurait que des 404 pour réponse. Les fichiers,
+    # /console, /platform et /health passent.
     cat > "$CONSOLE_SERVER" <<CONF
-    if (\$host = "$APP_CONSOLE_HOST") { rewrite ^/\$ /console redirect; }
+    if (\$host = "$APP_CONSOLE_HOST") { rewrite "^/(?!console(/|\$)|platform/|assets/|health\$)[^.]*\$" /console redirect; }
 CONF
 fi
 

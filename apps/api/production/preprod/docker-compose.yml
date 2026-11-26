@@ -60,13 +60,60 @@ services:
       additional_contexts:
         packages: ../../../../packages
     restart: unless-stopped
-    # The generated file first (secrets and defaults), then the variables of
-    # the orchestrator (its Environment tab writes .env next to this file):
-    # what is set there wins, and no secret has to be typed there.
+    # Secrets only come from the generated file (make-env.sh): APP_KEY,
+    # ADMIN_PASSWORD, DB_PASSWORD, REDIS_PASSWORD, BACKUP_SETTINGS_KEY,
+    # PLATFORM_DB_PASSWORD, PLATFORM_ADMIN_DB_PASSWORD, PROJECTS_BACKUP_KEY.
+    # A variable of the orchestrator that is not listed below still reaches
+    # the container through its .env.
     env_file:
       - path: ${SL_PREPROD_ENV_FILE:-/etc/dokploy/sl-preprod/stack.env}
       - path: .env
         required: false
+    # Every other variable of the backend, with the value this stack uses by
+    # default: set one in the Environment tab of the orchestrator to change it.
+    environment:
+      # --- Application ---
+      APP_NAME: '${APP_NAME:-sl-preprod}'
+      APP_ENV: '${APP_ENV:-production}'
+      APP_DEBUG: '${APP_DEBUG:-false}'
+      APP_URL: '${APP_URL:-http://slp-p1.${SL_PREPROD_DOMAIN}}'
+      APP_URL_API: '${APP_URL_API:-http://slp-p1.${SL_PREPROD_DOMAIN}/api}'
+      APP_URL_FRONTEND: '${APP_URL_FRONTEND:-http://slp-p1.${SL_PREPROD_DOMAIN}}'
+      ADMIN_EMAIL: '${ADMIN_EMAIL:-admin@sl-preprod.test}'
+      LOG_CHANNEL: '${LOG_CHANNEL:-stderr}'
+      LOG_LEVEL: '${LOG_LEVEL:-warning}'
+      # --- Database of the installation (password: DB_PASSWORD, in the generated file) ---
+      DB_CONNECTION: '${DB_CONNECTION:-pgsql}'
+      DB_HOST: '${DB_HOST:-sl-preprod-pg}'
+      DB_PORT: '${DB_PORT:-5432}'
+      DB_DATABASE: '${DB_DATABASE:-sl_install}'
+      DB_USERNAME: '${DB_USERNAME:-sl_install}'
+      # --- Redis: cache, sessions, queues (password: REDIS_PASSWORD) ---
+      REDIS_HOST: '${REDIS_HOST:-sl-preprod-redis}'
+      REDIS_PORT: '${REDIS_PORT:-6379}'
+      CACHE_STORE: '${CACHE_STORE:-redis}'
+      SESSION_DRIVER: '${SESSION_DRIVER:-redis}'
+      QUEUE_CONNECTION: '${QUEUE_CONNECTION:-redis}'
+      # --- Mail, files, realtime (none configured in this stack) ---
+      MAIL_MAILER: '${MAIL_MAILER:-log}'
+      FILESYSTEM_DISK: '${FILESYSTEM_DISK:-local}'
+      BROADCAST_CONNECTION: '${BROADCAST_CONNECTION:-log}'
+      # --- Behind the proxy; the session cookie stays bound to its host (no SESSION_DOMAIN) ---
+      TRUSTED_PROXIES: '${TRUSTED_PROXIES:-*}'
+      SESSION_SECURE_COOKIE: '${SESSION_SECURE_COOKIE:-false}'
+      SANCTUM_STATEFUL_DOMAINS: '${SANCTUM_STATEFUL_DOMAINS:-slp-p1.${SL_PREPROD_DOMAIN}}'
+      CORS_ALLOWED_ORIGINS: '${CORS_ALLOWED_ORIGINS:-http://slp-p1.${SL_PREPROD_DOMAIN}}'
+      # --- Multi-project mode (passwords: PLATFORM_DB_PASSWORD, PLATFORM_ADMIN_DB_PASSWORD) ---
+      PROJECTS_MODE: '${PROJECTS_MODE:-registry}'
+      PROJECTS_CONSOLE_HOST: '${PROJECTS_CONSOLE_HOST:-slp-console.${SL_PREPROD_DOMAIN}}'
+      PLATFORM_DB_HOST: '${PLATFORM_DB_HOST:-sl-preprod-pg}'
+      PLATFORM_DB_PORT: '${PLATFORM_DB_PORT:-5432}'
+      PLATFORM_DB_DATABASE: '${PLATFORM_DB_DATABASE:-sl_registry}'
+      PLATFORM_DB_USERNAME: '${PLATFORM_DB_USERNAME:-sl_registry}'
+      PLATFORM_ADMIN_DB_DATABASE: '${PLATFORM_ADMIN_DB_DATABASE:-postgres}'
+      PLATFORM_ADMIN_DB_USERNAME: '${PLATFORM_ADMIN_DB_USERNAME:-sl_admin}'
+      PROJECTS_DB_TEMPLATE: '${PROJECTS_DB_TEMPLATE:-sl_template}'
+      PROJECTS_BACKUP_ROOT: '${PROJECTS_BACKUP_ROOT:-/var/backups/projects}'
     depends_on:
       sl-preprod-pg:
         condition: service_healthy
@@ -93,7 +140,7 @@ services:
         condition: service_healthy
     environment:
       APP_API_UPSTREAM: 'http://api:8080'
-      # On the console host, / leads to /console.
+      # On the console host, every screen leads to /console (a project has no screen there).
       APP_CONSOLE_HOST: 'slp-console.${SL_PREPROD_DOMAIN:?requise}'
       # No Soketi in this stack: the front opens no realtime connection.
       APP_REALTIME: 'off'
