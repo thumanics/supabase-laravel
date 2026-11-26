@@ -59,7 +59,13 @@ services:
       additional_contexts:
         packages: ../../../../packages
     restart: unless-stopped
-    env_file: ${SL_PREPROD_ENV_FILE:-/etc/dokploy/sl-preprod/stack.env}
+    # The generated file first (secrets and defaults), then the variables of
+    # the orchestrator (its Environment tab writes .env next to this file):
+    # what is set there wins, and no secret has to be typed there.
+    env_file:
+      - path: ${SL_PREPROD_ENV_FILE:-/etc/dokploy/sl-preprod/stack.env}
+      - path: .env
+        required: false
     depends_on:
       sl-preprod-pg:
         condition: service_healthy
