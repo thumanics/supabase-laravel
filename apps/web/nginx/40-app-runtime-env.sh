@@ -62,11 +62,9 @@ if [ -n "${APP_CONSOLE_HOST:-}" ]; then
         echo "40-app-runtime-env: APP_CONSOLE_HOST invalide (attendu un nom d'hôte)" >&2
         exit 1
     fi
+    # Au niveau du serveur : `/` reste servi par `location /`, avec ses limites et ses en-têtes.
     cat > "$CONSOLE_SERVER" <<CONF
-    location = / {
-        if (\$host = "$APP_CONSOLE_HOST") { return 302 /console; }
-        try_files /index.html =404;
-    }
+    if (\$host = "$APP_CONSOLE_HOST") { rewrite ^/\$ /console redirect; }
 CONF
 fi
 
