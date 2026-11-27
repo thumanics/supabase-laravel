@@ -20,7 +20,7 @@ return new class extends Migration
         return [
             'studio-reports' => [
                 'route' => '/index/studio/reports',
-                'icon' => 'monitoring',
+                'icon' => 'query_stats',
                 'color' => '#4f46e5',
                 'order' => 7,
                 'description' => [

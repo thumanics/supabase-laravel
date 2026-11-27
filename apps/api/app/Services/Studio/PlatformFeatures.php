@@ -110,7 +110,7 @@ class PlatformFeatures
             'chat' => $brick(null, null, ['chat'], '/index/chat', ['realtime', 'storage'], icon: 'forum'),
             'sync' => $brick('sync_enabled', 'sync.enabled', ['offline-sync'], '/index/settings/sync', [], ['realtime'], 'sync'),
             'log_drains' => $brick(null, 'studio.log_drains.enabled', ['studio-log-drains'], '/index/studio/log-drains', icon: 'output', adminOnly: true),
-            'metrics' => $brick('metrics_enabled', 'studio.reports.enabled', ['studio-reports'], '/index/studio/reports', icon: 'monitoring', adminOnly: true),
+            'metrics' => $brick('metrics_enabled', 'studio.reports.enabled', ['studio-reports'], '/index/studio/reports', icon: 'query_stats', adminOnly: true),
             'payments' => $brick(null, null, ['studio-payments'], '/index/studio/payments', icon: 'payments'),
             'accounting' => $brick(null, null, ['studio-accounting'], '/index/studio/accounting', icon: 'account_balance', adminOnly: true),
             'alerts' => $brick('alerts_enabled', 'studio.alerts.enabled', ['studio-alerts'], '/index/studio/alerts', ['metrics'], icon: 'notifications_active', adminOnly: true),
