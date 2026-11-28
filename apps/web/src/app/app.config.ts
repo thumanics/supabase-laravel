@@ -32,6 +32,7 @@ import { provideQuillConfig } from 'ngx-quill';
 import { httpInterceptors } from './interceptors';
 import { FORMLY_CONFIG, FormlyModule } from '@ngx-formly/core';
 import { FormlyMaterialModule } from '@ngx-formly/material';
+import { FormlyMatDatepickerModule } from '@ngx-formly/material/datepicker';
 import { ValidationFormly } from './interfaces/ValidationFormly';
 import { NgxPermissionsModule } from 'ngx-permissions';
 import { TranslateService } from '@ngx-translate/core';
@@ -65,9 +66,10 @@ export const appConfig: ApplicationConfig = {
       NgxPermissionsModule.forRoot(),
       FormlyModule.forChild(ValidationFormly),
       // The Material field types (input, select, checkbox, radio, textarea,
-      // toggle) for every form, dialogs included: a standalone component
+      // toggle, datepicker) for every form, dialogs included: a standalone component
       // importing FormlyMat*Module did not register them for a MatDialog.
       FormlyMaterialModule,
+      FormlyMatDatepickerModule,
       MatFormFieldModule,
       MatInputModule,
       TranslationModule,
