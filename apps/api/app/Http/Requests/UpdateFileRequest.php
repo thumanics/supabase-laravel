@@ -19,7 +19,7 @@ class UpdateFileRequest extends FormRequest
             'file' => [
                 'nullable',
                 'file',
-                'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,zip',
+                'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,jpg,jpeg,png,zip',
                 'max:'.$maxFileSize,
             ],
         ];

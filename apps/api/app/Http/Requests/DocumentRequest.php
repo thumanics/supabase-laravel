@@ -32,7 +32,7 @@ class DocumentRequest extends Request
             'files.*' => [
                 'required',
                 'file',
-                'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,zip',
+                'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,jpg,jpeg,png,zip',
                 'max:'.$this->maxFileSize,
             ],
         ];
@@ -51,7 +51,7 @@ class DocumentRequest extends Request
             'files.*' => [
                 'sometimes',
                 'file',
-                'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,zip',
+                'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,jpg,jpeg,png,zip',
                 'max:'.$this->maxFileSize,
             ],
         ];

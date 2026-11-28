@@ -63,5 +63,7 @@ export const environment = {
     'text/plain',                               // TXT
     'text/csv',                                 // CSV
     'application/zip',                          // ZIP
+    'image/jpeg',                               // JPG / JPEG
+    'image/png',                                // PNG
   ],
 };
