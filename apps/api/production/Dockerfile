@@ -106,6 +106,24 @@ RUN echo "alias ll='ls -al'" > /etc/profile.d/aliases.sh && \
 COPY production/etc/php/conf.d/zzz-custom-php.ini /usr/local/etc/php/conf.d/zzz-custom-php.ini
 ENV PHP_OPCACHE_ENABLE=1
 
+# Production defaults of the image (each one can be overridden by the
+# environment of the container). Measured on the pre-production (1 CPU): the
+# application ships about 18 000 PHP files while the base image caches 10 000,
+# so every request recompiled part of the framework; the files of an image never
+# change, so their timestamps need no check; and PHP-FPM "ondemand" forked up to
+# 20 workers fighting over the CPU. A static pool sized to the CPUs, set by
+# PHP_FPM_PM_MAX_CHILDREN (about 2 to 4 per CPU), answers faster under load.
+ENV PHP_OPCACHE_MAX_ACCELERATED_FILES=32531 \
+    PHP_OPCACHE_MEMORY_CONSUMPTION=256 \
+    PHP_OPCACHE_INTERNED_STRINGS_BUFFER=32 \
+    PHP_OPCACHE_VALIDATE_TIMESTAMPS=0 \
+    PHP_OPCACHE_REVALIDATE_FREQ=0 \
+    PHP_OPCACHE_JIT=tracing \
+    PHP_OPCACHE_JIT_BUFFER_SIZE=64M \
+    PHP_FPM_PM_CONTROL=static \
+    PHP_FPM_PM_MAX_CHILDREN=4 \
+    PHP_FPM_PM_MAX_REQUESTS=1000
+
 # A one-shot of s6 that fails (db-migration: a failed migration, or
 # migrations still pending after the wait of scripts/db-migrate.sh) stops the
 # container instead of leaving it up without its services. The base image
