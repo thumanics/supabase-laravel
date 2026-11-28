@@ -44,6 +44,23 @@ where not exists (select from pg_publication where pubname = 'supabase_realtime'
 -- Tokens: the server verifies HS256 tokens signed with REALTIME_JWT_SECRET
 -- and reads the claims `role` (anon / authenticated / service_role), `sub`
 -- and `exp`. The API of this project signs its access tokens with its own
--- keys (JWKS at /auth/v1/.well-known/jwks.json): either it issues a
--- dedicated realtime token with the shared secret, or the tenant is given
--- the JWKS (field jwt_jwks of the tenant, PUT /api/tenants/realtime-dev).
+-- ES256 keys (JWKS at /auth/v1/.well-known/jwks.json): the tenant is given
+-- that key set (jwt_jwks, from REALTIME_JWT_JWKS at every start, or pushed by
+-- `php artisan realtime:phoenix-tenant`), so it verifies both.
+--
+-- What the server creates itself on its first start, on this database:
+-- realtime.messages (row level security on, select / insert / update granted
+-- to anon, authenticated and service_role) and its functions. Nobody joins a
+-- private channel until a policy on realtime.messages lets them: those of the
+-- application come from its migrations (add_chat_rooms_policy,
+-- add_realtime_topics_policy), which skip the table while it does not exist;
+-- after that first start, run `php artisan realtime:phoenix-tenant --policies`
+-- (`projects:realtime-tenant <ref> --policies` for a project).
+--
+-- Postgres Changes with row level security, per table to stream:
+--   alter publication supabase_realtime add table public.<table>;
+--   alter table public.<table> replica identity full;  -- old row on update / delete
+--   grant select on public.<table> to authenticated;   -- the policies decide the rows
+-- The server reads each change under the role and the claims of the
+-- subscriber (auth.uid(), auth.jwt() read request.jwt.claims), so a row is
+-- only sent to who may select it.

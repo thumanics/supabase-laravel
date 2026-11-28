@@ -16,6 +16,9 @@ set -eu
 STANZA="${PGBACKREST_STANZA:-main}"
 TARGET="${1:-}"
 
+# Optional encryption of the repository (unset when empty).
+. /usr/local/bin/pgbackrest-cipher.sh
+
 if [ "$(id -u)" = "0" ]; then
   exec gosu postgres "$0" "$@"
 fi

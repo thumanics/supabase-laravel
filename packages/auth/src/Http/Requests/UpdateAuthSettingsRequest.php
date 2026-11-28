@@ -33,6 +33,7 @@ class UpdateAuthSettingsRequest extends AuthSettingsRequest
             AuthSettings::SSO_ENABLED => ['sometimes', 'boolean'],
             AuthSettings::CAPTCHA_ENABLED => ['sometimes', 'boolean'],
             AuthSettings::CAPTCHA_PROVIDER => ['sometimes', 'string', Rule::in(CaptchaManager::PROVIDERS)],
+            AuthSettings::ANONYMOUS_SIGN_INS => ['sometimes', 'boolean'],
             AuthSettings::SESSION_IDLE_MINUTES => ['sometimes', 'integer', 'min:5', 'max:525600'],
             AuthSettings::SESSION_MAX_MINUTES => ['sometimes', 'nullable', 'integer', 'min:5', 'max:525600'],
             AuthSettings::JWT_TTL_SECONDS => ['sometimes', 'integer', 'min:60', 'max:86400'],

@@ -15,6 +15,11 @@ class NullImageTransformer implements ImageTransformer
         return false;
     }
 
+    public function canEncode(string $mimeType): bool
+    {
+        return false;
+    }
+
     public function transform(string $sourcePath, string $mimeType, TransformOptions $options): TransformedImage
     {
         throw new StorageException(501, 'not_implemented', 'Image transformation is not available');

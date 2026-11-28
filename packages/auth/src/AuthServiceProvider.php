@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use SupabaseLaravel\Auth\Console\KeysCommand;
+use SupabaseLaravel\Auth\Console\PruneAnonymousUsersCommand;
 use SupabaseLaravel\Auth\Console\PruneCommand;
 use SupabaseLaravel\Auth\Contracts\CaptchaVerifier;
 use SupabaseLaravel\Auth\Contracts\EmailOtpSender;
@@ -155,7 +156,7 @@ class AuthServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([KeysCommand::class, PruneCommand::class]);
+            $this->commands([KeysCommand::class, PruneCommand::class, PruneAnonymousUsersCommand::class]);
         }
     }
 
@@ -269,10 +270,14 @@ class AuthServiceProvider extends ServiceProvider
             : [Limit::perMinute(3)->by('sb-magic|'.$byEmailAndIp($request)), $mailsPerIp($request, 'sb-magic-ip')]);
         // Sign-up: per address and e-mail, then per address alone (one
         // address creating accounts in a loop).
-        RateLimiter::for('supabase-auth.signup', fn (Request $request) => [
+        // An anonymous sign-in (neither e-mail nor phone) also has the limit
+        // of its own GoTrue has (RATE_LIMIT_ANONYMOUS_USERS).
+        RateLimiter::for('supabase-auth.signup', fn (Request $request) => array_merge([
             Limit::perMinute(5)->by('sb-signup|'.$byEmailAndIp($request)),
             Limit::perHour(30)->by('sb-signup-ip|'.$request->ip()),
-        ]);
+        ], $request->filled('email') || $request->filled('phone') ? [] : [
+            Limit::perHour(max(1, (int) config('supabase-auth.rate_limits.anonymous_sign_ins_per_ip_per_hour', 30)))->by('sb-signup-anonymous|'.$request->ip()),
+        ]));
         // Each request may send an e-mail: few per address, and per e-mail
         // whatever the address (a mailbox must not be flooded from many),
         // then per address whatever the e-mail (/recover and /resend together).

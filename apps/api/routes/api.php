@@ -43,6 +43,8 @@ use App\Http\Controllers\Studio\AccountingEntriesController;
 use App\Http\Controllers\Studio\AccountingExportsController;
 use App\Http\Controllers\Studio\AccountingSetupController;
 use App\Http\Controllers\Studio\AdvisorController;
+use App\Http\Controllers\Studio\ApiDocsController;
+use App\Http\Controllers\Studio\ApiKeysController;
 use App\Http\Controllers\Studio\AiAssistantController;
 use App\Http\Controllers\Studio\AlertChannelsController;
 use App\Http\Controllers\Studio\AlertRulesController;
@@ -63,7 +65,12 @@ use App\Http\Controllers\Studio\OAuthClientsController;
 use App\Http\Controllers\Studio\PaymentsController as StudioPaymentsController;
 use App\Http\Controllers\Studio\PlatformFeaturesController;
 use App\Http\Controllers\Studio\PlatformSettingsController;
+use App\Http\Controllers\Studio\ExtensionsController;
+use App\Http\Controllers\Studio\FunctionsController;
 use App\Http\Controllers\Studio\PolicyController;
+use App\Http\Controllers\Studio\RealtimeKeyController;
+use App\Http\Controllers\Studio\RolesController as StudioRolesController;
+use App\Http\Controllers\Studio\TriggersController;
 use App\Http\Controllers\Studio\ReportsController;
 use App\Http\Controllers\Studio\SchemaController;
 use App\Http\Controllers\Studio\SmsController;
@@ -254,6 +261,30 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
                 Route::post('/{table}/foreign-keys', [SchemaController::class, 'storeForeignKey'])->name('foreign-keys.store');
                 Route::delete('/{table}/foreign-keys/{constraint}', [SchemaController::class, 'destroyForeignKey'])->name('foreign-keys.destroy');
             });
+
+            // Studio > Database > Extensions, Functions, Triggers: read always; each write needs its
+            // own switch (config studio.database_objects.*.allow_writes) and a recent authentication.
+            Route::get('/studio/extensions', [ExtensionsController::class, 'index'])->middleware('throttle:60,1')->name('studio.extensions.index');
+            Route::get('/studio/functions', [FunctionsController::class, 'index'])->middleware('throttle:60,1')->name('studio.functions.index');
+            Route::get('/studio/functions/{id}', [FunctionsController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1')->name('studio.functions.show');
+            Route::get('/studio/triggers', [TriggersController::class, 'index'])->middleware('throttle:60,1')->name('studio.triggers.index');
+            Route::middleware(['auth.reauth', 'throttle:30,1'])->group(function () {
+                Route::post('/studio/extensions', [ExtensionsController::class, 'store'])->name('studio.extensions.store');
+                Route::delete('/studio/extensions/{name}', [ExtensionsController::class, 'destroy'])->where('name', '[A-Za-z0-9_.-]{1,63}')->name('studio.extensions.destroy');
+                Route::post('/studio/functions', [FunctionsController::class, 'store'])->name('studio.functions.store');
+                Route::delete('/studio/functions/{id}', [FunctionsController::class, 'destroy'])->whereNumber('id')->name('studio.functions.destroy');
+                Route::post('/studio/triggers', [TriggersController::class, 'store'])->name('studio.triggers.store');
+                Route::put('/studio/triggers/{id}/enabled', [TriggersController::class, 'enabled'])->whereNumber('id')->name('studio.triggers.enabled');
+                Route::delete('/studio/triggers/{id}', [TriggersController::class, 'destroy'])->whereNumber('id')->name('studio.triggers.destroy');
+            });
+        });
+
+        // Studio > Database > Roles: the roles belong to the cluster, a branch is not involved.
+        Route::get('/studio/roles', [StudioRolesController::class, 'index'])->middleware('throttle:60,1')->name('studio.roles.index');
+        Route::middleware(['auth.reauth', 'throttle:30,1'])->group(function () {
+            Route::post('/studio/roles', [StudioRolesController::class, 'store'])->name('studio.roles.store');
+            Route::patch('/studio/roles/{role}', [StudioRolesController::class, 'update'])->where('role', '[^/]{1,63}')->name('studio.roles.update');
+            Route::delete('/studio/roles/{role}', [StudioRolesController::class, 'destroy'])->where('role', '[^/]{1,63}')->name('studio.roles.destroy');
         });
 
         // Studio > Database: WAL archiving (point in time), replica and backups.
@@ -369,6 +400,22 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
             Route::post('/', [StorageS3KeysController::class, 'store'])->middleware(['auth.reauth', 'throttle:30,1'])->name('store');
             Route::delete('/{id}', [StorageS3KeysController::class, 'destroy'])->whereNumber('id')->middleware(['auth.reauth', 'throttle:30,1'])->name('destroy');
         });
+
+        // Studio > API docs: the tables and functions of /rest/v1 with their columns (read only).
+        Route::get('/studio/api-docs', [ApiDocsController::class, 'index'])->middleware('throttle:30,1')->name('studio.api-docs.index');
+
+        // Studio > API keys: the keys of the project (publishable / secret). The key is
+        // shown once, at creation; creating and revoking need a recent authentication.
+        // Never reachable with a token.
+        Route::prefix('studio/api-keys')->name('studio.api-keys.')->group(function () {
+            Route::get('/', [ApiKeysController::class, 'index'])->middleware('throttle:60,1')->name('index');
+            Route::post('/', [ApiKeysController::class, 'store'])->middleware(['auth.reauth', 'throttle:30,1'])->name('store');
+            Route::delete('/{id}', [ApiKeysController::class, 'destroy'])->whereNumber('id')->middleware(['auth.reauth', 'throttle:30,1'])->name('destroy');
+        });
+
+        // Studio > API keys: the anon key of the realtime (Phoenix) tenant, for a stock
+        // supabase-js client (public, like a publishable key).
+        Route::get('/studio/realtime-key', RealtimeKeyController::class)->middleware('throttle:60,1')->name('studio.realtime-key');
 
         // Studio > Fournisseurs d'identité > Jetons tiers: the token issuers the Data
         // API and the storage trust. Every write needs a recent authentication.

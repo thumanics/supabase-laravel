@@ -14,7 +14,15 @@ use SupabaseLaravel\Storage\Image\TransformOptions;
  */
 interface ImageTransformer
 {
+    /**
+     * Whether `$mimeType` can be read (and, unless `format` says otherwise, written).
+     */
     public function supports(string $mimeType): bool;
+
+    /**
+     * Whether `$mimeType` can be produced (output format negotiation).
+     */
+    public function canEncode(string $mimeType): bool;
 
     public function transform(string $sourcePath, string $mimeType, TransformOptions $options): TransformedImage;
 }

@@ -11,11 +11,16 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use SupabaseLaravel\Auth\Contracts\AccountFlows;
+use SupabaseLaravel\Auth\Exceptions\AnonymousSignInRefused;
 use SupabaseLaravel\Auth\Http\Requests\SignupRequest;
 use SupabaseLaravel\Auth\Models\AuthSession;
+use SupabaseLaravel\Auth\Models\FlowState;
+use SupabaseLaravel\Auth\Services\AnonymousUserService;
 use SupabaseLaravel\Auth\Services\AuditLogger;
+use SupabaseLaravel\Auth\Services\PkceService;
 use SupabaseLaravel\Auth\Services\SessionManager;
 use SupabaseLaravel\Auth\Services\TokenService;
+use SupabaseLaravel\Auth\Settings\AuthSettings;
 use SupabaseLaravel\Auth\Support\Users;
 
 /**
@@ -28,9 +33,16 @@ use SupabaseLaravel\Auth\Support\Users;
  *     200 with the user and `confirmation_sent_at`, no session. A taken
  *     address gets the SAME answer and no e-mail: nothing tells whether an
  *     address has an account. That answer is built from the request alone,
- *     with a random `id` (the real one is in the session, once confirmed);
+ *     with a random `id` (the real one is in the session, once confirmed).
+ *     With a `code_challenge`, the confirmation ends with a PKCE code
+ *     (GET /auth/v1/verify, `type=signup`);
  *   - no confirmation: 200 with the session and its user; a taken address
  *     is refused (422 `user_already_exists`), as GoTrue does.
+ *
+ * POST /auth/v1/signup {data?} — supabase-js `signInAnonymously`: neither
+ * an e-mail nor a phone. An anonymous user and its session, once an
+ * administrator allowed it (`enable_anonymous_sign_ins`, else 422
+ * `anonymous_provider_disabled`, the answer of GoTrue).
  */
 class SignupController extends Controller
 {
@@ -38,10 +50,17 @@ class SignupController extends Controller
         private readonly SessionManager $sessions,
         private readonly TokenService $tokens,
         private readonly AuditLogger $audit,
+        private readonly PkceService $pkce,
+        private readonly AnonymousUserService $anonymousUsers,
+        private readonly AuthSettings $settings,
     ) {}
 
     public function __invoke(SignupRequest $request): JsonResponse
     {
+        if ($request->isAnonymous()) {
+            return $this->anonymous($request);
+        }
+
         if (! app()->bound(AccountFlows::class)) {
             return $this->error('Sign-up is not available.', 'disabled', 404, 'signup_disabled');
         }
@@ -65,10 +84,38 @@ class SignupController extends Controller
         $this->audit->log(AuditLogger::SIGNUP, $user, null, [], $request);
 
         if ($user instanceof MustVerifyEmail && ! $user->hasVerifiedEmail()) {
+            $challenge = $this->pkce->challenge($request);
+
+            if ($challenge !== null) {
+                $this->pkce->begin($user, FlowState::EMAIL_SIGNUP, 'email', $challenge, (int) config('auth.verification.expire', 60) * 60);
+            }
+
             return $this->awaitingConfirmation($email, $metadata, null);
         }
 
         $session = $this->sessions->start($request, $user, ['kind' => AuthSession::KIND_TOKEN, 'method' => 'password']);
+
+        return response()->json($this->tokens->issue($session, $user) + [
+            'aal' => $session->aal,
+            'user' => $this->userPayload($user),
+        ]);
+    }
+
+    private function anonymous(SignupRequest $request): JsonResponse
+    {
+        if (! $this->settings->anonymousSignInsEnabled()) {
+            return $this->error('Anonymous sign-ins are disabled', 'anonymous_provider_disabled', 422, 'anonymous_provider_disabled');
+        }
+
+        try {
+            $user = $this->anonymousUsers->create($request->metadata());
+        } catch (AnonymousSignInRefused $exception) {
+            return $this->error($exception->getMessage(), 'signup_refused', 403, 'signup_disabled');
+        }
+
+        $this->audit->log(AuditLogger::SIGNUP, $user, null, ['provider' => AnonymousUserService::PROVIDER], $request);
+
+        $session = $this->sessions->start($request, $user, ['kind' => AuthSession::KIND_TOKEN, 'method' => AnonymousUserService::PROVIDER]);
 
         return response()->json($this->tokens->issue($session, $user) + [
             'aal' => $session->aal,

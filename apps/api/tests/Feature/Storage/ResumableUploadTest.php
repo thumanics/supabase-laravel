@@ -23,7 +23,7 @@ class ResumableUploadTest extends StorageTestCase
     /**
      * @param  array<string, string>  $extra
      */
-    private function createUpload(string $name, int $length, string $bucket = 'docs', array $extra = []): TestResponse
+    private function createUpload(string $name, int $length, string $bucket = 'docs', array $extra = [], string $body = ''): TestResponse
     {
         $metadata = implode(',', [
             'bucketName '.base64_encode($bucket),
@@ -37,7 +37,7 @@ class ResumableUploadTest extends StorageTestCase
             'Upload-Length' => (string) $length,
             'Upload-Metadata' => $metadata,
             'Accept' => 'application/json',
-        ], $extra)));
+        ], $extra)), $body);
     }
 
     private function sendChunk(string $location, int $offset, string $chunk): TestResponse
@@ -60,7 +60,7 @@ class ResumableUploadTest extends StorageTestCase
         $this->call('OPTIONS', '/storage/v1/upload/resumable')
             ->assertNoContent()
             ->assertHeader('Tus-Version', '1.0.0')
-            ->assertHeader('Tus-Extension', 'creation,termination,expiration');
+            ->assertHeader('Tus-Extension', 'creation,creation-with-upload,termination,expiration');
 
         $created = $this->createUpload('big/report.pdf', strlen(self::PDF))
             ->assertCreated()
@@ -183,5 +183,77 @@ class ResumableUploadTest extends StorageTestCase
         $this->travel(2)->days();
         $this->artisan('supabase-storage:prune-uploads')->assertSuccessful();
         $this->assertSame(0, ResumableUpload::query()->count());
+    }
+
+    public function test_creation_with_upload_sends_the_first_chunk_in_the_post(): void
+    {
+        $first = substr(self::PDF, 0, 20);
+        $created = $this->createUpload('cwu.pdf', strlen(self::PDF), 'docs', ['Content-Type' => 'application/offset+octet-stream'], $first)
+            ->assertCreated()
+            ->assertHeader('Upload-Offset', '20');
+        $location = $this->path($created);
+
+        $this->get($location)->assertOk()->assertHeader('Upload-Offset', '20');
+        $this->sendChunk($location, 20, substr(self::PDF, 20))->assertNoContent();
+
+        $object = StorageObject::query()->where('name', 'cwu.pdf')->firstOrFail();
+        $this->assertSame(self::PDF, $this->disk()->get($object->diskKey()));
+        $this->assertDatabaseCount('storage_resumable_uploads', 0);
+    }
+
+    public function test_creation_with_upload_can_carry_the_whole_file(): void
+    {
+        $this->createUpload('whole.pdf', strlen(self::PDF), 'docs', ['Content-Type' => 'application/offset+octet-stream'], self::PDF)
+            ->assertCreated()
+            ->assertHeader('Upload-Offset', (string) strlen(self::PDF));
+
+        $this->assertDatabaseHas('storage_objects', ['name' => 'whole.pdf']);
+        $this->assertDatabaseCount('storage_resumable_uploads', 0);
+    }
+
+    public function test_creation_with_upload_refuses_bad_bodies(): void
+    {
+        $this->createUpload('a.pdf', 10, 'docs', ['Content-Type' => 'application/offset+octet-stream'], str_repeat('x', 11))->assertStatus(413);
+        $this->assertDatabaseCount('storage_resumable_uploads', 0);
+
+        $this->createUpload('b.pdf', 10, 'docs', ['Content-Type' => 'text/plain'], 'abc')->assertStatus(415);
+        $this->assertDatabaseCount('storage_resumable_uploads', 0);
+
+        $this->createUpload('c.pdf', 10, 'docs', ['Content-Type' => 'application/offset+octet-stream'])
+            ->assertCreated()
+            ->assertHeader('Upload-Offset', '0');
+    }
+
+    public function test_user_metadata_and_upsert_are_honoured(): void
+    {
+        $this->rawUpload('docs', 'meta.pdf', self::PDF, 'application/pdf')->assertOk();
+
+        $location = $this->path($this->createUpload('meta.pdf', strlen(self::PDF), 'docs', [
+            'x-upsert' => 'true',
+            'Upload-Metadata' => implode(',', [
+                'bucketName '.base64_encode('docs'),
+                'objectName '.base64_encode('meta.pdf'),
+                'contentType '.base64_encode('application/pdf'),
+                'metadata '.base64_encode(json_encode(['author' => 'jane'])),
+            ]),
+        ])->assertCreated());
+
+        $this->sendChunk($location, 0, self::PDF)->assertNoContent();
+
+        $object = StorageObject::query()->where('name', 'meta.pdf')->firstOrFail();
+        $this->assertSame(['author' => 'jane'], $object->user_metadata);
+
+        $this->createUpload('x.pdf', 10, 'docs', ['Upload-Metadata' => 'bucketName '.base64_encode('docs').',objectName '.base64_encode('x.pdf').',metadata '.base64_encode('nope')])
+            ->assertStatus(400);
+    }
+
+    public function test_the_tus_version_is_required_on_creation_and_the_length_too(): void
+    {
+        $this->call('POST', '/storage/v1/upload/resumable', [], [], [], $this->server(['Accept' => 'application/json', 'Upload-Length' => '5']))
+            ->assertStatus(412)
+            ->assertHeader('Tus-Version', '1.0.0');
+
+        $this->call('POST', '/storage/v1/upload/resumable', [], [], [], $this->server(['Accept' => 'application/json', 'Tus-Resumable' => '1.0.0']))
+            ->assertStatus(400);
     }
 }

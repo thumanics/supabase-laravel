@@ -27,8 +27,10 @@ use App\Projects\ProjectUserGuard;
 use App\Projects\Queue\ProjectJobContext;
 use App\Projects\Scheduling\ProjectEventMutex;
 use App\Projects\Scheduling\ProjectSchedulingMutex;
+use App\Projects\ServiceRoleRoutes;
 use Illuminate\Console\Scheduling\EventMutex;
 use Illuminate\Console\Scheduling\SchedulingMutex;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Exceptions\Handler;
@@ -36,6 +38,7 @@ use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Queue;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use SupabaseLaravel\Auth\Services\KeyManager;
 use Throwable;
@@ -103,6 +106,11 @@ class ProjectsServiceProvider extends ServiceProvider
                 $handler->map(static fn (QueryException $e): Throwable => ProjectUserGuard::translate($e));
             }
         });
+
+        // A project's secret key without a user, on the data paths, is
+        // Supabase's `service_role`: every policy lets it through, as RLS does
+        // (ServiceRoleRoutes). A user, or any other route, is decided as before.
+        Gate::before(static fn (?Authenticatable $user): ?bool => $user === null && ServiceRoleRoutes::admits(request()) ? true : null);
 
         // A console process started for one project (PROJECT_REF): entered
         // once everything is booted, before the command and its schedule load.

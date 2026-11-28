@@ -24,6 +24,13 @@
 # once with its code.
 cd /var/www/html || exit 1
 
+# Behind a connection pooler (DB_DIRECT_HOST set) the migrations go straight
+# to the database: `pgsql_direct` (config/database.php).
+database=
+if [ -n "${DB_DIRECT_HOST:-}" ]; then
+    database="--database=pgsql_direct"
+fi
+
 case "${MIGRATE_ISOLATED:-auto}" in
     1 | true) isolated=1 ;;
     0 | false) isolated=0 ;;
@@ -36,7 +43,7 @@ case "${MIGRATE_ISOLATED:-auto}" in
 esac
 
 if [ "$isolated" = "0" ]; then
-    exec php artisan migrate --force
+    exec php artisan migrate --force $database
 fi
 
 # A positive whole number, or the default.
@@ -55,11 +62,11 @@ waited=0
 # 0: nothing is pending. Anything else (pending migrations, no migrations
 # table yet, database unreachable) counts as "not migrated".
 nothing_pending() {
-    php artisan migrate:status --pending=3 > /dev/null 2>&1
+    php artisan migrate:status $database --pending=3 > /dev/null 2>&1
 }
 
 while :; do
-    php artisan migrate --force --isolated="$busy"
+    php artisan migrate --force $database --isolated="$busy"
     code=$?
 
     if [ "$code" -ne 0 ] && [ "$code" -ne "$busy" ]; then

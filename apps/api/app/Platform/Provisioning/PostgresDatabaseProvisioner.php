@@ -7,6 +7,7 @@ namespace App\Platform\Provisioning;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Database\DatabaseManager;
 use PDO;
+use SupabaseLaravel\Rls\Support\RoleSettings;
 use Throwable;
 
 /**
@@ -193,6 +194,7 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
         foreach ($memberOf as $group) {
             if ($group !== $role && $this->roleExists($group)) {
                 $this->exec('grant '.$this->identifier($group)." to {$login}", 'grant_membership');
+                $this->recordRoleTimeouts($database, $group);
             }
         }
 
@@ -248,6 +250,39 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
         }
 
         return true;
+    }
+
+    /**
+     * The timeouts of an RLS role (`rls.role_timeouts`: anon 3s,
+     * authenticated 8s) for this database only: `alter role ... in database
+     * ... set ...`, what the package migration cannot do as the role of the
+     * project. An administration role that may not alter the cluster role
+     * (no ADMIN on it) leaves them unrecorded: the `rls` middleware applies
+     * them on every switch of role anyway, so provisioning goes on.
+     */
+    private function recordRoleTimeouts(string $database, string $group): void
+    {
+        $key = RoleSettings::keyOf($this->config, $group);
+
+        if ($key === null) {
+            return;
+        }
+
+        foreach (RoleSettings::of($this->config, $key) as $setting => $value) {
+            try {
+                $this->pdo()->exec(sprintf(
+                    'alter role %s in database %s set %s = %s',
+                    $this->identifier($group),
+                    $this->identifier($database),
+                    $setting,
+                    "'".$value."'",
+                ));
+            } catch (Throwable $e) {
+                if ($this->state($e) !== '42501') {
+                    throw new ProvisioningException('role_timeouts', 'role_timeouts failed (SQLSTATE '.$this->state($e).').');
+                }
+            }
+        }
     }
 
     /**

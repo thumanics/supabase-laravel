@@ -6,10 +6,12 @@ namespace SupabaseLaravel\Auth\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use SupabaseLaravel\Auth\Services\PkceService;
 
 /**
  * Body of supabase-js `resetPasswordForEmail(email)` (POST /auth/v1/recover)
- * and of `resend({ type, email })` (POST /auth/v1/resend).
+ * and of `resend({ type, email })` (POST /auth/v1/resend), with the PKCE
+ * challenge of a client created with `flowType: 'pkce'`.
  */
 class RecoverRequest extends FormRequest
 {
@@ -25,7 +27,7 @@ class RecoverRequest extends FormRequest
      */
     public function rules(): array
     {
-        $rules = ['email' => ['required', 'string', 'email', 'max:255']];
+        $rules = ['email' => ['required', 'string', 'email', 'max:255']] + PkceService::rules();
 
         if ($this->routeIs('supabase-auth.resend')) {
             $rules['type'] = ['required', Rule::in(self::RESEND_TYPES)];

@@ -103,6 +103,46 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Database objects (Studio > Database > Roles, Extensions, Functions, Triggers)
+    |--------------------------------------------------------------------------
+    |
+    | Administrators always read the roles, the extensions, the functions and
+    | the triggers of the database. Each screen has its own switch for the
+    | writes (STUDIO_ROLE_WRITES, STUDIO_EXTENSION_WRITES,
+    | STUDIO_FUNCTION_WRITES, STUDIO_TRIGGER_WRITES): off unless asked for.
+    | A write needs a recent authentication, runs as ONE statement built from
+    | quoted identifiers, and is written to the activity log.
+    |
+    | `system_schemas`: schemas whose functions and triggers are never listed
+    | nor targeted (the catalogs, and the schemas of the platform's own
+    | services). `protected_roles`: roles that are never altered nor dropped,
+    | besides superusers, the `pg_*` roles, the role of the application's
+    | own connection and the roles of the row level security.
+    |
+    */
+
+    'database_objects' => [
+        'roles' => [
+            'allow_writes' => (bool) env('STUDIO_ROLE_WRITES', false),
+            'protected_roles' => ['postgres', 'supabase_admin', 'supabase_auth_admin', 'authenticator', 'replicator'],
+        ],
+        'extensions' => [
+            'allow_writes' => (bool) env('STUDIO_EXTENSION_WRITES', false),
+            'default_schema' => env('STUDIO_EXTENSION_SCHEMA', 'public'),
+            'protected_extensions' => ['plpgsql'],
+        ],
+        'functions' => [
+            'allow_writes' => (bool) env('STUDIO_FUNCTION_WRITES', false),
+        ],
+        'triggers' => [
+            'allow_writes' => (bool) env('STUDIO_TRIGGER_WRITES', false),
+        ],
+        'statement_timeout_ms' => (int) env('STUDIO_OBJECTS_TIMEOUT_MS', 15000),
+        'system_schemas' => ['pg_catalog', 'information_schema', 'pg_toast', 'auth', 'storage', 'realtime', 'graphql', 'graphql_public', 'vault', 'extensions', 'pgbouncer', '_realtime', 'supabase_functions'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Database (Studio > Database, /api/studio/database)
     |--------------------------------------------------------------------------
     |

@@ -8,9 +8,13 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\PersonalAccessToken;
 use Spatie\Activitylog\Models\Activity;
+use SupabaseLaravel\Auth\Models\AuditLog;
 use SupabaseLaravel\Auth\Models\AuthSession;
+use SupabaseLaravel\Auth\Models\MfaFactor;
+use SupabaseLaravel\Auth\Notifications\EmailChangeNotification;
 use SupabaseLaravel\Auth\Notifications\InvitationNotification;
 use SupabaseLaravel\Auth\Services\InvitationService;
+use SupabaseLaravel\Auth\Services\MfaService;
 use SupabaseLaravel\Auth\Support\BanDuration;
 use SupabaseLaravel\Realtime\Authorization\AccountState;
 
@@ -32,6 +36,14 @@ class AdminUsersTest extends AuthTestCase
             ['POST', "/auth/v1/admin/users/{$target->id}/ban", ['duration' => '1h']],
             ['POST', "/auth/v1/admin/users/{$target->id}/unban", []],
             ['DELETE', "/auth/v1/admin/users/{$target->id}/factors", []],
+            ['GET', '/auth/v1/admin/users', []],
+            ['POST', '/auth/v1/admin/users', ['email' => 'created@example.com']],
+            ['GET', "/auth/v1/admin/users/{$target->id}", []],
+            ['PUT', "/auth/v1/admin/users/{$target->id}", ['user_metadata' => ['plan' => 'pro']]],
+            ['DELETE', "/auth/v1/admin/users/{$target->id}", []],
+            ['POST', '/auth/v1/admin/generate_link', ['type' => 'magiclink', 'email' => $target->email]],
+            ['GET', "/auth/v1/admin/users/{$target->id}/factors", []],
+            ['DELETE', "/auth/v1/admin/users/{$target->id}/factors/00000000-0000-0000-0000-000000000000", []],
         ];
 
         // Anonymous: 401. Ordinary user, by cookie or by token: 403.
@@ -46,7 +58,10 @@ class AdminUsersTest extends AuthTestCase
         }
 
         $this->assertDatabaseMissing('users', ['email' => 'someone@example.com']);
+        $this->assertDatabaseMissing('users', ['email' => 'created@example.com']);
         $this->assertNull($target->fresh()->banned_until);
+        $this->assertNull($target->fresh()->raw_user_meta_data);
+        $this->assertDatabaseMissing('auth_one_time_tokens', ['user_id' => $target->id]);
 
         // An administrator whose login is old: reading stays open, every
         // write asks for a new authentication first.
@@ -246,6 +261,12 @@ class AdminUsersTest extends AuthTestCase
         $this->send($admin, 'DELETE', '/auth/v1/admin/users/abc/sessions')->assertStatus(404);
         $this->send($admin, 'DELETE', '/auth/v1/admin/users/abc/factors')->assertStatus(404);
         $this->send($admin, 'DELETE', "/auth/v1/admin/users/{$target->id}/sessions/not-a-uuid")->assertStatus(404);
+        $this->send($admin, 'GET', '/auth/v1/admin/users/abc')->assertStatus(404);
+        $this->send($admin, 'PUT', '/auth/v1/admin/users/abc', ['user_metadata' => ['a' => 1]])->assertStatus(404);
+        $this->send($admin, 'DELETE', '/auth/v1/admin/users/abc')->assertStatus(404);
+        $this->send($admin, 'GET', '/auth/v1/admin/users/abc/factors')->assertStatus(404);
+        $this->send($admin, 'DELETE', "/auth/v1/admin/users/{$target->id}/factors/not-a-uuid")->assertStatus(404);
+        $this->assertNotNull($target->fresh());
     }
 
     public function test_an_administrator_lists_and_revokes_the_sessions_of_a_user(): void
@@ -429,6 +450,408 @@ class AdminUsersTest extends AuthTestCase
         $this->assertNull(BanDuration::toMinutes('none'));
         $this->assertFalse(BanDuration::isValid('1y'));
         $this->assertFalse(BanDuration::isValid('-5m'));
+    }
+
+    public function test_the_users_are_listed_by_page_with_the_gotrue_headers(): void
+    {
+        $admin = $this->browserLogin($this->makeUser('admin'));
+        $members = [$this->makeUser(), $this->makeUser(), $this->makeUser(), $this->makeUser()];
+        app(MfaService::class)->enrollEmail($members[0]);
+        $total = User::query()->count();
+        $last = (int) ceil($total / 2);
+
+        $response = $this->send($admin, 'GET', '/auth/v1/admin/users?page=1&per_page=2')->assertOk();
+
+        $this->assertSame('authenticated', $response->json('aud'));
+        $this->assertCount(2, $response->json('users'));
+        $this->assertSame((string) $total, $response->headers->get('X-Total-Count'));
+        $link = (string) $response->headers->get('Link');
+        $this->assertStringContainsString('/auth/v1/admin/users?page=2&per_page=2>; rel="next"', $link);
+        $this->assertStringContainsString("/auth/v1/admin/users?page={$last}&per_page=2>; rel=\"last\"", $link);
+
+        // The parser of supabase-js: the digit right after the first `=`.
+        foreach (explode(',', $link) as $part) {
+            $this->assertMatchesRegularExpression('/^\s*<[^=;,]+\?page=\d+&per_page=\d+>; rel="(next|last)"$/', $part);
+        }
+
+        // Ordered by id, the GoTrue user object with its factors.
+        $ids = User::query()->orderBy('id')->limit(2)->pluck('id')->all();
+        $this->assertSame($ids, array_column($response->json('users'), 'id'));
+        $first = $response->json('users.0');
+        foreach (['id', 'aud', 'role', 'email', 'email_confirmed_at', 'phone', 'app_metadata', 'user_metadata', 'identities', 'factors', 'created_at', 'updated_at'] as $key) {
+            $this->assertArrayHasKey($key, $first);
+        }
+
+        $lastPage = $this->send($admin, 'GET', "/auth/v1/admin/users?page={$last}&per_page=2")->assertOk();
+        $this->assertStringNotContainsString('rel="next"', (string) $lastPage->headers->get('Link'));
+        $this->assertStringContainsString('rel="last"', (string) $lastPage->headers->get('Link'));
+
+        $withFactor = collect($this->send($admin, 'GET', '/auth/v1/admin/users?per_page=50')->assertOk()->json('users'))->firstWhere('id', $members[0]->id);
+        $this->assertSame('email', $withFactor['factors'][0]['factor_type']);
+
+        $filtered = $this->send($admin, 'GET', '/auth/v1/admin/users?filter='.urlencode(strtoupper($members[1]->email)))->assertOk();
+        $this->assertSame([$members[1]->id], array_column($filtered->json('users'), 'id'));
+        $this->assertSame('1', $filtered->headers->get('X-Total-Count'));
+
+        $this->send($admin, 'GET', '/auth/v1/admin/users?per_page=100000')->assertStatus(422);
+        $this->send($admin, 'GET', '/auth/v1/admin/users?page=0')->assertStatus(422);
+    }
+
+    public function test_an_administrator_creates_a_user_within_the_roles_already_allowed(): void
+    {
+        $adminUser = $this->makeUser('admin');
+        $admin = $this->browserLogin($adminUser);
+
+        $response = $this->send($admin, 'POST', '/auth/v1/admin/users', [
+            'email' => ' New.Member@Example.com ',
+            'password' => 'Ch0sen-By-The-Admin!',
+            'email_confirm' => true,
+            'user_metadata' => ['first_name' => 'Ada', 'plan' => 'pro'],
+            'app_metadata' => ['plan' => 'gold', 'roles' => ['admin'], 'provider' => 'forged'],
+            'role' => 'authenticated',
+        ])->assertOk();
+
+        $created = User::query()->where('email', 'new.member@example.com')->sole();
+        $response->assertJsonPath('id', $created->id)
+            ->assertJsonPath('email', 'new.member@example.com')
+            ->assertJsonPath('role', 'authenticated')
+            ->assertJsonPath('user_metadata.plan', 'pro')
+            ->assertJsonPath('app_metadata.plan', 'gold')
+            ->assertJsonPath('app_metadata.provider', 'email')
+            ->assertJsonPath('app_metadata.roles', ['user'])
+            ->assertJsonPath('factors', []);
+        $this->assertNotNull($response->json('email_confirmed_at'));
+        $this->assertSame('Ada', $created->first_name);
+        $this->assertTrue($created->hasRole('user'));
+        $this->assertFalse($created->hasRole('admin'));
+        $this->assertArrayNotHasKey('roles', $created->raw_app_meta_data);
+        $this->assertDatabaseHas('auth_audit_log', ['user_id' => $created->id, 'event' => 'admin_user_created']);
+        Notification::assertNothingSentTo($created);
+
+        // The password works at once.
+        $this->json('POST', '/auth/v1/token?grant_type=password', ['email' => 'new.member@example.com', 'password' => 'Ch0sen-By-The-Admin!'])->assertOk();
+
+        // Unconfirmed by default, a role of the invitations, a ban, a number.
+        $other = $this->send($admin, 'POST', '/auth/v1/admin/users', [
+            'email' => 'second@example.com',
+            'role' => 'admin',
+            'ban_duration' => '1h',
+            'phone' => '+33 6 12 34 56 78',
+            'phone_confirm' => true,
+        ])->assertOk();
+        $this->assertNull($other->json('email_confirmed_at'));
+        $this->assertSame('+33612345678', $other->json('phone'));
+        $this->assertNotNull($other->json('phone_confirmed_at'));
+        $this->assertNotNull($other->json('banned_until'));
+        $this->assertTrue(User::query()->where('email', 'second@example.com')->sole()->hasRole('admin'));
+
+        // Refused: an address taken (whatever its case), no address, a role
+        // nobody may give, a bad number, a verified number already taken.
+        $this->send($admin, 'POST', '/auth/v1/admin/users', ['email' => 'NEW.member@example.com'])
+            ->assertStatus(422)
+            ->assertJsonPath('error_code', 'email_exists');
+        $this->send($admin, 'POST', '/auth/v1/admin/users', ['phone' => '+33612345679'])->assertStatus(422);
+        $this->send($admin, 'POST', '/auth/v1/admin/users', ['email' => 'root@example.com', 'role' => 'service_role'])->assertStatus(422);
+        $this->send($admin, 'POST', '/auth/v1/admin/users', ['email' => 'root@example.com', 'role' => 'super-admin'])->assertStatus(422);
+        $this->send($admin, 'POST', '/auth/v1/admin/users', ['email' => 'root@example.com', 'phone' => '0612'])->assertStatus(422)->assertJsonPath('code', 'invalid_phone');
+        $this->send($admin, 'POST', '/auth/v1/admin/users', ['email' => 'root@example.com', 'phone' => '+33612345678', 'phone_confirm' => true])
+            ->assertStatus(422)
+            ->assertJsonPath('error_code', 'phone_exists');
+        $this->send($admin, 'POST', '/auth/v1/admin/users', ['email' => 'root@example.com', 'ban_duration' => '900d'])->assertStatus(422);
+        $this->send($admin, 'POST', '/auth/v1/admin/users', ['email' => 'root@example.com', 'password' => 'short'])->assertStatus(422);
+        $this->assertDatabaseMissing('users', ['email' => 'root@example.com']);
+    }
+
+    public function test_an_administrator_reads_and_updates_a_user_as_gotrue(): void
+    {
+        $adminUser = $this->makeUser('admin');
+        $admin = $this->browserLogin($adminUser);
+        $user = $this->makeUser();
+        $other = $this->makeUser();
+        $device = $this->tokenDevice($this->tokenLogin($user)['token']);
+
+        $this->send($admin, 'GET', "/auth/v1/admin/users/{$user->id}")
+            ->assertOk()
+            ->assertJsonPath('id', $user->id)
+            ->assertJsonPath('email', $user->email)
+            ->assertJsonPath('aud', 'authenticated');
+        $this->send($admin, 'GET', '/auth/v1/admin/users/999999')
+            ->assertStatus(404)
+            ->assertJsonPath('error_code', 'user_not_found');
+        $this->send($admin, 'PUT', '/auth/v1/admin/users/999999', ['user_metadata' => ['a' => 1]])->assertStatus(404);
+
+        // Metadata objects are merged; a null removes a key.
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$user->id}", ['user_metadata' => ['plan' => 'pro', 'team' => 'a'], 'app_metadata' => ['tier' => 1, 'roles' => ['admin']]])->assertOk();
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$user->id}", ['user_metadata' => ['team' => null], 'app_metadata' => ['zone' => 'eu']])
+            ->assertOk()
+            ->assertJsonPath('user_metadata', ['plan' => 'pro'])
+            ->assertJsonPath('app_metadata.tier', 1)
+            ->assertJsonPath('app_metadata.zone', 'eu')
+            ->assertJsonPath('app_metadata.roles', ['user']);
+
+        // A new address is set as given; a link sent to the former one dies.
+        $hash = $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'magiclink', 'email' => $user->email])->assertOk()->json('hashed_token');
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$other->id}", ['email' => strtoupper($user->email)])
+            ->assertStatus(422)
+            ->assertJsonPath('error_code', 'email_exists');
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$user->id}", ['email' => 'Moved@Example.com'])->assertOk()->assertJsonPath('email', 'moved@example.com');
+        $this->json('POST', '/auth/v1/verify', ['type' => 'magiclink', 'token_hash' => $hash])->assertStatus(401);
+
+        // Confirmations, the number, the role (within the allowed ones).
+        $user->forceFill(['email_verified_at' => null])->save();
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$user->id}", ['email_confirm' => true, 'phone' => '+33698765432', 'phone_confirm' => true, 'role' => 'admin'])
+            ->assertOk()
+            ->assertJsonPath('phone', '+33698765432');
+        $user->refresh();
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertNotNull($user->phone_verified_at);
+        $this->assertTrue($user->hasRole('admin'));
+        $this->assertFalse($user->hasRole('user'));
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$other->id}", ['phone' => '+33698765432', 'phone_confirm' => true])
+            ->assertStatus(422)
+            ->assertJsonPath('error_code', 'phone_exists');
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$user->id}", ['role' => 'service_role'])->assertStatus(422);
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$user->id}", ['role' => 'authenticated'])->assertOk();
+        $this->assertTrue($user->fresh()->hasRole('admin'));
+
+        // What opens the account of another administrator is never handed
+        // over (the bound of the impersonation): password, address, number,
+        // sign-in links. Their own account stays theirs to change.
+        foreach ([['password' => 'Taken-Over-Pass-1!'], ['email' => 'taken@example.com'], ['phone' => '+33611111111']] as $body) {
+            $this->send($admin, 'PUT', "/auth/v1/admin/users/{$user->id}", $body)
+                ->assertStatus(403)
+                ->assertJsonPath('code', 'admin_target');
+        }
+        foreach (['magiclink', 'recovery'] as $type) {
+            $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => $type, 'email' => 'moved@example.com'])->assertStatus(403);
+        }
+        $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'email_change_new', 'email' => 'moved@example.com', 'new_email' => 'taken@example.com'])->assertStatus(403);
+        $this->assertDatabaseMissing('auth_one_time_tokens', ['user_id' => $user->id, 'used_at' => null]);
+        $this->assertSame('moved@example.com', $user->fresh()->email);
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$adminUser->id}", ['user_metadata' => ['me' => true], 'phone' => '+33622222222'])->assertOk();
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$user->id}", ['role' => 'user'])->assertOk();
+        $this->assertFalse($user->fresh()->hasRole('admin'));
+
+        // A new password cuts the sessions of the account.
+        $this->send($device, 'GET', '/auth/v1/user')->assertOk();
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$user->id}", ['password' => 'Reset-By-The-Admin-1!'])->assertOk();
+        $this->send($device, 'GET', '/auth/v1/user')->assertStatus(401);
+        $this->json('POST', '/auth/v1/token?grant_type=password', ['email' => 'moved@example.com', 'password' => 'Reset-By-The-Admin-1!'])->assertOk();
+        $this->send($admin, 'GET', '/auth/v1/user')->assertOk();
+
+        // Ban and unban; never oneself.
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$user->id}", ['ban_duration' => '24h'])->assertOk();
+        $this->assertTrue($user->fresh()->banned_until->isFuture());
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$user->id}", ['ban_duration' => 'forever'])->assertStatus(422);
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$user->id}", ['ban_duration' => 'none'])->assertOk()->assertJsonMissingPath('banned_until');
+        $this->assertNull($user->fresh()->banned_until);
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$adminUser->id}", ['ban_duration' => '1h'])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'self_ban');
+        $this->assertNull($adminUser->fresh()->banned_until);
+
+        $this->assertDatabaseHas('auth_audit_log', ['user_id' => $user->id, 'event' => 'admin_user_updated']);
+        $this->assertDatabaseHas('auth_audit_log', ['user_id' => $user->id, 'event' => 'user_banned']);
+    }
+
+    public function test_an_administrator_deletes_a_user(): void
+    {
+        $adminUser = $this->makeUser('admin');
+        $admin = $this->browserLogin($adminUser);
+        $user = $this->makeUser();
+        $device = $this->tokenDevice($this->tokenLogin($user)['token']);
+        app(MfaService::class)->enrollTotp($user);
+        $invited = $this->makeUser();
+        $invited->forceFill(['invited_by' => $user->id, 'invited_at' => now()])->save();
+
+        $this->send($admin, 'DELETE', "/auth/v1/admin/users/{$adminUser->id}")
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'self_delete');
+
+        // No `deleted_at` on this model: a soft deletion is refused, never
+        // turned into a hard one.
+        $this->send($admin, 'DELETE', "/auth/v1/admin/users/{$user->id}", ['should_soft_delete' => true])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'soft_delete_unsupported');
+        $this->assertNotNull($user->fresh());
+        $this->send($device, 'GET', '/auth/v1/user')->assertOk();
+
+        $this->send($admin, 'DELETE', "/auth/v1/admin/users/{$user->id}", ['should_soft_delete' => false])
+            ->assertOk()
+            ->assertExactJson([]);
+
+        $this->assertNull(User::query()->find($user->id));
+        $this->assertSame(0, AuthSession::query()->where('user_id', $user->id)->count());
+        $this->assertSame(0, MfaFactor::query()->where('user_id', $user->id)->count());
+        $this->assertNotNull($invited->fresh());
+        $this->send($device, 'GET', '/auth/v1/user')->assertStatus(401);
+        $this->send($admin, 'GET', "/auth/v1/admin/users/{$user->id}")->assertStatus(404);
+        $this->send($admin, 'DELETE', "/auth/v1/admin/users/{$user->id}")->assertStatus(404);
+
+        $entry = AuditLog::query()->where('event', 'admin_user_deleted')->sole();
+        $this->assertSame($user->id, $entry->payload['user_id']);
+        $this->assertSame($adminUser->id, $entry->payload['by']);
+        $this->assertFalse($entry->payload['soft']);
+    }
+
+    public function test_generated_links_are_answered_not_mailed_and_open_verify(): void
+    {
+        $adminUser = $this->makeUser('admin');
+        $admin = $this->browserLogin($adminUser);
+        $member = $this->makeUser();
+
+        // Magic link: with `token_hash` alone, then with `token` and `email`.
+        $link = $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'magiclink', 'email' => strtoupper($member->email)])
+            ->assertOk()
+            ->assertJsonPath('id', $member->id)
+            ->assertJsonPath('email', $member->email)
+            ->assertJsonPath('verification_type', 'magiclink')
+            ->assertJsonPath('redirect_to', config('supabase-auth.magic_link.redirect'));
+        $this->assertSame($link->json('email_otp'), $link->json('hashed_token'));
+        $this->assertStringStartsWith(url('/auth/v1/verify').'?', $link->json('action_link'));
+        parse_str((string) parse_url($link->json('action_link'), PHP_URL_QUERY), $query);
+        $this->assertSame(['token' => $link->json('hashed_token'), 'type' => 'magiclink', 'email' => $member->email, 'redirect_to' => config('supabase-auth.magic_link.redirect')], $query);
+        $this->assertDatabaseMissing('auth_one_time_tokens', ['token_hash' => $link->json('hashed_token')]);
+
+        $this->json('POST', '/auth/v1/verify', ['type' => 'magiclink', 'token_hash' => $link->json('hashed_token')])
+            ->assertOk()
+            ->assertJsonPath('user.id', $member->id);
+        $this->json('POST', '/auth/v1/verify', ['type' => 'magiclink', 'token_hash' => $link->json('hashed_token')])->assertStatus(401);
+        $otp = $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'magiclink', 'email' => $member->email])->json('email_otp');
+        $this->json('POST', '/auth/v1/verify', ['type' => 'magiclink', 'token' => $otp, 'email' => $member->email])->assertOk();
+
+        // A redirect on the origin of the page is kept, any other is not.
+        $kept = $this->send($admin, 'POST', '/auth/v1/admin/generate_link?redirect_to='.urlencode('http://localhost:4200/welcome'), ['type' => 'magiclink', 'email' => $member->email])->assertOk();
+        $this->assertSame('http://localhost:4200/welcome', $kept->json('redirect_to'));
+        $this->assertStringContainsString('redirect_to='.urlencode('http://localhost:4200/welcome'), $kept->json('action_link'));
+        $dropped = $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'magiclink', 'email' => $member->email, 'redirectTo' => 'https://evil.example/steal'])->assertOk();
+        $this->assertSame(config('supabase-auth.magic_link.redirect'), $dropped->json('redirect_to'));
+        $this->assertStringNotContainsString('evil', $dropped->json('action_link'));
+
+        // Recovery: a session in which the password is set.
+        $recovery = $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'recovery', 'email' => $member->email])
+            ->assertOk()
+            ->assertJsonPath('verification_type', 'recovery');
+        $this->assertNotEmpty(config('supabase-auth.generate_link.recovery_redirect'));
+        $recovery->assertJsonPath('redirect_to', config('supabase-auth.generate_link.recovery_redirect'));
+        $this->json('POST', '/auth/v1/verify', ['type' => 'magiclink', 'token_hash' => $recovery->json('hashed_token')])->assertStatus(401);
+        $this->json('POST', '/auth/v1/verify', ['type' => 'recovery', 'token_hash' => $recovery->json('hashed_token')])
+            ->assertOk()
+            ->assertJsonPath('user.id', $member->id);
+        $again = $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'recovery', 'email' => $member->email])->json('email_otp');
+        $this->json('POST', '/auth/v1/verify', ['type' => 'recovery', 'token' => $again, 'email' => $member->email])->assertOk();
+        $this->assertDatabaseHas('auth_audit_log', ['user_id' => $member->id, 'event' => 'recovery_used']);
+
+        // The action link itself, opened in a browser (GET /verify): spent
+        // once, the session in the fragment of the recovery page.
+        $opened = $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'recovery', 'email' => $member->email])->json('action_link');
+        $location = (string) $this->get($opened)->assertStatus(303)->headers->get('Location');
+        $this->assertStringStartsWith(config('supabase-auth.generate_link.recovery_redirect').'#', $location);
+        $this->assertStringContainsString('access_token=', $location);
+        $this->assertStringContainsString('error_code=otp_expired', (string) $this->get($opened)->assertStatus(303)->headers->get('Location'));
+
+        // Signup: the account is created unconfirmed, the link confirms it.
+        $signup = $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'signup', 'email' => 'fresh@example.com', 'password' => 'Fresh-Signup-Pass-1!', 'data' => ['plan' => 'trial']])
+            ->assertOk()
+            ->assertJsonPath('verification_type', 'signup')
+            ->assertJsonPath('email_confirmed_at', null)
+            ->assertJsonPath('user_metadata.plan', 'trial');
+        $fresh = User::query()->where('email', 'fresh@example.com')->sole();
+        $this->assertNull($fresh->email_verified_at);
+        $this->assertTrue($fresh->hasRole('user'));
+        $this->json('POST', '/auth/v1/verify', ['type' => 'signup', 'token_hash' => $signup->json('hashed_token')])->assertOk();
+        $this->assertNotNull($fresh->fresh()->email_verified_at);
+        $this->json('POST', '/auth/v1/token?grant_type=password', ['email' => 'fresh@example.com', 'password' => 'Fresh-Signup-Pass-1!'])->assertOk();
+        $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'signup', 'email' => 'fresh@example.com', 'password' => 'Fresh-Signup-Pass-1!'])
+            ->assertStatus(422)
+            ->assertJsonPath('error_code', 'email_exists');
+        $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'signup', 'email' => 'nopassword@example.com'])->assertStatus(422);
+        $this->assertDatabaseMissing('users', ['email' => 'nopassword@example.com']);
+
+        // Invite: invited by the administrator, the invited person chooses a password.
+        $invite = $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'invite', 'email' => 'guest@example.com'])
+            ->assertOk()
+            ->assertJsonPath('verification_type', 'invite');
+        $guest = User::query()->where('email', 'guest@example.com')->sole();
+        $this->assertSame($adminUser->id, (int) $guest->invited_by);
+        $invite->assertJsonPath('redirect_to', config('supabase-auth.invite.redirect'));
+        $this->json('POST', '/auth/v1/verify', ['type' => 'invite', 'token_hash' => $invite->json('hashed_token'), 'password' => 'Ch0sen-By-The-Guest!'])->assertOk();
+        $this->assertNotNull($guest->fresh()->email_verified_at);
+        $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'invite', 'email' => 'guest@example.com'])
+            ->assertStatus(422)
+            ->assertJsonPath('error_code', 'email_exists');
+
+        // Change of address: the link confirms the new one.
+        $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'email_change_new', 'email' => $member->email])->assertStatus(422);
+        $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'email_change_new', 'email' => $member->email, 'new_email' => 'guest@example.com'])
+            ->assertStatus(422)
+            ->assertJsonPath('error_code', 'email_exists');
+        $change = $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'email_change_new', 'email' => $member->email, 'new_email' => 'Changed@Example.com'])
+            ->assertOk()
+            ->assertJsonPath('verification_type', 'email_change');
+        parse_str((string) parse_url($change->json('action_link'), PHP_URL_QUERY), $query);
+        $this->assertSame('changed@example.com', $query['email']);
+        $this->json('POST', '/auth/v1/verify', ['type' => 'email_change', 'token_hash' => $change->json('hashed_token')])->assertOk();
+        $this->assertSame('changed@example.com', $member->fresh()->email);
+        $current = $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'email_change_current', 'email' => 'changed@example.com', 'new_email' => 'final@example.com'])->assertOk();
+        $this->json('POST', '/auth/v1/verify', ['type' => 'email_change', 'token' => $current->json('email_otp'), 'email' => 'final@example.com'])->assertOk();
+        $this->assertSame('final@example.com', $member->fresh()->email);
+        $browser = $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'email_change_new', 'email' => 'final@example.com', 'new_email' => 'last@example.com'])->json('action_link');
+        $this->assertStringContainsString('#message=', (string) $this->get($browser)->assertStatus(303)->headers->get('Location'));
+        $this->assertSame('last@example.com', $member->fresh()->email);
+
+        // Unknown accounts and types.
+        $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'magiclink', 'email' => 'nobody@example.com'])
+            ->assertStatus(404)
+            ->assertJsonPath('error_code', 'user_not_found');
+        $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'recovery', 'email' => 'nobody@example.com'])->assertStatus(404);
+        $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'sms', 'email' => $member->email])->assertStatus(422);
+
+        // Nothing left by e-mail, and the audit names the type, never the token.
+        Notification::assertNothingSentTo($member);
+        Notification::assertNothingSentTo($fresh);
+        Notification::assertNothingSentTo($guest);
+        Notification::assertSentOnDemandTimes(EmailChangeNotification::class, 0);
+        $entries = AuditLog::query()->where('event', 'admin_link_generated')->get();
+        $this->assertGreaterThanOrEqual(8, $entries->count());
+        $this->assertSame($adminUser->id, $entries->first()->payload['by']);
+        $this->assertStringNotContainsString((string) $link->json('hashed_token'), json_encode($entries->pluck('payload')->all()));
+    }
+
+    public function test_an_administrator_lists_and_removes_one_factor_of_a_user(): void
+    {
+        $adminUser = $this->makeUser('admin');
+        $admin = $this->browserLogin($adminUser);
+        $user = $this->makeUser();
+        $other = $this->makeUser();
+        $mfa = app(MfaService::class);
+        $email = $mfa->enrollEmail($user);
+        $mfa->enrollTotp($user);
+        $foreign = $mfa->enrollEmail($other);
+
+        $factors = $this->send($admin, 'GET', "/auth/v1/admin/users/{$user->id}/factors")->assertOk()->json();
+        $this->assertTrue(array_is_list($factors));
+        $this->assertCount(2, $factors);
+        $this->assertEqualsCanonicalizing(['email', 'totp'], array_column($factors, 'factor_type'));
+        foreach (['id', 'friendly_name', 'factor_type', 'status', 'created_at', 'updated_at'] as $key) {
+            $this->assertArrayHasKey($key, $factors[0]);
+        }
+        $this->send($admin, 'GET', '/auth/v1/admin/users/999999/factors')->assertStatus(404);
+
+        // A factor is only reachable through its own user.
+        $this->send($admin, 'DELETE', "/auth/v1/admin/users/{$user->id}/factors/{$foreign->id}")
+            ->assertStatus(404)
+            ->assertJsonPath('error_code', 'mfa_factor_not_found');
+        $this->assertNotNull(MfaFactor::query()->find($foreign->id));
+
+        $this->send($admin, 'DELETE', "/auth/v1/admin/users/{$user->id}/factors/{$email->id}")
+            ->assertOk()
+            ->assertJsonPath('id', $email->id)
+            ->assertJsonPath('factor_type', 'email');
+        $this->assertSame(['totp'], array_column($this->send($admin, 'GET', "/auth/v1/admin/users/{$user->id}/factors")->assertOk()->json(), 'factor_type'));
+
+        $entry = AuditLog::query()->where('event', 'mfa_unenrolled')->where('user_id', $user->id)->sole();
+        $this->assertSame($adminUser->id, $entry->payload['by']);
     }
 
     private function assertLoginRefusedAsBanned(User $user, string $until): void

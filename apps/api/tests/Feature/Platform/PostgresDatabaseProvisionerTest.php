@@ -201,6 +201,42 @@ class PostgresDatabaseProvisionerTest extends TestCase
     }
 
     /**
+     * The timeouts of the RLS roles (`rls.role_timeouts`) are recorded for
+     * the new database only, again on a second run without a duplicate.
+     */
+    public function test_the_role_timeouts_are_recorded_for_the_database_of_the_project(): void
+    {
+        $provisioner = $this->provisioner();
+        $provisioner->ensureRole($this->name, bin2hex(random_bytes(24)));
+        $provisioner->ensureDatabase($this->name, $this->name);
+
+        $admin = DB::connection(PostgresDatabaseProvisioner::CONNECTION)->getPdo();
+        $settings = function () use ($admin): array {
+            $statement = $admin->prepare(<<<'SQL'
+                select r.rolname, array_to_string(s.setconfig, ',') as config
+                from pg_db_role_setting s
+                join pg_roles r on r.oid = s.setrole
+                join pg_database d on d.oid = s.setdatabase
+                where d.datname = ?
+                order by r.rolname
+                SQL);
+            $statement->execute([$this->name]);
+
+            return $statement->fetchAll(PDO::FETCH_KEY_PAIR);
+        };
+
+        $provisioner->secureDatabase($this->name, $this->name, ['anon', 'authenticated', 'service_role'], []);
+        $provisioner->secureDatabase($this->name, $this->name, ['anon', 'authenticated', 'service_role'], []);
+
+        $expected = [];
+        foreach ($admin->query("select rolname from pg_roles where rolname in ('anon', 'authenticated') order by rolname")->fetchAll(PDO::FETCH_COLUMN) as $role) {
+            $expected[$role] = 'statement_timeout='.['anon' => '3s', 'authenticated' => '8s'][$role];
+        }
+
+        $this->assertSame($expected, $settings());
+    }
+
+    /**
      * The real migrator, once: the migrations of the application run inside
      * the new database, under the unprivileged role of the project.
      */

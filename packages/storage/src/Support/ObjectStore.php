@@ -370,6 +370,10 @@ class ObjectStore
     {
         try {
             $this->disk()->delete($key);
+
+            if (str_starts_with($key, 'objects/')) {
+                $this->disk()->deleteDirectory(StorageObject::transformDirectoryFor(basename($key)));
+            }
         } catch (Throwable $e) {
             Log::warning('Storage object bytes could not be deleted', ['key' => $key, 'exception' => $e]);
         }

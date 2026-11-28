@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Helpers\ResponseServer;
+use App\Projects\ServiceRoleRoutes;
 use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Middleware\Authenticate as Middleware;
@@ -24,12 +25,19 @@ class Authenticate extends Middleware
      * Bearer request that Sanctum never CSRF-checks (security audit, VULN-009).
      * Authentication now relies on the Sanctum session for the SPA and on an
      * explicit Bearer header for API clients.
+     *
+     * Without a user, a project's secret key passes on the data paths
+     * (ServiceRoleRoutes): Supabase's `service_role`.
      */
     public function handle($request, Closure $next, ...$guards)
     {
         try {
             $this->authenticate($request, $guards);
         } catch (AuthenticationException) {
+            if (ServiceRoleRoutes::admits($request)) {
+                return $next($request);
+            }
+
             return ResponseServer::unauthorization();
         }
 

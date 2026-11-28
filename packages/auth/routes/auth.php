@@ -3,9 +3,11 @@
 use Illuminate\Support\Facades\Route;
 use SupabaseLaravel\Auth\Http\Controllers\AdminBanController;
 use SupabaseLaravel\Auth\Http\Controllers\AdminFactorController;
+use SupabaseLaravel\Auth\Http\Controllers\AdminGenerateLinkController;
 use SupabaseLaravel\Auth\Http\Controllers\AdminInviteController;
 use SupabaseLaravel\Auth\Http\Controllers\AdminSessionController;
 use SupabaseLaravel\Auth\Http\Controllers\AdminSsoProviderController;
+use SupabaseLaravel\Auth\Http\Controllers\AdminUserController;
 use SupabaseLaravel\Auth\Http\Controllers\AuthSettingsController;
 use SupabaseLaravel\Auth\Http\Controllers\CaptchaController;
 use SupabaseLaravel\Auth\Http\Controllers\ExternalProviderController;
@@ -47,6 +49,9 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
         Route::post('/token', TokenController::class)->middleware(['throttle:supabase-auth.token', 'auth.captcha:password-grant'])->name('token');
         Route::post('/magiclink', [MagicLinkController::class, 'send'])->middleware(['throttle:supabase-auth.magiclink', 'auth.captcha'])->name('magiclink');
         Route::post('/verify', [MagicLinkController::class, 'verify'])->middleware('throttle:supabase-auth.token')->name('verify');
+        // The same link opened in a browser (GoTrue verifyGet): redirects with
+        // `?code=` (PKCE) or the tokens in the fragment.
+        Route::get('/verify', [MagicLinkController::class, 'verifyRedirect'])->middleware('throttle:supabase-auth.token')->name('verify.redirect');
         Route::get('/authorize', [ExternalProviderController::class, 'authorize'])->name('authorize');
         Route::get('/callback/{provider}', [ExternalProviderController::class, 'callback'])->name('callback');
         // `{phone}`: a code by text message; `{email}`: a magic link.
@@ -81,8 +86,10 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
             Route::post('/phone/challenge', [PhoneOtpController::class, 'challenge'])->middleware('throttle:supabase-auth.sms')->name('phone.challenge');
             // A verified number opens the account by a text message: proving
             // one needs a recent authentication, like adding a passkey. The
-            // refusal comes before the code is read: it is not spent.
-            Route::post('/phone/verify', [PhoneOtpController::class, 'confirm'])->middleware(['throttle:supabase-auth.mfa', 'auth.reauth'])->name('phone.verify');
+            // refusal comes before the code is read: it is not spent. An
+            // anonymous user has nothing else to prove: verifying a number
+            // makes it a permanent account.
+            Route::post('/phone/verify', [PhoneOtpController::class, 'confirm'])->middleware(['throttle:supabase-auth.mfa', 'auth.reauth:,anonymous'])->name('phone.verify');
 
             // A passkey opens the account by itself: adding or removing one
             // needs a recent authentication, like the recovery codes.
@@ -121,6 +128,20 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
 
             Route::post('/admin/users/{user}/ban', [AdminBanController::class, 'ban'])->middleware($adminWrite)->whereNumber('user')->name('admin.users.ban');
             Route::post('/admin/users/{user}/unban', [AdminBanController::class, 'unban'])->middleware($adminWrite)->whereNumber('user')->name('admin.users.unban');
+
+            // GoTrue admin users API (auth.admin.listUsers, createUser,
+            // getUserById, updateUserById, deleteUser, generateLink,
+            // mfa.listFactors, mfa.deleteFactor): reading with the admin
+            // role, every write after a recent authentication. A generated
+            // link opens the account: a write.
+            Route::get('/admin/users', [AdminUserController::class, 'index'])->middleware($admin)->name('admin.users.index');
+            Route::post('/admin/users', [AdminUserController::class, 'store'])->middleware($adminWrite)->name('admin.users.store');
+            Route::get('/admin/users/{user}', [AdminUserController::class, 'show'])->middleware($admin)->whereNumber('user')->name('admin.users.show');
+            Route::put('/admin/users/{user}', [AdminUserController::class, 'update'])->middleware($adminWrite)->whereNumber('user')->name('admin.users.update');
+            Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->middleware($adminWrite)->whereNumber('user')->name('admin.users.destroy');
+            Route::post('/admin/generate_link', [AdminGenerateLinkController::class, 'store'])->middleware($adminWrite)->name('admin.generate-link');
+            Route::get('/admin/users/{user}/factors', [AdminFactorController::class, 'index'])->middleware($admin)->whereNumber('user')->name('admin.factors.index');
+            Route::delete('/admin/users/{user}/factors/{factor}', [AdminFactorController::class, 'destroy'])->middleware($adminWrite)->whereNumber('user')->whereUuid('factor')->name('admin.factors.destroy');
             // Identity providers of the single sign-on. Whoever adds one decides
             // who signs in for its domains: reauthentication on every write.
             Route::get('/admin/sso/providers', [AdminSsoProviderController::class, 'index'])->middleware($admin)->name('admin.sso.providers.index');

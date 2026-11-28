@@ -55,6 +55,8 @@ final class AuthSettings
 
     public const CAPTCHA_PROVIDER = 'captcha_provider';
 
+    public const ANONYMOUS_SIGN_INS = 'enable_anonymous_sign_ins';
+
     /**
      * Setting key => config key holding its default (and receiving the
      * effective value through apply()).
@@ -75,6 +77,7 @@ final class AuthSettings
         self::SSO_ENABLED => 'supabase-auth.sso.enabled',
         self::CAPTCHA_ENABLED => 'supabase-auth.captcha.enabled',
         self::CAPTCHA_PROVIDER => 'supabase-auth.captcha.provider',
+        self::ANONYMOUS_SIGN_INS => 'supabase-auth.settings.enable_anonymous_sign_ins',
     ];
 
     /** @var array<string, mixed> the config values before any override */
@@ -138,6 +141,15 @@ final class AuthSettings
     public function signupEnabled(): bool
     {
         return (bool) $this->get(self::SIGNUP_ENABLED);
+    }
+
+    /**
+     * Whether POST /auth/v1/signup without an e-mail or a phone creates an
+     * anonymous user (Supabase "Allow anonymous sign-ins").
+     */
+    public function anonymousSignInsEnabled(): bool
+    {
+        return (bool) $this->get(self::ANONYMOUS_SIGN_INS);
     }
 
     /**
@@ -313,7 +325,8 @@ final class AuthSettings
     {
         return match ($key) {
             self::SIGNUP_ENABLED, self::MFA_REQUIRED_FOR_ADMINS,
-            self::PASSKEYS_ENABLED, self::SMS_ENABLED, self::SSO_ENABLED, self::CAPTCHA_ENABLED => filter_var($value, FILTER_VALIDATE_BOOLEAN),
+            self::PASSKEYS_ENABLED, self::SMS_ENABLED, self::SSO_ENABLED, self::CAPTCHA_ENABLED,
+            self::ANONYMOUS_SIGN_INS => filter_var($value, FILTER_VALIDATE_BOOLEAN),
             self::CAPTCHA_PROVIDER => CaptchaManager::normalizeProvider($value),
             self::SESSION_MAX_MINUTES => $value === null || $value === '' ? null : (int) $value,
             self::EXTERNAL_PROVIDERS => array_values(array_filter(array_map(

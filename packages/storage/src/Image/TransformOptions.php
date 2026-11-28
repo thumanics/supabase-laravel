@@ -7,17 +7,21 @@ use SupabaseLaravel\Storage\Exceptions\StorageException;
 
 /**
  * Supabase transformation parameters: width, height, resize (cover | contain
- * | fill) and quality (20-100).
+ * | fill), quality (20-100) and format (`origin` keeps the source type; unset
+ * lets the download negotiate webp / avif from the Accept header).
  */
 final class TransformOptions
 {
     public const RESIZE_MODES = ['cover', 'contain', 'fill'];
+
+    public const FORMATS = ['origin', 'webp', 'avif', 'jpeg', 'png', 'gif'];
 
     public function __construct(
         public readonly ?int $width,
         public readonly ?int $height,
         public readonly string $resize,
         public readonly int $quality,
+        public readonly ?string $format = null,
     ) {}
 
     /**
@@ -25,7 +29,7 @@ final class TransformOptions
      */
     public static function fromRequest(Request $request, bool $force = false): ?self
     {
-        $keys = ['width', 'height', 'resize', 'quality'];
+        $keys = ['width', 'height', 'resize', 'quality', 'format'];
 
         if (! $force && ! $request->hasAny($keys)) {
             return null;
@@ -65,11 +69,19 @@ final class TransformOptions
             throw StorageException::badRequest('quality must be an integer between 20 and 100', 'invalid_transformation');
         }
 
+        $format = $input['format'] ?? null;
+        $format = $format === null || $format === '' ? null : strtolower((string) (is_scalar($format) ? $format : ''));
+
+        if ($format !== null && ! in_array($format, self::FORMATS, true)) {
+            throw StorageException::badRequest('format must be one of '.implode(', ', self::FORMATS), 'invalid_transformation');
+        }
+
         return new self(
             $dimension($input['width'] ?? null, 'width'),
             $dimension($input['height'] ?? null, 'height'),
             $resize,
             (int) $quality,
+            $format,
         );
     }
 
@@ -83,7 +95,24 @@ final class TransformOptions
             'height' => $this->height,
             'resize' => $this->resize,
             'quality' => $this->quality,
+            'format' => $this->format,
         ];
+    }
+
+    /**
+     * Same options with the output format decided (after negotiation).
+     */
+    public function withFormat(string $format): self
+    {
+        return new self($this->width, $this->height, $this->resize, $this->quality, $format);
+    }
+
+    /**
+     * Name of a transformed copy on the storage disk (with the object version).
+     */
+    public function cacheKey(): string
+    {
+        return md5((string) json_encode($this->toArray()));
     }
 
     public function fingerprint(): string

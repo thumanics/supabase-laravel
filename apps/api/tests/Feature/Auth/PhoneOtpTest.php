@@ -9,8 +9,10 @@ use App\Services\Studio\LogDrains\HostResolver;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use SupabaseLaravel\Auth\Contracts\SmsSender;
+use SupabaseLaravel\Auth\Services\Jwt;
 use SupabaseLaravel\Auth\Services\Sms\AndroidGatewaySmsSender;
 use SupabaseLaravel\Auth\Services\Sms\TwilioSmsSender;
+use SupabaseLaravel\Auth\Settings\AuthSettings;
 
 /**
  * Sign-in by text message: a code is sent to a number the account proved
@@ -115,6 +117,34 @@ class PhoneOtpTest extends AuthTestCase
 
         $user->fresh()->update(['phone' => '+33666666666']);
         $this->assertNull($user->fresh()->phone_verified_at);
+    }
+
+    public function test_an_anonymous_user_that_verifies_a_number_becomes_a_permanent_one(): void
+    {
+        app(AuthSettings::class)->update([AuthSettings::ANONYMOUS_SIGN_INS => true]);
+        $session = $this->postJson('/auth/v1/signup', ['data' => []])->assertOk()->assertJsonPath('user.is_anonymous', true);
+        $device = $this->tokenDevice((string) $session->json('access_token'));
+        $user = User::query()->sole();
+
+        // Long after the sign-in: an anonymous user has nothing to reauthenticate with.
+        $this->travel(2)->hours();
+        $session = $this->postJson('/auth/v1/token?grant_type=refresh_token', ['refresh_token' => $session->json('refresh_token')])->assertOk();
+        $device = $this->tokenDevice((string) $session->json('access_token'));
+
+        $this->send($device, 'PUT', '/auth/v1/user', ['phone' => '+33677777777'])->assertOk()->assertJsonPath('is_anonymous', true);
+        $this->send($device, 'POST', '/auth/v1/phone/challenge')->assertOk();
+        $this->assertTrue((bool) $user->refresh()->is_anonymous);
+
+        $this->send($device, 'POST', '/auth/v1/phone/verify', ['token' => $this->lastCode()])->assertOk()->assertJsonPath('phone_verified', true);
+
+        $user->refresh();
+        $this->assertFalse((bool) $user->is_anonymous);
+        $this->assertNotNull($user->phone_verified_at);
+
+        $refreshed = $this->postJson('/auth/v1/token?grant_type=refresh_token', ['refresh_token' => $session->json('refresh_token')])
+            ->assertOk()
+            ->assertJsonPath('user.is_anonymous', false);
+        $this->assertFalse(app(Jwt::class)->decode((string) $refreshed->json('access_token'))['is_anonymous']);
     }
 
     public function test_everything_answers_not_found_while_the_feature_is_off(): void

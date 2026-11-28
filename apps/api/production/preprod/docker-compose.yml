@@ -91,6 +91,11 @@ services:
       DB_PORT: '${DB_PORT:-5432}'
       DB_DATABASE: '${DB_DATABASE:-sl_install}'
       DB_USERNAME: '${DB_USERNAME:-sl_install}'
+      # Pooler optionnel (profil `pooler`) : voir docs/deploiement.md. Vides,
+      # rien ne change.
+      DB_DIRECT_HOST: '${DB_DIRECT_HOST:-}'
+      DB_DIRECT_PORT: '${DB_DIRECT_PORT:-}'
+      DB_POOLER: '${DB_POOLER:-false}'
       # --- Redis: cache, sessions, queues (password: REDIS_PASSWORD) ---
       REDIS_HOST: '${REDIS_HOST:-sl-preprod-redis}'
       REDIS_PORT: '${REDIS_PORT:-6379}'
@@ -139,6 +144,36 @@ services:
   # One front for every host: it relays the paths of the API to the api service
   # and keeps the requested host, so a project has a single address for its
   # screens and its API (its session cookie stays bound to that host).
+  # Profile `pooler` (COMPOSE_PROFILES=pooler): PgBouncer in transaction mode
+  # in front of the database of the installation. To use it: DB_HOST=sl-preprod-pgbouncer,
+  # DB_PORT=6432, DB_DIRECT_HOST=sl-preprod-pg, DB_POOLER=true. The role and
+  # its password are those of the installation (DB_USERNAME / DB_PASSWORD,
+  # from stack.env). The registry (PLATFORM_DB_*) keeps the direct host: it
+  # holds session advisory locks.
+  sl-preprod-pgbouncer:
+    profiles: ['pooler']
+    image: edoburu/pgbouncer:latest
+    restart: unless-stopped
+    depends_on:
+      sl-preprod-pg:
+        condition: service_healthy
+    env_file:
+      - path: ${SL_PREPROD_ENV_FILE:-/etc/dokploy/sl-preprod/stack.env}
+    environment:
+      DB_HOST: sl-preprod-pg
+      DB_PORT: '5432'
+      DB_USER: '${DB_USERNAME:-sl_install}'
+      POOL_MODE: transaction
+      AUTH_TYPE: '${POOLER_AUTH_TYPE:-scram-sha-256}'
+      MAX_CLIENT_CONN: '${POOLER_MAX_CLIENT_CONN:-200}'
+      DEFAULT_POOL_SIZE: '${POOLER_DEFAULT_POOL_SIZE:-10}'
+    expose:
+      - '6432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p 6432']
+      interval: 10s
+      retries: 6
+
   web:
     image: sl-preprod-web:latest
     build:

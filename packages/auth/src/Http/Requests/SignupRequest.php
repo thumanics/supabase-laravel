@@ -8,13 +8,17 @@ use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 use SupabaseLaravel\Auth\Rules\NotPwnedPassword;
+use SupabaseLaravel\Auth\Services\PkceService;
 use SupabaseLaravel\Auth\Support\UserRepresentation;
 
 /**
- * Body of supabase-js `signUp({ email, password, options: { data } })`.
- * The other keys it sends (`gotrue_meta_security`, `code_challenge`...) are
- * left alone. Whether the address is free is NOT a rule: the controller
- * answers a taken address like a new one.
+ * Body of supabase-js `signUp({ email, password, options: { data } })`,
+ * and of `signInAnonymously({ options: { data } })`: neither an e-mail nor
+ * a phone (GoTrue then signs the person in anonymously, the password is
+ * not read). `code_challenge` and `code_challenge_method` start a PKCE
+ * flow; the other keys it sends (`gotrue_meta_security`...) are left
+ * alone. Whether the address is free is NOT a rule: the controller answers
+ * a taken address like a new one.
  */
 class SignupRequest extends FormRequest
 {
@@ -29,11 +33,19 @@ class SignupRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email', 'max:255'],
-            'password' => ['required', 'string', 'max:1024', Password::defaults(), new NotPwnedPassword],
+            'email' => ['nullable', 'required_with:password,phone', 'string', 'email', 'max:255'],
+            'password' => ['nullable', 'required_with:email', 'string', 'max:1024', Password::defaults(), new NotPwnedPassword],
             'data' => ['sometimes', 'nullable', 'array', self::metadataSize()],
             'phone' => ['sometimes', 'nullable', 'string', 'max:32'],
-        ];
+        ] + PkceService::rules();
+    }
+
+    /**
+     * Neither an e-mail nor a phone: an anonymous sign-in (GoTrue).
+     */
+    public function isAnonymous(): bool
+    {
+        return ! $this->filled('email') && ! $this->filled('phone');
     }
 
     /**
@@ -66,8 +78,8 @@ class SignupRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'The email field is required.',
-            'password.required' => 'The password field is required.',
+            'email.required_with' => 'The email field is required.',
+            'password.required_with' => 'The password field is required.',
         ];
     }
 }

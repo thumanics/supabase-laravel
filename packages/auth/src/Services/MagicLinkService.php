@@ -4,9 +4,11 @@ namespace SupabaseLaravel\Auth\Services;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use SupabaseLaravel\Auth\Events\MagicLinkRequested;
+use SupabaseLaravel\Auth\Models\FlowState;
 use SupabaseLaravel\Auth\Models\OneTimeToken;
 use SupabaseLaravel\Auth\Notifications\MagicLinkNotification;
 use SupabaseLaravel\Auth\Support\AccountBan;
+use SupabaseLaravel\Auth\Support\RedirectTarget;
 use SupabaseLaravel\Auth\Support\Users;
 
 /**
@@ -16,9 +18,20 @@ use SupabaseLaravel\Auth\Support\Users;
  */
 class MagicLinkService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly PkceService $pkce,
+    ) {}
 
-    public function send(string $email): void
+    /**
+     * `$challenge` (PKCE): the link opens GET /auth/v1/verify, which sends
+     * the browser to `$redirectTo` with `?code=` (GoTrue verifyGet). Without
+     * one, the link opens the front-end page of `magic_link.redirect`, which
+     * calls POST /auth/v1/verify.
+     *
+     * @param  array{challenge: string, method: string}|null  $challenge
+     */
+    public function send(string $email, ?array $challenge = null, ?string $redirectTo = null): void
     {
         $user = Users::provider()->retrieveByCredentials(['email' => $email]);
 
@@ -43,11 +56,23 @@ class MagicLinkService
             'expires_at' => now()->addMinutes($ttl),
         ]);
 
-        $url = (string) config('supabase-auth.magic_link.redirect').'?'.http_build_query([
-            'token' => $plain,
-            'type' => OneTimeToken::MAGIC_LINK,
-            'email' => $email,
-        ]);
+        if ($challenge === null) {
+            $this->pkce->forget($user, FlowState::MAGIC_LINK);
+
+            $url = (string) config('supabase-auth.magic_link.redirect').'?'.http_build_query([
+                'token' => $plain,
+                'type' => OneTimeToken::MAGIC_LINK,
+                'email' => $email,
+            ]);
+        } else {
+            $this->pkce->begin($user, FlowState::MAGIC_LINK, 'email', $challenge, $ttl * 60);
+
+            $url = self::verifyEndpoint().'?'.http_build_query([
+                'token' => $plain,
+                'type' => OneTimeToken::MAGIC_LINK,
+                'redirect_to' => RedirectTarget::resolve($redirectTo, (string) config('supabase-auth.magic_link.redirect')),
+            ]);
+        }
 
         MagicLinkRequested::dispatch($user, $url);
 
@@ -56,6 +81,18 @@ class MagicLinkService
         }
 
         $this->audit->log(AuditLogger::MAGIC_LINK_SENT, $user);
+    }
+
+    /**
+     * Public URL of GET /auth/v1/verify, built from the configuration (never
+     * from the Host header of the request).
+     */
+    public static function verifyEndpoint(): string
+    {
+        $base = rtrim((string) config('app.url'), '/');
+        $prefix = trim((string) config('supabase-auth.routes.prefix', 'auth/v1'), '/');
+
+        return $base.'/'.$prefix.'/verify';
     }
 
     /**

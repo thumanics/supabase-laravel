@@ -2,6 +2,17 @@
 
 use Illuminate\Support\Str;
 
+// Connection pooler (PgBouncer in transaction mode, compose profile `pooler`):
+// DB_HOST / DB_PORT then name the pooler, and DB_POOLER=true switches the
+// PDO prepared statements off the server (they do not survive a transaction
+// pool). What needs a session of its own (LISTEN, session advisory locks,
+// migrations) uses `pgsql_direct`: DB_DIRECT_HOST / DB_DIRECT_PORT name the
+// database itself. Both empty: nothing changes, `pgsql_direct` is the default
+// connection under another name (docs/deploiement.md, Pooler de connexions).
+$directHost = env('DB_DIRECT_HOST') ?: env('DB_HOST', '127.0.0.1');
+$directPort = env('DB_DIRECT_PORT') ?: (env('DB_DIRECT_HOST') ? '5432' : env('DB_PORT', '5432'));
+$pooler = filter_var(env('DB_POOLER', false), FILTER_VALIDATE_BOOL);
+
 return [
 
     /*
@@ -147,6 +158,25 @@ return [
             'options' => extension_loaded('pdo_pgsql') ? [PDO::ATTR_TIMEOUT => 2] : [],
         ],
 
+        // The database without the pooler, for what needs one session from end
+        // to end: the LISTEN of realtime:listen, the session advisory locks, the
+        // migrations. The role, the database and the TLS mode are those of
+        // `pgsql`.
+        'pgsql_direct' => [
+            'driver' => 'pgsql',
+            'host' => $directHost,
+            'port' => $directPort,
+            'database' => env('DB_DATABASE', 'laravel'),
+            'username' => env('DB_USERNAME', 'root'),
+            'password' => env('DB_PASSWORD', ''),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('DB_DIRECT_SSLMODE') ?: env('DB_SSLMODE', 'prefer'),
+            'application_name' => env('DB_APPLICATION_NAME', 'laravel-api'),
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
@@ -166,6 +196,8 @@ return [
             // realtime:listen) in pg_stat_activity: Studio > Connections refuses
             // to cancel or terminate them (studio.connections.protected_applications).
             'application_name' => env('DB_APPLICATION_NAME', 'laravel-api'),
+            // Behind a transaction pooler: no server side prepared statements.
+            'options' => $pooler ? [PDO::ATTR_EMULATE_PREPARES => true] : [],
             // spatie/laravel-backup (backup:run) and backup:restore: directory
             // of pg_dump / psql when they are not in PATH (same major version
             // as the server: pg_dump 17 refuses a server 18), trailing slash
@@ -179,10 +211,12 @@ return [
         // Registry of the projects hosted by this installation (docs/conception-multi-projets.md).
         // Only opened in PROJECTS_MODE=registry and by `platform:install`. Without PLATFORM_DB_*
         // it is the application database under another name.
+        // It holds session advisory locks (provisioning, branches): without
+        // PLATFORM_DB_HOST it follows the direct connection, never the pooler.
         'platform' => [
             'driver' => 'pgsql',
-            'host' => env('PLATFORM_DB_HOST') ?: env('DB_HOST', '127.0.0.1'),
-            'port' => env('PLATFORM_DB_PORT') ?: env('DB_PORT', '5432'),
+            'host' => env('PLATFORM_DB_HOST') ?: $directHost,
+            'port' => env('PLATFORM_DB_PORT') ?: $directPort,
             'database' => env('PLATFORM_DB_DATABASE') ?: env('DB_DATABASE', 'laravel'),
             'username' => env('PLATFORM_DB_USERNAME') ?: env('DB_USERNAME', 'root'),
             'password' => env('PLATFORM_DB_PASSWORD') ?: env('DB_PASSWORD', ''),
@@ -200,8 +234,8 @@ return [
         // installation (DB_USERNAME): provisioning refuses to run with that one.
         'platform_admin' => [
             'driver' => 'pgsql',
-            'host' => env('PLATFORM_ADMIN_DB_HOST') ?: (env('PLATFORM_DB_HOST') ?: env('DB_HOST', '127.0.0.1')),
-            'port' => env('PLATFORM_ADMIN_DB_PORT') ?: (env('PLATFORM_DB_PORT') ?: env('DB_PORT', '5432')),
+            'host' => env('PLATFORM_ADMIN_DB_HOST') ?: (env('PLATFORM_DB_HOST') ?: $directHost),
+            'port' => env('PLATFORM_ADMIN_DB_PORT') ?: (env('PLATFORM_DB_PORT') ?: $directPort),
             'database' => env('PLATFORM_ADMIN_DB_DATABASE') ?: (env('PLATFORM_DB_DATABASE') ?: env('DB_DATABASE', 'laravel')),
             'username' => env('PLATFORM_ADMIN_DB_USERNAME') ?: (env('PLATFORM_DB_USERNAME') ?: null),
             'password' => env('PLATFORM_ADMIN_DB_PASSWORD') ?: (env('PLATFORM_DB_PASSWORD') ?: ''),

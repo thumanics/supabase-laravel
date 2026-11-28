@@ -12,6 +12,7 @@ use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Database\Eloquent\Model;
 use SupabaseLaravel\Auth\Contracts\PurposeAwareSmsSender;
 use SupabaseLaravel\Auth\Contracts\SmsSender;
+use SupabaseLaravel\Auth\Support\UserRepresentation;
 use SupabaseLaravel\Auth\Support\Users;
 
 /**
@@ -159,10 +160,16 @@ class PhoneOtpService
             : $callback();
     }
 
+    /**
+     * The number of the profile is proven. An anonymous user becomes a
+     * permanent one, as when it confirms an address (GoTrue).
+     */
     public function markVerified(Authenticatable $user): void
     {
         if ($user instanceof Model) {
-            $user->forceFill(['phone_verified_at' => now()])->saveQuietly();
+            $anonymous = UserRepresentation::isAnonymous($user);
+
+            $user->forceFill(['phone_verified_at' => now()] + ($anonymous ? ['is_anonymous' => false] : []))->saveQuietly();
         }
     }
 

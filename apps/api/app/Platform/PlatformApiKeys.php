@@ -20,10 +20,30 @@ class PlatformApiKeys
     /** Length of the stored prefix: the marker plus 8 characters of the secret. */
     private const PREFIX_LENGTH = 15;
 
+    public const SCOPES = [
+        'projects:read',
+        'projects:write',
+        'keys:manage',
+        'backups:read',
+        'backups:write',
+        'settings:write',
+        'usage:read',
+    ];
+
     /**
+     * Whether a scope name is known (`*` included).
+     */
+    public static function isKnownScope(string $scope): bool
+    {
+        return $scope === '*' || in_array($scope, self::SCOPES, true);
+    }
+
+    /**
+     * @param  list<string>  $scopes  `*` for full power
+     * @param  list<string>  $projectRefs  empty: every project
      * @return array{0: PlatformApiKey, 1: string} the record and the clear key
      */
-    public function create(string $name, ?Carbon $expiresAt = null): array
+    public function create(string $name, ?Carbon $expiresAt = null, array $scopes = ['*'], array $projectRefs = []): array
     {
         do {
             $key = self::PREFIX.Str::random(40);
@@ -35,6 +55,8 @@ class PlatformApiKeys
             'prefix' => $prefix,
             'hash' => hash('sha256', $key),
             'expires_at' => $expiresAt,
+            'scopes' => array_values(array_unique($scopes === [] ? ['*'] : $scopes)),
+            'project_refs' => $projectRefs === [] ? null : array_values(array_unique($projectRefs)),
         ]);
 
         return [$record, $key];

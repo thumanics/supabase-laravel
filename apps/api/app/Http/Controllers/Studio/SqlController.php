@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Studio;
 use App\Branches\BranchConnection;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Studio\SqlQueryRequest;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -16,7 +17,9 @@ use Throwable;
 /**
  * Studio > SQL: runs one statement an administrator wrote.
  *
- * - read mode (default): READ ONLY transaction, always rolled back;
+ * - read mode (default): READ ONLY transaction, always rolled back, run as
+ *   the role `supabase_read_only_user` when it is usable (a write fails on
+ *   privileges even if the transaction were turned back to read write);
  * - write mode (`write: true`, only when config studio.sql.allow_writes):
  *   committed;
  * - one statement per run (the extended protocol refuses several), a
@@ -29,6 +32,9 @@ use Throwable;
 class SqlController extends Controller
 {
     private const MASK = '••••••';
+
+    /** The NOLOGIN role of read mode (pg_read_all_data, BYPASSRLS). */
+    public const READ_ONLY_ROLE = 'supabase_read_only_user';
 
     public function __construct(private readonly BranchConnection $branch) {}
 
@@ -52,6 +58,7 @@ class SqlController extends Controller
 
             if (! $write) {
                 $connection->statement('set local transaction_read_only = on');
+                $this->useReadOnlyRole($connection);
             }
 
             $statement = $connection->getPdo()->prepare($sql);
@@ -97,6 +104,33 @@ class SqlController extends Controller
             'read_only' => ! $write,
             'duration_ms' => (int) round((microtime(true) - $started) * 1000),
         ]]);
+    }
+
+    /**
+     * Read mode runs as `supabase_read_only_user` (migration
+     * create_supabase_read_only_user_role) when it is usable here: it exists,
+     * bypasses RLS (an administrator reads every row, as before), reads
+     * through pg_read_all_data and the connection role may switch to it.
+     * Writes then fail on privileges even if the statement could turn the
+     * transaction back to read write. Checked first, because a failed SET
+     * ROLE would abort the transaction: otherwise the read-only transaction
+     * stays the only guard, as before.
+     */
+    private function useReadOnlyRole(ConnectionInterface $connection): void
+    {
+        $usable = $connection->selectOne(<<<'SQL'
+            select exists (
+                select 1 from pg_catalog.pg_roles r
+                where r.rolname = ?
+                  and r.rolbypassrls
+                  and pg_catalog.pg_has_role(r.oid, 'pg_read_all_data', 'USAGE')
+                  and pg_catalog.pg_has_role(current_user, r.oid, 'MEMBER')
+            ) as usable
+            SQL, [self::READ_ONLY_ROLE]);
+
+        if ($usable !== null && (bool) $usable->usable) {
+            $connection->statement('set local role '.self::READ_ONLY_ROLE);
+        }
     }
 
     /**

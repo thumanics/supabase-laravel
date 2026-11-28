@@ -74,7 +74,7 @@ export interface LogFilters {
 export interface LogUser {
   id: number;
   name: string;
-  email: string;
+  email: string | null;
 }
 
 export function activityEntry(row: ActivityLogRow): LogEntry {

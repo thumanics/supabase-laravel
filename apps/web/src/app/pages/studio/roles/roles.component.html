@@ -1,0 +1,137 @@
+<div class="sp-page">
+  <vex-page-toolbar [title]="'studio_roles.title' | translate">
+    <span class="sp-pill" [class.sp-pill--info]="!writable()" data-testid="roles-mode">
+      {{ (writable() ? 'studio_roles.mode_write' : 'studio_roles.mode_read') | translate }}
+    </span>
+    <mat-slide-toggle [checked]="showSystem()" (change)="toggleSystem($event.checked)" data-testid="roles-system">
+      {{ 'studio_roles.show_system' | translate }}
+    </mat-slide-toggle>
+    <button mat-stroked-button type="button" [disabled]="loading()" (click)="load()" data-testid="roles-refresh">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+    @if (writable()) {
+      <button mat-flat-button color="primary" type="button" (click)="startAdd()" data-testid="roles-add">
+        <mat-icon svgIcon="mat:add"></mat-icon>
+        <span>{{ 'studio_roles.add' | translate }}</span>
+      </button>
+    }
+  </vex-page-toolbar>
+
+  <div class="sp-main">
+    @if (failure(); as message) {
+      <p role="alert" class="sp-alert m-4" data-testid="roles-error">{{ message }}</p>
+    }
+
+    @if (adding()) {
+      <form class="sp-fields p-6" novalidate [formGroup]="form" (submit)="$event.preventDefault(); save()" data-testid="roles-form">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'studio_roles.name' | translate }}</mat-label>
+          <input matInput autocomplete="off" maxlength="63" formControlName="name" data-testid="role-name" />
+          <mat-hint>{{ 'studio_roles.name_hint' | translate }}</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'studio_roles.password' | translate }}</mat-label>
+          <input matInput type="password" autocomplete="new-password" formControlName="password" data-testid="role-password" />
+          <mat-hint>{{ (editing() ? 'studio_roles.password_keep' : 'studio_roles.password_hint') | translate }}</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'studio_roles.connection_limit' | translate }}</mat-label>
+          <input matInput type="number" min="-1" formControlName="connection_limit" data-testid="role-limit" />
+          <mat-hint>{{ 'studio_roles.limit_hint' | translate }}</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'studio_roles.valid_until' | translate }}</mat-label>
+          <input matInput type="datetime-local" formControlName="valid_until" data-testid="role-valid-until" />
+        </mat-form-field>
+        <div class="sp-field--full flex flex-wrap gap-6">
+          <mat-slide-toggle formControlName="login" data-testid="role-login">{{ 'studio_roles.login' | translate }}</mat-slide-toggle>
+          <mat-slide-toggle formControlName="createdb" data-testid="role-createdb">{{ 'studio_roles.createdb' | translate }}</mat-slide-toggle>
+          <mat-slide-toggle formControlName="createrole" data-testid="role-createrole">{{ 'studio_roles.createrole' | translate }}</mat-slide-toggle>
+        </div>
+        <div class="sp-field--full flex justify-end gap-2">
+          <button mat-button type="button" (click)="cancel()">{{ 'global.cancel' | translate }}</button>
+          <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || saving()" data-testid="role-save">
+            {{ (editing() ? 'studio_roles.save' : 'studio_roles.create') | translate }}
+          </button>
+        </div>
+      </form>
+    }
+
+    <div class="min-h-0 flex-1 overflow-auto">
+      <table class="sp-table sp-table--flush w-full" data-testid="roles-list" [attr.aria-label]="'studio_roles.title' | translate">
+        <thead>
+          <tr>
+            <th>{{ 'studio_roles.name' | translate }}</th>
+            <th>{{ 'studio_roles.login' | translate }}</th>
+            <th>{{ 'studio_roles.superuser' | translate }}</th>
+            <th>{{ 'studio_roles.createrole' | translate }}</th>
+            <th>{{ 'studio_roles.bypassrls' | translate }}</th>
+            <th>{{ 'studio_roles.connection_limit' | translate }}</th>
+            <th>{{ 'studio_roles.valid_until' | translate }}</th>
+            <th>{{ 'studio_roles.member_of' | translate }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (role of roles(); track role.name) {
+            <tr [attr.data-testid]="'role-' + role.name">
+              <td class="whitespace-nowrap font-medium">
+                {{ role.name }}
+                @if (role.current) {
+                  <span class="sp-pill sp-pill--info ml-1">{{ 'studio_roles.current' | translate }}</span>
+                }
+                @if (role.protected_reason; as reason) {
+                  <span class="sp-pill ml-1" data-testid="role-protected">{{ 'studio_roles.protected.' + reason | translate }}</span>
+                }
+              </td>
+              <td>{{ role.login ? '✓' : '—' }}</td>
+              <td>{{ role.superuser ? '✓' : '—' }}</td>
+              <td>{{ role.createrole ? '✓' : '—' }}</td>
+              <td>{{ role.bypassrls ? '✓' : '—' }}</td>
+              <td>{{ role.connection_limit < 0 ? '∞' : role.connection_limit }}</td>
+              <td class="whitespace-nowrap">{{ role.valid_until ?? '—' }}</td>
+              <td class="text-xs">{{ role.member_of.join(', ') || '—' }}</td>
+              <td class="text-right whitespace-nowrap">
+                @if (writable() && !role.protected_reason) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    class="sp-compact"
+                    [disabled]="saving()"
+                    (click)="startEdit(role)"
+                    [attr.aria-label]="'studio_roles.edit' | translate"
+                    [matTooltip]="'studio_roles.edit' | translate"
+                    data-testid="role-edit">
+                    <mat-icon svgIcon="mat:edit"></mat-icon>
+                  </button>
+                  @if (confirming() === role.name) {
+                    <button mat-flat-button color="warn" type="button" class="sp-compact" [disabled]="saving()" (click)="drop(role)" data-testid="role-drop-confirm">
+                      {{ 'studio_roles.drop_confirm' | translate }}
+                    </button>
+                    <button mat-button type="button" class="sp-compact" (click)="confirming.set(null)">{{ 'global.cancel' | translate }}</button>
+                  } @else {
+                    <button
+                      mat-icon-button
+                      type="button"
+                      class="sp-compact"
+                      [disabled]="saving()"
+                      (click)="drop(role)"
+                      [attr.aria-label]="'studio_roles.drop' | translate"
+                      [matTooltip]="'studio_roles.drop' | translate"
+                      data-testid="role-drop">
+                      <mat-icon svgIcon="mat:delete"></mat-icon>
+                    </button>
+                  }
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="9" class="sp-muted py-8 text-center" data-testid="roles-empty">{{ 'studio_roles.empty' | translate }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

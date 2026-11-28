@@ -47,6 +47,27 @@ class MenuSeederTest extends TestCase
         }
     }
 
+    /**
+     * The sidebar draws each icon from the icon set the front ships: a name
+     * missing from it fails at runtime (404, then an error in the console).
+     */
+    public function test_every_built_in_entry_uses_an_icon_the_front_ships(): void
+    {
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'api']);
+        foreach (array_keys(CategorySeeder::GROUPS) as $order => $name) {
+            Category::create(['name' => $name, 'order' => $order + 1]);
+        }
+        $this->seed(MenuSeeder::class);
+
+        $icons = base_path('../web/src/assets/img/icons/material-design-icons/two-tone');
+        $this->assertDirectoryExists($icons);
+
+        foreach (Menu::query()->whereNotNull('icon')->pluck('icon', 'slug') as $slug => $icon) {
+            $name = preg_replace('/^mat:/', '', (string) $icon);
+            $this->assertFileExists($icons.'/'.$name.'.svg', "The entry {$slug} uses the icon {$icon}, which the front does not ship.");
+        }
+    }
+
     public function test_reseeding_keeps_module_menus_and_restores_the_built_in_entries(): void
     {
         Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'api']);
@@ -106,9 +127,9 @@ class MenuSeederTest extends TestCase
 
         $this->assertSame([
             'studio-tables', 'studio-sql', 'studio-storage', 'studio-vector', 'studio-policies', 'studio-sso',
-            'studio-database', 'studio-connections', 'studio-advisor', 'studio-reports', 'studio-log-drains', 'studio-payments', 'studio-accounting', 'studio-branches',
+            'studio-database', 'studio-connections', 'studio-advisor', 'studio-reports', 'studio-log-drains', 'studio-payments', 'studio-accounting', 'studio-branches', 'studio-roles', 'studio-extensions', 'studio-api-docs', 'studio-functions', 'studio-triggers',
         ], $grouped['Données']);
-        $this->assertSame(['users', 'roles', 'permissions', 'studio-auth', 'studio-sms', 'studio-email-templates', 'studio-vault', 'studio-oauth', 'studio-auth-hooks', 'studio-identity-providers'], $grouped['Accès']);
+        $this->assertSame(['users', 'roles', 'permissions', 'studio-auth', 'studio-sms', 'studio-email-templates', 'studio-vault', 'studio-oauth', 'studio-auth-hooks', 'studio-identity-providers', 'studio-api-keys'], $grouped['Accès']);
         $this->assertSame(['studio-realtime', 'studio-cron', 'studio-webhooks'], $grouped['Automatisation']);
         $this->assertSame('/index/studio/ops/auth-settings', Menu::query()->where('slug', 'studio-auth')->value('route'));
     }

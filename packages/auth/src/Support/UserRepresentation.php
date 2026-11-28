@@ -58,7 +58,7 @@ class UserRepresentation
             'app_metadata' => self::appMetadata($user, $identities),
             'user_metadata' => (object) self::userMetadata($user),
             'identities' => $identities,
-            'is_anonymous' => false,
+            'is_anonymous' => self::isAnonymous($user),
             'created_at' => self::date($user->created_at ?? null),
             'updated_at' => self::date($user->updated_at ?? null),
         ];
@@ -110,7 +110,8 @@ class UserRepresentation
         $identities ??= self::identities($user);
         $providers = array_values(array_unique(array_map(static fn (array $identity): string => (string) $identity['provider'], $identities)));
 
-        $computed = [
+        // An anonymous user has no provider yet, as in GoTrue.
+        $computed = self::isAnonymous($user) && $providers === [] ? [] : [
             'provider' => $providers[0] ?? 'email',
             'providers' => $providers === [] ? ['email'] : $providers,
         ];
@@ -188,7 +189,19 @@ class UserRepresentation
     }
 
     /**
-     * The e-mail identity every account has, then the single sign-on ones.
+     * An account created by an anonymous sign-in and not converted yet
+     * (`users.is_anonymous`, claim `is_anonymous` of its tokens).
+     */
+    public static function isAnonymous(Authenticatable $user): bool
+    {
+        $value = $user instanceof Model ? $user->getAttribute('is_anonymous') : ($user->is_anonymous ?? null);
+
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * The e-mail identity every account has (none for an anonymous one),
+     * then the single sign-on ones.
      *
      * @return list<array<string, mixed>>
      */
@@ -197,7 +210,7 @@ class UserRepresentation
         $id = $user->getAuthIdentifier();
         $created = self::date($user->created_at ?? null);
 
-        $identities = [[
+        $identities = self::isAnonymous($user) ? [] : [[
             'identity_id' => (string) ($user->uuid ?? $id),
             'id' => (string) $id,
             'user_id' => $id,
@@ -237,7 +250,7 @@ class UserRepresentation
 
     private static function emailConfirmedAt(Authenticatable $user): ?string
     {
-        if ($user instanceof MustVerifyEmail && ! $user->hasVerifiedEmail()) {
+        if (($user instanceof MustVerifyEmail && ! $user->hasVerifiedEmail()) || empty($user->email)) {
             return null;
         }
 

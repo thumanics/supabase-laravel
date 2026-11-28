@@ -35,7 +35,7 @@
         <mat-select formControlName="userId">
           <mat-option [value]="null">{{ 'studio_ops.common.all' | translate }}</mat-option>
           @for (user of users(); track user.id) {
-            <mat-option [value]="user.id">{{ user.name }} ({{ user.email }})</mat-option>
+            <mat-option [value]="user.id">{{ user.name }}@if (user.email) { ({{ user.email }})}</mat-option>
           }
         </mat-select>
       </mat-form-field>

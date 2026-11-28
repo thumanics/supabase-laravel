@@ -41,7 +41,7 @@ export interface TokenResponse {
   user?: User | null;
 }
 
-export type AuthChangeEvent = 'INITIAL_SESSION' | 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED' | 'USER_UPDATED' | 'MFA_CHALLENGE_VERIFIED';
+export type AuthChangeEvent = 'INITIAL_SESSION' | 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED' | 'USER_UPDATED' | 'MFA_CHALLENGE_VERIFIED' | 'PASSWORD_RECOVERY';
 
 export type AuthStateChangeCallback = (event: AuthChangeEvent, session: Session | null) => void | Promise<void>;
 
@@ -77,6 +77,22 @@ export interface AuthClientOptions {
   refreshMargin?: number;
   /** Delay in ms before a failed refresh (network) is retried (default 10000). */
   refreshRetryDelay?: number;
+  /**
+   * `implicit` (default): the links of the e-mails land with the tokens.
+   * `pkce`: sign-up, magic link, recovery and OAuth send a S256
+   * `code_challenge`; the link lands with `?code=`, traded by
+   * `exchangeCodeForSession(code)` with the verifier kept in `storage`.
+   */
+  flowType?: AuthFlowType;
+}
+
+export type AuthFlowType = 'implicit' | 'pkce';
+
+/** `signUp`: `emailRedirectTo` is where the link of the confirmation e-mail lands. */
+export interface SignUpCredentials {
+  email: string;
+  password: string;
+  options?: { data?: Record<string, unknown>; emailRedirectTo?: string };
 }
 
 export type SignOutScope = 'local' | 'global' | 'others';
@@ -182,3 +198,62 @@ export interface InviteUserOptions {
 
 /** Supabase `ban_duration`: `30m`, `1h`, `24h`, `7d`... */
 export type BanDuration = string;
+
+/** `auth.admin.listUsers()`: one page of the accounts. */
+export interface PageParams {
+  /** 1-based (default 1). */
+  page?: number;
+  /** Default 50. */
+  perPage?: number;
+}
+
+export interface UserList {
+  users: User[];
+  aud: string;
+  /** Next page, from the `Link` header; null on the last page. */
+  nextPage: number | null;
+  lastPage: number;
+  /** `X-Total-Count`. */
+  total: number;
+}
+
+/** `auth.admin.createUser()` / `updateUserById()` (GoTrue admin attributes). */
+export interface AdminUserAttributes {
+  email?: string;
+  phone?: string;
+  password?: string;
+  email_confirm?: boolean;
+  phone_confirm?: boolean;
+  user_metadata?: Record<string, unknown>;
+  app_metadata?: Record<string, unknown>;
+  /** `30m`, `24h`, `7d`... or `none` to lift a ban. */
+  ban_duration?: string;
+  /** `authenticated` or one of the roles an administrator may give. */
+  role?: string;
+}
+
+export type GenerateLinkType = 'signup' | 'invite' | 'magiclink' | 'recovery' | 'email_change_current' | 'email_change_new';
+
+export interface GenerateLinkParams {
+  type: GenerateLinkType;
+  email: string;
+  /** `signup` only. */
+  password?: string;
+  /** `email_change_current` / `email_change_new` only. */
+  newEmail?: string;
+  options?: { data?: Record<string, unknown>; redirectTo?: string };
+}
+
+export interface GenerateLinkProperties {
+  action_link: string;
+  email_otp: string;
+  hashed_token: string;
+  redirect_to: string;
+  verification_type: string;
+}
+
+/** A factor as the admin API answers it (GoTrue `factor_type`). */
+export interface AdminFactor extends Factor {
+  factor_type: FactorType;
+  updated_at: string | null;
+}

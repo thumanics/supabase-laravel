@@ -18,7 +18,9 @@ return [
 
     'enabled' => env('REALTIME_ENABLED', true),
 
-    'connection' => env('REALTIME_CONNECTION'),
+    // LISTEN needs a session of its own: behind a pooler (DB_DIRECT_HOST set)
+    // the listener uses the direct connection.
+    'connection' => env('REALTIME_CONNECTION') ?: (env('DB_DIRECT_HOST') ? 'pgsql_direct' : null),
 
     'outbox' => [
         'table' => 'realtime_outbox',

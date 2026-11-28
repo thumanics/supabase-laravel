@@ -16,6 +16,9 @@ REQUEST="$CONTROL/restore.request"
 RESULT="$CONTROL/restore.result"
 STANZA="${PGBACKREST_STANZA:-main}"
 
+# Optional encryption of the repository (unset when empty).
+. /usr/local/bin/pgbackrest-cipher.sh
+
 if [ -s "$REQUEST" ] && [ -s "${PGDATA:-/nonexistent}/PG_VERSION" ]; then
   id=$(sed -n 1p "$REQUEST")
   target=$(sed -n 2p "$REQUEST")

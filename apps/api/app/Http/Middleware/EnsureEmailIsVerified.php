@@ -3,9 +3,12 @@
 namespace App\Http\Middleware;
 
 use App\Helpers\ResponseServer;
+use App\Projects\ServiceRoleRoutes;
 use Closure;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Redirect;
 
 class EnsureEmailIsVerified
@@ -22,14 +25,19 @@ class EnsureEmailIsVerified
     }
 
     /**
-     * Handle an incoming request.
+     * Handle an incoming request. Without a user, a project's secret key
+     * passes on the data paths (ServiceRoleRoutes): no account to verify.
      *
-     * @param  \Illuminate\Http\Request  $request
+     * @param  Request  $request
      * @param  string|null  $redirectToRoute
-     * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse|null
+     * @return Response|RedirectResponse|null
      */
     public function handle($request, Closure $next, $redirectToRoute = null)
     {
+        if ($request->user() === null && ServiceRoleRoutes::admits($request)) {
+            return $next($request);
+        }
+
         if (! $request->user() ||
             ($request->user() instanceof MustVerifyEmail &&
             ! $request->user()->hasVerifiedEmail())) {

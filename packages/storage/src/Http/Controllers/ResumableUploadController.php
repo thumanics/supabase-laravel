@@ -17,10 +17,10 @@ use SupabaseLaravel\Storage\Support\PathGuard;
 use Throwable;
 
 /**
- * TUS 1.0.0 server (core + creation + termination + expiration) at
- * /storage/v1/upload/resumable, compatible with tus-js-client / Uppy as used
- * with Supabase (Upload-Metadata: bucketName, objectName, contentType,
- * cacheControl; header x-upsert).
+ * TUS 1.0.0 server (core + creation + creation-with-upload + termination +
+ * expiration) at /storage/v1/upload/resumable, compatible with tus-js-client /
+ * Uppy as used with Supabase (Upload-Metadata: bucketName, objectName,
+ * contentType, cacheControl, metadata; header x-upsert).
  *
  * Reuses the apps/api chunk model: each PATCH body is a bounded chunk stored
  * as a numbered part on the private disk; once the declared length is
@@ -31,6 +31,8 @@ class ResumableUploadController extends Controller
 {
     private const TUS_VERSION = '1.0.0';
 
+    private const CHUNK_TYPE = 'application/offset+octet-stream';
+
     public function __construct(private readonly ObjectStore $store) {}
 
     /**
@@ -40,7 +42,7 @@ class ResumableUploadController extends Controller
     {
         return $this->tus(new Response('', 204), [
             'Tus-Version' => self::TUS_VERSION,
-            'Tus-Extension' => 'creation,termination,expiration',
+            'Tus-Extension' => 'creation,creation-with-upload,termination,expiration',
             'Tus-Max-Size' => (string) config('supabase-storage.max_file_size'),
         ]);
     }
@@ -87,18 +89,35 @@ class ResumableUploadController extends Controller
             'upload_offset' => 0,
             'parts' => 0,
             'upsert' => $upsert,
-            'metadata' => array_intersect_key($metadata, array_flip(['contentType', 'cacheControl'])),
+            'metadata' => $this->uploadMetadata($metadata),
             'expires_at' => now()->addMinutes((int) config('supabase-storage.resumable.ttl_minutes', 1440)),
         ]);
 
-        if ($upload->upload_length === 0) {
-            $this->finalize($upload, $request);
+        $withContent = strtolower((string) $request->headers->get('Content-Type')) === self::CHUNK_TYPE;
 
-            return $this->tus(new Response('', 201), ['Location' => $this->location($upload), 'Upload-Offset' => '0']);
+        if (! $withContent && $request->getContent() !== '') {
+            $this->discard($upload);
+
+            throw new StorageException(415, 'invalid_content_type', 'Content-Type must be application/offset+octet-stream');
+        }
+
+        try {
+            if ($withContent) {
+                $this->appendChunk($upload, $request, true);
+            } elseif ($upload->upload_length === 0) {
+                $this->finalize($upload, $request);
+            }
+        } catch (Throwable $e) {
+            if ($upload->exists) {
+                $this->discard($upload);
+            }
+
+            throw $e;
         }
 
         return $this->tus(new Response('', 201), [
             'Location' => $this->location($upload),
+            'Upload-Offset' => (string) $upload->upload_offset,
             'Upload-Expires' => $upload->expires_at->toRfc7231String(),
         ]);
     }
@@ -125,7 +144,7 @@ class ResumableUploadController extends Controller
     {
         $this->assertTusVersion($request);
 
-        if (strtolower((string) $request->headers->get('Content-Type')) !== 'application/offset+octet-stream') {
+        if (strtolower((string) $request->headers->get('Content-Type')) !== self::CHUNK_TYPE) {
             throw new StorageException(415, 'invalid_content_type', 'Content-Type must be application/offset+octet-stream');
         }
 
@@ -152,32 +171,7 @@ class ResumableUploadController extends Controller
                 ]);
             }
 
-            $remaining = $upload->upload_length - $upload->upload_offset;
-            $maxChunk = min($remaining, (int) config('supabase-storage.resumable.chunk_max_bytes', 6 * 1024 * 1024));
-
-            $chunk = IncomingContent::copyStream($request->getContent(true), $maxChunk);
-
-            try {
-                clearstatcache(true, $chunk);
-                $size = (int) filesize($chunk);
-
-                if ($size === 0) {
-                    throw StorageException::badRequest('Empty chunk');
-                }
-
-                $this->store->writeFile($chunk, $upload->partKey($upload->parts));
-            } finally {
-                @unlink($chunk);
-            }
-
-            $upload->forceFill([
-                'upload_offset' => $upload->upload_offset + $size,
-                'parts' => $upload->parts + 1,
-            ])->save();
-
-            if ($upload->upload_offset === $upload->upload_length) {
-                $this->finalize($upload, $request);
-            }
+            $this->appendChunk($upload, $request, false);
 
             return $this->tus(new Response('', 204), [
                 'Upload-Offset' => (string) $upload->upload_offset,
@@ -185,6 +179,49 @@ class ResumableUploadController extends Controller
             ]);
         } finally {
             $this->release($lock);
+        }
+    }
+
+    /**
+     * Store the request body as the next part, then assemble the object once
+     * the declared length is reached. An empty body is refused unless the
+     * upload was just created (creation-with-upload without a first chunk).
+     */
+    private function appendChunk(ResumableUpload $upload, Request $request, bool $allowEmpty): void
+    {
+        $remaining = $upload->upload_length - $upload->upload_offset;
+        $maxChunk = min($remaining, (int) config('supabase-storage.resumable.chunk_max_bytes', 6 * 1024 * 1024));
+
+        $chunk = IncomingContent::copyStream($request->getContent(true), $maxChunk);
+
+        try {
+            clearstatcache(true, $chunk);
+            $size = (int) filesize($chunk);
+
+            if ($size === 0) {
+                if (! $allowEmpty) {
+                    throw StorageException::badRequest('Empty chunk');
+                }
+
+                if ($upload->upload_length === 0) {
+                    $this->finalize($upload, $request);
+                }
+
+                return;
+            }
+
+            $this->store->writeFile($chunk, $upload->partKey($upload->parts));
+        } finally {
+            @unlink($chunk);
+        }
+
+        $upload->forceFill([
+            'upload_offset' => $upload->upload_offset + $size,
+            'parts' => $upload->parts + 1,
+        ])->save();
+
+        if ($upload->upload_offset === $upload->upload_length) {
+            $this->finalize($upload, $request);
         }
     }
 
@@ -223,6 +260,7 @@ class ResumableUploadController extends Controller
                 $upload->upsert,
                 isset($upload->metadata['cacheControl']) ? (string) $upload->metadata['cacheControl'] : null,
                 isset($upload->metadata['contentType']) ? (string) $upload->metadata['contentType'] : null,
+                is_array($upload->metadata['userMetadata'] ?? null) ? $upload->metadata['userMetadata'] : null,
             );
         } finally {
             @unlink($assembled);
@@ -325,6 +363,25 @@ class ResumableUploadController extends Controller
         }
 
         return $metadata;
+    }
+
+    /**
+     * What the finished object needs from Upload-Metadata: contentType,
+     * cacheControl and the custom `metadata` (JSON).
+     *
+     * @param  array<string, string>  $metadata
+     * @return array<string, mixed>
+     */
+    private function uploadMetadata(array $metadata): array
+    {
+        $kept = array_intersect_key($metadata, array_flip(['contentType', 'cacheControl']));
+        $custom = IncomingContent::decodeMetadata($metadata['metadata'] ?? null);
+
+        if ($custom !== null) {
+            $kept['userMetadata'] = $custom;
+        }
+
+        return $kept;
     }
 
     private function assertTusVersion(Request $request): void

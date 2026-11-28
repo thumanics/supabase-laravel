@@ -8,6 +8,7 @@ use App\Http\Controllers\Platform\ProjectAdminController;
 use App\Http\Controllers\Platform\ProjectsController;
 use App\Http\Controllers\Platform\SettingsController;
 use App\Http\Middleware\AuthenticatePlatform;
+use App\Http\Middleware\EnforcePlatformKeyScope;
 use App\Http\Middleware\EnsurePlatformConsole;
 use App\Http\Middleware\RequirePlatformReauth;
 use Illuminate\Support\Facades\Route;
@@ -35,7 +36,7 @@ Route::prefix('platform/v1')
     // caller shares one address, and anonymous traffic would lock the
     // operator out. AuthenticatePlatform limits per key or per session, and
     // failed attempts per address.
-    ->middleware([EnsurePlatformConsole::class, AuthenticatePlatform::class])
+    ->middleware([EnsurePlatformConsole::class, AuthenticatePlatform::class, EnforcePlatformKeyScope::class])
     ->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::post('auth/reauth', [AuthController::class, 'reauthenticate']);
@@ -67,7 +68,8 @@ Route::prefix('platform/v1')
         // The project named by X-Project-Ref (a signed-in administrator only).
         Route::get('project', [ProjectAdminController::class, 'current']);
 
-        // Sensitive: a console session must have re-authenticated recently.
+        // Sensitive: a console session must have re-authenticated recently; a
+        // key reaches these routes only with the scope EnforcePlatformKeyScope maps.
         Route::middleware(RequirePlatformReauth::class)->group(function () {
             Route::delete('projects/{ref}', [ProjectsController::class, 'destroy']);
             Route::post('projects/{ref}/keys', [ProjectAdminController::class, 'storeKey']);

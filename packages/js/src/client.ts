@@ -55,7 +55,7 @@ export interface ClientOptions {
   fetch?: FetchLike;
   /** Headers added to every request. */
   headers?: Record<string, string>;
-  auth?: Partial<Pick<AuthClientOptions, 'autoRefreshToken' | 'persistSession' | 'refreshMargin' | 'refreshRetryDelay' | 'storageKey'>> & { storage?: SupportedStorage };
+  auth?: Partial<Pick<AuthClientOptions, 'autoRefreshToken' | 'persistSession' | 'refreshMargin' | 'refreshRetryDelay' | 'storageKey' | 'flowType'>> & { storage?: SupportedStorage };
   realtime?: Partial<Pick<RealtimeClientOptions, 'WebSocket' | 'heartbeatIntervalMs' | 'timeout' | 'reconnectAfterMs' | 'channelNames' | 'authorizeDelayMs' | 'retryDelayMs' | 'logger' | 'grant'>>;
   paths?: Partial<ClientPaths>;
 }

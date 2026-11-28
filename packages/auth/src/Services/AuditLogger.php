@@ -101,6 +101,14 @@ class AuditLogger
 
     public const EMAIL_CHANGED = 'email_changed';
 
+    public const ADMIN_USER_CREATED = 'admin_user_created';
+
+    public const ADMIN_USER_UPDATED = 'admin_user_updated';
+
+    public const ADMIN_USER_DELETED = 'admin_user_deleted';
+
+    public const ADMIN_LINK_GENERATED = 'admin_link_generated';
+
     /**
      * @param  array<string, mixed>  $payload
      */

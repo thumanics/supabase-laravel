@@ -115,6 +115,11 @@ class RestGapHardeningTest extends GapTestCase
     {
         config(['rest.statement_timeout_ms' => 1234]);
 
+        // The timeout of the role wins (rls.role_timeouts: anon 3s).
+        $this->assertSame('3s', $this->rest('GET', 'rpc/gap_timeout')->assertOk()->json());
+
+        // A role without one gets rest.statement_timeout_ms.
+        config(['rls.role_timeouts.anon.statement_timeout' => null]);
         $this->assertSame('1234ms', $this->rest('GET', 'rpc/gap_timeout')->assertOk()->json());
 
         DB::statement("set local statement_timeout = '0'");

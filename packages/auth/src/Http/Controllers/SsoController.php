@@ -15,9 +15,11 @@ use Illuminate\Support\Str;
 use Psr\Log\LoggerInterface;
 use SupabaseLaravel\Auth\Exceptions\SsoException;
 use SupabaseLaravel\Auth\Models\AuthSession;
+use SupabaseLaravel\Auth\Models\FlowState;
 use SupabaseLaravel\Auth\Models\SsoProvider;
 use SupabaseLaravel\Auth\Services\AuditLogger;
 use SupabaseLaravel\Auth\Services\KeyManager;
+use SupabaseLaravel\Auth\Services\PkceService;
 use SupabaseLaravel\Auth\Services\SessionManager;
 use SupabaseLaravel\Auth\Services\Sso\OidcClient;
 use SupabaseLaravel\Auth\Services\Sso\SamlClient;
@@ -40,6 +42,10 @@ use SupabaseLaravel\Auth\Support\Users;
  * redirects to the front end with a single-use `code` (or an `error`), and
  * the front end trades it for the session cookie or the tokens. Neither
  * ever travels in a URL. Off unless config supabase-auth.sso.enabled.
+ *
+ * PKCE: a start with `code_challenge` (supabase-js `flowType: 'pkce'`) gets
+ * a `code` of its flow instead, traded with the verifier at POST
+ * /auth/v1/token?grant_type=pkce.
  */
 class SsoController extends Controller
 {
@@ -52,6 +58,7 @@ class SsoController extends Controller
         private readonly TokenService $tokens,
         private readonly AuditLogger $audit,
         private readonly LoggerInterface $log,
+        private readonly PkceService $pkce,
     ) {}
 
     /**
@@ -85,7 +92,7 @@ class SsoController extends Controller
             'domain' => ['required_without_all:provider_id,email', 'nullable', 'string', 'max:255'],
             'email' => ['required_without_all:provider_id,domain', 'nullable', 'string', 'max:255'],
             'redirect_to' => ['sometimes', 'nullable', 'string', 'max:2048'],
-        ]);
+        ] + PkceService::rules());
 
         $redirectTo = $this->sso->redirectTarget($input['redirect_to'] ?? null);
 
@@ -105,14 +112,21 @@ class SsoController extends Controller
             return $this->error('No single sign-on provider serves this account.', 'sso_provider_not_found', 404);
         }
 
+        // PKCE: the callback answers a code of the flow, traded with the
+        // verifier at POST /auth/v1/token?grant_type=pkce.
+        $challenge = $this->pkce->challenge($request);
+        $flow = $challenge === null ? [] : [
+            'flow_state_id' => $this->pkce->begin(null, FlowState::SSO, 'sso:'.$provider->id, $challenge, max(300, (int) config('supabase-auth.sso.state_ttl_seconds', 600)))->id,
+        ];
+
         try {
             if ($provider->type === SsoProvider::TYPE_OIDC) {
                 $nonce = KeyManager::base64url(random_bytes(32));
                 $verifier = KeyManager::base64url(random_bytes(48));
-                $started = $this->sso->begin($provider, $redirectTo, ['nonce' => $nonce, 'verifier' => $verifier]);
+                $started = $this->sso->begin($provider, $redirectTo, ['nonce' => $nonce, 'verifier' => $verifier] + $flow);
                 $url = $this->oidc->authorizationUrl($provider, $started['state'], $nonce, $verifier, $email);
             } else {
-                $started = $this->sso->begin($provider, $redirectTo);
+                $started = $this->sso->begin($provider, $redirectTo, $flow);
                 $authn = $this->saml->request($provider, $started['state']);
                 $this->sso->amend($started['state'], ['request_id' => $authn['id']]);
                 $url = $authn['url'];
@@ -280,6 +294,15 @@ class SsoController extends Controller
      */
     private function accepted(array $record, SsoProvider $provider, Authenticatable $user): RedirectResponse
     {
+        if (isset($record['flow_state_id'])) {
+            $flow = $this->pkce->find(is_string($record['flow_state_id']) ? $record['flow_state_id'] : null);
+            $code = $flow === null ? null : $this->pkce->issueAuthCode($flow, $user);
+
+            return $code === null
+                ? $this->back((string) $record['redirect_to'], ['error' => 'flow_state_expired', 'error_description' => 'invalid flow state, flow state has expired'])
+                : $this->back((string) $record['redirect_to'], ['code' => $code]);
+        }
+
         $code = $this->sso->issueCode($user, $provider, (string) ($record['binding'] ?? ''));
 
         return $this->back((string) $record['redirect_to'], ['code' => $code]);

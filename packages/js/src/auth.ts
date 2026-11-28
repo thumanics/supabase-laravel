@@ -1,23 +1,32 @@
 import { AuthError } from './errors.js';
-import { ClientContext, Transport, attempt, joinUrl } from './http.js';
+import { ClientContext, Transport, attempt, buildQuery, joinUrl, readBody } from './http.js';
 import { decodeJwt } from './jwt.js';
 import { AuthMfaApi, AuthPasskeyApi } from './auth-mfa.js';
+import { bufferToBase64Url } from './webauthn.js';
 import {
+  AdminFactor,
+  AdminUserAttributes,
   AuthChangeEvent,
   AuthClientOptions,
+  AuthFlowType,
   AuthResult,
   AuthStateChangeCallback,
   BanDuration,
   DeviceSession,
+  GenerateLinkParams,
+  GenerateLinkProperties,
   InviteUserOptions,
+  PageParams,
   Session,
   SignOutScope,
+  SignUpCredentials,
   SsoSignInParams,
   SsoStart,
   Subscription,
   SupportedStorage,
   TokenResponse,
-  User
+  User,
+  UserList
 } from './auth-types.js';
 
 /** In-memory storage: the default outside browsers, and with `persistSession: false`. */
@@ -54,6 +63,25 @@ function browserStorage(): SupportedStorage | null {
 
 const nowSeconds = (): number => Math.floor(Date.now() / 1000);
 
+/** Suffix of the stored verifier of a recovery: its exchange announces PASSWORD_RECOVERY. */
+const RECOVERY_SUFFIX = '/PASSWORD_RECOVERY';
+
+type PkceParams = { code_challenge?: string; code_challenge_method?: string };
+
+/** RFC 7636 verifier: 48 random bytes, 64 base64url characters. */
+function generateVerifier(): string {
+  return bufferToBase64Url(globalThis.crypto.getRandomValues(new Uint8Array(48)));
+}
+
+/** S256 challenge of the verifier; null where Web Crypto has no `subtle` (insecure context). */
+async function s256Challenge(verifier: string): Promise<string | null> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) {
+    return null;
+  }
+  return bufferToBase64Url(await subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+}
+
 /**
  * `supabase.auth` for /auth/v1: password, magic link, phone OTP, SSO,
  * passkeys, MFA, devices. Sessions are Bearer tokens (access JWT + rotating
@@ -74,6 +102,7 @@ export class AuthClient {
   private readonly autoRefresh: boolean;
   private readonly margin: number;
   private readonly retryDelay: number;
+  private readonly flowType: AuthFlowType;
   /** @internal */
   readonly transport: Transport<AuthError>;
   /** @internal */
@@ -85,6 +114,7 @@ export class AuthClient {
     this.autoRefresh = options.autoRefreshToken ?? true;
     this.margin = options.refreshMargin ?? 60;
     this.retryDelay = options.refreshRetryDelay ?? 10_000;
+    this.flowType = options.flowType ?? 'implicit';
     this.storageKey = options.storageKey ?? `sl-${hostOf(this.url)}-auth-token`;
     this.storage = options.storage ?? ((options.persistSession ?? true) ? browserStorage() : null) ?? new MemoryStorage();
     this.baseHeaders = { ...(options.apiKey ? { apikey: options.apiKey } : {}), ...options.headers };
@@ -180,16 +210,121 @@ export class AuthClient {
     );
   }
 
-  /** Magic link by e-mail (`{ email }`, POST /magiclink) or code by text message (`{ phone }`, POST /otp). */
-  signInWithOtp(params: { email: string } | { phone: string }): Promise<AuthResult<{ message: string }>> {
-    return this.call(() =>
-      this.transport.json<{ message: string }>(joinUrl(this.url, 'email' in params ? 'magiclink' : 'otp'), {
+  /**
+   * POST /signup. When the address must be confirmed the answer has no
+   * session (`session: null`): the link of the e-mail confirms it (with
+   * `flowType: 'pkce'` it lands with `?code=`, see `exchangeCodeForSession`).
+   */
+  async signUp(credentials: SignUpCredentials): Promise<AuthResult<{ user: User | null; session: Session | null }>> {
+    const pkce = await this.startPkce();
+    const result = await this.call(() =>
+      this.transport.json<Partial<TokenResponse> & User>(joinUrl(this.url, 'signup'), {
         method: 'POST',
-        json: params,
+        query: { redirect_to: credentials.options?.emailRedirectTo },
+        json: { email: credentials.email, password: credentials.password, data: credentials.options?.data, ...pkce },
         anonymous: true,
         headers: this.baseHeaders
       })
     );
+    if (result.error) {
+      return result;
+    }
+    const body = result.data;
+    if (typeof body.access_token !== 'string') {
+      return { data: { user: body, session: null }, error: null };
+    }
+    // No confirmation asked: the session is there, the verifier is of no use.
+    await this.forgetVerifier();
+    await this.initialize();
+    const session = await this.adopt(body as TokenResponse, 'SIGNED_IN');
+    return { data: { user: session.user, session }, error: null };
+  }
+
+  /** An anonymous user and its session (POST /signup without credentials), once an administrator allowed it. */
+  signInAnonymously(credentials: { options?: { data?: Record<string, unknown> } } = {}): Promise<AuthResult<{ session: Session; user: User | null }>> {
+    return this.tokenCall(() =>
+      this.transport.json<TokenResponse>(joinUrl(this.url, 'signup'), {
+        method: 'POST',
+        json: { data: credentials.options?.data ?? {} },
+        anonymous: true,
+        headers: this.baseHeaders
+      })
+    );
+  }
+
+  /**
+   * Magic link by e-mail (`{ email }`, POST /magiclink) or code by text
+   * message (`{ phone }`, POST /otp). `emailRedirectTo`: where the link lands.
+   */
+  async signInWithOtp(params: { email: string; options?: { emailRedirectTo?: string } } | { phone: string }): Promise<AuthResult<{ message: string }>> {
+    if (!('email' in params)) {
+      return this.call(() =>
+        this.transport.json<{ message: string }>(joinUrl(this.url, 'otp'), { method: 'POST', json: params, anonymous: true, headers: this.baseHeaders })
+      );
+    }
+    const pkce = await this.startPkce();
+    return this.call(() =>
+      this.transport.json<{ message: string }>(joinUrl(this.url, 'magiclink'), {
+        method: 'POST',
+        query: { redirect_to: params.options?.emailRedirectTo },
+        json: { email: params.email, ...pkce },
+        anonymous: true,
+        headers: this.baseHeaders
+      })
+    );
+  }
+
+  /**
+   * POST /recover: e-mails the link that lets the person choose a new
+   * password. With `flowType: 'pkce'` it lands on `redirectTo` with
+   * `?code=`; `exchangeCodeForSession` then opens the session (event
+   * PASSWORD_RECOVERY) that sets the password.
+   */
+  async resetPasswordForEmail(email: string, options: { redirectTo?: string } = {}): Promise<AuthResult<Record<string, never>>> {
+    const pkce = await this.startPkce(true);
+    return this.call(async () => {
+      await this.transport.json(joinUrl(this.url, 'recover'), {
+        method: 'POST',
+        query: { redirect_to: options.redirectTo },
+        json: { email, ...pkce },
+        anonymous: true,
+        headers: this.baseHeaders
+      });
+      return {};
+    });
+  }
+
+  /**
+   * PKCE: trades the `code` of the redirect URL, with the verifier this
+   * client kept when the flow started, for a session
+   * (POST /token?grant_type=pkce). The verifier is forgotten once used.
+   */
+  async exchangeCodeForSession(authCode: string): Promise<AuthResult<{ session: Session; user: User | null }>> {
+    const stored = await this.readVerifier();
+    if (!stored) {
+      return {
+        data: null,
+        error: new AuthError('PKCE code verifier not found in storage: the flow was started by another client or browser.', 400, 'pkce_code_verifier_not_found')
+      };
+    }
+    const recovery = stored.endsWith(RECOVERY_SUFFIX);
+    const verifier = recovery ? stored.slice(0, -RECOVERY_SUFFIX.length) : stored;
+    const result = await this.call(() =>
+      this.transport.json<TokenResponse>(joinUrl(this.url, 'token'), {
+        method: 'POST',
+        query: { grant_type: 'pkce' },
+        json: { auth_code: authCode, code_verifier: verifier },
+        anonymous: true,
+        headers: this.baseHeaders
+      })
+    );
+    if (result.error) {
+      return result;
+    }
+    await this.forgetVerifier();
+    await this.initialize();
+    const session = await this.adopt(result.data, recovery ? 'PASSWORD_RECOVERY' : 'SIGNED_IN');
+    return { data: { session, user: session.user }, error: null };
   }
 
   /**
@@ -237,14 +372,23 @@ export class AuthClient {
     );
   }
 
-  /** Social provider (Socialite): the URL to open, `GET /authorize?provider=`. */
-  signInWithOAuth(params: { provider: string; skipBrowserRedirect?: boolean }): { data: { url: string } } {
-    const url = `${joinUrl(this.url, 'authorize')}?provider=${encodeURIComponent(params.provider)}`;
+  /**
+   * Social provider (Socialite): the URL to open, `GET /authorize?provider=`.
+   * Asynchronous, as in supabase-js: with `flowType: 'pkce'` the challenge
+   * is computed and its verifier stored first.
+   */
+  async signInWithOAuth(params: {
+    provider: string;
+    skipBrowserRedirect?: boolean;
+    options?: { redirectTo?: string; skipBrowserRedirect?: boolean };
+  }): Promise<{ data: { provider: string; url: string } }> {
+    const pkce = await this.startPkce();
+    const url = `${joinUrl(this.url, 'authorize')}${buildQuery({ provider: params.provider, redirect_to: params.options?.redirectTo, ...pkce })}`;
     const location = (globalThis as { location?: { assign(url: string): void } }).location;
-    if (!params.skipBrowserRedirect && location) {
+    if (!(params.skipBrowserRedirect ?? params.options?.skipBrowserRedirect) && location) {
       location.assign(url);
     }
-    return { data: { url } };
+    return { data: { provider: params.provider, url } };
   }
 
   /** Short-lived proof of the password or of a factor code, needed by sensitive actions. */
@@ -311,6 +455,45 @@ export class AuthClient {
     await this.initialize();
     const session = await this.adopt(result.data, 'SIGNED_IN');
     return { data: { session, user: session.user }, error: null };
+  }
+
+  /**
+   * With `flowType: 'pkce'`: a new verifier, kept in `storage` (marked for
+   * a recovery), and the challenge to send; nothing otherwise. Without
+   * `crypto.subtle` the verifier itself is sent (`plain`).
+   */
+  private async startPkce(recovery = false): Promise<PkceParams> {
+    if (this.flowType !== 'pkce') {
+      return {};
+    }
+    const verifier = generateVerifier();
+    try {
+      await this.storage.setItem(this.verifierKey(), recovery ? `${verifier}${RECOVERY_SUFFIX}` : verifier);
+    } catch {
+      // Storage unavailable: the exchange will report the missing verifier.
+    }
+    const challenge = await s256Challenge(verifier);
+    return challenge ? { code_challenge: challenge, code_challenge_method: 's256' } : { code_challenge: verifier, code_challenge_method: 'plain' };
+  }
+
+  private verifierKey(): string {
+    return `${this.storageKey}-code-verifier`;
+  }
+
+  private async readVerifier(): Promise<string | null> {
+    try {
+      return (await this.storage.getItem(this.verifierKey())) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async forgetVerifier(): Promise<void> {
+    try {
+      await this.storage.removeItem(this.verifierKey());
+    } catch {
+      // Nothing was kept.
+    }
   }
 
   private initialize(): Promise<void> {
@@ -500,4 +683,70 @@ export class AuthAdminApi {
   resetUserFactors(userId: number | string): Promise<AuthResult<Record<string, unknown>>> {
     return this.auth.call(() => this.auth.transport.json(joinUrl(this.auth.url, `admin/users/${userId}/factors`), { method: 'DELETE' }));
   }
+
+  /** One page of the accounts, with the pagination of the `Link` and `X-Total-Count` headers. */
+  listUsers(params: PageParams = {}): Promise<AuthResult<UserList>> {
+    return this.auth.call(async () => {
+      const response = await this.auth.transport.raw(joinUrl(this.auth.url, 'admin/users'), {
+        query: { page: params.page, per_page: params.perPage }
+      });
+      const body = ((await readBody(response)) ?? {}) as { users?: User[]; aud?: string };
+      const pages: Record<string, number> = {};
+      for (const part of (response.headers.get('link') ?? '').split(',')) {
+        const page = /[?&]page=(\d+)/.exec(part);
+        const rel = /rel="([a-z]+)"/.exec(part);
+        if (page && rel) {
+          pages[rel[1]] = Number(page[1]);
+        }
+      }
+      const total = Number(response.headers.get('x-total-count') ?? 0);
+      return {
+        users: body.users ?? [],
+        aud: body.aud ?? 'authenticated',
+        nextPage: pages['next'] ?? null,
+        lastPage: pages['last'] ?? 0,
+        total: Number.isFinite(total) ? total : 0
+      };
+    });
+  }
+
+  createUser(attributes: AdminUserAttributes): Promise<AuthResult<{ user: User }>> {
+    return this.auth.call(async () => ({ user: await this.auth.transport.json<User>(joinUrl(this.auth.url, 'admin/users'), { method: 'POST', json: attributes }) }));
+  }
+
+  getUserById(userId: number | string): Promise<AuthResult<{ user: User }>> {
+    return this.auth.call(async () => ({ user: await this.auth.transport.json<User>(joinUrl(this.auth.url, `admin/users/${userId}`)) }));
+  }
+
+  updateUserById(userId: number | string, attributes: AdminUserAttributes): Promise<AuthResult<{ user: User }>> {
+    return this.auth.call(async () => ({ user: await this.auth.transport.json<User>(joinUrl(this.auth.url, `admin/users/${userId}`), { method: 'PUT', json: attributes }) }));
+  }
+
+  /** `shouldSoftDelete` needs a user model with soft deletes on the server. */
+  deleteUser(userId: number | string, shouldSoftDelete = false): Promise<AuthResult<Record<string, unknown>>> {
+    return this.auth.call(() => this.auth.transport.json(joinUrl(this.auth.url, `admin/users/${userId}`), { method: 'DELETE', json: { should_soft_delete: shouldSoftDelete } }));
+  }
+
+  /** The link of a flow, answered instead of e-mailed (`properties` and `user`, as supabase-js). */
+  generateLink(params: GenerateLinkParams): Promise<AuthResult<{ properties: GenerateLinkProperties; user: User }>> {
+    return this.auth.call(async () => {
+      const body = await this.auth.transport.json<GenerateLinkProperties & User>(joinUrl(this.auth.url, 'admin/generate_link'), {
+        method: 'POST',
+        query: { redirect_to: params.options?.redirectTo },
+        json: { type: params.type, email: params.email, password: params.password, new_email: params.newEmail, data: params.options?.data }
+      });
+      const { action_link, email_otp, hashed_token, redirect_to, verification_type, ...user } = body;
+      return { properties: { action_link, email_otp, hashed_token, redirect_to, verification_type }, user: user as User };
+    });
+  }
+
+  /** `auth.admin.mfa`: the factors of any account. */
+  readonly mfa = {
+    listFactors: (params: { userId: number | string }): Promise<AuthResult<{ factors: AdminFactor[] }>> =>
+      this.auth.call(async () => ({ factors: await this.auth.transport.json<AdminFactor[]>(joinUrl(this.auth.url, `admin/users/${params.userId}/factors`)) })),
+    deleteFactor: (params: { userId: number | string; id: string }): Promise<AuthResult<AdminFactor>> =>
+      this.auth.call(() =>
+        this.auth.transport.json<AdminFactor>(joinUrl(this.auth.url, `admin/users/${params.userId}/factors/${encodeURIComponent(params.id)}`), { method: 'DELETE' })
+      )
+  };
 }

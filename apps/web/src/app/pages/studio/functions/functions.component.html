@@ -1,0 +1,126 @@
+<div class="sp-page">
+  <vex-page-toolbar [title]="'studio_functions.title' | translate">
+    <vex-studio-branch-switcher></vex-studio-branch-switcher>
+    <span class="sp-pill" [class.sp-pill--info]="!writable()" data-testid="functions-mode">
+      {{ (writable() ? 'studio_functions.mode_write' : 'studio_functions.mode_read') | translate }}
+    </span>
+    <button mat-stroked-button type="button" [disabled]="loading()" (click)="load()" data-testid="functions-refresh">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+    @if (writable()) {
+      <button mat-flat-button color="primary" type="button" (click)="startAdd()" data-testid="functions-add">
+        <mat-icon svgIcon="mat:add"></mat-icon>
+        <span>{{ 'studio_functions.add' | translate }}</span>
+      </button>
+    }
+  </vex-page-toolbar>
+
+  <div class="sp-main">
+    @if (failure(); as message) {
+      <p role="alert" class="sp-alert m-4" data-testid="functions-error">{{ message }}</p>
+    }
+
+    @if (adding()) {
+      <form class="sp-fields p-6" novalidate (submit)="$event.preventDefault(); create()" data-testid="functions-form">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="sp-field--full">
+          <mat-label>{{ 'studio_functions.statement' | translate }}</mat-label>
+          <textarea matInput rows="10" spellcheck="false" class="font-mono" [formControl]="query" data-testid="function-query"></textarea>
+          <mat-hint>{{ 'studio_functions.statement_hint' | translate }}</mat-hint>
+        </mat-form-field>
+        <div class="sp-field--full flex justify-end gap-2">
+          <button mat-button type="button" (click)="adding.set(false)">{{ 'global.cancel' | translate }}</button>
+          <button mat-flat-button color="primary" type="submit" [disabled]="query.invalid || saving()" data-testid="function-save">
+            {{ 'studio_functions.create' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (selected(); as current) {
+      <section class="px-6 pt-4" data-testid="function-definition">
+        <div class="flex items-center gap-2">
+          <h2 class="min-w-0 flex-1 truncate font-medium">{{ current.schema }}.{{ current.name }}</h2>
+          <button mat-button type="button" (click)="selected.set(null)">{{ 'global.close' | translate }}</button>
+        </div>
+        <pre class="sp-table-code mt-2 overflow-auto font-mono text-xs">{{ current.definition }}</pre>
+      </section>
+    }
+
+    <div class="sp-bar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="vex-mat-dense-xs">
+        <mat-label>{{ 'studio_functions.search' | translate }}</mat-label>
+        <input matInput autocomplete="off" [formControl]="search" data-testid="functions-search" />
+      </mat-form-field>
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-auto">
+      <table class="sp-table sp-table--flush w-full" data-testid="functions-list" [attr.aria-label]="'studio_functions.title' | translate">
+        <thead>
+          <tr>
+            <th>{{ 'studio_functions.schema' | translate }}</th>
+            <th>{{ 'studio_functions.name' | translate }}</th>
+            <th>{{ 'studio_functions.arguments' | translate }}</th>
+            <th>{{ 'studio_functions.returns' | translate }}</th>
+            <th>{{ 'studio_functions.language' | translate }}</th>
+            <th>{{ 'studio_functions.security_definer' | translate }}</th>
+            <th>{{ 'studio_functions.volatility' | translate }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of shown(); track entry.id) {
+            <tr [attr.data-testid]="'function-' + entry.name">
+              <td>{{ entry.schema }}</td>
+              <td class="whitespace-nowrap font-medium">
+                {{ entry.name }}
+                @if (entry.kind === 'procedure') {
+                  <span class="sp-pill ml-1">{{ 'studio_functions.procedure' | translate }}</span>
+                }
+              </td>
+              <td class="font-mono text-xs">{{ entry.arguments || '—' }}</td>
+              <td class="font-mono text-xs">{{ entry.return_type ?? '—' }}</td>
+              <td>{{ entry.language }}</td>
+              <td>
+                @if (entry.security_definer) {
+                  <span class="sp-pill sp-pill--warn" data-testid="function-definer">{{ 'studio_functions.definer' | translate }}</span>
+                } @else {
+                  —
+                }
+              </td>
+              <td>{{ 'studio_functions.volatilities.' + entry.volatility | translate }}</td>
+              <td class="text-right whitespace-nowrap">
+                <button mat-stroked-button type="button" class="sp-compact" (click)="show(entry)" data-testid="function-show">
+                  {{ 'studio_functions.definition' | translate }}
+                </button>
+                @if (writable()) {
+                  @if (confirming() === entry.id) {
+                    <button mat-flat-button color="warn" type="button" class="sp-compact" [disabled]="saving()" (click)="drop(entry)" data-testid="function-drop-confirm">
+                      {{ 'studio_functions.drop_confirm' | translate }}
+                    </button>
+                    <button mat-button type="button" class="sp-compact" (click)="confirming.set(null)">{{ 'global.cancel' | translate }}</button>
+                  } @else {
+                    <button
+                      mat-icon-button
+                      type="button"
+                      class="sp-compact"
+                      [disabled]="saving()"
+                      (click)="drop(entry)"
+                      [attr.aria-label]="'studio_functions.drop' | translate"
+                      [matTooltip]="'studio_functions.drop' | translate"
+                      data-testid="function-drop">
+                      <mat-icon svgIcon="mat:delete"></mat-icon>
+                    </button>
+                  }
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="sp-muted py-8 text-center" data-testid="functions-empty">{{ 'studio_functions.empty' | translate }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

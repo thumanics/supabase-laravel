@@ -259,12 +259,13 @@ export type Database = {
           confirmed: boolean | null;
           country_id: number | null;
           created_at: string | null;
-          email: string;
+          email: string | null;
           email_verified_at: string | null;
           first_name: string;
           id: number;
           invited_at: string | null;
           invited_by: number | null;
+          is_anonymous: boolean;
           is_blocked: boolean;
           last_name: string;
           otp_enabled: boolean;
@@ -282,7 +283,7 @@ export type Database = {
         Insert: {
           birthday?: string | null;
           confirmed?: boolean | null;
-          email: string;
+          email?: string | null;
           first_name: string;
           /** Upsert key only: not mass-assignable, a plain insert ignores it. */
           id?: number;
@@ -296,7 +297,7 @@ export type Database = {
         Update: {
           birthday?: string | null;
           confirmed?: boolean | null;
-          email?: string;
+          email?: string | null;
           first_name?: string;
           /** Not mass-assignable: an update ignores it. */
           id?: number;

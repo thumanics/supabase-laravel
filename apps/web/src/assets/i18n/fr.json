@@ -244,8 +244,14 @@
     "studio-payments": "Paiements",
     "studio-accounting": "Comptabilité",
     "studio-branches": "Branches",
+    "studio-roles": "Rôles",
+    "studio-extensions": "Extensions",
+    "studio-functions": "Fonctions",
+    "studio-triggers": "Triggers",
     "studio-features": "Modules de la plateforme",
     "studio-vault": "Coffre de secrets",
+    "studio-api-docs": "Documentation API",
+    "studio-api-keys": "Clés d’API",
     "studio-oauth": "Applications OAuth",
     "studio-auth-hooks": "Hooks d’authentification",
     "studio-identity-providers": "Fournisseurs d’identité"
@@ -935,6 +941,8 @@
       "third_party_issuer_deleted": "Émetteur de jetons tiers supprimé",
       "storage_s3_key_created": "Clé d’accès S3 créée",
       "storage_s3_key_revoked": "Clé d’accès S3 révoquée",
+      "project_api_key_created": "Clé d’API créée",
+      "project_api_key_revoked": "Clé d’API révoquée",
       "ai_assistant_generated": "Proposition de l’assistant IA",
       "ai_assistant_refused": "Demande à l’assistant IA refusée",
       "schema_table_created": "Table créée",
@@ -984,6 +992,7 @@
       "studio_auth_hooks": "Studio : hooks d’authentification",
       "studio_identity_providers": "Studio : fournisseurs d’identité",
       "studio_storage_s3": "Studio : accès S3 du stockage",
+      "studio_api_keys": "Studio : clés d’API",
       "studio_ai_assistant": "Studio : assistant IA"
     },
     "subjects": {
@@ -2542,6 +2551,124 @@
       "submit": "Rechercher",
       "similarity": "Similarité",
       "empty": "Aucun résultat."
+    }
+  },
+  "studio_roles": {
+    "title": "Rôles",
+    "mode_read": "Lecture seule",
+    "mode_write": "Modifications autorisées",
+    "show_system": "Rôles système",
+    "add": "Nouveau rôle",
+    "edit": "Modifier",
+    "drop": "Supprimer",
+    "drop_confirm": "Confirmer la suppression",
+    "name": "Nom",
+    "name_hint": "Minuscules, chiffres et tirets bas",
+    "password": "Mot de passe",
+    "password_hint": "8 caractères au moins ; vide pour aucun",
+    "password_keep": "Vide pour garder l’actuel",
+    "login": "Connexion",
+    "superuser": "Superutilisateur",
+    "createrole": "Créer des rôles",
+    "createdb": "Créer des bases",
+    "bypassrls": "Ignore la RLS",
+    "connection_limit": "Limite de connexions",
+    "limit_hint": "-1 : sans limite",
+    "valid_until": "Valide jusqu’au",
+    "member_of": "Membre de",
+    "current": "application",
+    "create": "Créer",
+    "save": "Enregistrer",
+    "empty": "Aucun rôle.",
+    "protected": {
+      "superuser": "superutilisateur",
+      "system": "système",
+      "application": "application",
+      "reserved": "protégé"
+    }
+  },
+  "studio_extensions": {
+    "title": "Extensions",
+    "mode_read": "Lecture seule",
+    "mode_write": "Modifications autorisées",
+    "search": "Rechercher",
+    "installed_only": "Installées seulement",
+    "schema": "Schéma",
+    "name": "Nom",
+    "state": "État",
+    "version": "Version",
+    "description": "Description",
+    "installed": "Installée",
+    "not_installed": "Disponible",
+    "available": "disponible :",
+    "enable": "Activer",
+    "disable": "Désactiver",
+    "disable_confirm": "Confirmer la désactivation",
+    "empty": "Aucune extension."
+  },
+  "studio_functions": {
+    "title": "Fonctions",
+    "mode_read": "Lecture seule",
+    "mode_write": "Modifications autorisées",
+    "search": "Rechercher",
+    "add": "Nouvelle fonction",
+    "statement": "Instruction CREATE FUNCTION",
+    "statement_hint": "Une seule instruction CREATE [OR REPLACE] FUNCTION ou PROCEDURE, exécutée telle quelle.",
+    "create": "Exécuter",
+    "schema": "Schéma",
+    "name": "Nom",
+    "arguments": "Arguments",
+    "returns": "Retourne",
+    "language": "Langage",
+    "security_definer": "Security definer",
+    "definer": "definer",
+    "volatility": "Volatilité",
+    "procedure": "procédure",
+    "definition": "Définition",
+    "drop": "Supprimer",
+    "drop_confirm": "Confirmer la suppression",
+    "volatilities": {
+      "immutable": "immutable",
+      "stable": "stable",
+      "volatile": "volatile"
+    },
+    "empty": "Aucune fonction."
+  },
+  "studio_triggers": {
+    "title": "Triggers",
+    "mode_read": "Lecture seule",
+    "mode_write": "Modifications autorisées",
+    "search": "Rechercher",
+    "add": "Nouveau trigger",
+    "table": "Table",
+    "name": "Nom",
+    "name_hint": "Minuscules, chiffres et tirets bas",
+    "timing": "Moment",
+    "events": "Événements",
+    "orientation": "Pour chaque",
+    "function": "Fonction",
+    "function_hint": "Fonctions sans argument qui retournent trigger",
+    "no_function": "Aucune fonction de trigger",
+    "state": "État",
+    "toggle": "Activer ou désactiver",
+    "create": "Créer",
+    "drop": "Supprimer",
+    "drop_confirm": "Confirmer la suppression",
+    "empty": "Aucun trigger.",
+    "timings": {
+      "before": "avant",
+      "after": "après",
+      "instead of": "à la place de"
+    },
+    "orientations": {
+      "row": "ligne",
+      "statement": "instruction"
+    },
+    "states": {
+      "enabled": "actif",
+      "disabled": "désactivé",
+      "replica": "réplica seulement",
+      "always": "toujours"
     }
   },
   "studio_policies": {
@@ -5339,6 +5466,115 @@
       "alert_value": "Valeur",
       "alert_unit": "Unité",
       "alert_at": "Date"
+    }
+  },
+  "studio_api_docs": {
+    "title": "Documentation de l’API",
+    "lead": "Les tables et fonctions SQL de l’API de données (/rest/v1), générées depuis sa description OpenAPI, avec des exemples prêts à copier. Remplacez <API_KEY> par une clé du projet ou un jeton d’accès.",
+    "resources": "Ressources",
+    "empty": "L’API de données n’expose encore aucune table ni fonction.",
+    "yes": "oui",
+    "no": "non",
+    "required": "Obligatoire",
+    "optional": "Facultatif",
+    "kind": {
+      "table": "Table",
+      "rpc": "Fonction"
+    },
+    "rpc_help": "Fonction SQL appelée par POST /rpc/{nom} : retourne {{returns}}, {{volatility}}.",
+    "summary": {
+      "url": "URL de l’API de données",
+      "resources": "Ressources",
+      "openapi": "Document OpenAPI",
+      "enabled": "Servi à la racine",
+      "disabled": "Désactivé"
+    },
+    "columns": {
+      "name": "Nom",
+      "type": "Type",
+      "nullable": "Nullable",
+      "default": "Défaut",
+      "description": "Description"
+    },
+    "examples": {
+      "title": "Exemples",
+      "help": "supabase-js et curl, avec l’URL de cette installation.",
+      "copy": "Copier",
+      "copied": "Copié.",
+      "copy_failed": "La copie a échoué.",
+      "js-select": "supabase-js : lecture",
+      "js-insert": "supabase-js : insertion",
+      "js-update": "supabase-js : modification",
+      "js-delete": "supabase-js : suppression",
+      "js-rpc": "supabase-js : appel de la fonction",
+      "curl-select": "curl : lecture",
+      "curl-insert": "curl : insertion",
+      "curl-update": "curl : modification",
+      "curl-delete": "curl : suppression",
+      "curl-rpc": "curl : appel de la fonction"
+    },
+    "errors": {
+      "load": "La description de l’API n’a pas pu être chargée."
+    }
+  },
+  "studio_api_keys": {
+    "title": "Clés d’API",
+    "lead": "Les clés du projet : une clé publiable (sl_pk_) identifie une application cliente, une clé secrète (sl_sk_) sert uniquement aux appels de serveur à serveur. Une clé n’est affichée qu’une fois, à sa création.",
+    "keys": "Clés",
+    "empty": "Aucune clé pour le moment.",
+    "revoke": "Révoquer",
+    "revoked": "Clé révoquée.",
+    "revoke_confirm": "Révoquer la clé « {{name}} » ? Les clients qui l’utilisent seront refusés.",
+    "summary": {
+      "api_url": "URL de l’API",
+      "jwks_url": "URL JWKS",
+      "active": "Clés actives"
+    },
+    "unavailable": {
+      "title": "Aucun projet pour porter des clés",
+      "single_mode": "Les clés d’API appartiennent à un projet du registre. Cette installation ne sert qu’un seul projet (PROJECTS_MODE=single) : aucune clé n’est nécessaire ni vérifiée. Passez en mode registre pour en émettre.",
+      "no_project": "Cette requête n’appartient à aucun projet : ouvrez le studio sur l’hôte d’un projet pour gérer ses clés."
+    },
+    "create": {
+      "title": "Nouvelle clé",
+      "submit": "Créer la clé"
+    },
+    "fields": {
+      "name": "Nom",
+      "kind": "Type",
+      "kind_hint": "Publiable pour les clients, secrète pour les serveurs.",
+      "expires_at": "Expire le",
+      "expires_hint": "Facultatif : la clé cesse de fonctionner à la fin de ce jour."
+    },
+    "kind": {
+      "publishable": "Publiable (sl_pk_)",
+      "secret": "Secrète (sl_sk_)"
+    },
+    "columns": {
+      "prefix": "Préfixe",
+      "created": "Créée",
+      "last_used": "Dernier usage",
+      "status": "État"
+    },
+    "status": {
+      "active": "Active",
+      "expired": "Expirée",
+      "revoked": "Révoquée"
+    },
+    "secret": {
+      "title": "Clé « {{name}} » créée",
+      "intro": "Copiez-la maintenant : elle ne sera plus affichée et seule son empreinte est conservée.",
+      "copy": "Copier",
+      "copied": "Copié.",
+      "copy_failed": "La copie a échoué.",
+      "done": "Je l’ai copiée"
+    },
+    "errors": {
+      "load": "Les clés n’ont pas pu être chargées.",
+      "invalid": "Indiquez un nom et un type, et une date d’expiration future.",
+      "reauthentication_required": "Confirmez votre mot de passe, puis réessayez.",
+      "unavailable": "Cette installation ne sert qu’un seul projet : il n’y a aucune clé à gérer.",
+      "generic": "L’opération a échoué."
     }
   },
   "studio_vault": {

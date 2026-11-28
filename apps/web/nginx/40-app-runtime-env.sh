@@ -46,6 +46,20 @@
 #                          vaut alors /api par défaut.
 #   APP_API_MAX_BODY       taille maximale d'un envoi relayé à l'API (défaut 100m ;
 #                          l'API garde ses propres limites, plus strictes).
+#   APP_REALTIME_UPSTREAM  ex. http://realtime-dev.supabase-realtime:4000 — le
+#                          serveur Supabase Realtime (Phoenix). nginx lui relaie
+#                          /realtime/v1/websocket (vers /socket/websocket, avec
+#                          l'Upgrade WebSocket) et /realtime/v1/api/broadcast
+#                          (vers /api/broadcast) : ce qu'ouvre un client
+#                          @supabase/supabase-js d'origine. Rien d'autre du
+#                          serveur (ni /api/tenants) n'est exposé ; le reste de
+#                          /realtime/v1 reste à l'API. Vide : rien ne change.
+#   APP_REALTIME_TENANT    locataire fixe du serveur (ex. realtime-dev). Le
+#                          serveur lit son locataire dans le premier libellé de
+#                          l'en-tête Host : vide, nginx transmet l'hôte du
+#                          visiteur (un projet par hôte, le locataire est le
+#                          premier libellé de l'hôte du projet) ; renseigné,
+#                          nginx envoie Host: <locataire>.realtime pour tous.
 #   APP_REAL_IP_FROM       adresses ou plages CIDR (IPv4 ou IPv6, séparées par des
 #                          virgules) des proxys placés devant ce conteneur, ex.
 #                          10.0.0.0/8,172.16.0.0/12,192.168.0.0/16 pour Traefik
@@ -103,7 +117,8 @@ entry() {
 PROXY_HTTP=/etc/nginx/app/api-proxy-http.conf
 PROXY_SERVER=/etc/nginx/app/api-proxy-server.conf
 CONSOLE_SERVER=/etc/nginx/app/api-proxy-server-console.conf
-rm -f "$PROXY_HTTP" "$PROXY_SERVER" "$CONSOLE_SERVER"
+REALTIME_SERVER=/etc/nginx/app/api-proxy-server-realtime.conf
+rm -f "$PROXY_HTTP" "$PROXY_SERVER" "$CONSOLE_SERVER" "$REALTIME_SERVER"
 
 # Qui est le visiteur (inclus au niveau http par la configuration nginx, donc
 # toujours écrit) : les proxys de confiance, s'il y en a, et la clé de la
@@ -187,6 +202,59 @@ limit_req_status 429;
 # Des en-têtes déclarés ici : ceux du front (sa CSP) ne s'ajoutent pas aux réponses de l'API.
 add_header X-Content-Type-Options "nosniff" always;
 add_header Strict-Transport-Security \$app_hsts always;
+CONF
+fi
+
+# Supabase Realtime (Phoenix) pour un client @supabase/supabase-js d'origine :
+# deux chemins exacts (`=` passe avant le préfixe ^~ /realtime/v1/ relayé à
+# l'API), rien d'autre du serveur.
+if [ -n "${APP_REALTIME_UPSTREAM:-}" ]; then
+    if ! printf '%s' "$APP_REALTIME_UPSTREAM" | grep -Eq '^https?://[A-Za-z0-9._-]+(:[0-9]+)?$'; then
+        echo "40-app-runtime-env: APP_REALTIME_UPSTREAM invalide (attendu http://hôte:port)" >&2
+        exit 1
+    fi
+    # Le serveur choisit le locataire d'après le premier libellé de Host.
+    realtime_host='$host'
+    if [ -n "${APP_REALTIME_TENANT:-}" ]; then
+        if ! printf '%s' "$APP_REALTIME_TENANT" | grep -Eq '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'; then
+            echo "40-app-runtime-env: APP_REALTIME_TENANT invalide (attendu un libellé d'hôte : a-z, 0-9, tirets)" >&2
+            exit 1
+        fi
+        realtime_host="$APP_REALTIME_TENANT.realtime"
+    fi
+
+    cat > "$REALTIME_SERVER" <<CONF
+    # Généré au démarrage du conteneur par 40-app-runtime-env.sh (APP_REALTIME_UPSTREAM).
+    location = /realtime/v1/websocket {
+        rewrite ^ /socket/websocket break;
+        proxy_pass $APP_REALTIME_UPSTREAM;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $realtime_host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$app_client_scheme;
+        proxy_buffering off;
+        # Une connexion vit longtemps : le client envoie un battement toutes les 25 s.
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+    location = /realtime/v1/api/broadcast {
+        rewrite ^ /api/broadcast break;
+        proxy_pass $APP_REALTIME_UPSTREAM;
+        proxy_http_version 1.1;
+        proxy_set_header Host $realtime_host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$app_client_scheme;
+        proxy_set_header Connection "";
+        client_max_body_size 1m;
+        limit_req zone=api burst=300 nodelay;
+        limit_req_status 429;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Strict-Transport-Security \$app_hsts always;
+    }
 CONF
 fi
 

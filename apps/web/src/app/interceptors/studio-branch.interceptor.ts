@@ -7,7 +7,7 @@ import { StudioBranchService } from '../core/branches/studio-branch.service';
 export const STUDIO_BRANCH_HEADER = 'X-Branch';
 
 /** The only endpoints that may work on a branch (relative to the API base). */
-const BRANCH_AWARE = /^\/studio\/(sql|schema|policies)(\/|$)/;
+const BRANCH_AWARE = /^\/studio\/(sql|schema|policies|extensions|functions|triggers)(\/|$)/;
 
 /** Is the URL one of the Studio endpoints that follow the selected branch? */
 export function followsStudioBranch(url: string): boolean {

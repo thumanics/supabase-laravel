@@ -6,6 +6,7 @@ namespace Tests\Feature\Projects;
 
 use App\Models\Platform\PlatformProject;
 use App\Models\User;
+use App\Projects\Auth\ProjectKeyManager;
 use App\Projects\ConsoleProject;
 use App\Projects\Project;
 use App\Projects\ProjectContext;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Sleep;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
+use SupabaseLaravel\Auth\Services\KeyManager;
 use SupabaseLaravel\Realtime\Facades\Realtime;
 
 /**
@@ -287,6 +289,58 @@ class ProjectRealtimeTest extends ProjectsTestCase
 
         $this->assertSame(0, Artisan::call('projects:realtime-tenant', ['ref' => $this->c->ref, '--off' => true]));
         $this->assertFalse($this->context()->run($this->project($this->c), fn (): bool => app(PhoenixRealtime::class)->enabled()));
+    }
+
+    public function test_the_tenant_of_a_project_gets_its_jwks_and_an_anon_key_of_its_own(): void
+    {
+        app(ProjectSecrets::class)->put($this->a->id, ProjectSecrets::JWT_KEYS, app(ProjectKeyManager::class)->newKeyring());
+        $kids = $this->context()->run($this->project($this->a), fn (): array => array_column(app(KeyManager::class)->jwks()['keys'], 'kid'));
+        $this->assertNotEmpty($kids);
+        $this->assertNotSame(array_column(app(KeyManager::class)->jwks()['keys'], 'kid'), $kids, 'not the keys of the installation');
+
+        // Run again on a project with a tenant, the command keeps it.
+        $this->assertSame(0, Artisan::call('projects:realtime-tenant', ['ref' => $this->a->ref, '--sync' => true, '--anon-key' => true]));
+        $output = Artisan::output();
+        $this->assertSame('tenant-a', $this->a->refresh()->realtime_tenant);
+        $this->assertStringContainsString('Tenant tenant-a updated', $output);
+        $this->assertStringContainsString('No host of the project starts with tenant-a', $output);
+
+        $put = null;
+        foreach (Http::recorded() as [$request]) {
+            /** @var Request $request */
+            $this->assertSame('http://phoenix.test:4000/api/tenants/tenant-a', $request->url());
+            $this->assertTrue(self::signedWith(substr($request->header('Authorization')[0] ?? '', 7), self::INSTALLATION_SECRET), 'the administration API of the server, never the secret of the project');
+            $put = $request->method() === 'PUT' ? $request : $put;
+        }
+
+        $this->assertNotNull($put);
+        $this->assertArrayNotHasKey('jwt_secret', $put->data()['tenant']);
+        $this->assertSame($kids, array_column($put->data()['tenant']['jwt_jwks']['keys'], 'kid'));
+
+        preg_match('/(eyJ[\w-]+\.[\w-]+\.[\w-]+)/', $output, $match);
+        $this->assertNotEmpty($match, 'the anon key is printed');
+        $this->assertTrue(self::signedWith($match[1], self::SECRET_A));
+        $this->assertSame(['role' => 'anon', 'ref' => $this->a->ref], array_intersect_key(self::claims($match[1]), ['role' => 0, 'ref' => 0]));
+        $this->assertFalse(self::signedWith($match[1], self::INSTALLATION_SECRET));
+    }
+
+    public function test_the_anon_key_as_the_key_of_a_stock_client_is_answered_like_no_key_on_a_project_host(): void
+    {
+        $anon = $this->context()->run($this->project($this->a), fn (): string => app(PhoenixRealtime::class)->anonKey());
+        $this->atHost(self::HOST_A);
+
+        // Signed out, supabase-js sends its key as `apikey` and as the bearer.
+        foreach (['/rest/v1/chat_messages?select=id', '/auth/v1/settings', '/storage/v1/bucket'] as $uri) {
+            $bare = $this->getJson($uri)->status();
+            $this->app['auth']->forgetGuards();
+            $this->assertSame($bare, $this->getJson($uri, ['apikey' => $anon, 'Authorization' => 'Bearer '.$anon])->status(), $uri);
+            $this->app['auth']->forgetGuards();
+        }
+
+        // A project that requires a key of its own refuses it, like no key: the doc gives the other way.
+        config(['projects.api_keys.required' => true]);
+        $this->getJson('/rest/v1/chat_messages?select=id', ['apikey' => $anon, 'Authorization' => 'Bearer '.$anon])
+            ->assertUnauthorized()->assertJsonPath('code', 'api_key_required');
     }
 
     public function test_single_mode_is_the_listener_as_before(): void

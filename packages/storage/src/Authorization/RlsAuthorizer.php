@@ -33,6 +33,9 @@ use WeakMap;
  *   is attempted inside a savepoint that is always rolled back.
  * - Bucket administration stays an application rule (AdminResolver); the
  *   storage_buckets policies enforce the same rule in the database.
+ * - Without a user, only the service writes and manages buckets: a role that
+ *   bypasses row level security (`service_role`, which the application's
+ *   `rls` middleware takes for a verified secret key), as in Supabase.
  *
  * Fail closed: outside of a role switched context (rls middleware missing or
  * the rls package disabled), the connection role owns the tables and would
@@ -57,15 +60,31 @@ class RlsAuthorizer implements StorageAuthorizer
      */
     private WeakMap $roleContexts;
 
+    /**
+     * Whether that role bypasses row level security, per transaction.
+     *
+     * @var WeakMap<DatabaseTransactionRecord, bool>
+     */
+    private WeakMap $serviceContexts;
+
     private bool $reported = false;
 
     public function __construct(private readonly AdminResolver $admins)
     {
         $this->roleContexts = new WeakMap;
+        $this->serviceContexts = new WeakMap;
     }
 
+    /**
+     * An administrator, or the service (no user, under a role that bypasses
+     * row level security: Supabase's `service_role`).
+     */
     public function canManageBuckets(?Authenticatable $user): bool
     {
+        if ($user === null) {
+            return $this->underServiceRole();
+        }
+
         return $this->admins->isAdmin($user) && $this->underRoleContext();
     }
 
@@ -82,7 +101,11 @@ class RlsAuthorizer implements StorageAuthorizer
      */
     public function canCreateObject(?Authenticatable $user, Bucket $bucket, string $name): bool
     {
-        if ($user === null || ! $this->underRoleContext()) {
+        if ($user === null) {
+            return $this->underServiceRole();
+        }
+
+        if (! $this->underRoleContext()) {
             return false;
         }
 
@@ -102,7 +125,11 @@ class RlsAuthorizer implements StorageAuthorizer
 
     public function canUpdateObject(?Authenticatable $user, StorageObject $object): bool
     {
-        if ($user === null || ! $this->underRoleContext()) {
+        if ($user === null) {
+            return $this->underServiceRole();
+        }
+
+        if (! $this->underRoleContext()) {
             return false;
         }
 
@@ -113,7 +140,11 @@ class RlsAuthorizer implements StorageAuthorizer
 
     public function canDeleteObject(?Authenticatable $user, StorageObject $object): bool
     {
-        if ($user === null || ! $this->underRoleContext()) {
+        if ($user === null) {
+            return $this->underServiceRole();
+        }
+
+        if (! $this->underRoleContext()) {
             return false;
         }
 
@@ -159,6 +190,36 @@ class RlsAuthorizer implements StorageAuthorizer
         }
 
         return $switched;
+    }
+
+    /**
+     * True when the switched role bypasses row level security: the
+     * `service_role` the rls middleware takes for a verified secret key
+     * without a user (Supabase's service key writes and manages buckets
+     * whatever the policies). Without a user, nothing else writes. Asked
+     * once per transaction, like the role context.
+     */
+    private function underServiceRole(): bool
+    {
+        if (! $this->underRoleContext()) {
+            return false;
+        }
+
+        $connection = $this->connection();
+        $transaction = $this->currentTransaction($connection);
+
+        if ($transaction !== null && isset($this->serviceContexts[$transaction])) {
+            return $this->serviceContexts[$transaction];
+        }
+
+        $row = $connection->selectOne('select rolbypassrls as bypass from pg_roles where rolname = current_user');
+        $bypass = is_object($row) && (bool) (((array) $row)['bypass'] ?? false);
+
+        if ($transaction !== null) {
+            $this->serviceContexts[$transaction] = $bypass;
+        }
+
+        return $bypass;
     }
 
     /**

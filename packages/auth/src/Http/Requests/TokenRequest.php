@@ -20,6 +20,11 @@ class TokenRequest extends FormRequest
 
         return match ($grant) {
             'refresh_token' => ['refresh_token' => ['required', 'string', 'max:255']],
+            // Checked by the controller, with the answer of GoTrue when one is empty.
+            'pkce' => [
+                'auth_code' => ['nullable', 'string', 'max:255'],
+                'code_verifier' => ['nullable', 'string', 'max:255'],
+            ],
             default => [
                 'email' => ['required', 'email', 'max:255'],
                 'password' => ['required', 'string', 'max:1024'],
@@ -32,7 +37,7 @@ class TokenRequest extends FormRequest
     {
         $grant = (string) ($this->query('grant_type') ?: $this->input('grant_type', 'password'));
 
-        return in_array($grant, ['password', 'refresh_token'], true) ? $grant : 'invalid';
+        return in_array($grant, ['password', 'refresh_token', 'pkce'], true) ? $grant : 'invalid';
     }
 
     protected function prepareForValidation(): void

@@ -3,6 +3,7 @@
 namespace SupabaseLaravel\Auth\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use SupabaseLaravel\Auth\Services\PkceService;
 
 class MagicLinkRequest extends FormRequest
 {
@@ -16,7 +17,7 @@ class MagicLinkRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['email' => ['required', 'email', 'max:255']];
+        return ['email' => ['required', 'email', 'max:255']] + PkceService::rules();
     }
 
     /**

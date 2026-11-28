@@ -58,6 +58,9 @@ Chaque méthode résout en `{ data, error }` et ne rejette jamais pour une erreu
 
 ```ts
 await supabase.auth.signInWithPassword({ email, password });
+await supabase.auth.signUp({ email, password, options: { emailRedirectTo } }); // session: null avant confirmation
+await supabase.auth.signInAnonymously();                            // une fois autorisé par un administrateur
+await supabase.auth.resetPasswordForEmail(email, { redirectTo });
 await supabase.auth.signInWithOtp({ email });                       // lien magique
 await supabase.auth.signInWithOtp({ phone: '+33600000000' });       // code SMS
 await supabase.auth.verifyOtp({ type: 'sms', phone, token });
@@ -73,6 +76,8 @@ const sub = supabase.auth.onAuthStateChange((event, session) => { /* INITIAL_SES
 sub.data.subscription.unsubscribe();
 await supabase.auth.signOut({ scope: 'global' }); // local | global | others
 ```
+
+PKCE : `createClient(url, { auth: { flowType: 'pkce' } })` envoie un `code_challenge` S256 avec `signUp`, `signInWithOtp({ email })`, `resetPasswordForEmail` et `signInWithOAuth` (désormais asynchrone, comme dans supabase-js) et garde le vérificateur dans `storage`. Le lien de l'e-mail revient sur l'URL de redirection avec `?code=` : `await supabase.auth.exchangeCodeForSession(code)` ouvre la session (`PASSWORD_RECOVERY` pour une récupération, puis choisir le mot de passe).
 
 La session (JWT d'accès + refresh token rotatif) vit dans `localStorage` côté navigateur, en mémoire ailleurs. Elle est renouvelée `refreshMargin` secondes (60 par défaut) avant l'expiration, par un minuteur et à la demande par `getSession()` ; les renouvellements simultanés partagent une seule requête. Un refresh token refusé met fin à la session (`SIGNED_OUT`) ; un serveur injoignable la conserve et réessaie.
 
@@ -167,7 +172,7 @@ cd apps/api && php artisan rest:openapi --types=../../mon-app/src/database.types
 
 ## Différences avec supabase-js
 
-- **Pas de `signUp`, `updateUser`, `resetPasswordForEmail`** : `/auth/v1` n'a pas ces routes. Les comptes se créent par invitation (`auth.admin.inviteUserByEmail`, puis `verifyOtp({ type: 'invite' })`) ou par l'application.
+- **Pas encore de `updateUser`** (le serveur a PUT /auth/v1/user). Les comptes se créent aussi par invitation (`auth.admin.inviteUserByEmail`, puis `verifyOtp({ type: 'invite' })`) ou par l'application.
 - **Sessions par jeton.** L'app Angular utilise le cookie de session HttpOnly ; cette bibliothèque utilise des jetons (`/auth/v1/token`), comme un client mobile. Sans session, aucun en-tête `Authorization` n'est envoyé (la clé anonyme n'est jamais envoyée en Bearer).
 - **Sous-ensemble de l'API de données.** Filtres, `order`, `limit`, relations embarquées dans `select`, `count`, upserts : oui. Filtres sur ressource embarquée, `!inner`, agrégats, plein texte et opérateurs tableaux/intervalles : non (`PGRST100`). `rpc()` ne sert que les fonctions virtuelles de similarité `match_{table}`.
 - **Temps réel** à la façon de la plateforme : canaux `kind: 'room' | 'private'`, messages entre clients par le relais REST (un client ne publie pas sur le socket), présence native.

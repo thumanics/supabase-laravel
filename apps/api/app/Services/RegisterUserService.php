@@ -10,7 +10,11 @@ use Illuminate\Support\Str;
 
 class RegisterUserService
 {
-    public function createUser(array $data): User
+    /**
+     * `$sendVerification` false: the caller sends the confirmation e-mail
+     * itself (the GoTrue link of a sign-up asked with a PKCE challenge).
+     */
+    public function createUser(array $data, bool $sendVerification = true): User
     {
         $uuid = (string) Str::uuid();
         $user = User::create([
@@ -22,7 +26,9 @@ class RegisterUserService
             'password' => Hash::make($data['password']),
         ]);
 
-        GenerateLinkController::sendEmailVerify($user, 'fr');
+        if ($sendVerification) {
+            GenerateLinkController::sendEmailVerify($user, 'fr');
+        }
         $this->setDefaultLanguages($user);
         $user->assignRole('user');
 

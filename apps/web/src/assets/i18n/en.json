@@ -244,8 +244,14 @@
     "studio-payments": "Payments",
     "studio-accounting": "Accounting",
     "studio-branches": "Branches",
+    "studio-roles": "Roles",
+    "studio-extensions": "Extensions",
+    "studio-functions": "Functions",
+    "studio-triggers": "Triggers",
     "studio-features": "Platform features",
     "studio-vault": "Secrets vault",
+    "studio-api-docs": "API docs",
+    "studio-api-keys": "API keys",
     "studio-oauth": "OAuth applications",
     "studio-auth-hooks": "Auth hooks",
     "studio-identity-providers": "Identity providers"
@@ -936,6 +942,8 @@
       "third_party_issuer_deleted": "Third-party token issuer removed",
       "storage_s3_key_created": "S3 access key created",
       "storage_s3_key_revoked": "S3 access key revoked",
+      "project_api_key_created": "API key created",
+      "project_api_key_revoked": "API key revoked",
       "ai_assistant_generated": "AI assistant proposal",
       "ai_assistant_refused": "AI assistant request refused",
       "schema_table_created": "Table created",
@@ -985,6 +993,7 @@
       "studio_auth_hooks": "Studio: auth hooks",
       "studio_identity_providers": "Studio: identity providers",
       "studio_storage_s3": "Studio: storage S3 access",
+      "studio_api_keys": "Studio: API keys",
       "studio_ai_assistant": "Studio: AI assistant"
     },
     "subjects": {
@@ -2543,6 +2552,124 @@
       "submit": "Search",
       "similarity": "Similarity",
       "empty": "No result."
+    }
+  },
+  "studio_roles": {
+    "title": "Roles",
+    "mode_read": "Read only",
+    "mode_write": "Changes allowed",
+    "show_system": "System roles",
+    "add": "New role",
+    "edit": "Edit",
+    "drop": "Drop",
+    "drop_confirm": "Confirm drop",
+    "name": "Name",
+    "name_hint": "Lower case letters, digits and underscores",
+    "password": "Password",
+    "password_hint": "At least 8 characters; leave empty for none",
+    "password_keep": "Leave empty to keep the current one",
+    "login": "Login",
+    "superuser": "Superuser",
+    "createrole": "Create roles",
+    "createdb": "Create databases",
+    "bypassrls": "Bypass RLS",
+    "connection_limit": "Connection limit",
+    "limit_hint": "-1: no limit",
+    "valid_until": "Valid until",
+    "member_of": "Member of",
+    "current": "application",
+    "create": "Create",
+    "save": "Save",
+    "empty": "No role.",
+    "protected": {
+      "superuser": "superuser",
+      "system": "system",
+      "application": "application",
+      "reserved": "protected"
+    }
+  },
+  "studio_extensions": {
+    "title": "Extensions",
+    "mode_read": "Read only",
+    "mode_write": "Changes allowed",
+    "search": "Search",
+    "installed_only": "Installed only",
+    "schema": "Schema",
+    "name": "Name",
+    "state": "State",
+    "version": "Version",
+    "description": "Description",
+    "installed": "Installed",
+    "not_installed": "Available",
+    "available": "available:",
+    "enable": "Enable",
+    "disable": "Disable",
+    "disable_confirm": "Confirm disable",
+    "empty": "No extension."
+  },
+  "studio_functions": {
+    "title": "Functions",
+    "mode_read": "Read only",
+    "mode_write": "Changes allowed",
+    "search": "Search",
+    "add": "New function",
+    "statement": "CREATE FUNCTION statement",
+    "statement_hint": "One CREATE [OR REPLACE] FUNCTION or PROCEDURE statement, run as written.",
+    "create": "Run",
+    "schema": "Schema",
+    "name": "Name",
+    "arguments": "Arguments",
+    "returns": "Returns",
+    "language": "Language",
+    "security_definer": "Security definer",
+    "definer": "definer",
+    "volatility": "Volatility",
+    "procedure": "procedure",
+    "definition": "Definition",
+    "drop": "Drop",
+    "drop_confirm": "Confirm drop",
+    "volatilities": {
+      "immutable": "immutable",
+      "stable": "stable",
+      "volatile": "volatile"
+    },
+    "empty": "No function."
+  },
+  "studio_triggers": {
+    "title": "Triggers",
+    "mode_read": "Read only",
+    "mode_write": "Changes allowed",
+    "search": "Search",
+    "add": "New trigger",
+    "table": "Table",
+    "name": "Name",
+    "name_hint": "Lower case letters, digits and underscores",
+    "timing": "Timing",
+    "events": "Events",
+    "orientation": "For each",
+    "function": "Function",
+    "function_hint": "Functions without argument that return trigger",
+    "no_function": "No trigger function",
+    "state": "State",
+    "toggle": "Enable or disable",
+    "create": "Create",
+    "drop": "Drop",
+    "drop_confirm": "Confirm drop",
+    "empty": "No trigger.",
+    "timings": {
+      "before": "before",
+      "after": "after",
+      "instead of": "instead of"
+    },
+    "orientations": {
+      "row": "row",
+      "statement": "statement"
+    },
+    "states": {
+      "enabled": "enabled",
+      "disabled": "disabled",
+      "replica": "replica only",
+      "always": "always"
     }
   },
   "studio_policies": {
@@ -5340,6 +5467,115 @@
       "alert_value": "Value",
       "alert_unit": "Unit",
       "alert_at": "Date"
+    }
+  },
+  "studio_api_docs": {
+    "title": "API docs",
+    "lead": "The tables and SQL functions of the Data API (/rest/v1), generated from its OpenAPI description, with ready-to-copy examples. Replace <API_KEY> with a key of the project or with an access token.",
+    "resources": "Resources",
+    "empty": "The Data API exposes no table or function yet.",
+    "yes": "yes",
+    "no": "no",
+    "required": "Required",
+    "optional": "Optional",
+    "kind": {
+      "table": "Table",
+      "rpc": "Function"
+    },
+    "rpc_help": "SQL function called with POST /rpc/{name}: returns {{returns}}, {{volatility}}.",
+    "summary": {
+      "url": "Data API URL",
+      "resources": "Resources",
+      "openapi": "OpenAPI document",
+      "enabled": "Served at the root",
+      "disabled": "Disabled"
+    },
+    "columns": {
+      "name": "Name",
+      "type": "Type",
+      "nullable": "Nullable",
+      "default": "Default",
+      "description": "Description"
+    },
+    "examples": {
+      "title": "Examples",
+      "help": "supabase-js and curl, with the URL of this installation.",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "copy_failed": "Copy failed.",
+      "js-select": "supabase-js: read",
+      "js-insert": "supabase-js: insert",
+      "js-update": "supabase-js: update",
+      "js-delete": "supabase-js: delete",
+      "js-rpc": "supabase-js: call the function",
+      "curl-select": "curl: read",
+      "curl-insert": "curl: insert",
+      "curl-update": "curl: update",
+      "curl-delete": "curl: delete",
+      "curl-rpc": "curl: call the function"
+    },
+    "errors": {
+      "load": "The API description could not be loaded."
+    }
+  },
+  "studio_api_keys": {
+    "title": "API keys",
+    "lead": "The keys of the project: a publishable key (sl_pk_) identifies a client app, a secret key (sl_sk_) is for server to server calls only. A key is shown once, when it is created.",
+    "keys": "Keys",
+    "empty": "No key yet.",
+    "revoke": "Revoke",
+    "revoked": "Key revoked.",
+    "revoke_confirm": "Revoke the key \"{{name}}\"? The clients that use it will be refused.",
+    "summary": {
+      "api_url": "API URL",
+      "jwks_url": "JWKS URL",
+      "active": "Active keys"
+    },
+    "unavailable": {
+      "title": "No project to hold keys",
+      "single_mode": "API keys belong to a project of the registry. This installation serves a single project (PROJECTS_MODE=single), so no key is needed or checked: switch to the registry mode to issue some.",
+      "no_project": "This request belongs to no project: open the studio on the host of a project to manage its keys."
+    },
+    "create": {
+      "title": "New key",
+      "submit": "Create the key"
+    },
+    "fields": {
+      "name": "Name",
+      "kind": "Kind",
+      "kind_hint": "Publishable for clients, secret for servers.",
+      "expires_at": "Expires on",
+      "expires_hint": "Optional: the key stops working at the end of this day."
+    },
+    "kind": {
+      "publishable": "Publishable (sl_pk_)",
+      "secret": "Secret (sl_sk_)"
+    },
+    "columns": {
+      "prefix": "Prefix",
+      "created": "Created",
+      "last_used": "Last used",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    },
+    "secret": {
+      "title": "Key \"{{name}}\" created",
+      "intro": "Copy it now: it is not shown again and only its fingerprint is kept.",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "copy_failed": "Copy failed.",
+      "done": "I have copied it"
+    },
+    "errors": {
+      "load": "The keys could not be loaded.",
+      "invalid": "Give a name and a kind, and an expiry date in the future.",
+      "reauthentication_required": "Confirm your password, then try again.",
+      "unavailable": "This installation serves a single project: there is no key to manage.",
+      "generic": "The operation failed."
     }
   },
   "studio_vault": {

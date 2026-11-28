@@ -61,13 +61,22 @@ return [
     | (`realtime-dev.…`). `ws_url`: what the browser opens, e.g.
     | ws://realtime-dev.example.org:4000/socket - its first label must be the
     | tenant too. `jwt_secret`: the API_JWT_SECRET of the server.
+    |
+    | `tenant`: the name of the tenant of the installation on the server
+    | (empty: the first label of `host`, else of `url`). `admin_secret`: what
+    | signs the calls to its administration API (/api/tenants, the
+    | API_JWT_SECRET of the server; empty: `jwt_secret`), used to push the
+    | JWKS of the API to a tenant (realtime:phoenix-tenant,
+    | projects:realtime-tenant --sync).
     */
     'phoenix' => [
         'enabled' => (bool) env('CHAT_PHOENIX_ENABLED', false),
         'url' => env('CHAT_PHOENIX_URL', ''),
         'host' => env('CHAT_PHOENIX_HOST', ''),
         'ws_url' => env('CHAT_PHOENIX_WS_URL', ''),
+        'tenant' => env('CHAT_PHOENIX_TENANT', ''),
         'jwt_secret' => env('CHAT_PHOENIX_JWT_SECRET', ''),
+        'admin_secret' => env('CHAT_PHOENIX_ADMIN_SECRET', ''),
         'token_ttl' => (int) env('CHAT_PHOENIX_TOKEN_TTL', 600),
         'timeout' => (int) env('CHAT_PHOENIX_TIMEOUT', 3),
     ],

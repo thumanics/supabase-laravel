@@ -36,6 +36,16 @@ class FunctionRegistry
     }
 
     /**
+     * Every declared function, in declaration order.
+     *
+     * @return list<FunctionDefinition>
+     */
+    public function all(): array
+    {
+        return array_values($this->definitions);
+    }
+
+    /**
      * Functions reachable without an account (the role is then `anon`).
      *
      * @return list<string>

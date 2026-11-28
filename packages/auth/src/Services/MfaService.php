@@ -246,12 +246,19 @@ class MfaService
             && app(WebAuthnFactor::class)->verify($user, $response);
     }
 
-    public function unenroll(MfaFactor $factor): void
+    /**
+     * `$by`: the administrator who removed the factor of somebody else.
+     */
+    public function unenroll(MfaFactor $factor, ?Authenticatable $by = null): void
     {
         $factor->delete();
 
         FactorUnenrolled::dispatch($factor);
-        $this->audit->log(AuditLogger::MFA_UNENROLLED, $factor->user, null, ['factor_id' => $factor->id, 'type' => $factor->type]);
+        $this->audit->log(AuditLogger::MFA_UNENROLLED, $factor->user, null, array_filter([
+            'factor_id' => $factor->id,
+            'type' => $factor->type,
+            'by' => $by?->getAuthIdentifier(),
+        ], static fn (mixed $value): bool => $value !== null));
     }
 
     /**

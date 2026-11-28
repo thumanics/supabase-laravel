@@ -47,7 +47,7 @@ class BucketController extends Controller
             $bucket->forceFill(array_merge([
                 'id' => $id,
                 'name' => $request->bucketName(),
-                'owner_id' => (string) $request->user()?->getAuthIdentifier(),
+                'owner_id' => $request->user() !== null ? (string) $request->user()->getAuthIdentifier() : null,
                 'public' => false,
             ], $request->bucketAttributes()))->save();
         } catch (QueryException $e) {

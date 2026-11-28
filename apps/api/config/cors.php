@@ -31,6 +31,20 @@ $corsOrigins = static function (string $default): array {
     )));
 };
 
+/*
+| Response headers the Supabase clients read across origins (packages/storage
+| adds its own: ETag, Location, Upload-*, Tus-*):
+| - Data API: `Content-Range` (row count of `Prefer: count=exact`),
+|   `Preference-Applied`, `Content-Profile` (schema that answered) and
+|   `Location` (insert with `return=headers-only`);
+| - Auth admin: `X-Total-Count` and `Link` (auth.admin.listUsers pages);
+| - every limiter: `Retry-After`.
+| The other Supabase paths (auth/v1, storage/v1, graphql/v1, realtime/v1,
+| sync/v1, vector/v1) are added to `paths` by their packages at boot, and
+| the origins of a hosted project replace `allowed_origins` (ProjectContext).
+*/
+$exposedHeaders = ['Content-Range', 'Preference-Applied', 'Content-Profile', 'Location', 'X-Total-Count', 'Link', 'Retry-After'];
+
 if (config('app.env') === 'production') {
     return [
         'paths' => ['api/*', 'rest/*', 'documents/*'],
@@ -38,8 +52,7 @@ if (config('app.env') === 'production') {
         'allowed_origins' => $corsOrigins('http://localhost:4200'),
         'allowed_origins_patterns' => [],
         'allowed_headers' => ['*'],
-        // Data API: row count of `Prefer: count=exact` (supabase-js / DataClient).
-        'exposed_headers' => ['Content-Range'],
+        'exposed_headers' => $exposedHeaders,
         'max_age' => 0,
         'supports_credentials' => true,
     ];
@@ -51,8 +64,7 @@ return [
     'allowed_origins' => ['http://localhost:4200', 'http://127.0.0.1:4200', 'http://192.168.1.13'],
     'allowed_origins_patterns' => [],
     'allowed_headers' => ['*'],
-    // Data API: row count of `Prefer: count=exact` (supabase-js / DataClient).
-    'exposed_headers' => ['Content-Range'],
+    'exposed_headers' => $exposedHeaders,
     'max_age' => 86400,
     'supports_credentials' => true,
 ];

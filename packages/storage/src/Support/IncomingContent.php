@@ -142,9 +142,11 @@ final class IncomingContent
     }
 
     /**
+     * Custom metadata sent as JSON (or base64 of JSON).
+     *
      * @return array<string, mixed>|null
      */
-    private static function decodeMetadata(mixed $value): ?array
+    public static function decodeMetadata(mixed $value): ?array
     {
         if (! is_string($value) || $value === '') {
             return null;

@@ -9,11 +9,13 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 use SupabaseLaravel\Rls\Contracts\ClaimsProvider;
 use SupabaseLaravel\Rls\Exceptions\InvalidRoleException;
 use SupabaseLaravel\Rls\Exceptions\UnsupportedDriverException;
 use SupabaseLaravel\Rls\Schema\PolicyBuilder;
 use SupabaseLaravel\Rls\Schema\RlsSchema;
+use SupabaseLaravel\Rls\Support\RoleSettings;
 use Throwable;
 
 /**
@@ -173,21 +175,24 @@ class RlsManager
      * @param  array<string, mixed>  $claims
      * @param  Closure(): T  $callback
      * @param  (Closure(T): bool)|null  $shouldRollback  decides, from the callback result, whether to roll back instead of committing
+     * @param  array<string, string>  $settings  transaction-local settings of the role (roleSettings()), set with it
      * @return T
      */
-    public function as(string $role, array $claims, Closure $callback, ?Closure $shouldRollback = null): mixed
+    public function as(string $role, array $claims, Closure $callback, ?Closure $shouldRollback = null, array $settings = []): mixed
     {
         if (! $this->isActive()) {
             return $callback();
         }
 
         $connection = $this->connection();
-        $context = new RlsContext($this->assertRole($role), $claims + ['role' => $role]);
+        $context = new RlsContext($this->assertRole($role), $claims + ['role' => $role], $this->assertSettings($settings));
 
         $connection->beginTransaction();
         $this->stack[] = $context;
+        $previous = [];
 
         try {
+            $previous = $this->capture($connection, $context);
             $this->apply($connection, $context);
             $result = $callback();
         } catch (Throwable $exception) {
@@ -202,13 +207,34 @@ class RlsManager
 
         if ($shouldRollback !== null && $shouldRollback($result)) {
             $connection->rollBack();
+            $previous = [];
         } else {
             $connection->commit();
         }
 
-        $this->restore($connection);
+        $this->restore($connection, $previous);
 
         return $result;
+    }
+
+    /**
+     * The transaction-local settings that come with a role key ('anon',
+     * 'authenticated', 'service'): its timeouts from `rls.role_timeouts`.
+     *
+     * @return array<string, string>
+     */
+    public function roleSettings(string $key): array
+    {
+        return RoleSettings::of($this->config, $key);
+    }
+
+    /**
+     * A setting the current context applied (e.g. 'statement_timeout'), or
+     * null when there is no context or it leaves that setting alone.
+     */
+    public function currentSetting(string $name): ?string
+    {
+        return $this->current()?->settings[$name] ?? null;
     }
 
     /**
@@ -351,7 +377,71 @@ class RlsManager
     protected function apply(ConnectionInterface $connection, RlsContext $context): void
     {
         $connection->unprepared(sprintf('SET LOCAL ROLE "%s"', $context->role));
-        $connection->select('select set_config(?, ?, true)', [self::CLAIMS_SETTING, $context->claimsJson()]);
+        $this->setLocal($connection, [self::CLAIMS_SETTING => $context->claimsJson()] + $context->settings);
+    }
+
+    /**
+     * The values the context's settings have before it applies them, when
+     * the context opens a savepoint inside an outer transaction: releasing
+     * the savepoint keeps SET LOCAL values, so restore() puts these back.
+     * A context that opens the transaction needs nothing (COMMIT drops them).
+     *
+     * @return array<string, string>
+     */
+    protected function capture(ConnectionInterface $connection, RlsContext $context): array
+    {
+        if ($context->settings === [] || $connection->transactionLevel() <= 1) {
+            return [];
+        }
+
+        $names = array_keys($context->settings);
+        $columns = implode(', ', array_map(fn (int $index): string => "pg_catalog.current_setting(?) as s{$index}", array_keys($names)));
+        $row = (array) $connection->selectOne("select {$columns}", $names);
+        $previous = [];
+
+        foreach ($names as $index => $name) {
+            $previous[$name] = (string) ($row["s{$index}"] ?? '');
+        }
+
+        return $previous;
+    }
+
+    /**
+     * @param  array<string, string>  $settings
+     */
+    protected function setLocal(ConnectionInterface $connection, array $settings): void
+    {
+        if ($settings === []) {
+            return;
+        }
+
+        $calls = implode(', ', array_fill(0, count($settings), 'set_config(?, ?, true)'));
+        $bindings = [];
+
+        foreach ($settings as $name => $value) {
+            array_push($bindings, $name, $value);
+        }
+
+        $connection->select("select {$calls}", $bindings);
+    }
+
+    /**
+     * Only the settings RoleSettings knows, with a duration as value.
+     *
+     * @param  array<string, string>  $settings
+     * @return array<string, string>
+     */
+    protected function assertSettings(array $settings): array
+    {
+        foreach ($settings as $name => $value) {
+            if (! in_array($name, RoleSettings::NAMES, true)) {
+                throw new InvalidArgumentException("Setting [{$name}] cannot come with an RLS role.");
+            }
+
+            $settings[$name] = RoleSettings::duration($name, $value);
+        }
+
+        return $settings;
     }
 
     /**
@@ -359,12 +449,16 @@ class RlsManager
      * (savepoint released), SET LOCAL values survive, so either re-apply the
      * enclosing context or reset explicitly. Outside a transaction PostgreSQL
      * already dropped them.
+     *
+     * @param  array<string, string>  $previous  the settings to put back (capture())
      */
-    protected function restore(ConnectionInterface $connection): void
+    protected function restore(ConnectionInterface $connection, array $previous = []): void
     {
         if ($connection->transactionLevel() <= 0) {
             return;
         }
+
+        $this->setLocal($connection, $previous);
 
         if (($outer = $this->current()) !== null) {
             $this->apply($connection, $outer);

@@ -55,6 +55,10 @@ services:
       PGBACKREST_PG1_SOCKET_PATH: /var/run/postgresql
       PGBACKREST_REPO1_PATH: /var/lib/pgbackrest
       PGBACKREST_REPO1_RETENTION_FULL: '${BACKUP_RETENTION_FULL:-2}'
+      # Encryption of the repository: chosen before the stanza exists
+      # (scripts/pgbackrest-cipher.sh drops them when empty or `none`).
+      PGBACKREST_REPO1_CIPHER_TYPE: ${PGBACKREST_REPO1_CIPHER_TYPE:-none}
+      PGBACKREST_REPO1_CIPHER_PASS: ${PGBACKREST_REPO1_CIPHER_PASS:-}
       PGBACKREST_LOG_LEVEL_CONSOLE: info
       PGBACKREST_LOG_LEVEL_FILE: 'off'
       PGBACKREST_START_FAST: 'y'
@@ -131,6 +135,10 @@ services:
       PGBACKREST_PG1_USER: ${POSTGRES_USER:-postgres}
       PGBACKREST_REPO1_PATH: /var/lib/pgbackrest
       PGBACKREST_REPO1_RETENTION_FULL: '${BACKUP_RETENTION_FULL:-2}'
+      # Encryption of the repository: chosen before the stanza exists
+      # (scripts/pgbackrest-cipher.sh drops them when empty or `none`).
+      PGBACKREST_REPO1_CIPHER_TYPE: ${PGBACKREST_REPO1_CIPHER_TYPE:-none}
+      PGBACKREST_REPO1_CIPHER_PASS: ${PGBACKREST_REPO1_CIPHER_PASS:-}
       PGBACKREST_LOG_LEVEL_CONSOLE: info
       PGBACKREST_LOG_LEVEL_FILE: 'off'
       PGBACKREST_START_FAST: 'y'

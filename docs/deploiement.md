@@ -125,24 +125,80 @@ toujours.
 | `BACKUP_ARCHIVE_PASSWORD` | à fournir (ou Studio › Sauvegardes) | Chiffre le zip de `backup:run` (AES-256). Sans lui, l'archive est lisible par quiconque atteint le disque de sauvegarde ; en production, `backup:run` l'écrit en avertissement dans les journaux à chaque passage. Le garder hors du serveur : il faut celui du moment de la sauvegarde pour restaurer ([`RESTAURATION.md`](RESTAURATION.md)). |
 
 **Chiffrer le dépôt pgBackRest** (`apps/api/production/postgres-ha`). Le dépôt
-(sauvegardes de base et WAL) n'est pas chiffré par défaut. pgBackRest lit ses
-options dans l'environnement : ajouter aux services `postgres` **et**
-`postgres-backup` de `postgres-ha/docker-compose.yaml`
+(sauvegardes de base et WAL) n'est pas chiffré par défaut. Deux variables du
+`.env` de la pile, transmises par le compose aux services `postgres` et
+`postgres-backup` (et donc à `restore-pitr.sh`) :
 
-```yaml
-PGBACKREST_REPO1_CIPHER_TYPE: aes-256-cbc
-PGBACKREST_REPO1_CIPHER_PASS: '${PGBACKREST_REPO1_CIPHER_PASS:?requise}'
-```
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PGBACKREST_REPO1_CIPHER_TYPE` | `none` | `aes-256-cbc` pour chiffrer le dépôt 1 (`repo1-cipher-type`). |
+| `PGBACKREST_REPO1_CIPHER_PASS` | vide | Phrase secrète (`repo1-cipher-pass`), obligatoire dès que le type n'est pas `none` ; en garder une copie hors du serveur. |
 
-(`repo1-cipher-type` et `repo1-cipher-pass` ; la phrase secrète dans le `.env`
-de la pile, et une copie hors du serveur). Le chiffrement se choisit **à la
-création du dépôt** : pgBackRest refuse de l'activer sur une stanza existante.
-Sur une installation en service, il faut un dépôt neuf (nouveau volume ou
-nouveau chemin, `stanza-create`, puis une sauvegarde complète) ; l'ancien dépôt
-reste lisible sans phrase secrète tant qu'il est conservé. Les stockages
-distants du Studio (dépôts 2 à 9, `conf.d/repoN.conf`) ne sont pas concernés :
-leur chiffrement se règle côté compartiment. Le compose ne porte
-pas ces deux lignes : une variable `PGBACKREST_*` vide n'est pas une option valide pour pgBackRest.
+Le compose passe toujours les deux variables, mais `scripts/pgbackrest-cipher.sh`
+(lu par `primary-entrypoint.sh`, `backup-loop.sh` et `restore-pitr.sh`) ne les
+laisse dans l'environnement que si elles ont un sens : type `none` ou vide,
+les deux sont retirées (une option `PGBACKREST_*` vide n'est pas valide pour
+pgBackRest) ; type renseigné sans phrase secrète, le script s'arrête avec un
+message plutôt que de créer un dépôt illisible.
+
+Le chiffrement se choisit **avant la création de la stanza** : pgBackRest
+refuse de l'activer, ou de le retirer, sur une stanza qui existe. Une
+installation en service, dont la stanza `main` n'est pas chiffrée, **ne change
+pas** : laisser `none`. Pour passer au chiffrement, il faut un dépôt neuf
+(nouveau volume `pgbackrest`, ou nouveau chemin), les deux variables
+renseignées, puis `stanza-create` (fait par `backup-loop.sh` au démarrage) et
+une sauvegarde complète ; l'ancien dépôt reste lisible sans phrase secrète
+tant qu'il est conservé. Les stockages distants du Studio (dépôts 2 à 9,
+`conf.d/repoN.conf`) ne sont pas concernés : leur chiffrement se règle côté
+compartiment.
+
+**Pooler de connexions (PgBouncer, profil `pooler`).** Optionnel, absent par
+défaut. Les composes `apps/api/production/docker-compose.yaml` (service
+`pgbouncer`) et `apps/api/production/preprod/docker-compose.yml` (service
+`sl-preprod-pgbouncer`) portent un PgBouncer (image `edoburu/pgbouncer`, mode
+`transaction`) activé par `COMPOSE_PROFILES=pooler`. Une image dans un compose
+n'est pas une dépendance de l'application. Mise en service :
+
+| Variable | Valeur | Rôle |
+|---|---|---|
+| `DB_HOST`, `DB_PORT` | `pgbouncer`, `6432` | L'API (requêtes, files d'attente) passe par le pooler. |
+| `DB_DIRECT_HOST`, `DB_DIRECT_PORT` | la base elle-même, `5432` | Connexion `pgsql_direct` (`config/database.php`) pour ce qui exige une session entière. Vides : `pgsql_direct` est la connexion par défaut sous un autre nom, rien ne change. Avec l'hôte direct seul, le port direct vaut `5432`. `DB_DIRECT_SSLMODE` : sinon `DB_SSLMODE`. |
+| `DB_POOLER` | `true` | Passe PDO en requêtes préparées émulées (`PDO::ATTR_EMULATE_PREPARES`) : une requête préparée côté serveur ne survit pas à un pool par transaction. |
+| `POOLER_UPSTREAM_HOST`, `POOLER_UPSTREAM_PORT` | défaut : `DB_DIRECT_*` | Où PgBouncer se connecte (production). |
+| `POOLER_AUTH_TYPE`, `POOLER_MAX_CLIENT_CONN`, `POOLER_DEFAULT_POOL_SIZE` | `scram-sha-256`, `500`, `20` | Réglages de PgBouncer. |
+
+Ce qui **doit garder une connexion directe** (session de bout en bout, que le
+mode transaction rompt) :
+
+- `LISTEN` / `NOTIFY` : `php artisan realtime:listen` (`packages/realtime`,
+  `ListenCommand`). Dès que `DB_DIRECT_HOST` est renseigné, `config/realtime.php`
+  fait pointer `realtime.connection` sur `pgsql_direct` (sauf
+  `REALTIME_CONNECTION` explicite). Derrière un pooler, une écoute `LISTEN`
+  n'arriverait jamais.
+- Les verrous consultatifs **de session** (`pg_try_advisory_lock`) : le
+  provisionnement des projets et les branches, qui les prennent sur la
+  connexion `platform`. Sans `PLATFORM_DB_HOST`, celle-ci suit
+  `DB_DIRECT_HOST`, jamais le pooler ; avec `PLATFORM_DB_HOST`, il doit
+  désigner la base, pas le pooler. Les verrous `pg_advisory_xact_lock` (quota
+  de stockage, blocs d'identifiants de la synchronisation, garde d'utilisateurs)
+  vivent dans une transaction : le mode transaction les supporte.
+- Les migrations : l'étape `db-migration` (`db-migrate.sh`) ajoute
+  `--database=pgsql_direct` dès que `DB_DIRECT_HOST` est renseigné. Avec
+  `AUTORUN_ENABLED=true`, l'image de base lance elle-même un `migrate` sur la
+  connexion par défaut (donc le pooler) avant nos services : y mettre
+  `AUTORUN_LARAVEL_MIGRATION=false` quand le pooler est actif, pour que seule
+  l'étape `db-migration` migre, en direct.
+- Les fonctions de session de la file d'attente : la file `database` et les
+  verrous du cache `database` supposent un `SELECT ... FOR UPDATE` dans une
+  transaction (acceptable) mais pas de `SET` de session ; Redis (défaut) n'est
+  pas concerné.
+
+Limites : un seul rôle par PgBouncer tel que le compose le configure. Le mode
+multi-projets (un rôle et une base par projet, `PLATFORM_*`) ne passe pas par
+lui : le registre et les projets restent en direct. `search_path` est celui par
+défaut (`public`) : ne pas compter sur un `SET search_path` de session. TLS :
+`POOLER_SERVER_SSLMODE` règle le lien PgBouncer vers la base ; le lien de l'API
+vers PgBouncer est en clair sur le réseau Docker (`DB_SSLMODE=prefer`).
 
 ---
 
@@ -282,6 +338,8 @@ les points 1 à 3 ne sont pas faits.**
    - **temps réel** : créer son locataire sur le serveur Phoenix, puis
      `php artisan projects:realtime-tenant <ref> --tenant=<locataire>` (sans
      locataire, le projet n'a pas de temps réel, jamais celui de l'installation) ;
+     `--sync` lui pousse ensuite la JWKS du projet, pour un client supabase-js
+     (voir § 5 quinquies) ;
    - **clés d'API** du projet : `php artisan projects:key:create <ref> <nom>`
      (`--kind=publishable` pour les clients, préfixe `sl_pk_` ; `--kind=secret`
      de serveur à serveur, préfixe `sl_sk_` ; `--expires=` facultatif).
@@ -481,6 +539,145 @@ l'hôte du projet parmi ses origines « stateful » (console ou
 4. Console : `php artisan platform:admin:create <email>` dans le conteneur de
    l'API, puis `http://slp-console.<base>/console` (mot de passe affiché une
    fois ; le TOTP s'enrôle à la première connexion).
+
+---
+
+## 5 quinquies. Brancher `@supabase/supabase-js` sur Supabase Realtime
+
+Le serveur Phoenix (`apps/api/production/realtime-phoenix`, image d'origine
+`supabase/realtime`) peut servir un client `@supabase/supabase-js` /
+`@supabase/realtime-js` sans modification, à côté du client maison de
+`packages/js` (jeton court de `POST /api/broadcasting/phoenix`), qui ne change
+pas.
+
+**Ce que le client ouvre.** `createClient(url, clé)` ouvre
+`ws(s)://<hôte>/realtime/v1/websocket?apikey=<clé>&vsn=…` et, pour un
+`channel.send()` hors connexion, `POST /realtime/v1/api/broadcast`. Le serveur
+attend `/socket/websocket` et `/api/broadcast`, et lit son locataire dans le
+**premier libellé de l'en-tête `Host`** (`realtime-dev.…` → `realtime-dev`).
+
+**Relais par le front.** Dans l'image du front, `APP_REALTIME_UPSTREAM`
+(ex. `http://realtime-dev.supabase-realtime:4000`) relaie exactement ces deux
+chemins (WebSocket avec `Upgrade`, délai de lecture d'une heure ; envoi HTTP
+sous la limite de l'API relayée). Rien d'autre du serveur n'est exposé (ni
+`/api/tenants`) ; le reste de `/realtime/v1` (`broadcast`, `replay`, `admin`)
+reste à l'API. Vide (défaut) : rien ne change. Le locataire :
+
+- sans `APP_REALTIME_TENANT`, nginx transmet l'hôte du visiteur : le
+  locataire d'un projet est le **premier libellé de son hôte** (hôte
+  `slp-a.<base>` → `projects:realtime-tenant <ref> --tenant=slp-a` ; la
+  commande prévient si aucun hôte du projet ne commence par le locataire) ;
+- avec `APP_REALTIME_TENANT=realtime-dev`, toutes les connexions vont à ce
+  locataire (installation seule, hôte quelconque).
+
+Derrière un autre proxy, reproduire la même chose : réécrire
+`/realtime/v1/websocket` en `/socket/websocket` (en-têtes `Upgrade` et
+`Connection: upgrade`) et `/realtime/v1/api/broadcast` en `/api/broadcast`,
+avec un `Host` dont le premier libellé est le locataire. L'image de l'API ne
+relaie pas le temps réel. nginx résout l'hôte de `APP_REALTIME_UPSTREAM` au
+démarrage : un nom inconnu à ce moment empêche le front de démarrer.
+
+**Clé du client : la clé anon du locataire.** Le serveur n'accepte à
+l'ouverture que des JWT de son locataire ; une clé `sl_pk_…` est opaque, et
+supabase-js présente aussi sa clé comme `access_token` quand personne n'est
+connecté. La clé du client est donc la **clé anon** du locataire : un JWT HS256
+de rôle `anon`, signé avec le secret du locataire (expire le 01/01/2036, la
+même à chaque lecture ; changer le secret du locataire la révoque). Elle est
+publique comme une clé publiable et n'ouvre que ce que le rôle `anon` peut
+lire.
+
+- installation : `php artisan realtime:phoenix-tenant --anon-key` ;
+- projet : `php artisan projects:realtime-tenant <ref> --anon-key` ;
+- Studio : `GET /api/studio/realtime-key` (administrateurs : `anon_key`,
+  `tenant`, `websocket_url`).
+
+```js
+import { createClient } from '@supabase/supabase-js'
+
+// Même origine que le front et l'API du projet.
+const supabase = createClient('https://slp-a.example.org', '<clé anon>')
+await supabase.auth.signInWithPassword({ email, password })
+
+supabase.channel('room:42', { config: { private: true } })
+  .on('broadcast', { event: 'message' }, ({ payload }) => console.log(payload))
+  .subscribe()
+```
+
+L'API ignore cette clé (en-tête `apikey` et `Authorization` d'un client
+déconnecté) : sans `PROJECTS_API_KEYS_REQUIRED`, `/auth/v1` et `/rest/v1`
+répondent comme sans clé. Si le projet **exige** une clé `sl_pk_`, la garder
+comme clé du client et ne donner la clé anon qu'au temps réel :
+
+```js
+const supabase = createClient(url, 'sl_pk_…', {
+  realtime: {
+    params: { apikey: '<clé anon>' },
+    // Déconnecté : aucun access_token, le serveur prend la clé anon de l'adresse.
+    accessToken: async () => (await supabase.auth.getSession()).data.session?.access_token ?? null,
+  },
+})
+```
+
+**Jetons des comptes : la JWKS de l'API.** Connecté, supabase-js envoie le
+jeton d'accès ES256 du compte (`phx_join`, puis `access_token` à chaque
+rafraîchissement). Le locataire le vérifie avec la JWKS de l'API, qu'il garde
+lui-même (`jwt_jwks` est un jeu de clés, pas une adresse) ; son secret HS256
+reste pour les jetons signés par l'API (jeton court, envois du serveur, clé
+anon).
+
+- installation : `php artisan realtime:phoenix-tenant` pousse la JWKS au
+  locataire (`PUT /api/tenants/<locataire>`, signé avec
+  `CHAT_PHOENIX_ADMIN_SECRET`, défaut `CHAT_PHOENIX_JWT_SECRET` : le
+  `API_JWT_SECRET` du serveur). Le seed du compose recrée `realtime-dev` à
+  chaque démarrage du conteneur : donner aussi la JWKS dans
+  `REALTIME_JWT_JWKS` (`realtime:phoenix-tenant --jwks`, une ligne de JSON ;
+  `null` par défaut, une valeur vide bloquerait le seed) ;
+- projet : `php artisan projects:realtime-tenant <ref> --sync` (JWKS **du
+  projet**) ;
+- le secret n'est jamais renvoyé (il est donné à la création du locataire) :
+  le serveur prend tout `jwt_secret` reçu pour un changement et coupe alors
+  toutes les connexions du locataire. Une JWKS différente les coupe aussi (les
+  clients se reconnectent seuls) ; la même JWKS ne change rien ;
+- à refaire après chaque nouvelle clé de signature : après
+  `supabase-auth:keys generate` (la clé d'attente est déjà publiée), puis la
+  rotation ne coupe aucun jeton ;
+- `CHAT_PHOENIX_TENANT` : nom du locataire de l'installation s'il n'est pas le
+  premier libellé de `CHAT_PHOENIX_HOST` (ou de `CHAT_PHOENIX_URL`).
+
+Seul un locataire existant est mis à jour : sa création (réglages de la base
+de son extension `postgres_cdc_rls`) reste à l'exploitant ; sinon la commande
+échoue sans rien écrire.
+
+**Canaux privés et `postgres_changes`.** Au premier démarrage sur une base, le
+serveur crée `realtime.messages` (RLS active, droits pour `anon`,
+`authenticated`, `service_role`). Un canal privé n'est ouvert qu'à qui une
+politique de `realtime.messages` le permet : celles de l'application
+(`chat_rooms_members_read`, `realtime_topics_granted_*`, ces dernières lisent
+la revendication `topics` du jeton court, absente d'un jeton de compte) sont
+posées par des migrations qui sautent la table tant qu'elle n'existe pas ;
+après ce premier démarrage : `php artisan realtime:phoenix-tenant --policies`
+(projet : `projects:realtime-tenant <ref> --policies`). Pour un client
+supabase-js, écrire les politiques de ses sujets, par exemple :
+
+```sql
+create policy room_members_read on realtime.messages for select to authenticated
+using (realtime.topic() = 'room:' || (auth.jwt() ->> 'sub'));
+```
+
+Pour `postgres_changes` sous RLS, par table : `alter publication
+supabase_realtime add table public.<table>;` (la publication est créée par
+`prepare.sql`), `replica identity full` pour l'ancienne ligne, et `grant
+select` au rôle qui écoute ; le serveur relit chaque changement sous le rôle et
+les revendications de l'abonné (`auth.uid()`, `auth.jwt()`). Cette
+publication est celle du serveur Phoenix, distincte des publications de
+`packages/realtime` (Studio › Temps réel).
+
+**Limites.** Le serveur vérifie la signature, `role` et `exp` d'un jeton de
+compte, rien d'autre : ni sa session (un jeton d'une session révoquée reste
+valable sur le temps réel jusqu'à son expiration, `AUTH_JWT_TTL`, 1 h par
+défaut), ni ce que vérifie la route du jeton court (compte bloqué, OTP en
+attente, e-mail non vérifié). Les politiques de `realtime.messages` et des
+tables sont donc la seule barrière : les écrire en conséquence.
 
 ---
 

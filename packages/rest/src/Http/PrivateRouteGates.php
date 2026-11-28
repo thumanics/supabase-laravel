@@ -43,12 +43,12 @@ final class PrivateRouteGates
         private readonly Container $container,
     ) {}
 
+    /**
+     * Without a user the gates decide too: they refuse an anonymous caller,
+     * and may admit one the application vouches for (a service key).
+     */
     public function pass(Request $request): bool
     {
-        if ($request->user() === null) {
-            return false;
-        }
-
         $middleware = $this->router->resolveMiddleware((array) config('rest.auth_middleware', []));
 
         $reached = false;

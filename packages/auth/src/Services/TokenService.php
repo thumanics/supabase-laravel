@@ -177,7 +177,7 @@ class TokenService
             // a hook can neither change nor remove them (protected claims).
             'app_metadata' => UserRepresentation::appMetadata($user),
             'user_metadata' => (object) UserRepresentation::userMetadata($user),
-            'is_anonymous' => false,
+            'is_anonymous' => UserRepresentation::isAnonymous($user),
             'session_id' => $session->id,
             'aal' => $session->aal,
             'amr' => UserRepresentation::amr($session),

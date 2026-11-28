@@ -111,6 +111,14 @@ class StorageObject extends Model
         return 'objects/'.substr($version, 0, 2).'/'.$version;
     }
 
+    /**
+     * Directory of the cached image transformations of a version.
+     */
+    public static function transformDirectoryFor(string $version): string
+    {
+        return 'transforms/'.$version;
+    }
+
     public function diskKey(): string
     {
         return self::diskKeyFor($this->version);

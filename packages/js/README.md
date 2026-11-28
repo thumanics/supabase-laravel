@@ -58,6 +58,9 @@ Every method resolves to `{ data, error }` and never rejects for an HTTP failure
 
 ```ts
 await supabase.auth.signInWithPassword({ email, password });
+await supabase.auth.signUp({ email, password, options: { emailRedirectTo } }); // session: null until confirmed
+await supabase.auth.signInAnonymously();                            // once an administrator allowed it
+await supabase.auth.resetPasswordForEmail(email, { redirectTo });
 await supabase.auth.signInWithOtp({ email });                       // magic link
 await supabase.auth.signInWithOtp({ phone: '+33600000000' });       // SMS code
 await supabase.auth.verifyOtp({ type: 'sms', phone, token });
@@ -73,6 +76,8 @@ const sub = supabase.auth.onAuthStateChange((event, session) => { /* INITIAL_SES
 sub.data.subscription.unsubscribe();
 await supabase.auth.signOut({ scope: 'global' }); // local | global | others
 ```
+
+PKCE: `createClient(url, { auth: { flowType: 'pkce' } })` sends a S256 `code_challenge` with `signUp`, `signInWithOtp({ email })`, `resetPasswordForEmail` and `signInWithOAuth` (now asynchronous, as in supabase-js) and keeps the verifier in `storage`. The link of the e-mail lands on the redirect URL with `?code=`: `await supabase.auth.exchangeCodeForSession(code)` opens the session (`PASSWORD_RECOVERY` for a recovery, then set the password).
 
 The session (access JWT + rotating refresh token) lives in `localStorage` in browsers and in memory elsewhere. It is refreshed `refreshMargin` seconds (default 60) before it expires, by a timer and lazily by `getSession()`; concurrent refreshes share one request. A rejected refresh token ends the session (`SIGNED_OUT`); an unreachable server keeps it and retries.
 
@@ -167,7 +172,7 @@ cd apps/api && php artisan rest:openapi --types=../../my-app/src/database.types.
 
 ## Differences with supabase-js
 
-- **No `signUp`, `updateUser`, `resetPasswordForEmail`**: `/auth/v1` has no such routes. Accounts are created by invitation (`auth.admin.inviteUserByEmail`, then `verifyOtp({ type: 'invite' })`) or by the application.
+- **No `updateUser` yet** (the server has PUT /auth/v1/user). Accounts are also created by invitation (`auth.admin.inviteUserByEmail`, then `verifyOtp({ type: 'invite' })`) or by the application.
 - **Bearer sessions.** The Angular app uses the HttpOnly cookie session; this library uses tokens (`/auth/v1/token`), like a mobile client. Without a session no `Authorization` header is sent (the anon key is never sent as a Bearer).
 - **Data API subset.** Filters, `order`, `limit`, embedded relations in `select`, `count`, upserts: yes. Filters on embedded resources, `!inner`, aggregates, full-text and array/range operators: no (`PGRST100`). `rpc()` serves the virtual `match_{table}` similarity functions only.
 - **Realtime** talks through the platform: `kind: 'room' | 'private'` channels, messages between clients go through the REST relay (clients cannot publish on the socket), presence is native.

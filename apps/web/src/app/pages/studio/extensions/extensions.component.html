@@ -1,0 +1,102 @@
+<div class="sp-page">
+  <vex-page-toolbar [title]="'studio_extensions.title' | translate">
+    <vex-studio-branch-switcher></vex-studio-branch-switcher>
+    <span class="sp-pill" [class.sp-pill--info]="!writable()" data-testid="extensions-mode">
+      {{ (writable() ? 'studio_extensions.mode_write' : 'studio_extensions.mode_read') | translate }}
+    </span>
+    <button mat-stroked-button type="button" [disabled]="loading()" (click)="load()" data-testid="extensions-refresh">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+  </vex-page-toolbar>
+
+  <div class="sp-main">
+    @if (failure(); as message) {
+      <p role="alert" class="sp-alert m-4" data-testid="extensions-error">{{ message }}</p>
+    }
+
+    <div class="sp-bar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="vex-mat-dense-xs">
+        <mat-label>{{ 'studio_extensions.search' | translate }}</mat-label>
+        <input matInput autocomplete="off" [formControl]="search" data-testid="extensions-search" />
+      </mat-form-field>
+      <button
+        type="button"
+        class="sp-filter"
+        [class.is-active]="installedOnly()"
+        [attr.aria-pressed]="installedOnly()"
+        (click)="installedOnly.set(!installedOnly())"
+        data-testid="extensions-installed-only">
+        {{ 'studio_extensions.installed_only' | translate }}
+      </button>
+      @if (writable()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="vex-mat-dense-xs">
+          <mat-label>{{ 'studio_extensions.schema' | translate }}</mat-label>
+          <mat-select [formControl]="schema" data-testid="extensions-schema">
+            @for (name of schemas(); track name) {
+              <mat-option [value]="name">{{ name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-auto">
+      <table class="sp-table sp-table--flush w-full" data-testid="extensions-list" [attr.aria-label]="'studio_extensions.title' | translate">
+        <thead>
+          <tr>
+            <th>{{ 'studio_extensions.name' | translate }}</th>
+            <th>{{ 'studio_extensions.state' | translate }}</th>
+            <th>{{ 'studio_extensions.version' | translate }}</th>
+            <th>{{ 'studio_extensions.schema' | translate }}</th>
+            <th>{{ 'studio_extensions.description' | translate }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (extension of shown(); track extension.name) {
+            <tr [attr.data-testid]="'extension-' + extension.name">
+              <td class="whitespace-nowrap font-medium">{{ extension.name }}</td>
+              <td>
+                <span class="sp-pill" [class.sp-pill--ok]="extension.installed">
+                  {{ (extension.installed ? 'studio_extensions.installed' : 'studio_extensions.not_installed') | translate }}
+                </span>
+              </td>
+              <td class="whitespace-nowrap">
+                {{ extension.installed_version ?? extension.default_version ?? '—' }}
+                @if (extension.installed && extension.installed_version !== extension.default_version) {
+                  <span class="sp-muted text-xs">({{ 'studio_extensions.available' | translate }} {{ extension.default_version }})</span>
+                }
+              </td>
+              <td>{{ extension.schema ?? '—' }}</td>
+              <td class="sp-muted text-xs">{{ extension.comment ?? '—' }}</td>
+              <td class="text-right whitespace-nowrap">
+                @if (writable()) {
+                  @if (!extension.installed) {
+                    <button mat-stroked-button type="button" class="sp-compact" [disabled]="saving()" (click)="enable(extension)" data-testid="extension-enable">
+                      {{ 'studio_extensions.enable' | translate }}
+                    </button>
+                  } @else if (!extension.protected) {
+                    @if (confirming() === extension.name) {
+                      <button mat-flat-button color="warn" type="button" class="sp-compact" [disabled]="saving()" (click)="disable(extension)" data-testid="extension-disable-confirm">
+                        {{ 'studio_extensions.disable_confirm' | translate }}
+                      </button>
+                      <button mat-button type="button" class="sp-compact" (click)="confirming.set(null)">{{ 'global.cancel' | translate }}</button>
+                    } @else {
+                      <button mat-stroked-button type="button" class="sp-compact" [disabled]="saving()" (click)="disable(extension)" data-testid="extension-disable">
+                        {{ 'studio_extensions.disable' | translate }}
+                      </button>
+                    }
+                  }
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="sp-muted py-8 text-center" data-testid="extensions-empty">{{ 'studio_extensions.empty' | translate }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

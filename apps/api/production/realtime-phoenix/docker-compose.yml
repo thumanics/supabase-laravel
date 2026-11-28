@@ -18,6 +18,8 @@
 # Tenant: the server seeds one tenant named `realtime-dev` (SEED_SELF_HOST).
 # It is selected by the first label of the host name, hence the container
 # name below; behind a domain, route `realtime-dev.<your domain>` to port 4000.
+# A stock @supabase/supabase-js client goes through the front instead
+# (APP_REALTIME_UPSTREAM of apps/web, docs/deploiement.md § 5 quinquies).
 services:
   realtime-prepare:
     image: postgres:18-alpine
@@ -58,6 +60,13 @@ services:
       SECRET_KEY_BASE: '${REALTIME_SECRET_KEY_BASE:?REALTIME_SECRET_KEY_BASE obligatoire}'
       # HS256 secret of the tokens the clients present.
       API_JWT_SECRET: '${REALTIME_JWT_SECRET:?REALTIME_JWT_SECRET obligatoire}'
+      # JWKS of the API (`php artisan realtime:phoenix-tenant --jwks`, one
+      # line of JSON): the tenant then also verifies the ES256 access tokens
+      # of the API, those a stock supabase-js client sends. The seed recreates
+      # the tenant at every start from this value: give the new one after a
+      # key rotation (or run `realtime:phoenix-tenant` after the start).
+      # `null` (the default): no JWKS; an empty value would stop the seed.
+      API_JWT_JWKS: '${REALTIME_JWT_JWKS:-null}'
       ERL_AFLAGS: '-proto_dist inet_tcp'
       DNS_NODES: "''"
       RLIMIT_NOFILE: '${REALTIME_RLIMIT_NOFILE:-10000}'

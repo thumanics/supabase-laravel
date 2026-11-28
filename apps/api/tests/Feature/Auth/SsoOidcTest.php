@@ -481,6 +481,30 @@ class SsoOidcTest extends SsoTestCase
         $this->fromOutside($browser, 'GET', '/auth/v1/sso/saml/metadata/'.$this->provider->id)->assertNotFound()->assertJsonPath('code', 'disabled');
     }
 
+    public function test_a_start_with_a_pkce_challenge_ends_with_a_code_traded_with_its_verifier(): void
+    {
+        $user = $this->account('ada@corp.example');
+        $verifier = KeyManager::base64url(random_bytes(48));
+        $challenge = KeyManager::base64url(hash('sha256', $verifier, true));
+
+        $browser = ['jar' => []];
+        $started = $this->start($browser, ['email' => 'ada@corp.example', 'code_challenge' => $challenge, 'code_challenge_method' => 's256']);
+        $this->assertDatabaseHas('auth_flow_states', ['authentication_method' => 'sso', 'user_id' => null]);
+
+        $landing = $this->landing($this->comeBack($browser, $started, ['sub' => 'subject-1', 'email' => 'ada@corp.example']));
+        $this->assertArrayHasKey('code', $landing);
+
+        // The code of a PKCE flow is not one of /sso/exchange.
+        $this->send($browser, 'POST', '/auth/v1/sso/exchange', ['code' => $landing['code']])->assertStatus(401);
+
+        $this->json('POST', '/auth/v1/token?grant_type=pkce', ['auth_code' => $landing['code'], 'code_verifier' => $verifier])
+            ->assertOk()
+            ->assertJsonPath('user.id', $user->id)
+            ->assertJsonStructure(['access_token', 'refresh_token']);
+
+        $this->assertDatabaseCount('auth_flow_states', 0);
+    }
+
     /**
      * POST /auth/v1/sso from the front end; the cookie lands in the jar.
      *

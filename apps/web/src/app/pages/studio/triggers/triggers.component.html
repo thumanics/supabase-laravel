@@ -1,0 +1,150 @@
+<div class="sp-page">
+  <vex-page-toolbar [title]="'studio_triggers.title' | translate">
+    <vex-studio-branch-switcher></vex-studio-branch-switcher>
+    <span class="sp-pill" [class.sp-pill--info]="!writable()" data-testid="triggers-mode">
+      {{ (writable() ? 'studio_triggers.mode_write' : 'studio_triggers.mode_read') | translate }}
+    </span>
+    <button mat-stroked-button type="button" [disabled]="loading()" (click)="load()" data-testid="triggers-refresh">
+      {{ 'studio_ops.common.refresh' | translate }}
+    </button>
+    @if (writable()) {
+      <button mat-flat-button color="primary" type="button" (click)="startAdd()" data-testid="triggers-add">
+        <mat-icon svgIcon="mat:add"></mat-icon>
+        <span>{{ 'studio_triggers.add' | translate }}</span>
+      </button>
+    }
+  </vex-page-toolbar>
+
+  <div class="sp-main">
+    @if (failure(); as message) {
+      <p role="alert" class="sp-alert m-4" data-testid="triggers-error">{{ message }}</p>
+    }
+
+    @if (adding()) {
+      <form class="sp-fields p-6" novalidate [formGroup]="form" (submit)="$event.preventDefault(); create()" data-testid="triggers-form">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'studio_triggers.table' | translate }}</mat-label>
+          <mat-select formControlName="table" data-testid="trigger-table">
+            @for (entry of meta().tables; track entry.schema + '.' + entry.table) {
+              <mat-option [value]="entry.schema + '.' + entry.table">{{ entry.schema }}.{{ entry.table }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'studio_triggers.name' | translate }}</mat-label>
+          <input matInput autocomplete="off" maxlength="63" formControlName="name" data-testid="trigger-name" />
+          <mat-hint>{{ 'studio_triggers.name_hint' | translate }}</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'studio_triggers.timing' | translate }}</mat-label>
+          <mat-select formControlName="timing" data-testid="trigger-timing">
+            @for (timing of timings; track timing) {
+              <mat-option [value]="timing">{{ 'studio_triggers.timings.' + timing | translate }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'studio_triggers.events' | translate }}</mat-label>
+          <mat-select multiple formControlName="events" data-testid="trigger-events">
+            @for (event of events; track event) {
+              <mat-option [value]="event">{{ event }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'studio_triggers.orientation' | translate }}</mat-label>
+          <mat-select formControlName="orientation" data-testid="trigger-orientation">
+            <mat-option value="row">{{ 'studio_triggers.orientations.row' | translate }}</mat-option>
+            <mat-option value="statement">{{ 'studio_triggers.orientations.statement' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'studio_triggers.function' | translate }}</mat-label>
+          <mat-select formControlName="function" data-testid="trigger-function">
+            @for (entry of meta().functions; track entry.schema + '.' + entry.name) {
+              <mat-option [value]="entry.schema + '.' + entry.name">{{ entry.schema }}.{{ entry.name }}</mat-option>
+            } @empty {
+              <mat-option disabled value="">{{ 'studio_triggers.no_function' | translate }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ 'studio_triggers.function_hint' | translate }}</mat-hint>
+        </mat-form-field>
+        <div class="sp-field--full flex justify-end gap-2">
+          <button mat-button type="button" (click)="adding.set(false)">{{ 'global.cancel' | translate }}</button>
+          <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || saving()" data-testid="trigger-save">
+            {{ 'studio_triggers.create' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+
+    <div class="sp-bar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="vex-mat-dense-xs">
+        <mat-label>{{ 'studio_triggers.search' | translate }}</mat-label>
+        <input matInput autocomplete="off" [formControl]="search" data-testid="triggers-search" />
+      </mat-form-field>
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-auto">
+      <table class="sp-table sp-table--flush w-full" data-testid="triggers-list" [attr.aria-label]="'studio_triggers.title' | translate">
+        <thead>
+          <tr>
+            <th>{{ 'studio_triggers.table' | translate }}</th>
+            <th>{{ 'studio_triggers.name' | translate }}</th>
+            <th>{{ 'studio_triggers.timing' | translate }}</th>
+            <th>{{ 'studio_triggers.events' | translate }}</th>
+            <th>{{ 'studio_triggers.function' | translate }}</th>
+            <th>{{ 'studio_triggers.state' | translate }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of shown(); track entry.id) {
+            <tr [attr.data-testid]="'trigger-' + entry.name">
+              <td class="whitespace-nowrap">{{ entry.schema }}.{{ entry.table }}</td>
+              <td class="whitespace-nowrap font-medium" [attr.title]="entry.definition">{{ entry.name }}</td>
+              <td>{{ 'studio_triggers.timings.' + entry.timing | translate }} · {{ 'studio_triggers.orientations.' + entry.orientation | translate }}</td>
+              <td class="uppercase">{{ entry.events.join(', ') }}</td>
+              <td class="font-mono text-xs">{{ entry.function }}</td>
+              <td>
+                <span class="sp-pill" [class.sp-pill--ok]="entry.enabled" data-testid="trigger-state">{{ 'studio_triggers.states.' + entry.state | translate }}</span>
+              </td>
+              <td class="text-right whitespace-nowrap">
+                @if (writable()) {
+                  <mat-slide-toggle
+                    [checked]="entry.enabled"
+                    [disabled]="saving()"
+                    (change)="toggle(entry)"
+                    [attr.aria-label]="'studio_triggers.toggle' | translate"
+                    data-testid="trigger-toggle"></mat-slide-toggle>
+                  @if (confirming() === entry.id) {
+                    <button mat-flat-button color="warn" type="button" class="sp-compact" [disabled]="saving()" (click)="drop(entry)" data-testid="trigger-drop-confirm">
+                      {{ 'studio_triggers.drop_confirm' | translate }}
+                    </button>
+                    <button mat-button type="button" class="sp-compact" (click)="confirming.set(null)">{{ 'global.cancel' | translate }}</button>
+                  } @else {
+                    <button
+                      mat-icon-button
+                      type="button"
+                      class="sp-compact"
+                      [disabled]="saving()"
+                      (click)="drop(entry)"
+                      [attr.aria-label]="'studio_triggers.drop' | translate"
+                      [matTooltip]="'studio_triggers.drop' | translate"
+                      data-testid="trigger-drop">
+                      <mat-icon svgIcon="mat:delete"></mat-icon>
+                    </button>
+                  }
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="sp-muted py-8 text-center" data-testid="triggers-empty">{{ 'studio_triggers.empty' | translate }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

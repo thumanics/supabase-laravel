@@ -56,6 +56,36 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Role timeouts
+    |--------------------------------------------------------------------------
+    |
+    | Supabase defaults: anon 3s, authenticated 8s, service_role none. Keys of
+    | `roles` above; settings among statement_timeout,
+    | idle_in_transaction_session_timeout and lock_timeout; values are
+    | durations ('3s', '8000ms', '0' = no limit), null leaves the setting
+    | alone.
+    |
+    | PostgreSQL applies ALTER ROLE ... SET at login only, never on SET ROLE:
+    | the package migration records them on the roles (IN DATABASE, for the
+    | tools that log in as these roles) and the `rls` middleware sets them
+    | again, transaction-local, when it switches role. They win over
+    | `rest.statement_timeout_ms` for the role that carries one.
+    |
+    */
+    'role_timeouts' => [
+        'anon' => [
+            'statement_timeout' => env('RLS_ANON_STATEMENT_TIMEOUT', '3s'),
+            'idle_in_transaction_session_timeout' => env('RLS_ANON_IDLE_IN_TRANSACTION_TIMEOUT'),
+        ],
+        'authenticated' => [
+            'statement_timeout' => env('RLS_AUTHENTICATED_STATEMENT_TIMEOUT', '8s'),
+            'idle_in_transaction_session_timeout' => env('RLS_AUTHENTICATED_IDLE_IN_TRANSACTION_TIMEOUT'),
+        ],
+        'service' => [],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | auth.uid() type
     |--------------------------------------------------------------------------
     |

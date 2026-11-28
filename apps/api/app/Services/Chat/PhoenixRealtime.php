@@ -35,6 +35,12 @@ class PhoenixRealtime
 {
     public const EVENT = 'postgres_changes';
 
+    /** `iat` of the anon key (2026-01-01 00:00 UTC): fixed, so the key is the same at every call. */
+    public const ANON_KEY_ISSUED_AT = 1767225600;
+
+    /** `exp` of the anon key (2036-01-01 00:00 UTC), like the ten years of a Supabase legacy anon key. */
+    public const ANON_KEY_EXPIRES_AT = 2082758400;
+
     public function __construct(
         private readonly ProjectContext $context,
         private readonly ProjectSecrets $secrets,
@@ -75,6 +81,58 @@ class PhoenixRealtime
         $position = (int) strpos($url, $authority);
 
         return substr($url, 0, $position).self::hostOfTenant($authority, $tenant).substr($url, $position + strlen($authority));
+    }
+
+    /**
+     * The name the server knows the tenant by (its `external_id`): the one
+     * of the project, else config chat.phoenix.tenant, else the first label
+     * of the host the API sends (`realtime-dev.supabase-realtime` ->
+     * `realtime-dev`). '' when none can be told (an address, a single name,
+     * a project without a tenant).
+     */
+    public function tenantName(): string
+    {
+        $tenant = $this->tenant();
+
+        if ($tenant !== null) {
+            return $tenant;
+        }
+
+        $configured = strtolower(trim((string) config('chat.phoenix.tenant')));
+
+        if ($configured !== '') {
+            return self::isTenant($configured) ? $configured : '';
+        }
+
+        $authority = (string) config('chat.phoenix.host');
+        $host = explode(':', $authority !== '' ? $authority : self::authority((string) config('chat.phoenix.url')), 2)[0];
+        $labels = explode('.', strtolower($host));
+
+        if (count($labels) < 2 || filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            return '';
+        }
+
+        return self::isTenant($labels[0]) ? $labels[0] : '';
+    }
+
+    /**
+     * The anon key of the realtime server, what the legacy `anon` JWT is to
+     * Supabase: role `anon`, signed with the secret of the tenant, for the
+     * `apikey` a stock @supabase/supabase-js client presents in the address
+     * of the socket (the server only takes a JWT of its tenant there). The
+     * same for one secret (fixed `iat` and `exp`); a new secret of the
+     * tenant revokes it. It opens what the role `anon` may read, nothing
+     * more.
+     */
+    public function anonKey(): string
+    {
+        $claims = ['role' => 'anon'];
+
+        if (($project = $this->project()) !== null) {
+            $claims['ref'] = $project->ref;
+        }
+
+        return $this->signClaims($claims + ['iss' => 'supabase-laravel', 'iat' => self::ANON_KEY_ISSUED_AT, 'exp' => self::ANON_KEY_EXPIRES_AT]);
     }
 
     public static function topic(string $channelId): string
@@ -179,29 +237,16 @@ class PhoenixRealtime
      */
     public function sign(array $claims, int $ttl): string
     {
-        if ($this->project() !== null && $this->secret() === '') {
-            throw new RuntimeException('The project has no realtime tenant: nothing is signed for it.');
-        }
-
         $now = now()->getTimestamp();
-        $segments = [
-            $this->encode(['alg' => 'HS256', 'typ' => 'JWT']),
-            $this->encode($claims + ['iss' => 'supabase-laravel', 'iat' => $now, 'exp' => $now + $ttl]),
-        ];
-        $signature = hash_hmac('sha256', implode('.', $segments), $this->secret(), true);
 
-        return implode('.', $segments).'.'.rtrim(strtr(base64_encode($signature), '+/', '-_'), '=');
+        return $this->signClaims($claims + ['iss' => 'supabase-laravel', 'iat' => $now, 'exp' => $now + $ttl]);
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * HS256 secret of the tenant: the project secret `realtime_jwt_secret`
+     * ('' without a tenant), or chat.phoenix.jwt_secret for the installation.
      */
-    private function encode(array $data): string
-    {
-        return rtrim(strtr(base64_encode((string) json_encode($data, JSON_UNESCAPED_SLASHES)), '+/', '-_'), '=');
-    }
-
-    private function secret(): string
+    public function secret(): string
     {
         $project = $this->project();
 
@@ -210,6 +255,42 @@ class PhoenixRealtime
         }
 
         return $this->tenant() === '' ? '' : (string) $this->secrets->get($project, ProjectSecrets::REALTIME_JWT_SECRET);
+    }
+
+    /**
+     * @param  array<string, mixed>  $claims  complete, `exp` included
+     */
+    private function signClaims(array $claims): string
+    {
+        if ($this->project() !== null && $this->secret() === '') {
+            throw new RuntimeException('The project has no realtime tenant: nothing is signed for it.');
+        }
+
+        return self::hs256($claims, $this->secret());
+    }
+
+    /**
+     * A compact HS256 JWT of these claims, as is.
+     *
+     * @param  array<string, mixed>  $claims
+     */
+    public static function hs256(array $claims, string $secret): string
+    {
+        $segments = [
+            self::encode(['alg' => 'HS256', 'typ' => 'JWT']),
+            self::encode($claims),
+        ];
+        $signature = hash_hmac('sha256', implode('.', $segments), $secret, true);
+
+        return implode('.', $segments).'.'.rtrim(strtr(base64_encode($signature), '+/', '-_'), '=');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function encode(array $data): string
+    {
+        return rtrim(strtr(base64_encode((string) json_encode($data, JSON_UNESCAPED_SLASHES)), '+/', '-_'), '=');
     }
 
     /** The project that must use a tenant of its own; null: the settings of the installation apply. */
@@ -235,7 +316,13 @@ class PhoenixRealtime
 
         $tenant = strtolower(trim((string) $project->realtimeTenant));
 
-        return preg_match('/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/', $tenant) === 1 ? $tenant : '';
+        return self::isTenant($tenant) ? $tenant : '';
+    }
+
+    /** One host label: what the server can take a tenant name from. */
+    private static function isTenant(string $name): bool
+    {
+        return preg_match('/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/', $name) === 1;
     }
 
     /** host[:port] of a URL. */

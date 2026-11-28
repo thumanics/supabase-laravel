@@ -39,6 +39,9 @@
 set -u
 
 STANZA="${PGBACKREST_STANZA:-main}"
+
+# Optional encryption of the repository (unset when empty).
+. /usr/local/bin/pgbackrest-cipher.sh
 INTERVAL_HOURS="${BACKUP_INTERVAL_HOURS:-24}"
 FULL_EVERY_DAYS="${BACKUP_FULL_EVERY_DAYS:-7}"
 TICK="${BACKUP_TICK_SECONDS:-30}"

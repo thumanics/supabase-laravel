@@ -70,6 +70,13 @@ services:
       DB_DATABASE: '${DB_DATABASE:?requise}'
       DB_USERNAME: '${DB_USERNAME:?requise}'
       DB_PASSWORD: '${DB_PASSWORD:?requise}'
+      # Pooler de connexions optionnel (profil `pooler`, docs/deploiement.md) :
+      # DB_HOST désigne alors PgBouncer, DB_DIRECT_HOST la base elle-même
+      # (LISTEN de realtime:listen, migrations, verrous de session). Vides :
+      # rien ne change.
+      DB_DIRECT_HOST: '${DB_DIRECT_HOST:-}'
+      DB_DIRECT_PORT: '${DB_DIRECT_PORT:-}'
+      DB_POOLER: '${DB_POOLER:-false}'
 
       # --- REDIS & CACHE ---
       # Laravel 11+ reads CACHE_STORE (CACHE_DRIVER is the old name, kept as the
@@ -193,6 +200,35 @@ services:
   # admin/admin123 credentials and write access, which allowed reading private
   # documents and dropping executable PHP under public/storage. Browse the
   # volume with `docker exec` or a VPN-only tool instead.
+
+  # --- Profil `pooler` (COMPOSE_PROFILES=pooler) : PgBouncer en mode
+  # transaction devant la base. Pour l'utiliser : DB_HOST=pgbouncer,
+  # DB_PORT=6432, DB_POOLER=true, DB_DIRECT_HOST = la base elle-même (et
+  # POOLER_UPSTREAM_HOST, par défaut la même valeur). Le rôle et le mot de
+  # passe sont ceux de DB_USERNAME / DB_PASSWORD (un seul rôle : le mode
+  # multi-projets, un rôle par projet, demande AUTH_USER / AUTH_QUERY).
+  pgbouncer:
+    profiles: ['pooler']
+    image: edoburu/pgbouncer:latest
+    restart: unless-stopped
+    networks:
+      - dockploynetwoork
+    environment:
+      DB_HOST: '${POOLER_UPSTREAM_HOST:-${DB_DIRECT_HOST:-}}'
+      DB_PORT: '${POOLER_UPSTREAM_PORT:-${DB_DIRECT_PORT:-5432}}'
+      DB_USER: '${DB_USERNAME:-}'
+      DB_PASSWORD: '${DB_PASSWORD:-}'
+      POOL_MODE: transaction
+      AUTH_TYPE: '${POOLER_AUTH_TYPE:-scram-sha-256}'
+      MAX_CLIENT_CONN: '${POOLER_MAX_CLIENT_CONN:-500}'
+      DEFAULT_POOL_SIZE: '${POOLER_DEFAULT_POOL_SIZE:-20}'
+      SERVER_TLS_SSLMODE: '${POOLER_SERVER_SSLMODE:-prefer}'
+    expose:
+      - '6432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p 6432']
+      interval: 10s
+      retries: 6
 
 # Définition du réseau
 networks:

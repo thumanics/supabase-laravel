@@ -19,11 +19,13 @@ class PlatformKeyList extends Command
             $k->prefix,
             $k->name,
             $k->revoked_at !== null ? 'revoked' : ($k->isExpired() ? 'expired' : 'active'),
+            implode(',', $k->scopes ?? []) ?: '-',
+            implode(',', $k->project_refs ?? []) ?: 'all',
             $k->expires_at?->toDateTimeString() ?? '-',
             $k->last_used_at?->toDateTimeString() ?? '-',
         ])->all();
 
-        $this->table(['Prefix', 'Name', 'State', 'Expires', 'Last used'], $rows);
+        $this->table(['Prefix', 'Name', 'State', 'Scopes', 'Projects', 'Expires', 'Last used'], $rows);
 
         return self::SUCCESS;
     }

@@ -26,6 +26,13 @@ class OneTimeToken extends Model
     /** Confirms a new e-mail address: `relates_to` is that address. */
     public const EMAIL_CHANGE = 'email_change';
 
+    /**
+     * A recovery link minted by POST /auth/v1/admin/generate_link: opens a
+     * session (POST /auth/v1/verify `type=recovery`) in which the person sets
+     * a new password, like the recovery e-mail of the application.
+     */
+    public const RECOVERY = 'recovery';
+
     protected $table = 'auth_one_time_tokens';
 
     protected $guarded = [];

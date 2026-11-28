@@ -232,8 +232,14 @@
     "studio-payments": "Pagamentos",
     "studio-accounting": "Contabilidade",
     "studio-branches": "Ramos",
+    "studio-roles": "Papéis",
+    "studio-extensions": "Extensões",
+    "studio-functions": "Funções",
+    "studio-triggers": "Triggers",
     "studio-features": "Módulos da plataforma",
     "studio-vault": "Cofre de segredos",
+    "studio-api-docs": "Documentação da API",
+    "studio-api-keys": "Chaves de API",
     "studio-oauth": "Aplicações OAuth",
     "studio-auth-hooks": "Hooks de autenticação",
     "studio-identity-providers": "Fornecedores de identidade"
@@ -923,6 +929,8 @@
       "third_party_issuer_deleted": "Emissor de tokens de terceiros removido",
       "storage_s3_key_created": "Chave de acesso S3 criada",
       "storage_s3_key_revoked": "Chave de acesso S3 revogada",
+      "project_api_key_created": "Chave de API criada",
+      "project_api_key_revoked": "Chave de API revogada",
       "ai_assistant_generated": "Proposta do assistente de IA",
       "ai_assistant_refused": "Pedido ao assistente de IA recusado",
       "schema_table_created": "Tabela criada",
@@ -972,6 +980,7 @@
       "studio_auth_hooks": "Studio: hooks de autenticação",
       "studio_identity_providers": "Studio: fornecedores de identidade",
       "studio_storage_s3": "Studio: acesso S3 do armazenamento",
+      "studio_api_keys": "Studio: chaves de API",
       "studio_ai_assistant": "Studio: assistente de IA"
     },
     "subjects": {
@@ -2542,6 +2551,124 @@
       "submit": "Pesquisar",
       "similarity": "Similaridade",
       "empty": "Sem resultados."
+    }
+  },
+  "studio_roles": {
+    "title": "Papéis",
+    "mode_read": "Só leitura",
+    "mode_write": "Alterações permitidas",
+    "show_system": "Papéis do sistema",
+    "add": "Novo papel",
+    "edit": "Editar",
+    "drop": "Remover",
+    "drop_confirm": "Confirmar remoção",
+    "name": "Nome",
+    "name_hint": "Minúsculas, algarismos e sublinhados",
+    "password": "Palavra-passe",
+    "password_hint": "Pelo menos 8 caracteres; vazio para nenhuma",
+    "password_keep": "Vazio para manter a atual",
+    "login": "Início de sessão",
+    "superuser": "Superutilizador",
+    "createrole": "Criar papéis",
+    "createdb": "Criar bases",
+    "bypassrls": "Ignora a RLS",
+    "connection_limit": "Limite de ligações",
+    "limit_hint": "-1: sem limite",
+    "valid_until": "Válido até",
+    "member_of": "Membro de",
+    "current": "aplicação",
+    "create": "Criar",
+    "save": "Guardar",
+    "empty": "Nenhum papel.",
+    "protected": {
+      "superuser": "superutilizador",
+      "system": "sistema",
+      "application": "aplicação",
+      "reserved": "protegido"
+    }
+  },
+  "studio_extensions": {
+    "title": "Extensões",
+    "mode_read": "Só leitura",
+    "mode_write": "Alterações permitidas",
+    "search": "Pesquisar",
+    "installed_only": "Só instaladas",
+    "schema": "Esquema",
+    "name": "Nome",
+    "state": "Estado",
+    "version": "Versão",
+    "description": "Descrição",
+    "installed": "Instalada",
+    "not_installed": "Disponível",
+    "available": "disponível:",
+    "enable": "Ativar",
+    "disable": "Desativar",
+    "disable_confirm": "Confirmar desativação",
+    "empty": "Nenhuma extensão."
+  },
+  "studio_functions": {
+    "title": "Funções",
+    "mode_read": "Só leitura",
+    "mode_write": "Alterações permitidas",
+    "search": "Pesquisar",
+    "add": "Nova função",
+    "statement": "Instrução CREATE FUNCTION",
+    "statement_hint": "Uma única instrução CREATE [OR REPLACE] FUNCTION ou PROCEDURE, executada tal como escrita.",
+    "create": "Executar",
+    "schema": "Esquema",
+    "name": "Nome",
+    "arguments": "Argumentos",
+    "returns": "Devolve",
+    "language": "Linguagem",
+    "security_definer": "Security definer",
+    "definer": "definer",
+    "volatility": "Volatilidade",
+    "procedure": "procedimento",
+    "definition": "Definição",
+    "drop": "Remover",
+    "drop_confirm": "Confirmar remoção",
+    "volatilities": {
+      "immutable": "immutable",
+      "stable": "stable",
+      "volatile": "volatile"
+    },
+    "empty": "Nenhuma função."
+  },
+  "studio_triggers": {
+    "title": "Triggers",
+    "mode_read": "Só leitura",
+    "mode_write": "Alterações permitidas",
+    "search": "Pesquisar",
+    "add": "Novo trigger",
+    "table": "Tabela",
+    "name": "Nome",
+    "name_hint": "Minúsculas, algarismos e sublinhados",
+    "timing": "Momento",
+    "events": "Eventos",
+    "orientation": "Para cada",
+    "function": "Função",
+    "function_hint": "Funções sem argumentos que devolvem trigger",
+    "no_function": "Nenhuma função de trigger",
+    "state": "Estado",
+    "toggle": "Ativar ou desativar",
+    "create": "Criar",
+    "drop": "Remover",
+    "drop_confirm": "Confirmar remoção",
+    "empty": "Nenhum trigger.",
+    "timings": {
+      "before": "antes",
+      "after": "depois",
+      "instead of": "em vez de"
+    },
+    "orientations": {
+      "row": "linha",
+      "statement": "instrução"
+    },
+    "states": {
+      "enabled": "ativo",
+      "disabled": "desativado",
+      "replica": "só réplica",
+      "always": "sempre"
     }
   },
   "studio_policies": {
@@ -5339,6 +5466,115 @@
       "alert_value": "Valor",
       "alert_unit": "Unidade",
       "alert_at": "Data"
+    }
+  },
+  "studio_api_docs": {
+    "title": "Documentação da API",
+    "lead": "As tabelas e funções SQL da API de dados (/rest/v1), geradas a partir da sua descrição OpenAPI, com exemplos prontos a copiar. Substitua <API_KEY> por uma chave do projeto ou por um token de acesso.",
+    "resources": "Recursos",
+    "empty": "A API de dados ainda não expõe nenhuma tabela nem função.",
+    "yes": "sim",
+    "no": "não",
+    "required": "Obrigatório",
+    "optional": "Opcional",
+    "kind": {
+      "table": "Tabela",
+      "rpc": "Função"
+    },
+    "rpc_help": "Função SQL chamada por POST /rpc/{nome}: devolve {{returns}}, {{volatility}}.",
+    "summary": {
+      "url": "URL da API de dados",
+      "resources": "Recursos",
+      "openapi": "Documento OpenAPI",
+      "enabled": "Servido na raiz",
+      "disabled": "Desativado"
+    },
+    "columns": {
+      "name": "Nome",
+      "type": "Tipo",
+      "nullable": "Nulável",
+      "default": "Predefinição",
+      "description": "Descrição"
+    },
+    "examples": {
+      "title": "Exemplos",
+      "help": "supabase-js e curl, com o URL desta instalação.",
+      "copy": "Copiar",
+      "copied": "Copiado.",
+      "copy_failed": "A cópia falhou.",
+      "js-select": "supabase-js: leitura",
+      "js-insert": "supabase-js: inserção",
+      "js-update": "supabase-js: alteração",
+      "js-delete": "supabase-js: eliminação",
+      "js-rpc": "supabase-js: chamada da função",
+      "curl-select": "curl: leitura",
+      "curl-insert": "curl: inserção",
+      "curl-update": "curl: alteração",
+      "curl-delete": "curl: eliminação",
+      "curl-rpc": "curl: chamada da função"
+    },
+    "errors": {
+      "load": "Não foi possível carregar a descrição da API."
+    }
+  },
+  "studio_api_keys": {
+    "title": "Chaves de API",
+    "lead": "As chaves do projeto: uma chave publicável (sl_pk_) identifica uma aplicação cliente, uma chave secreta (sl_sk_) serve apenas para chamadas de servidor a servidor. Uma chave só é mostrada uma vez, ao ser criada.",
+    "keys": "Chaves",
+    "empty": "Ainda nenhuma chave.",
+    "revoke": "Revogar",
+    "revoked": "Chave revogada.",
+    "revoke_confirm": "Revogar a chave «{{name}}»? Os clientes que a usam serão recusados.",
+    "summary": {
+      "api_url": "URL da API",
+      "jwks_url": "URL JWKS",
+      "active": "Chaves ativas"
+    },
+    "unavailable": {
+      "title": "Nenhum projeto para ter chaves",
+      "single_mode": "As chaves de API pertencem a um projeto do registo. Esta instalação serve um único projeto (PROJECTS_MODE=single): nenhuma chave é necessária nem verificada. Passe ao modo registo para emitir chaves.",
+      "no_project": "Este pedido não pertence a nenhum projeto: abra o studio no anfitrião de um projeto para gerir as suas chaves."
+    },
+    "create": {
+      "title": "Nova chave",
+      "submit": "Criar a chave"
+    },
+    "fields": {
+      "name": "Nome",
+      "kind": "Tipo",
+      "kind_hint": "Publicável para os clientes, secreta para os servidores.",
+      "expires_at": "Expira em",
+      "expires_hint": "Opcional: a chave deixa de funcionar no fim deste dia."
+    },
+    "kind": {
+      "publishable": "Publicável (sl_pk_)",
+      "secret": "Secreta (sl_sk_)"
+    },
+    "columns": {
+      "prefix": "Prefixo",
+      "created": "Criada",
+      "last_used": "Última utilização",
+      "status": "Estado"
+    },
+    "status": {
+      "active": "Ativa",
+      "expired": "Expirada",
+      "revoked": "Revogada"
+    },
+    "secret": {
+      "title": "Chave «{{name}}» criada",
+      "intro": "Copie-a agora: não será mostrada novamente e só a sua impressão digital é guardada.",
+      "copy": "Copiar",
+      "copied": "Copiado.",
+      "copy_failed": "A cópia falhou.",
+      "done": "Já a copiei"
+    },
+    "errors": {
+      "load": "Não foi possível carregar as chaves.",
+      "invalid": "Indique um nome e um tipo, e uma data de expiração futura.",
+      "reauthentication_required": "Confirme a sua palavra-passe e tente novamente.",
+      "unavailable": "Esta instalação serve um único projeto: não há chaves para gerir.",
+      "generic": "A operação falhou."
     }
   },
   "studio_vault": {

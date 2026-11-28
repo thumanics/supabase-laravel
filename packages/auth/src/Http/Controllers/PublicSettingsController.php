@@ -23,7 +23,7 @@ class PublicSettingsController extends Controller
     {
         $methods = $settings->signInMethods();
 
-        $external = ['email' => true, 'phone' => $methods['sms']];
+        $external = ['anonymous_users' => $settings->anonymousSignInsEnabled(), 'email' => true, 'phone' => $methods['sms']];
         foreach ($settings->providers() as $provider) {
             $external[$provider['name']] = $provider['enabled'];
         }

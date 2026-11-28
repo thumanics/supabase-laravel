@@ -288,6 +288,77 @@ describe('other flows', () => {
     assert.deepEqual(fetch.calls[1].json, { duration: '24h' });
   });
 
+  it('admin: listUsers reads the page and the Link / X-Total-Count headers', async () => {
+    const { auth, fetch } = setup(() =>
+      json(
+        { users: [{ id: 1, email: 'a@b.c' }], aud: 'authenticated' },
+        {
+          headers: {
+            Link: `<${URL}/auth/v1/admin/users?page=3&per_page=2>; rel="next", <${URL}/auth/v1/admin/users?page=12&per_page=2>; rel="last"`,
+            'X-Total-Count': '23'
+          }
+        }
+      )
+    );
+    const { data, error } = await auth.admin.listUsers({ page: 2, perPage: 2 });
+    assert.equal(error, null);
+    assert.equal(fetch.calls[0].url, `${URL}/auth/v1/admin/users?page=2&per_page=2`);
+    assert.deepEqual(data, { users: [{ id: 1, email: 'a@b.c' }], aud: 'authenticated', nextPage: 3, lastPage: 12, total: 23 });
+
+    const last = setup(() => json({ users: [], aud: 'authenticated' }, { headers: { 'X-Total-Count': '0' } }));
+    const empty = await last.auth.admin.listUsers();
+    assert.equal(last.fetch.calls[0].url, `${URL}/auth/v1/admin/users`);
+    assert.deepEqual(empty.data, { users: [], aud: 'authenticated', nextPage: null, lastPage: 0, total: 0 });
+  });
+
+  it('admin: create, read, update and delete a user', async () => {
+    const { auth, fetch } = setup((req) => (req.method === 'DELETE' ? {} : { id: 7, email: 'n@b.c' }));
+    const created = await auth.admin.createUser({ email: 'n@b.c', password: 'x', email_confirm: true, user_metadata: { a: 1 } });
+    assert.deepEqual(created.data, { user: { id: 7, email: 'n@b.c' } });
+    await auth.admin.getUserById(7);
+    await auth.admin.updateUserById(7, { ban_duration: 'none', app_metadata: { plan: 'pro' } });
+    const deleted = await auth.admin.deleteUser(7);
+    assert.equal(deleted.error, null);
+    assert.deepEqual(
+      fetch.calls.map((call) => [call.method, call.url, call.json]),
+      [
+        ['POST', `${URL}/auth/v1/admin/users`, { email: 'n@b.c', password: 'x', email_confirm: true, user_metadata: { a: 1 } }],
+        ['GET', `${URL}/auth/v1/admin/users/7`, undefined],
+        ['PUT', `${URL}/auth/v1/admin/users/7`, { ban_duration: 'none', app_metadata: { plan: 'pro' } }],
+        ['DELETE', `${URL}/auth/v1/admin/users/7`, { should_soft_delete: false }]
+      ]
+    );
+  });
+
+  it('admin: generateLink splits the properties from the user, as supabase-js', async () => {
+    const { auth, fetch } = setup(() => ({
+      id: 4,
+      email: 'a@b.c',
+      action_link: 'https://app.test/auth/magic-link?token=t',
+      email_otp: 't',
+      hashed_token: 't',
+      redirect_to: 'https://app.test/welcome',
+      verification_type: 'email_change'
+    }));
+    const { data } = await auth.admin.generateLink({ type: 'email_change_new', email: 'a@b.c', newEmail: 'n@b.c', options: { redirectTo: 'https://app.test/welcome', data: { k: 1 } } });
+    assert.equal(fetch.calls[0].url, `${URL}/auth/v1/admin/generate_link?redirect_to=${encodeURIComponent('https://app.test/welcome')}`);
+    assert.deepEqual(fetch.calls[0].json, { type: 'email_change_new', email: 'a@b.c', new_email: 'n@b.c', data: { k: 1 } });
+    assert.deepEqual(data.user, { id: 4, email: 'a@b.c' });
+    assert.equal(data.properties.hashed_token, 't');
+    assert.equal(data.properties.verification_type, 'email_change');
+  });
+
+  it('admin.mfa: lists and deletes the factors of a user', async () => {
+    const { auth, fetch } = setup((req) => (req.method === 'DELETE' ? { id: 'f1', factor_type: 'totp' } : [{ id: 'f1', factor_type: 'totp' }]));
+    const list = await auth.admin.mfa.listFactors({ userId: 3 });
+    assert.deepEqual(list.data, { factors: [{ id: 'f1', factor_type: 'totp' }] });
+    const removed = await auth.admin.mfa.deleteFactor({ userId: 3, id: 'f1' });
+    assert.equal(removed.data.id, 'f1');
+    assert.equal(fetch.calls[0].url, `${URL}/auth/v1/admin/users/3/factors`);
+    assert.equal(fetch.calls[1].url, `${URL}/auth/v1/admin/users/3/factors/f1`);
+    assert.equal(fetch.calls[1].method, 'DELETE');
+  });
+
   it('a failing listener does not break the others', async () => {
     const { auth } = setup(() => tokenBody());
     let seen = 0;
@@ -301,5 +372,111 @@ describe('other flows', () => {
 
   it('exports AuthClient for standalone use', () => {
     assert.equal(typeof AuthClient, 'function');
+  });
+});
+
+describe('PKCE and anonymous sign-in', () => {
+  const challengeOf = async (verifier) =>
+    Buffer.from(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))).toString('base64url');
+  const verifierOf = (storage) => storage.getItem([...storage.items.keys()].find((key) => key.endsWith('-code-verifier')));
+
+  it('signInAnonymously posts /signup without credentials and adopts the session', async () => {
+    const { auth, fetch } = setup(() => tokenBody({ user: { id: 9, is_anonymous: true } }));
+    const { data, error } = await auth.signInAnonymously({ options: { data: { theme: 'dark' } } });
+    assert.equal(error, null);
+    assert.equal(fetch.calls[0].url, `${URL}/auth/v1/signup`);
+    assert.deepEqual(fetch.calls[0].json, { data: { theme: 'dark' } });
+    assert.equal(data.user.is_anonymous, true);
+    assert.ok((await auth.getSession()).data.session);
+  });
+
+  it('implicit flow (default): no challenge is sent and nothing is stored', async () => {
+    const { auth, fetch, storage } = setup(() => ({ id: 'x', email: 'a@b.c' }));
+    const { data } = await auth.signUp({ email: 'a@b.c', password: 'secret', options: { emailRedirectTo: 'https://app.test/welcome' } });
+    assert.equal(data.session, null);
+    assert.equal(data.user.email, 'a@b.c');
+    assert.equal(fetch.calls[0].url, `${URL}/auth/v1/signup?redirect_to=${encodeURIComponent('https://app.test/welcome')}`);
+    assert.deepEqual(fetch.calls[0].json, { email: 'a@b.c', password: 'secret' });
+    assert.equal(verifierOf(storage), null);
+  });
+
+  it('signUp with flowType pkce sends a S256 challenge and exchangeCodeForSession trades the stored verifier once', async () => {
+    const { auth, fetch, storage } = setup((req) => (req.url.includes('/token') ? tokenBody() : { id: 'x', email: 'a@b.c' }), { auth: { flowType: 'pkce' } });
+    const events = [];
+    auth.onAuthStateChange((event) => events.push(event));
+
+    await auth.signUp({ email: 'a@b.c', password: 'secret' });
+    const verifier = verifierOf(storage);
+    assert.match(verifier, /^[A-Za-z0-9_-]{43,128}$/);
+    assert.equal(fetch.calls[0].json.code_challenge_method, 's256');
+    assert.equal(fetch.calls[0].json.code_challenge, await challengeOf(verifier));
+
+    const { data, error } = await auth.exchangeCodeForSession('the-code');
+    assert.equal(error, null);
+    assert.ok(data.session.access_token);
+    assert.equal(fetch.calls[1].url, `${URL}/auth/v1/token?grant_type=pkce`);
+    assert.deepEqual(fetch.calls[1].json, { auth_code: 'the-code', code_verifier: verifier });
+    assert.equal(verifierOf(storage), null);
+    assert.deepEqual(events, ['INITIAL_SESSION', 'SIGNED_IN']);
+
+    const again = await auth.exchangeCodeForSession('the-code');
+    assert.equal(again.error.code, 'pkce_code_verifier_not_found');
+    assert.equal(fetch.calls.length, 2);
+  });
+
+  it('a recovery exchanged with its code announces PASSWORD_RECOVERY', async () => {
+    const { auth, fetch, storage } = setup((req) => (req.url.includes('/token') ? tokenBody() : {}), { auth: { flowType: 'pkce' } });
+    const events = [];
+    auth.onAuthStateChange((event) => events.push(event));
+
+    const reset = await auth.resetPasswordForEmail('a@b.c', { redirectTo: 'https://app.test/reset' });
+    assert.equal(reset.error, null);
+    assert.equal(fetch.calls[0].url, `${URL}/auth/v1/recover?redirect_to=${encodeURIComponent('https://app.test/reset')}`);
+    assert.equal(fetch.calls[0].json.email, 'a@b.c');
+    const stored = verifierOf(storage);
+    assert.ok(stored.endsWith('/PASSWORD_RECOVERY'));
+    const verifier = stored.slice(0, -'/PASSWORD_RECOVERY'.length);
+    assert.equal(fetch.calls[0].json.code_challenge, await challengeOf(verifier));
+
+    await auth.exchangeCodeForSession('c');
+    assert.equal(fetch.calls[1].json.code_verifier, verifier);
+    assert.deepEqual(events, ['INITIAL_SESSION', 'PASSWORD_RECOVERY']);
+  });
+
+  it('a refused exchange keeps the verifier and the session out', async () => {
+    const { auth, storage } = setup((req) => (req.url.includes('/token') ? json({ msg: 'expired', error_code: 'flow_state_expired' }, { status: 422 }) : { message: 'sent' }), {
+      auth: { flowType: 'pkce' }
+    });
+    await auth.signInWithOtp({ email: 'a@b.c', options: { emailRedirectTo: 'https://app.test/in' } });
+    const { data, error } = await auth.exchangeCodeForSession('c');
+    assert.equal(data, null);
+    assert.equal(error.status, 422);
+    assert.ok(verifierOf(storage));
+    assert.equal((await auth.getSession()).data.session, null);
+  });
+
+  it('signInWithOtp and signInWithOAuth carry the challenge and redirect_to', async () => {
+    const { auth, fetch, storage } = setup(() => ({ message: 'sent' }), { auth: { flowType: 'pkce' } });
+    await auth.signInWithOtp({ email: 'a@b.c', options: { emailRedirectTo: 'https://app.test/in' } });
+    assert.equal(fetch.calls[0].url, `${URL}/auth/v1/magiclink?redirect_to=${encodeURIComponent('https://app.test/in')}`);
+    assert.equal(fetch.calls[0].json.code_challenge, await challengeOf(verifierOf(storage)));
+
+    await auth.signInWithOtp({ phone: '+33600000000' });
+    assert.deepEqual(fetch.calls[1].json, { phone: '+33600000000' });
+
+    const { data } = await auth.signInWithOAuth({ provider: 'github', options: { redirectTo: 'https://app.test/cb', skipBrowserRedirect: true } });
+    const url = new globalThis.URL(data.url);
+    assert.equal(`${url.origin}${url.pathname}`, `${URL}/auth/v1/authorize`);
+    assert.equal(url.searchParams.get('provider'), 'github');
+    assert.equal(url.searchParams.get('redirect_to'), 'https://app.test/cb');
+    assert.equal(url.searchParams.get('code_challenge_method'), 's256');
+    assert.equal(url.searchParams.get('code_challenge'), await challengeOf(verifierOf(storage)));
+  });
+
+  it('signUp without confirmation adopts the session it gets', async () => {
+    const { auth } = setup(() => tokenBody(), { auth: { flowType: 'pkce' } });
+    const { data } = await auth.signUp({ email: 'a@b.c', password: 'secret' });
+    assert.ok(data.session.access_token);
+    assert.equal(data.user.email, 'a@b.c');
   });
 });

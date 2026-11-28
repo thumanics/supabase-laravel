@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 use SupabaseLaravel\Auth\Models\OneTimeToken;
 use SupabaseLaravel\Auth\Notifications\EmailChangedNotification;
 use SupabaseLaravel\Auth\Notifications\EmailChangeNotification;
+use SupabaseLaravel\Auth\Support\UserRepresentation;
 use SupabaseLaravel\Auth\Support\Users;
 use Throwable;
 
@@ -160,15 +161,22 @@ class EmailChangeService
             }
 
             $previous = (string) $user->getAttribute('email');
-            $user->forceFill(['email' => $newEmail, 'email_verified_at' => now()])->save();
+            $anonymous = UserRepresentation::isAnonymous($user);
+
+            // An anonymous user becomes a permanent one (GoTrue emailChangeVerify).
+            $user->forceFill(['email' => $newEmail, 'email_verified_at' => now()] + ($anonymous ? ['is_anonymous' => false] : []))->save();
 
             // The links mailed to the former address (magic link, invitation)
             // stop working with it, and so do the other links of this change.
             OneTimeToken::query()->where('user_id', $user->getAuthIdentifier())->whereNull('used_at')->delete();
 
             // Every session and refresh token of the account: whoever asked
-            // for the change from a session that was not theirs loses it.
-            $this->sessions->revokeAll($user, null, 'email_changed');
+            // for the change from a session that was not theirs loses it. An
+            // anonymous account has no other proof than its session (no
+            // address, maybe no password): converting it keeps the session.
+            if (! $anonymous) {
+                $this->sessions->revokeAll($user, null, 'email_changed');
+            }
 
             $this->audit->log(AuditLogger::EMAIL_CHANGED, $user, null, ['previous_domain' => Str::after($previous, '@')]);
 

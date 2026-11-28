@@ -116,6 +116,7 @@ class SignedUrlController extends Controller
         $token = $this->signer->sign($model->id, $path, (int) config('supabase-storage.signed_upload_url_ttl', 7200), [
             'upload' => true,
             'owner' => (string) $user?->getAuthIdentifier(),
+            'service' => $user === null,
             'upsert' => $upsert,
         ]);
 
@@ -127,7 +128,8 @@ class SignedUrlController extends Controller
 
     /**
      * PUT /object/upload/sign/{bucket}/{path}?token=... (no authentication):
-     * the object is written on behalf of the user who signed the URL.
+     * the object is written on behalf of the user who signed the URL, or of
+     * the service when the service signed it (`service` claim).
      */
     public function upload(Request $request, string $bucket, string $path): JsonResponse
     {
@@ -140,13 +142,15 @@ class SignedUrlController extends Controller
             throw StorageException::invalidSignature('This token is not an upload token');
         }
 
-        $owner = $this->resolveOwner((string) ($claims['owner'] ?? ''));
+        $service = ($claims['service'] ?? false) === true;
+        $owner = $service ? null : $this->resolveOwner((string) ($claims['owner'] ?? ''));
         $upsert = (bool) ($claims['upsert'] ?? false);
 
         // No session here: the write runs as the signer (RLS mode), so the
         // bucket and object policies are checked again for them, not bypassed.
-        /** @var array{0: Bucket, 1: StorageObject} $written */
-        $written = $this->store->context()->asUser($owner, function () use ($request, $bucket, $path, $owner, $upsert): array {
+        // A URL signed by the service (secret key, no user) writes as the
+        // service, without an owner, as Supabase's service key does.
+        $write = function () use ($request, $bucket, $path, $owner, $upsert): array {
             $model = $this->store->visibleBucket($bucket, $owner);
             $this->store->assertCanWrite($model, $path, $owner, $upsert);
 
@@ -157,7 +161,12 @@ class SignedUrlController extends Controller
             } finally {
                 $content->cleanup();
             }
-        });
+        };
+
+        /** @var array{0: Bucket, 1: StorageObject} $written */
+        $written = $owner === null
+            ? $this->store->context()->asService($write)
+            : $this->store->context()->asUser($owner, $write);
         [$model, $object] = $written;
 
         return response()->json([

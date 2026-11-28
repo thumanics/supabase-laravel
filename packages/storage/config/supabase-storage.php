@@ -172,6 +172,9 @@ return [
         'max_dimension' => 2500,
         'max_source_pixels' => 25_000_000,
         'default_quality' => 80,
+        // Transformed copies are kept on the storage disk (per object version
+        // and options) and dropped with the version they derive from.
+        'cache' => true,
     ],
 
     /*

@@ -31,6 +31,12 @@ use SupabaseLaravel\Auth\Support\UserRepresentation;
  *     sign in. The address only changes once the link e-mailed to the new
  *     one is followed (POST /auth/v1/verify, `type=email_change`).
  * An account that must use a second factor writes nothing before aal2.
+ *
+ * An anonymous user (signInAnonymously) becomes a permanent one by linking
+ * an address: `email` (and optionally `password` in the same request) is
+ * accepted without a reauthentication, and the flag `is_anonymous` is
+ * cleared once the link mailed to the address is followed. A `password`
+ * alone is refused (422 `validation_failed`), as GoTrue does.
  */
 class UserController extends Controller
 {
@@ -77,10 +83,16 @@ class UserController extends Controller
             }
         }
         $phoneChanges = $request->has('phone') && $user instanceof Model && (string) ($user->getAttribute('phone') ?? '') !== (string) $phone;
+        $anonymous = UserRepresentation::isAnonymous($user);
+
+        // GoTrue: an anonymous user links an address (or a number) first.
+        if ($anonymous && $password !== null && $email === null && ! $phoneChanges) {
+            return $this->error('Updating password of an anonymous user without an email or phone is not allowed', 'validation_failed', 422, 'validation_failed');
+        }
 
         // Before anything is written: a refused request changes nothing.
         if ($password !== null || $email !== null || $phoneChanges) {
-            $refusal = $this->sensitiveChangeRefusal($request, $session);
+            $refusal = $this->sensitiveChangeRefusal($request, $session, $anonymous);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -159,9 +171,11 @@ class UserController extends Controller
      * A new password, address or phone number (once verified, a number
      * signs in by text message): never with a personal access token, and
      * only with a password or factor proven within the reauthentication
-     * window (the same rule as the `auth.reauth` middleware).
+     * window (the same rule as the `auth.reauth` middleware). An anonymous
+     * account has nothing to prove again (no password, no factor): its
+     * session is its only credential, as in GoTrue.
      */
-    private function sensitiveChangeRefusal(Request $request, ?AuthSession $session): ?JsonResponse
+    private function sensitiveChangeRefusal(Request $request, ?AuthSession $session, bool $anonymous = false): ?JsonResponse
     {
         if ($request->attributes->get(SessionManager::ATTRIBUTE_ACCESS_TOKEN) !== null) {
             return response()->json([
@@ -172,6 +186,10 @@ class UserController extends Controller
         }
 
         $window = (int) config('supabase-auth.reauth.window_minutes', 5);
+
+        if ($anonymous && $session !== null) {
+            return null;
+        }
 
         if ($session === null || ! $session->lastAuthenticatedAt()->gt(now()->subMinutes($window))) {
             return response()->json([

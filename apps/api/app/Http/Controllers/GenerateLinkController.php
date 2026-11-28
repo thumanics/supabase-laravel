@@ -93,10 +93,11 @@ class GenerateLinkController
      * @param  mixed  $user  L'utilisateur à qui envoyer l'email.
      * @param  string  $lang  La langue de l'email.
      * @param  string|null  $password  Le mot de passe (optionnel).
+     * @param  string|null  $verificationUrl  The link to send instead of the page of the front (GET /auth/v1/verify of a PKCE flow).
      */
-    public static function sendEmailVerify($user, string $lang, ?string $password = null): void
+    public static function sendEmailVerify($user, string $lang, ?string $password = null, ?string $verificationUrl = null): void
     {
-        $verificationUrl = self::emailVerificationUrl($user);
+        $verificationUrl ??= self::emailVerificationUrl($user);
         $type = 'verify_email';
         $user->notify(new sendEmailNotification($type, $user, $verificationUrl, $lang));
     }
@@ -129,15 +130,15 @@ class GenerateLinkController
      *
      * @param  mixed  $user  L'utilisateur à qui envoyer l'email.
      * @param  string  $lang  La langue de l'email.
-     * @param  string|null  $password  Le mot de passe (optionnel).
+     * @param  string|null  $verificationUrl  The link to send instead of the page of the front (GET /auth/v1/verify of a PKCE flow).
      */
-    public static function sendResetPasswordEmailVerify($lang, $user, $token): void
+    public static function sendResetPasswordEmailVerify($lang, $user, $token, ?string $verificationUrl = null): void
     {
         $id = (int) (microtime(true) * 1000); // Exemple : 1738539135456
         $hash = sha1($id);
         $expires = Carbon::now()->addMinutes(Config::get('auth.verification.expire', 180));
 
-        $verificationUrl = self::generatePasswordResetFrontendUrl($id, $user->email, $token, $hash, $expires);
+        $verificationUrl ??= self::generatePasswordResetFrontendUrl($id, $user->email, $token, $hash, $expires);
         $type = 'reset_password';
         $user->notify(new sendEmailNotification($type, $user, $verificationUrl, $lang));
     }
