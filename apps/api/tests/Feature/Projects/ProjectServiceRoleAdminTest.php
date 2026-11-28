@@ -97,16 +97,37 @@ class ProjectServiceRoleAdminTest extends ProjectsTestCase
         }
     }
 
-    public function test_the_service_may_take_over_an_administrator_as_gotrue_allows(): void
+    /**
+     * An administrator opens the Studio (SQL writes, roles, keys), which is
+     * more than service_role may do: the service key never takes one over,
+     * never acts on one and never makes one.
+     */
+    public function test_the_service_never_reaches_an_administrator(): void
     {
         $admin = $this->makeUser('admin');
+        $key = ['apikey' => $this->secret];
 
-        $this->send('PUT', "/auth/v1/admin/users/{$admin->id}", ['apikey' => $this->secret], ['email' => 'moved-admin@example.com'])
-            ->assertOk()
-            ->assertJsonPath('email', 'moved-admin@example.com');
+        $this->send('PUT', "/auth/v1/admin/users/{$admin->id}", $key, ['email' => 'moved-admin@example.com'])
+            ->assertForbidden()
+            ->assertJsonPath('error_code', 'admin_target');
+        $this->send('PUT', "/auth/v1/admin/users/{$admin->id}", $key, ['password' => 'a-new-password-123'])->assertForbidden();
+        $this->send('PUT', "/auth/v1/admin/users/{$admin->id}", $key, ['ban_duration' => '1h'])->assertForbidden();
+        $this->send('DELETE', "/auth/v1/admin/users/{$admin->id}", $key)->assertForbidden();
+        $this->assertSame($admin->email, User::query()->findOrFail($admin->id)->email);
+        $this->assertNull(User::query()->findOrFail($admin->id)->banned_until);
 
-        $this->send('POST', '/auth/v1/admin/generate_link', ['apikey' => $this->secret], ['type' => 'magiclink', 'email' => 'moved-admin@example.com'])->assertOk();
-        $this->send('POST', '/auth/v1/admin/invite', ['apikey' => $this->secret], ['email' => 'guest@example.com'])->assertCreated();
+        $this->send('POST', '/auth/v1/admin/generate_link', $key, ['type' => 'magiclink', 'email' => $admin->email])
+            ->assertForbidden()
+            ->assertJsonPath('error_code', 'admin_target');
+
+        $this->send('POST', '/auth/v1/admin/users', $key, ['email' => 'new-admin@example.com', 'role' => 'admin'])->assertForbidden();
+        $this->assertNull(User::query()->where('email', 'new-admin@example.com')->first());
+
+        $user = $this->send('POST', '/auth/v1/admin/users', $key, ['email' => 'member@example.com'])->assertOk()->json('id');
+        $this->send('PUT', "/auth/v1/admin/users/{$user}", $key, ['role' => 'admin'])->assertForbidden();
+        $this->assertFalse(User::query()->findOrFail($user)->hasRole('admin'));
+
+        $this->send('POST', '/auth/v1/admin/invite', $key, ['email' => 'guest@example.com'])->assertCreated();
         $this->assertNull(User::query()->where('email', 'guest@example.com')->sole()->invited_by);
     }
 

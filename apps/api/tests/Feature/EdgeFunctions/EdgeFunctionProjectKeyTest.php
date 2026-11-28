@@ -35,7 +35,7 @@ class EdgeFunctionProjectKeyTest extends ProjectsTestCase
         $project = $this->registerProject('a', self::HOST);
         [, $this->publishable] = app(ProjectApiKeys::class)->create($project->id, ProjectApiKey::PUBLISHABLE, 'web');
 
-        config(['functions.upstream' => 'http://edge-runtime.test:9000', 'functions.relay_secret' => 'relay-secret-for-tests-0123456789']);
+        config(['functions.upstream' => 'http://edge-runtime.test:9000', 'functions.relay_secret' => 'relay-secret-for-tests-0123456789']); // gitleaks:allow (test value)
 
         $files = ['index.ts' => 'Deno.serve(() => new Response("ok"));'];
         EdgeFunction::query()->create([

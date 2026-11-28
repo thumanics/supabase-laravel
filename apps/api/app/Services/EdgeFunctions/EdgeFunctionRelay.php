@@ -340,6 +340,28 @@ class EdgeFunctionRelay
             $headers[$lower] = implode(', ', (array) $values);
         }
 
+        return self::confined($headers);
+    }
+
+    /**
+     * A function answers on the origin of the API, where the session cookie
+     * of the Studio lives: what it returns must never run as a page there.
+     * As Supabase does, HTML becomes plain text, and every answer is
+     * sandboxed and never sniffed.
+     *
+     * @param  array<string, string>  $headers
+     * @return array<string, string>
+     */
+    public static function confined(array $headers): array
+    {
+        $type = strtolower(trim(explode(';', $headers['content-type'] ?? '')[0]));
+        if (in_array($type, ['text/html', 'application/xhtml+xml', 'image/svg+xml', 'text/xml', 'application/xml'], true)) {
+            $headers['content-type'] = 'text/plain; charset=utf-8';
+        }
+
+        $headers['x-content-type-options'] = 'nosniff';
+        $headers['content-security-policy'] = 'sandbox; default-src \'none\'';
+
         return $headers;
     }
 

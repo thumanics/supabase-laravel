@@ -6,10 +6,12 @@ namespace SupabaseLaravel\Auth\Http\Middleware;
 
 use Closure;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Routing\Router;
 use SupabaseLaravel\Auth\Support\ServiceRole;
+use SupabaseLaravel\Auth\Support\Users;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -34,6 +36,10 @@ class AuthorizeAdministration
     public function handle(Request $request, Closure $next, ?string $mode = null): Response
     {
         if (ServiceRole::admits($request)) {
+            if (($refusal = $this->serviceOverreach($request, $mode)) !== null) {
+                return $refusal;
+            }
+
             $request->attributes->set(ServiceRole::ATTRIBUTE, true);
 
             return $next($request);
@@ -55,5 +61,41 @@ class AuthorizeAdministration
             ->then(static fn (Request $request): mixed => $next($request));
 
         return $response instanceof Response ? $response : $this->router->prepareResponse($request, $response);
+    }
+
+    /**
+     * The service key acts on the accounts of the project, never on its
+     * administrators (`supabase-auth.admin_roles`): an administrator opens
+     * the Studio (SQL writes, roles, keys), which is more than service_role
+     * may do. So a write of the service never targets an administrator and
+     * never gives an administrator role.
+     */
+    private function serviceOverreach(Request $request, ?string $mode): ?JsonResponse
+    {
+        $adminRoles = array_values(array_map('strval', (array) config('supabase-auth.admin_roles', ['admin'])));
+
+        if ($adminRoles === [] || $mode !== 'write') {
+            return null;
+        }
+
+        $role = $request->input('role');
+        if (is_string($role) && in_array($role, $adminRoles, true)) {
+            return $this->refuse('An administrator role cannot be given with the service key.');
+        }
+
+        $target = $request->route('user');
+        if (is_scalar($target) && (string) $target !== '') {
+            $user = Users::findById((string) $target);
+            if ($user !== null && method_exists($user, 'hasAnyRole') && $user->hasAnyRole($adminRoles)) {
+                return $this->refuse('The service key cannot act on an administrator.');
+            }
+        }
+
+        return null;
+    }
+
+    private function refuse(string $message): JsonResponse
+    {
+        return new JsonResponse(['code' => 403, 'error_code' => 'admin_target', 'msg' => $message], 403);
     }
 }

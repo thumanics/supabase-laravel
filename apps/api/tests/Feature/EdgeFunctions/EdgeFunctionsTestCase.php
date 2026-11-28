@@ -17,7 +17,7 @@ abstract class EdgeFunctionsTestCase extends AuthTestCase
 {
     protected const UPSTREAM = 'http://edge-runtime.test:9000';
 
-    protected const SECRET = 'relay-secret-for-tests-0123456789';
+    protected const SECRET = 'relay-secret-for-tests-0123456789'; // gitleaks:allow (test value)
 
     protected string $directory;
 

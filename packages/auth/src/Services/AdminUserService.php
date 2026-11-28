@@ -79,15 +79,12 @@ class AdminUserService
      * link) is never handed to an administrator for ANOTHER administrator
      * (`supabase-auth.admin_roles`): the same bound as the impersonation of
      * the application, which refuses an administrator as its target. The
-     * service (ServiceRole) may, as GoTrue's service key does.
+     * service (ServiceRole) neither: an administrator opens the Studio,
+     * which is more than service_role may do.
      */
     public function ensureMayTakeOver(Authenticatable $target, ?Authenticatable $by): void
     {
         if ($by !== null && $by->getAuthIdentifier() === $target->getAuthIdentifier()) {
-            return;
-        }
-
-        if ($by === null && ServiceRole::current()) {
             return;
         }
 

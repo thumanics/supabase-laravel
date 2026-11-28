@@ -77,6 +77,31 @@ class EdgeFunctionRelayTest extends EdgeFunctionsTestCase
         $this->assertSame('public', $response->streamedContent());
     }
 
+    /**
+     * A function answers on the origin of the API (the Studio's cookie): its
+     * HTML is served as text, sandboxed and never sniffed, as Supabase does.
+     */
+    public function test_what_a_function_returns_never_runs_as_a_page_of_the_api(): void
+    {
+        $this->function('page', false);
+        $type = '';
+        Http::fake(['*' => function () use (&$type) {
+            return Http::response('<script>alert(1)</script>', 200, ['Content-Type' => $type]);
+        }]);
+
+        foreach (['text/html; charset=utf-8', 'image/svg+xml', 'application/xhtml+xml'] as $type) {
+            $response = $this->relay('GET', '/functions/v1/page');
+
+            $response->assertOk();
+            $this->assertSame('text/plain; charset=utf-8', $response->headers->get('content-type'), $type);
+            $this->assertSame('nosniff', $response->headers->get('x-content-type-options'));
+            $this->assertStringContainsString('sandbox', (string) $response->headers->get('content-security-policy'));
+        }
+
+        $type = 'application/json';
+        $this->assertSame('application/json', $this->relay('GET', '/functions/v1/page')->headers->get('content-type'));
+    }
+
     public function test_the_request_goes_to_the_runtime_as_it_came(): void
     {
         Http::fake(['*' => Http::response('created', 201, ['Content-Type' => 'text/plain', 'X-Answer' => '42', 'Set-Cookie' => 'stolen=1'])]);
