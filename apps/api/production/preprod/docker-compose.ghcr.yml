@@ -1,0 +1,257 @@
+# GENERATED from docker-compose.yml by make-ghcr-compose.py: edit that file,
+# then run `python3 make-ghcr-compose.py`.
+#
+# The same pre-production stack, with the images the Deploy workflows publish
+# on GHCR instead of building them on the server (a build took the single CPU
+# for minutes and slowed everything on it). In Dokploy: source Git, Compose
+# Path ./apps/api/production/preprod/docker-compose.ghcr.yml, and the registry
+# ghcr.io declared (Dokploy > Registry, a GitHub token with read:packages: the
+# packages of a private repository are private). Variables:
+#   SL_IMAGE_TAG         latest (default), main, or sha-<full commit> to pin
+#   SL_IMAGE_REPOSITORY  thumanics/supabase-laravel (default)
+# The mounted scripts (initdb, dba.sql, the edge router) still come from the
+# repository checkout, which is why the source stays Git and not Raw.
+#
+# Pre-production stack of the multi-project mode (PROJECTS_MODE=registry),
+# deployed by Dokploy / Coolify from the repository, behind their Traefik.
+# Everything is built from the sources of the commit; nothing is shared with
+# another stack: its own PostgreSQL (pgvector), Redis and volumes.
+#
+# 1. On the server, once: `sh make-env.sh <base domain>` (writes the
+#    configuration and the generated secrets to /etc/dokploy/sl-preprod/stack.env,
+#    db.env and redis.env, 0600; no secret goes through the interface of the orchestrator).
+#    The directory is under /etc/dokploy because Dokploy runs `docker compose`
+#    from its own container, which sees that tree only; elsewhere, set
+#    SL_PREPROD_DIR for make-env.sh and the three SL_PREPROD_*_ENV_FILE variables.
+# 2. Deploy this file with the variable SL_PREPROD_DOMAIN=<base domain> and
+#    these domains, all on the service `web`, port 80 (HTTP is enough on a LAN):
+#      slp-p1.<base>       the installation
+#      slp-a.<base>        project A
+#      slp-b.<base>        project B
+#      slp-console.<base>  the console of the platform (/console)
+# 3. Run the acceptance list: ../registry-check/check.sh (see its header).
+#
+# The service names are prefixed: on the shared network of the orchestrator a
+# plain `postgres` or `redis` could resolve to somebody else's container.
+services:
+  sl-preprod-pg:
+    image: pgvector/pgvector:pg18
+    restart: unless-stopped
+    env_file: ${SL_PREPROD_DB_ENV_FILE:-/etc/dokploy/sl-preprod/db.env}
+    environment:
+      POSTGRES_INITDB_ARGS: '--locale=C'
+      # TLS offered (postgres-ssl.sh: self-signed pair kept in the volume,
+      # or POSTGRES_TLS_CERT / POSTGRES_TLS_KEY mounted); the API encrypts
+      # with DB_SSLMODE=prefer (config/database.php). off: no TLS.
+      POSTGRES_SSL: '${POSTGRES_SSL:-on}'
+      POSTGRES_TLS_CERT: '${POSTGRES_TLS_CERT:-}'
+      POSTGRES_TLS_KEY: '${POSTGRES_TLS_KEY:-}'
+    entrypoint: ['sh', '/usr/local/bin/postgres-ssl.sh']
+    command: ['postgres']
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./postgres-ssl.sh:/usr/local/bin/postgres-ssl.sh:ro
+      - ./initdb/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+      - ../registry-check/dba.sql:/dba/dba.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d sl_install -q']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  sl-preprod-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    env_file: ${SL_PREPROD_REDIS_ENV_FILE:-/etc/dokploy/sl-preprod/redis.env}
+    command: ['sh', '-c', 'exec redis-server --requirepass "$$REDIS_PASSWORD"']
+
+  # A new named volume belongs to root: the application runs as www-data.
+  sl-preprod-init:
+    image: ghcr.io/${SL_IMAGE_REPOSITORY:-thumanics/supabase-laravel}-api:${SL_IMAGE_TAG:-latest}
+    user: root
+    entrypoint: ['sh', '-c', 'chown "$$(stat -c %u:%g /var/www/html/storage)" /var/backups/projects']
+    restart: 'no'
+    volumes:
+      - backups:/var/backups/projects
+
+  api:
+    image: ghcr.io/${SL_IMAGE_REPOSITORY:-thumanics/supabase-laravel}-api:${SL_IMAGE_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    # Docker waits this long before SIGKILL (10 s by default): s6 stops its
+    # services first and waits for Horizon to end the job in progress.
+    stop_grace_period: 120s
+    # Secrets only come from the generated file (make-env.sh): APP_KEY,
+    # ADMIN_PASSWORD, DB_PASSWORD, REDIS_PASSWORD, BACKUP_SETTINGS_KEY,
+    # PLATFORM_DB_PASSWORD, PLATFORM_ADMIN_DB_PASSWORD, PROJECTS_BACKUP_KEY.
+    # A variable of the orchestrator that is not listed below still reaches
+    # the container through its .env.
+    env_file:
+      - path: ${SL_PREPROD_ENV_FILE:-/etc/dokploy/sl-preprod/stack.env}
+      - path: .env
+        required: false
+    # Every other variable of the backend, with the value this stack uses by
+    # default: set one in the Environment tab of the orchestrator to change it.
+    environment:
+      # --- Application ---
+      APP_NAME: '${APP_NAME:-sl-preprod}'
+      APP_ENV: '${APP_ENV:-production}'
+      APP_DEBUG: '${APP_DEBUG:-false}'
+      APP_URL: '${APP_URL:-${SL_PREPROD_SCHEME:-http}://slp-p1.${SL_PREPROD_DOMAIN}}'
+      APP_URL_API: '${APP_URL_API:-${SL_PREPROD_SCHEME:-http}://slp-p1.${SL_PREPROD_DOMAIN}/api}'
+      APP_URL_FRONTEND: '${APP_URL_FRONTEND:-${SL_PREPROD_SCHEME:-http}://slp-p1.${SL_PREPROD_DOMAIN}}'
+      ADMIN_EMAIL: '${ADMIN_EMAIL:-admin@sl-preprod.test}'
+      LOG_CHANNEL: '${LOG_CHANNEL:-stderr}'
+      LOG_LEVEL: '${LOG_LEVEL:-warning}'
+      # --- Database of the installation (password: DB_PASSWORD, in the generated file) ---
+      DB_CONNECTION: '${DB_CONNECTION:-pgsql}'
+      DB_HOST: '${DB_HOST:-sl-preprod-pg}'
+      DB_PORT: '${DB_PORT:-5432}'
+      DB_DATABASE: '${DB_DATABASE:-sl_install}'
+      DB_USERNAME: '${DB_USERNAME:-sl_install}'
+      # Pooler optionnel (profil `pooler`) : voir docs/deploiement.md. Vides,
+      # rien ne change.
+      DB_DIRECT_HOST: '${DB_DIRECT_HOST:-}'
+      DB_DIRECT_PORT: '${DB_DIRECT_PORT:-}'
+      DB_POOLER: '${DB_POOLER:-false}'
+      # --- Redis: cache, sessions, queues (password: REDIS_PASSWORD) ---
+      REDIS_HOST: '${REDIS_HOST:-sl-preprod-redis}'
+      REDIS_PORT: '${REDIS_PORT:-6379}'
+      CACHE_STORE: '${CACHE_STORE:-redis}'
+      SESSION_DRIVER: '${SESSION_DRIVER:-redis}'
+      QUEUE_CONNECTION: '${QUEUE_CONNECTION:-redis}'
+      # --- Mail, files, realtime (none configured in this stack) ---
+      MAIL_MAILER: '${MAIL_MAILER:-log}'
+      FILESYSTEM_DISK: '${FILESYSTEM_DISK:-local}'
+      BROADCAST_CONNECTION: '${BROADCAST_CONNECTION:-log}'
+      # --- Behind the proxy; the session cookie stays bound to its host (no SESSION_DOMAIN) ---
+      TRUSTED_PROXIES: '${TRUSTED_PROXIES:-*}'
+      # With SL_PREPROD_SCHEME=https, set SL_PREPROD_SECURE_COOKIE=true as well (make-env.sh says so).
+      SESSION_SECURE_COOKIE: '${SESSION_SECURE_COOKIE:-${SL_PREPROD_SECURE_COOKIE:-false}}'
+      SANCTUM_STATEFUL_DOMAINS: '${SANCTUM_STATEFUL_DOMAINS:-slp-p1.${SL_PREPROD_DOMAIN}}'
+      CORS_ALLOWED_ORIGINS: '${CORS_ALLOWED_ORIGINS:-${SL_PREPROD_SCHEME:-http}://slp-p1.${SL_PREPROD_DOMAIN}}'
+      # --- Multi-project mode (passwords: PLATFORM_DB_PASSWORD, PLATFORM_ADMIN_DB_PASSWORD) ---
+      PROJECTS_MODE: '${PROJECTS_MODE:-registry}'
+      PROJECTS_CONSOLE_HOST: '${PROJECTS_CONSOLE_HOST:-slp-console.${SL_PREPROD_DOMAIN}}'
+      PLATFORM_DB_HOST: '${PLATFORM_DB_HOST:-sl-preprod-pg}'
+      PLATFORM_DB_PORT: '${PLATFORM_DB_PORT:-5432}'
+      PLATFORM_DB_DATABASE: '${PLATFORM_DB_DATABASE:-sl_registry}'
+      PLATFORM_DB_USERNAME: '${PLATFORM_DB_USERNAME:-sl_registry}'
+      PLATFORM_ADMIN_DB_DATABASE: '${PLATFORM_ADMIN_DB_DATABASE:-postgres}'
+      PLATFORM_ADMIN_DB_USERNAME: '${PLATFORM_ADMIN_DB_USERNAME:-sl_admin}'
+      PROJECTS_DB_TEMPLATE: '${PROJECTS_DB_TEMPLATE:-sl_template}'
+      PROJECTS_BACKUP_ROOT: '${PROJECTS_BACKUP_ROOT:-/var/backups/projects}'
+      # The start fails when the registry or a project could not be migrated
+      # (scripts/projects-migrate.sh); 0 logs the error and starts anyway.
+      PROJECTS_MIGRATE_STRICT: '${PROJECTS_MIGRATE_STRICT:-1}'
+      # --- Edge functions (profile `functions`): empty upstream, /functions/v1 answers 404 ---
+      # With COMPOSE_PROFILES=functions: FUNCTIONS_UPSTREAM=http://sl-preprod-functions:9000 and
+      # FUNCTIONS_RELAY_SECRET in the Environment tab (the same value reaches the runtime). See docs/deploiement.md.
+      FUNCTIONS_UPSTREAM: '${FUNCTIONS_UPSTREAM:-}'
+      FUNCTIONS_RELAY_SECRET: '${FUNCTIONS_RELAY_SECRET:-}'
+      FUNCTIONS_PATH: '/var/lib/edge-functions'
+      # --- Stop: once the services are down, time (ms) left to the remaining processes before SIGKILL ---
+      S6_KILL_GRACETIME: '${S6_KILL_GRACETIME:-15000}'
+    depends_on:
+      sl-preprod-pg:
+        condition: service_healthy
+      sl-preprod-redis:
+        condition: service_started
+      sl-preprod-init:
+        condition: service_completed_successfully
+    volumes:
+      - storage:/var/www/html/storage/app
+      - backups:/var/backups/projects
+      - functions:/var/lib/edge-functions
+    expose:
+      - '8080'
+
+  # Profile `functions` (COMPOSE_PROFILES=functions): the Supabase edge runtime.
+  # It reads the code the api service writes in the `functions` volume; the
+  # router (../edge-functions/main) is mounted read only over it. No published
+  # port: only the api service calls it.
+  sl-preprod-functions-perms:
+    profiles: ['functions']
+    image: busybox:1.37
+    restart: 'no'
+    volumes:
+      - functions:/functions
+    command: ['sh', '-c', 'chown 9999:9999 /functions && chmod 755 /functions']
+
+  sl-preprod-functions:
+    profiles: ['functions']
+    image: supabase/edge-runtime:${EDGE_RUNTIME_IMAGE_TAG:-v1.79.2}
+    restart: unless-stopped
+    depends_on:
+      sl-preprod-functions-perms:
+        condition: service_completed_successfully
+    command: ['start', '--main-service', '/home/deno/functions/main']
+    # Never stack.env: the variables of this container reach the functions.
+    environment:
+      FUNCTIONS_RELAY_SECRET: '${FUNCTIONS_RELAY_SECRET:-}'
+      VERIFY_JWT: 'false'
+    volumes:
+      - functions:/home/deno/functions
+      - ../edge-functions/main:/home/deno/functions/main:ro
+    expose:
+      - '9000'
+
+  # One front for every host: it relays the paths of the API to the api service
+  # and keeps the requested host, so a project has a single address for its
+  # screens and its API (its session cookie stays bound to that host).
+  # Profile `pooler` (COMPOSE_PROFILES=pooler): PgBouncer in transaction mode
+  # in front of the database of the installation. To use it: DB_HOST=sl-preprod-pgbouncer,
+  # DB_PORT=6432, DB_DIRECT_HOST=sl-preprod-pg, DB_POOLER=true. The role and
+  # its password are those of the installation (DB_USERNAME / DB_PASSWORD,
+  # from stack.env). The registry (PLATFORM_DB_*) keeps the direct host: it
+  # holds session advisory locks.
+  sl-preprod-pgbouncer:
+    profiles: ['pooler']
+    image: edoburu/pgbouncer:latest
+    restart: unless-stopped
+    depends_on:
+      sl-preprod-pg:
+        condition: service_healthy
+    env_file:
+      - path: ${SL_PREPROD_ENV_FILE:-/etc/dokploy/sl-preprod/stack.env}
+    environment:
+      DB_HOST: sl-preprod-pg
+      DB_PORT: '5432'
+      DB_USER: '${DB_USERNAME:-sl_install}'
+      POOL_MODE: transaction
+      AUTH_TYPE: '${POOLER_AUTH_TYPE:-scram-sha-256}'
+      MAX_CLIENT_CONN: '${POOLER_MAX_CLIENT_CONN:-200}'
+      DEFAULT_POOL_SIZE: '${POOLER_DEFAULT_POOL_SIZE:-10}'
+    expose:
+      - '6432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p 6432']
+      interval: 10s
+      retries: 6
+
+  web:
+    image: ghcr.io/${SL_IMAGE_REPOSITORY:-thumanics/supabase-laravel}-web:${SL_IMAGE_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      APP_API_UPSTREAM: 'http://api:8080'
+      # On the console host, every screen leads to /console (a project has no screen there).
+      APP_CONSOLE_HOST: 'slp-console.${SL_PREPROD_DOMAIN:?requise}'
+      # No Soketi in this stack: the front opens no realtime connection.
+      APP_REALTIME: 'off'
+      # Traefik reaches this container from a private Docker network: nginx
+      # reads the visitor's address in X-Forwarded-For when the request comes
+      # from one of these ranges, so its rate limits count per visitor and not
+      # one bucket for everybody (see web/nginx/40-app-runtime-env.sh).
+      APP_REAL_IP_FROM: '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'
+    expose:
+      - '80'
+
+volumes:
+  pgdata:
+  storage:
+  backups:
+  functions:
