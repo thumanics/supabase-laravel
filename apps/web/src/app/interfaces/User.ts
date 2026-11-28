@@ -156,7 +156,7 @@ export const accountFormlyFields: FormlyFieldConfig[] = [
     },
     validators: {
       validation: [
-        Validators.pattern('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,4}$')
+        Validators.pattern(/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/)
       ]
     }
   }
@@ -318,7 +318,7 @@ export function loginFormFormlyFields(): FormlyFieldConfig[] {
       },
       validators: {
         validation: [
-          Validators.pattern('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,4}$')
+          Validators.pattern(/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/)
         ]
       }
     },
@@ -389,7 +389,7 @@ export const forgotFormFomlyfields: FormlyFieldConfig[] = [
     },
     validators: {
       validation: [
-        Validators.pattern('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,4}$')
+        Validators.pattern(/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/)
       ]
     }
   }

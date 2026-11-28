@@ -160,7 +160,7 @@ export const userFormlyFields: FormlyFieldConfig[] = [
             Validators.required,
             Validators.minLength(8),
             Validators.maxLength(254),
-            Validators.pattern('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,4}$')
+            Validators.pattern(/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/)
           ]
         },
         validation: {
@@ -344,7 +344,7 @@ export function getUserFormlyFields(
           validators: {
             validation: [
               Validators.required,
-              Validators.pattern(/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,4}$/i)
+              Validators.pattern(/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/)
             ]
           },
           validation: {

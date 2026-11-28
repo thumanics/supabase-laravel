@@ -1124,7 +1124,11 @@
       "name_maxlength": "O nome da categoria não pode exceder 50 caracteres",
       "navigation_type_required": "O tipo de navegação é obrigatório"
     },
-    "categorie_create": "Nova categoria"
+    "categorie_create": "Nova categoria",
+    "dialog": {
+      "create_title": "Nova categoria",
+      "edit_title": "Editar categoria"
+    }
   },
   "deleteDialog": {
     "title": "Confirmar a eliminação",

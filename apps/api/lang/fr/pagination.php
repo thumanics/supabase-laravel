@@ -15,5 +15,6 @@ return [
 
     'previous' => '&laquo; Previous',
     'next' => 'Next &raquo;',
+    'limit_exceeded' => 'La limite de pagination de :limit est dépassée.',
 
 ];

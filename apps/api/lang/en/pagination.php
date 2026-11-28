@@ -15,5 +15,6 @@ return [
 
     'previous' => '&laquo; Previous',
     'next' => 'Next &raquo;',
+    'limit_exceeded' => 'Pagination limit of :limit is exceeded.',
 
 ];

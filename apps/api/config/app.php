@@ -35,7 +35,7 @@ return [
     'node_path' => env('NODE_PATH', 'node'),
     'time_expiration_token' => env('TIME_EXPIRATION_TOKEN', 180),
     'limit_pagination' => env('LIMIT_PAGINATION', 5),
-    'max_pagination' => env('MAX_PAGINATION', 20),
+    'max_pagination' => env('MAX_PAGINATION', 100),
     'disk' => env('MEDIA_DISK', 'public'),
     'media' => env('MEDIA_MAX_SIZE', 3145728), // 3 GB en kilobytes
     /*

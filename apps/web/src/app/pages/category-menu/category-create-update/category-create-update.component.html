@@ -15,7 +15,7 @@
 
     @if (!model.name) {
       <h2 class="headline m-0 flex-auto">
-        {{ isCreateMode() ? "New Category" : "Edit Category" }}
+        {{ (isCreateMode() ? 'categorie.dialog.create_title' : 'categorie.dialog.edit_title') | translate }}
       </h2>
     }
 

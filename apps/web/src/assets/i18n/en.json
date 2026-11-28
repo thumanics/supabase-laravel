@@ -1137,7 +1137,11 @@
       "name_maxlength": "Category name cannot exceed 50 characters",
       "navigation_type_required": "Navigation type is required"
     },
-    "categorie_create": "New category"
+    "categorie_create": "New category",
+    "dialog": {
+      "create_title": "New category",
+      "edit_title": "Edit category"
+    }
   },
   "deleteDialog": {
     "title": "Confirm deletion",

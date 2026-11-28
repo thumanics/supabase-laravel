@@ -148,10 +148,9 @@ return Application::configure(basePath: dirname(__DIR__))
             return ResponseServer::unauthorization();
         });
 
+        // The message names the cap (app.max_pagination), not the page size asked.
         $exceptions->renderable(function (MaxPaginationLimitExceededException $e, Request $request) {
-            $limitExceeded = $request->input('limit');
-
-            return ResponseServer::handleMaxPaginationLimitExceededException($limitExceeded);
+            return ResponseServer::handleMaxPaginationLimitExceededException((int) config('app.max_pagination'));
         });
 
         $exceptions->renderable(function (NotFoundHttpException $e, Request $request) {
