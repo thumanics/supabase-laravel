@@ -120,6 +120,13 @@ class ProjectServiceRoleAdminTest extends ProjectsTestCase
             ->assertForbidden()
             ->assertJsonPath('error_code', 'admin_target');
 
+        // An administrator invited and not yet in: the invite link would open it.
+        $pending = $this->makeUser('admin');
+        $pending->forceFill(['email_verified_at' => null, 'invited_at' => now()])->save();
+        $this->send('POST', '/auth/v1/admin/generate_link', $key, ['type' => 'invite', 'email' => $pending->email])
+            ->assertForbidden()
+            ->assertJsonPath('error_code', 'admin_target');
+
         $this->send('POST', '/auth/v1/admin/users', $key, ['email' => 'new-admin@example.com', 'role' => 'admin'])->assertForbidden();
         $this->assertNull(User::query()->where('email', 'new-admin@example.com')->first());
 

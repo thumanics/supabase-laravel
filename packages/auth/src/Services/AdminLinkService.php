@@ -133,6 +133,10 @@ class AdminLinkService
             throw AdminUserException::emailExists();
         }
 
+        if ($user !== null) {
+            $this->users->ensureMayTakeOver($user, $by);
+        }
+
         if ($user === null) {
             $user = $this->users->newAccount($email, null, $data, false);
             $this->users->assignRole($user, null, true);
