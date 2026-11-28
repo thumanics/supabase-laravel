@@ -187,5 +187,17 @@ return [
             'settings' => ['anon' => ['select'], 'authenticated'],
             'language_lines' => ['anon' => ['select'], 'authenticated'],
         ],
+
+        // Columns anon and authenticated never read, even on a table they
+        // read: they get SELECT on every OTHER column (column privileges),
+        // from the grant sync and Rls::expose(). Their `select *` is then
+        // refused: give the model of such a table
+        // SupabaseLaravel\Rls\Eloquent\PermittedColumnsQuery as base query
+        // builder, which names the readable columns under these roles. Only
+        // list a table no code filters on its secret under these roles (a
+        // token looked up after the `rls` middleware, say).
+        'secret_columns' => [
+            'users' => ['password', 'remember_token'],
+        ],
     ],
 ];

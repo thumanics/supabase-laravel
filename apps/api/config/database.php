@@ -128,7 +128,7 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => 'public',
+            'search_path' => env('DB_SEARCH_PATH', 'public,extensions'),
             'sslmode' => env('DB_READ_SSLMODE') ?: env('DB_SSLMODE', 'prefer'),
             'application_name' => env('DB_APPLICATION_NAME', 'laravel-api'),
         ],
@@ -149,7 +149,7 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => 'public',
+            'search_path' => env('DB_SEARCH_PATH', 'public,extensions'),
             'sslmode' => env('DB_SSLMODE', 'prefer'),
             'application_name' => env('DB_APPLICATION_NAME', 'laravel-api'),
             // pdo_pgsql turns PDO::ATTR_TIMEOUT into the libpq connect_timeout (the
@@ -172,7 +172,7 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => 'public',
+            'search_path' => env('DB_SEARCH_PATH', 'public,extensions'),
             'sslmode' => env('DB_DIRECT_SSLMODE') ?: env('DB_SSLMODE', 'prefer'),
             'application_name' => env('DB_APPLICATION_NAME', 'laravel-api'),
         ],
@@ -188,7 +188,10 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => 'public',
+            // Supabase keeps the extensions (pgvector, pgcrypto) in the schema
+            // `extensions`: on the path, `vector`, `<=>` or `digest()` resolve
+            // without a schema in the code and the migrations. A list, in order.
+            'search_path' => env('DB_SEARCH_PATH', 'public,extensions'),
             // require in production: the database refuses plain connections
             // (production/postgres-ha, POSTGRES_SSL=require); prefer accepts both.
             'sslmode' => env('DB_SSLMODE', 'prefer'),

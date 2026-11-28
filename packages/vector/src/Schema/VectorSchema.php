@@ -7,6 +7,7 @@ namespace SupabaseLaravel\Vector\Schema;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\PostgresConnection;
+use InvalidArgumentException;
 
 /**
  * The pgvector extension on the connection: available on the server,
@@ -49,7 +50,8 @@ class VectorSchema
     }
 
     /**
-     * `create extension if not exists vector`; false when the server does
+     * `create extension if not exists vector` (in `vector.extension.schema`,
+     * created when missing); false when the server does
      * not ship it, or when the role of the connection may not create it (a
      * superuser is needed unless pgvector is marked trusted): a superuser
      * then creates it once, and nothing is attempted here, so that the
@@ -69,7 +71,16 @@ class VectorSchema
             return false;
         }
 
-        $this->connection($connection)->unprepared('create extension if not exists '.self::EXTENSION);
+        $schema = $this->schema();
+
+        if ($schema === null) {
+            $this->connection($connection)->unprepared('create extension if not exists '.self::EXTENSION);
+
+            return true;
+        }
+
+        $this->connection($connection)->statement('create schema if not exists '.$schema);
+        $this->connection($connection)->statement('create extension if not exists '.self::EXTENSION.' schema '.$schema);
 
         return true;
     }
@@ -103,6 +114,26 @@ class VectorSchema
         $row = $this->connection($connection)->selectOne('select extversion from pg_catalog.pg_extension where extname = ?', [self::EXTENSION]);
 
         return $row === null ? null : (string) $row->extversion;
+    }
+
+    /**
+     * The schema the extension is created in (`vector.extension.schema`,
+     * `extensions` as on Supabase; it must be on the search_path of the
+     * connection), quoted, or null for the first schema of the search_path.
+     */
+    private function schema(): ?string
+    {
+        $schema = config('vector.extension.schema');
+
+        if (! is_string($schema) || $schema === '') {
+            return null;
+        }
+
+        if (preg_match('/^[a-z_][a-z0-9_]{0,62}$/', $schema) !== 1) {
+            throw new InvalidArgumentException("Invalid schema [{$schema}] in vector.extension.schema.");
+        }
+
+        return '"'.$schema.'"';
     }
 
     private function connection(?string $name): ConnectionInterface

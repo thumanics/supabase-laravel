@@ -41,10 +41,13 @@ class PgDumper implements DatabaseDumper
     {
         // Extensions belong to the administration role, which creates them
         // with the database: the role of the project restores everything but
-        // them (it could neither create, drop nor comment an extension).
+        // them (it could neither create, drop nor comment an extension), nor
+        // their schema `extensions`, made with the database as well
+        // (secureDatabase): created again it would fail, dropped by --clean
+        // it would take the extensions with it.
         $list = $file.'.list';
         $entries = preg_split('/\R/', $this->run('pg_restore', ['--list', $file], $connection)) ?: [];
-        $skipped = $otherRole ? 'EXTENSION - |COMMENT - EXTENSION |DEFAULT ACL ' : 'EXTENSION - |COMMENT - EXTENSION ';
+        $skipped = $otherRole ? 'EXTENSION - |COMMENT - EXTENSION |SCHEMA - extensions |DEFAULT ACL ' : 'EXTENSION - |COMMENT - EXTENSION |SCHEMA - extensions ';
         $kept = array_filter($entries, static fn (string $line): bool => preg_match('/^\d+; \d+ \d+ ('.$skipped.')/', $line) !== 1);
 
         if (file_put_contents($list, implode("\n", $kept)."\n") === false) {

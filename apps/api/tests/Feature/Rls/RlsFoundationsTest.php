@@ -70,8 +70,11 @@ class RlsFoundationsTest extends TestCase
 
         $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'authenticated' && $g->table_name === 'sessions' && $g->privilege_type === 'UPDATE'));
         // personal_access_tokens and otps left the internal grants: the owner reads, nobody writes under the user roles.
+        // The hash of a token is a secret column (rls.grants.secret_columns): SELECT on the other columns only.
+        $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'authenticated' && $g->table_name === 'otps' && $g->privilege_type === 'SELECT'), 'otps');
+        $this->assertTrue((bool) DB::selectOne("select has_column_privilege('authenticated', 'personal_access_tokens', 'name', 'SELECT') as ok")->ok);
+        $this->assertFalse((bool) DB::selectOne("select has_column_privilege('authenticated', 'personal_access_tokens', 'token', 'SELECT') as ok")->ok);
         foreach (['personal_access_tokens', 'otps'] as $table) {
-            $this->assertTrue($grants->contains(fn ($g) => $g->grantee === 'authenticated' && $g->table_name === $table && $g->privilege_type === 'SELECT'), $table);
             $this->assertFalse($grants->contains(fn ($g) => $g->grantee === 'authenticated' && $g->table_name === $table && $g->privilege_type !== 'SELECT'), "{$table}: select only");
             $this->assertFalse($grants->contains(fn ($g) => $g->grantee === 'anon' && $g->table_name === $table), "{$table}: nothing for anon");
         }

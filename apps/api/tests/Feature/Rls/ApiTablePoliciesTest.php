@@ -597,7 +597,8 @@ class ApiTablePoliciesTest extends TestCase
         $this->assertFalse(DB::selectOne("select has_table_privilege('anon', 'notifications', 'select') as ok")->ok);
         $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'otps', 'insert') as ok")->ok);
         $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'personal_access_tokens', 'delete') as ok")->ok);
-        $this->assertTrue(DB::selectOne("select has_table_privilege('authenticated', 'personal_access_tokens', 'select') as ok")->ok);
+        $this->assertTrue(DB::selectOne("select has_column_privilege('authenticated', 'personal_access_tokens', 'name', 'select') as ok")->ok);
+        $this->assertFalse(DB::selectOne("select has_column_privilege('authenticated', 'personal_access_tokens', 'token', 'select') as ok")->ok, 'the hash of the token stays hidden');
         $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'module_records', 'update') as ok")->ok);
         $this->assertTrue(DB::selectOne("select has_column_privilege('authenticated', 'module_records', 'data', 'update') as ok")->ok);
         $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'notifications', 'update') as ok")->ok);

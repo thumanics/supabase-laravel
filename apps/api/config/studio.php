@@ -33,6 +33,9 @@ return [
     | SQL here can do anything the application's database role can.
     | `masked_columns`: result columns whose name matches are shown masked
     | (a safeguard against reading a secret by accident, not a boundary).
+    | The advisor (secret_columns) reads it too, in PostgreSQL: `token(?!able)`
+    | leaves out the morph key of a token (tokenable_id, tokenable_type),
+    | which names the owner, not a secret.
     |
     */
 
@@ -44,7 +47,7 @@ return [
         'read_connection' => env('DB_READ_HOST') ? 'pgsql_read' : null,
         'timeout_ms' => (int) env('STUDIO_SQL_TIMEOUT_MS', 10000),
         'max_rows' => (int) env('STUDIO_SQL_MAX_ROWS', 500),
-        'masked_columns' => '/pass(word)?|secret|token|code_hash|private_key|otp_code/i',
+        'masked_columns' => '/pass(word)?|secret|token(?!able)|code_hash|private_key|otp_code/i',
     ],
 
     /*

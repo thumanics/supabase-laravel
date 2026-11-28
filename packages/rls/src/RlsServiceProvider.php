@@ -8,6 +8,7 @@ use Illuminate\Support\ServiceProvider;
 use SupabaseLaravel\Rls\Claims\DefaultClaimsProvider;
 use SupabaseLaravel\Rls\Console\SyncGrantsCommand;
 use SupabaseLaravel\Rls\Contracts\ClaimsProvider;
+use SupabaseLaravel\Rls\Eloquent\PermittedColumns;
 use SupabaseLaravel\Rls\Http\Middleware\ApplyRowLevelSecurity;
 use SupabaseLaravel\Rls\Schema\BlueprintMacros;
 use SupabaseLaravel\Rls\Schema\RlsSchema;
@@ -28,6 +29,7 @@ class RlsServiceProvider extends ServiceProvider
         $this->app->singleton(RlsSchema::class);
         $this->app->singleton(RlsManager::class);
         $this->app->alias(RlsManager::class, 'rls');
+        $this->app->scoped(PermittedColumns::class);
     }
 
     public function boot(Router $router): void

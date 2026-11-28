@@ -183,15 +183,24 @@ class BranchSchema
     }
 
     /**
-     * Names of the extensions installed in the database (plpgsql apart).
+     * Names of the extensions installed in the database (plpgsql apart), as
+     * DatabaseProvisioner::secureDatabase() takes them: `public.<name>` for
+     * one still in `public` (its copy keeps it there: the dump names its
+     * types `public.<type>`), the bare name otherwise (schema `extensions`).
      *
      * @return list<string>
      */
     public function extensions(Connection $connection): array
     {
         return array_map(
-            static fn (object $row): string => (string) $row->extname,
-            $connection->select("select extname from pg_catalog.pg_extension where extname <> 'plpgsql' order by extname"),
+            static fn (object $row): string => ((string) $row->nspname === 'public' ? 'public.' : '').$row->extname,
+            $connection->select(<<<'SQL'
+                select e.extname, n.nspname
+                from pg_catalog.pg_extension e
+                join pg_catalog.pg_namespace n on n.oid = e.extnamespace
+                where e.extname <> 'plpgsql'
+                order by e.extname
+                SQL),
         );
     }
 }

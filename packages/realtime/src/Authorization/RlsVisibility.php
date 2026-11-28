@@ -7,6 +7,7 @@ namespace SupabaseLaravel\Realtime\Authorization;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Connection;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Database\QueryException;
 use stdClass;
 use SupabaseLaravel\Realtime\Contracts\BatchVisibility;
@@ -38,10 +39,15 @@ class RlsVisibility implements BatchVisibility, BulkVisibility, Visibility
     /** @var array<string, array{0: float, 1: array<string, mixed>}> */
     protected array $claims = [];
 
+    /**
+     * SELECT on the table or on some of its columns: a table whose secret
+     * columns are not granted (rls.grants.secret_columns) is still read,
+     * without them (readableColumns()).
+     */
     public function canReadTable(string $table): bool
     {
         $row = $this->rls->connection()->selectOne(
-            'select pg_catalog.has_table_privilege(?, ?::regclass, ?) as allowed',
+            'select pg_catalog.has_any_column_privilege(?, ?::regclass, ?) as allowed',
             [$this->rls->roleName('authenticated'), $this->qualified($table), 'SELECT'],
         );
 
@@ -62,7 +68,7 @@ class RlsVisibility implements BatchVisibility, BulkVisibility, Visibility
                     $query->where(Sql::name((string) $column), '=', $value);
                 }
 
-                return $query->exists();
+                return $query->select(new Expression('1'))->exists();
             });
         } catch (QueryException) {
             return false;

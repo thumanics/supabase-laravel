@@ -65,14 +65,12 @@ final class SecretColumnsRule extends BaseRule
         // Laravel reads and writes them under the request's role; revoking the
         // grant would break the sign-in or the password reset. They are not
         // reachable by a client as long as the REST API does not expose them.
-        $internal = array_filter((array) config('rls.grants.internal', []), 'is_string');
-
         $findings = [];
         foreach ($tables as $key => $info) {
             if ($info['secrets'] === []) {
                 continue;
             }
-            if ($info['schema'] === 'public' && in_array($info['table'], $internal, true) && ! $this->isExposed($info['schema'], $info['table'])) {
+            if ($this->isInternal($info['schema'], $info['table'])) {
                 continue;
             }
 

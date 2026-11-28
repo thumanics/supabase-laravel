@@ -26,8 +26,17 @@ services:
     env_file: ${SL_PREPROD_DB_ENV_FILE:-/etc/dokploy/sl-preprod/db.env}
     environment:
       POSTGRES_INITDB_ARGS: '--locale=C'
+      # TLS offered (postgres-ssl.sh: self-signed pair kept in the volume,
+      # or POSTGRES_TLS_CERT / POSTGRES_TLS_KEY mounted); the API encrypts
+      # with DB_SSLMODE=prefer (config/database.php). off: no TLS.
+      POSTGRES_SSL: '${POSTGRES_SSL:-on}'
+      POSTGRES_TLS_CERT: '${POSTGRES_TLS_CERT:-}'
+      POSTGRES_TLS_KEY: '${POSTGRES_TLS_KEY:-}'
+    entrypoint: ['sh', '/usr/local/bin/postgres-ssl.sh']
+    command: ['postgres']
     volumes:
       - pgdata:/var/lib/postgresql
+      - ./postgres-ssl.sh:/usr/local/bin/postgres-ssl.sh:ro
       - ./initdb/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
       - ../registry-check/dba.sql:/dba/dba.sql:ro
     healthcheck:

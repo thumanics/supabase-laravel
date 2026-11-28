@@ -139,7 +139,8 @@ return [
             // written by trusted code paths only: the classic /api routes,
             // which run as the connection role, and the service role
             // (UsersController, jobs). The migration above applies the same
-            // grant; keep both in sync through this list.
+            // grant; keep both in sync through this list. SELECT never covers
+            // password nor remember_token (secret_columns below).
             'users' => [
                 'anon',
                 'authenticated' => [
@@ -190,7 +191,8 @@ return [
             'otps' => ['authenticated' => ['select']],
             // personal_access_tokens (Sanctum): the owner reads their own
             // tokens; issued, touched and revoked by the auth guard and /api
-            // outside any RLS context, or under the service role.
+            // outside any RLS context, or under the service role. Never the
+            // hash of the token itself (secret_columns below).
             'personal_access_tokens' => ['authenticated' => ['select']],
             // packages/storage tables served by /storage/v1 (RLS mode). Row
             // policies: migration add_rls_policies_to_storage_tables (same
@@ -271,6 +273,25 @@ return [
             'app_settings_media' => ['anon' => ['select'], 'authenticated' => ['select']],
             // Global display preferences (Helpers::DbDateFormat): no user column.
             'preferences',
+        ],
+
+        // Columns anon and authenticated never read, even where they read the
+        // table (advisor rule secret_columns): the grant sync, the RLS
+        // foundations, Rls::expose() and the migration
+        // hide_secret_columns_from_api_roles give them SELECT on every OTHER
+        // column. A `select *` of theirs is then refused, so App\Models\User
+        // names its readable columns under these roles (PermittedColumnsQuery):
+        // /rest/v1/users, its embeds and the relations loaded under `rls`
+        // keep working. Sanctum finds and touches a token in `auth:sanctum`,
+        // before the `rls` middleware switches role, and the webhooks
+        // screens (/api/webhooks) run as the connection role: nothing of the
+        // application reads personal_access_tokens or webhooks whole under
+        // anon / authenticated. A column added later to one of these tables
+        // is readable by them after the next `php artisan rls:sync-grants`.
+        'secret_columns' => [
+            'users' => ['password', 'remember_token'],
+            'personal_access_tokens' => ['token'],
+            'webhooks' => ['secret'],
         ],
     ],
 ];

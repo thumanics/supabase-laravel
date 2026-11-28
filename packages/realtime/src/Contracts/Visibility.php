@@ -15,7 +15,8 @@ use Illuminate\Contracts\Auth\Authenticatable;
 interface Visibility
 {
     /**
-     * Whether the users' role may SELECT from the table at all (table privilege).
+     * Whether the users' role may SELECT from the table at all (on the table,
+     * or on some of its columns).
      */
     public function canReadTable(string $table): bool;
 

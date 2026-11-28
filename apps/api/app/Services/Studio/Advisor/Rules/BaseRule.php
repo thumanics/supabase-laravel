@@ -62,6 +62,38 @@ abstract class BaseRule implements AdvisorRule
     }
 
     /**
+     * Laravel's own tables, granted to anon / authenticated on purpose
+     * (config rls.grants.internal: sessions, cache, settings...): a plain
+     * name, or the key of an entry that names its roles
+     * ('permissions' => ['authenticated']).
+     *
+     * @return list<string>
+     */
+    protected function internalTables(): array
+    {
+        $tables = [];
+
+        foreach ((array) config('rls.grants.internal', []) as $key => $value) {
+            if (is_string($key)) {
+                $tables[] = $key;
+            } elseif (is_string($value)) {
+                $tables[] = $value;
+            }
+        }
+
+        return $tables;
+    }
+
+    /**
+     * An internal table (internalTables()) of `public` that the Data API
+     * does not serve: no client reaches it, the framework does.
+     */
+    protected function isInternal(string $schema, string $table): bool
+    {
+        return $schema === 'public' && in_array($table, $this->internalTables(), true) && ! $this->isExposed($schema, $table);
+    }
+
+    /**
      * A PHP regular expression ("/…/i") as PostgreSQL takes it: the pattern
      * and whether it ignores the case.
      *

@@ -32,7 +32,8 @@ interface DatabaseProvisioner
     /**
      * Closes the database to every other role (REVOKE ... FROM PUBLIC), makes
      * the role a member of the cluster roles that exist and creates the
-     * extensions inside the database.
+     * extensions inside the database, in its schema `extensions` (on the
+     * search_path of the database); `public.<name>` keeps one in `public`.
      *
      * @param  list<string>  $memberOf
      * @param  list<string>  $extensions

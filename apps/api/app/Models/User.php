@@ -17,6 +17,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -29,6 +30,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Traits\HasRoles;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
+use SupabaseLaravel\Rls\Eloquent\PermittedColumnsQuery;
 use SupabaseLaravel\Storage\Concerns\HasStorageObjects;
 use SupabaseLaravel\Storage\Contracts\LinksStorageObjects;
 
@@ -105,6 +107,18 @@ class User extends Authenticatable implements HasMedia, LinksStorageObjects, Mus
             'raw_user_meta_data' => 'array',
             'raw_app_meta_data' => 'array',
         ];
+    }
+
+    /**
+     * users.password and remember_token are not granted to anon /
+     * authenticated (config rls.grants.secret_columns):
+     * under those roles (the `rls` middleware, Rls::asUser()) the queries name
+     * the columns the role reads instead of `select *`, which PostgreSQL would
+     * refuse. Outside them, and as the service role, nothing changes.
+     */
+    protected function newBaseQueryBuilder(): QueryBuilder
+    {
+        return PermittedColumnsQuery::forModel($this);
     }
 
     public function getSlugOptions(): SlugOptions

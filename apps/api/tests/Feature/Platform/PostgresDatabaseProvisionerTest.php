@@ -144,6 +144,13 @@ class PostgresDatabaseProvisionerTest extends TestCase
         $pdo->exec('create table probe (id int)');
         // The extension was created inside the new database by the administration role.
         $this->assertSame($extensions, $pdo->query("select extname from pg_extension where extname = 'pgcrypto'")->fetchAll(PDO::FETCH_COLUMN));
+        // In the schema `extensions` the role owns, on the search_path of the database (Supabase's layout).
+        $this->assertSame(
+            $extensions === [] ? [] : ['extensions'],
+            $pdo->query("select n.nspname from pg_extension e join pg_namespace n on n.oid = e.extnamespace where e.extname = 'pgcrypto'")->fetchAll(PDO::FETCH_COLUMN),
+        );
+        $this->assertSame($this->name, $pdo->query("select pg_get_userbyid(nspowner) from pg_namespace where nspname = 'extensions'")->fetchColumn());
+        $this->assertSame('"$user", public, extensions', $pdo->query('show search_path')->fetchColumn());
         $pdo = null;
 
         // Member of the cluster roles that exist: this is why no project is
@@ -377,6 +384,20 @@ class PostgresDatabaseProvisionerTest extends TestCase
         $admin = DB::connection(PostgresDatabaseProvisioner::CONNECTION)->getPdo();
 
         return (bool) $admin->query("select pg_has_role('{$role}', 'supabase_read_only_user', 'MEMBER') where exists (select 1 from pg_roles where rolname = 'supabase_read_only_user')")->fetchColumn();
+    }
+
+    public function test_an_extension_named_with_public_stays_in_public_for_the_copy_of_such_a_database(): void
+    {
+        $provisioner = $this->provisioner();
+        $password = bin2hex(random_bytes(24));
+        $provisioner->ensureRole($this->name, $password);
+        $provisioner->ensureDatabase($this->name, $this->name);
+        $provisioner->secureDatabase($this->name, $this->name, ['anon', 'authenticated', 'service_role'], ['public.pgcrypto']);
+
+        $pdo = $this->connect($this->name, $this->name, $password);
+        $this->assertSame('public', $pdo->query("select extnamespace::regnamespace::text from pg_extension where extname = 'pgcrypto'")->fetchColumn());
+        $this->assertTrue((bool) $pdo->query("select has_schema_privilege('authenticated', 'extensions', 'USAGE')")->fetchColumn());
+        $pdo = null;
     }
 
     public function test_the_read_only_role_is_never_granted_to_a_role_that_can_open_another_database(): void

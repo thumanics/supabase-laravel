@@ -17,6 +17,8 @@ return [
 
     'extension' => [
         'create' => env('VECTOR_CREATE_EXTENSION', true),
+        // Supabase keeps it in `extensions` (on the search_path, config/database.php).
+        'schema' => env('VECTOR_EXTENSION_SCHEMA', 'extensions'),
     ],
 
     // fake (deterministic, no network), ollama, openai.

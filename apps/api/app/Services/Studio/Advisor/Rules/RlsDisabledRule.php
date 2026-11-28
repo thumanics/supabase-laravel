@@ -10,6 +10,14 @@ use App\Services\Studio\Advisor\Finding;
  * Tables of the `public` schema (and so those the Data API serves) that
  * have row level security switched off: whoever may read the table reads
  * every row. Critical when the Data API exposes the table.
+ *
+ * Laravel's own tables (config rls.grants.internal: sessions, cache, jobs,
+ * settings, the permission tables...) are left out while the Data API does
+ * not serve them: config/rls.php documents them as granted to anon and
+ * authenticated WITHOUT row level security on purpose, because the
+ * framework reads and writes them under the request's role (a policy-less
+ * RLS would hide their rows from it). The same exception as
+ * SecretColumnsRule; once exposed, such a table is reported, critical.
  */
 final class RlsDisabledRule extends BaseRule
 {
@@ -36,6 +44,8 @@ final class RlsDisabledRule extends BaseRule
               and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e')
             order by c.relname
             SQL);
+
+        $rows = array_values(array_filter($rows, fn (object $row): bool => ! $this->isInternal($row->schema, $row->table)));
 
         return array_map(function (object $row): Finding {
             $exposed = $this->isExposed($row->schema, $row->table);

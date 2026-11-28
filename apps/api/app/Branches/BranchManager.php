@@ -596,7 +596,7 @@ class BranchManager
 
                 $this->databases->secureDatabase($identifier, $identifier, [], array_values(array_filter(
                     $this->schema->extensions($this->db->connection()),
-                    static fn (string $extension): bool => ! in_array(strtolower($extension), $refused, true),
+                    static fn (string $extension): bool => ! in_array(strtolower(str_starts_with($extension, 'public.') ? substr($extension, 7) : $extension), $refused, true),
                 )));
                 $this->assertAlone($identifier, $identifier);
 

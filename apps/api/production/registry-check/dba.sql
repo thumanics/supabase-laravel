@@ -13,13 +13,23 @@ grant anon, authenticated, service_role to sl_install;
 -- pgvector is not a trusted extension: only a superuser creates it. Once in
 -- the database of the installation, and once in a template the projects are
 -- copied from (PROJECTS_DB_TEMPLATE): the administration role of the
--- projects is not a superuser either.
+-- projects is not a superuser either. Supabase keeps extensions in the
+-- schema `extensions` (on the search_path of the API, config/database.php),
+-- not in `public` (advisor rule extension_in_public); every role may use it,
+-- each database being closed to the roles of the others. Owned by
+-- pg_database_owner: the role owning the database (the installation, or the
+-- project whose database is copied from the template) may create in it,
+-- which moving pgcrypto there needs.
 \connect sl_install
-create extension if not exists vector;
+create schema if not exists extensions authorization pg_database_owner;
+grant usage on schema extensions to public;
+create extension if not exists vector schema extensions;
 \connect postgres
 create database sl_template;
 \connect sl_template
-create extension if not exists vector;
+create schema if not exists extensions authorization pg_database_owner;
+grant usage on schema extensions to public;
+create extension if not exists vector schema extensions;
 \connect postgres
 alter database sl_template with is_template true allow_connections false;
 

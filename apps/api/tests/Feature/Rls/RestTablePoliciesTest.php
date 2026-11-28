@@ -198,7 +198,9 @@ class RestTablePoliciesTest extends TestCase
             SQL))->pluck('column_name')->sort()->values()->all();
         $this->assertSame(['birthday', 'country_id', 'email', 'first_name', 'last_name', 'phone', 'photo', 'updated_at'], $updatable);
         $this->assertFalse(DB::selectOne("select has_table_privilege('authenticated', 'users', 'update') as ok")->ok, 'no whole-table UPDATE');
-        $this->assertTrue(DB::selectOne("select has_table_privilege('authenticated', 'users', 'select') as ok")->ok);
+        // SELECT on every column but the secret ones (rls.grants.secret_columns).
+        $this->assertTrue(DB::selectOne("select has_column_privilege('authenticated', 'users', 'email', 'select') as ok")->ok);
+        $this->assertFalse(DB::selectOne("select has_column_privilege('authenticated', 'users', 'password', 'select') as ok")->ok);
 
         // Direct SQL as the member, on their own (visible) row.
         foreach (['is_blocked = true', 'email_verified_at = null', "password = 'x'", 'otp_enabled = true', 'session_user_second = 1'] as $assignment) {

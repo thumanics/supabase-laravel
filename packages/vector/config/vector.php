@@ -27,6 +27,10 @@ return [
     */
     'extension' => [
         'create' => env('VECTOR_CREATE_EXTENSION', true),
+        // Schema the extension is created in (created when missing), e.g.
+        // `extensions` as on Supabase: it must then be on the search_path of
+        // the connection. null: the first schema of the search_path.
+        'schema' => env('VECTOR_EXTENSION_SCHEMA'),
     ],
 
     /*

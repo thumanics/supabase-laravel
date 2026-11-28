@@ -60,13 +60,131 @@ class RlsSchema
      * UPDATE on first_name only. Sequence usage is covered by the package
      * default privileges.
      *
+     * The secret columns of the table (`rls.grants.secret_columns`) stay
+     * hidden from anon / authenticated: see hideSecretColumns().
+     *
      * @param  string|list<string>|null  $roles
      * @param  array<int|string, string|list<string>>  $privileges
      */
     public function expose(string $table, string|array|null $roles = null, array $privileges = ['select', 'insert', 'update', 'delete']): void
     {
-        $roles = $this->normalizeRoles($roles);
+        $this->grant($table, $this->normalizeRoles($roles), $privileges);
 
+        if (array_key_exists($table, $this->secretColumns())) {
+            $this->hideSecretColumns($table);
+        }
+    }
+
+    /**
+     * Columns anon / authenticated never read (`rls.grants.secret_columns`:
+     * users.password, personal_access_tokens.token, webhooks.secret...), on
+     * a table they may otherwise read, Row Level Security or not: a role
+     * that may SELECT one of them loses SELECT on the table and gets it back
+     * on every OTHER column, the column privileges Supabase recommends for a
+     * secret (https://supabase.com/docs/guides/database/postgres/column-level-security).
+     * A `select *` of these roles is then refused: the models of these
+     * tables name their columns under them (Eloquent\PermittedColumnsQuery).
+     *
+     * Every column but the secret ones is granted, whatever the role read
+     * before: a table listed here is read whole minus its secrets, so do not
+     * list one whose SELECT is limited to some columns on purpose. A column
+     * added later is not readable by these roles until the next sync (or
+     * Rls::expose() of the table, or this method), which grants it to a role
+     * that reads the other columns. A grant to PUBLIC is not touched.
+     *
+     * Idempotent: a role that reads every column but the secret ones, or no
+     * column at all, is left alone.
+     *
+     * @return array<string, list<string>> table => roles whose grant changed
+     */
+    public function hideSecretColumns(?string $table = null): array
+    {
+        $changed = [];
+
+        foreach ($this->secretColumns() as $name => $secrets) {
+            if ($table !== null && $name !== $table) {
+                continue;
+            }
+
+            foreach ([$this->roleName('anon'), $this->roleName('authenticated')] as $role) {
+                if ($this->hideColumnsFrom($name, $role, $secrets)) {
+                    $changed[$name][] = $role;
+                }
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
+     * `rls.grants.secret_columns`, normalised: table => columns.
+     *
+     * @return array<string, list<string>>
+     */
+    public function secretColumns(): array
+    {
+        $tables = [];
+
+        foreach ((array) $this->config->get('rls.grants.secret_columns', []) as $table => $columns) {
+            $columns = array_values(array_map(fn ($column): string => (string) $column, (array) $columns));
+
+            if (is_string($table) && $columns !== []) {
+                $tables[$table] = $columns;
+            }
+        }
+
+        return $tables;
+    }
+
+    /**
+     * @param  list<string>  $secrets
+     */
+    protected function hideColumnsFrom(string $table, string $role, array $secrets): bool
+    {
+        $rows = $this->connection()->select(<<<'SQL'
+            select a.attname as name, pg_catalog.has_column_privilege(r.oid, a.attrelid, a.attnum, 'SELECT') as readable
+            from pg_catalog.pg_attribute a
+            join pg_catalog.pg_roles r on r.rolname = ?
+            where a.attrelid = pg_catalog.to_regclass(?) and a.attnum > 0 and not a.attisdropped
+            order by a.attnum
+            SQL, [$role, $this->table($table)]);
+
+        $readsSecret = false;
+        $readsOther = false;
+        $missesOther = false;
+        $others = [];
+
+        foreach ($rows as $row) {
+            $name = (string) $row->name;
+
+            if (in_array($name, $secrets, true)) {
+                $readsSecret = $readsSecret || (bool) $row->readable;
+            } else {
+                $others[] = $name;
+                $readsOther = $readsOther || (bool) $row->readable;
+                $missesOther = $missesOther || ! (bool) $row->readable;
+            }
+        }
+
+        if (! $readsSecret && ! ($readsOther && $missesOther)) {
+            return false;
+        }
+
+        $this->revoke($table, [$role], ['select']);
+
+        if ($others !== []) {
+            $this->grant($table, [$role], ['select' => $others]);
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  list<string>  $roles
+     * @param  array<int|string, string|list<string>>  $privileges
+     */
+    protected function grant(string $table, array $roles, array $privileges): void
+    {
         $this->statement(sprintf(
             'grant %s on table %s to %s',
             Sql::privileges($privileges),
@@ -147,7 +265,9 @@ class RlsSchema
 
     /**
      * Apply the grants listed in config (`rls.grants.exposed` / `rls.grants.internal`)
-     * to the tables that exist. Returns the tables that were granted.
+     * to the tables that exist, then hide the secret columns
+     * (`rls.grants.secret_columns`) of every table, listed or granted
+     * elsewhere (a package migration). Returns the tables that were granted.
      *
      * @return array<string, list<string>> table => roles granted
      */
@@ -178,6 +298,8 @@ class RlsSchema
                 }
             }
         }
+
+        $this->hideSecretColumns();
 
         return $granted;
     }

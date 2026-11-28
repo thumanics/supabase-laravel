@@ -182,6 +182,18 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
         $this->exec("create database {$name} owner {$role}{$suffix}", 'create_database');
     }
 
+    /**
+     * The extensions go to the schema `extensions`, owned by the role of the
+     * project, as Supabase lays a database out (advisor rule
+     * extension_in_public): USAGE for the RLS roles, and `extensions` on the
+     * search_path of the database (the API sets the same one at connection
+     * time, config/database.php). `public.<name>` keeps an extension in
+     * `public`: the copy of a database that still has it there (a branch),
+     * whose dump names its types `public.<type>`. An extension that already
+     * exists (from a template) is not moved: the migrations move those the
+     * role may. A USAGE the administration role may not grant (a schema that
+     * came with a template) is left as it is.
+     */
     public function secureDatabase(string $database, string $role, array $memberOf, array $extensions): void
     {
         $name = $this->identifier($database);
@@ -198,14 +210,25 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
             }
         }
 
-        if ($extensions === []) {
-            return;
+        $this->exec("alter database {$name} set search_path = \"\$user\", public, extensions", 'search_path');
+
+        $groups = [];
+
+        foreach (['anon', 'authenticated', 'service'] as $key) {
+            $group = (string) $this->config->get("rls.roles.{$key}", $key === 'service' ? 'service_role' : $key);
+
+            if ($this->roleExists($group)) {
+                $groups[] = $this->identifier($group);
+            }
         }
 
-        $statements = array_map(
-            fn (string $extension): string => 'create extension if not exists '.$this->extension($extension),
-            $extensions,
-        );
+        $grant = $groups === [] ? '' : 'begin grant usage on schema extensions to '.implode(', ', $groups).'; exception when insufficient_privilege then null; end;';
+        $statements = ["do \$schema\$ begin create schema if not exists extensions authorization {$login}; {$grant} end \$schema\$"];
+
+        foreach ($extensions as $extension) {
+            [$schema, $extension] = str_starts_with($extension, 'public.') ? ['public', substr($extension, 7)] : ['extensions', $extension];
+            $statements[] = 'create extension if not exists '.$this->extension($extension).' schema '.$schema;
+        }
 
         $this->inDatabase($database, 'create_extension', $statements);
     }
