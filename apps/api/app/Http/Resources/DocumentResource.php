@@ -41,13 +41,13 @@ class DocumentResource extends JsonResource
     {
         switch ($request->method()) {
             case 'POST':
-                return __('menus.created');
+                return __('documents.created');
             case 'PATCH':
-                return __('menus.updated');
+                return __('documents.updated');
             case 'PUT':
-                return __('menus.updated');
+                return __('documents.updated');
             case 'DELETE':
-                return __('menus.deleted');
+                return __('documents.deleted');
             default:
                 return '';
         }

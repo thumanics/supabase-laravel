@@ -226,6 +226,7 @@
                   <!-- Indicateur de statut d'upload -->
                   <app-upload-status-indicator
                     [documentId]="row.id"
+                    [processed]="(row.files_info?.length ?? 0) > 0"
                     #uploadIndicator>
                   </app-upload-status-indicator>
                   <!-- Menu Actions seulement si pas d'upload en cours -->

@@ -4,6 +4,7 @@ import {
   OnDestroy,
   inject,
   ChangeDetectionStrategy,
+  effect,
   input
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -114,8 +115,23 @@ export class UploadStatusIndicatorComponent implements OnInit, OnDestroy {
   private uploadStatusService = inject(UploadStatusService);
 
   readonly documentId = input.required<number>();
+  /**
+   * The row already holds its files: the job is over. Without the realtime
+   * "job finished" event (no websocket reachable, a page reopened later) the
+   * status stayed "waiting" for good, and the table hid the row's actions.
+   */
+  readonly processed = input(false);
   uploadStatus$!: Observable<UploadStatus | undefined>;
   private subscription?: Subscription;
+
+  constructor() {
+    effect(() => {
+      const identifier = `doc-${this.documentId()}`;
+      if (this.processed() && this.uploadStatusService.isUploadInProgress(identifier)) {
+        this.uploadStatusService.completeUpload(identifier);
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.uploadStatus$ = this.uploadStatusService.getUploadStatus(

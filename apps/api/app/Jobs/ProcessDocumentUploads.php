@@ -87,10 +87,6 @@ class ProcessDocumentUploads implements ShouldQueue
             Log::info("📄 Document {$this->mainDocumentId} loaded successfully");
 
             Log::info('🏁 Starting processing of '.count($this->tempFilePaths).' files...');
-
-            // Petite pause pour que l'UI se mette à jour
-            sleep(2);
-
             $totalFiles = count($this->tempFilePaths);
 
             foreach ($this->tempFilePaths as $index => $tempPath) {
@@ -102,14 +98,14 @@ class ProcessDocumentUploads implements ShouldQueue
                 // === ÉTAPE 1: PRÉPARATION DU DOCUMENT (0-20% du fichier) ===
                 $this->incrementProgressForFile($index, $totalFiles, 0);
                 Log::info("📋 Preparing document for file {$fileNumber}...");
-                sleep(2);
-
                 $this->incrementProgressForFile($index, $totalFiles, 10);
-                sleep(1);
-
                 $documentToProcess = null;
                 if ($index === 0) {
                     $documentToProcess = $mainDocument;
+                    if (self::isPlaceholderName($documentToProcess->name)) {
+                        $documentToProcess->name = $fileName;
+                        $documentToProcess->save();
+                    }
                 } else {
                     $documentToProcess = new Document;
                     $documentToProcess->user_id = $mainDocument->user_id;
@@ -123,59 +119,33 @@ class ProcessDocumentUploads implements ShouldQueue
 
                 $this->incrementProgressForFile($index, $totalFiles, 20);
                 Log::info("✅ Document prepared for file {$fileNumber}");
-                sleep(1);
-
                 // === ÉTAPE 2: VALIDATION DU FICHIER (20-40% du fichier) ===
                 $this->incrementProgressForFile($index, $totalFiles, 25);
                 Log::info("🔍 Validating file {$fileNumber}...");
-                sleep(2);
-
                 $this->incrementProgressForFile($index, $totalFiles, 35);
-                sleep(1);
-
                 $this->incrementProgressForFile($index, $totalFiles, 40);
                 Log::info("✅ File {$fileNumber} validated");
-                sleep(1);
-
                 // === ÉTAPE 3: ATTACHMENT DU MÉDIA (40-70% du fichier) ===
                 $this->incrementProgressForFile($index, $totalFiles, 45);
                 Log::info("📎 Attaching media for file {$fileNumber}...");
-                sleep(2);
-
                 $this->incrementProgressForFile($index, $totalFiles, 55);
                 $this->attachMediaToDocument($documentToProcess, $tempPath, $fileName);
-                sleep(2);
-
                 $this->incrementProgressForFile($index, $totalFiles, 65);
-                sleep(1);
-
                 $this->incrementProgressForFile($index, $totalFiles, 70);
                 Log::info("✅ Media attached for file {$fileNumber}");
-                sleep(1);
-
                 // === ÉTAPE 4: FINALISATION (70-90% du fichier) ===
                 $this->incrementProgressForFile($index, $totalFiles, 75);
                 Log::info("🔧 Finalizing file {$fileNumber}...");
-                sleep(2);
-
                 $this->incrementProgressForFile($index, $totalFiles, 85);
-                sleep(1);
-
                 $this->incrementProgressForFile($index, $totalFiles, 90);
-                sleep(1);
-
                 // === ÉTAPE 5: COMPLETION (90-100% du fichier) ===
                 $this->incrementProgressForFile($index, $totalFiles, 95);
                 Log::info("🏁 Completing file {$fileNumber}...");
-                sleep(1);
-
                 $this->incrementProgressForFile($index, $totalFiles, 100);
                 Log::info("🎉 File {$fileNumber}/{$totalFiles} completed successfully!");
-                sleep(1);
             }
 
             // Pause finale pour la finalisation
-            sleep(1);
             Storage::disk($this->disk)->delete($this->tempFilePaths);
 
             $this->setOutput([
@@ -216,5 +186,15 @@ class ProcessDocumentUploads implements ShouldQueue
     {
         Storage::disk($this->disk)->delete($this->tempFilePaths);
         $this->setOutput(['error' => $exception->getMessage()]);
+    }
+
+    /**
+     * The upload form sends no name: Orion stores the generated directory
+     * (`dir_…`) or nothing, and the list showed that instead of the file. A
+     * name the user typed is kept.
+     */
+    private static function isPlaceholderName(?string $name): bool
+    {
+        return $name === null || trim($name) === '' || preg_match('/^dir_[A-Za-z0-9]+$/', $name) === 1;
     }
 }
