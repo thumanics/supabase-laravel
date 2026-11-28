@@ -170,7 +170,11 @@
       }
 
       @if (studio(); as s) {
-        <div class="dashboard__grid" data-testid="admin-cards">
+        <div
+          class="dashboard__grid dashboard__grid--studio"
+          data-testid="admin-cards"
+          [style.--fill-2]="cardFill().two"
+          [style.--fill-4]="cardFill().four">
           @if (s.alerts; as a) {
             <a class="dashboard__card card" routerLink="/index/studio/alerts" data-testid="card-alerts">
               <div class="dashboard__card-head">
@@ -197,7 +201,7 @@
           }
 
           @if (s.traffic; as t) {
-            <a class="dashboard__card card" routerLink="/index/studio/reports" data-testid="card-traffic">
+            <a class="dashboard__card dashboard__card--traffic card" routerLink="/index/studio/reports" data-testid="card-traffic">
               <div class="dashboard__card-head">
                 <span class="dashboard__tile-icon dashboard__tile-icon--primary" aria-hidden="true">
                   <mat-icon svgIcon="mat:insights"></mat-icon>
@@ -205,12 +209,27 @@
                 <h2 class="dashboard__card-title">{{ 'admin_dashboard.blocks.traffic' | translate }}</h2>
               </div>
               @if (t.available) {
-                <div class="dashboard__figure">{{ formatNumber(t.requests) }}</div>
-                <div class="dashboard__muted">
-                  {{ 'admin_dashboard.blocks.traffic_note' | translate: { rate: formatPercent(t.error_rate_5xx), p95: t.p95_ms === null ? '–' : formatNumber(t.p95_ms) } }}
+                <div class="dashboard__kpis">
+                  <div>
+                    <div class="dashboard__figure">{{ formatNumber(t.requests) }}</div>
+                    <div class="dashboard__muted">{{ 'admin_dashboard.blocks.traffic_requests' | translate }}</div>
+                  </div>
+                  <div>
+                    <div class="dashboard__figure">{{ formatPercent(t.error_rate_5xx) }}</div>
+                    <div class="dashboard__muted">{{ 'admin_dashboard.blocks.traffic_errors' | translate }}</div>
+                  </div>
+                  <div>
+                    <div class="dashboard__figure">{{ t.p95_ms === null ? '–' : formatNumber(t.p95_ms) + ' ms' }}</div>
+                    <div class="dashboard__muted">{{ 'admin_dashboard.blocks.traffic_p95' | translate }}</div>
+                  </div>
                 </div>
-                @if (t.series.length > 1) {
+                @if (t.requests > 0 && t.series.length > 1) {
                   <vex-chart [options]="trafficOptions" [series]="trafficSeries()"></vex-chart>
+                } @else {
+                  <p class="dashboard__placeholder">
+                    <mat-icon svgIcon="mat:insights" class="icon-sm"></mat-icon>
+                    {{ 'admin_dashboard.blocks.traffic_empty' | translate }}
+                  </p>
                 }
                 @if (days() === 30) {
                   <div class="dashboard__muted">{{ 'admin_dashboard.blocks.traffic_covers' | translate }}</div>
@@ -386,6 +405,8 @@
         </div>
       }
 
+      <!-- The logins chart beside the state of the services (same height), then
+           the recent activity and the bricks over the whole width. -->
       <div class="dashboard__row">
         <section class="dashboard__panel dashboard__panel--chart card" aria-labelledby="dashboard-chart-title">
           <div class="dashboard__panel-head">
@@ -509,22 +530,6 @@
               </li>
             }
           </ul>
-          @if (bricks().length > 0) {
-            <h3 class="dashboard__subtitle">{{ 'admin_dashboard.bricks.title' | translate }}</h3>
-            <ul class="services" data-testid="bricks">
-              @for (brick of bricks(); track brick.key) {
-                <li class="services__item">
-                  <span class="services__name">{{ 'admin_dashboard.bricks.' + brick.key | translate }}</span>
-                  <span
-                    class="services__state sp-pill"
-                    [class.sp-pill--ok]="brick.state === 'all'"
-                    [class.sp-pill--warn]="brick.state !== 'all'">
-                    {{ 'admin_dashboard.bricks.state.' + brick.state | translate }}
-                  </span>
-                </li>
-              }
-            </ul>
-          }
         </section>
       </div>
 
@@ -553,6 +558,25 @@
           <p class="activity activity--empty">{{ 'admin_dashboard.activity.empty' | translate }}</p>
         }
       </section>
+
+      @if (bricks().length > 0) {
+        <section class="dashboard__panel card" aria-labelledby="dashboard-bricks-title">
+          <div class="dashboard__panel-head dashboard__panel-head--split">
+            <h2 id="dashboard-bricks-title" class="dashboard__title">{{ 'admin_dashboard.bricks.title' | translate }}</h2>
+            <a class="dashboard__link" routerLink="/index/studio/features">{{ 'admin_dashboard.bricks.manage' | translate }}</a>
+          </div>
+          <ul class="bricks" data-testid="bricks">
+            @for (brick of bricks(); track brick.key) {
+              <li class="bricks__item">
+                <span class="bricks__name">{{ 'admin_dashboard.bricks.' + brick.key | translate }}</span>
+                <span class="sp-pill" [class.sp-pill--ok]="brick.state === 'all'" [class.sp-pill--warn]="brick.state !== 'all'">
+                  {{ 'admin_dashboard.bricks.state.' + brick.state | translate }}
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
     } @else if (loading()) {
       <p class="dashboard__notice" role="status">{{ 'admin_dashboard.loading' | translate }}</p>
     }

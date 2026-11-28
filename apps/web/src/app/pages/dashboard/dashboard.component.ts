@@ -56,6 +56,9 @@ export function menuLinks(items: NavigationItem[]): NavigationLink[] {
  * comes from `GET /api/admin/dashboard`, which only administrators may
  * call: any other account gets the list of its own menu entries instead.
  */
+/** The studio cards of the administrator, in the order of the template. */
+const STUDIO_CARDS = ['alerts', 'traffic', 'payments', 'accounting', 'sms', 'backups', 'advisor', 'database', 'sync'] as const;
+
 @Component({
   selector: 'vex-dashboard',
   templateUrl: './dashboard.component.html',
@@ -113,12 +116,36 @@ export class DashboardComponent {
   readonly payments = signal<MemberPayment[] | null>(null);
 
   readonly trafficOptions: ApexOptions = {
-    chart: { type: 'area', height: 56, sparkline: { enabled: true }, animations: { enabled: false } },
+    chart: { type: 'area', height: 120, sparkline: { enabled: true }, animations: { enabled: false } },
     stroke: { width: 1.5, curve: 'straight' },
     fill: { opacity: 0.15 },
     colors: ['#4F46E5'],
     tooltip: { enabled: false }
   };
+
+  /**
+   * How the studio cards close their grid. The traffic card takes two columns
+   * from 768px (two rows as well from 1280px, with 4 columns): the last card
+   * widens over the cells left on its row, so the grid never ends on holes.
+   * `null` when the traffic card is the last one (it keeps its own size).
+   */
+  readonly cardFill = computed(() => {
+    const studio = this.studio();
+    const shown = STUDIO_CARDS.filter((key) => studio?.[key]);
+
+    if (shown.length === 0 || shown[shown.length - 1] === 'traffic') {
+      return { two: null, four: null };
+    }
+
+    const span = (columns: number, trafficCells: number): number => {
+      const cells = shown.length + (studio?.traffic ? trafficCells - 1 : 0);
+      const rest = cells % columns;
+
+      return rest === 0 ? 1 : columns - rest + 1;
+    };
+
+    return { two: span(2, 2), four: span(4, 4) };
+  });
 
   readonly trafficSeries = computed(() => {
     const traffic = this.studio()?.traffic;

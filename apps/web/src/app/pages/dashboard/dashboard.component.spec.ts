@@ -323,7 +323,7 @@ describe('DashboardComponent', () => {
     // Blocks the API left out (brick off) are not drawn.
     expect(element.querySelector('[data-testid="card-accounting"]')).toBeNull();
     expect(element.querySelector('[data-testid="card-sync"]')).toBeNull();
-    expect(element.querySelectorAll('[data-testid="bricks"] .services__item').length).toBe(3);
+    expect(element.querySelectorAll('[data-testid="bricks"] .bricks__item').length).toBe(3);
     expect(element.querySelector('[role="status"][href]')?.getAttribute('href')).toBe('/index/settings/show?tab=maintenance');
   });
 
