@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use App\Models\Document;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin Document
+ */
 class DocumentResource extends JsonResource
 {
     protected $model = Document::class;

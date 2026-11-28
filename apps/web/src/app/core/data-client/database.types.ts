@@ -240,12 +240,14 @@ export type Database = {
         };
         Insert: {
           display_name?: string | null;
+          guard_name: string;
           /** Upsert key only: not mass-assignable, a plain insert ignores it. */
           id?: number;
           name: string;
         };
         Update: {
           display_name?: string | null;
+          guard_name?: string;
           /** Not mass-assignable: an update ignores it. */
           id?: number;
           name?: string;

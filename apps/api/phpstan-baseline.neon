@@ -673,42 +673,6 @@ parameters:
 			path: app/Http/Resources/DocumentCollection.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$allias_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DocumentResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DocumentResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DocumentResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/DocumentResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$slug\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DocumentResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DocumentResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\FileResource\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
