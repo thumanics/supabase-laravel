@@ -20,7 +20,9 @@ jobs:
           POSTGRES_DB: app_test
           # Tri des chaînes octet par octet, comme les tests l'attendent
           # (RestReadTest : « alphabet » après « Gamma ») ; en_US.utf8 trie autrement.
-          POSTGRES_INITDB_ARGS: --locale=C
+          # UTF-8 explicitly: --locale=C alone gives SQL_ASCII, which refuses
+          # the \u00e9 of a jsonb value (AccountingTest).
+          POSTGRES_INITDB_ARGS: --locale=C --encoding=UTF8
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U postgres"

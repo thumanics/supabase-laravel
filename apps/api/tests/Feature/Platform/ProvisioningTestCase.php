@@ -11,6 +11,7 @@ use App\Platform\Provisioning\ProjectMigrator;
 use App\Platform\Provisioning\ProjectProvisioner;
 use App\Platform\Provisioning\ProjectSeeder;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Platform\Support\FakeDatabaseProvisioner;
 use Tests\Feature\Platform\Support\FakeProjectMigrator;
 use Tests\Feature\Platform\Support\FakeProjectSeeder;
@@ -48,6 +49,14 @@ abstract class ProvisioningTestCase extends PlatformApiTestCase
             // A role of its own, as provisioning requires (never connected: the cluster is the fake).
             'database.connections.'.PostgresDatabaseProvisioner::CONNECTION.'.username' => 'platform_admin_of_the_tests',
         ]);
+
+        // Every S3 disk of the installation is a local double: a purge never
+        // reaches a real bucket (none in CI, a shared one on a workstation).
+        foreach ((array) config('filesystems.disks', []) as $name => $disk) {
+            if (is_array($disk) && ($disk['driver'] ?? null) === 's3') {
+                Storage::fake((string) $name);
+            }
+        }
     }
 
     protected function tearDown(): void

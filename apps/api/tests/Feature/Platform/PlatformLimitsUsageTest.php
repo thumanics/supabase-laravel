@@ -330,7 +330,7 @@ class PlatformLimitsUsageTest extends PlatformApiTestCase
     {
         $disk = (string) config('supabase-storage.disk');
         $base = storage_path('framework/testing/projects-'.bin2hex(random_bytes(6)));
-        config(['projects.storage_base_root' => $base, "filesystems.disks.{$disk}.root" => $base.DIRECTORY_SEPARATOR.'objects-disk']);
+        config(['projects.storage_base_root' => $base, "filesystems.disks.{$disk}" => ['driver' => 'local', 'root' => $base.DIRECTORY_SEPARATOR.'objects-disk', 'throw' => true]]);
         Storage::forgetDisk($disk);
 
         try {

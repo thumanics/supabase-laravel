@@ -231,6 +231,7 @@ class PlatformFeatureStatesTest extends AuthTestCase
 
     public function test_a_prometheus_scrape_is_not_cut_by_admins(): void
     {
+        config(['studio.reports.token' => 'a-scrape-token-of-the-tests']);
         $this->setState('metrics', 'admins')->assertOk();
         $guest = ['jar' => []];
 
