@@ -1,6 +1,7 @@
 # GENERATED from docker-compose.yml by make-ghcr-compose.py: edit that file,
 # then run `python3 make-ghcr-compose.py`.
 #
+
 # The same pre-production stack, with the images the Deploy workflows publish
 # on GHCR instead of building them on the server (a build took the single CPU
 # for minutes and slowed everything on it). In Dokploy: source Git, Compose
