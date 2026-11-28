@@ -254,7 +254,8 @@
     "studio-api-keys": "Clés d’API",
     "studio-oauth": "Applications OAuth",
     "studio-auth-hooks": "Hooks d’authentification",
-    "studio-identity-providers": "Fournisseurs d’identité"
+    "studio-identity-providers": "Fournisseurs d’identité",
+    "studio-edge-functions": "Edge Functions"
   },
   "settings_page": {
     "sections": {
@@ -2427,6 +2428,21 @@
     "unpublish_confirm": "Retirer la table {{table}} du temps réel ? Ses changements ne seront plus diffusés.",
     "read_only": "config",
     "note": "Équivalent de la publication supabase_realtime :",
+    "key": {
+      "title": "Clé anon pour supabase-js",
+      "help": "Un client @supabase/supabase-js stock se connecte au temps réel de ce projet avec cette clé publique (rôle anon) et l'URL websocket ci-dessous.",
+      "tenant": "Tenant",
+      "anon_key": "Clé anon",
+      "websocket_url": "URL websocket",
+      "snippet": "Exemple supabase-js",
+      "reveal": "Afficher la clé",
+      "hide": "Masquer la clé",
+      "copy": "Copier",
+      "copied": "Copié dans le presse-papiers.",
+      "copy_failed": "Copie impossible.",
+      "not_configured": "Le serveur temps réel n'est pas configuré : aucun tenant ni clé à afficher.",
+      "load_error": "Clé temps réel illisible."
+    },
     "publications": {
       "title": "Tables publiées",
       "help": "Seules ces tables diffusent leurs changements. Celles de config/realtime.php sont en lecture seule.",
@@ -2633,6 +2649,43 @@
       "volatile": "volatile"
     },
     "empty": "Aucune fonction."
+  },
+  "studio_functions_edge": {
+    "title": "Edge Functions",
+    "runtime_on": "Moteur connecté",
+    "runtime_off": "Aucun moteur",
+    "runtime_hint": "Aucun moteur de fonctions edge n’est configuré (FUNCTIONS_UPSTREAM) : les fonctions se déploient, /functions/v1 répond 404 tant que le moteur n’est pas branché.",
+    "add": "Nouvelle fonction",
+    "slug": "Nom",
+    "slug_hint": "Lettres, chiffres, « - » et « _ » ; appelée sur /functions/v1/<nom>. « main » est réservé.",
+    "name": "Nom affiché",
+    "verify_jwt": "Vérifier le JWT",
+    "verify_jwt_hint": "Activé : seul un utilisateur connecté ou une requête portant une clé d’API du projet atteint la fonction. Désactivé : tout le monde (webhooks, points d’accès publics).",
+    "new_file": "Nouveau fichier",
+    "add_file": "Ajouter le fichier",
+    "remove_file": "Retirer le fichier",
+    "deploy": "Déployer",
+    "deployed": "Version {{version}} déployée.",
+    "sources_missing": "Des fichiers de cette fonction manquent dans le répertoire des fonctions.",
+    "invoke_title": "Appel de test",
+    "method": "Méthode",
+    "path": "Chemin après le nom",
+    "body": "Corps",
+    "invoke": "Envoyer",
+    "duration": "{{ms}} ms",
+    "truncated": "réponse tronquée",
+    "status": "État",
+    "statuses": {
+      "ACTIVE": "active",
+      "INACTIVE": "inactive"
+    },
+    "version": "Version",
+    "files": "Fichiers",
+    "updated": "Mise à jour",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "delete_confirm": "Confirmer la suppression",
+    "empty": "Aucune fonction edge pour l’instant."
   },
   "studio_triggers": {
     "title": "Triggers",
@@ -5732,7 +5785,8 @@
       "studio_write": "Studio en écriture (admin)",
       "schema_read": "Schéma déclaratif : lecture du schéma et des types (CLI, admin)",
       "schema_write": "Schéma déclaratif : différence et application (CLI, admin)",
-      "branches": "Branches de base de données (CLI, admin)"
+      "branches": "Branches de base de données (CLI, admin)",
+      "functions": "Fonctions edge : liste, déploiement et suppression (CLI, admin)"
     },
     "shown": {
       "title": "Copiez votre jeton",

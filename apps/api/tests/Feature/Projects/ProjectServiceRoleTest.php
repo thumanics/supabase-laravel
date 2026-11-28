@@ -28,9 +28,10 @@ use Tests\Feature\Projects\Support\RefusingCountryPolicy;
 /**
  * A project's secret key without a user is Supabase's `service_role` on the
  * data paths: it passes the user gates of /rest/v1, /graphql/v1 and
- * /storage/v1, every policy lets it through, and RLS is bypassed. Nowhere
- * else: Studio, the application's own /api routes and /auth/v1 still want a
- * user, and a user next to the key is still the user.
+ * /storage/v1, every policy lets it through, and RLS is bypassed. Besides
+ * the administration of the accounts (ProjectServiceRoleAdminTest), nowhere
+ * else: Studio, the application's own /api routes and the rest of /auth/v1
+ * still want a user, and a user next to the key is still the user.
  *
  * `vault` is a private /rest/v1 table (countries) whose Laravel policy
  * refuses everybody and whose row policies only serve `authenticated`.
@@ -180,7 +181,7 @@ class ProjectServiceRoleTest extends ProjectsTestCase
 
     public function test_the_secret_key_does_not_reach_studio_nor_the_application_routes(): void
     {
-        foreach ([['GET', '/api/users'], ['GET', '/api/studio/api-keys'], ['POST', '/api/studio/sql'], ['GET', '/auth/v1/user'], ['GET', '/auth/v1/admin/users'], ['GET', '/rest/v1/admin/tables'], ['GET', '/storage/v1/admin/policies']] as [$method, $uri]) {
+        foreach ([['GET', '/api/users'], ['GET', '/api/studio/api-keys'], ['POST', '/api/studio/sql'], ['GET', '/auth/v1/user'], ['GET', '/auth/v1/admin/settings'], ['GET', '/auth/v1/admin/sso/providers'], ['GET', '/rest/v1/admin/tables'], ['GET', '/storage/v1/admin/policies']] as [$method, $uri]) {
             $status = $this->send($method, $uri, ['apikey' => $this->secret])->getStatusCode();
 
             $this->assertContains($status, [401, 403], "{$method} {$uri} answered {$status}");
@@ -220,12 +221,17 @@ class ProjectServiceRoleTest extends ProjectsTestCase
         $this->assertNotEmpty($admitted);
 
         foreach ($admitted as $uri) {
-            $this->assertMatchesRegularExpression('#^(rest/v1|graphql/v1|storage/v1/(?!admin/|s3))#', $uri);
+            $this->assertMatchesRegularExpression('#^(rest/v1|graphql/v1|storage/v1/(?!admin/|s3)|auth/v1/admin/(users|generate_link|invite)(/|$))#', $uri);
         }
 
         $this->assertContains('rest/v1/{table}', $admitted);
         $this->assertContains('graphql/v1', $admitted);
         $this->assertContains('storage/v1/object/{bucket}/{path}', $admitted);
+        // The GoTrue administration of the accounts (ProjectServiceRoleAdminTest).
+        $this->assertContains('auth/v1/admin/users', $admitted);
+        $this->assertContains('auth/v1/admin/generate_link', $admitted);
+        $this->assertNotContains('auth/v1/admin/settings', $admitted);
+        $this->assertNotContains('auth/v1/admin/sso/providers', $admitted);
     }
 
     /**

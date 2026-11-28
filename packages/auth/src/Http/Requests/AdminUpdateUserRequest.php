@@ -6,6 +6,7 @@ namespace SupabaseLaravel\Auth\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
+use SupabaseLaravel\Auth\Support\ServiceRole;
 
 /**
  * Body of supabase-js `auth.admin.updateUserById(id, { email?, phone?,
@@ -14,9 +15,13 @@ use Illuminate\Support\Str;
  */
 class AdminUpdateUserRequest extends FormRequest
 {
+    /**
+     * An administrator (the route gate checked the role), or the service
+     * the gate admitted (ServiceRole).
+     */
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->user() !== null || ServiceRole::marked($this);
     }
 
     protected function prepareForValidation(): void

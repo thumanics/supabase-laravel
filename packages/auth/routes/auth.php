@@ -111,37 +111,42 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
 
             // ---- Administrators (auth.admin of supabase-js) -----------------------
             // Reading is open to the admin role; every write also needs a recent
-            // authentication (auth.reauth), like the factor reset.
+            // authentication (auth.reauth), like the factor reset. The GoTrue
+            // administration of the accounts (`auth.admin`, AuthorizeAdministration)
+            // also takes the service (Supabase's service_role key), which skips
+            // both; the SSO providers and the settings keep needing a person.
             $admin = (array) config('supabase-auth.routes.admin_middleware', []);
             $adminWrite = array_merge(['auth.reauth'], $admin);
+            $accounts = ['auth.admin'];
+            $accountsWrite = ['auth.admin:write'];
 
             Route::delete('/admin/users/{user}/factors', [AdminFactorController::class, 'reset'])
-                ->middleware($adminWrite)
+                ->middleware($accountsWrite)
                 ->whereNumber('user')
                 ->name('admin.factors.reset');
 
-            Route::post('/admin/invite', [AdminInviteController::class, 'store'])->middleware($adminWrite)->name('admin.invite');
+            Route::post('/admin/invite', [AdminInviteController::class, 'store'])->middleware($accountsWrite)->name('admin.invite');
 
-            Route::get('/admin/users/{user}/sessions', [AdminSessionController::class, 'index'])->middleware($admin)->whereNumber('user')->name('admin.sessions.index');
-            Route::delete('/admin/users/{user}/sessions', [AdminSessionController::class, 'destroyAll'])->middleware($adminWrite)->whereNumber('user')->name('admin.sessions.destroy-all');
-            Route::delete('/admin/users/{user}/sessions/{id}', [AdminSessionController::class, 'destroy'])->middleware($adminWrite)->whereNumber('user')->whereUuid('id')->name('admin.sessions.destroy');
+            Route::get('/admin/users/{user}/sessions', [AdminSessionController::class, 'index'])->middleware($accounts)->whereNumber('user')->name('admin.sessions.index');
+            Route::delete('/admin/users/{user}/sessions', [AdminSessionController::class, 'destroyAll'])->middleware($accountsWrite)->whereNumber('user')->name('admin.sessions.destroy-all');
+            Route::delete('/admin/users/{user}/sessions/{id}', [AdminSessionController::class, 'destroy'])->middleware($accountsWrite)->whereNumber('user')->whereUuid('id')->name('admin.sessions.destroy');
 
-            Route::post('/admin/users/{user}/ban', [AdminBanController::class, 'ban'])->middleware($adminWrite)->whereNumber('user')->name('admin.users.ban');
-            Route::post('/admin/users/{user}/unban', [AdminBanController::class, 'unban'])->middleware($adminWrite)->whereNumber('user')->name('admin.users.unban');
+            Route::post('/admin/users/{user}/ban', [AdminBanController::class, 'ban'])->middleware($accountsWrite)->whereNumber('user')->name('admin.users.ban');
+            Route::post('/admin/users/{user}/unban', [AdminBanController::class, 'unban'])->middleware($accountsWrite)->whereNumber('user')->name('admin.users.unban');
 
             // GoTrue admin users API (auth.admin.listUsers, createUser,
             // getUserById, updateUserById, deleteUser, generateLink,
             // mfa.listFactors, mfa.deleteFactor): reading with the admin
             // role, every write after a recent authentication. A generated
             // link opens the account: a write.
-            Route::get('/admin/users', [AdminUserController::class, 'index'])->middleware($admin)->name('admin.users.index');
-            Route::post('/admin/users', [AdminUserController::class, 'store'])->middleware($adminWrite)->name('admin.users.store');
-            Route::get('/admin/users/{user}', [AdminUserController::class, 'show'])->middleware($admin)->whereNumber('user')->name('admin.users.show');
-            Route::put('/admin/users/{user}', [AdminUserController::class, 'update'])->middleware($adminWrite)->whereNumber('user')->name('admin.users.update');
-            Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->middleware($adminWrite)->whereNumber('user')->name('admin.users.destroy');
-            Route::post('/admin/generate_link', [AdminGenerateLinkController::class, 'store'])->middleware($adminWrite)->name('admin.generate-link');
-            Route::get('/admin/users/{user}/factors', [AdminFactorController::class, 'index'])->middleware($admin)->whereNumber('user')->name('admin.factors.index');
-            Route::delete('/admin/users/{user}/factors/{factor}', [AdminFactorController::class, 'destroy'])->middleware($adminWrite)->whereNumber('user')->whereUuid('factor')->name('admin.factors.destroy');
+            Route::get('/admin/users', [AdminUserController::class, 'index'])->middleware($accounts)->name('admin.users.index');
+            Route::post('/admin/users', [AdminUserController::class, 'store'])->middleware($accountsWrite)->name('admin.users.store');
+            Route::get('/admin/users/{user}', [AdminUserController::class, 'show'])->middleware($accounts)->whereNumber('user')->name('admin.users.show');
+            Route::put('/admin/users/{user}', [AdminUserController::class, 'update'])->middleware($accountsWrite)->whereNumber('user')->name('admin.users.update');
+            Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->middleware($accountsWrite)->whereNumber('user')->name('admin.users.destroy');
+            Route::post('/admin/generate_link', [AdminGenerateLinkController::class, 'store'])->middleware($accountsWrite)->name('admin.generate-link');
+            Route::get('/admin/users/{user}/factors', [AdminFactorController::class, 'index'])->middleware($accounts)->whereNumber('user')->name('admin.factors.index');
+            Route::delete('/admin/users/{user}/factors/{factor}', [AdminFactorController::class, 'destroy'])->middleware($accountsWrite)->whereNumber('user')->whereUuid('factor')->name('admin.factors.destroy');
             // Identity providers of the single sign-on. Whoever adds one decides
             // who signs in for its domains: reauthentication on every write.
             Route::get('/admin/sso/providers', [AdminSsoProviderController::class, 'index'])->middleware($admin)->name('admin.sso.providers.index');

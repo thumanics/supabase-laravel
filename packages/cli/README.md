@@ -1,7 +1,7 @@
 # supabase-laravel CLI
 
 Command line of a supabase-laravel installation: declarative schemas, database
-branches and TypeScript types, from a terminal or a CI job. Node.js 20 or
+branches, edge functions and TypeScript types, from a terminal or a CI job. Node.js 20 or
 later, no runtime dependency.
 
 ## Installation
@@ -25,6 +25,7 @@ Security > Access tokens) with the scopes you need:
 | `schema:read` | `db dump`, `gen types` |
 | `schema:write` | `db diff` (the files run in a disposable database of the cluster; every call is audited) and `db push` (the server also needs `SCHEMA_PUSH=true`, and `DECLARATIVE_ALLOW_CODE_PUSH=true` / `DECLARATIVE_ALLOW_SECURITY_PUSH=true` for a diff flagged `code` / `security`) |
 | `branches` | `branches list | create | diff | merge | delete` (`merge` also needs `BRANCHES_MERGE=true`) |
+| `functions` | `functions list | deploy | delete` (`functions new` needs no token) |
 
 ```bash
 supabase-laravel login --api-url https://api.example.com       # asks for the token, without echo
@@ -111,6 +112,30 @@ supabase-laravel branches delete feature-a
 `merge` and `delete` ask you to type the name of the branch again. Without a
 terminal they need `--yes`.
 
+## Edge functions
+
+The layout of the Supabase CLI: one folder per function under
+`supabase/functions` (`--path <dir>` for another one), its entry point
+`index.ts`.
+
+```bash
+supabase-laravel functions new hello                 # writes supabase/functions/hello/index.ts
+supabase-laravel functions deploy hello              # sends the files of the folder (next version)
+supabase-laravel functions deploy hello --no-verify-jwt   # callable without a user or a project key
+supabase-laravel functions deploy                    # every folder that is a function (not _shared)
+supabase-laravel functions list
+supabase-laravel functions delete hello              # asks for the name again (--yes without a terminal)
+```
+
+A deployment sends the text files of the folder (`.ts`, `.js`, `.json`...;
+hidden files, `node_modules` and symbolic links are left out) to
+`POST /api/cli/v1/functions`; the API writes them where the edge runtime reads
+them, and the function answers at `/functions/v1/<name>` on the next call.
+Each function is deployed on its own: code shared between functions must be
+copied into each folder (or imported by URL), a `../_shared` import does not
+resolve on the server. `verify_jwt` stays what it was unless
+`--no-verify-jwt` is given (it can be switched back in Studio > Edge Functions).
+
 ## TypeScript types
 
 ```bash
@@ -129,8 +154,8 @@ done, `1` failed (refused by the API, not confirmed, network), `2` misuse
 
 ## Not available
 
-`functions` and `deploy`: edge functions and application deployment are out of
-the scope of this platform.
+`deploy`: application deployment is out of the scope of this platform (edge
+functions: `functions deploy`).
 
 ## Development
 

@@ -23,7 +23,7 @@ class AdminFactorController extends Controller
 
     public function reset(Request $request, string $user): JsonResponse
     {
-        $target = Users::provider()->retrieveById($user);
+        $target = Users::findById($user);
 
         if ($target === null) {
             return $this->error(__('query.no_results'), 'not_found', 404);
@@ -36,7 +36,7 @@ class AdminFactorController extends Controller
 
     public function index(string $user): JsonResponse
     {
-        $target = Users::provider()->retrieveById($user);
+        $target = Users::findById($user);
 
         if ($target === null) {
             return $this->error(__('query.no_results'), 'user_not_found', 404, 'user_not_found');
@@ -47,7 +47,7 @@ class AdminFactorController extends Controller
 
     public function destroy(Request $request, string $user, string $factor): JsonResponse
     {
-        $target = Users::provider()->retrieveById($user);
+        $target = Users::findById($user);
 
         if ($target === null) {
             return $this->error(__('query.no_results'), 'user_not_found', 404, 'user_not_found');

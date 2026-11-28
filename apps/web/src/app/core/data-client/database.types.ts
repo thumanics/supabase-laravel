@@ -259,6 +259,7 @@ export type Database = {
           confirmed: boolean | null;
           country_id: number | null;
           created_at: string | null;
+          deleted_at: string | null;
           email: string | null;
           email_verified_at: string | null;
           first_name: string;

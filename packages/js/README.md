@@ -70,9 +70,11 @@ await supabase.auth.signInWithSSO({ domain: 'corp.test', redirectTo }); // navig
 await supabase.auth.exchangeSsoCode(code);                          // on the redirect page
 await supabase.auth.passkeys.signIn({ email });                     // WebAuthn (browser)
 await supabase.auth.passkeys.register({ friendlyName: 'Laptop' });  // needs reauthenticate() first
+await supabase.auth.updateUser({ data: { plan: 'pro' } });          // USER_UPDATED; email/password/phone need reauthenticate() first
+await supabase.auth.getUserIdentities();                            // { identities }
 
 const { data } = await supabase.auth.getSession();
-const sub = supabase.auth.onAuthStateChange((event, session) => { /* INITIAL_SESSION, SIGNED_IN, TOKEN_REFRESHED, SIGNED_OUT, MFA_CHALLENGE_VERIFIED */ });
+const sub = supabase.auth.onAuthStateChange((event, session) => { /* INITIAL_SESSION, SIGNED_IN, TOKEN_REFRESHED, USER_UPDATED, SIGNED_OUT, MFA_CHALLENGE_VERIFIED */ });
 sub.data.subscription.unsubscribe();
 await supabase.auth.signOut({ scope: 'global' }); // local | global | others
 ```
@@ -172,7 +174,7 @@ cd apps/api && php artisan rest:openapi --types=../../my-app/src/database.types.
 
 ## Differences with supabase-js
 
-- **No `updateUser` yet** (the server has PUT /auth/v1/user). Accounts are also created by invitation (`auth.admin.inviteUserByEmail`, then `verifyOtp({ type: 'invite' })`) or by the application.
+- **`updateUser({ email, password, phone, data })`**: a new address only replaces the current one once the link mailed to it is followed; no `emailRedirectTo` (the server's link page is configured). Accounts are also created by invitation (`auth.admin.inviteUserByEmail`, then `verifyOtp({ type: 'invite' })`) or by the application.
 - **Bearer sessions.** The Angular app uses the HttpOnly cookie session; this library uses tokens (`/auth/v1/token`), like a mobile client. Without a session no `Authorization` header is sent (the anon key is never sent as a Bearer).
 - **Data API subset.** Filters, `order`, `limit`, embedded relations in `select`, `count`, upserts: yes. Filters on embedded resources, `!inner`, aggregates, full-text and array/range operators: no (`PGRST100`). `rpc()` serves the virtual `match_{table}` similarity functions only.
 - **Realtime** talks through the platform: `kind: 'room' | 'private'` channels, messages between clients go through the REST relay (clients cannot publish on the socket), presence is native.

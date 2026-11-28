@@ -23,7 +23,7 @@ class AdminSessionController extends Controller
 
     public function index(Request $request, string $user): JsonResponse
     {
-        $target = Users::provider()->retrieveById($user);
+        $target = Users::findById($user);
 
         if ($target === null) {
             return $this->error(__('query.no_results'), 'not_found', 404);
@@ -38,7 +38,7 @@ class AdminSessionController extends Controller
 
     public function destroy(Request $request, string $user, string $id): JsonResponse
     {
-        $target = Users::provider()->retrieveById($user);
+        $target = Users::findById($user);
 
         if ($target === null) {
             return $this->error(__('query.no_results'), 'not_found', 404);
@@ -61,7 +61,7 @@ class AdminSessionController extends Controller
 
     public function destroyAll(Request $request, string $user): JsonResponse
     {
-        $target = Users::provider()->retrieveById($user);
+        $target = Users::findById($user);
 
         if ($target === null) {
             return $this->error(__('query.no_results'), 'not_found', 404);

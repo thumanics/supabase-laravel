@@ -42,6 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
             require __DIR__.'/../routes/oauth.php';
             // Platform management API: outside the `api` group (no session, no tokens).
             require __DIR__.'/../routes/platform.php';
+            // Edge Functions (/functions/v1/{name}): relayed to the edge runtime.
+            require __DIR__.'/../routes/functions.php';
         },
     )
     ->withMiddleware(function (Middleware $middleware) {

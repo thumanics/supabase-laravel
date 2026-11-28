@@ -263,6 +263,87 @@
       }
     </section>
 
+    <!-- Anon key for supabase-js -->
+    @if (keyError(); as failure) {
+      <p role="alert" class="sp-alert" data-testid="realtime-key-error">{{ 'studio_realtime.key.load_error' | translate }} {{ failure.message }}</p>
+    }
+    @if (realtimeKey(); as key) {
+      <section class="sp-section" aria-labelledby="realtime-key-title" data-testid="realtime-key">
+        <div>
+          <h2 id="realtime-key-title" class="sp-section__title">{{ 'studio_realtime.key.title' | translate }}</h2>
+          <div class="sp-row__help">{{ 'studio_realtime.key.help' | translate }}</div>
+        </div>
+        @if (!key.enabled) {
+          <p class="sp-muted" data-testid="realtime-key-disabled">{{ 'studio_realtime.key.not_configured' | translate }}</p>
+        } @else {
+          <div class="sp-row" data-testid="realtime-key-tenant">
+            <div class="sp-row__text">{{ 'studio_realtime.key.tenant' | translate }}</div>
+            <div class="sp-row__control"><code class="sp-type">{{ key.tenant }}</code></div>
+          </div>
+          <div class="sp-row" data-testid="realtime-key-anon">
+            <div class="sp-row__text">
+              <div>{{ 'studio_realtime.key.anon_key' | translate }}</div>
+              <code class="break-all" data-testid="realtime-key-value">{{ keyRevealed() ? key.anon_key : maskedKey() }}</code>
+            </div>
+            <div class="sp-row__control">
+              <button
+                mat-icon-button
+                type="button"
+                data-testid="realtime-key-reveal"
+                [attr.aria-label]="(keyRevealed() ? 'studio_realtime.key.hide' : 'studio_realtime.key.reveal') | translate"
+                [matTooltip]="(keyRevealed() ? 'studio_realtime.key.hide' : 'studio_realtime.key.reveal') | translate"
+                (click)="toggleKey()">
+                <mat-icon>{{ keyRevealed() ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                type="button"
+                data-testid="realtime-key-copy"
+                [attr.aria-label]="'studio_realtime.key.copy' | translate"
+                [matTooltip]="'studio_realtime.key.copy' | translate"
+                (click)="copy('anon_key')">
+                <mat-icon>content_copy</mat-icon>
+              </button>
+            </div>
+          </div>
+          <div class="sp-row" data-testid="realtime-key-websocket">
+            <div class="sp-row__text">
+              <div>{{ 'studio_realtime.key.websocket_url' | translate }}</div>
+              <code class="break-all">{{ key.websocket_url }}</code>
+            </div>
+            <div class="sp-row__control">
+              <button
+                mat-icon-button
+                type="button"
+                data-testid="realtime-key-copy-url"
+                [attr.aria-label]="'studio_realtime.key.copy' | translate"
+                [matTooltip]="'studio_realtime.key.copy' | translate"
+                (click)="copy('websocket_url')">
+                <mat-icon>content_copy</mat-icon>
+              </button>
+            </div>
+          </div>
+          <div class="sp-row">
+            <div class="sp-row__text">
+              <div>{{ 'studio_realtime.key.snippet' | translate }}</div>
+              <pre class="sp-table-code overflow-auto font-mono text-xs" data-testid="realtime-key-snippet">{{ snippet() }}</pre>
+            </div>
+            <div class="sp-row__control">
+              <button
+                mat-icon-button
+                type="button"
+                data-testid="realtime-key-copy-snippet"
+                [attr.aria-label]="'studio_realtime.key.copy' | translate"
+                [matTooltip]="'studio_realtime.key.copy' | translate"
+                (click)="copy('snippet')">
+                <mat-icon>content_copy</mat-icon>
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+    }
+
     <!-- Rooms -->
     <section class="sp-section" aria-labelledby="realtime-rooms-title">
       <div>

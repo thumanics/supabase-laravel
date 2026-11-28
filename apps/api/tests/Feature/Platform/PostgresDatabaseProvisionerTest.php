@@ -11,6 +11,8 @@ use App\Platform\Provisioning\ProvisioningException;
 use App\Projects\Project;
 use App\Projects\ProjectContext;
 use App\Projects\ProjectUserGuard;
+use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Facades\DB;
 use PDO;
 use PDOException;
@@ -344,5 +346,101 @@ class PostgresDatabaseProvisionerTest extends TestCase
         $this->assertFalse($provisioner->databaseExists($this->name));
         $this->assertStringStartsWith('SCRAM-SHA-256$4096:', PostgresDatabaseProvisioner::scramVerifier($password));
         $this->assertStringNotContainsString($password, PostgresDatabaseProvisioner::scramVerifier($password));
+    }
+
+    /**
+     * Builds a provisioner whose view of the other databases of the cluster
+     * is given: the real cluster of the tests has `postgres` and `template1`
+     * open to PUBLIC, which is exactly what makes the grant refuse.
+     *
+     * @param  list<string>  $exposed
+     */
+    private function provisionerSeeing(array $exposed): PostgresDatabaseProvisioner
+    {
+        return new class($this->app->make('db'), $this->app->make('config'), $exposed) extends PostgresDatabaseProvisioner
+        {
+            /** @param  list<string>  $exposed */
+            public function __construct(DatabaseManager $db, Config $config, private readonly array $exposed)
+            {
+                parent::__construct($db, $config);
+            }
+
+            protected function connectableElsewhere(string $database, string $role): array
+            {
+                return $this->exposed;
+            }
+        };
+    }
+
+    private function isMemberOfReadOnlyRole(string $role): bool
+    {
+        $admin = DB::connection(PostgresDatabaseProvisioner::CONNECTION)->getPdo();
+
+        return (bool) $admin->query("select pg_has_role('{$role}', 'supabase_read_only_user', 'MEMBER') where exists (select 1 from pg_roles where rolname = 'supabase_read_only_user')")->fetchColumn();
+    }
+
+    public function test_the_read_only_role_is_never_granted_to_a_role_that_can_open_another_database(): void
+    {
+        $provisioner = $this->provisioner();
+        $provisioner->ensureRole($this->name, bin2hex(random_bytes(24)));
+        $provisioner->ensureDatabase($this->name, $this->name);
+        $provisioner->secureDatabase($this->name, $this->name, [], []);
+
+        $this->assertFalse($this->provisionerSeeing(['postgres'])->grantReadOnlyRole($this->name, $this->name));
+        $this->assertFalse($this->isMemberOfReadOnlyRole($this->name));
+
+        $admin = DB::connection(PostgresDatabaseProvisioner::CONNECTION)->getPdo();
+        $open = $admin->query("select count(*) from pg_database where datallowconn and datname <> '{$this->name}' and has_database_privilege('{$this->name}', oid, 'CONNECT')")->fetchColumn();
+        $granted = $provisioner->grantReadOnlyRole($this->name, $this->name);
+
+        $this->assertSame((int) $open === 0 && $granted, $this->isMemberOfReadOnlyRole($this->name), 'a grant happens exactly when no other database is open to the role');
+
+        if ((int) $open > 0) {
+            $this->assertFalse($granted, 'the real cluster still lets the role open another database: refused');
+        }
+    }
+
+    public function test_the_read_only_role_is_granted_to_a_closed_role_and_goes_with_it(): void
+    {
+        $provisioner = $this->provisionerSeeing([]);
+        $password = bin2hex(random_bytes(24));
+        $provisioner->ensureRole($this->name, $password);
+        $provisioner->ensureDatabase($this->name, $this->name);
+        $provisioner->secureDatabase($this->name, $this->name, [], []);
+
+        if (! $provisioner->grantReadOnlyRole($this->name, $this->name)) {
+            $this->markTestSkipped('The role of the tests may not create or grant supabase_read_only_user (a superuser is needed).');
+        }
+
+        $this->assertTrue($this->isMemberOfReadOnlyRole($this->name));
+        $this->assertTrue($provisioner->grantReadOnlyRole($this->name, $this->name), 'idempotent');
+
+        $admin = DB::connection(PostgresDatabaseProvisioner::CONNECTION)->getPdo();
+
+        if ((int) $admin->query("select current_setting('server_version_num')::int")->fetchColumn() >= 160000) {
+            $flags = $admin->query("select inherit_option, set_option from pg_auth_members m join pg_roles r on r.oid = m.roleid join pg_roles u on u.oid = m.member where r.rolname = 'supabase_read_only_user' and u.rolname = '{$this->name}'")->fetch(PDO::FETCH_ASSOC);
+            $this->assertSame([false, true], [(bool) $flags['inherit_option'], (bool) $flags['set_option']]);
+
+            $pdo = $this->connect($this->name, $this->name, $password);
+            $pdo->exec('create table probe (id int)');
+            $pdo->exec('begin');
+            $pdo->exec('set local role supabase_read_only_user');
+            $this->assertSame('supabase_read_only_user', $pdo->query('select current_user')->fetchColumn());
+            $pdo->exec('rollback');
+            $pdo = null;
+        }
+
+        $provisioner->dropDatabase($this->name, $this->name);
+        $provisioner->dropRole($this->name);
+
+        $this->assertFalse($provisioner->roleExists($this->name));
+    }
+
+    public function test_a_privileged_role_never_receives_the_read_only_role(): void
+    {
+        $admin = (string) config('database.connections.'.PostgresDatabaseProvisioner::CONNECTION.'.username');
+
+        $this->assertFalse($this->provisionerSeeing([])->grantReadOnlyRole($this->name, $admin));
+        $this->assertFalse($this->provisionerSeeing([])->grantReadOnlyRole('Bad Name', $this->name));
     }
 }

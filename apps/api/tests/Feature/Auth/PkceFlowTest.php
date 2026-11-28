@@ -359,6 +359,33 @@ class PkceFlowTest extends AuthTestCase
         $this->assertStringStartsWith($front, $this->mailedUrl($verified, 'reset_password'));
     }
 
+    public function test_the_recovery_flow_lives_as_long_as_the_reset_link_of_the_application(): void
+    {
+        $this->freezeSecond();
+        $minutes = (int) config('app.time_expiration_token');
+        $this->assertSame($minutes * 60, config('supabase-auth.pkce.recovery_ttl_seconds'));
+        $this->assertGreaterThan((int) config('auth.passwords.users.expire'), $minutes);
+
+        $user = $this->makeUser();
+
+        $this->postJson('/auth/v1/recover?redirect_to='.urlencode(self::LANDING), [
+            'email' => $user->email,
+            'code_challenge' => $this->challenge,
+            'code_challenge_method' => 's256',
+        ])->assertOk();
+
+        $flow = FlowState::query()->where('user_id', $user->id)->where('authentication_method', 'recovery')->sole();
+        $this->assertTrue($flow->expires_at->equalTo(now()->addMinutes($minutes)));
+
+        // Past the broker's lifetime, the link of the application still ends with a code.
+        $link = $this->mailedUrl($user, 'reset_password');
+        $this->travel((int) config('auth.passwords.users.expire') + 30)->minutes();
+
+        $code = $this->codeOf($this->get($this->pathOf($link)));
+        $this->postJson('/auth/v1/token?grant_type=pkce', ['auth_code' => $code, 'code_verifier' => $this->verifier])->assertOk();
+        $this->travelBack();
+    }
+
     public function test_the_recovery_e_mail_of_a_pkce_flow_opens_a_session_that_changes_the_password(): void
     {
         $user = $this->makeUser();

@@ -21,6 +21,16 @@ use RuntimeException;
 
 class ProjectProvisioningTest extends ProvisioningTestCase
 {
+    public function test_a_cluster_that_refuses_the_read_only_role_does_not_fail_the_creation(): void
+    {
+        $this->cluster->readOnlyGrantable = false;
+
+        $this->assertSame(0, Artisan::call('projects:create', ['ref' => self::REF, 'name' => 'New project', '--host' => 'New.Projects.Test']), Artisan::output());
+
+        $this->assertSame('active', PlatformProject::query()->where('ref', self::REF)->firstOrFail()->status);
+        $this->assertSame([], $this->cluster->readOnlyGranted);
+    }
+
     public function test_a_creation_builds_the_role_the_database_the_migrations_and_the_domain(): void
     {
         $this->assertSame(0, Artisan::call('projects:create', ['ref' => self::REF, 'name' => 'New project', '--host' => 'New.Projects.Test']), Artisan::output());
@@ -35,6 +45,7 @@ class ProjectProvisioningTest extends ProvisioningTestCase
         $this->assertSame([self::REF], $this->migrator->migrated);
         $this->assertSame($name, $this->cluster->databases[$name], 'the database is owned by the role of the project');
         $this->assertSame([$name], $this->cluster->secured);
+        $this->assertSame([$name], $this->cluster->readOnlyGranted, 'the role of the project may switch to the read-only SQL role');
         $this->assertTrue(ProjectDomain::query()->where('host', 'new.projects.test')->where('project_id', $project->id)->where('is_primary', true)->exists());
 
         // A random password, the one the role got, encrypted in the registry.

@@ -16,6 +16,9 @@ use Illuminate\Support\Str;
  */
 class Users
 {
+    /** Column of a soft deletion (GoTrue `auth.users.deleted_at`, AdminUserService). */
+    public const DELETED_AT = 'deleted_at';
+
     public static function providerName(): string
     {
         $configured = config('supabase-auth.user_provider');
@@ -40,7 +43,7 @@ class Users
 
     /**
      * The account of an e-mail address, whatever its case (PostgreSQL
-     * compares `users.email` with the case).
+     * compares `users.email` with the case). Never a soft-deleted one.
      */
     public static function findByEmail(string $email): ?Authenticatable
     {
@@ -55,8 +58,29 @@ class Users
             return $provider->retrieveByCredentials(['email' => $email]);
         }
 
-        $user = $provider->createModel()->newQuery()->whereRaw('lower(email) = ?', [$email])->first();
+        $user = $provider->createModel()->newQuery()->whereRaw('lower(email) = ?', [$email])->whereNull(self::DELETED_AT)->first();
 
         return $user instanceof Authenticatable ? $user : null;
+    }
+
+    /**
+     * The account of an id, unless it was soft-deleted.
+     */
+    public static function findById(int|string $id): ?Authenticatable
+    {
+        $user = self::provider()->retrieveById($id);
+
+        return $user === null || self::isDeleted($user) ? null : $user;
+    }
+
+    /**
+     * Whether the account was soft-deleted (`users.deleted_at`): it never
+     * signs in again and the administration no longer finds it.
+     */
+    public static function isDeleted(Authenticatable $user): bool
+    {
+        $value = method_exists($user, 'getAttribute') ? $user->getAttribute(self::DELETED_AT) : null;
+
+        return $value !== null && $value !== '';
     }
 }

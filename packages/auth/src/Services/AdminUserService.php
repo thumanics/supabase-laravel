@@ -16,9 +16,15 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use SupabaseLaravel\Auth\Contracts\AccountFlows;
 use SupabaseLaravel\Auth\Exceptions\AdminUserException;
+use SupabaseLaravel\Auth\Models\FlowState;
+use SupabaseLaravel\Auth\Models\Identity;
+use SupabaseLaravel\Auth\Models\MfaFactor;
 use SupabaseLaravel\Auth\Models\OneTimeToken;
+use SupabaseLaravel\Auth\Models\RecoveryCode;
+use SupabaseLaravel\Auth\Models\WebAuthnCredential;
 use SupabaseLaravel\Auth\Support\AccountBan;
 use SupabaseLaravel\Auth\Support\BanDuration;
+use SupabaseLaravel\Auth\Support\ServiceRole;
 use SupabaseLaravel\Auth\Support\UserRepresentation;
 use SupabaseLaravel\Auth\Support\Users;
 
@@ -31,8 +37,10 @@ use SupabaseLaravel\Auth\Support\Users;
  * an administrator may already give by invitation; GoTrue's `authenticated`
  * means "no change"); the computed `app_metadata` keys (`provider`,
  * `providers`, `roles`) are never stored; an administrator never bans nor
- * deletes their own account. A new password, a ban or a deletion cut every
- * session of the account.
+ * deletes their own account. The service (ServiceRole: Supabase's
+ * service_role key) acts as no account and may take over any one, as in
+ * GoTrue; the audit log records it as `service_role`. A new password, a
+ * ban or a deletion cut every session of the account.
  */
 class AdminUserService
 {
@@ -41,6 +49,12 @@ class AdminUserService
 
     /** GoTrue's JWT role: accepted, gives no role of the application. */
     public const DEFAULT_ROLE = 'authenticated';
+
+    /** Domain of the address of a soft-deleted account (RFC 2606: never delivered). */
+    public const DELETED_EMAIL_DOMAIN = 'deleted.invalid';
+
+    /** Ban of a soft-deleted account: a hundred years. */
+    private const DELETED_BAN_MINUTES = 52_560_000;
 
     public function __construct(
         private readonly SessionManager $sessions,
@@ -64,11 +78,16 @@ class AdminUserService
      * What opens an account (its password, address or number, a sign-in
      * link) is never handed to an administrator for ANOTHER administrator
      * (`supabase-auth.admin_roles`): the same bound as the impersonation of
-     * the application, which refuses an administrator as its target.
+     * the application, which refuses an administrator as its target. The
+     * service (ServiceRole) may, as GoTrue's service key does.
      */
     public function ensureMayTakeOver(Authenticatable $target, ?Authenticatable $by): void
     {
         if ($by !== null && $by->getAuthIdentifier() === $target->getAuthIdentifier()) {
+            return;
+        }
+
+        if ($by === null && ServiceRole::current()) {
             return;
         }
 
@@ -81,13 +100,14 @@ class AdminUserService
 
     /**
      * One page of the accounts, by id, with the number of accounts matching.
+     * A soft-deleted account is no longer listed.
      *
      * @return array{users: list<Authenticatable>, total: int}
      */
     public function page(int $page, int $perPage, ?string $filter = null): array
     {
         $model = $this->model();
-        $query = $model->newQuery();
+        $query = $model->newQuery()->whereNull(Users::DELETED_AT);
 
         if ($filter !== null && trim($filter) !== '') {
             $query->whereRaw('lower(email) like ?', ['%'.addcslashes(Str::lower(trim($filter)), '%_\\').'%']);
@@ -103,9 +123,12 @@ class AdminUserService
         return ['users' => array_values($users->all()), 'total' => $total];
     }
 
+    /**
+     * An account by id; a soft-deleted one is not found.
+     */
     public function find(string $id): Authenticatable
     {
-        return Users::provider()->retrieveById($id) ?? throw AdminUserException::userNotFound();
+        return Users::findById($id) ?? throw AdminUserException::userNotFound();
     }
 
     /**
@@ -155,7 +178,7 @@ class AdminUserService
             $this->bans->ban($user, $minutes, $by);
         }
 
-        $this->audit->log(AuditLogger::ADMIN_USER_CREATED, $user, null, ['by' => $by?->getAuthIdentifier()]);
+        $this->audit->log(AuditLogger::ADMIN_USER_CREATED, $user, null, ['by' => ServiceRole::actor($by)]);
 
         return $this->fresh($user);
     }
@@ -265,16 +288,15 @@ class AdminUserService
         }
 
         if ($changed !== []) {
-            $this->audit->log(AuditLogger::ADMIN_USER_UPDATED, $user, null, ['by' => $by?->getAuthIdentifier(), 'fields' => $changed], $request);
+            $this->audit->log(AuditLogger::ADMIN_USER_UPDATED, $user, null, ['by' => ServiceRole::actor($by), 'fields' => $changed], $request);
         }
 
         return $this->fresh($user);
     }
 
     /**
-     * DELETE /auth/v1/admin/users/{id}. A soft deletion needs a user model
-     * with SoftDeletes: without a `deleted_at` column nothing could keep the
-     * account closed, so it is refused rather than turned into a hard one.
+     * DELETE /auth/v1/admin/users/{id}. `$soft` (`should_soft_delete`): the
+     * row stays (softDelete), otherwise it goes.
      */
     public function delete(Authenticatable $user, bool $soft, ?Authenticatable $by): void
     {
@@ -286,25 +308,25 @@ class AdminUserService
             throw AdminUserException::unsupported('Deleting users needs an Eloquent user model.');
         }
 
-        $softDeletes = in_array(SoftDeletes::class, class_uses_recursive($user), true);
+        if ($soft) {
+            $this->softDelete($user, $by);
 
-        if ($soft && ! $softDeletes) {
-            throw new AdminUserException('Soft deletion is not available: the user model does not use SoftDeletes.', 'soft_delete_unsupported', 422);
+            return;
         }
 
         $id = $user->getAuthIdentifier();
 
         try {
-            DB::transaction(function () use ($user, $soft, $softDeletes, $by, $id): void {
+            DB::transaction(function () use ($user, $by, $id): void {
                 $this->sessions->revokeAll($user, null, 'user_deleted');
                 // Written first: a hard deletion empties `user_id` of its rows.
                 $this->audit->log(AuditLogger::ADMIN_USER_DELETED, $user, null, [
-                    'by' => $by?->getAuthIdentifier(),
+                    'by' => ServiceRole::actor($by),
                     'user_id' => $id,
-                    'soft' => $soft,
+                    'soft' => false,
                 ]);
 
-                if ($softDeletes && ! $soft) {
+                if (in_array(SoftDeletes::class, class_uses_recursive($user), true)) {
                     $user->forceDelete();
                 } else {
                     $user->delete();
@@ -317,6 +339,73 @@ class AdminUserService
 
             throw $exception;
         }
+    }
+
+    /**
+     * GoTrue's soft deletion: the row stays (what refers to it keeps its
+     * key) with `users.deleted_at`; the address and the number become values
+     * derived from the id (the address is free for a new account, the number
+     * is no number), the password, the names and the metadata are wiped; the
+     * identities, factors, recovery codes, passkeys, pending links, PKCE
+     * flows and personal tokens go; every session ends and the account is
+     * banned for good. AccountBan refuses an account with `deleted_at`
+     * whatever its ban: lifting the ban never reopens it.
+     */
+    private function softDelete(Model&Authenticatable $user, ?Authenticatable $by): void
+    {
+        $id = $user->getAuthIdentifier();
+
+        DB::transaction(function () use ($user, $by, $id): void {
+            $this->audit->log(AuditLogger::ADMIN_USER_DELETED, $user, null, [
+                'by' => ServiceRole::actor($by),
+                'user_id' => $id,
+                'soft' => true,
+            ]);
+
+            $this->sessions->revokeAll($user, null, 'user_deleted');
+
+            $email = (string) ($user->getAttribute('email') ?? '');
+            $phone = $user->getAttribute('phone');
+
+            $user->forceFill([
+                'email' => self::obfuscate($id, $email).'@'.self::DELETED_EMAIL_DOMAIN,
+                'phone' => $phone === null || $phone === '' ? null : substr(self::obfuscate($id, (string) $phone), 0, 20),
+                'phone_verified_at' => null,
+                'password' => Hash::make(KeyManager::base64url(random_bytes(32))),
+                'first_name' => '',
+                'last_name' => '',
+                'remember_token' => null,
+                UserRepresentation::USER_METADATA => null,
+                UserRepresentation::APP_METADATA => null,
+                Users::DELETED_AT => now(),
+            ])->save();
+
+            Identity::query()->where('user_id', $id)->delete();
+            MfaFactor::query()->where('user_id', $id)->delete();
+            RecoveryCode::query()->where('user_id', $id)->delete();
+            WebAuthnCredential::query()->where('user_id', $id)->delete();
+            OneTimeToken::query()->where('user_id', $id)->delete();
+            FlowState::query()->where('user_id', $id)->delete();
+
+            if (method_exists($user, 'tokens')) {
+                $user->tokens()->delete();
+            }
+
+            if (method_exists($user, 'toggleOtp')) {
+                $user->toggleOtp(false);
+            }
+
+            $this->bans->ban($user, self::DELETED_BAN_MINUTES, $by);
+        });
+    }
+
+    /**
+     * GoTrue's obfuscation: a digest of the id and the value, the same for
+     * the same account, useless to find the value back.
+     */
+    private static function obfuscate(mixed $id, string $value): string
+    {
+        return hash('sha256', (is_scalar($id) ? (string) $id : '').'|'.Str::lower($value));
     }
 
     /**

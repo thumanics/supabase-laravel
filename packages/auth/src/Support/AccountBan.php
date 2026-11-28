@@ -44,8 +44,16 @@ class AccountBan
         ];
     }
 
+    /**
+     * A soft-deleted account (Users::isDeleted) stays banned whatever
+     * `banned_until` says.
+     */
     public static function isBanned(Authenticatable $user): bool
     {
+        if (Users::isDeleted($user)) {
+            return true;
+        }
+
         $until = self::bannedUntil($user);
 
         return $until !== null && $until->isFuture();

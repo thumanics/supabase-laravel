@@ -480,3 +480,70 @@ describe('PKCE and anonymous sign-in', () => {
     assert.equal(data.user.email, 'a@b.c');
   });
 });
+
+describe('the user of the session', () => {
+  const signedIn = async (handler) => {
+    const context = setup((req, index) => (req.url.includes('/token') ? tokenBody() : handler(req, index)));
+    await context.auth.signInWithPassword({ email: 'a@b.c', password: 'secret' });
+    return context;
+  };
+
+  it('updateUser puts the attributes, keeps the user it gets back and announces USER_UPDATED', async () => {
+    const { auth, fetch, storage } = await signedIn(() => ({ id: 7, email: 'a@b.c', new_email: 'n@b.c', user_metadata: { plan: 'pro' } }));
+    const events = [];
+    auth.onAuthStateChange((event, session) => events.push([event, session?.user?.user_metadata?.plan ?? null]));
+    await flush();
+
+    const { data, error } = await auth.updateUser({ email: 'n@b.c', password: 'Nw8$hT3!pQ6&zK1m', phone: '+33600000000', data: { plan: 'pro' } });
+    assert.equal(error, null);
+    assert.equal(data.user.new_email, 'n@b.c');
+
+    const call = fetch.calls.at(-1);
+    assert.equal(call.url, `${URL}/auth/v1/user`);
+    assert.equal(call.method, 'PUT');
+    assert.deepEqual(call.json, { email: 'n@b.c', password: 'Nw8$hT3!pQ6&zK1m', phone: '+33600000000', data: { plan: 'pro' } });
+    assert.match(call.headers.authorization, /^Bearer /);
+
+    assert.deepEqual(events.at(-1), ['USER_UPDATED', 'pro']);
+    assert.equal((await auth.getSession()).data.session.user.user_metadata.plan, 'pro');
+    const stored = JSON.parse(await storage.getItem([...storage.items.keys()][0]));
+    assert.equal(stored.user.user_metadata.plan, 'pro');
+  });
+
+  it('updateUser answers the refusal and announces nothing', async () => {
+    const { auth } = await signedIn(() => json({ message: 'Recent login', reauthentication_required: true }, { status: 403 }));
+    const events = [];
+    auth.onAuthStateChange((event) => events.push(event));
+    await flush();
+
+    const { data, error } = await auth.updateUser({ password: 'Nw8$hT3!pQ6&zK1m' });
+    assert.equal(data, null);
+    assert.equal(error.code, 'reauthentication_required');
+    assert.deepEqual(events, ['INITIAL_SESSION']);
+    assert.equal((await auth.getSession()).data.session.user.email, 'a@b.c');
+  });
+
+  it('getUser reads the top-level user and getUserIdentities its identities', async () => {
+    const identities = [{ id: 'i-1', provider: 'github', identity_data: { email: 'a@b.c' } }];
+    const { auth, fetch } = await signedIn(() => ({ id: 7, email: 'a@b.c', identities }));
+
+    const user = await auth.getUser();
+    assert.equal(user.error, null);
+    assert.equal(user.data.id, 7);
+    assert.equal((await auth.getSession()).data.session.user.id, 7);
+
+    const { data, error } = await auth.getUserIdentities();
+    assert.equal(error, null);
+    assert.deepEqual(data.identities, identities);
+    assert.equal(fetch.calls.at(-1).url, `${URL}/auth/v1/user`);
+  });
+
+  it('reauthenticate posts the password or a factor code', async () => {
+    const { auth, fetch } = await signedIn(() => ({}));
+    await auth.reauthenticate({ password: 'secret' });
+    assert.equal(fetch.calls.at(-1).url, `${URL}/auth/v1/reauthenticate`);
+    assert.deepEqual(fetch.calls.at(-1).json, { password: 'secret' });
+    await auth.reauthenticate({ factorId: 'f-1', code: '123456' });
+    assert.deepEqual(fetch.calls.at(-1).json, { factor_id: 'f-1', code: '123456' });
+  });
+});

@@ -8,6 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use SupabaseLaravel\Auth\Events\UserBanned;
 use SupabaseLaravel\Auth\Events\UserUnbanned;
+use SupabaseLaravel\Auth\Support\ServiceRole;
 
 /**
  * Temporary bans, after Supabase `auth.admin.updateUserById(id, { ban_duration })`
@@ -33,7 +34,7 @@ class BanService
             $revoked = $this->sessions->revokeAll($user, null, 'banned');
 
             $this->audit->log(AuditLogger::USER_BANNED, $user, null, [
-                'by' => $by?->getAuthIdentifier(),
+                'by' => ServiceRole::actor($by),
                 'until' => $until->toIso8601String(),
                 'sessions_revoked' => $revoked,
             ]);
@@ -48,7 +49,7 @@ class BanService
     {
         DB::transaction(function () use ($user, $by): void {
             $this->write($user, ['banned_until' => null]);
-            $this->audit->log(AuditLogger::USER_UNBANNED, $user, null, ['by' => $by?->getAuthIdentifier()]);
+            $this->audit->log(AuditLogger::USER_UNBANNED, $user, null, ['by' => ServiceRole::actor($by)]);
         });
 
         UserUnbanned::dispatch($user, $by);

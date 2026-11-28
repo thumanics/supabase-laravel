@@ -53,7 +53,7 @@ class RecoveryController extends Controller
             $redirectTo = $this->redirectTo($request);
 
             $this->afterResponse(function () use ($user, $challenge, $redirectTo): void {
-                $this->track($user, FlowState::RECOVERY, $challenge, (int) config('auth.passwords.users.expire', 60) * 60);
+                $this->track($user, FlowState::RECOVERY, $challenge, PkceService::recoveryTtlSeconds());
                 app(AccountFlows::class)->sendRecovery($user, $redirectTo);
                 $this->audit->log(AuditLogger::RECOVERY_REQUESTED, $user);
             });

@@ -242,7 +242,8 @@
     "studio-api-keys": "Chaves de API",
     "studio-oauth": "Aplicações OAuth",
     "studio-auth-hooks": "Hooks de autenticação",
-    "studio-identity-providers": "Fornecedores de identidade"
+    "studio-identity-providers": "Fornecedores de identidade",
+    "studio-edge-functions": "Edge Functions"
   },
   "settings_page": {
     "sections": {
@@ -2427,6 +2428,21 @@
     "unpublish_confirm": "Remover a tabela {{table}} do tempo real? As suas alterações deixam de ser difundidas.",
     "read_only": "config",
     "note": "Equivalente da publicação supabase_realtime:",
+    "key": {
+      "title": "Chave anon para supabase-js",
+      "help": "Um cliente @supabase/supabase-js padrão acede ao tempo real deste projeto com esta chave pública (papel anon) e o URL websocket abaixo.",
+      "tenant": "Tenant",
+      "anon_key": "Chave anon",
+      "websocket_url": "URL websocket",
+      "snippet": "Exemplo supabase-js",
+      "reveal": "Mostrar a chave",
+      "hide": "Ocultar a chave",
+      "copy": "Copiar",
+      "copied": "Copiado para a área de transferência.",
+      "copy_failed": "Falha ao copiar.",
+      "not_configured": "O servidor de tempo real não está configurado: nenhum tenant nem chave para mostrar.",
+      "load_error": "Não foi possível ler a chave de tempo real."
+    },
     "publications": {
       "title": "Tabelas publicadas",
       "help": "Só estas tabelas difundem as suas alterações. As de config/realtime.php são só de leitura.",
@@ -2633,6 +2649,43 @@
       "volatile": "volatile"
     },
     "empty": "Nenhuma função."
+  },
+  "studio_functions_edge": {
+    "title": "Edge Functions",
+    "runtime_on": "Motor ligado",
+    "runtime_off": "Sem motor",
+    "runtime_hint": "Nenhum motor de funções edge está configurado (FUNCTIONS_UPSTREAM): as funções podem ser implementadas, /functions/v1 responde 404 enquanto o motor não estiver ligado.",
+    "add": "Nova função",
+    "slug": "Nome",
+    "slug_hint": "Letras, algarismos, «-» e «_»; chamada em /functions/v1/<nome>. «main» está reservado.",
+    "name": "Nome apresentado",
+    "verify_jwt": "Verificar o JWT",
+    "verify_jwt_hint": "Ativado: só um utilizador autenticado ou um pedido com uma chave de API do projeto chega à função. Desativado: qualquer pessoa (webhooks, pontos de acesso públicos).",
+    "new_file": "Novo ficheiro",
+    "add_file": "Adicionar o ficheiro",
+    "remove_file": "Retirar o ficheiro",
+    "deploy": "Implementar",
+    "deployed": "Versão {{version}} implementada.",
+    "sources_missing": "Faltam ficheiros desta função no diretório das funções.",
+    "invoke_title": "Chamada de teste",
+    "method": "Método",
+    "path": "Caminho depois do nome",
+    "body": "Corpo",
+    "invoke": "Enviar",
+    "duration": "{{ms}} ms",
+    "truncated": "resposta truncada",
+    "status": "Estado",
+    "statuses": {
+      "ACTIVE": "ativa",
+      "INACTIVE": "inativa"
+    },
+    "version": "Versão",
+    "files": "Ficheiros",
+    "updated": "Atualizada",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "delete_confirm": "Confirmar a eliminação",
+    "empty": "Ainda não há funções edge."
   },
   "studio_triggers": {
     "title": "Triggers",
@@ -5732,7 +5785,8 @@
       "studio_write": "Studio em escrita (admin)",
       "schema_read": "Esquema declarativo: leitura do esquema e dos tipos (CLI, admin)",
       "schema_write": "Esquema declarativo: diferença e aplicação (CLI, admin)",
-      "branches": "Ramos da base de dados (CLI, admin)"
+      "branches": "Ramos da base de dados (CLI, admin)",
+      "functions": "Funções edge: listar, implementar e eliminar (CLI, admin)"
     },
     "shown": {
       "title": "Copie o seu token",

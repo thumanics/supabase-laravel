@@ -22,6 +22,7 @@ use SupabaseLaravel\Auth\Models\MfaChallenge;
 use SupabaseLaravel\Auth\Models\MfaFactor;
 use SupabaseLaravel\Auth\Models\RecoveryCode;
 use SupabaseLaravel\Auth\Models\WebAuthnCredential;
+use SupabaseLaravel\Auth\Support\ServiceRole;
 
 /**
  * Enrollment, challenge and verification of the second factors (TOTP,
@@ -257,7 +258,7 @@ class MfaService
         $this->audit->log(AuditLogger::MFA_UNENROLLED, $factor->user, null, array_filter([
             'factor_id' => $factor->id,
             'type' => $factor->type,
-            'by' => $by?->getAuthIdentifier(),
+            'by' => ServiceRole::actor($by),
         ], static fn (mixed $value): bool => $value !== null));
     }
 
@@ -284,7 +285,7 @@ class MfaService
         }
 
         FactorsReset::dispatch($user, $by);
-        $this->audit->log(AuditLogger::MFA_RESET, $user, null, ['by' => $by?->getAuthIdentifier(), 'factors' => $count]);
+        $this->audit->log(AuditLogger::MFA_RESET, $user, null, ['by' => ServiceRole::actor($by), 'factors' => $count]);
 
         return (int) $count;
     }

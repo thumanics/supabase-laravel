@@ -210,6 +210,132 @@ class PostgresDatabaseProvisioner implements DatabaseProvisioner
         $this->inDatabase($database, 'create_extension', $statements);
     }
 
+    /**
+     * Makes the role of a project a member of `supabase_read_only_user`
+     * (NOLOGIN, BYPASSRLS, pg_read_all_data, default_transaction_read_only),
+     * WITH INHERIT FALSE, SET TRUE on PostgreSQL 16+: the role may SET ROLE to
+     * it, which Studio > SQL does in read mode, and gains nothing by itself.
+     *
+     * Why this does not open other projects: pg_read_all_data grants SELECT on
+     * the tables of the database a session is connected to, never of another
+     * one (a session lives in a single database). A project role can only
+     * connect to its own database because secureDatabase() revokes CONNECT
+     * from PUBLIC and grants it to that role alone. That is verified here, not
+     * assumed: the grant is refused (and logged) while the role may CONNECT to
+     * ANY other database of the cluster that allows connections (typically
+     * `postgres` or `template1`, which PUBLIC may open on a default cluster),
+     * because there the role would read everything through the membership.
+     * Close them (REVOKE CONNECT ON DATABASE ... FROM PUBLIC) to enable it.
+     * The check holds at grant time: afterwards isolation relies on the rest
+     * of provisioning (revoke from PUBLIC right after CREATE DATABASE, the
+     * `cluster_open` check before each creation, `assertAlone` for branches).
+     * Only the secure step of a creation calls it: existing projects and the
+     * roles of branches get no grant.
+     *
+     * The cluster role is created when missing, as far as the administration
+     * role may (BYPASSRLS and pg_read_all_data need a superuser): every step
+     * that lacks a privilege only warns. Dropping the role of a project
+     * removes its membership with it.
+     */
+    public function grantReadOnlyRole(string $database, string $role): bool
+    {
+        try {
+            $this->identifier($database);
+            $this->identifier($role);
+            $this->assertUnprivileged($role);
+
+            $exposed = $this->connectableElsewhere($database, $role);
+
+            if ($exposed !== []) {
+                logger()->warning('supabase_read_only_user not granted to a project role: it may connect to other databases.', [
+                    'role' => $role,
+                    'databases' => $exposed,
+                ]);
+
+                return false;
+            }
+
+            if (! $this->ensureReadOnlyRole()) {
+                return false;
+            }
+
+            if ($this->row("select 1 as found where pg_catalog.pg_has_role(?::name, 'supabase_read_only_user', 'MEMBER')", [$role]) !== null) {
+                return true;
+            }
+
+            $modern = (int) ($this->row("select pg_catalog.current_setting('server_version_num')::int as version")['version'] ?? 0) >= 160000;
+            $this->exec(
+                'grant supabase_read_only_user to '.$this->identifier($role).($modern ? ' with inherit false, set true' : ''),
+                'grant_read_only_role',
+            );
+
+            return true;
+        } catch (Throwable $e) {
+            logger()->warning('supabase_read_only_user not granted to a project role.', ['role' => $role, 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /**
+     * The databases other than $database that allow connections and that
+     * $role may open.
+     *
+     * @return list<string>
+     */
+    protected function connectableElsewhere(string $database, string $role): array
+    {
+        $statement = $this->pdo()->prepare(
+            "select d.datname from pg_catalog.pg_database d
+             where d.datallowconn and d.datname <> ? and pg_catalog.has_database_privilege(?::name, d.oid, 'CONNECT')
+             order by d.datname",
+        );
+        $statement->execute([$database, $role]);
+
+        return array_values(array_map('strval', $statement->fetchAll(PDO::FETCH_COLUMN)));
+    }
+
+    /**
+     * The cluster role, created when missing and completed as far as the
+     * administration role may. True when it exists afterwards.
+     */
+    private function ensureReadOnlyRole(): bool
+    {
+        if ($this->roleExists('supabase_read_only_user')) {
+            return true;
+        }
+
+        $statements = [
+            'create role supabase_read_only_user nologin bypassrls' => 'create role supabase_read_only_user nologin',
+            'grant pg_read_all_data to supabase_read_only_user' => null,
+            'alter role supabase_read_only_user set default_transaction_read_only = on' => null,
+        ];
+
+        foreach ($statements as $statement => $fallback) {
+            try {
+                $this->pdo()->exec($statement);
+            } catch (Throwable $e) {
+                if ($this->state($e) !== '42501') {
+                    throw new ProvisioningException('read_only_role', 'read_only_role failed (SQLSTATE '.$this->state($e).').');
+                }
+
+                try {
+                    if ($fallback !== null) {
+                        $this->pdo()->exec($fallback);
+                    }
+                } catch (Throwable) {
+                    logger()->warning('supabase_read_only_user could not be created (needs CREATEROLE).');
+
+                    return false;
+                }
+
+                logger()->warning('A privilege is missing to complete supabase_read_only_user (BYPASSRLS, pg_read_all_data or default_transaction_read_only need a superuser).');
+            }
+        }
+
+        return true;
+    }
+
     public function copyDatabase(string $source, string $target, string $owner, string $sourceOwner): bool
     {
         $sourceName = $this->identifier($source);

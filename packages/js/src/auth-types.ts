@@ -217,6 +217,33 @@ export interface UserList {
   total: number;
 }
 
+/** `auth.updateUser()` (PUT /auth/v1/user). */
+export interface UserAttributes {
+  /** New address: the account keeps the current one until the link mailed to the new one is followed. */
+  email?: string;
+  /** New password (a recent authentication first: `reauthenticate()`). */
+  password?: string;
+  /** New number of the profile, to verify again (`''` removes it). */
+  phone?: string;
+  /** Merged into `user_metadata`; a `null` value removes its key. */
+  data?: Record<string, unknown>;
+  /** Code of `reauthenticate()`, when the server asks for one. */
+  nonce?: string;
+}
+
+/** An identity linked to the account (`user.identities`, GoTrue). */
+export interface UserIdentity {
+  id?: string;
+  identity_id?: string;
+  user_id?: number | string;
+  provider: string;
+  identity_data?: Record<string, unknown>;
+  created_at?: string | null;
+  last_sign_in_at?: string | null;
+  updated_at?: string | null;
+  [key: string]: unknown;
+}
+
 /** `auth.admin.createUser()` / `updateUserById()` (GoTrue admin attributes). */
 export interface AdminUserAttributes {
   email?: string;

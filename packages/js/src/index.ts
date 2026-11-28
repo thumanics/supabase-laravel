@@ -36,6 +36,8 @@ export type { GraphQLResponse, GraphQLErrorItem, GraphQLOptions } from './graphq
 export { PaymentsClient } from './payments.js';
 export type { Payment, CreatePayment, CreatePaymentOptions, PaymentPage, PaymentResult } from './payments.js';
 export { SyncClient } from './sync.js';
+export { FunctionsClient, FunctionsError, FunctionsFetchError, FunctionsRelayError, FunctionsHttpError } from './functions.js';
+export type { FunctionInvokeOptions, FunctionsResponse, FunctionMethod, FunctionBody } from './functions.js';
 export type { SyncMutation, SyncResult } from './sync.js';
 
 export type { FetchLike } from './http.js';

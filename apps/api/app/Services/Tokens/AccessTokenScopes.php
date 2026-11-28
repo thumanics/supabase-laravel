@@ -54,6 +54,9 @@ class AccessTokenScopes
     /** Database branches of the CLI (/api/cli/v1/branches). */
     public const BRANCHES = 'branches';
 
+    /** Edge functions of the CLI (/api/cli/v1/functions): list, deploy, delete. */
+    public const FUNCTIONS = 'functions';
+
     /** The route answers any valid token, whatever its scopes (`whoami`). */
     public const ANY = '*';
 
@@ -67,7 +70,7 @@ class AccessTokenScopes
     ];
 
     /** @var list<string> only an administrator holds these */
-    public const ADMIN_ONLY = [self::STUDIO_READ, self::STUDIO_WRITE, self::SCHEMA_READ, self::SCHEMA_WRITE, self::BRANCHES];
+    public const ADMIN_ONLY = [self::STUDIO_READ, self::STUDIO_WRITE, self::SCHEMA_READ, self::SCHEMA_WRITE, self::BRANCHES, self::FUNCTIONS];
 
     /**
      * The scopes of the CLI: a personal access token of an administrator may
@@ -76,7 +79,7 @@ class AccessTokenScopes
      *
      * @var list<string>
      */
-    public const CLI = [self::SCHEMA_READ, self::SCHEMA_WRITE, self::BRANCHES];
+    public const CLI = [self::SCHEMA_READ, self::SCHEMA_WRITE, self::BRANCHES, self::FUNCTIONS];
 
     /** @var list<string> the scopes that can be restricted to tables */
     public const TABLE_SCOPES = [self::REST_READ, self::REST_WRITE];
@@ -202,6 +205,7 @@ class AccessTokenScopes
                 $cli === 'schema/push', $cli === 'schema/diff' => $result(self::SCHEMA_WRITE),
                 self::isUnder($cli, 'schema') => $result(self::SCHEMA_READ),
                 self::isUnder($cli, 'branches') => $result(self::BRANCHES),
+                self::isUnder($cli, 'functions') => $result(self::FUNCTIONS),
                 default => null,
             };
         }
@@ -247,7 +251,8 @@ class AccessTokenScopes
 
         // Writes that are DDL in disguise (row policies, RLS switch) or that
         // point data at a new destination (backup remotes, log drains, alert
-        // channels) stay as out of reach as the SQL editor.
+        // channels) or that deploy and run code (edge functions) stay as out of
+        // reach as the SQL editor.
         return ! $read && (self::isUnder($path, 'api/studio/platform-settings')
             || self::isUnder($path, 'api/studio/maintenance')
             || self::isUnder($path, 'api/studio/features')
@@ -255,6 +260,7 @@ class AccessTokenScopes
             || self::isUnder($path, 'api/studio/schema')
             || self::isUnder($path, 'api/studio/database/remotes')
             || self::isUnder($path, 'api/studio/log-drains')
+            || self::isUnder($path, 'api/studio/edge-functions')
             || self::isUnder($path, 'api/studio/alerts/channels'));
     }
 

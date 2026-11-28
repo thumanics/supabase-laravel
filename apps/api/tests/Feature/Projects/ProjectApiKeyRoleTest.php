@@ -157,7 +157,7 @@ class ProjectApiKeyRoleTest extends ProjectsTestCase
     {
         foreach ([
             ['Origin' => 'https://app.example.test'],
-            ['Sec-Fetch-Mode' => 'cors'],
+            ['Sec-Fetch-Mode' => 'cors', 'Sec-Fetch-Site' => 'cross-site'],
             ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'],
         ] as $browser) {
             $this->fetch('/rest/v1/atlas', ['apikey' => $this->secret] + $browser)
@@ -169,6 +169,17 @@ class ProjectApiKeyRoleTest extends ProjectsTestCase
                 ->assertOk()
                 ->assertJsonPath('pg_user', 'anon');
         }
+    }
+
+    /**
+     * Node's fetch (undici) sends `Sec-Fetch-Mode: cors` and a `node` user
+     * agent from a server: that is not a browser.
+     */
+    public function test_a_secret_key_works_from_node_fetch_on_a_server(): void
+    {
+        $this->fetch('/_keys/context', ['apikey' => $this->secret, 'Sec-Fetch-Mode' => 'cors', 'User-Agent' => 'node'])
+            ->assertOk()
+            ->assertJsonPath('pg_user', 'service_role');
     }
 
     public function test_nothing_changes_without_a_key(): void

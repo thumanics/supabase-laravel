@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SupabaseLaravel\Auth\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use SupabaseLaravel\Auth\Support\ServiceRole;
 
 /**
  * Query of supabase-js `auth.admin.listUsers({ page?, perPage? })`:
@@ -12,9 +13,13 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class AdminListUsersRequest extends FormRequest
 {
+    /**
+     * An administrator (the route gate checked the role), or the service
+     * the gate admitted (ServiceRole).
+     */
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->user() !== null || ServiceRole::marked($this);
     }
 
     /**

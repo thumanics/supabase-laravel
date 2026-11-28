@@ -126,6 +126,12 @@ services:
       # The start fails when the registry or a project could not be migrated
       # (scripts/projects-migrate.sh); 0 logs the error and starts anyway.
       PROJECTS_MIGRATE_STRICT: '${PROJECTS_MIGRATE_STRICT:-1}'
+      # --- Edge functions (profile `functions`): empty upstream, /functions/v1 answers 404 ---
+      # With COMPOSE_PROFILES=functions: FUNCTIONS_UPSTREAM=http://sl-preprod-functions:9000 and
+      # FUNCTIONS_RELAY_SECRET in the Environment tab (the same value reaches the runtime). See docs/deploiement.md.
+      FUNCTIONS_UPSTREAM: '${FUNCTIONS_UPSTREAM:-}'
+      FUNCTIONS_RELAY_SECRET: '${FUNCTIONS_RELAY_SECRET:-}'
+      FUNCTIONS_PATH: '/var/lib/edge-functions'
       # --- Stop: once the services are down, time (ms) left to the remaining processes before SIGKILL ---
       S6_KILL_GRACETIME: '${S6_KILL_GRACETIME:-15000}'
     depends_on:
@@ -138,8 +144,39 @@ services:
     volumes:
       - storage:/var/www/html/storage/app
       - backups:/var/backups/projects
+      - functions:/var/lib/edge-functions
     expose:
       - '8080'
+
+  # Profile `functions` (COMPOSE_PROFILES=functions): the Supabase edge runtime.
+  # It reads the code the api service writes in the `functions` volume; the
+  # router (../edge-functions/main) is mounted read only over it. No published
+  # port: only the api service calls it.
+  sl-preprod-functions-perms:
+    profiles: ['functions']
+    image: busybox:1.37
+    restart: 'no'
+    volumes:
+      - functions:/functions
+    command: ['sh', '-c', 'chown 9999:9999 /functions && chmod 755 /functions']
+
+  sl-preprod-functions:
+    profiles: ['functions']
+    image: supabase/edge-runtime:${EDGE_RUNTIME_IMAGE_TAG:-v1.79.2}
+    restart: unless-stopped
+    depends_on:
+      sl-preprod-functions-perms:
+        condition: service_completed_successfully
+    command: ['start', '--main-service', '/home/deno/functions/main']
+    # Never stack.env: the variables of this container reach the functions.
+    environment:
+      FUNCTIONS_RELAY_SECRET: '${FUNCTIONS_RELAY_SECRET:-}'
+      VERIFY_JWT: 'false'
+    volumes:
+      - functions:/home/deno/functions
+      - ../edge-functions/main:/home/deno/functions/main:ro
+    expose:
+      - '9000'
 
   # One front for every host: it relays the paths of the API to the api service
   # and keeps the requested host, so a project has a single address for its
@@ -200,3 +237,4 @@ volumes:
   pgdata:
   storage:
   backups:
+  functions:

@@ -116,6 +116,23 @@ class FakeDatabaseProvisioner implements DatabaseProvisioner
         $this->extensions[$database] = $extensions;
     }
 
+    /** @var list<string> roles that were granted the read-only SQL role */
+    public array $readOnlyGranted = [];
+
+    /** Does the cluster let the read-only role be granted? */
+    public bool $readOnlyGrantable = true;
+
+    public function grantReadOnlyRole(string $database, string $role): bool
+    {
+        if (! $this->readOnlyGrantable) {
+            return false;
+        }
+
+        $this->readOnlyGranted[] = $role;
+
+        return true;
+    }
+
     public function copyDatabase(string $source, string $target, string $owner, string $sourceOwner): bool
     {
         $this->maybeFail(__FUNCTION__);

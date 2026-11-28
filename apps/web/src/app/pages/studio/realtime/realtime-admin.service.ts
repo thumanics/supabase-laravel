@@ -69,6 +69,16 @@ export interface BroadcastStats {
   max_replay_limit: number;
 }
 
+/** `GET /api/studio/realtime-key`: what a stock supabase-js client needs. */
+export interface RealtimeKey {
+  /** False while the project has no tenant or the realtime server has no secret. */
+  enabled: boolean;
+  tenant: string | null;
+  anon_key: string | null;
+  api_url: string;
+  websocket_url: string;
+}
+
 interface PublicationsBody {
   data: RealtimePublication[];
   meta?: { enabled?: boolean; publishable?: string[]; rooms?: string[] };
@@ -83,7 +93,8 @@ interface PublicationsBody {
 @Injectable({ providedIn: 'root' })
 export class RealtimeAdminService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${inject(OPS_API_URL).replace(/\/api$/, '')}/realtime/v1/admin`;
+  private readonly apiUrl = inject(OPS_API_URL);
+  private readonly url = `${this.apiUrl.replace(/\/api$/, '')}/realtime/v1/admin`;
 
   publications(): Promise<OpsResult<RealtimePublications>> {
     return runOps(this.http.get<PublicationsBody>(`${this.url}/publications`), (body) => ({
@@ -106,6 +117,10 @@ export class RealtimeAdminService {
       this.http.delete<unknown>(`${this.url}/publications/${encodeURIComponent(table)}`),
       () => true as const
     );
+  }
+
+  key(): Promise<OpsResult<RealtimeKey>> {
+    return runOps(this.http.get<{ data: RealtimeKey }>(`${this.apiUrl}/studio/realtime-key`), (body) => body.data);
   }
 
   outbox(): Promise<OpsResult<OutboxStats>> {

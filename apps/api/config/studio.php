@@ -97,7 +97,7 @@ return [
             'preferences', 'themes', 'colors', 'dynamic_routes', 'generate_ids', 'temporyfiles', 'employees', 'messages',
             'conversations', 'conversation_user', 'impersonations', 'email_templates', 'app_settings_media',
             'accounting_*', 'alert_*', 'backup_*', 'database_restore_requests', 'chat_*', 'cron_*', 'log_drain*', 'payment*', 'sms_*', 'storage_*', 'studio_*',
-            'realtime_*', 'vector_*', 'pulse_*', 'spatial_ref_sys',
+            'realtime_*', 'vector_*', 'pulse_*', 'spatial_ref_sys', 'edge_functions',
         ],
     ],
 

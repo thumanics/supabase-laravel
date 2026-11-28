@@ -28,7 +28,7 @@ abstract class ProvisioningTestCase extends PlatformApiTestCase
 
     protected FakeProjectMigrator $migrator;
 
-    protected FakeProjectSeeder $seeder;
+    protected FakeProjectSeeder $projectSeeder;
 
     protected string $storageRoot;
 
@@ -39,9 +39,9 @@ abstract class ProvisioningTestCase extends PlatformApiTestCase
         $this->cluster = new FakeDatabaseProvisioner;
         $this->migrator = new FakeProjectMigrator;
         $this->app->instance(DatabaseProvisioner::class, $this->cluster);
-        $this->seeder = new FakeProjectSeeder;
+        $this->projectSeeder = new FakeProjectSeeder;
         $this->app->instance(ProjectMigrator::class, $this->migrator);
-        $this->app->instance(ProjectSeeder::class, $this->seeder);
+        $this->app->instance(ProjectSeeder::class, $this->projectSeeder);
 
         $this->storageRoot = storage_path('framework/testing/projects-'.bin2hex(random_bytes(6)));
         config([

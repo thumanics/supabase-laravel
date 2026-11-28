@@ -35,6 +35,7 @@ use SupabaseLaravel\Auth\Contracts\WebAuthnFactor;
 use SupabaseLaravel\Auth\Guards\JwtGuard;
 use SupabaseLaravel\Auth\Http\Middleware\ApplyAuthSettings;
 use SupabaseLaravel\Auth\Http\Middleware\AuthenticateSession;
+use SupabaseLaravel\Auth\Http\Middleware\AuthorizeAdministration;
 use SupabaseLaravel\Auth\Http\Middleware\EnsureAal2;
 use SupabaseLaravel\Auth\Http\Middleware\EnsureCaptcha;
 use SupabaseLaravel\Auth\Http\Middleware\EnsureRecentAuthentication;
@@ -135,6 +136,7 @@ class AuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('auth.session', AuthenticateSession::class);
         $router->aliasMiddleware('auth.aal2', EnsureAal2::class);
         $router->aliasMiddleware('auth.reauth', EnsureRecentAuthentication::class);
+        $router->aliasMiddleware('auth.admin', AuthorizeAdministration::class);
         $router->aliasMiddleware('auth.signup', EnsureSignupEnabled::class);
         $router->aliasMiddleware('auth.captcha', EnsureCaptcha::class);
 

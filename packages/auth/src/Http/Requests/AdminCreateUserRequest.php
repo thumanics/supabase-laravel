@@ -12,6 +12,7 @@ use Illuminate\Validation\Rules\Password;
 use SupabaseLaravel\Auth\Rules\NotPwnedPassword;
 use SupabaseLaravel\Auth\Services\AdminUserService;
 use SupabaseLaravel\Auth\Support\BanDuration;
+use SupabaseLaravel\Auth\Support\ServiceRole;
 
 /**
  * Body of supabase-js `auth.admin.createUser({ email, phone?, password?,
@@ -21,9 +22,13 @@ use SupabaseLaravel\Auth\Support\BanDuration;
  */
 class AdminCreateUserRequest extends FormRequest
 {
+    /**
+     * An administrator (the route gate checked the role), or the service
+     * the gate admitted (ServiceRole).
+     */
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->user() !== null || ServiceRole::marked($this);
     }
 
     /**

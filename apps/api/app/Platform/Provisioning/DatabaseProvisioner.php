@@ -40,6 +40,15 @@ interface DatabaseProvisioner
     public function secureDatabase(string $database, string $role, array $memberOf, array $extensions): void;
 
     /**
+     * Lets the role of a project switch to `supabase_read_only_user` (the
+     * role of the read-only SQL of Studio) for its own database. True when the
+     * role may now do it. Never throws, never fails provisioning: false (and a
+     * warning in the log) when the role is exposed to another database, the
+     * administration role lacks the privilege or the server cannot say.
+     */
+    public function grantReadOnlyRole(string $database, string $role): bool;
+
+    /**
      * Copies $source into the new database $target (CREATE DATABASE ...
      * TEMPLATE, rows included), owned by $owner, closes it to PUBLIC at once
      * and hands what $sourceOwner owned inside the copy to $owner. Only when nobody else is connected to

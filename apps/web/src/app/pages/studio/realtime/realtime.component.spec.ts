@@ -1,3 +1,4 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
@@ -12,6 +13,7 @@ import { OPS_API_URL, OpsError } from '../ops/ops-http';
 import {
   OutboxStats,
   RealtimeAdminService,
+  RealtimeKey,
   RealtimePublication,
   RealtimePublications,
   parseColumns
@@ -50,6 +52,15 @@ const stats: OutboxStats = {
   ],
   broadcasts: { stored: 12, pending: 2, failed: 0, retention_days: 3, max_replay_limit: 100 }
 };
+
+const realtimeKey = (overrides: Partial<RealtimeKey> = {}): RealtimeKey => ({
+  enabled: true,
+  tenant: 'acme',
+  anon_key: 'eyJhbGciOiJIUzI1NiJ9.payload.signature',
+  api_url: 'https://acme.test',
+  websocket_url: 'wss://acme.test/realtime/v1/websocket',
+  ...overrides
+});
 
 describe('RealtimeAdminService', () => {
   let service: RealtimeAdminService;
@@ -102,6 +113,13 @@ describe('RealtimeAdminService', () => {
     expect((await refused).error?.status).toBe(403);
   });
 
+  it('reads the anon key of the tenant from the studio endpoint', async () => {
+    const pending = service.key();
+    http.expectOne('http://api.test/api/studio/realtime-key').flush({ data: realtimeKey() });
+
+    expect((await pending).data).toEqual(realtimeKey());
+  });
+
   it('splits a list of columns', () => {
     expect(parseColumns(' password, token ,,password ')).toEqual(['password', 'token']);
     expect(parseColumns(null)).toEqual([]);
@@ -114,11 +132,12 @@ describe('RealtimeComponent', () => {
   let realtime: jasmine.SpyObj<RealtimeAdminService>;
   let dialog: jasmine.SpyObj<MatDialog>;
   let snackbar: jasmine.SpyObj<MatSnackBar>;
+  let clipboard: jasmine.SpyObj<Clipboard>;
 
   const closing = (result: unknown) => ({ afterClosed: () => of(result) }) as never;
 
   beforeEach(async () => {
-    realtime = jasmine.createSpyObj<RealtimeAdminService>('RealtimeAdminService', ['publications', 'publish', 'unpublish', 'outbox']);
+    realtime = jasmine.createSpyObj<RealtimeAdminService>('RealtimeAdminService', ['publications', 'publish', 'unpublish', 'outbox', 'key']);
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     snackbar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
 
@@ -127,6 +146,9 @@ describe('RealtimeComponent', () => {
       error: null
     });
     realtime.outbox.and.resolveTo({ data: stats, error: null });
+    realtime.key.and.resolveTo({ data: realtimeKey(), error: null });
+    clipboard = jasmine.createSpyObj<Clipboard>('Clipboard', ['copy']);
+    clipboard.copy.and.returnValue(true);
 
     await TestBed.configureTestingModule({
       imports: [RealtimeComponent],
@@ -135,7 +157,8 @@ describe('RealtimeComponent', () => {
         importProvidersFrom(TranslateModule.forRoot()),
         provideNoopAnimations(),
         { provide: RealtimeAdminService, useValue: realtime },
-        { provide: MatSnackBar, useValue: snackbar }
+        { provide: MatSnackBar, useValue: snackbar },
+        { provide: Clipboard, useValue: clipboard }
       ]
     })
       .overrideProvider(MatDialog, { useValue: dialog })
@@ -238,5 +261,51 @@ describe('RealtimeComponent', () => {
     expect(component.inSync(publication())).toBeTrue();
     expect(component.inSync(publication({ trigger_events: ['insert'] }))).toBeFalse();
     expect(component.inSync(publication({ trigger_events: null }))).toBeFalse();
+  });
+
+  it('masks the anon key until it is revealed and copies the real one', () => {
+    const element: HTMLElement = fixture.nativeElement;
+    const shown = (): string => element.querySelector('[data-testid="realtime-key-value"]')?.textContent ?? '';
+
+    expect(element.querySelector('[data-testid="realtime-key-tenant"]')?.textContent).toContain('acme');
+    expect(element.querySelector('[data-testid="realtime-key-websocket"]')?.textContent).toContain('wss://acme.test/realtime/v1/websocket');
+    expect(shown()).not.toContain('signature');
+    expect(element.querySelector('[data-testid="realtime-key-snippet"]')?.textContent).not.toContain('signature');
+
+    (element.querySelector('[data-testid="realtime-key-reveal"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(shown()).toContain('eyJhbGciOiJIUzI1NiJ9.payload.signature');
+
+    (element.querySelector('[data-testid="realtime-key-copy"]') as HTMLButtonElement).click();
+    expect(clipboard.copy).toHaveBeenCalledWith('eyJhbGciOiJIUzI1NiJ9.payload.signature');
+    expect(snackbar.open.calls.mostRecent().args[0]).toBe('studio_realtime.key.copied');
+
+    (element.querySelector('[data-testid="realtime-key-copy-url"]') as HTMLButtonElement).click();
+    expect(clipboard.copy).toHaveBeenCalledWith('wss://acme.test/realtime/v1/websocket');
+
+    component.copy('snippet');
+    expect(clipboard.copy.calls.mostRecent().args[0]).toContain('createClient');
+    expect(clipboard.copy.calls.mostRecent().args[0]).toContain('eyJhbGciOiJIUzI1NiJ9.payload.signature');
+  });
+
+  it('says so when the realtime server is not configured', async () => {
+    realtime.key.and.resolveTo({ data: realtimeKey({ enabled: false, tenant: null, anon_key: null }), error: null });
+    await component.load();
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('[data-testid="realtime-key-disabled"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="realtime-key-anon"]')).toBeNull();
+  });
+
+  it('reports an unreadable key without hiding the rest of the page', async () => {
+    realtime.key.and.resolveTo({ data: null, error: new OpsError('Forbidden.', 403, 'forbidden') });
+    await component.load();
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('[data-testid="realtime-key-error"]')?.textContent).toContain('Forbidden.');
+    expect(element.querySelector('[data-testid="realtime-key"]')).toBeNull();
+    expect(element.querySelectorAll('[data-testid="realtime-publications"] tbody tr').length).toBe(2);
   });
 });

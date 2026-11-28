@@ -26,7 +26,7 @@ class EnsureEmailIsVerified
 
     /**
      * Handle an incoming request. Without a user, a project's secret key
-     * passes on the data paths (ServiceRoleRoutes): no account to verify.
+     * passes on the routes ServiceRoleRoutes admits: no account to verify.
      *
      * @param  Request  $request
      * @param  string|null  $redirectToRoute

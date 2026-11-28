@@ -415,6 +415,103 @@ describe('branches and types', () => {
   });
 });
 
+describe('functions', () => {
+  beforeEach(login);
+
+  const functionsDir = () => join(root, 'work', 'supabase', 'functions');
+  const deployed = (call, version = 1) => ({ status: version === 1 ? 201 : 200, body: { data: { slug: call.body.slug, name: call.body.slug, status: 'ACTIVE', version, verify_jwt: call.body.verify_jwt ?? true, files: call.body.files.map((file) => file.path), url: '/functions/v1/' + call.body.slug, updated_at: null } } });
+
+  it('writes a new function from the template, never over an existing one', async () => {
+    const created = await cli(['functions', 'new', 'hello']);
+    assert.equal(created.code, 0, created.err);
+    assert.equal(created.calls.length, 0);
+    assert.match(readFileSync(join(functionsDir(), 'hello', 'index.ts'), 'utf8'), /Deno\.serve/);
+
+    const again = await cli(['functions', 'new', 'hello']);
+    assert.equal(again.code, 1);
+    assert.match(again.err, /already exists/);
+
+    for (const name of ['main', '_shared', '../up', 'bad name']) {
+      assert.equal((await cli(['functions', 'new', name])).code, 2, name);
+    }
+    assert.ok(!existsSync(join(functionsDir(), 'main')));
+  });
+
+  it('deploys the files of a folder, without the hidden ones, and passes --no-verify-jwt', async () => {
+    mkdirSync(join(functionsDir(), 'hello', '_shared'), { recursive: true });
+    writeFileSync(join(functionsDir(), 'hello', 'index.ts'), "import { cors } from './_shared/cors.ts';\n");
+    writeFileSync(join(functionsDir(), 'hello', '_shared', 'cors.ts'), 'export const cors = {};\n');
+    writeFileSync(join(functionsDir(), 'hello', '.env'), 'SECRET=1');
+    writeFileSync(join(functionsDir(), 'hello', 'logo.png'), 'binary');
+
+    const result = await cli(['functions', 'deploy', 'hello', '--no-verify-jwt'], { handler: (call) => deployed(call) });
+
+    assert.equal(result.code, 0, result.err);
+    assert.equal(result.calls.length, 1);
+    assert.equal(result.calls[0].url, API + '/api/cli/v1/functions');
+    assert.equal(result.calls[0].method, 'POST');
+    assert.deepEqual(result.calls[0].body, {
+      slug: 'hello',
+      files: [
+        { path: '_shared/cors.ts', content: 'export const cors = {};\n' },
+        { path: 'index.ts', content: "import { cors } from './_shared/cors.ts';\n" }
+      ],
+      verify_jwt: false
+    });
+    assert.match(result.out, /hello: version 1 deployed \(2 file\(s\), no JWT verification\)/);
+    assert.match(result.out, /not sent: logo\.png/);
+    assert.ok(!result.out.includes('SECRET'));
+  });
+
+  it('deploys every function folder when no name is given, never _shared', async () => {
+    for (const name of ['alpha', 'beta', '_shared']) {
+      mkdirSync(join(functionsDir(), name), { recursive: true });
+      writeFileSync(join(functionsDir(), name, 'index.ts'), `// ${name}\n`);
+    }
+
+    const result = await cli(['functions', 'deploy', '--json'], { handler: (call) => deployed(call, 2) });
+
+    assert.equal(result.code, 0, result.err);
+    assert.deepEqual(result.calls.map((call) => call.body.slug), ['alpha', 'beta']);
+    assert.deepEqual(JSON.parse(result.out).map((entry) => entry.version), [2, 2]);
+
+    const missing = await cli(['functions', 'deploy', 'gamma']);
+    assert.equal(missing.code, 1);
+    assert.equal(missing.calls.length, 0);
+  });
+
+  it('refuses a folder without index.ts before calling the API', async () => {
+    mkdirSync(join(functionsDir(), 'empty'), { recursive: true });
+    writeFileSync(join(functionsDir(), 'empty', 'main.ts'), '');
+
+    const result = await cli(['functions', 'deploy', 'empty']);
+    assert.equal(result.code, 1);
+    assert.equal(result.calls.length, 0);
+    assert.match(result.err, /no index\.ts/);
+  });
+
+  it('lists the functions and deletes one after a confirmation', async () => {
+    const list = await cli(['functions', 'list'], { handler: () => ok([{ slug: 'hello', name: 'hello', status: 'ACTIVE', version: 3, verify_jwt: false, files: ['index.ts'], url: '/functions/v1/hello', updated_at: null }]) });
+    assert.equal(list.code, 0, list.err);
+    assert.equal(list.calls[0].url, API + '/api/cli/v1/functions');
+    assert.match(list.out, /hello {2}v3 {2}ACTIVE {2}no verify_jwt/);
+
+    const unconfirmed = await cli(['functions', 'delete', 'hello'], { handler: () => ok({ deleted: 'hello' }) });
+    assert.equal(unconfirmed.code, 1);
+    assert.equal(unconfirmed.calls.length, 0);
+
+    const deleted = await cli(['functions', 'delete', 'hello', '--yes'], { handler: () => ok({ deleted: 'hello' }) });
+    assert.equal(deleted.code, 0, deleted.err);
+    assert.equal(deleted.calls[0].method, 'DELETE');
+    assert.equal(deleted.calls[0].url, API + '/api/cli/v1/functions/hello');
+    assert.deepEqual(deleted.calls[0].body, { confirm: 'hello' });
+
+    const typed = await cli(['functions', 'delete', 'hello'], { tty: true, answers: ['hello'], handler: () => ok({ deleted: 'hello' }) });
+    assert.equal(typed.code, 0, typed.err);
+    assert.equal(typed.calls.length, 1);
+  });
+});
+
 describe('usage', () => {
   it('prints help and the version, and says what is out of scope', async () => {
     const help = await cli(['--help']);
@@ -423,11 +520,11 @@ describe('usage', () => {
     assert.equal((await cli([])).code, 0);
     assert.equal(JSON.parse((await cli(['--version', '--json'])).out).version, '0.1.0');
 
-    for (const command of ['functions', 'deploy']) {
-      const result = await cli([command, 'anything']);
-      assert.equal(result.code, 2);
-      assert.match(result.err, /out of the scope/);
-    }
+    const deploy = await cli(['deploy', 'anything']);
+    assert.equal(deploy.code, 2);
+    assert.match(deploy.err, /out of the scope/);
+    assert.match(help.out, /functions deploy/);
+    assert.equal((await cli(['functions', 'anything'])).code, 2);
 
     assert.equal((await cli(['nope'])).code, 2);
     assert.equal((await cli(['db', 'drop'])).code, 1);

@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use SupabaseLaravel\Auth\Exceptions\AdminUserException;
 use SupabaseLaravel\Auth\Models\OneTimeToken;
 use SupabaseLaravel\Auth\Support\RedirectTarget;
+use SupabaseLaravel\Auth\Support\ServiceRole;
 use SupabaseLaravel\Auth\Support\Users;
 
 /**
@@ -79,7 +80,7 @@ class AdminLinkService
         ]);
 
         // The type and who asked: never the token.
-        $this->audit->log(AuditLogger::ADMIN_LINK_GENERATED, $result['user'], null, ['by' => $by?->getAuthIdentifier(), 'type' => $type]);
+        $this->audit->log(AuditLogger::ADMIN_LINK_GENERATED, $result['user'], null, ['by' => ServiceRole::actor($by), 'type' => $type]);
 
         return [
             'user' => $result['user'],

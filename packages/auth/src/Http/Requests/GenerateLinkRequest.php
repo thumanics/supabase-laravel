@@ -10,6 +10,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use SupabaseLaravel\Auth\Rules\NotPwnedPassword;
 use SupabaseLaravel\Auth\Services\AdminLinkService;
+use SupabaseLaravel\Auth\Support\ServiceRole;
 
 /**
  * Body of supabase-js `auth.admin.generateLink({ type, email, password?,
@@ -18,9 +19,13 @@ use SupabaseLaravel\Auth\Services\AdminLinkService;
  */
 class GenerateLinkRequest extends FormRequest
 {
+    /**
+     * An administrator (the route gate checked the role), or the service
+     * the gate admitted (ServiceRole).
+     */
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->user() !== null || ServiceRole::marked($this);
     }
 
     protected function prepareForValidation(): void

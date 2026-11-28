@@ -26,8 +26,9 @@ class Authenticate extends Middleware
      * Authentication now relies on the Sanctum session for the SPA and on an
      * explicit Bearer header for API clients.
      *
-     * Without a user, a project's secret key passes on the data paths
-     * (ServiceRoleRoutes): Supabase's `service_role`.
+     * Without a user, a project's secret key passes on the data paths and
+     * the administration of the accounts (ServiceRoleRoutes): Supabase's
+     * `service_role`.
      */
     public function handle($request, Closure $next, ...$guards)
     {

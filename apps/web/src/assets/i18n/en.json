@@ -254,7 +254,8 @@
     "studio-api-keys": "API keys",
     "studio-oauth": "OAuth applications",
     "studio-auth-hooks": "Auth hooks",
-    "studio-identity-providers": "Identity providers"
+    "studio-identity-providers": "Identity providers",
+    "studio-edge-functions": "Edge Functions"
   },
   "settings_page": {
     "sections": {
@@ -2428,6 +2429,21 @@
     "unpublish_confirm": "Remove the table {{table}} from realtime? Its changes will no longer be broadcast.",
     "read_only": "config",
     "note": "Equivalent of the supabase_realtime publication:",
+    "key": {
+      "title": "Anon key for supabase-js",
+      "help": "A stock @supabase/supabase-js client reaches the realtime server of this project with this public key (role anon) and the websocket URL below.",
+      "tenant": "Tenant",
+      "anon_key": "Anon key",
+      "websocket_url": "Websocket URL",
+      "snippet": "supabase-js example",
+      "reveal": "Show the key",
+      "hide": "Hide the key",
+      "copy": "Copy",
+      "copied": "Copied to the clipboard.",
+      "copy_failed": "Copy failed.",
+      "not_configured": "The realtime server is not configured: no tenant or key to show.",
+      "load_error": "The realtime key could not be read."
+    },
     "publications": {
       "title": "Published tables",
       "help": "Only these tables broadcast their changes. The ones of config/realtime.php are read-only.",
@@ -2634,6 +2650,43 @@
       "volatile": "volatile"
     },
     "empty": "No function."
+  },
+  "studio_functions_edge": {
+    "title": "Edge Functions",
+    "runtime_on": "Runtime connected",
+    "runtime_off": "No runtime",
+    "runtime_hint": "No edge runtime is configured (FUNCTIONS_UPSTREAM): functions can be deployed, /functions/v1 answers 404 until the runtime is connected.",
+    "add": "New function",
+    "slug": "Name",
+    "slug_hint": "Letters, digits, \"-\" and \"_\"; called at /functions/v1/<name>. \"main\" is reserved.",
+    "name": "Display name",
+    "verify_jwt": "Verify JWT",
+    "verify_jwt_hint": "On: only a signed-in user or a request with a project API key reaches the function. Off: anybody (webhooks, public endpoints).",
+    "new_file": "New file",
+    "add_file": "Add file",
+    "remove_file": "Remove the file",
+    "deploy": "Deploy",
+    "deployed": "Version {{version}} deployed.",
+    "sources_missing": "Some files of this function are missing from the functions directory.",
+    "invoke_title": "Test call",
+    "method": "Method",
+    "path": "Path after the name",
+    "body": "Body",
+    "invoke": "Send",
+    "duration": "{{ms}} ms",
+    "truncated": "answer truncated",
+    "status": "Status",
+    "statuses": {
+      "ACTIVE": "active",
+      "INACTIVE": "inactive"
+    },
+    "version": "Version",
+    "files": "Files",
+    "updated": "Updated",
+    "edit": "Edit",
+    "delete": "Delete",
+    "delete_confirm": "Confirm deletion",
+    "empty": "No edge function yet."
   },
   "studio_triggers": {
     "title": "Triggers",
@@ -5733,7 +5786,8 @@
       "studio_write": "Studio write (admin)",
       "schema_read": "Declarative schema: read the schema and the types (CLI, admin)",
       "schema_write": "Declarative schema: diff and push (CLI, admin)",
-      "branches": "Database branches (CLI, admin)"
+      "branches": "Database branches (CLI, admin)",
+      "functions": "Edge functions: list, deploy and delete (CLI, admin)"
     },
     "shown": {
       "title": "Copy your token",

@@ -4,6 +4,7 @@ namespace SupabaseLaravel\Auth\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use SupabaseLaravel\Auth\Support\BanDuration;
+use SupabaseLaravel\Auth\Support\ServiceRole;
 
 /**
  * `{duration}`: Supabase `ban_duration` ("30m", "1h", "24h", "7d", minutes
@@ -11,9 +12,13 @@ use SupabaseLaravel\Auth\Support\BanDuration;
  */
 class BanUserRequest extends FormRequest
 {
+    /**
+     * An administrator (the route gate checked the role), or the service
+     * the gate admitted (ServiceRole).
+     */
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->user() !== null || ServiceRole::marked($this);
     }
 
     /**

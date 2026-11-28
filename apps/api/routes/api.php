@@ -19,6 +19,7 @@ use App\Http\Controllers\Chat\MessageActionController;
 use App\Http\Controllers\Chat\MessageController;
 use App\Http\Controllers\Chat\RealtimeTokenController;
 use App\Http\Controllers\Cli\BranchesController as CliBranchesController;
+use App\Http\Controllers\Cli\FunctionsController as CliFunctionsController;
 use App\Http\Controllers\Cli\SchemaController as CliSchemaController;
 use App\Http\Controllers\Cli\WhoamiController;
 use App\Http\Controllers\CountryController;
@@ -56,6 +57,7 @@ use App\Http\Controllers\Studio\ConnectionsController;
 use App\Http\Controllers\Studio\DashboardController as StudioDashboardController;
 use App\Http\Controllers\Studio\DatabaseBackupController;
 use App\Http\Controllers\Studio\DatabaseStatusController;
+use App\Http\Controllers\Studio\EdgeFunctionsController;
 use App\Http\Controllers\Studio\EmailTemplatesController;
 use App\Http\Controllers\Studio\ExtensionsController;
 use App\Http\Controllers\Studio\FunctionsController;
@@ -277,6 +279,18 @@ Route::group(['middleware' => ['auth:sanctum', 'user.is.blocked', 'verified', 'o
                 Route::put('/studio/triggers/{id}/enabled', [TriggersController::class, 'enabled'])->whereNumber('id')->name('studio.triggers.enabled');
                 Route::delete('/studio/triggers/{id}', [TriggersController::class, 'destroy'])->whereNumber('id')->name('studio.triggers.destroy');
             });
+        });
+
+        // Studio > Edge Functions (not Studio > Functions, the SQL ones): read always; the
+        // deployments, settings, deletions and test calls need a recent authentication.
+        $edgeFunction = '[A-Za-z0-9][A-Za-z0-9_-]{0,62}';
+        Route::get('/studio/edge-functions', [EdgeFunctionsController::class, 'index'])->middleware('throttle:60,1')->name('studio.edge-functions.index');
+        Route::get('/studio/edge-functions/{slug}', [EdgeFunctionsController::class, 'show'])->where('slug', $edgeFunction)->middleware('throttle:60,1')->name('studio.edge-functions.show');
+        Route::middleware(['auth.reauth', 'throttle:30,1'])->group(function () use ($edgeFunction) {
+            Route::post('/studio/edge-functions', [EdgeFunctionsController::class, 'store'])->name('studio.edge-functions.store');
+            Route::patch('/studio/edge-functions/{slug}', [EdgeFunctionsController::class, 'update'])->where('slug', $edgeFunction)->name('studio.edge-functions.update');
+            Route::delete('/studio/edge-functions/{slug}', [EdgeFunctionsController::class, 'destroy'])->where('slug', $edgeFunction)->name('studio.edge-functions.destroy');
+            Route::post('/studio/edge-functions/{slug}/invoke', [EdgeFunctionsController::class, 'invoke'])->where('slug', $edgeFunction)->name('studio.edge-functions.invoke');
         });
 
         // Studio > Database > Roles: the roles belong to the cluster, a branch is not involved.
@@ -682,6 +696,13 @@ Route::prefix('cli/v1')->middleware(['auth:sanctum', 'user.is.blocked', 'verifie
             Route::post('branches', [CliBranchesController::class, 'store'])->name('cli.branches.store');
             Route::post('branches/{name}/merge', [CliBranchesController::class, 'merge'])->where('name', '[a-z][a-z0-9_-]{1,39}')->name('cli.branches.merge');
             Route::delete('branches/{name}', [CliBranchesController::class, 'destroy'])->where('name', '[a-z][a-z0-9_-]{1,39}')->name('cli.branches.destroy');
+        });
+
+        // Edge functions (scope `functions`): a deployment is code that runs on the next call.
+        Route::get('functions', [CliFunctionsController::class, 'index'])->middleware('throttle:60,1')->name('cli.functions.index');
+        Route::middleware('throttle:30,1')->group(function () {
+            Route::post('functions', [CliFunctionsController::class, 'store'])->name('cli.functions.store');
+            Route::delete('functions/{slug}', [CliFunctionsController::class, 'destroy'])->where('slug', '[A-Za-z0-9][A-Za-z0-9_-]{0,62}')->name('cli.functions.destroy');
         });
     });
 });

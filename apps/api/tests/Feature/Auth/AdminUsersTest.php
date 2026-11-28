@@ -4,8 +4,10 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 use Spatie\Activitylog\Models\Activity;
 use SupabaseLaravel\Auth\Models\AuditLog;
@@ -668,12 +670,6 @@ class AdminUsersTest extends AuthTestCase
             ->assertStatus(422)
             ->assertJsonPath('code', 'self_delete');
 
-        // No `deleted_at` on this model: a soft deletion is refused, never
-        // turned into a hard one.
-        $this->send($admin, 'DELETE', "/auth/v1/admin/users/{$user->id}", ['should_soft_delete' => true])
-            ->assertStatus(422)
-            ->assertJsonPath('code', 'soft_delete_unsupported');
-        $this->assertNotNull($user->fresh());
         $this->send($device, 'GET', '/auth/v1/user')->assertOk();
 
         $this->send($admin, 'DELETE', "/auth/v1/admin/users/{$user->id}", ['should_soft_delete' => false])
@@ -692,6 +688,83 @@ class AdminUsersTest extends AuthTestCase
         $this->assertSame($user->id, $entry->payload['user_id']);
         $this->assertSame($adminUser->id, $entry->payload['by']);
         $this->assertFalse($entry->payload['soft']);
+    }
+
+    public function test_a_soft_deleted_user_keeps_its_row_but_never_signs_in_again(): void
+    {
+        $adminUser = $this->makeUser('admin');
+        $admin = $this->browserLogin($adminUser);
+        $user = $this->makeUser();
+        $user->forceFill(['phone' => '+33612345678', 'phone_verified_at' => now(), 'raw_user_meta_data' => json_encode(['plan' => 'pro'])])->save();
+        $email = $user->email;
+        $login = $this->tokenLogin($user);
+        $device = $this->tokenDevice($login['token']);
+        app(MfaService::class)->enrollTotp($user);
+        $user->createToken('cli');
+        $provider = (string) Str::uuid();
+        DB::table('auth_sso_providers')->insert(['id' => $provider, 'type' => 'oidc', 'name' => 'Corp', 'domains' => '[]', 'config' => '{}', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('auth_identities')->insert(['id' => (string) Str::uuid(), 'user_id' => $user->id, 'provider_id' => $provider, 'subject' => 'sub-1', 'created_at' => now(), 'updated_at' => now()]);
+        $link = $this->send($admin, 'POST', '/auth/v1/admin/generate_link', ['type' => 'magiclink', 'email' => $email])->assertOk()->json('hashed_token');
+
+        $this->send($admin, 'DELETE', "/auth/v1/admin/users/{$user->id}", ['should_soft_delete' => true])
+            ->assertOk()
+            ->assertExactJson([]);
+
+        // The row stays, anonymised and closed.
+        $row = User::query()->find($user->id);
+        $this->assertNotNull($row);
+        $this->assertNotNull($row->getAttribute('deleted_at'));
+        $this->assertNotSame($email, $row->email);
+        $this->assertStringEndsWith('@deleted.invalid', $row->email);
+        $this->assertStringNotContainsString(Str::before($email, '@'), $row->email);
+        $this->assertNotSame('+33612345678', $row->phone);
+        $this->assertNull($row->phone_verified_at);
+        $this->assertNull($row->raw_user_meta_data);
+        $this->assertFalse(Hash::check(self::PASSWORD, (string) $row->password));
+        $this->assertTrue($row->banned_until->isFuture());
+        $this->assertSame(0, AuthSession::query()->where('user_id', $user->id)->whereNull('revoked_at')->count());
+        $this->assertSame(0, MfaFactor::query()->where('user_id', $user->id)->count());
+        $this->assertSame(0, PersonalAccessToken::query()->where('tokenable_id', $user->id)->count());
+        $this->assertDatabaseMissing('auth_identities', ['user_id' => $user->id]);
+        $this->assertDatabaseMissing('auth_one_time_tokens', ['user_id' => $user->id]);
+
+        $entry = AuditLog::query()->where('event', 'admin_user_deleted')->sole();
+        $this->assertSame($adminUser->id, $entry->payload['by']);
+        $this->assertTrue($entry->payload['soft']);
+
+        // No grant opens it again: password, refresh token, magic link, access token.
+        $this->json('POST', '/auth/v1/token?grant_type=password', ['email' => $email, 'password' => self::PASSWORD])->assertStatus(400);
+        $this->json('POST', '/auth/v1/token?grant_type=password', ['email' => $row->email, 'password' => self::PASSWORD])->assertStatus(400);
+        $this->assertContains($this->json('POST', '/auth/v1/token?grant_type=refresh_token', ['refresh_token' => $login['refresh']])->getStatusCode(), [400, 403]);
+        $this->json('POST', '/auth/v1/verify', ['type' => 'magiclink', 'token_hash' => $link])->assertStatus(401);
+        $this->assertContains($this->send($device, 'GET', '/auth/v1/user')->getStatusCode(), [401, 403]);
+
+        // Out of the administration: not listed, not found, the ban cannot be lifted.
+        $this->assertNotContains($user->id, array_column($this->send($admin, 'GET', '/auth/v1/admin/users')->assertOk()->json('users'), 'id'));
+        $this->send($admin, 'GET', "/auth/v1/admin/users/{$user->id}")->assertStatus(404);
+        $this->send($admin, 'PUT', "/auth/v1/admin/users/{$user->id}", ['ban_duration' => 'none'])->assertStatus(404);
+        $this->send($admin, 'POST', "/auth/v1/admin/users/{$user->id}/unban")->assertStatus(404);
+        $this->send($admin, 'GET', "/auth/v1/admin/users/{$user->id}/sessions")->assertStatus(404);
+
+        // The address is free again: an administrator, or a sign-up, reuses it.
+        $this->send($admin, 'POST', '/auth/v1/admin/users', ['email' => $email, 'password' => 'Nw8$hT3!pQ6&zK1m', 'email_confirm' => true])
+            ->assertOk()
+            ->assertJsonPath('email', $email);
+        $this->assertSame(2, User::query()->whereIn('id', [$user->id])->orWhere('email', $email)->count());
+    }
+
+    public function test_a_sign_up_reuses_the_address_of_a_soft_deleted_user(): void
+    {
+        $admin = $this->browserLogin($this->makeUser('admin'));
+        $user = $this->makeUser();
+        $email = $user->email;
+
+        $this->send($admin, 'DELETE', "/auth/v1/admin/users/{$user->id}", ['should_soft_delete' => true])->assertOk();
+
+        $this->json('POST', '/auth/v1/signup', ['email' => $email, 'password' => 'Nw8$hT3!pQ6&zK1m'])->assertOk();
+        $fresh = User::query()->where('email', $email)->sole();
+        $this->assertNotSame($user->id, $fresh->id);
+        $this->assertNull($fresh->getAttribute('deleted_at'));
     }
 
     public function test_generated_links_are_answered_not_mailed_and_open_verify(): void

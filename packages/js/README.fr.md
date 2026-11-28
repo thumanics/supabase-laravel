@@ -70,9 +70,11 @@ await supabase.auth.signInWithSSO({ domain: 'corp.test', redirectTo }); // redir
 await supabase.auth.exchangeSsoCode(code);                          // sur la page de retour
 await supabase.auth.passkeys.signIn({ email });                     // WebAuthn (navigateur)
 await supabase.auth.passkeys.register({ friendlyName: 'Portable' });  // reauthenticate() d'abord
+await supabase.auth.updateUser({ data: { plan: 'pro' } });            // USER_UPDATED ; email/password/phone : reauthenticate() d'abord
+await supabase.auth.getUserIdentities();                              // { identities }
 
 const { data } = await supabase.auth.getSession();
-const sub = supabase.auth.onAuthStateChange((event, session) => { /* INITIAL_SESSION, SIGNED_IN, TOKEN_REFRESHED, SIGNED_OUT, MFA_CHALLENGE_VERIFIED */ });
+const sub = supabase.auth.onAuthStateChange((event, session) => { /* INITIAL_SESSION, SIGNED_IN, TOKEN_REFRESHED, USER_UPDATED, SIGNED_OUT, MFA_CHALLENGE_VERIFIED */ });
 sub.data.subscription.unsubscribe();
 await supabase.auth.signOut({ scope: 'global' }); // local | global | others
 ```
@@ -172,7 +174,7 @@ cd apps/api && php artisan rest:openapi --types=../../mon-app/src/database.types
 
 ## Différences avec supabase-js
 
-- **Pas encore de `updateUser`** (le serveur a PUT /auth/v1/user). Les comptes se créent aussi par invitation (`auth.admin.inviteUserByEmail`, puis `verifyOtp({ type: 'invite' })`) ou par l'application.
+- **`updateUser({ email, password, phone, data })`** : une nouvelle adresse ne remplace l'actuelle qu'une fois suivi le lien qui lui est envoyé ; pas d'`emailRedirectTo` (la page du lien est configurée côté serveur). Les comptes se créent aussi par invitation (`auth.admin.inviteUserByEmail`, puis `verifyOtp({ type: 'invite' })`) ou par l'application.
 - **Sessions par jeton.** L'app Angular utilise le cookie de session HttpOnly ; cette bibliothèque utilise des jetons (`/auth/v1/token`), comme un client mobile. Sans session, aucun en-tête `Authorization` n'est envoyé (la clé anonyme n'est jamais envoyée en Bearer).
 - **Sous-ensemble de l'API de données.** Filtres, `order`, `limit`, relations embarquées dans `select`, `count`, upserts : oui. Filtres sur ressource embarquée, `!inner`, agrégats, plein texte et opérateurs tableaux/intervalles : non (`PGRST100`). `rpc()` ne sert que les fonctions virtuelles de similarité `match_{table}`.
 - **Temps réel** à la façon de la plateforme : canaux `kind: 'room' | 'private'`, messages entre clients par le relais REST (un client ne publie pas sur le socket), présence native.

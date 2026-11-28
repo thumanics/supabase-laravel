@@ -26,6 +26,8 @@ import {
   SupportedStorage,
   TokenResponse,
   User,
+  UserAttributes,
+  UserIdentity,
   UserList
 } from './auth-types.js';
 
@@ -157,14 +159,35 @@ export class AuthClient {
 
   /** Reads the user from the server (GET /user) and updates the stored one. */
   getUser(): Promise<AuthResult<User>> {
+    return this.call(async () => this.keepUser(userOf(await this.transport.json<User | { user: User }>(joinUrl(this.url, 'user')))));
+  }
+
+  /**
+   * PUT /user (`updateUser` of supabase-js): `data` is merged into
+   * `user_metadata`, a new `email` waits for the link mailed to it, a new
+   * `phone` must be verified again. `password`, `email` and a new `phone`
+   * need a recent authentication (`reauthenticate()` first, else
+   * `reauthentication_required`). Updates the stored user and announces
+   * USER_UPDATED.
+   */
+  async updateUser(attributes: UserAttributes): Promise<AuthResult<{ user: User }>> {
+    await this.initialize();
     return this.call(async () => {
-      const body = await this.transport.json<{ user: User }>(joinUrl(this.url, 'user'));
-      if (this.session) {
-        this.session = { ...this.session, user: body.user };
-        await this.persist();
-      }
-      return body.user;
+      const body = await this.transport.json<User | { user: User }>(joinUrl(this.url, 'user'), { method: 'PUT', json: attributes });
+      const user = await this.keepUser(userOf(body));
+      await this.emit('USER_UPDATED');
+      return { user };
     });
+  }
+
+  /** The identities linked to the account (`user.identities`, read from GET /user). */
+  async getUserIdentities(): Promise<AuthResult<{ identities: UserIdentity[] }>> {
+    const { data, error } = await this.getUser();
+    if (error) {
+      return { data: null, error };
+    }
+    const identities = Array.isArray(data.identities) ? (data.identities as UserIdentity[]) : [];
+    return { data: { identities }, error: null };
   }
 
   /** Adopts tokens obtained elsewhere (a refresh token is enough: it is exchanged). */
@@ -586,6 +609,15 @@ export class AuthClient {
     }
   }
 
+  /** Stores the user read from the server in the session, if there is one. */
+  private async keepUser(user: User): Promise<User> {
+    if (this.session) {
+      this.session = { ...this.session, user };
+      await this.persist();
+    }
+    return user;
+  }
+
   private async persist(): Promise<void> {
     try {
       if (this.session) {
@@ -622,6 +654,12 @@ export class AuthClient {
   }
 }
 
+/** GET and PUT /user answer the GoTrue user at the top level; `{ user }` is accepted too. */
+function userOf(body: User | { user: User }): User {
+  const wrapped = (body as { user?: unknown }).user;
+  return wrapped !== null && typeof wrapped === 'object' && !('id' in body) ? (wrapped as User) : (body as User);
+}
+
 function toSession(body: TokenResponse, previousUser: User | null): Session {
   const claims = decodeJwt(body.access_token);
   const aal = body.aal ?? ((claims?.['aal'] as Session['aal'] | undefined) ?? null);
@@ -648,6 +686,8 @@ function hostOf(url: string): string {
 /**
  * `auth.admin`: for an administrator session. Writes need a recent
  * authentication (`auth.reauthenticate()` first: `reauthentication_required`).
+ * The server also takes a project's secret key without a session (Supabase's
+ * service_role), sent by a client that is not a browser.
  */
 export class AuthAdminApi {
   constructor(private readonly auth: AuthClient) {}

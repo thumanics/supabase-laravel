@@ -26,22 +26,28 @@ use Symfony\Component\HttpFoundation\Response;
  * ApplyRowLevelSecurity::SERVICE_ATTRIBUTE), and bypasses RLS; a user token
  * next to it is still `authenticated`; a publishable key changes nothing
  * (`anon`, or `authenticated` with a user token). A secret key sent by a
- * browser (a Mozilla user agent, an Origin or a Sec-Fetch-* header) is a
+ * browser (a Mozilla user agent, an Origin, Sec-Fetch-Site or Sec-Fetch-Dest header) is a
  * 401, like Supabase refuses its secret keys in browsers.
  *
  * A key is not required unless `projects.api_keys.required` (and even then
  * not on the /auth/v1 routes Supabase leaves open: links, redirects of the
  * identity providers, JWKS, health); it identifies the client, it is not a
- * user. A service request only passes the user gates on the data paths
- * (App\Projects\ServiceRoleRoutes). Single mode: does nothing, reads nothing.
+ * user. A service request only passes the user gates on the data paths and
+ * the administration of the accounts (App\Projects\ServiceRoleRoutes).
+ * Single mode: does nothing, reads nothing.
  */
 class VerifyProjectApiKey
 {
     /** The verified key of the request (an App\Models\Platform\ProjectApiKey). */
     public const ATTRIBUTE = 'project.api_key';
 
-    /** Headers only a browser sends (forbidden header names for page scripts, or set by the browser). */
-    private const BROWSER_HEADERS = ['Origin', 'Sec-Fetch-Mode', 'Sec-Fetch-Site', 'Sec-Fetch-Dest'];
+    /**
+     * Headers only a browser sends (forbidden header names for page scripts,
+     * or set by the browser). Not Sec-Fetch-Mode: Node's fetch (undici) sends
+     * `Sec-Fetch-Mode: cors` from a server, and a browser always adds
+     * Sec-Fetch-Site (and Origin on a cross-origin call) next to it.
+     */
+    private const BROWSER_HEADERS = ['Origin', 'Sec-Fetch-Site', 'Sec-Fetch-Dest'];
 
     /**
      * GET /auth/v1/… served without a key when keys are required (Supabase's

@@ -40,13 +40,13 @@ class ProjectSeedStepTest extends ProvisioningTestCase
         $this->assertSame(['role', 'database', 'secure', 'migrate', 'seed', 'activate'], $steps);
         $this->assertSame(ProjectProvisioner::STEPS[ProjectProvisioner::TYPE_PROVISION], $steps);
         $this->assertSame('provisioning', $statusAtSeed, 'nobody is served by a project that has no role yet');
-        $this->assertSame([[self::REF, false]], $this->seeder->calls, 'a creation always seeds');
+        $this->assertSame([[self::REF, false]], $this->projectSeeder->calls, 'a creation always seeds');
         $this->assertSame('active', $project->status);
     }
 
     public function test_a_creation_whose_seeding_fails_is_resumed_at_the_seeding_without_migrating_again(): void
     {
-        $this->seeder->failOnce = true;
+        $this->projectSeeder->failOnce = true;
 
         $operation = $this->provisioner()->run($this->provisioner()->request(self::REF, 'New project', 'new.projects.test'));
         $project = PlatformProject::query()->where('ref', self::REF)->firstOrFail();
@@ -62,23 +62,23 @@ class ProjectSeedStepTest extends ProvisioningTestCase
         $this->assertSame(['done', 'activate'], [$operation->refresh()->status, $operation->step]);
         $this->assertSame('active', $project->refresh()->status);
         $this->assertSame([self::REF], $this->migrator->migrated, 'migrated once');
-        $this->assertSame([self::REF], $this->seeder->seeded, 'seeded once');
+        $this->assertSame([self::REF], $this->projectSeeder->seeded, 'seeded once');
     }
 
     public function test_a_migration_seeds_only_a_project_that_has_no_reference_data(): void
     {
         $project = $this->created();
-        $this->assertSame([self::REF], $this->seeder->seeded);
+        $this->assertSame([self::REF], $this->projectSeeder->seeded);
 
         // A seeded project: migrated, asked "only when missing", not seeded again.
         $this->assertSame(0, Artisan::call('projects:migrate', ['ref' => self::REF]), Artisan::output());
-        $this->assertSame([self::REF], $this->seeder->seeded);
-        $this->assertSame([self::REF, true], end($this->seeder->calls));
+        $this->assertSame([self::REF], $this->projectSeeder->seeded);
+        $this->assertSame([self::REF, true], end($this->projectSeeder->calls));
 
         // A project created before the step existed: its next migration brings the reference data.
-        $this->seeder->seeded = [];
+        $this->projectSeeder->seeded = [];
         $this->assertSame(0, Artisan::call('projects:migrate', ['--all' => true]), Artisan::output());
-        $this->assertSame([self::REF], $this->seeder->seeded, 'the installation, migrated too, is seeded by app:init only');
+        $this->assertSame([self::REF], $this->projectSeeder->seeded, 'the installation, migrated too, is seeded by app:init only');
         $this->assertSame(1, ProjectOperation::query()->where('type', 'migrate')->where('status', 'done')->where('project_id', '!=', $project->id)->count());
 
         $operation = ProjectOperation::query()->where('project_id', $project->id)->where('type', 'migrate')->latest('id')->firstOrFail();
@@ -89,8 +89,8 @@ class ProjectSeedStepTest extends ProvisioningTestCase
     public function test_a_migration_whose_seeding_fails_is_reported_and_leaves_the_project_as_it_was(): void
     {
         $project = $this->created();
-        $this->seeder->seeded = [];
-        $this->seeder->failOnce = true;
+        $this->projectSeeder->seeded = [];
+        $this->projectSeeder->failOnce = true;
 
         $this->assertSame(1, Artisan::call('projects:migrate', ['ref' => self::REF]));
 
@@ -100,7 +100,7 @@ class ProjectSeedStepTest extends ProvisioningTestCase
         $this->assertSame('active', $project->refresh()->status);
 
         $this->assertSame('done', $this->provisioner()->run($operation)->status);
-        $this->assertSame([self::REF], $this->seeder->seeded);
+        $this->assertSame([self::REF], $this->projectSeeder->seeded);
     }
 
     /**
@@ -171,6 +171,6 @@ class ProjectSeedStepTest extends ProvisioningTestCase
         $this->assertStringContainsString('--admin-email', Artisan::output());
         $this->assertFalse(PlatformProject::query()->where('ref', self::REF)->exists());
         $this->assertSame([], $this->cluster->databases);
-        $this->assertSame([], $this->seeder->calls);
+        $this->assertSame([], $this->projectSeeder->calls);
     }
 }

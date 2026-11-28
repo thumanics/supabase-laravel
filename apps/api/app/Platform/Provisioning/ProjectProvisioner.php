@@ -444,6 +444,7 @@ class ProjectProvisioner
             array_values(array_filter((array) $this->config->get('projects.provisioning.member_of', []), 'is_string')),
             array_values(array_filter((array) $this->config->get('projects.provisioning.extensions', []), 'is_string')),
         );
+        $this->databases->grantReadOnlyRole($project->db_name, $project->db_username);
     }
 
     private function stepProvisionMigrate(PlatformProject $project): void

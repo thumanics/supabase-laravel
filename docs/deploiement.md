@@ -477,6 +477,7 @@ du serveur OAuth :
 | `schema:read` | `db dump`, `gen types` |
 | `schema:write` | `db diff` (les fichiers s'exécutent dans une base jetable du cluster ; chaque appel est journalisé, événement `schema.cli_diff`) et `db push` (en plus : `SCHEMA_PUSH=true`, et `DECLARATIVE_ALLOW_CODE_PUSH` / `DECLARATIVE_ALLOW_SECURITY_PUSH` selon les drapeaux de la différence) |
 | `branches` | `branches list | create | diff | merge | delete` (`merge` demande aussi `BRANCHES_MERGE=true`) |
+| `functions` | `functions list | deploy | delete` (fonctions edge, § 5 sexies : un jeton qui la porte déploie du code exécuté au prochain appel) |
 
 `studio:write` n'ouvre aucune de ces routes, et ces portées n'ouvrent pas le
 Studio. `db push` envoie les fichiers ; la base principale reçoit les
@@ -681,10 +682,121 @@ tables sont donc la seule barrière : les écrire en conséquence.
 
 ---
 
+## 5 sexies. Edge Functions (`/functions/v1`)
+
+Des fonctions TypeScript (Deno) appelées comme sur Supabase :
+`supabase.functions.invoke('hello', { body })` (supabase-js ou
+`client.functions.invoke()` de `packages/js`) envoie `POST /functions/v1/hello`.
+Optionnel : sans moteur configuré, `/functions/v1` répond 404
+`functions_disabled` et rien d'autre ne change.
+
+**Le chemin d'une requête.** Le client appelle l'API (ou le front, qui relaie
+`/functions/v1/` vers l'API en mode « même origine », `APP_API_UPSTREAM`).
+L'API vérifie que la fonction existe et est active (sinon 404
+`function_not_found`) et, si `verify_jwt` est activé (par défaut), que
+l'appelant est un utilisateur connecté (session, jeton d'accès de `/auth/v1`)
+ou présente une clé du projet (`apikey`, vérifiée par `VerifyProjectApiKey`) ;
+sinon 401 `unauthorized`. Les refus de l'API portent `x-relay-error: true`
+(supabase-js lève alors `FunctionsRelayError`). Une requête `OPTIONS` passe
+toujours : la fonction gère elle-même CORS, comme sur Supabase. L'API relaie
+ensuite la requête telle quelle au moteur (méthode, chemin après le nom,
+chaîne de requête, en-têtes dont `Authorization` et `apikey`, corps en flux,
+statut et en-têtes de la réponse). Ne sont jamais transmis : les cookies, le
+jeton CSRF, `Host`, les en-têtes hop-by-hop ; `Set-Cookie` d'une fonction
+n'atteint pas le client (l'hôte de l'API porte le cookie de session). Un corps
+`multipart/form-data` est réémis en parties (PHP l'a déjà lu). Un jeton
+d'accès personnel (`sl_pat_…`) n'appelle pas les fonctions (refus
+`insufficient_scope`).
+
+**Le moteur.** L'image officielle `supabase/edge-runtime`, version épinglée
+`v1.79.2` (celle du `docker-compose.yml` de Supabase auto-hébergé ;
+`EDGE_RUNTIME_IMAGE_TAG` pour une autre), lancée avec
+`start --main-service /home/deno/functions/main`. Le routeur
+`apps/api/production/edge-functions/main/index.ts` (monté en lecture seule
+par-dessus le répertoire partagé) démarre un worker sur
+`/home/deno/functions/<nom>` (`EdgeRuntime.userWorkers.create`), choisi par
+les seuls en-têtes que l'API écrit (`x-sl-function-slug`, `x-sl-function-dir`),
+jamais par le chemin ; l'API refuse (400 `invalid_path`) un chemin qui
+contient un segment `.` ou `..`, même encodé (`%2e%2e`) ; un nouveau
+déploiement (autre somme de contrôle, `x-sl-function-version`) démarre un
+nouveau worker. Avec `FUNCTIONS_RELAY_SECRET`, le moteur ne répond qu'à
+l'API (en-tête `x-sl-relay`) et suit ses décisions ; ses en-têtes `x-sl-*`
+sont retirés avant la fonction. Sans secret, il ne doit être joignable par
+personne d'autre que l'API (`VERIFY_JWT=true` lui fait alors vérifier le
+jeton avec le JWKS de l'API : `SUPABASE_JWKS` ou `JWKS_URL`, ES256/RS256). Le
+conteneur n'a **aucun port publié**. Ses variables (`SUPABASE_URL`,
+`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`…) sont transmises aux
+fonctions, sauf celles du routeur (secret, JWKS) : n'y mettre aucun autre
+secret.
+
+**Le code.** Le Studio (Studio › Automatisation › Edge Functions) et la CLI
+(`supabase-laravel functions new | deploy | list | delete`, portée
+`functions`) écrivent les fichiers dans `FUNCTIONS_PATH`
+(`<FUNCTIONS_PATH>/<nom>/index.ts` et les autres fichiers de la fonction),
+le répertoire que le moteur monte comme `/home/deno/functions`. La table
+`edge_functions` garde le nom, `verify_jwt`, l'état (`ACTIVE` / `INACTIVE`),
+la version, la liste des fichiers et leur somme de contrôle. Un déploiement
+est écrit à côté puis échangé par renommage (le moteur ne lit jamais un
+déploiement à moitié écrit). Noms : lettres, chiffres, `-` et `_`, pas de `_`
+en tête, `main` réservé ; chemins relatifs sans `..` ni fichier caché ;
+extensions de texte (`.ts`, `.js`, `.json`…) ; 50 fichiers et 2 Mo au plus
+par défaut (`FUNCTIONS_MAX_FILES`, `FUNCTIONS_MAX_BYTES`). Les écritures du
+Studio et l'appel de test demandent une authentification récente et ne sont
+jamais ouverts à un jeton ; chaque écriture est journalisée (`studio`,
+`edge_function.*`, sans le code). En mode `registry`, le code d'un projet
+autre que l'installation vit sous `<FUNCTIONS_PATH>/_projects/<ref>/<nom>`
+(un seul moteur pour tous les projets) : **`FUNCTIONS_RELAY_SECRET` y est
+obligatoire** (sans lui, quiconque joint le moteur choisirait la fonction
+d'un autre projet par en-tête ; l'API refuse alors l'appel d'une fonction de
+projet, 503 `functions_relay_secret_required`).
+
+**Activer (Dokploy, compose séparé).**
+
+1. Déployer `apps/api/production/edge-functions/docker-compose.yml` sur le
+   réseau `dockploynetwoork`, avec `FUNCTIONS_RELAY_SECRET` (32 caractères ou
+   plus, `openssl rand -hex 32`) et `FUNCTIONS_HOST_PATH` (répertoire de
+   l'hôte, par défaut `/var/lib/supabase-laravel/functions`). Le service
+   `functions-perms` le donne à l'utilisateur de l'API (uid 9999).
+2. Côté API : monter le même répertoire de l'hôte (ex.
+   `/var/lib/supabase-laravel/functions:/var/lib/edge-functions`) et
+   renseigner :
+
+   | Variable | Valeur |
+   |---|---|
+   | `FUNCTIONS_UPSTREAM` | `http://supabase-edge-functions:9000` (vide : désactivé) |
+   | `FUNCTIONS_PATH` | `/var/lib/edge-functions` (défaut : `storage/app/edge-functions`) |
+   | `FUNCTIONS_RELAY_SECRET` | la même valeur que le moteur |
+   | `FUNCTIONS_TIMEOUT` | durée maximale d'un appel en secondes (défaut 150) |
+
+3. `php artisan migrate` (table `edge_functions`, entrée de menu), puis
+   déployer une fonction depuis le Studio et la tester (bouton « Envoyer »).
+
+**Pré-production.** `COMPOSE_PROFILES=functions` démarre
+`sl-preprod-functions` (et `sl-preprod-functions-perms`) dans
+`apps/api/production/preprod/docker-compose.yml` ; le volume `functions` est
+déjà monté dans l'API (`/var/lib/edge-functions`). Renseigner dans l'onglet
+Environment `FUNCTIONS_UPSTREAM=http://sl-preprod-functions:9000` et
+`FUNCTIONS_RELAY_SECRET` (jamais dans `stack.env` : le moteur ne lit pas ce
+fichier, ses variables atteignent les fonctions).
+
+**Limites connues.** Pas de journaux d'exécution dans le Studio (la sortie du
+conteneur : `docker logs supabase-edge-functions`) ; chaque fonction est
+déployée seule (un import `../_shared/…` ne se résout pas sur le serveur :
+copier le code partagé dans le dossier de la fonction) ; pas de variables
+d'environnement par fonction ; pas de `config.toml` lu par la CLI
+(`--no-verify-jwt` à la place).
+
+---
+
 ## 6. Points non vérifiés en conditions réelles
 
 À tester sur un environnement de préproduction avant la production :
 
+- Edge Functions (§ 5 sexies) contre un vrai conteneur `supabase/edge-runtime` :
+  le routeur `main/index.ts` (options `forceCreate` et `maybeEntrypoint` de
+  `EdgeRuntime.userWorkers.create`, import `jsr:@panva/jose@6` sans relais),
+  les droits du répertoire partagé entre l'API (uid 9999) et le moteur, le
+  flux de bout en bout (seuls les tests avec `Http::fake` passent).
 - Point d'accès S3 avec un vrai `rclone` ou `aws-cli` (signature vérifiée par
   une implémentation indépendante, mais jamais avec ces outils).
 - Assistant IA avec un vrai fournisseur (OpenAI ou Ollama).

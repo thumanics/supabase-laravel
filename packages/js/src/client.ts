@@ -2,6 +2,7 @@ import { AuthClient } from './auth.js';
 import { AuthClientOptions, SupportedStorage } from './auth-types.js';
 import { AuthError, GraphQLRequestError, PaymentError, RealtimeError, RestError, StorageError, SyncError } from './errors.js';
 import { GraphQLClient, GraphQLOptions, GraphQLResponse } from './graphql.js';
+import { FunctionsClient } from './functions.js';
 import { ClientContext, FetchLike, Transport, joinUrl, resolveFetch } from './http.js';
 import { PaymentsClient } from './payments.js';
 import { RealtimeChannel, RealtimeChannelOptions, RealtimeClient, RealtimeClientOptions } from './realtime/client.js';
@@ -34,6 +35,8 @@ export interface ClientPaths {
   sync: string;
   /** Default `/realtime/v1` (the broadcast relay). */
   realtime: string;
+  /** Default `/functions/v1` (Edge Functions). */
+  functions: string;
   /** Prefix of the application routes (payments, realtime token), default `/api`. */
   api: string;
 }
@@ -45,6 +48,7 @@ export const DEFAULT_PATHS: ClientPaths = {
   graphql: '/graphql/v1',
   sync: '/sync/v1',
   realtime: '/realtime/v1',
+  functions: '/functions/v1',
   api: '/api'
 };
 
@@ -74,6 +78,8 @@ export class SupabaseLaravelClient<DB = unknown> {
   readonly storage: StorageClient;
   readonly payments: PaymentsClient;
   readonly sync: SyncClient;
+  /** Edge Functions: `functions.invoke(name, { body, headers, method })`. */
+  readonly functions: FunctionsClient;
   readonly url: string;
 
   private readonly executor: ReturnType<typeof createExecutor>;
@@ -116,6 +122,7 @@ export class SupabaseLaravelClient<DB = unknown> {
     this.graphqlClient = new GraphQLClient(base(this.paths.graphql), new Transport(this.context, GraphQLRequestError));
     this.payments = new PaymentsClient(base(`${this.paths.api}/payments`), new Transport(this.context, PaymentError));
     this.sync = new SyncClient(base(this.paths.sync), new Transport(this.context, SyncError));
+    this.functions = new FunctionsClient(base(this.paths.functions), this.context);
   }
 
   /** A table of the generated `Database` (typed rows), or any table name / explicit row type. */

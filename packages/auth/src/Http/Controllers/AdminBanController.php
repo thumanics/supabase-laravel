@@ -19,7 +19,7 @@ class AdminBanController extends Controller
 
     public function ban(BanUserRequest $request, string $user): JsonResponse
     {
-        $target = Users::provider()->retrieveById($user);
+        $target = Users::findById($user);
 
         if ($target === null) {
             return $this->error(__('query.no_results'), 'not_found', 404);
@@ -36,7 +36,7 @@ class AdminBanController extends Controller
 
     public function unban(Request $request, string $user): JsonResponse
     {
-        $target = Users::provider()->retrieveById($user);
+        $target = Users::findById($user);
 
         if ($target === null) {
             return $this->error(__('query.no_results'), 'not_found', 404);

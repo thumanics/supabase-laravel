@@ -79,6 +79,22 @@ class PkceService
     }
 
     /**
+     * Lifetime of the flow of a password recovery: that of the reset link
+     * the application mails (`pkce.recovery_ttl_seconds`, which the
+     * application sets), or the broker's `auth.passwords.users.expire`.
+     */
+    public static function recoveryTtlSeconds(): int
+    {
+        $seconds = config('supabase-auth.pkce.recovery_ttl_seconds');
+
+        if (is_numeric($seconds) && (int) $seconds > 0) {
+            return (int) $seconds;
+        }
+
+        return (int) config('auth.passwords.users.expire', 60) * 60;
+    }
+
+    /**
      * Stores a new flow. With an account, the flows of the same kind still
      * waiting for their code are dropped: the last request wins.
      *

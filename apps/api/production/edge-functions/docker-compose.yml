@@ -1,0 +1,70 @@
+# Edge Functions: the official Supabase runtime (Deno) for Dokploy, optional.
+#
+# What it is for: /functions/v1/<name> of the API (supabase-js
+# `functions.invoke`). The API checks the caller (verify_jwt of the function)
+# and relays the request here; the router `main/index.ts` (mounted read only)
+# runs <functions directory>/<name>/index.ts in a worker. Nothing else talks
+# to this container: no published port, the API reaches it on the Docker
+# network (FUNCTIONS_UPSTREAM=http://supabase-edge-functions:9000).
+#
+# The code: the API writes it (Studio > Edge Functions, CLI `functions
+# deploy`) into FUNCTIONS_PATH, which must be the same directory as
+# FUNCTIONS_HOST_PATH below (bind mounted in both containers). The API
+# writes as its own user (www-data, uid 9999 in the image): `functions-perms`
+# gives it the directory before the runtime starts.
+#
+# Variables (names only; the values go in Dokploy > the service > Environment):
+#   FUNCTIONS_HOST_PATH      directory of the host shared with the API (default /var/lib/supabase-laravel/functions)
+#   FUNCTIONS_RELAY_SECRET   same value as FUNCTIONS_RELAY_SECRET of the API (32 characters or more)
+#   EDGE_RUNTIME_IMAGE_TAG   tag of supabase/edge-runtime (default below, the one of supabase/docker)
+#   SUPABASE_URL             URL of the API, given to the functions (createClient)
+#   SUPABASE_ANON_KEY        publishable key of the project, given to the functions
+#   SUPABASE_SERVICE_ROLE_KEY secret key, given to the functions (only if they need it)
+#   VERIFY_JWT / SUPABASE_JWKS / JWKS_URL  only without relay secret (see main/index.ts)
+services:
+  functions-perms:
+    image: busybox:1.37
+    restart: 'no'
+    volumes:
+      - '${FUNCTIONS_HOST_PATH:-/var/lib/supabase-laravel/functions}:/functions'
+    command: ['sh', '-c', 'chown 9999:9999 /functions && chmod 755 /functions']
+
+  functions:
+    image: supabase/edge-runtime:${EDGE_RUNTIME_IMAGE_TAG:-v1.79.2}
+    container_name: supabase-edge-functions
+    restart: unless-stopped
+    depends_on:
+      functions-perms:
+        condition: service_completed_successfully
+    command: ['start', '--main-service', '/home/deno/functions/main']
+    expose:
+      - '9000'
+    environment:
+      FUNCTIONS_RELAY_SECRET: '${FUNCTIONS_RELAY_SECRET:?FUNCTIONS_RELAY_SECRET obligatoire}'
+      SUPABASE_URL: '${SUPABASE_URL:-}'
+      SUPABASE_ANON_KEY: '${SUPABASE_ANON_KEY:-}'
+      SUPABASE_SERVICE_ROLE_KEY: '${SUPABASE_SERVICE_ROLE_KEY:-}'
+      VERIFY_JWT: '${VERIFY_JWT:-false}'
+      FUNCTIONS_MEMORY_LIMIT_MB: '${FUNCTIONS_MEMORY_LIMIT_MB:-256}'
+      FUNCTIONS_WORKER_TIMEOUT_MS: '${FUNCTIONS_WORKER_TIMEOUT_MS:-400000}'
+    volumes:
+      - '${FUNCTIONS_HOST_PATH:-/var/lib/supabase-laravel/functions}:/home/deno/functions'
+      # Over the shared directory, read only: a deployment can never replace the router.
+      - ./main:/home/deno/functions/main:ro
+      - deno-cache:/root/.cache/deno
+    healthcheck:
+      test: ['CMD-SHELL', "timeout 1 bash -c '</dev/tcp/127.0.0.1/9000'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - dockploynetwoork
+
+volumes:
+  deno-cache:
+
+networks:
+  dockploynetwoork:
+    name: dockploynetwoork
+    driver: bridge

@@ -14,6 +14,7 @@ use SupabaseLaravel\Auth\Events\UserInvited;
 use SupabaseLaravel\Auth\Exceptions\InvitationException;
 use SupabaseLaravel\Auth\Models\OneTimeToken;
 use SupabaseLaravel\Auth\Notifications\InvitationNotification;
+use SupabaseLaravel\Auth\Support\ServiceRole;
 use SupabaseLaravel\Auth\Support\Users;
 
 /**
@@ -91,7 +92,7 @@ class InvitationService
         }
 
         $this->audit->log(AuditLogger::INVITE_SENT, $user, null, [
-            'by' => $by?->getAuthIdentifier(),
+            'by' => ServiceRole::actor($by),
             'reinvited' => $reinvited,
         ]);
 

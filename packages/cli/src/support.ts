@@ -59,7 +59,7 @@ export function jsonVisible(json: string): string {
 const VALUE_FLAGS = new Set(['path', 'api-url', 'output', 'name']);
 const BOOLEAN_FLAGS = new Set([
   'json', 'help', 'version', 'yes', 'prune', 'clean', 'token-stdin', 'allow-http', 'with-data',
-  'allow-destructive', 'allow-code', 'allow-security', 'accept-source-changes'
+  'allow-destructive', 'allow-code', 'allow-security', 'accept-source-changes', 'no-verify-jwt'
 ]);
 
 export interface Arguments {
@@ -242,6 +242,88 @@ export function readSchemaFiles(directory: string): SchemaFile[] {
     throw new CliError(`No .sql file in ${directory}.`, 'schema_files_missing');
   }
   return files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
+// --- Edge functions ------------------------------------------------------------
+
+/** Same rule as the API: letters, digits, "-" and "_", not starting with "_" ("main" is refused there). */
+export const FUNCTION_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$/;
+
+/** The extensions the API accepts in a deployment (config functions.extensions). */
+export const FUNCTION_EXTENSIONS = ['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'json', 'jsonc', 'md', 'txt', 'html', 'css', 'sql', 'toml', 'yaml', 'yml', 'csv', 'svg'];
+
+const FUNCTION_SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}$/;
+
+export interface FunctionFile {
+  path: string;
+  content: string;
+}
+
+/**
+ * The files of one function folder (supabase/functions/<name>), as the API
+ * takes them: relative paths, text files of an accepted extension. Hidden
+ * files, node_modules and symbolic links are left out (a link could point
+ * anywhere); a name the API would refuse stops the deployment.
+ */
+export function readFunctionFiles(directory: string): { files: FunctionFile[]; skipped: string[] } {
+  if (!existsSync(directory) || isLink(directory) || !lstatSync(directory).isDirectory()) {
+    throw new CliError(`No function folder ${directory}: create it with \`supabase-laravel functions new <name>\`.`, 'function_missing');
+  }
+  const files: FunctionFile[] = [];
+  const skipped: string[] = [];
+  const walk = (folder: string, prefix: string): void => {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const relative = prefix + entry.name;
+      if (entry.name.startsWith('.') || entry.name === 'node_modules') {
+        continue;
+      }
+      if (!entry.isDirectory() && !entry.isFile()) {
+        skipped.push(relative);
+        continue;
+      }
+      if (!FUNCTION_SEGMENT.test(entry.name)) {
+        throw new CliError(`Function file ${relative}: only letters, digits, "_", "-" and "." in names.`, 'invalid_file_name');
+      }
+      const extension = entry.name.includes('.') ? (entry.name.split('.').pop() ?? '').toLowerCase() : '';
+      if (entry.isDirectory()) {
+        walk(join(folder, entry.name), relative + '/');
+      } else if (FUNCTION_EXTENSIONS.includes(extension)) {
+        files.push({ path: relative, content: readFileSync(join(folder, entry.name), 'utf8') });
+      } else {
+        skipped.push(relative);
+      }
+    }
+  };
+  walk(directory, '');
+  return { files: files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)), skipped };
+}
+
+/** The folders of a functions directory that are functions (not `_shared` and the like). */
+export function functionFolders(directory: string): string[] {
+  if (!existsSync(directory)) {
+    return [];
+  }
+  return readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && FUNCTION_NAME.test(entry.name) && entry.name !== 'main')
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/** Writes <directory>/<name>/index.ts from a template; never over an existing folder, never through a link. */
+export function writeNewFunction(directory: string, name: string, source: string): string {
+  const folder = join(directory, name);
+  for (const path of [directory, folder]) {
+    if (isLink(path)) {
+      throw new CliError(`${path} is a symbolic link: nothing was written.`, 'symbolic_link');
+    }
+  }
+  if (existsSync(folder)) {
+    throw new CliError(`${folder} already exists: nothing was written.`, 'function_exists');
+  }
+  mkdirSync(folder, { recursive: true });
+  const file = join(folder, 'index.ts');
+  writeFileSync(file, source);
+  return file;
 }
 
 /** Is the path a symbolic link (or a junction)? False when nothing is there. */

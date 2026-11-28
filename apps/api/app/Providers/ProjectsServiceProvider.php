@@ -17,6 +17,7 @@ use App\Platform\Provisioning\PostgresDatabaseProvisioner;
 use App\Platform\Provisioning\ProjectMigrator;
 use App\Platform\Provisioning\ProjectSeeder;
 use App\Projects\Auth\ProjectKeyManager;
+use App\Projects\AuthServiceCaller;
 use App\Projects\ConsoleProject;
 use App\Projects\ProjectContext;
 use App\Projects\ProjectLimits;
@@ -40,6 +41,7 @@ use Illuminate\Queue\Queue;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use SupabaseLaravel\Auth\Contracts\ServiceCaller;
 use SupabaseLaravel\Auth\Services\KeyManager;
 use Throwable;
 
@@ -72,6 +74,10 @@ class ProjectsServiceProvider extends ServiceProvider
         // Database branches: the branch a Studio request works on is forgotten with the request.
         $this->app->scoped(BranchConnection::class);
         $this->app->bind(SourceBackup::class, DefaultSourceBackup::class);
+
+        // A project's secret key administers the accounts (/auth/v1/admin/*)
+        // as Supabase's service_role does (ServiceRoleRoutes).
+        $this->app->bind(ServiceCaller::class, AuthServiceCaller::class);
 
         // Registered here, not in boot(): every provider is registered before
         // any is booted, so entering the project of a job comes before the
@@ -107,9 +113,10 @@ class ProjectsServiceProvider extends ServiceProvider
             }
         });
 
-        // A project's secret key without a user, on the data paths, is
-        // Supabase's `service_role`: every policy lets it through, as RLS does
-        // (ServiceRoleRoutes). A user, or any other route, is decided as before.
+        // A project's secret key without a user, on the data paths and the
+        // administration of the accounts, is Supabase's `service_role`: every
+        // policy lets it through, as RLS does (ServiceRoleRoutes). A user, or
+        // any other route, is decided as before.
         Gate::before(static fn (?Authenticatable $user): ?bool => $user === null && ServiceRoleRoutes::admits(request()) ? true : null);
 
         // A console process started for one project (PROJECT_REF): entered

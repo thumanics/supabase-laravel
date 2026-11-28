@@ -169,7 +169,19 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureRateLimiting();
         $this->configurePasswordRules();
+        $this->alignRecoveryFlowLifetime();
         $this->warnAboutUnencryptedBackups();
+    }
+
+    /**
+     * The PKCE flow of a password recovery (POST /auth/v1/recover with a
+     * code_challenge) lives as long as the reset link the application mails
+     * (ResetPasswordService: `app.time_expiration_token` minutes): a link
+     * still valid always finds its flow.
+     */
+    private function alignRecoveryFlowLifetime(): void
+    {
+        config(['supabase-auth.pkce.recovery_ttl_seconds' => max(1, (int) config('app.time_expiration_token', 180)) * 60]);
     }
 
     /**

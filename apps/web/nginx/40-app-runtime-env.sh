@@ -38,7 +38,8 @@
 #   APP_CSP_CONNECT_EXTRA  origines supplémentaires pour connect-src
 #   APP_API_UPSTREAM       ex. http://api:8080 — mode « même origine » : nginx
 #                          relaie vers ce conteneur les chemins de l'API
-#                          (/api, /auth/v1, /rest/v1, /storage, /platform/v1…)
+#                          (/api, /auth/v1, /rest/v1, /storage, /functions/v1,
+#                          /platform/v1…)
 #                          en gardant l'hôte demandé. Le front et l'API d'un
 #                          projet partagent alors une seule adresse : le cookie
 #                          de session reste lié à cet hôte (mode multi-projets),
@@ -177,7 +178,7 @@ if [ -n "${APP_API_UPSTREAM:-}" ]; then
 
     {
         # `^~` : ces préfixes passent avant les règles par extension (.js, .png…).
-        for prefix in /api/ /auth/v1/ /rest/v1 /storage/ /realtime/v1/ /sync/v1/ /vector/v1/ /platform/v1/             /graphql/ /horizon /vendor/horizon/ /.well-known/ /oauth/authorize /oauth/register /oauth/revoke /oauth/token; do
+        for prefix in /api/ /auth/v1/ /rest/v1 /storage/ /realtime/v1/ /sync/v1/ /vector/v1/ /platform/v1/ /functions/v1/ /graphql/ /horizon /vendor/horizon/ /.well-known/ /oauth/authorize /oauth/register /oauth/revoke /oauth/token; do
             echo "    location ^~ $prefix { include /etc/nginx/app/api-proxy-pass.conf; }"
         done
         echo "    location = /up { include /etc/nginx/app/api-proxy-pass.conf; }"

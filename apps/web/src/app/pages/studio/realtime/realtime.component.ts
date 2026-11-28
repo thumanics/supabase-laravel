@@ -1,3 +1,4 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -22,6 +23,7 @@ import {
   REALTIME_EVENTS,
   RealtimeAdminService,
   RealtimeEvent,
+  RealtimeKey,
   RealtimePublication,
   RealtimeVisibility,
   parseColumns
@@ -58,6 +60,7 @@ export class RealtimeComponent implements OnInit {
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
   private readonly fb = inject(FormBuilder);
+  private readonly clipboard = inject(Clipboard);
 
   protected readonly events = REALTIME_EVENTS;
 
@@ -66,6 +69,10 @@ export class RealtimeComponent implements OnInit {
   readonly rooms = signal<string[]>([]);
   readonly enabled = signal(true);
   readonly outbox = signal<OutboxStats | null>(null);
+  /** Anon key of the tenant for supabase-js; null until read or when the read failed. */
+  readonly realtimeKey = signal<RealtimeKey | null>(null);
+  readonly keyRevealed = signal(false);
+  readonly keyError = signal<OpsError | null>(null);
   readonly loading = signal(false);
   readonly error = signal<OpsError | null>(null);
   readonly saving = signal(false);
@@ -73,6 +80,23 @@ export class RealtimeComponent implements OnInit {
   readonly formErrors = signal<string[]>([]);
   /** Table an unpublication is running on. */
   readonly busy = signal<string | null>(null);
+
+  readonly maskedKey = computed(() => {
+    const key = this.realtimeKey()?.anon_key ?? '';
+    return key === '' ? '' : `${key.slice(0, 8)}${'•'.repeat(24)}`;
+  });
+
+  /** The few lines that connect a stock supabase-js client to this project (the key is masked until revealed). */
+  readonly snippet = computed(() => {
+    const key = this.realtimeKey();
+    return [
+      "import { createClient } from '@supabase/supabase-js';",
+      '',
+      `const supabase = createClient('${key?.api_url ?? ''}', '${this.keyRevealed() ? (key?.anon_key ?? '') : '<anon key>'}');`,
+      "supabase.channel('room').subscribe();",
+      `// ${key?.websocket_url ?? ''}`
+    ].join('\n');
+  });
 
   readonly subscribers = computed(() => this.publications().reduce((sum, row) => sum + row.subscribers, 0));
 
@@ -94,7 +118,11 @@ export class RealtimeComponent implements OnInit {
   async load(): Promise<void> {
     const request = ++this.request;
     this.loading.set(true);
-    const [publications, outbox] = await Promise.all([this.realtime.publications(), this.realtime.outbox()]);
+    const [publications, outbox, key] = await Promise.all([
+      this.realtime.publications(),
+      this.realtime.outbox(),
+      this.realtime.key()
+    ]);
     if (request !== this.request) {
       return;
     }
@@ -106,6 +134,8 @@ export class RealtimeComponent implements OnInit {
       this.enabled.set(publications.data.enabled);
     }
     this.outbox.set(outbox.data);
+    this.realtimeKey.set(key.data);
+    this.keyError.set(key.error);
     this.loading.set(false);
   }
 
@@ -164,6 +194,19 @@ export class RealtimeComponent implements OnInit {
     }
     this.notify('studio_realtime.unpublished', { table: row.table });
     await this.load();
+  }
+
+  toggleKey(): void {
+    this.keyRevealed.update((revealed) => !revealed);
+  }
+
+  /** Copies the full key, the websocket URL or the full snippet, whatever is masked on screen. */
+  copy(what: 'anon_key' | 'websocket_url' | 'snippet'): void {
+    const key = this.realtimeKey();
+    const value =
+      what === 'snippet' ? this.snippet().replace('<anon key>', key?.anon_key ?? '<anon key>') : (key?.[what] ?? '');
+    const copied = value !== '' && this.clipboard.copy(value);
+    this.notify(copied ? 'studio_realtime.key.copied' : 'studio_realtime.key.copy_failed');
   }
 
   /** The trigger captures exactly the declared events. */

@@ -241,9 +241,13 @@ return [
     | /auth/v1/token?grant_type=pkce trades it, with the verifier, for the
     | session. `auth_code_ttl_seconds`: lifetime of that code
     | (GOTRUE_EXTERNAL_FLOW_STATE_EXPIRY_DURATION, five minutes).
+    | `recovery_ttl_seconds`: lifetime of the flow of a password recovery,
+    | which must match the reset link the application mails (null: the
+    | broker's `auth.passwords.users.expire` minutes).
     */
     'pkce' => [
         'auth_code_ttl_seconds' => (int) env('AUTH_PKCE_AUTH_CODE_TTL', 300),
+        'recovery_ttl_seconds' => env('AUTH_PKCE_RECOVERY_TTL') !== null ? (int) env('AUTH_PKCE_RECOVERY_TTL') : null,
     ],
 
     /*

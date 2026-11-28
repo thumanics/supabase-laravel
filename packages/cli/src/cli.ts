@@ -1,9 +1,9 @@
 import { writeFileSync } from 'node:fs';
-import { isAbsolute, resolve } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import {
-  Api, Arguments, CliError, Io, SchemaFile, deleteCredentials, normalizeApiUrl, parseArguments, readCredentials, readLink,
-  readSchemaFiles, jsonVisible, redact, usage, visible, writeCredentials, writeLink, writeSchemaFiles
+  Api, Arguments, CliError, FUNCTION_NAME, Io, SchemaFile, deleteCredentials, functionFolders, normalizeApiUrl, parseArguments, readCredentials,
+  readFunctionFiles, readLink, readSchemaFiles, jsonVisible, redact, usage, visible, writeCredentials, writeLink, writeNewFunction, writeSchemaFiles
 } from './support';
 
 export { CliError, Io } from './support';
@@ -30,9 +30,14 @@ Usage: supabase-laravel <command> [options]
 
   gen types [--output <file>]               TypeScript types of the Data API
 
+  functions list                            The edge functions of the project
+  functions new <name>                      Write supabase/functions/<name>/index.ts (--path <dir> for another folder)
+  functions deploy [name] [--no-verify-jwt] Deploy one function folder, or all of them (--path <dir>)
+  functions delete <name> [--yes]           Delete a function and its code
+
 Options: --json (machine readable output), --help, --version
 Environment: SUPABASE_LARAVEL_API_URL, SUPABASE_LARAVEL_TOKEN (instead of login, for CI), SUPABASE_LARAVEL_CONFIG_DIR
-Not available: functions, deploy (out of the scope of this platform).
+Not available: deploy (application deployment is out of the scope of this platform).
 `;
 
 interface Change {
@@ -381,6 +386,102 @@ async function branches(session: Session): Promise<void> {
   session.print({ merged: true, fingerprint: diff.fingerprint, statements: result.statements, backup: result.backup }, `${result.statements.length} statement(s) applied (backup: ${result.backup}).`);
 }
 
+interface EdgeFunctionInfo {
+  slug: string;
+  name: string;
+  status: string;
+  version: number;
+  verify_jwt: boolean;
+  files: string[];
+  url: string;
+  updated_at: string | null;
+  created?: boolean;
+}
+
+const FUNCTION_TEMPLATE = `// Called as POST /functions/v1/<name> (supabase.functions.invoke('<name>', { body })).
+Deno.serve(async (req: Request) => {
+  const { name } = await req.json().catch(() => ({ name: 'world' }));
+
+  return new Response(JSON.stringify({ message: \`Hello \${name}!\` }), {
+    headers: { 'Content-Type': 'application/json' }
+  });
+});
+`;
+
+async function functions(session: Session): Promise<void> {
+  const action = session.args.positional[1] ?? 'list';
+  const name = session.args.positional[2];
+  const path = session.value('path') ?? 'supabase/functions';
+  const directory = isAbsolute(path) ? path : resolve(session.io.cwd, path);
+  const base = '/api/cli/v1/functions';
+
+  if (!['list', 'new', 'deploy', 'delete'].includes(action)) {
+    throw usage('Usage: supabase-laravel functions list | new <name> | deploy [name] [--no-verify-jwt] | delete <name> [--yes]');
+  }
+  if (name !== undefined && (!FUNCTION_NAME.test(name) || name.toLowerCase() === 'main')) {
+    throw usage('A function name is letters, digits, "-" and "_", starting with a letter or a digit ("main" is reserved).');
+  }
+
+  if (action === 'new') {
+    if (name === undefined) {
+      throw usage('Usage: supabase-laravel functions new <name>');
+    }
+    const file = writeNewFunction(directory, name, FUNCTION_TEMPLATE.replace(/<name>/g, name));
+    session.print({ created: name, file }, `Function ${name} created: ${file}\nDeploy it with \`supabase-laravel functions deploy ${name}\`.`);
+    return;
+  }
+
+  const api = session.api();
+
+  if (action === 'list') {
+    const list = await api.request<EdgeFunctionInfo[]>('GET', base);
+    const rows = Array.isArray(list) ? list : [];
+    session.print(
+      rows,
+      rows.length === 0
+        ? 'No edge function.'
+        : rows.map((entry) => `${entry.slug}  v${entry.version}  ${entry.status}  ${entry.verify_jwt ? 'verify_jwt' : 'no verify_jwt'}  ${entry.url}`).join('\n')
+    );
+    return;
+  }
+
+  if (action === 'delete') {
+    if (name === undefined) {
+      throw usage('Usage: supabase-laravel functions delete <name> [--yes]');
+    }
+    await session.confirm(name, `Delete the edge function ${name} and its code`);
+    await api.request('DELETE', `${base}/${name}`, { confirm: name });
+    session.print({ deleted: name }, `Function ${name} deleted.`);
+    return;
+  }
+
+  // deploy: one function, or every folder of the functions directory (like `supabase functions deploy`).
+  const names = name !== undefined ? [name] : functionFolders(directory);
+  if (names.length === 0) {
+    throw new CliError(`No function in ${directory}: create one with \`supabase-laravel functions new <name>\`.`, 'function_missing');
+  }
+
+  const deployed: EdgeFunctionInfo[] = [];
+  const lines: string[] = [];
+  for (const slug of names) {
+    const { files, skipped } = readFunctionFiles(join(directory, slug));
+    if (!files.some((file) => file.path === 'index.ts')) {
+      throw new CliError(`${join(directory, slug)} has no index.ts: nothing was deployed for ${slug}.`, 'entrypoint_missing');
+    }
+    const result = await api.request<EdgeFunctionInfo>('POST', base, {
+      slug,
+      files,
+      ...(session.flag('no-verify-jwt') ? { verify_jwt: false } : {})
+    });
+    deployed.push(result);
+    lines.push(`${result.slug}: version ${result.version} deployed (${files.length} file(s)${result.verify_jwt ? '' : ', no JWT verification'}) at ${result.url}`);
+    if (skipped.length > 0) {
+      lines.push(`  not sent: ${skipped.join(', ')}`);
+    }
+  }
+  session.print(name !== undefined ? deployed[0] : deployed, lines.join('\n'));
+}
+
 async function gen(session: Session): Promise<void> {
   if (session.args.positional[1] !== 'types') {
     throw usage('Usage: supabase-laravel gen types [--output <file>]');
@@ -442,8 +543,10 @@ export async function run(argv: string[], io: Io): Promise<number> {
         await gen(session);
         break;
       case 'functions':
+        await functions(session);
+        break;
       case 'deploy':
-        throw new CliError(`\`${command}\` is not available: edge functions and application deployment are out of the scope of this platform.`, 'not_available', 2);
+        throw new CliError('`deploy` is not available: application deployment is out of the scope of this platform (edge functions: `functions deploy`).', 'not_available', 2);
       default:
         throw usage('Unknown command: see `supabase-laravel --help`.');
     }
