@@ -53,6 +53,21 @@ class DocumentFileTypesTest extends TestCase
         }
     }
 
+    /**
+     * The list shows the name of the document (its file), not the alias that
+     * groups the files of one upload (dir_…).
+     */
+    public function test_a_document_is_listed_by_its_name(): void
+    {
+        $this->post('/api/documents', ['name' => 'quarterly-report', 'description' => 'q', 'files' => [UploadedFile::fake()->createWithContent('quarterly-report.txt', "q\n")]], ['Accept' => 'application/json'])
+            ->assertSuccessful();
+
+        $row = $this->postJson('/api/documents/search', [])->assertOk()->json('data.0');
+
+        $this->assertSame('quarterly-report', $row['name']);
+        $this->assertStringStartsWith('dir_', (string) $row['alias']);
+    }
+
     public function test_an_executable_is_refused(): void
     {
         $this->post('/api/documents', ['name' => 'dir_test', 'description' => 'd', 'files' => [UploadedFile::fake()->create('tool.exe', 4, 'application/x-msdownload')]], ['Accept' => 'application/json'])

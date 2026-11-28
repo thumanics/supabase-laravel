@@ -15,7 +15,10 @@ class DocumentResource extends JsonResource
         return [
             'message' => $this->successMessage($request),
             'id' => $this->id,
-            'name' => $this->allias_name,
+            // The name of the document (its file); `alias` groups the files of
+            // one upload (dir_…) and was shown as the name in the list.
+            'name' => $this->name ?: $this->allias_name,
+            'alias' => $this->allias_name,
             'slug' => $this->slug,
             'description' => $this->description,
             // On transforme la collection de médias en un tableau d'informations
