@@ -1,9 +1,21 @@
 name: Deploy api
 
 on:
-  # Manual until the monorepo image names and the deploy target are chosen.
+  # Every push to main that touches the API or the monorepo packages it
+  # embeds, plus manual runs.
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'packages/**'
+      - '.github/workflows/deploy-api.yml'
   workflow_dispatch:
-  
+
+# A newer push replaces a build still in progress for the same branch.
+concurrency:
+  group: deploy-api-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   packages: write
@@ -54,17 +66,23 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Own cache scope: without it the web and api builds overwrite each other.
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
           platforms: linux/amd64
           provenance: false
 
       - name: Notify Dokploy via Webhook
         if: success()
         env:
-          WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+          # One webhook per Dokploy application (web and api are deployed apart).
+          WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL_API }}
         run: |
           set +e  # Désactiver l'arrêt sur erreur
+          if [ -z "${WEBHOOK_URL}" ]; then
+            echo "⚠️ Secret DOKPLOY_WEBHOOK_URL_API is not set: image pushed, no deployment triggered."
+            exit 0
+          fi
           echo "Calling webhook..."
 
           response=$(curl -X POST "${WEBHOOK_URL}" \
