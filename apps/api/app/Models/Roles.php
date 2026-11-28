@@ -16,11 +16,23 @@ class Roles extends Role
 
     public $guard_name = 'api';
 
+    /**
+     * The guard is an attribute of the row (NOT NULL in `roles`): the
+     * property above is the guard Spatie reads, never written to the table,
+     * so without this default a role created through the API had none.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'guard_name' => 'api',
+    ];
+
     protected $fillable = [
         'name',
         'display_name',
         'description',
         'status',
+        'guard_name',
     ];
 
     public function users(): BelongsToMany

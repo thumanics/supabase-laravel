@@ -23,11 +23,15 @@ import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { FormlyMaterialModule } from '@ngx-formly/material';
-import { VexPageLayoutContentDirective } from '@vex/components/vex-page-layout/vex-page-layout-content.directive';
 import { rolesFormlyFields } from 'src/app/interfaces/Roles';
-import { UserUpdateModel } from 'src/app/interfaces/User';
 import { Role, RoleCreateUpdateModel } from 'src/app/models/role.model';
 import { TranslateModule } from '@ngx-translate/core';
+
+/** The data RolesComponent opens the dialog with. */
+export interface RoleDialogData {
+  mode: 'create' | 'update';
+  role?: Role;
+}
 
 @Component({
   selector: 'vex-role-create-update',
@@ -55,15 +59,23 @@ import { TranslateModule } from '@ngx-translate/core';
   styleUrl: './role-create-update.component.scss'
 })
 export class RoleCreateUpdateComponent implements OnInit {
-  defaults = inject<Role>(MAT_DIALOG_DATA);
+  /**
+   * What RolesComponent passes: `{ mode: 'create' }` or
+   * `{ mode: 'update', role }`. The dialog answers `{ model }`, which the
+   * page creates or updates (it used to read a bare role, so it took a
+   * creation for an update and the page, finding no `model`, saved nothing).
+   */
+  private readonly data = inject<RoleDialogData | null>(MAT_DIALOG_DATA, { optional: true });
   private dialogRef =
     inject<MatDialogRef<RoleCreateUpdateComponent>>(MatDialogRef);
 
+  defaults: Role | null = null;
+
   form = new FormGroup({});
   model: RoleCreateUpdateModel = {
-    id: 0,
     name: '',
-    guard_name: ''
+    display_name: '',
+    guard_name: 'api'
   };
 
   mode: 'create' | 'update' = 'create';
@@ -71,12 +83,15 @@ export class RoleCreateUpdateComponent implements OnInit {
   fields: FormlyFieldConfig[] = rolesFormlyFields;
 
   ngOnInit() {
+    this.defaults = this.data?.mode === 'update' && this.data.role ? this.data.role : null;
+
     if (this.defaults) {
       this.mode = 'update';
       this.model = {
         id: this.defaults.id,
         name: this.defaults.name,
-        guard_name: this.defaults.guard_name
+        display_name: this.defaults.display_name ?? '',
+        guard_name: this.defaults.guard_name || 'api'
       };
     } else {
       this.mode = 'create';
@@ -96,25 +111,26 @@ export class RoleCreateUpdateComponent implements OnInit {
   }
 
   createRole() {
-    const role: RoleCreateUpdateModel = {
+    const model: RoleCreateUpdateModel = {
       name: this.model.name,
-      guard_name: this.model.guard_name
+      display_name: this.model.display_name,
+      guard_name: this.model.guard_name || 'api'
     };
-    this.dialogRef.close(role);
+    this.dialogRef.close({ model });
   }
 
   updateRole() {
-    if (!this.model) {
-      console.error('Model is undefined!');
+    if (!this.defaults) {
       return;
     }
-    const role: RoleCreateUpdateModel = {
+    const model: RoleCreateUpdateModel = {
       id: this.defaults.id,
       name: this.model.name,
-      guard_name: this.model.guard_name
+      display_name: this.model.display_name,
+      guard_name: this.model.guard_name || 'api'
     };
 
-    this.dialogRef.close(role);
+    this.dialogRef.close({ model });
   }
 
   isCreateMode() {

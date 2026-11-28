@@ -13,6 +13,8 @@ class RolesRequest extends Request
     {
         return [
             'name' => ['required', 'string', 'max:50'],
+            'display_name' => ['nullable', 'string', 'max:100'],
+            'guard_name' => ['sometimes', 'string', 'in:api'],
         ];
     }
 
@@ -23,6 +25,8 @@ class RolesRequest extends Request
     {
         return [
             'name' => ['required', 'string', 'max:50'],
+            'display_name' => ['nullable', 'string', 'max:100'],
+            'guard_name' => ['sometimes', 'string', 'in:api'],
         ];
 
     }
