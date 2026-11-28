@@ -13,6 +13,7 @@ use SupabaseLaravel\Auth\Exceptions\InvalidRefreshToken;
 use SupabaseLaravel\Auth\Models\AuthSession;
 use SupabaseLaravel\Auth\Models\RefreshToken;
 use SupabaseLaravel\Auth\Support\AccountBan;
+use SupabaseLaravel\Auth\Support\UserRepresentation;
 
 /**
  * Access tokens (short-lived ES256 JWT) and refresh tokens (opaque, stored
@@ -32,7 +33,7 @@ class TokenService
     ) {}
 
     /**
-     * @return array{access_token: string, token_type: string, expires_in: int, expires_at: int, refresh_token: string}
+     * @return array{access_token: string, token_type: string, expires_in: int, expires_at: int, refresh_token: string, user?: array<string, mixed>}
      */
     public function issue(AuthSession $session, Authenticatable $user): array
     {
@@ -49,7 +50,7 @@ class TokenService
      * Rotate a refresh token: the presented token is consumed, a child token
      * and a new access token are returned.
      *
-     * @return array{access_token: string, token_type: string, expires_in: int, expires_at: int, refresh_token: string}
+     * @return array{access_token: string, token_type: string, expires_in: int, expires_at: int, refresh_token: string, user?: array<string, mixed>}
      */
     public function refresh(string $plain): array
     {
@@ -113,7 +114,7 @@ class TokenService
             TokenRefreshed::dispatch($session);
             $this->audit->log(AuditLogger::TOKEN_REFRESHED, $user, $session->id);
 
-            return $this->response($access, $child['plain']);
+            return $this->response($access, $child['plain'], $user);
         });
 
         if ($result instanceof InvalidRefreshToken) {
@@ -127,7 +128,7 @@ class TokenService
      * A revoked token comes back: retry inside the grace window, theft
      * outside it.
      *
-     * @return array{access_token: string, token_type: string, expires_in: int, expires_at: int, refresh_token: string}|InvalidRefreshToken
+     * @return array{access_token: string, token_type: string, expires_in: int, expires_at: int, refresh_token: string, user?: array<string, mixed>}|InvalidRefreshToken
      */
     private function handleReuse(RefreshToken $token, AuthSession $session, Authenticatable $user): array|InvalidRefreshToken
     {
@@ -143,7 +144,7 @@ class TokenService
             && $session->isUsable()) {
             $access = $this->accessToken($session, $user);
 
-            return $this->response($access, $token->successor);
+            return $this->response($access, $token->successor, $user);
         }
 
         $this->sessions->revoke($session, 'refresh_token_reuse');
@@ -171,8 +172,15 @@ class TokenService
             'sub' => $subject,
             'role' => 'authenticated',
             'email' => $user->email ?? null,
+            'phone' => (string) ($user->phone ?? ''),
+            // Read by the row policies of a GoTrue project and by supabase-js;
+            // a hook can neither change nor remove them (protected claims).
+            'app_metadata' => UserRepresentation::appMetadata($user),
+            'user_metadata' => (object) UserRepresentation::userMetadata($user),
+            'is_anonymous' => false,
             'session_id' => $session->id,
             'aal' => $session->aal,
+            'amr' => UserRepresentation::amr($session),
             'iat' => $now,
             'exp' => $now + $ttl,
             'jti' => (string) Str::uuid(),
@@ -211,16 +219,20 @@ class TokenService
 
     /**
      * @param  array{token: string, claims: array<string, mixed>}  $access
-     * @return array{access_token: string, token_type: string, expires_in: int, expires_at: int, refresh_token: string}
+     * @return array{access_token: string, token_type: string, expires_in: int, expires_at: int, refresh_token: string, user?: array<string, mixed>}
      */
-    private function response(array $access, string $refresh): array
+    private function response(array $access, string $refresh, ?Authenticatable $user = null): array
     {
-        return [
+        $response = [
             'access_token' => $access['token'],
             'token_type' => 'bearer',
             'expires_in' => (int) $access['claims']['exp'] - now()->getTimestamp(),
             'expires_at' => (int) $access['claims']['exp'],
             'refresh_token' => $refresh,
         ];
+
+        // The refresh grant answers the user too, as GoTrue does (supabase-js
+        // rebuilds its session from this answer alone).
+        return $user === null ? $response : $response + ['user' => UserRepresentation::of($user)];
     }
 }

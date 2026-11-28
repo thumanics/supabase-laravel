@@ -12,6 +12,7 @@ final class RestQuery
      * @param  list<OrderTerm>  $order
      * @param  list<string>|null  $onConflict
      * @param  list<string>|null  $columns
+     * @param  array<string, EmbedModifiers>  $embedded  by embed path as written (`posts`, `posts.comments`)
      */
     public function __construct(
         public readonly array $select,
@@ -21,6 +22,7 @@ final class RestQuery
         public readonly ?int $offset = null,
         public readonly ?array $onConflict = null,
         public readonly ?array $columns = null,
+        public readonly array $embedded = [],
     ) {}
 
     public function hasFilters(): bool
@@ -49,7 +51,7 @@ final class RestQuery
             if (! $field->isEmbed()) {
                 continue;
             }
-            $path = $prefix.$field->name;
+            $path = $prefix.$field->relation();
             $paths[] = $path;
             array_push($paths, ...self::pathsOf($field->children ?? [], $path.'.'));
         }

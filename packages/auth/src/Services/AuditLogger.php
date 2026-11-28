@@ -87,6 +87,20 @@ class AuditLogger
 
     public const SSO_FAILED = 'sso_failed';
 
+    public const SIGNUP = 'signup';
+
+    public const RECOVERY_REQUESTED = 'recovery_requested';
+
+    public const RECOVERY_USED = 'recovery_used';
+
+    public const USER_UPDATED = 'user_updated';
+
+    public const PASSWORD_CHANGED = 'password_changed';
+
+    public const EMAIL_CHANGE_REQUESTED = 'email_change_requested';
+
+    public const EMAIL_CHANGED = 'email_changed';
+
     /**
      * @param  array<string, mixed>  $payload
      */

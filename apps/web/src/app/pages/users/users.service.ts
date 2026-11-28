@@ -33,6 +33,11 @@ export class UsersService {
     );
   }
 
+  /** One account by its slug (the key of the users routes). */
+  getUser(slug: string): Observable<ResponseGlobalServer> {
+    return this.http.get<ResponseGlobalServer>(`${this.apiUrl}/users/${encodeURIComponent(slug)}`);
+  }
+
   /**
    * Updates an existing user on the server.
    * @param slug - The slug of the user to update.

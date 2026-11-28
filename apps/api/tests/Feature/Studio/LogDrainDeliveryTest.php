@@ -791,6 +791,8 @@ class LogDrainDeliveryTest extends TestCase
 
     public function test_the_address_is_pinned_for_a_host_name_but_not_for_a_literal(): void
     {
+        // The installation allows private networks here (STUDIO_LOG_DRAINS_ALLOW_PRIVATE, off by default).
+        config(['studio.log_drains.allow_private_networks' => true]);
         $guard = app(DestinationGuard::class);
 
         $this->assertSame(['sink.example.com:443:93.184.216.34'], $guard->pinnedAddress($guard->check('https://sink.example.com/x')));

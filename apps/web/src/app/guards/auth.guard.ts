@@ -10,8 +10,28 @@ import { AuthService } from '../services/auth-service';
 import { Menu } from '../interfaces/Menu';
 import { AuthClient } from '../core/auth-client';
 
-// Key for storing return URL in localStorage (persists between sessions)
+// Key of the return URL in sessionStorage: it lives with the tab that was
+// sent to the sign-in page, and is gone when that tab closes (it used to stay
+// in localStorage, for whoever signed in next on this browser).
 const RETURN_URL_KEY = 'returnUrl';
+
+/** The storage of the return URL; null when the browser refuses it. */
+function returnUrlStore(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Removes the copy an earlier version of the application left in localStorage. */
+function dropLegacyReturnUrl(): void {
+  try {
+    window.localStorage.removeItem(RETURN_URL_KEY);
+  } catch {
+    // Storage blocked: nothing was written there either.
+  }
+}
 
 // URLs that should not be saved as redirect targets
 const EXCLUDED_URLS = [
@@ -39,13 +59,17 @@ function shouldSaveUrl(url: string): boolean {
  * Validate that a redirect URL is a safe, strictly internal path.
  * Blocks open-redirect vectors: protocol-relative URLs (//evil.com),
  * backslash tricks (/\evil.com), and embedded schemes (javascript:...).
+ * Only the PATH is searched for a scheme: a colon in the query or the
+ * fragment is data (`?scope=studio:read`, `?at=10:30`), the router never
+ * reads it as an address.
  */
-function isSafeRedirectUrl(url: string | null): url is string {
+export function isSafeRedirectUrl(url: string | null): url is string {
   if (!url) return false;
   if (!url.startsWith('/')) return false;
-  if (url.startsWith('//')) return false;
-  if (url.startsWith('/\\')) return false;
-  if (url.includes(':')) return false;
+  const path = url.split(/[?#]/)[0];
+  if (path.startsWith('//')) return false;
+  if (path.includes('\\')) return false;
+  if (path.includes(':')) return false;
   return true;
 }
 
@@ -59,15 +83,26 @@ export function saveReturnUrl(url: string): void {
   if (!isSafeRedirectUrl(url)) {
     return;
   }
-  localStorage.setItem(RETURN_URL_KEY, url);
+  try {
+    returnUrlStore()?.setItem(RETURN_URL_KEY, url);
+  } catch {
+    // Storage full or blocked: the next sign-in simply lands on the home page.
+  }
 }
 
 /**
  * Get and clear the saved return URL
  */
 export function getAndClearRedirectUrl(): string | null {
-  const url = localStorage.getItem(RETURN_URL_KEY);
-  localStorage.removeItem(RETURN_URL_KEY);
+  const store = returnUrlStore();
+  let url: string | null = null;
+  try {
+    url = store?.getItem(RETURN_URL_KEY) ?? null;
+    store?.removeItem(RETURN_URL_KEY);
+  } catch {
+    url = null;
+  }
+  dropLegacyReturnUrl();
   if (!isSafeRedirectUrl(url)) {
     return null;
   }
@@ -78,7 +113,12 @@ export function getAndClearRedirectUrl(): string | null {
  * Clear the saved return URL
  */
 export function clearRedirectUrl(): void {
-  localStorage.removeItem(RETURN_URL_KEY);
+  try {
+    returnUrlStore()?.removeItem(RETURN_URL_KEY);
+  } catch {
+    // Storage blocked: nothing was written there either.
+  }
+  dropLegacyReturnUrl();
 }
 
 /**

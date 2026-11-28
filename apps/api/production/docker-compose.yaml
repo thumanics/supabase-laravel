@@ -4,6 +4,9 @@ services:
     image: ghcr.io/thumanics/ressurex-back-init:latest
     pull_policy: always
     restart: unless-stopped
+    # Temps laissé à Horizon pour finir la tâche en cours avant le SIGKILL de
+    # Docker (10 s par défaut). Voir S6_KILL_GRACETIME plus bas.
+    stop_grace_period: 120s
     
     # Configuration du réseau
     networks:
@@ -47,8 +50,11 @@ services:
       APP_LOGO: '${APP_LOGO:-logo.png}'
 
       # --- PHP & PERFORMANCE ---
-      PHP_OPCACHE_ENABLE: '${PHP_OPCACHE_ENABLE:-0}'
-      PHP_OPCACHE_VALIDATE_TIMESTAMPS: '${PHP_OPCACHE_VALIDATE_TIMESTAMPS:-1}'
+      # OPcache actif et sans relecture des fichiers : le code d'une image ne
+      # change pas. Ne remettre VALIDATE_TIMESTAMPS à 1 que si les sources sont
+      # montées en volume (développement).
+      PHP_OPCACHE_ENABLE: '${PHP_OPCACHE_ENABLE:-1}'
+      PHP_OPCACHE_VALIDATE_TIMESTAMPS: '${PHP_OPCACHE_VALIDATE_TIMESTAMPS:-0}'
       PHP_OPCACHE_REVALIDATE_FREQ: '${PHP_OPCACHE_REVALIDATE_FREQ:-0}'
       
       PHP_FPM_POOL_NAME: '${PHP_FPM_POOL_NAME:-backend}'
@@ -66,7 +72,9 @@ services:
       DB_PASSWORD: '${DB_PASSWORD:?requise}'
 
       # --- REDIS & CACHE ---
-      CACHE_DRIVER: '${CACHE_DRIVER:-redis}'
+      # Laravel 11+ reads CACHE_STORE (CACHE_DRIVER is the old name, kept as the
+      # fallback): without it the cache fell back to the database store.
+      CACHE_STORE: '${CACHE_STORE:-${CACHE_DRIVER:-redis}}'
       SESSION_DRIVER: '${SESSION_DRIVER:-redis}'
       SESSION_STORE: '${SESSION_STORE:-redis}'
       QUEUE_CONNECTION: '${QUEUE_CONNECTION:-redis}'
@@ -153,14 +161,24 @@ services:
       # --- SYSTEM, LOGS & CONFIG ---
       FILESYSTEM_DISK: '${FILESYSTEM_DISK:-local}'
       LOG_CHANNEL: '${LOG_CHANNEL:-stack}'
-      LOG_LEVEL: '${LOG_LEVEL:-debug}'
-      LOG_PATH: '${LOG_PATH:-/tmp/laravel.log}'
+      LOG_LEVEL: '${LOG_LEVEL:-warning}'
       LOG_DEPRECATIONS_CHANNEL: '${LOG_DEPRECATIONS_CHANNEL:-null}'
       QUEUE_WORKER_LOG_PATH: '${QUEUE_WORKER_LOG_PATH}'
       MEDIA_MAX_FILE_SIZE: '${MEDIA_MAX_FILE_SIZE:-10485760}'
       AUTORUN_ENABLED: '${AUTORUN_ENABLED:-true}'
       AUTORUN_LARAVEL_MIGRATION_TIMEOUT: '${AUTORUN_LARAVEL_MIGRATION_TIMEOUT:-30}'
       RESET_FLAGS: '${RESET_FLAGS:-false}'
+      # Mode multi-projets : 1 fait échouer le démarrage quand le registre ou
+      # un projet n'a pas pu être migré (scripts/projects-migrate.sh) ; 0 :
+      # l'échec est écrit en erreur et l'installation démarre quand même.
+      PROJECTS_MIGRATE_STRICT: '${PROJECTS_MIGRATE_STRICT:-0}'
+      # Arrêt : s6 arrête d'abord ses services et attend qu'ils finissent
+      # (Horizon termine la tâche en cours), sans autre limite que
+      # stop_grace_period. Ensuite seulement, il laisse S6_KILL_GRACETIME (ms,
+      # 3000 par défaut dans s6-overlay) aux processus restants (une tâche du
+      # planificateur lancée en arrière-plan) avant SIGKILL : ce délai
+      # s'ajoute à chaque arrêt, le garder court.
+      S6_KILL_GRACETIME: '${S6_KILL_GRACETIME:-15000}'
 
     # Healthcheck
     healthcheck:

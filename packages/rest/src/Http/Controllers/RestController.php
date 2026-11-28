@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use SupabaseLaravel\Rest\Exceptions\RestException;
 use SupabaseLaravel\Rest\Http\Preferences;
+use SupabaseLaravel\Rest\Http\Profile;
 use SupabaseLaravel\Rest\Http\RowsResponder;
 use SupabaseLaravel\Rest\Http\TablePipeline;
 use SupabaseLaravel\Rest\Operations\Reader;
@@ -20,7 +21,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * `/rest/v1/{table}`: GET/HEAD (select), POST (insert/upsert), PATCH
- * (update) and DELETE, in the PostgREST dialect spoken by supabase-js.
+ * (update), PUT (single row upsert) and DELETE, in the PostgREST dialect
+ * spoken by supabase-js.
  */
 class RestController
 {
@@ -38,7 +40,7 @@ class RestController
         return $this->handle($request, $table, function (OrionGateway $gateway, RestQuery $query, Preferences $preferences) use ($request): Response {
             $maxRows = config('rest.max_rows');
             $window = Window::resolve($request, $query, $gateway->maxLimit(), $maxRows === null ? null : (int) $maxRows);
-            $result = $this->reader->select($request, $gateway, $query, $window, $preferences->wantsCount());
+            $result = $this->reader->select($request, $gateway, $query, $window, $preferences->count() ?? false);
 
             $status = $result->isPartial() ? 206 : 200;
 
@@ -72,6 +74,24 @@ class RestController
         });
     }
 
+    /**
+     * PUT: the row addressed by `?key=eq.value` is updated, or inserted
+     * with that key when it does not exist.
+     */
+    public function replace(Request $request, string $table): Response
+    {
+        return $this->handle($request, $table, function (OrionGateway $gateway, RestQuery $query, Preferences $preferences) use ($request): Response {
+            $embeds = $this->embeds($gateway, $query, $preferences);
+            $values = $this->body($request);
+            if (array_is_list($values)) {
+                throw RestException::invalidBody('PUT expects one JSON object.');
+            }
+            $entities = $this->writer->put($request, $gateway, $query, $values);
+
+            return $this->writeResponse($request, $gateway, $query, $entities, $preferences, 200, $embeds);
+        });
+    }
+
     public function delete(Request $request, string $table): Response
     {
         return $this->handle($request, $table, function (OrionGateway $gateway, RestQuery $query, Preferences $preferences) use ($request): Response {
@@ -90,9 +110,13 @@ class RestController
      */
     private function handle(Request $request, string $table, Closure $operation): Response
     {
-        $definition = $this->registry->find($table) ?? throw RestException::tableNotFound($table);
+        $profile = Profile::fromRequest($request);
+        $definition = $this->registry->find($table);
+        if ($definition === null || ! $profile->serves($definition->schema)) {
+            throw RestException::tableNotFound($table, $profile->schema);
+        }
 
-        return $this->pipeline->run($request, $definition, $operation);
+        return $profile->describe($this->pipeline->run($request, $definition, $operation));
     }
 
     /**
@@ -115,7 +139,15 @@ class RestController
     private function writeResponse(Request $request, OrionGateway $gateway, RestQuery $query, Collection $entities, Preferences $preferences, int $status, array $embeds): Response
     {
         if (! $preferences->wantsRepresentation()) {
-            return response()->noContent($status === 201 ? 201 : 204);
+            $response = response()->noContent($status === 201 ? 201 : 204);
+
+            // `return=headers-only`: where the one inserted row can be read.
+            if ($status === 201 && $preferences->wantsHeadersOnly() && $entities->count() === 1) {
+                $key = $gateway->model()->getKeyName();
+                $response->headers->set('Location', '/'.trim((string) config('rest.prefix', 'rest/v1'), '/').'/'.$gateway->table().'?'.$key.'=eq.'.rawurlencode((string) $entities->first()?->getAttribute($key)));
+            }
+
+            return $response;
         }
 
         if ($embeds !== []) {

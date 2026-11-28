@@ -22,7 +22,9 @@ use App\Policies\ModulePolicy;
 use App\Policies\PermissionPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\UserPolicy;
+use App\Services\SupabaseAccountFlows;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
+use SupabaseLaravel\Auth\Contracts\AccountFlows;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -41,7 +43,9 @@ class AuthServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        //
+        // The GoTrue endpoints of packages/auth (/auth/v1/signup, /recover...)
+        // go through the services of the application.
+        $this->app->bind(AccountFlows::class, SupabaseAccountFlows::class);
     }
 
     /**

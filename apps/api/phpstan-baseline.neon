@@ -1147,12 +1147,6 @@ parameters:
 			path: app/Jobs/ProcessUserFiles.php
 
 		-
-			message: '#^Call to an undefined method Spatie\\MediaLibrary\\MediaCollections\\MediaCollection\:\:useDirectory\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Models/AppSettingsMedia.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:enabled\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -1187,12 +1181,6 @@ parameters:
 			identifier: assign.propertyType
 			count: 1
 			path: app/Models/Module.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\:\:\$country\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/User.php
 
 		-
 			message: '#^Cannot access property \$code on array\.$#'

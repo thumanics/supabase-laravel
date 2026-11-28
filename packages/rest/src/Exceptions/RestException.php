@@ -26,9 +26,54 @@ class RestException extends RuntimeException implements Responsable
         parent::__construct($message);
     }
 
-    public static function tableNotFound(string $table): self
+    public static function tableNotFound(string $table, string $schema = 'public'): self
     {
-        return new self(404, 'PGRST205', "Could not find the table 'public.{$table}' in the schema cache", null, 'Only the tables registered in config/rest.php are exposed.');
+        return new self(404, 'PGRST205', "Could not find the table '{$schema}.{$table}' in the schema cache", null, 'Only the tables registered in config/rest.php are exposed.');
+    }
+
+    /**
+     * `Accept-Profile` / `Content-Profile` naming a schema that is not in
+     * `rest.schemas`.
+     *
+     * @param  list<string>  $exposed
+     */
+    public static function schemaNotExposed(string $schema, array $exposed): self
+    {
+        return new self(406, 'PGRST106', "Invalid schema: {$schema}", null, 'Only the following schemas are exposed: '.implode(', ', $exposed));
+    }
+
+    /**
+     * `posts.title=eq.x` without `posts(...)` in `select=`.
+     */
+    public static function embedNotSelected(string $embed): self
+    {
+        return new self(400, 'PGRST108', "'{$embed}' is not an embedded resource in this request", null, "Verify that '{$embed}' is included in the 'select' query parameter.");
+    }
+
+    /**
+     * PUT whose filters are not exactly `key=eq.value`.
+     */
+    public static function putFilters(string $key): self
+    {
+        return new self(405, 'PGRST105', "Filters must include all and only primary key columns with 'eq' operators", null, "Address the row by its key: ?{$key}=eq.<value>");
+    }
+
+    public static function putRange(): self
+    {
+        return new self(400, 'PGRST114', 'limit/offset querystring parameters are not allowed for PUT');
+    }
+
+    public static function putKeyMismatch(): self
+    {
+        return new self(400, 'PGRST115', 'Payload values do not match URL in primary key column(s)');
+    }
+
+    /**
+     * A function called with a verb its volatility does not allow.
+     */
+    public static function functionVerb(string $function, string $details): self
+    {
+        return new self(405, 'PGRST101', 'Only GET and POST verbs are allowed for rpc', $details, "Call {$function} with POST.");
     }
 
     public static function parse(string $message, ?string $details = null): self
@@ -86,9 +131,9 @@ class RestException extends RuntimeException implements Responsable
         return new self(400, 'PGRST124', 'Query result exceeds max-affected preference constraint', "The query affects {$affected} rows");
     }
 
-    public static function functionNotFound(string $function, ?string $hint = null): self
+    public static function functionNotFound(string $function, ?string $hint = null, string $schema = 'public'): self
     {
-        return new self(404, 'PGRST202', "Could not find the function public.{$function} in the schema cache", null, $hint);
+        return new self(404, 'PGRST202', "Could not find the function {$schema}.{$function} in the schema cache", null, $hint);
     }
 
     /**

@@ -62,7 +62,7 @@ class MagicLinkService
      * The user a still usable token belongs to, without spending it: lets
      * the caller refuse an account (blocked, banned) and keep its link.
      */
-    public function peek(string $plain, string $email, string $type = OneTimeToken::MAGIC_LINK): ?Authenticatable
+    public function peek(string $plain, ?string $email, string $type = OneTimeToken::MAGIC_LINK): ?Authenticatable
     {
         $token = $this->usableToken($plain, $email, $type);
 
@@ -73,7 +73,7 @@ class MagicLinkService
      * Consume the token of the given type (magic link or invitation): the
      * user it belongs to, or null. A token is spent by its first use.
      */
-    public function consume(string $plain, string $email, string $type = OneTimeToken::MAGIC_LINK): ?Authenticatable
+    public function consume(string $plain, ?string $email, string $type = OneTimeToken::MAGIC_LINK): ?Authenticatable
     {
         $token = $this->usableToken($plain, $email, $type);
 
@@ -104,14 +104,22 @@ class MagicLinkService
         return $user;
     }
 
-    private function usableToken(string $plain, string $email, string $type): ?OneTimeToken
+    /**
+     * `$email` null: the link alone identifies the token (supabase-js
+     * `verifyOtp({ token_hash, type })`); 256 random bits, looked up by hash.
+     */
+    private function usableToken(string $plain, ?string $email, string $type): ?OneTimeToken
     {
         $token = OneTimeToken::query()
             ->where('token_hash', hash('sha256', $plain))
             ->where('type', $type)
             ->first();
 
-        if ($token === null || ! $token->isUsable() || strcasecmp((string) $token->relates_to, $email) !== 0) {
+        if ($token === null || ! $token->isUsable()) {
+            return null;
+        }
+
+        if ($email !== null && strcasecmp((string) $token->relates_to, $email) !== 0) {
             return null;
         }
 

@@ -60,6 +60,9 @@ export class MaintenanceService {
   /** The route to go back to when the maintenance is over. */
   returnUrl: string | null = null;
 
+  /** Did the last `refresh()` fail to reach the settings? The banner slows its pace down on it. */
+  refreshFailed = false;
+
   constructor() {
     this.settings.settings$.subscribe((setting) => {
       if (setting?.maintenance) {
@@ -97,9 +100,11 @@ export class MaintenanceService {
   async refresh(): Promise<MaintenanceInfo> {
     try {
       const setting = await firstValueFrom(this.http.get<Setting>(`${environment.apiUrl}/settings`, { context: new HttpContext().set(SILENT_REQUEST, true) }));
+      this.refreshFailed = false;
       this.adopt(setting.maintenance ?? NO_MAINTENANCE);
     } catch {
       // The server cannot be reached: the state stays as it was.
+      this.refreshFailed = true;
     }
     return this.state();
   }

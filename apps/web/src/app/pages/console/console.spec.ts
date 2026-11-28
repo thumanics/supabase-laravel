@@ -8,7 +8,7 @@ import { Router, UrlTree, provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { PageToolbarComponent } from 'src/app/shared/page-toolbar/page-toolbar.component';
-import { ConsoleLoginComponent } from './console-login.component';
+import { ConsoleLoginComponent, isOtpAuthUri } from './console-login.component';
 import { limitsPayload } from './console-project.component';
 import { ConsoleProjectsComponent, statusPill } from './console-projects.component';
 import { knownError } from './console-reauth-dialog.component';
@@ -181,6 +181,8 @@ describe('ConsoleLoginComponent', () => {
     expect(api.login).toHaveBeenCalledWith('root@platform.test', 'secret');
     expect(component.password).toBe('');
     expect(root.querySelector('[data-testid="console-enrollment-secret"]')?.textContent).toContain('JBSWY3DP');
+    // The link opens the authenticator app: Angular must not rewrite it as `unsafe:otpauth:…`.
+    expect(root.querySelector('[data-testid="console-enrollment-link"]')?.getAttribute('href')).toBe('otpauth://totp/x');
 
     component.code = '000000';
     await component.verify();
@@ -188,6 +190,51 @@ describe('ConsoleLoginComponent', () => {
     expect(api.totp).toHaveBeenCalledWith('c1', '000000');
     expect(root.querySelector('[data-testid="console-login-error"]')?.textContent).toContain('platform_console.errors.invalid_code');
     expect(root.querySelector('[data-testid="console-totp-form"]')).not.toBeNull();
+  });
+});
+
+describe('ConsoleLoginComponent, the link to the authenticator app', () => {
+  const enroll = async (uri: string): Promise<HTMLElement> => {
+    const api = { login: jasmine.createSpy('login').and.resolveTo({ data: { challenge: 'c1', enrollment: { secret: 'JBSWY3DP', uri } }, error: null }) };
+    TestBed.configureTestingModule({
+      imports: [ConsoleLoginComponent, TranslateModule.forRoot()],
+      providers: [provideNoopAnimations(), provideRouter([]), { provide: ConsoleService, useValue: api }]
+    });
+    const fixture = TestBed.createComponent(ConsoleLoginComponent);
+    fixture.componentInstance.email = 'root@platform.test';
+    fixture.componentInstance.password = 'secret';
+    await fixture.componentInstance.submit();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  };
+
+  it('only tells an otpauth address from the others by its scheme', () => {
+    expect(isOtpAuthUri('otpauth://totp/Platform:root@platform.test?secret=JBSWY3DP&issuer=Platform')).toBeTrue();
+    expect(isOtpAuthUri('OTPAUTH://totp/x')).toBeTrue();
+    expect(isOtpAuthUri('javascript:alert(1)')).toBeFalse();
+    expect(isOtpAuthUri('https://evil.test/otpauth://totp/x')).toBeFalse();
+    expect(isOtpAuthUri('otpauths://totp/x')).toBeFalse();
+    expect(isOtpAuthUri(' javascript:alert(1)//otpauth://')).toBeFalse();
+    expect(isOtpAuthUri('')).toBeFalse();
+    expect(isOtpAuthUri(undefined)).toBeFalse();
+  });
+
+  it('gives a working link for an otpauth address', async () => {
+    const root = await enroll('otpauth://totp/Platform:root@platform.test?secret=JBSWY3DP&issuer=Platform');
+
+    expect(root.querySelector('[data-testid="console-enrollment-link"]')?.getAttribute('href')).toBe(
+      'otpauth://totp/Platform:root@platform.test?secret=JBSWY3DP&issuer=Platform'
+    );
+  });
+
+  it('gives no link at all for any other address, and still shows the secret', async () => {
+    for (const uri of ['javascript:alert(1)', 'https://evil.test/', 'data:text/html,x']) {
+      const root = await enroll(uri);
+
+      expect(root.querySelector('[data-testid="console-enrollment-link"]')).withContext(uri).toBeNull();
+      expect(root.querySelector('[data-testid="console-enrollment-secret"]')?.textContent).toContain('JBSWY3DP');
+      TestBed.resetTestingModule();
+    }
   });
 });
 

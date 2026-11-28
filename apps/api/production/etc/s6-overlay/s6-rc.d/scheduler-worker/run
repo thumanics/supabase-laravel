@@ -1,17 +1,45 @@
 #!/bin/sh
 
-# Scheduler: one pass every minute. With PROJECTS_MODE=registry the pass is
-# `projects:schedule-run` (the tasks of every active project, each in its own
-# context) instead of `schedule:run`.
+# Scheduler.
+#
+# Single mode: `schedule:work`, Laravel's own loop (one `schedule:run` at the
+# start of every minute). It replaces this shell, so the TERM of s6 reaches
+# PHP directly.
+#
+# PROJECTS_MODE=registry: the pass is `projects:schedule-run` (the tasks of
+# every active project, each in its own context), which has no loop of its
+# own. The loop below starts one pass at the start of every minute (no drift:
+# it sleeps until the next minute, not 60 seconds after the end of the pass)
+# and hands the TERM / INT of s6 to the pass in progress, then waits for it.
 cd /var/www/html
 
-if [ "${PROJECTS_MODE:-single}" = "registry" ]; then
-    command="projects:schedule-run"
-else
-    command="schedule:run"
+if [ "${PROJECTS_MODE:-single}" != "registry" ]; then
+    exec php artisan schedule:work
 fi
 
+child=""
+
+stop() {
+    trap '' TERM INT
+
+    if [ -n "$child" ]; then
+        kill -TERM "$child" 2>/dev/null
+        wait "$child" 2>/dev/null
+    fi
+
+    exit 0
+}
+
+trap stop TERM INT
+
+# Each command runs in the background and is waited for: a signal interrupts
+# `wait` at once, where a foreground command would hold the trap back.
 while true; do
-    php artisan "$command"
-    sleep 60
+    php artisan projects:schedule-run &
+    child=$!
+    wait "$child"
+
+    sleep "$((60 - $(date +%s) % 60))" &
+    child=$!
+    wait "$child"
 done

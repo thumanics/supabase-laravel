@@ -11,14 +11,18 @@ export const settingsResolver: ResolveFn<ResponseGlobalServer> = (
   const settingsService = inject(SettingsService);
   return settingsService.getSettings().pipe(
     map((response: Setting) => {
+      settingsService.loadFailed.set(false);
       if (response) {
         settingsService.setting = response;
       }
         return response;
     }),
     catchError(error => {
+      // The application still renders (with its default name, logo and
+      // theme), but the failure is no longer silent: it is logged and
+      // flagged on the service for whoever shows the settings.
       console.error('Error loading settings:', error);
-      // Return a default or empty response
+      settingsService.loadFailed.set(true);
       return of({ data: [] } as ResponseGlobalServer);
     })
   );

@@ -6,13 +6,17 @@ services:
     expose:
       - "80"
     # Runtime configuration (see nginx/40-app-runtime-env.sh): written to
-    # /env.js and to the CSP connect-src at every container start.
+    # /env.js and to the CSP connect-src at every container start. As soon as
+    # APP_API_URL or APP_PUSHER_HOST has a value, connect-src only allows these
+    # origins (plus APP_CSP_CONNECT_EXTRA): none of the compiled lab hosts.
     environment:
       APP_API_URL: '${APP_API_URL}'
       APP_PUSHER_KEY: '${APP_PUSHER_KEY}'
       APP_PUSHER_HOST: '${APP_PUSHER_HOST}'
       APP_PUSHER_PORT: '${APP_PUSHER_PORT:-}'
       APP_PUSHER_WSS_PORT: '${APP_PUSHER_WSS_PORT:-443}'
+      # pusher (Soketi, default) or phoenix (Supabase Realtime).
+      APP_REALTIME_DRIVER: '${APP_REALTIME_DRIVER:-}'
       APP_CSP_CONNECT_EXTRA: '${APP_CSP_CONNECT_EXTRA:-}'
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/health"]

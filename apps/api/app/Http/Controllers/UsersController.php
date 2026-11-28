@@ -121,7 +121,12 @@ class UsersController extends Controller
      */
     public function collectionResponse($entities): ResourceCollection
     {
-        User::preloadStorageObjects($entities instanceof Paginator ? $entities->getCollection() : $entities);
+        $users = $entities instanceof Paginator ? $entities->getCollection() : $entities;
+        User::preloadStorageObjects($users);
+        // The legacy photo (media library): one query for the page.
+        if ($users instanceof Collection) {
+            $users->loadMissing('media');
+        }
 
         return parent::collectionResponse($entities);
     }
@@ -129,6 +134,7 @@ class UsersController extends Controller
     public function entityResponse(Model $entity): JsonResource
     {
         User::preloadStorageObjects([$entity]);
+        $entity->loadMissing('media');
 
         return parent::entityResponse($entity);
     }
@@ -761,7 +767,7 @@ class UsersController extends Controller
                 $storedFileName
             );
 
-            ProcessUserFiles::dispatch($user, $collection, $temporaryDirectoryDisk);
+            ProcessUserFiles::dispatch($user, $collection, $temporaryDirectoryDisk, $storedFileName);
             \Log::info("Photo uploaded for user: {$user->id} - Filename: {$storedFileName}");
         }
     }

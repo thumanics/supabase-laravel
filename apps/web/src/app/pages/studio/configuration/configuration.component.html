@@ -57,6 +57,9 @@
                       {{ 'studio_configuration.source.' + (isReset(item.key) ? 'default' : item.source) | translate }}
                     </span>
                     {{ 'studio_configuration.effect.' + item.effect | translate }}
+                    @if (item.locked) {
+                      · <span [attr.data-testid]="'locked-' + item.key">{{ 'studio_configuration.locked' | translate }}</span>
+                    }
                     @if (isReset(item.key)) {
                       · {{ 'studio_configuration.reset_pending' | translate }}
                     } @else if (item.source === 'studio') {
@@ -113,6 +116,9 @@
                       {{ 'studio_configuration.source.' + (isReset(item.key) ? 'default' : item.source) | translate }}
                     </span>
                     {{ 'studio_configuration.effect.' + item.effect | translate }}
+                    @if (item.locked) {
+                      · <span [attr.data-testid]="'locked-' + item.key">{{ 'studio_configuration.locked' | translate }}</span>
+                    }
                     @if (isReset(item.key)) {
                       · {{ 'studio_configuration.reset_pending' | translate }}
                     } @else if (item.source === 'studio') {

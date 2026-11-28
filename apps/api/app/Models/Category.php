@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
@@ -18,12 +20,12 @@ class Category extends Model
         'position_reference_id' => 'integer',
     ];
 
-    public function menus()
+    public function menus(): HasMany
     {
         return $this->hasMany(Menu::class);
     }
 
-    public function positionReference()
+    public function positionReference(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'position_reference_id');
     }

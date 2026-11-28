@@ -72,7 +72,7 @@ so there is no npm command to run and no file to commit when a module is added.
 
 ### Guards / interceptors
 
-- Guards (`src/app/guards/`): `auth.guard` (also exports `saveReturnUrl`/`getAndClearRedirectUrl` for post-login redirect via `localStorage.returnUrl`), `otp.guard`, `menu.guard`, `permission.guard`, `module-enabled.guard`, `no-auth.guard`. All are functional `CanActivateFn`s using `inject()` — match this pattern when adding new guards.
+- Guards (`src/app/guards/`): `auth.guard` (also exports `saveReturnUrl`/`getAndClearRedirectUrl` for post-login redirect via `sessionStorage.returnUrl`, kept per tab), `otp.guard`, `menu.guard`, `permission.guard`, `module-enabled.guard`, `no-auth.guard`. All are functional `CanActivateFn`s using `inject()` — match this pattern when adding new guards.
 - HTTP interceptors are functional (`HttpInterceptorFn`), listed in order in `src/app/interceptors/index.ts` (`httpInterceptors`) and registered with `provideHttpClient(withXhr(), withInterceptors(httpInterceptors))` in `app.config.ts` (the specs that need them do the same):
   - `jwtInterceptor` — on first request, primes Sanctum CSRF via `AuthService.getCsrfToken()` (`CsrfCookiePrimer`, root service holding the shared call), then stamps every request with `withCredentials: true`, `Accept-Language`, and `X-XSRF-TOKEN` read from the `XSRF-TOKEN` cookie.
   - `errorInterceptor` — routes every failed response through `SessionErrorHandler` (root service: blocked account, OTP pending, expired session; its "handle once" flags live for the whole app).

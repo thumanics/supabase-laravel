@@ -55,6 +55,7 @@ return [
     'log_drain_url_credentials' => 'The address must hold no credentials (use the secret fields).',
     'log_drain_url_unresolved' => 'The host name does not resolve to an IP address.',
     'log_drain_url_forbidden' => 'This address (link-local or cloud metadata) is always refused.',
+    'platform_settings_reserved' => 'This setting belongs to the platform: it cannot be changed from a project.',
     'platform_settings_secret_again' => 'The address changes: type the password again, it is never sent to an address it was not typed for.',
     'log_drain_url_private' => 'This address is on a private network: STUDIO_LOG_DRAINS_ALLOW_PRIVATE is off.',
     'feature_not_switchable' => 'This module is not set here: a core module is always on, SMS, passkey and SSO sign-in are set in Authentication.',

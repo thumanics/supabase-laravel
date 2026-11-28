@@ -52,7 +52,8 @@ export const REALTIME_ECHO = new InjectionToken<Echo<'pusher'>>('REALTIME_ECHO',
 });
 
 /**
- * `environment.realtime_driver` ('pusher' by default, or 'phoenix'). A value
+ * `environment.realtime_driver` ('pusher' by default, or 'phoenix'; in the
+ * image it comes from the container variable `APP_REALTIME_DRIVER`). A value
  * kept in localStorage under `realtime_driver` wins, to try the other server
  * on one browser without a build.
  */

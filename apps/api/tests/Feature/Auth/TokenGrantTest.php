@@ -64,7 +64,7 @@ class TokenGrantTest extends AuthTestCase
         $device = $this->tokenDevice($login['token']);
 
         $this->send($device, 'GET', '/api/user-menus')->assertOk();
-        $this->send($device, 'GET', '/auth/v1/user')->assertOk()->assertJsonPath('user.email', $user->email);
+        $this->send($device, 'GET', '/auth/v1/user')->assertOk()->assertJsonPath('email', $user->email);
 
         [$h, $p, $s] = explode('.', $login['token']);
         $forgedPayload = rtrim(strtr(base64_encode(json_encode(array_merge(

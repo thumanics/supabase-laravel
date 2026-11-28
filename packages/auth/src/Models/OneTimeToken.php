@@ -23,6 +23,9 @@ class OneTimeToken extends Model
 
     public const INVITE = 'invite';
 
+    /** Confirms a new e-mail address: `relates_to` is that address. */
+    public const EMAIL_CHANGE = 'email_change';
+
     protected $table = 'auth_one_time_tokens';
 
     protected $guarded = [];

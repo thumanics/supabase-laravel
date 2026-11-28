@@ -2,13 +2,12 @@
 
 namespace App\Notifications;
 
+use App\Http\Controllers\GenerateLinkController;
 use App\Services\Mail\MailTemplates;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\URL;
 
 class VerifyEmailNotification extends VerifyEmail implements ShouldQueue
 {
@@ -29,17 +28,12 @@ class VerifyEmailNotification extends VerifyEmail implements ShouldQueue
     }
 
     /**
-     * Get the verification URL for the given notifiable.
+     * The same link as the one sent at sign-up (route `email.verify`, bound
+     * to the address and the verification nonce of the account): there is no
+     * `verification.verify` route in this application.
      */
     protected function verificationUrl($notifiable)
     {
-        return URL::temporarySignedRoute(
-            'verification.verify',
-            Carbon::now()->addMinutes(Config::get('auth.verification.expire', 60)),
-            [
-                'id' => $notifiable->getKey(),
-                'hash' => sha1($notifiable->getEmailForVerification()),
-            ]
-        );
+        return GenerateLinkController::emailVerificationUrl($notifiable);
     }
 }

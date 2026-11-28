@@ -165,6 +165,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Rate limits
+    |--------------------------------------------------------------------------
+    | POST /recover and /resend (counted together), then /otp with an e-mail
+    | and /magiclink (counted together): requests one address may send per
+    | hour, whatever the e-mail it names. It comes on top of the limits per
+    | address and e-mail. Behind a proxy, the address is the visitor's only
+    | when the proxy is trusted (TRUSTED_PROXIES of the application).
+    */
+    'rate_limits' => [
+        'mails_per_ip_per_hour' => (int) env('AUTH_MAILS_PER_IP_PER_HOUR', 20),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Have I Been Pwned (k-anonymity)
     |--------------------------------------------------------------------------
     */
@@ -196,6 +210,21 @@ return [
         'ttl_minutes' => 15,
         // Front-end page that reads the token and calls POST /auth/v1/verify.
         'redirect' => env('AUTH_MAGIC_LINK_REDIRECT', rtrim((string) env('FRONTEND_URL', 'http://localhost:4200'), '/').'/auth/magic-link'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Change of e-mail address (updateUser({ email }))
+    |--------------------------------------------------------------------------
+    | PUT /auth/v1/user with a new address e-mails a single-use link to THAT
+    | address; the account keeps its address until POST /auth/v1/verify
+    | (`type=email_change`) confirms the new one. The `redirect_to` a client
+    | sends is never put in an e-mail: the link always opens `redirect`.
+    */
+    'email_change' => [
+        'ttl_minutes' => (int) env('AUTH_EMAIL_CHANGE_TTL_MINUTES', 60),
+        // Front-end page that reads the token and calls POST /auth/v1/verify.
+        'redirect' => env('AUTH_EMAIL_CHANGE_REDIRECT', rtrim((string) env('FRONTEND_URL', 'http://localhost:4200'), '/').'/auth/email-change'),
     ],
 
     /*

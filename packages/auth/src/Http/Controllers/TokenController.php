@@ -73,6 +73,7 @@ class TokenController extends Controller
         $session = $this->sessions->start($request, $user, [
             'kind' => AuthSession::KIND_TOKEN,
             'device_name' => $request->input('device_name'),
+            'method' => 'password',
         ]);
 
         $tokens = $this->tokens->issue($session, $user);
@@ -93,7 +94,12 @@ class TokenController extends Controller
                 return response()->json(['message' => $e->getMessage(), 'code' => AccountBan::CODE, 'banned_until' => $e->bannedUntil], 403);
             }
 
-            return $this->error($e->getMessage(), 'invalid_grant', $e->reason === 'reused' ? 401 : 400);
+            // `code` stays `invalid_grant`; the GoTrue code says which case it is.
+            return $this->error($e->getMessage(), 'invalid_grant', $e->reason === 'reused' ? 401 : 400, match ($e->reason) {
+                'reused' => 'refresh_token_already_used',
+                'expired', 'session_ended' => 'session_expired',
+                default => 'refresh_token_not_found',
+            });
         }
 
         return response()->json($tokens);

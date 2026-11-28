@@ -5,14 +5,24 @@ import { ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { AUTHORIZATION_PARAMS, AuthorizationParams, ConsentContext, OAuthService } from '../oauth.service';
 
+/** The hosts of the machine itself: the only ones a client may be sent back to over plain http. */
+const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
 /**
- * Where the client may be sent back: an http(s) address only (the API sends
- * the redirect_uri the client registered, never anything else).
+ * Where the client may be sent back: an https address, or an http one on the
+ * machine itself (a native or command-line client listening on a loopback
+ * port, RFC 8252). Anything else is refused, plain http to another host
+ * included: the authorization code would travel in clear. The API sends the
+ * redirect_uri the client registered, never anything else; this is the last
+ * check before the browser leaves.
  */
 export function isSafeRedirect(url: string): boolean {
   try {
-    const { protocol } = new URL(url);
-    return protocol === 'https:' || protocol === 'http:';
+    const { protocol, hostname } = new URL(url);
+    if (protocol === 'https:') {
+      return true;
+    }
+    return protocol === 'http:' && LOOPBACK_HOSTS.includes(hostname.toLowerCase());
   } catch {
     return false;
   }

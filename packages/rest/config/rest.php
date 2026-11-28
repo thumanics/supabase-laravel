@@ -88,10 +88,56 @@ return [
     'read_primary_after_write_seconds' => (int) env('REST_READ_PRIMARY_AFTER_WRITE_SECONDS', 5),
 
     /*
+    | `statement_timeout` (milliseconds) of the transaction every request of
+    | the Data API runs in, tables and functions, on the primary and on the
+    | replica (PostgreSQL only; `set local`, so nothing stays on the
+    | connection). The filters run what the client wrote (`match`, `fts`,
+    | embeds): past this time PostgreSQL cancels the statement and the
+    | request answers 57014. 0: no limit (the one of the database role, if
+    | any, applies).
+    */
+    'statement_timeout_ms' => (int) env('REST_STATEMENT_TIMEOUT_MS', 8000),
+
+    /*
     | Upper bound of rows per response (PostgREST's db-max-rows), applied
     | together with the controller's Orion maxLimit(). null: no global bound.
     */
     'max_rows' => 1000,
+
+    /*
+    | Schemas a request may address with `Accept-Profile` (GET, HEAD) or
+    | `Content-Profile` (other verbs), the first one being the default. The
+    | header only chooses among the tables and functions declared below
+    | (their `schema` option, the default schema when absent); another
+    | schema answers 406 (PGRST106).
+    */
+    'schemas' => ['public'],
+
+    /*
+    | SQL functions served at /{prefix}/rpc/{name}. Like the tables, exposure
+    | is opt-in: a function that is not listed answers 404 (PGRST202).
+    |
+    |   'search_posts' => [
+    |       'arguments' => ['term' => 'text', 'tags' => 'text[]', 'max'],
+    |                                      // names, optionally `name => SQL type`
+    |       'optional' => ['max'],         // arguments with a DEFAULT
+    |       'volatility' => 'stable',      // 'volatile' (default): POST only;
+    |                                      // 'stable' | 'immutable': GET too
+    |       'returns' => 'setof',          // 'scalar' (default) | 'setof' | 'void'
+    |       'columns' => ['id', 'title'],  // setof: columns `select=`, the
+    |                                      // filters and `order=` may name
+    |       'public' => false,             // true: callable without an account (role anon)
+    |       'schema' => 'public',          // one of `schemas`
+    |   ],
+    |
+    | A call runs under the caller's role (`rls_middleware`): SECURITY
+    | INVOKER functions obey Row Level Security, and the role needs EXECUTE
+    | on the function. Without a switched role the call is refused, unless
+    | the entry says 'role_switch' => false (the function then runs under
+    | the role the application connects with: reserve it to functions that
+    | are safe for every caller).
+    */
+    'functions' => [],
 
     /*
     | OpenAPI document served at GET /{prefix}/ (PostgREST's root endpoint):

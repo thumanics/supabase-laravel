@@ -1,12 +1,28 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { knownError } from './console-reauth-dialog.component';
 import { ConsoleChallenge, ConsoleService } from './console.service';
+
+/**
+ * Is this the address an authenticator app opens (`otpauth://totp/…`)? The
+ * scheme must be exactly `otpauth:`: nothing else is ever trusted as a link.
+ */
+export function isOtpAuthUri(uri: unknown): uri is string {
+  if (typeof uri !== 'string') {
+    return false;
+  }
+  try {
+    return new URL(uri).protocol === 'otpauth:';
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Sign-in of a platform administrator: password, then the code of the
@@ -29,7 +45,9 @@ import { ConsoleChallenge, ConsoleService } from './console.service';
               @if (pending.enrollment; as enrollment) {
                 <p class="sp-note" data-testid="console-enrollment">{{ 'platform_console.login.enroll_lead' | translate }}</p>
                 <code class="sp-mono break-all" data-testid="console-enrollment-secret">{{ enrollment.secret }}</code>
-                <a class="sp-link" [href]="enrollment.uri">{{ 'platform_console.login.enroll_open' | translate }}</a>
+                @if (enrollmentLink(); as link) {
+                  <a class="sp-link" data-testid="console-enrollment-link" [href]="link">{{ 'platform_console.login.enroll_open' | translate }}</a>
+                }
               } @else {
                 <p class="sp-muted">{{ 'platform_console.login.code_lead' | translate }}</p>
               }
@@ -69,11 +87,22 @@ import { ConsoleChallenge, ConsoleService } from './console.service';
 export class ConsoleLoginComponent {
   private readonly api = inject(ConsoleService);
   private readonly router = inject(Router);
+  private readonly sanitizer = inject(DomSanitizer);
 
   email = '';
   password = '';
   code = '';
   readonly challenge = signal<ConsoleChallenge | null>(null);
+  /**
+   * The link that opens the authenticator app. Angular rewrites an `otpauth:`
+   * address bound to `href` as `unsafe:otpauth:…` (a link that opens nothing),
+   * so it is marked as trusted, but only once its scheme is checked: any
+   * other address gives no link at all (the secret stays readable above).
+   */
+  readonly enrollmentLink = computed<SafeUrl | null>(() => {
+    const uri = this.challenge()?.enrollment?.uri;
+    return isOtpAuthUri(uri) ? this.sanitizer.bypassSecurityTrustUrl(uri) : null;
+  });
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
 

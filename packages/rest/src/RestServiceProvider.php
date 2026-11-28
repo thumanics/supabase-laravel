@@ -12,9 +12,11 @@ use SupabaseLaravel\Rest\Http\Controllers\RestController;
 use SupabaseLaravel\Rest\Http\Controllers\RpcController;
 use SupabaseLaravel\Rest\Http\Middleware\FormatRestErrors;
 use SupabaseLaravel\Rest\Http\Middleware\OptionalAuthentication;
+use SupabaseLaravel\Rest\Http\Profile;
 use SupabaseLaravel\Rest\Orion\GatewayFactory;
 use SupabaseLaravel\Rest\Registry\ResourceRegistry;
 use SupabaseLaravel\Rest\Replica\ReadReplica;
+use SupabaseLaravel\Rest\Rpc\FunctionRegistry;
 use SupabaseLaravel\Rest\Schema\DatabaseSchema;
 use SupabaseLaravel\Rest\Support\SchemaInspector;
 
@@ -26,6 +28,10 @@ class RestServiceProvider extends ServiceProvider
 
         $this->app->singleton(ResourceRegistry::class, fn (): ResourceRegistry => new ResourceRegistry(
             (array) config('rest.resources', []),
+        ));
+        $this->app->singleton(FunctionRegistry::class, fn (): FunctionRegistry => new FunctionRegistry(
+            (array) config('rest.functions', []),
+            Profile::schemas(),
         ));
         $this->app->scoped(SchemaInspector::class);
         $this->app->scoped(DatabaseSchema::class);
@@ -53,20 +59,22 @@ class RestServiceProvider extends ServiceProvider
     }
 
     /**
-     * Public tables get their own routes (registered first, constrained to
-     * their names) so they can skip authentication; every other name goes
-     * through the authenticated routes and answers 404 when not exposed.
+     * Public tables and functions get their own routes (registered first,
+     * constrained to their names) so they can skip authentication; every
+     * other name goes through the authenticated routes and answers 404
+     * when not exposed.
      */
     private function registerRoutes(Router $router): void
     {
         $publicTables = $this->app->make(ResourceRegistry::class)->publicTables();
+        $publicFunctions = $this->app->make(FunctionRegistry::class)->publicNames();
         $rls = (array) config('rest.rls_middleware', []);
 
         $router->group([
             'prefix' => config('rest.prefix', 'rest/v1'),
             'middleware' => (array) config('rest.middleware', []),
             'as' => 'rest.',
-        ], function (Router $router) use ($publicTables, $rls): void {
+        ], function (Router $router) use ($publicTables, $publicFunctions, $rls): void {
             // OpenAPI document (PostgREST's root endpoint). Optional
             // authentication, and no RLS: it reads information_schema as the
             // tables' owner, then keeps the tables the caller may list.
@@ -89,14 +97,25 @@ class RestServiceProvider extends ServiceProvider
                     ->name('tables.policies');
             });
 
-            if ($publicTables !== []) {
+            if ($publicTables !== [] || $publicFunctions !== []) {
                 $router->group([
                     'middleware' => [...(array) config('rest.public_middleware', []), ...$rls],
                     'as' => 'public.',
-                ], function (Router $router) use ($publicTables): void {
-                    $pattern = implode('|', array_map(fn (string $table): string => preg_quote($table, '/'), $publicTables));
-                    $this->rpcRoutes($router, 'publicFunction', RpcController::MATCH_PREFIX.'(?:'.$pattern.')');
-                    $this->tableRoutes($router, 'publicTable', $pattern);
+                ], function (Router $router) use ($publicTables, $publicFunctions): void {
+                    $quote = fn (string $name): string => preg_quote($name, '/');
+                    $tables = implode('|', array_map($quote, $publicTables));
+
+                    // The declared public functions and the virtual
+                    // match_{table} of the public tables, nothing else.
+                    $functions = array_map($quote, $publicFunctions);
+                    if ($publicTables !== []) {
+                        $functions[] = RpcController::MATCH_PREFIX.'(?:'.$tables.')';
+                    }
+                    $this->rpcRoutes($router, 'publicFunction', implode('|', $functions));
+
+                    if ($publicTables !== []) {
+                        $this->tableRoutes($router, 'publicTable', $tables);
+                    }
                 });
             }
 
@@ -110,13 +129,17 @@ class RestServiceProvider extends ServiceProvider
     }
 
     /**
-     * `POST rpc/{function}` (the virtual `match_{table}` functions),
-     * registered before the table routes: `rpc/x` has two segments and
-     * never matches `{table}`, and PostgREST reserves the name as well.
+     * `rpc/{function}`: POST (the functions of `rest.functions` and the
+     * virtual `match_{table}`) and GET/HEAD (the stable and immutable
+     * functions), registered before the table routes: `rpc/x` has two
+     * segments and never matches `{table}`, and PostgREST reserves the
+     * name as well. The pattern is anchored by the router: a name with a
+     * dot or a schema never reaches the controller.
      */
     private function rpcRoutes(Router $router, string $parameter, string $pattern): void
     {
         $router->post('rpc/{'.$parameter.'}', RpcController::class)->where($parameter, $pattern)->name('rpc');
+        $router->get('rpc/{'.$parameter.'}', RpcController::class)->where($parameter, $pattern)->name('rpc.read');
     }
 
     private function tableRoutes(Router $router, string $parameter, string $pattern): void
@@ -126,6 +149,7 @@ class RestServiceProvider extends ServiceProvider
         $router->get($uri, [RestController::class, 'read'])->where($parameter, $pattern)->name('read');
         $router->post($uri, [RestController::class, 'insert'])->where($parameter, $pattern)->name('insert');
         $router->patch($uri, [RestController::class, 'update'])->where($parameter, $pattern)->name('update');
+        $router->put($uri, [RestController::class, 'replace'])->where($parameter, $pattern)->name('replace');
         $router->delete($uri, [RestController::class, 'delete'])->where($parameter, $pattern)->name('delete');
     }
 }

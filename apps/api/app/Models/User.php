@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Helpers\MediaUrl;
 use App\Http\Resources\CountryResource;
 use App\Http\Resources\LanguageResource;
 use App\Http\Resources\UsersResource;
@@ -15,13 +16,16 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\MediaLibrary\HasMedia; // AJOUTER CECI
 use Spatie\MediaLibrary\InteractsWithMedia; // AJOUTER CECI
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Traits\HasRoles;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
@@ -74,6 +78,11 @@ class User extends Authenticatable implements HasMedia, LinksStorageObjects, Mus
     protected $hidden = [
         'password',
         'remember_token',
+        // packages/auth: served as `user_metadata` / `app_metadata` by /auth/v1 only.
+        'raw_user_meta_data',
+        'raw_app_meta_data',
+        // Secret of the e-mail verification link (EmailVerifyController).
+        'email_verification_nonce',
     ];
 
     /**
@@ -92,6 +101,9 @@ class User extends Authenticatable implements HasMedia, LinksStorageObjects, Mus
             // packages/auth: temporary ban and invitation (administrative columns).
             'banned_until' => 'datetime',
             'invited_at' => 'datetime',
+            // packages/auth: never fillable, written with forceFill.
+            'raw_user_meta_data' => 'array',
+            'raw_app_meta_data' => 'array',
         ];
     }
 
@@ -118,7 +130,7 @@ class User extends Authenticatable implements HasMedia, LinksStorageObjects, Mus
         return $this->first_name ?? $this->last_name ?? null;
     }
 
-    public function country()
+    public function country(): BelongsTo
     {
         return $this->belongsTo(Country::class);
     }
@@ -171,21 +183,26 @@ class User extends Authenticatable implements HasMedia, LinksStorageObjects, Mus
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('profils')
-            ->acceptsMimeTypes(['image/png', 'image/jpg', 'image/jpeg'])
+            ->acceptsMimeTypes(['image/png', 'image/jpg', 'image/jpeg', 'image/gif', 'image/webp'])
             ->singleFile()
             ->useDisk('profils');
     }
 
-    // app/Models/User.php
+    /**
+     * The URL of the profile photo kept by the media library, signed when it
+     * is read: the column only holds the URL of the last upload, which
+     * expires (a signed link of a private bucket). An account without a photo
+     * costs no query; a listing preloads `media` (UsersController).
+     */
     public function getPhotoAttribute($value)
     {
-        if (! $this->relationLoaded('media') || ! $this->hasMedia('profils')) {
-            return $value;
+        if ($value === null && ! $this->relationLoaded('media')) {
+            return null;
         }
 
         $media = $this->getFirstMedia('profils');
 
-        return $media->getUrl();
+        return $media instanceof Media ? MediaUrl::of($media) : $value;
     }
 
     // app/Models/User.php
@@ -343,6 +360,12 @@ class User extends Authenticatable implements HasMedia, LinksStorageObjects, Mus
         static::updating(function (User $user): void {
             if ($user->isDirty('email') && ! $user->isDirty('email_verified_at') && auth()->id() === $user->getKey()) {
                 $user->email_verified_at = null;
+                // The links sent to the previous address die with it
+                // (EmailVerifyController looks the account up by this nonce;
+                // a link is bound to the sha1 of its address anyway). The
+                // uuid is the identity of the account (`sub` of its tokens
+                // with AUTH_JWT_SUBJECT=uuid): it is never replaced.
+                $user->email_verification_nonce = Str::random(40);
             }
 
             // A new phone number is not a proven one: sign-in by text

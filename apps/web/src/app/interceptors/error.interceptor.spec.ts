@@ -114,6 +114,49 @@ describe('errorInterceptor: offline', () => {
     });
   });
 
+  describe('the technical text of a server failure', () => {
+    const sql =
+      'SQLSTATE[42703]: Undefined column: 7 ERROR: column "auth_method" does not exist (Connection: pgsql, Host: 10.0.0.5, Port: 5433, Database: app, SQL: insert into "auth_sessions" ...)';
+
+    type Failure = { status: number; error: Record<string, unknown> };
+    const failure = (url: string, body: string | Record<string, unknown>, status: number): Promise<Failure> => {
+      const result = firstValueFrom(http.post(url, {})).then(
+        () => ({ status: 200, error: {} }),
+        (error: Failure) => error
+      );
+      controller.expectOne(url).flush(body, { status, statusText: 'Error' });
+      return result;
+    };
+
+    it('never reaches the caller: the message becomes the generic one, the debug fields go, the status stays', async () => {
+      const error = await failure('/api/login', { message: sql, exception: 'Illuminate\\Database\\QueryException', file: '/var/www/x.php', line: 12, trace: [] }, 500);
+
+      expect(error.status).toBe(500);
+      expect(error.error).toEqual({ message: 'global.server_error' });
+      expect(JSON.stringify(error.error)).not.toContain('SQLSTATE');
+    });
+
+    it('is also caught when it comes with another status, and the codes of the answer are kept', async () => {
+      const error = await failure('/auth/v1/token', { message: sql, code: 'unexpected_failure' }, 422);
+
+      expect(error.error).toEqual({ message: 'global.server_error', code: 'unexpected_failure' });
+    });
+
+    it('replaces the "Server Error" of a production answer and an HTML page', async () => {
+      expect((await failure('/api/settings', { message: 'Server Error' }, 500)).error).toEqual({ message: 'global.server_error' });
+      expect((await failure('/api/settings', '<html>Whoops</html>', 502)).error).toEqual({ message: 'global.server_error' });
+    });
+
+    it('leaves a meaningful message alone, and the answers of another host', async () => {
+      expect((await failure('/rest/v1/notes', { code: '23505', message: 'duplicate key value violates unique constraint "notes_pkey"' }, 409)).error).toEqual({
+        code: '23505',
+        message: 'duplicate key value violates unique constraint "notes_pkey"'
+      });
+      expect((await failure('/api/users', { message: 'The email has already been taken.' }, 422)).error).toEqual({ message: 'The email has already been taken.' });
+      expect((await failure('https://evil.example/x', { message: sql }, 500)).error).toEqual({ message: sql });
+    });
+  });
+
   it('still signs out on a 401 of the server (control)', () => {
     http.get('/data').subscribe({ error: () => undefined });
     controller.expectOne('/data').flush({}, { status: 401, statusText: 'Unauthorized' });

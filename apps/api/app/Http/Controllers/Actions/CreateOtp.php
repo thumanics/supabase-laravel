@@ -84,10 +84,10 @@ class CreateOtp
     {
         return DB::transaction(function () use ($user, $remember) {
             // Récupérer la configuration
-            $length = config('otpz.otp.length', 5); // 🔹 Nombre de chiffres du code OTP
+            $length = (int) config('otpz.otp.length', 6); // 🔹 Nombre de chiffres du code OTP
             $numeric = config('otpz.otp.numeric', true);
 
-            // Toujours générer un OTP numérique de 5 chiffres
+            // Toujours générer un OTP numérique de $length chiffres
             $code = (string) random_int(10 ** ($length - 1), 10 ** $length - 1);
 
             // Invalider les OTPs actifs existants

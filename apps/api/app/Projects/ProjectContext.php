@@ -20,7 +20,8 @@ use Throwable;
  * pgsql_read, pgsql_log are rewritten in place, so every piece of code that
  * names them follows), the key prefix of the cache stores (hence sessions and
  * rate limiters), the root of the local disks, the CORS origins, the Sanctum
- * stateful domains, the token issuer, the settings stored in the project and
+ * stateful domains, the token issuer, the settings stored in the project
+ * (but the ones reserved to the installation, PlatformSettings::RESERVED) and
  * the per-process caches that hold what was read from its database. run() /
  * leave() put everything back, also when the callback throws.
  *
@@ -134,6 +135,7 @@ class ProjectContext
             $this->applyRealtime($project);
             $this->resetProcessState();
             $this->applyLimits($project);
+            $this->reserveSettings($project);
 
             try {
                 $this->applySettings();
@@ -417,6 +419,17 @@ class ProjectContext
 
         $storage = $project->limits['max_storage_bytes'] ?? null;
         $this->config->set('supabase-storage.max_total_bytes', is_int($storage) ? $storage : null);
+    }
+
+    /**
+     * A hosted project never overrides the settings that say where the
+     * server may connect (PlatformSettings::RESERVED): set before its
+     * settings are read, and read by every later apply() of the request or
+     * the job. Plain configuration: restored when the project is left.
+     */
+    private function reserveSettings(Project $project): void
+    {
+        $this->config->set('projects.reserved_settings', ! $this->isInstallation($project));
     }
 
     /**

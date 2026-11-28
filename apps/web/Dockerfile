@@ -37,6 +37,9 @@ RUN rm -f /etc/nginx/conf.d/default.conf
 # every container start by 40-app-runtime-env.sh, which also writes env.js
 # (API URL, Soketi) from the APP_* environment variables.
 COPY nginx/nginx.conf /etc/nginx/app/default.conf.template
+# The security headers (CSP included), rendered by the same script and
+# included by every location that declares a header of its own.
+COPY nginx/security-headers.conf /etc/nginx/app/security-headers.conf.template
 COPY --chmod=755 nginx/40-app-runtime-env.sh /docker-entrypoint.d/40-app-runtime-env.sh
 
 # Copy built application from builder stage

@@ -45,4 +45,34 @@ final class LogicGroup
     {
         return $this->children === [];
     }
+
+    /**
+     * True when a condition of this group, at any depth, uses an operator
+     * Orion does not know.
+     */
+    public function hasExtended(): bool
+    {
+        foreach ($this->children as $child) {
+            if ($child instanceof Condition ? $child->isExtended() : $child->hasExtended()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Groups nested in this one, itself included (Orion's "nested depth").
+     */
+    public function depth(): int
+    {
+        $depth = 0;
+        foreach ($this->children as $child) {
+            if ($child instanceof self) {
+                $depth = max($depth, $child->depth());
+            }
+        }
+
+        return $depth + 1;
+    }
 }

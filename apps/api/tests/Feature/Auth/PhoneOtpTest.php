@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Studio\LogDrains\HostResolver;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Laravel\Sanctum\Sanctum;
 use SupabaseLaravel\Auth\Contracts\SmsSender;
 use SupabaseLaravel\Auth\Services\Sms\AndroidGatewaySmsSender;
 use SupabaseLaravel\Auth\Services\Sms\TwilioSmsSender;
@@ -103,14 +102,15 @@ class PhoneOtpTest extends AuthTestCase
     public function test_a_signed_in_account_verifies_its_number_and_a_new_number_is_unverified_again(): void
     {
         $user = $this->account('+33655555555', verified: false);
-        Sanctum::actingAs($user);
+        // A real session, just opened: /phone/verify needs a recent authentication (auth.reauth).
+        $device = $this->tokenDevice($this->tokenLogin($user)['token']);
 
-        $this->postJson('/auth/v1/phone/challenge')->assertOk();
-        $this->postJson('/auth/v1/phone/verify', ['token' => '000000'])->assertUnauthorized();
+        $this->send($device, 'POST', '/auth/v1/phone/challenge')->assertOk();
+        $this->send($device, 'POST', '/auth/v1/phone/verify', ['token' => '000000'])->assertUnauthorized();
         $this->assertNull($user->fresh()->phone_verified_at);
 
-        $this->postJson('/auth/v1/phone/challenge')->assertOk();
-        $this->postJson('/auth/v1/phone/verify', ['token' => $this->lastCode()])->assertOk()->assertJsonPath('phone_verified', true);
+        $this->send($device, 'POST', '/auth/v1/phone/challenge')->assertOk();
+        $this->send($device, 'POST', '/auth/v1/phone/verify', ['token' => $this->lastCode()])->assertOk()->assertJsonPath('phone_verified', true);
         $this->assertNotNull($user->fresh()->phone_verified_at);
 
         $user->fresh()->update(['phone' => '+33666666666']);
@@ -129,6 +129,8 @@ class PhoneOtpTest extends AuthTestCase
 
     public function test_the_android_gateway_driver_posts_the_message_to_the_phone(): void
     {
+        // The installation allows private networks here (STUDIO_LOG_DRAINS_ALLOW_PRIVATE, off by default).
+        config(['studio.log_drains.allow_private_networks' => true]);
         // No real DNS in tests: every name resolves to a public address.
         $this->app->instance(HostResolver::class, new class implements HostResolver
         {

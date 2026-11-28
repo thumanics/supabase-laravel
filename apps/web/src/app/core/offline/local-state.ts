@@ -17,10 +17,11 @@ export const PERSONAL_STORAGE_KEYS: readonly string[] = [
  * account. A key that is in neither list is a decision somebody has to make (the test enumerates what remains).
  *  - `locale`: the language; `realtime_driver`, `api_url`: developer overrides;
  *  - `pending_signout_at`: the sign-out the server has not heard of (it MUST stay);
- *  - `returnUrl`: the path to come back to after the next sign-in (a path, no data);
  *  - `timeLeft`: the countdown of the one-time-code page (a number).
+ * The return URL of the sign-in (`returnUrl`) is not here: it lives in `sessionStorage`, with the tab
+ * (guards/auth.guard.ts).
  */
-export const LOCAL_STORAGE_ALLOW_LIST: readonly string[] = ['locale', 'realtime_driver', 'api_url', 'pending_signout_at', 'returnUrl', 'timeLeft'];
+export const LOCAL_STORAGE_ALLOW_LIST: readonly string[] = ['locale', 'realtime_driver', 'api_url', 'pending_signout_at', 'timeLeft'];
 
 /** Removes the personal keys from `localStorage` and `sessionStorage` (each may be unavailable). */
 export function clearPersonalStorage(): void {

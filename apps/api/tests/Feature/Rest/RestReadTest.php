@@ -170,10 +170,12 @@ class RestReadTest extends RestTestCase
 
     public function test_unsupported_syntax_is_reported(): void
     {
-        $this->rest('GET', 'categories?name=fts.alpha')->assertStatus(400)->assertJsonPath('code', 'PGRST100');
+        $this->rest('GET', 'categories?name=eq(any).{Alpha}')->assertStatus(400)->assertJsonPath('code', 'PGRST100');
         $this->rest('GET', 'categories?name=Alpha')->assertStatus(400)->assertJsonPath('code', 'PGRST100');
-        $this->rest('GET', 'categories?menus.name=eq.x')->assertStatus(400)->assertJsonPath('code', 'PGRST100');
-        $this->rest('GET', 'categories?select=id,menus!inner(name)')->assertStatus(400)->assertJsonPath('code', 'PGRST100');
+        $this->rest('GET', 'categories?select=id,...menus(name)')->assertStatus(400)->assertJsonPath('code', 'PGRST100');
+        $this->rest('GET', 'categories?select=id,menus(name)&menus.offset=1')->assertStatus(400)->assertJsonPath('code', 'PGRST100');
+        // A filter on an embedded resource that `select=` does not embed.
+        $this->rest('GET', 'categories?menus.name=eq.x')->assertStatus(400)->assertJsonPath('code', 'PGRST108');
         $this->rest('GET', 'categories?limit=-1')->assertStatus(400)->assertJsonPath('code', 'PGRST100');
     }
 

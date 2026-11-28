@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use SupabaseLaravel\Rest\Query\QueryStringParser;
 use SupabaseLaravel\Rest\Query\SelectField;
 use SupabaseLaravel\Rest\Registry\ResourceRegistry;
+use SupabaseLaravel\Rest\Support\RelationResolver;
 use Throwable;
 
 /**
@@ -18,6 +19,13 @@ use Throwable;
  * resolved to its table the way the REST package does (the relation name of
  * the Eloquent model, never the alias), through the nested levels. A `select`
  * that cannot be parsed or mapped is refused.
+ *
+ * The names come from the query string and this check runs BEFORE the Data
+ * API opens its transaction: a name is only followed when the model
+ * declares it as a relation (RelationResolver, the rule of the REST
+ * package). `select=save(id)` never calls `save()`: any other method of the
+ * model is an unknown relation, hence a refusal. The includes whitelist of
+ * the resource is the Data API's to apply, with its own error, afterwards.
  */
 class AccessTokenEmbeds
 {
@@ -70,11 +78,17 @@ class AccessTokenEmbeds
                 continue;
             }
 
-            if (! $model->isRelation($field->name)) {
+            // The relation the REST layer will follow: the hint of `name!hint` when
+            // there is one, so the tables checked here are the ones really read.
+            $relation = $field->relation();
+
+            $resolved = RelationResolver::resolve($model, $relation);
+
+            if ($resolved === null) {
                 return false;
             }
 
-            $related = $model->{$field->name}()->getRelated();
+            $related = $resolved->getRelated();
             $table = $this->registry->findByModel($related::class)->table ?? $related->getTable();
 
             if (! in_array($table, $allowed, true) || ! $this->within($related, $field->children ?? [], $allowed)) {

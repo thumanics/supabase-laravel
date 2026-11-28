@@ -27,6 +27,7 @@ import {
   AuthSubscription,
   AuthUser,
   AuthUserResponse,
+  GoTrueUserPayload,
   AuthenticatorAssurance,
   DeviceSession,
   Factor,
@@ -239,7 +240,18 @@ export class AuthClient implements OnDestroy {
 
   /** GET /auth/v1/user: user, session id, aal and factors, straight from the server. */
   getUser(): Promise<AuthResult<AuthUserResponse>> {
-    return runAuthRequest(this.http.get<AuthUserResponse>(`${this.url}/user`));
+    // The server answers the GoTrue user at the top level (supabase-js
+    // `getUser()` reads it there), with the state of the session beside it.
+    return runAuthRequest(this.http.get<GoTrueUserPayload>(`${this.url}/user`), (payload) => {
+      const { session_id, aal, mfa_required, factors, ...user } = payload;
+      return {
+        user,
+        session_id: session_id ?? null,
+        aal: aal ?? null,
+        mfa_required: mfa_required === true,
+        factors: factors ?? []
+      };
+    });
   }
 
   /** Devices of the account (GET /auth/v1/sessions). */

@@ -24,7 +24,10 @@ use Throwable;
  * replay is never retried automatically.
  *
  * A 2xx answer is the only success; a 3xx is not followed (redirects are
- * disabled so a target cannot bounce the request to an internal address).
+ * disabled so a target cannot bounce the request to an internal address),
+ * and the connection is pinned to the addresses the policy just checked
+ * (UrlPolicy::pinned), so the name cannot be resolved a second time to an
+ * internal one.
  * The answer is streamed and only `response_body_limit` bytes of it are
  * read, so a target cannot make the worker buffer an arbitrarily large
  * body.
@@ -78,7 +81,7 @@ class WebhookDeliverer
                 ->timeout($timeout)
                 ->connectTimeout(min(5, $timeout))
                 ->withoutRedirecting()
-                ->withOptions(['stream' => true])
+                ->withOptions(['stream' => true] + $this->urls->pinned($webhook->url))
                 ->withBody($body, 'application/json')
                 ->post($webhook->url);
         } catch (Throwable $exception) {

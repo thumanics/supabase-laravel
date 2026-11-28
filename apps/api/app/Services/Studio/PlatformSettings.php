@@ -36,6 +36,13 @@ use Throwable;
  * Whatever goes wrong while reading (table not migrated, database or cache
  * unreachable, a secret that cannot be decrypted) leaves the defaults in
  * place: apply() never throws.
+ *
+ * Registry mode: the administrator of a hosted project is a tenant, and the
+ * keys of RESERVED say where the SERVER may connect. In a project that is
+ * not the installation (ProjectContext sets `projects.reserved_settings`)
+ * an override of them is never applied, stored nor shown as editable: the
+ * value of the configuration files (the .env of the platform) stays, as for
+ * a project that stored nothing.
  */
 class PlatformSettings
 {
@@ -57,6 +64,16 @@ class PlatformSettings
     public const METRICS_TOKEN = 'metrics_token';
 
     public const SMS_SIGNING_KEY = 'sms_webhook_signing_key';
+
+    /**
+     * Keys that widen what the server reaches on the network (private
+     * networks for the log drains and every address checked by the same
+     * guard, the address of the SMS gateway, the address of the AI
+     * provider): the installation's only. Every `url` key belongs here.
+     *
+     * @var list<string>
+     */
+    public const RESERVED = ['log_drains_allow_private', 'sms_gateway_url', 'ai_base_url'];
 
     /** @var list<string> */
     public const GROUPS = ['captcha', 'sms', 'backups', 'graphql', 'sync', 'metrics', 'log_drains', 'sql', 'rest', 'cron', 'alerts', 'payments', 'security', 'ai'];
@@ -260,13 +277,25 @@ class PlatformSettings
 
     /**
      * The stored rows (key => raw text), cached. Empty when the table does
-     * not exist yet, the database or the cache is unreachable.
+     * not exist yet, the database or the cache is unreachable. A reserved
+     * key is never an override in a hosted project, whatever its table holds.
      *
      * @return array<string, string|null>
      */
     public function overrides(): array
     {
-        return array_intersect_key($this->rows(), self::registry());
+        return array_diff_key(array_intersect_key($this->rows(), self::registry()), array_flip($this->reservedKeys()));
+    }
+
+    /**
+     * The keys this project may not override: RESERVED in a hosted project
+     * (registry mode, not the installation), none otherwise.
+     *
+     * @return list<string>
+     */
+    public function reservedKeys(): array
+    {
+        return $this->config->get('projects.reserved_settings') === true ? self::RESERVED : [];
     }
 
     /**
@@ -383,9 +412,9 @@ class PlatformSettings
      */
     public function update(array $values, array $reset = [], array $clear = [], ?int $updatedBy = null): array
     {
-        $registry = self::registry();
+        $registry = array_diff_key(self::registry(), array_flip($this->reservedKeys()));
         $reset = array_values(array_intersect($reset, array_keys($registry)));
-        $clear = array_values(array_diff(array_intersect($clear, self::secretKeys()), $reset));
+        $clear = array_values(array_diff(array_intersect($clear, self::secretKeys(), array_keys($registry)), $reset));
         $values = array_diff_key(array_intersect_key($values, $registry), array_flip($reset), array_flip($clear));
 
         $changed = [];
@@ -490,13 +519,15 @@ class PlatformSettings
     /**
      * The screen: groups in order, each with its items (value, default,
      * source, type, limits, effect, label key). A secret has neither value
-     * nor default, only `configured`.
+     * nor default, only `configured`. `locked`: reserved to the installation,
+     * not editable in this project.
      *
      * @return list<array{group: string, items: list<array<string, mixed>>}>
      */
     public function describe(): array
     {
         $overrides = $this->overrides();
+        $reserved = $this->reservedKeys();
         $groups = array_fill_keys(self::GROUPS, []);
 
         foreach (self::registry() as $key => $def) {
@@ -509,6 +540,7 @@ class PlatformSettings
                 'label' => $def['label'],
                 'effect' => $def['effect'],
                 'source' => $stored ? 'studio' : 'default',
+                'locked' => in_array($key, $reserved, true),
                 'nullable' => $def['nullable'],
                 'min' => $def['min'],
                 'max' => $def['max'],

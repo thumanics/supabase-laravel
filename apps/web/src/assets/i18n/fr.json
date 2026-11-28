@@ -53,6 +53,7 @@
     "logout": "Se déconnecter"
   },
   "global": {
+    "server_error": "Une erreur interne est survenue. Réessayez dans un instant ; si elle persiste, prévenez un administrateur.",
     "preview_unavailable": "Pas d'aperçu pour ce type de fichier : téléchargez-le pour l'ouvrir.",
     "save": "Enregistrer",
     "plus": "Plus",
@@ -1054,6 +1055,8 @@
     "processing": "Traitement en cours...",
     "multipleUploads": "{{jobCount}} envois ({{totalFiles}} fichiers)",
     "completed": "Envoi terminé. Fichiers : {{count}}",
+    "completed_plain": "Envoi terminé.",
+    "failed_notice": "L’envoi a échoué. Réessayez ; si le problème persiste, prévenez un administrateur.",
     "files": "fichiers",
     "globalProgress": "Progression globale",
     "estimatedTime": "Temps restant estimé",
@@ -2279,6 +2282,10 @@
       "alerts": "Alertes en cours",
       "alerts_note": "{{pending}} en attente de confirmation",
       "traffic": "Trafic de l’API",
+      "traffic_requests": "requêtes",
+      "traffic_errors": "erreurs 5xx",
+      "traffic_p95": "temps de réponse p95",
+      "traffic_empty": "Aucune requête sur la période : la courbe apparaîtra avec le trafic.",
       "traffic_note": "requêtes · 5xx : {{rate}} · p95 : {{p95}} ms",
       "traffic_covers": "Mesuré sur 7 jours au plus.",
       "payments": "Paiements encaissés",
@@ -2306,6 +2313,7 @@
     },
     "bricks": {
       "title": "Modules de la plateforme",
+      "manage": "Gérer les modules",
       "state": {
         "all": "Actif",
         "admins": "Admins seulement",
@@ -2323,7 +2331,8 @@
       "metrics": "Rapports",
       "payments": "Paiements",
       "accounting": "Comptabilité",
-      "alerts": "Alertes"
+      "alerts": "Alertes",
+      "ai_assistant": "Assistant IA"
     },
     "member": {
       "chat": "Messages non lus",
@@ -3077,6 +3086,7 @@
     "invalid": "Certaines valeurs sont refusées : vérifiez les champs signalés.",
     "reset": "Revenir à la valeur par défaut",
     "reset_pending": "retour à la valeur par défaut à l’enregistrement",
+    "locked": "défini par la plateforme, non modifiable depuis un projet",
     "captcha_link": "Activation et fournisseur du captcha : Authentification",
     "enum": {
       "test": "Test (sandbox)",

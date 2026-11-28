@@ -14,7 +14,11 @@ vont dans le `.env` (ou dans le coffre du Studio quand l'écran le propose).
 
 ## 1. À chaque déploiement
 
-1. **Migrations de l'application** : `php artisan migrate --force`.
+1. **Migrations de l'application** : `php artisan migrate --force`. L'image de
+   production le fait au démarrage (`scripts/db-migrate.sh`) : une migration
+   en échec fait échouer le service `db-migration` et le conteneur s'arrête
+   (`S6_BEHAVIOUR_IF_STAGE2_FAILS=2` dans l'image de base) au lieu de servir
+   un schéma à moitié migré ; `restart: unless-stopped` le relance.
 2. **Migrations du registre** (mode `registry` seulement) : `php artisan platform:install`.
    Elle est rejouable ; à relancer après chaque mise à jour qui ajoute une
    migration dans `database/migrations/platform` (dernière en date :
@@ -81,6 +85,7 @@ coupée tant qu'elle n'est pas réglée. La liste complète est dans
 | `STUDIO_SCHEMA_WRITES` | Écritures du concepteur de schéma (`false` par défaut). Une table créée n'est exposée par `/rest/v1` qu'une fois déclarée dans `rest.resources` et dotée de droits. |
 | `STUDIO_AI_ENABLED`, `STUDIO_AI_DRIVER`, `STUDIO_AI_MODEL`, `STUDIO_AI_BASE_URL`, `STUDIO_AI_API_KEY`, `STUDIO_AI_MAX_TOKENS`, `STUDIO_AI_DAILY_QUOTA`, `STUDIO_AI_TIMEOUT` | Assistant IA (coupé par défaut). De préférence, régler le fournisseur dans Studio › Configuration › IA (clé au coffre) et activer la brique dans Studio › Modules de la plateforme. |
 | `STUDIO_AI_ALLOW_PRIVATE_NETWORKS` | `true` seulement pour un Ollama local. |
+| `STUDIO_LOG_DRAINS_ALLOW_PRIVATE` | `false` par défaut (c'était `true`) : les exports de journaux, les webhooks d'alerte, la passerelle SMS Android et les adresses saisies dans Studio › Configuration ne joignent que des adresses publiques. Mettre `true` si Loki, un collecteur ou la passerelle SMS sont sur le réseau local, sinon ces envois sont refusés (« réseau privé ») après la mise à jour. Les adresses de lien local et de métadonnées cloud restent toujours refusées. En mode `registry`, seule l'installation règle ce commutateur, l'adresse de la passerelle SMS et l'adresse du fournisseur d'IA : dans un projet hébergé ces trois réglages sont en lecture seule et valent ce que donne le `.env` de la plateforme. |
 | `BRANCHES_MERGE` | Fusion d'une branche depuis le Studio (`false` par défaut ; la commande `branches:merge` reste disponible). La fusion écrit dans la base principale : ne l'ouvrir qu'en connaissance de cause. |
 | `BRANCHES_WRITES` | Sur une branche, l'éditeur SQL, le concepteur de schéma et les règles RLS écrivent même si `STUDIO_SQL_WRITES`, `STUDIO_SCHEMA_WRITES` et `STUDIO_POLICY_WRITES` sont à `false` (`true` par défaut). |
 | `BRANCHES_MAX`, `BRANCHES_TTL_HOURS`, `BRANCHES_PRUNE_AT` | Nombre de branches par installation ou projet (5), durée de vie en heures (168 ; `0` : jamais) et heure de la purge quotidienne (`04:10`). |
@@ -97,6 +102,47 @@ coupée tant qu'elle n'est pas réglée. La liste complète est dans
 | `SUPABASE_STORAGE_S3`, `SUPABASE_STORAGE_S3_REGION` | Point d'accès `/storage/v1/s3` (les clés se créent dans Studio › Stockage › Accès S3). |
 | `SUPABASE_STORAGE_S3_RATE_LIMIT`, `SUPABASE_STORAGE_S3_UNSIGNED_RATE_LIMIT` | Débit par clé vérifiée et par adresse, et pour les requêtes non signées. |
 | `REALTIME_BROADCAST_RETENTION_DAYS` | Conservation des messages relisibles (`realtime.send`, 3 jours). |
+
+### Valeurs de production
+
+Ce que l'image et `apps/api/production/docker-compose.yaml` règlent par défaut,
+et ce qu'il reste à fournir. Une valeur du `.env` du déploiement l'emporte
+toujours.
+
+| Variable | Valeur de production | Pourquoi |
+|---|---|---|
+| `PHP_OPCACHE_ENABLE`, `PHP_OPCACHE_VALIDATE_TIMESTAMPS` | `1` et `0` (défauts du compose) | Le code d'une image ne change pas : OPcache actif, sans relecture des fichiers. `VALIDATE_TIMESTAMPS=1` seulement si les sources sont montées en volume. |
+| `PHP_MEMORY_LIMIT` | `256M` tant qu'elle n'est pas réglée | L'image de base (serversideup/php) exporte `256M` : le repli `512M` de `zzz-custom-php.ini` (`${PHP_MEMORY_LIMIT:-512M}`, syntaxe de PHP 8.3) ne joue donc pas. La régler (`512M`) si les processus Horizon, dont le seuil `memory` est de 512 Mo, doivent pouvoir l'atteindre ; le compose ne la transmet pas, la mettre dans le `.env`. `expose_php` est coupé. |
+| `LOG_LEVEL` | `warning` (défaut du compose) | `debug` est trop bavard en production (volume des journaux, données de requêtes). |
+| `SESSION_SECURE_COOKIE` | `true` | Défaut de `config/session.php` dès que `APP_ENV=production`. Ne mettre `false` que pour une pile servie en HTTP (réseau local, pile de vérification). |
+| `SESSION_ENCRYPT` | `false` (inchangé) | Les sessions sont dans Redis, côté serveur. Passer à `true` déconnecte toutes les sessions en cours. |
+| `CACHE_STORE` | `redis` | **À mettre dans le `.env`** : le compose ne transmet que `CACHE_DRIVER`, que rien ne lit ; sans `CACHE_STORE`, le cache est la table `cache` de la base. Les verrous du planificateur (`onOneServer`) et de `migrate --isolated` vivent dans ce cache : il doit être commun à tous les réplicas (`redis` ou `database`, jamais `file` ni `array`). |
+| `REDIS_QUEUE_RETRY_AFTER` | `3700` (défaut de `config/queue.php`) | Doit dépasser le plus long `timeout` de `config/horizon.php` (sauvegardes : 3600 s), sinon une tâche encore en cours est donnée à un second processus et tourne deux fois. Revers : la tâche d'un processus mort attend ce délai avant d'être reprise. |
+| `MIGRATE_ISOLATED` | `auto` | Au démarrage, `migrate --force` prend le verrou de Laravel (`--isolated`) quand `CACHE_STORE` vaut `redis`, `memcached` ou `dynamodb` : un seul réplica migre, les autres passent (code 0) sans attendre la fin. `1` / `0` force le choix ; avec le cache `database`, `1` ferait échouer une première installation (la table `cache_locks` n'existe pas encore). |
+| `AUTORUN_LARAVEL_MIGRATION_ISOLATION` | `true` avec plusieurs réplicas et `CACHE_STORE=redis` | Avec `AUTORUN_ENABLED=true` (défaut du compose de production), l'image de base lance elle-même `migrate --force` avant nos services, **sans verrou** par défaut : c'est cette variable qui lui ajoute `--isolated`. Même réserve qu'au-dessus pour le cache `database`. |
+| `PROJECTS_MIGRATE_STRICT` | `0` (compose de production), `1` (pré-production) | Mode `registry` : `1` fait échouer le démarrage quand le registre ou un projet n'a pas pu être migré. |
+| `stop_grace_period`, `S6_KILL_GRACETIME` | `120s` et `15000` ms | À l'arrêt, s6 arrête ses services et attend qu'ils finissent : Horizon termine la tâche en cours, dans la limite de `stop_grace_period` (Docker tue le conteneur ensuite ; 10 s sans ce réglage). `S6_KILL_GRACETIME` est le délai laissé ensuite aux processus restants ; il s'ajoute à chaque arrêt. Une sauvegarde d'une heure n'y tient pas : ne pas redéployer pendant la fenêtre des sauvegardes. |
+| `BACKUP_ARCHIVE_PASSWORD` | à fournir (ou Studio › Sauvegardes) | Chiffre le zip de `backup:run` (AES-256). Sans lui, l'archive est lisible par quiconque atteint le disque de sauvegarde ; en production, `backup:run` l'écrit en avertissement dans les journaux à chaque passage. Le garder hors du serveur : il faut celui du moment de la sauvegarde pour restaurer ([`RESTAURATION.md`](RESTAURATION.md)). |
+
+**Chiffrer le dépôt pgBackRest** (`apps/api/production/postgres-ha`). Le dépôt
+(sauvegardes de base et WAL) n'est pas chiffré par défaut. pgBackRest lit ses
+options dans l'environnement : ajouter aux services `postgres` **et**
+`postgres-backup` de `postgres-ha/docker-compose.yaml`
+
+```yaml
+PGBACKREST_REPO1_CIPHER_TYPE: aes-256-cbc
+PGBACKREST_REPO1_CIPHER_PASS: '${PGBACKREST_REPO1_CIPHER_PASS:?requise}'
+```
+
+(`repo1-cipher-type` et `repo1-cipher-pass` ; la phrase secrète dans le `.env`
+de la pile, et une copie hors du serveur). Le chiffrement se choisit **à la
+création du dépôt** : pgBackRest refuse de l'activer sur une stanza existante.
+Sur une installation en service, il faut un dépôt neuf (nouveau volume ou
+nouveau chemin, `stanza-create`, puis une sauvegarde complète) ; l'ancien dépôt
+reste lisible sans phrase secrète tant qu'il est conservé. Les stockages
+distants du Studio (dépôts 2 à 9, `conf.d/repoN.conf`) ne sont pas concernés :
+leur chiffrement se règle côté compartiment. Le compose ne porte
+pas ces deux lignes : une variable `PGBACKREST_*` vide n'est pas une option valide pour pgBackRest.
 
 ---
 
@@ -125,7 +171,7 @@ coupée tant qu'elle n'est pas réglée. La liste complète est dans
 |---|---|---|
 | Serveur HTTP (php-fpm / Octane) | inchangé | inchangé |
 | Files | `queue:work` / Horizon | inchangé (la ref du projet voyage dans la tâche) |
-| Planificateur | `schedule:run` chaque minute | **`projects:schedule-run`** chaque minute |
+| Planificateur | `schedule:run` chaque minute (ou `schedule:work`, qui le fait lui-même) | **`projects:schedule-run`** chaque minute |
 | Temps réel | `realtime:listen` | **`projects:realtime-listen`** |
 
 L'image de production (`apps/api/production`) suit `PROJECTS_MODE` toute seule :
@@ -136,6 +182,13 @@ les journaux et les projets ne sont pas migrés sur un registre qui n'a pas pu
 l'être ; `PROJECTS_MIGRATE_STRICT=1` fait échouer le démarrage à la place).
 `platform:install` reste une commande lancée une fois, à la main.
 Hors de cette image, remplacer les deux commandes à la main.
+
+Le service `scheduler-worker` lance `schedule:work` en mode `single` ; en mode
+`registry`, une passe `projects:schedule-run` au début de chaque minute, et il
+transmet le signal d'arrêt à la passe en cours. Toutes les tâches de
+`routes/console.php` portent `onOneServer()` : avec plusieurs réplicas de
+l'image, chacune ne part qu'une fois par échéance, à condition que le cache
+soit commun aux réplicas (voir « Valeurs de production », § 2).
 
 Tâches planifiées ajoutées (lancées par le planificateur, rien à faire) :
 `oauth:prune` (horaire), `realtime:prune-broadcasts` (quotidienne),
@@ -247,7 +300,7 @@ Réglages utiles du mode `registry` :
 | `PROJECTS_PURGE_AFTER_DAYS` | Délai entre la suppression d'un projet et sa purge. |
 | `PROJECTS_LIMIT_FEATURES`, `PROJECTS_LIMIT_STORAGE_BYTES`, `PROJECTS_LIMIT_USERS` | Limites par défaut des nouveaux projets (modifiables par projet dans la console). |
 | `PROJECTS_SCHEDULE_CONCURRENCY`, `PROJECTS_SCHEDULE_TIMEOUT` | Planificateur multi-projets. |
-| `PROJECTS_QUEUE_REQUIRE_REF` | Refuser une tâche sans projet. |
+| `PROJECTS_QUEUE_REQUIRE_REF` | Refuser une tâche sans projet (`false` par défaut). Recommandé à `true` en production une fois vérifié qu'aucune tâche utile n'est poussée hors d'un projet : une tâche sans référence est alors supprimée et journalisée au lieu de s'exécuter dans l'installation. Seules les tâches marquées `PlatformJob` passent ; les notifications, courriels, écouteurs et diffusions mis en file depuis une commande lancée hors projet (`php artisan …` sans contexte) ne peuvent pas porter cette marque et seraient perdus, d'où la valeur par défaut. |
 | `PROJECTS_REALTIME_SHARED_BROADCASTER` | Laisser Pusher/Soketi aux projets hébergés (coupé par défaut). |
 | `PROJECTS_CONSOLE_*` | Session, verrouillage, ré-authentification et limites de la console. |
 
@@ -453,6 +506,11 @@ l'hôte du projet parmi ses origines « stateful » (console ou
   provisionnement ou des migrations. Restent à éprouver : un locataire Phoenix
   réel, plusieurs serveurs, une base volumineuse, HTTPS (certificat joker,
   cookies `Secure`).
+- Image de production : l'arrêt du conteneur quand `db-migration` échoue, le
+  délai d'arrêt (`stop_grace_period`, `S6_KILL_GRACETIME`) avec Horizon en
+  charge, et le planificateur `schedule:work` / la boucle du mode `registry`
+  sous s6 : écrits d'après la documentation de s6-overlay et de l'image de
+  base, pas encore observés dans un conteneur.
 - Console de la plateforme ouverte dans un navigateur : connexion et TOTP
   (seuls les tests les couvrent ; l'API de gestion, elle, est éprouvée avec
   une vraie clé).

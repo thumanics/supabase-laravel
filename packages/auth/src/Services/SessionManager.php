@@ -40,7 +40,7 @@ class SessionManager
     /**
      * Open a session for a user who just proved a password (or a magic link).
      *
-     * @param  array{kind?: string, idle_minutes?: int|null, aal?: string, device_name?: string|null, remember?: bool}  $options
+     * @param  array{kind?: string, idle_minutes?: int|null, aal?: string, device_name?: string|null, remember?: bool, method?: string}  $options
      */
     public function start(Request $request, Authenticatable $user, array $options = []): AuthSession
     {
@@ -57,6 +57,8 @@ class SessionManager
             'ip' => $request->ip(),
             'user_agent' => mb_substr((string) $request->userAgent(), 0, 512),
             'device_name' => isset($options['device_name']) ? mb_substr((string) $options['device_name'], 0, 128) : null,
+            // How the session was opened (`amr` claim); null reads as `password`.
+            'auth_method' => isset($options['method']) ? mb_substr((string) $options['method'], 0, 32) : null,
             'session_hash' => $kind === AuthSession::KIND_BROWSER && $request->hasSession()
                 ? hash('sha256', $request->session()->getId())
                 : null,

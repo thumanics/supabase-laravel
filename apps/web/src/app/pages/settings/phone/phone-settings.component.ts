@@ -4,6 +4,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { ReauthService } from 'src/app/auth/sign-in/reauth.service';
 import { ResendTimer } from 'src/app/auth/sign-in/resend-timer';
 import {
   SMS_CODE_LENGTH,
@@ -19,6 +20,9 @@ import { AuthClient } from 'src/app/core/auth-client';
  * profile, whether the account proved it holds it, and the proof itself —
  * a code sent by text message (POST /auth/v1/phone/challenge, then
  * /phone/verify). Only a verified number can sign in by text message.
+ * A verified number opens the account by itself: proving one needs a recent
+ * authentication (`auth.reauth`: the password is asked, then the same code
+ * is sent again, which the refusal did not spend).
  *
  * The number is edited in the profile, above; changing it there makes it
  * unverified again (the API clears `phone_verified_at`).
@@ -92,6 +96,7 @@ import { AuthClient } from 'src/app/core/auth-client';
 })
 export class PhoneSettingsComponent {
   private readonly auth = inject(AuthClient);
+  private readonly reauth = inject(ReauthService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -163,7 +168,8 @@ export class PhoneSettingsComponent {
     }
     this.busy.set(true);
     this.errorKey.set(null);
-    const { data, error } = await this.auth.verifyPhone({ token: this.code() });
+    const token = this.code();
+    const { data, error } = await this.reauth.run(() => this.auth.verifyPhone({ token }));
     this.busy.set(false);
     this.code.set('');
 

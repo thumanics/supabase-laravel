@@ -1,5 +1,9 @@
 <?php
 
+use App\Models\User;
+use BenBjurstrom\Otpz\Actions\GetUserFromEmail;
+use BenBjurstrom\Otpz\Mail\OtpzMail;
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -18,7 +22,7 @@ return [
     // already read these keys with these defaults). The SPA's OTP screen must
     // show the same number of boxes: change both together.
     'otp' => [
-        'length' => 5,
+        'length' => 6,
         'numeric' => true,
     ],
 
@@ -39,7 +43,7 @@ return [
     */
 
     'models' => [
-        'authenticatable' => App\Models\User::class,
+        'authenticatable' => User::class,
     ],
 
     /*
@@ -53,7 +57,7 @@ return [
     |
     */
 
-    'mailable' => BenBjurstrom\Otpz\Mail\OtpzMail::class,
+    'mailable' => OtpzMail::class,
 
     /*
     |--------------------------------------------------------------------------
@@ -80,5 +84,5 @@ return [
     |
     */
 
-    'user_resolver' => BenBjurstrom\Otpz\Actions\GetUserFromEmail::class,
+    'user_resolver' => GetUserFromEmail::class,
 ];

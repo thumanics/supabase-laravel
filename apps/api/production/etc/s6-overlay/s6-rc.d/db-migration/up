@@ -3,11 +3,12 @@
 # Use with-contenv to ensure environment variables are available
 with-contenv
 cd /var/www/html
-foreground {
-    php
-    artisan
-    migrate
-    --force
+# `if`, not `foreground`: a failed migration ends this one-shot with a
+# non-zero code, so init-script and the services that depend on it do not
+# start on a half-migrated schema (scripts/db-migrate.sh).
+if {
+    sh
+    /etc/s6-overlay/scripts/db-migrate.sh
 }
 # With PROJECTS_MODE=registry: the registry is migrated (platform:install is
 # safe to run again), then the database of every project.

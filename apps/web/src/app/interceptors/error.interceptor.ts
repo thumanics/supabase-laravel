@@ -243,12 +243,59 @@ export class SessionErrorHandler {
   }
 }
 
+/** What a debug answer of the server carries besides its message. */
+const DEBUG_KEYS = ['exception', 'file', 'line', 'trace'];
+
+/**
+ * The text of a server failure: the SQL of a database error, a class name, a
+ * stack trace, the host and the port of the database (Laravel in debug mode).
+ */
+const TECHNICAL_TEXT = /SQLSTATE\[|\(Connection: |Stack trace|PDOException|QueryException|ErrorException|Undefined (?:column|table|index|array key|variable)|Call to (?:a member function|undefined)/i;
+
+/**
+ * A failed answer of OUR api as a screen may show it. A server failure (5xx,
+ * or any answer whose text is technical) keeps its status and its codes but
+ * loses the debug fields, and its message becomes the generic one: the
+ * screens display `error.message` as they find it, and the detail stays in
+ * the server logs. An answer of another host is left as it is.
+ */
+export function withoutServerDetails(url: string, error: HttpErrorResponse, message: string): HttpErrorResponse {
+  if (!isTrustedTarget(url) || error.status === 0) {
+    return error;
+  }
+
+  const body: unknown = error.error;
+  const text = typeof body === 'string' ? body : typeof (body as { message?: unknown } | null)?.message === 'string' ? (body as { message: string }).message : '';
+  const debug = body !== null && typeof body === 'object' && DEBUG_KEYS.some((key) => key in (body as object));
+  const serverFailure = error.status >= 500 && (debug || typeof body === 'string' || TECHNICAL_TEXT.test(text) || text === 'Server Error');
+
+  if (!serverFailure && !TECHNICAL_TEXT.test(text)) {
+    return error;
+  }
+
+  const kept = body !== null && typeof body === 'object' && !Array.isArray(body) ? { ...(body as Record<string, unknown>) } : {};
+  for (const key of DEBUG_KEYS) {
+    delete kept[key];
+  }
+
+  return new HttpErrorResponse({
+    error: { ...kept, message },
+    headers: error.headers,
+    status: error.status,
+    statusText: error.statusText,
+    url: error.url ?? undefined
+  });
+}
+
 /** Routes every failed response through the SessionErrorHandler. */
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   const handler = inject(SessionErrorHandler);
+  const translate = inject(TranslateService);
   // Who the request is sent for, read BEFORE it leaves: its answer may arrive after another person signed in.
   const owner = inject(OfflineCache).captureOwner();
   return next(request).pipe(
-    catchError((error: HttpErrorResponse) => handler.handle(request.url, error, owner))
+    catchError((error: HttpErrorResponse) =>
+      handler.handle(request.url, withoutServerDetails(request.url, error, translate.instant('global.server_error')), owner)
+    )
   );
 };

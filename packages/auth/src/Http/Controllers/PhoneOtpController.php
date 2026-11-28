@@ -113,7 +113,7 @@ class PhoneOtpController extends Controller
             return response()->json(['message' => __('auth.login_success'), 'aal' => AuthSession::AAL1, 'user' => $this->userPayload($user)]);
         }
 
-        $session = $this->sessions->start($request, $user, ['kind' => AuthSession::KIND_TOKEN]);
+        $session = $this->sessions->start($request, $user, ['kind' => AuthSession::KIND_TOKEN, 'method' => 'otp']);
 
         return response()->json($this->tokens->issue($session, $user) + ['aal' => $session->aal, 'user' => $this->userPayload($user)]);
     }

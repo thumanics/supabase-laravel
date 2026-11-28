@@ -14,7 +14,8 @@ class QueryStringParser
 {
     private const IDENTIFIER = '/^[A-Za-z_][A-Za-z0-9_]*$/';
 
-    private const RESERVED_EMBED_PARAMS = ['select', 'order', 'limit', 'offset', 'or', 'and'];
+    /** `fts(english)`: an operator and its text search configuration. */
+    private const OPERATOR = '/^([a-z]+)(?:\(([^()]*)\))?$/';
 
     public function parse(string $queryString): RestQuery
     {
@@ -25,6 +26,7 @@ class QueryStringParser
         $offset = null;
         $onConflict = null;
         $columns = null;
+        $embedded = [];
 
         foreach ($this->pairs($queryString) as [$key, $value]) {
             switch ($key) {
@@ -53,11 +55,18 @@ class QueryStringParser
                     $filters[] = $this->parseLogicGroup($key, $value);
                     break;
                 default:
+                    if (str_contains($key, '.')) {
+                        $this->parseEmbeddedParameter($embedded, $key, $value);
+                        break;
+                    }
                     $filters[] = $this->parseFilterParameter($key, $value);
             }
         }
 
-        return new RestQuery($select, new LogicGroup('and', $filters), $order, $limit, $offset, $onConflict, $columns);
+        return new RestQuery($select, new LogicGroup('and', $filters), $order, $limit, $offset, $onConflict, $columns, array_map(
+            fn (array $modifiers): EmbedModifiers => new EmbedModifiers($modifiers['filters'], $modifiers['order'], $modifiers['limit']),
+            $embedded,
+        ));
     }
 
     /**
@@ -129,11 +138,31 @@ class QueryStringParser
             $children = $this->parseSelect($inner);
         }
 
-        if (str_contains($body, '!')) {
-            throw RestException::unsupported('Embedding hints and !inner joins ("'.$item.'")', 'Embed by Eloquent relation name only.');
-        }
         if (str_contains($body, '::') || str_contains($body, '->')) {
             throw RestException::unsupported('Casts and JSON paths in select ("'.$item.'")');
+        }
+
+        // `name!hint!inner`: the relation to follow and the join type.
+        $inner = false;
+        $hint = null;
+        if (str_contains($body, '!')) {
+            $modifiers = explode('!', $body);
+            $body = (string) array_shift($modifiers);
+            if ($children === null) {
+                throw RestException::parse('"failed to parse select parameter ('.$item.')"', '"!" only applies to an embedded resource');
+            }
+            foreach ($modifiers as $modifier) {
+                if ($modifier === 'inner') {
+                    $inner = true;
+                } elseif ($modifier === 'left') {
+                    $inner = false;
+                } elseif ($hint === null) {
+                    $this->assertIdentifier($modifier, 'select');
+                    $hint = $modifier;
+                } else {
+                    throw RestException::parse('"failed to parse select parameter ('.$item.')"', 'unexpected "!'.$modifier.'"');
+                }
+            }
         }
 
         $this->assertIdentifier($body, 'select');
@@ -141,7 +170,7 @@ class QueryStringParser
             $this->assertIdentifier($alias, 'select');
         }
 
-        return new SelectField($body, $alias, $children);
+        return new SelectField($body, $alias, $children, $inner, $hint);
     }
 
     /**
@@ -178,17 +207,55 @@ class QueryStringParser
 
     private function parseFilterParameter(string $key, string $value): Condition
     {
-        if (str_contains($key, '.')) {
-            $last = substr($key, strrpos($key, '.') + 1);
-
-            throw in_array($last, self::RESERVED_EMBED_PARAMS, true)
-                ? RestException::unsupported('Modifiers on embedded resources ("'.$key.'")')
-                : RestException::unsupported('Filtering on embedded resources ("'.$key.'")', 'Filter on the columns of the requested table.');
-        }
-
         $this->assertIdentifier($key, 'filter');
 
         return $this->parseFilterExpression($key, $value);
+    }
+
+    /**
+     * `posts.title=eq.x`, `posts.or=(...)`, `posts.order=id.desc`,
+     * `posts.limit=3`: the last segment is the column or the modifier, the
+     * others the path of the embedded resource as `select=` names it.
+     *
+     * @param  array<string, array{filters: list<Condition|LogicGroup>, order: list<OrderTerm>, limit: ?int}>  $embedded
+     */
+    private function parseEmbeddedParameter(array &$embedded, string $key, string $value): void
+    {
+        $segments = explode('.', $key);
+        $last = (string) array_pop($segments);
+
+        $negated = false;
+        if (in_array($last, ['or', 'and'], true) && end($segments) === 'not') {
+            array_pop($segments);
+            $negated = true;
+        }
+        if ($segments === []) {
+            throw RestException::parse('"failed to parse filter ('.$key.')"', 'expected a column or relation name');
+        }
+        foreach ($segments as $segment) {
+            $this->assertIdentifier($segment, 'filter');
+        }
+
+        $path = implode('.', $segments);
+        $embedded[$path] ??= ['filters' => [], 'order' => [], 'limit' => null];
+
+        switch ($last) {
+            case 'select':
+            case 'offset':
+                throw RestException::unsupported('The "'.$last.'" modifier on an embedded resource ("'.$key.'")');
+            case 'order':
+                array_push($embedded[$path]['order'], ...$this->parseOrder($value));
+                break;
+            case 'limit':
+                $embedded[$path]['limit'] = $this->parseNonNegativeInteger($key, $value);
+                break;
+            case 'or':
+            case 'and':
+                $embedded[$path]['filters'][] = $this->parseLogicGroup(($negated ? 'not.' : '').$last, $value);
+                break;
+            default:
+                $embedded[$path]['filters'][] = $this->parseFilterParameter($last, $value);
+        }
     }
 
     /**
@@ -206,11 +273,20 @@ class QueryStringParser
         $operator = $dot === false ? $expression : substr($expression, 0, $dot);
         $raw = $dot === false ? null : substr($expression, $dot + 1);
 
-        if (! in_array($operator, Condition::OPERATORS, true)) {
-            if (preg_match('/^(\w+)\(/', $operator, $match) || in_array($operator, ['match', 'imatch', 'fts', 'plfts', 'phfts', 'wfts', 'cs', 'cd', 'ov', 'sl', 'sr', 'nxl', 'nxr', 'adj', 'isdistinct'], true)) {
-                throw RestException::unsupported('The "'.($match[1] ?? $operator).'" filter operator');
+        $config = null;
+        if (preg_match(self::OPERATOR, $operator, $match) === 1 && isset($match[2])) {
+            if (! in_array($match[1], Condition::TEXT_SEARCH, true)) {
+                throw RestException::unsupported('The "'.$operator.'" filter operator');
             }
+            // The configuration is bound, never interpolated; the pattern
+            // only refuses early what cannot be a configuration name.
+            if (preg_match(self::IDENTIFIER, $match[2]) !== 1) {
+                throw RestException::parse('"failed to parse filter ('.$expression.')"', 'invalid text search configuration "'.$match[2].'"');
+            }
+            [$operator, $config] = [$match[1], $match[2]];
+        }
 
+        if (! in_array($operator, Condition::OPERATORS, true)) {
             throw RestException::parse('"failed to parse filter ('.$expression.')"', 'unknown operator "'.$operator.'"');
         }
 
@@ -224,7 +300,7 @@ class QueryStringParser
             default => $quoted ? $this->unquote($raw) : $raw,
         };
 
-        return new Condition($column, $operator, $value, $negated);
+        return new Condition($column, $operator, $value, $negated, $config);
     }
 
     private function parseLogicGroup(string $key, string $value): LogicGroup
@@ -245,7 +321,7 @@ class QueryStringParser
     private function parseLogicChildren(string $body): array
     {
         $children = [];
-        foreach ($this->splitTopLevel($body) as $token) {
+        foreach ($this->splitTopLevel($body, true) as $token) {
             if (preg_match('/^(not\.)?(and|or)\((.*)\)$/s', $token, $match)) {
                 $children[] = new LogicGroup($match[2], $this->parseLogicChildren($match[3]), $match[1] !== '');
 
@@ -262,8 +338,7 @@ class QueryStringParser
 
             $rest = substr($token, $dot + 1);
             $operator = explode('.', str_starts_with($rest, 'not.') ? substr($rest, 4) : $rest)[0];
-            if (! in_array($operator, Condition::OPERATORS, true) && preg_match(self::IDENTIFIER, $operator)
-                && ! in_array($operator, ['match', 'imatch', 'fts', 'plfts', 'phfts', 'wfts', 'cs', 'cd', 'ov', 'sl', 'sr', 'nxl', 'nxr', 'adj', 'isdistinct'], true)) {
+            if (! in_array($operator, Condition::OPERATORS, true) && preg_match(self::IDENTIFIER, $operator)) {
                 throw RestException::unsupported('Filtering on embedded resources ("'.$token.'")');
             }
 
@@ -330,10 +405,12 @@ class QueryStringParser
     /**
      * Splits on commas that are neither inside parentheses nor inside
      * double quotes (backslash escapes the next character inside quotes).
+     * With `$braces`, the commas of an array or JSON literal (`cs.{a,b}`)
+     * do not split either; a range literal (`[1,5)`) must be quoted.
      *
      * @return list<string>
      */
-    public function splitTopLevel(string $value): array
+    public function splitTopLevel(string $value, bool $braces = false): array
     {
         $items = [];
         $current = '';
@@ -354,6 +431,10 @@ class QueryStringParser
             } elseif (! $inQuotes && $char === '(') {
                 $depth++;
             } elseif (! $inQuotes && $char === ')') {
+                $depth--;
+            } elseif (! $inQuotes && $braces && $char === '{') {
+                $depth++;
+            } elseif (! $inQuotes && $braces && $char === '}') {
                 $depth--;
             } elseif (! $inQuotes && $depth === 0 && $char === ',') {
                 $items[] = $current;

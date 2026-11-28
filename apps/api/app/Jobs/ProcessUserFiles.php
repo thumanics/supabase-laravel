@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Helpers\MediaUrl;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,11 +23,20 @@ class ProcessUserFiles implements ShouldQueue
 
     public $temporaryDirectoryDisk;
 
-    public function __construct($user, $collection, $temporaryDirectoryDisk)
+    /**
+     * The name of the file of THIS upload in the temporary directory. Without
+     * it (a job queued before it existed) every file of the directory is
+     * taken, as before; with it, the copies an earlier failed upload left
+     * there are never processed instead of the new photo.
+     */
+    public ?string $fileName;
+
+    public function __construct($user, $collection, $temporaryDirectoryDisk, ?string $fileName = null)
     {
         $this->user = $user;
         $this->collection = $collection;
         $this->temporaryDirectoryDisk = $temporaryDirectoryDisk;
+        $this->fileName = $fileName;
         $this->onQueue((string) config('queue.names.files', 'files'));
     }
 
@@ -47,13 +57,16 @@ class ProcessUserFiles implements ShouldQueue
             $disk = config('filesystems.default'); // Utilisez le disque par défaut
             $finalPath = "{$this->temporaryDirectoryDisk}/{$tempDirectory}";
             $storage = Storage::disk($disk);
-            $temporaryFiles = $storage->files($finalPath);
+            $temporaryFiles = $this->fileName !== null
+                ? [$finalPath.'/'.basename($this->fileName)]
+                : $storage->files($finalPath);
 
             foreach ($temporaryFiles as $filePath) {
                 $this->processFile($user, $filePath, $disk);
             }
 
-            // Optionnel : Supprimer le répertoire temporaire après traitement
+            // The temporary directory goes with what it held (leftovers of a
+            // failed upload included): the media library has its own copy.
             $storage->deleteDirectory($finalPath);
 
             Log::info("ProcessUserFiles completed for user: {$user->id}");
@@ -73,15 +86,18 @@ class ProcessUserFiles implements ShouldQueue
         try {
             $filename = basename($filePath);
 
-            // Solution optimale pour Spatie Media Library
-            $media = $user->addMediaFromDisk($filePath, $this->temporaryDirectoryDisk)
+            // The controller wrote the file on the default disk, under the
+            // `temporaryDirectory/` prefix ($this->temporaryDirectoryDisk is
+            // that prefix, not a disk name): it is read back from there.
+            $media = $user->addMediaFromDisk($filePath, $disk)
                 ->usingName(pathinfo($filename, PATHINFO_FILENAME))
                 ->usingFileName($filename)
                 ->toMediaCollection($this->collection, $disk);
 
             if ($media && $this->collection === 'profils') {
-                // Generate URL with 7-day expiration
-                $user->photo = $media->getTemporaryUrl(now()->addDays(7));
+                // A URL that works now; User::getPhotoAttribute() signs a
+                // fresh one each time the photo is read.
+                $user->photo = MediaUrl::of($media);
                 $user->save();
             }
 

@@ -261,9 +261,13 @@ return [
     | `batch_size`: events per drain and per run (Sentry sends one request per
     | event: 50). `timeout`: seconds for connecting and for the answer.
     | `allow_private_networks`: accept destinations on private addresses
-    | (10/8, 172.16/12, 192.168/16, loopback, 100.64/10, fc00::/7). Loki and
-    | collectors usually sit on the LAN, hence true by default; set false
-    | (STUDIO_LOG_DRAINS_ALLOW_PRIVATE) when the destinations are all public.
+    | (10/8, 172.16/12, 192.168/16, loopback, 100.64/10, fc00::/7). False by
+    | default: the server only reaches public addresses. Set true
+    | (STUDIO_LOG_DRAINS_ALLOW_PRIVATE) when Loki, a collector or the Android
+    | SMS gateway sit on the LAN; the same switch covers every address checked
+    | by DestinationGuard (alert webhooks, SMS gateway, addresses typed in
+    | Studio > Configuration). A hosted project never overrides it
+    | (PlatformSettings::RESERVED).
     | Link-local and cloud metadata addresses (169.254.0.0/16, fe80::/10,
     | fd00:ec2::254, ...) are refused whatever this says. The host is resolved
     | and every address checked, at save time and at each delivery; redirects
@@ -280,7 +284,7 @@ return [
         'batch_size' => 500,
         'timeout' => 5,
         'settle_seconds' => (int) env('STUDIO_LOG_DRAINS_SETTLE', 5),
-        'allow_private_networks' => (bool) env('STUDIO_LOG_DRAINS_ALLOW_PRIVATE', true),
+        'allow_private_networks' => (bool) env('STUDIO_LOG_DRAINS_ALLOW_PRIVATE', false),
         'redact_keys' => '/pass(word|wd)?|secret|token|authorization|cookie|api[_-]?key|private[_-]?key|credential|bearer|otp|code_hash|signature|dsn|^code$|session/i',
         'max_backoff_seconds' => 3600,
     ],

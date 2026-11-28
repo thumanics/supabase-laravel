@@ -16,6 +16,7 @@ use App\Services\Mail\TemplateCatalogue;
 use App\Services\Tokens\AccessTokenGuard;
 use Illuminate\Auth\RequestGuard;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
@@ -23,7 +24,9 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -166,6 +169,27 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureRateLimiting();
         $this->configurePasswordRules();
+        $this->warnAboutUnencryptedBackups();
+    }
+
+    /**
+     * `backup:run` in production without an archive password (BACKUP_ARCHIVE_PASSWORD,
+     * or Studio > Sauvegardes) writes a zip anybody who reaches the backup disk
+     * can read: the backup still runs, a warning is logged at each run. The
+     * password is read when the command starts, once the Studio settings are
+     * applied to the config.
+     */
+    private function warnAboutUnencryptedBackups(): void
+    {
+        Event::listen(function (CommandStarting $event): void {
+            if ($event->command !== 'backup:run' || ! $this->app->isProduction()) {
+                return;
+            }
+
+            if (blank(config('backup.backup.password'))) {
+                Log::warning('backup:run: the archive is not encrypted (BACKUP_ARCHIVE_PASSWORD is empty).');
+            }
+        });
     }
 
     /**
@@ -253,7 +277,7 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by('register|'.$byEmailAndIp($request)));
 
-        // OTP codes are 5 digits with a 3-attempt cap per code; the limiter caps
+        // OTP codes are 6 digits with a 3-attempt cap per code; the limiter caps
         // the number of codes one account can request/verify per minute.
         RateLimiter::for('otp', fn (Request $request) => Limit::perMinute(5)
             ->by('otp|'.($request->user()?->id ?: 'guest|'.$request->ip())));

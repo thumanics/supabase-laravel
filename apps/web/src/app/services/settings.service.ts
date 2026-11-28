@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { environment } from 'src/environments/environment';
 import { ResponseGlobalServer } from '../interfaces/Response-globalServer';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
@@ -14,6 +14,13 @@ export class SettingsService {
 
   private apiUrl = environment.apiUrl;
   private _settings$ = new BehaviorSubject<Setting | null>(null);
+
+  /**
+   * The last read of the settings by the route resolver failed: the screens
+   * render with the defaults (name, logo, theme) and not with the real ones.
+   * Back to false as soon as a read succeeds.
+   */
+  readonly loadFailed = signal(false);
 
   getSettings(): Observable<Setting> {
     return this.http.get<Setting>(`${this.apiUrl}/settings`);

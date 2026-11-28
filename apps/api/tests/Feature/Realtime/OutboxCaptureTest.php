@@ -150,7 +150,7 @@ class OutboxCaptureTest extends RealtimeTestCase
     public function test_the_hidden_columns_of_the_model_are_never_stored(): void
     {
         $publication = Publication::fromConfig('users', ['model' => User::class, 'hidden' => ['otp_status_auth']]);
-        $this->assertSame(['password', 'remember_token', 'otp_status_auth'], $publication->hidden, "the model's \$hidden joins the list");
+        $this->assertSame(['password', 'remember_token', 'raw_user_meta_data', 'raw_app_meta_data', 'email_verification_nonce', 'otp_status_auth'], $publication->hidden, "the model's \$hidden joins the list");
 
         $this->setPublications(['users' => ['visibility' => 'row', 'model' => User::class, 'hidden' => ['otp_status_auth']]]);
         Realtime::publish('users');

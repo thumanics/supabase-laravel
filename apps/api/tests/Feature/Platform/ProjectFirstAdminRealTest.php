@@ -284,7 +284,7 @@ class ProjectFirstAdminRealTest extends PlatformApiTestCase
         $this->assertNotSame('', $token);
         $claims = json_decode((string) base64_decode(strtr(explode('.', $token)[1], '-_', '+/')), true);
         $this->assertSame($project->ref, $claims['ref']);
-        $this->at(self::HOST, 'GET', '/auth/v1/user', [], ['Authorization' => 'Bearer '.$token])->assertOk()->assertJsonPath('user.email', self::EMAIL);
+        $this->at(self::HOST, 'GET', '/auth/v1/user', [], ['Authorization' => 'Bearer '.$token])->assertOk()->assertJsonPath('email', self::EMAIL);
 
         // On the host of another project: unknown account, refused token.
         $refused = $this->token(self::OTHER_HOST, self::EMAIL, $password);

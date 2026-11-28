@@ -44,7 +44,7 @@ class LogDrainsController extends Controller
                 'types' => LogDrain::TYPES,
                 'sources' => LogDrain::SOURCES,
                 'levels' => ['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'],
-                'allow_private_networks' => (bool) config('studio.log_drains.allow_private_networks', true),
+                'allow_private_networks' => (bool) config('studio.log_drains.allow_private_networks', false),
                 'buffer' => [
                     'events' => LogDrainBuffer::backlog(),
                     'max' => (int) config('studio.log_drains.buffer_max', 50000),

@@ -58,7 +58,7 @@ class MatchTableFunction
         $vector = $this->vector($gateway, $arguments, $column, $function);
 
         $maxRows = config('rest.max_rows');
-        $sliced = new RestQuery($query->select, $query->filters, [], $arguments->matchCount ?? $query->limit ?? self::DEFAULT_COUNT, $query->offset);
+        $sliced = new RestQuery($query->select, $query->filters, [], $arguments->matchCount ?? $query->limit ?? self::DEFAULT_COUNT, $query->offset, embedded: $query->embedded);
         $window = Window::resolve($request, $sliced, $gateway->maxLimit(), $maxRows === null ? null : (int) $maxRows);
 
         $table = $gateway->model()->getTable();
@@ -67,7 +67,7 @@ class MatchTableFunction
         $distance = "{$qualified} {$arguments->metric->operator()} cast(? as vector)";
         $similarity = $arguments->metric->similarity($distance);
 
-        $result = $this->reader->select($request, $gateway, $sliced, $window, $preferences->wantsCount(), function (Builder $builder) use ($arguments, $table, $qualified, $distance, $similarity, $vector): void {
+        $result = $this->reader->select($request, $gateway, $sliced, $window, $preferences->count() ?? false, function (Builder $builder) use ($arguments, $table, $qualified, $distance, $similarity, $vector): void {
             $builder->select("{$table}.*")
                 ->addSelect(new SqlFragment("{$similarity} as similarity"))
                 ->addBinding([$vector], 'select')

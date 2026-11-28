@@ -31,6 +31,7 @@ import { SettingsService } from 'src/app/services/settings.service';
 import { tabQuery } from 'src/app/shared/tab-query/tab-query';
 import { Authority } from 'src/static-data/authority.constants';
 import { UsersService } from '../../users/users.service';
+import { WebsocketService } from 'src/app/services/websocket.service';
 import { SettingsCard, SettingsCardsService, SettingsSection } from '../services/settings-cards.service';
 import { toSettingFields } from '../setting-row/setting-row.wrapper';
 import { MaintenanceCardComponent } from '../maintenance/maintenance-card.component';
@@ -92,6 +93,10 @@ export class ShowSettingsComponent implements OnInit {
   private readonly languageService = inject(LanguageService);
   private readonly settingsCards = inject(SettingsCardsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly websocket = inject(WebsocketService);
+
+  /** A photo was sent with the last save: the server stores it in a job. */
+  private photoPending = false;
 
   readonly isAdmin = this.hasRole(Authority.ADMIN);
 
@@ -192,6 +197,15 @@ export class ShowSettingsComponent implements OnInit {
       this.destroyRef.onDestroy(() => clearTimeout(timer));
     });
 
+    // The photo is stored by a job after the save answered: once it ends,
+    // the account is read again so the new photo shows without a reload.
+    this.websocket.jobFinished$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.photoPending) {
+        this.photoPending = false;
+        this.refreshPhoto();
+      }
+    });
+
     // Labels are translated when the fields are built.
     this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.buildFields();
@@ -232,7 +246,10 @@ export class ShowSettingsComponent implements OnInit {
       profile['available_countries'] = profile['country_name'];
     }
 
-    return this.userService.updateUser(String(profile['slug'] ?? ''), this.profileFormData(profile)).pipe(
+    const sent = this.profileFormData(profile);
+    this.photoPending = sent.has('photo');
+
+    return this.userService.updateUser(String(profile['slug'] ?? ''), sent).pipe(
       tap((response) => {
         if (response?.data) {
           this.profileModel = this.editableProfile(this.accountAfterUpdate(profile, response.data));
@@ -242,6 +259,29 @@ export class ShowSettingsComponent implements OnInit {
       map((response) => response?.message ?? this.translate.instant('settings_page.saved')),
       catchError(() => of(this.translate.instant('settings_page.save_error') as string))
     );
+  }
+
+  /** The photo URL the API now answers for the account (header, toolbar). */
+  private refreshPhoto(): void {
+    const slug = String(this.profileModel['slug'] ?? '');
+    if (slug === '') {
+      return;
+    }
+    this.userService.getUser(slug).subscribe({
+      next: (response) => {
+        const photo = (response?.data as { photo?: unknown } | undefined)?.photo;
+        if (typeof photo !== 'string' || photo === '') {
+          return;
+        }
+        this.photoUrl.set(photo);
+        this.profileModel = { ...this.profileModel, photo };
+        const account = this.authService.user;
+        if (account) {
+          this.authService.user = { ...account, photo };
+        }
+      },
+      error: () => undefined
+    });
   }
 
   private saveApplication(): Observable<string | undefined> {

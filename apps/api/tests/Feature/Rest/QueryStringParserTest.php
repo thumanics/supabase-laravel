@@ -78,9 +78,54 @@ class QueryStringParserTest extends TestCase
         $this->assertSame(['id', 'asc', null], [$order[1]->column, $order[1]->direction, $order[1]->nulls]);
     }
 
+    public function test_array_range_and_full_text_operators(): void
+    {
+        $query = $this->parser->parse('tags=cs.{a,b}&period=not.ov.[1,5)&body=fts(english).fat%20cat&title=wfts.cat&name=imatch.^a');
+
+        [$cs, $ov, $fts, $wfts, $imatch] = $query->filters->children;
+        $this->assertSame(['cs', '{a,b}', false], [$cs->operator, $cs->value, $cs->negated]);
+        $this->assertSame(['ov', '[1,5)', true], [$ov->operator, $ov->value, $ov->negated]);
+        $this->assertSame(['fts', 'english', 'fat cat'], [$fts->operator, $fts->config, $fts->value]);
+        $this->assertSame(['wfts', null], [$wfts->operator, $wfts->config]);
+        $this->assertTrue($imatch->isExtended());
+        $this->assertFalse((new Condition('a', 'eq', '1'))->isExtended());
+    }
+
+    public function test_array_literals_inside_logic_trees(): void
+    {
+        $query = $this->parser->parse('or=(a.eq.1,b.cs.{x,y},c.ov."[1,5)",d.cd.{"k":[1,2]},e.fts(simple).w)');
+
+        $group = $query->filters->children[0];
+        $this->assertInstanceOf(LogicGroup::class, $group);
+        $this->assertTrue($group->hasExtended());
+        $this->assertSame(1, $group->depth());
+        $this->assertSame(['1', '{x,y}', '[1,5)', '{"k":[1,2]}', 'w'], array_map(fn ($child) => $child->value, $group->children));
+        $this->assertSame('simple', $group->children[4]->config);
+
+        $this->assertSame(2, $this->parser->parse('or=(a.eq.1,and(b.eq.2,c.eq.3))')->filters->children[0]->depth());
+    }
+
+    public function test_inner_joins_hints_and_embedded_modifiers(): void
+    {
+        $query = $this->parser->parse('select=*,posts!inner(*),author:users!author_id(name),tags!left(name)&posts.title=eq.x&posts.order=id.desc&posts.limit=3&posts.not.or=(a.eq.1,b.eq.2)&author.name=ilike.*a*');
+
+        [, $posts, $author, $tags] = $query->select;
+        $this->assertSame(['posts', true, null, 'posts'], [$posts->name, $posts->inner, $posts->hint, $posts->relation()]);
+        $this->assertSame(['users', false, 'author_id', 'author_id', 'author'], [$author->name, $author->inner, $author->hint, $author->relation(), $author->outputKey()]);
+        $this->assertFalse($tags->inner);
+        $this->assertSame(['posts', 'author_id', 'tags'], $query->embeddedPaths());
+
+        $this->assertSame(['posts', 'author'], array_keys($query->embedded));
+        $this->assertCount(2, $query->embedded['posts']->filters);
+        $this->assertTrue($query->embedded['posts']->filters[1]->negated);
+        $this->assertSame('desc', $query->embedded['posts']->order[0]->direction);
+        $this->assertSame(3, $query->embedded['posts']->limit);
+        $this->assertTrue($query->filters->isEmpty());
+    }
+
     public function test_malformed_input_is_a_parse_error(): void
     {
-        foreach (['name=Alpha', 'or=(a.eq.1', 'order=name.sideways', 'select=a(b', 'id=in.1,2'] as $queryString) {
+        foreach (['name=Alpha', 'or=(a.eq.1', 'order=name.sideways', 'select=a(b', 'id=in.1,2', 'body=fts(a b).x', 'body=fts(a;b).x', 'name=eq(any).x', 'select=a!inner', 'select=a!x!y(*)', 'or=(a.cs.{x)', 'posts.limit=x', 'a.b-c.d=eq.1'] as $queryString) {
             try {
                 $this->parser->parse($queryString);
                 $this->fail("{$queryString} should not parse");

@@ -24,15 +24,24 @@ use Illuminate\Contracts\Config\Repository;
  * the host must resolve and every A/AAAA answer must pass the same
  * address check (no answer: refused, fail closed). The check runs when
  * the URL is saved and again right before each delivery, so a later DNS
- * change is caught too (a rebinding between that check and the
- * connection itself is not: isolate the worker's network when that
- * matters).
+ * change is caught too, and the delivery connects to the very addresses
+ * that were just checked (pinned(), CURLOPT_RESOLVE): a name that answers
+ * differently a moment later (DNS rebinding) cannot move the request to
+ * an internal address. Nothing is pinned when nothing is checked
+ * (`allow_private` on, or `resolve_dns` off).
  *
  * https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html
  */
 class UrlPolicy
 {
     private const SUFFIXES = ['.localhost', '.local', '.internal', '.home.arpa', '.lan'];
+
+    /**
+     * The addresses each host resolved to when it was last accepted.
+     *
+     * @var array<string, list<string>>
+     */
+    private array $vetted = [];
 
     public function __construct(protected Repository $config) {}
 
@@ -65,7 +74,10 @@ class UrlPolicy
             return 'The URL must not carry a fragment.';
         }
 
-        $host = strtolower(trim($parts['host'], '[]'));
+        // `localhost.` is `localhost`: the final dot of a fully qualified name
+        // must not get a host past the checks below.
+        $host = $this->hostKey($parts['host']);
+        unset($this->vetted[$host]);
 
         if ($this->allowPrivate()) {
             return null;
@@ -73,6 +85,11 @@ class UrlPolicy
 
         if ($reason = $this->rejectHost($host)) {
             return $reason;
+        }
+
+        // A literal address was judged above and is what the client connects to.
+        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            return null;
         }
 
         if ($resolve ?? $this->resolveDns()) {
@@ -87,9 +104,45 @@ class UrlPolicy
                     return "The host resolves to a private or reserved address ({$address}).";
                 }
             }
+
+            $this->vetted[$host] = $addresses;
         }
 
         return null;
+    }
+
+    /**
+     * Options of the HTTP client for a URL reject() just accepted: the
+     * connection goes to the addresses that were checked, whatever the name
+     * answers when the client asks again. Empty when there is nothing to
+     * pin: a literal address, or a host that was not resolved by reject().
+     *
+     * @return array<string, mixed>
+     */
+    public function pinned(string $url): array
+    {
+        $parts = parse_url($url);
+
+        if (! is_array($parts) || ! isset($parts['host']) || ! defined('CURLOPT_RESOLVE')) {
+            return [];
+        }
+
+        $addresses = $this->vetted[$this->hostKey($parts['host'])] ?? [];
+
+        if ($addresses === []) {
+            return [];
+        }
+
+        // curl only honours an entry whose host and port are the ones it connects to.
+        $port = $parts['port'] ?? (strtolower((string) ($parts['scheme'] ?? 'https')) === 'http' ? 80 : 443);
+        $list = implode(',', array_map(static fn (string $address): string => str_contains($address, ':') ? "[{$address}]" : $address, $addresses));
+
+        return ['curl' => [CURLOPT_RESOLVE => [$parts['host'].':'.$port.':'.$list]]];
+    }
+
+    private function hostKey(string $host): string
+    {
+        return rtrim(strtolower(trim($host, '[]')), '.');
     }
 
     /**
@@ -163,15 +216,24 @@ class UrlPolicy
             return true;
         }
 
-        $first = ord($packed[0]);
-
-        // Multicast ff00::/8, IPv4-mapped ::ffff:a.b.c.d checked as IPv4.
-        if ($first === 0xFF) {
+        // Multicast ff00::/8.
+        if (ord($packed[0]) === 0xFF) {
             return true;
         }
 
-        if (substr($packed, 0, 12) === "\0\0\0\0\0\0\0\0\0\0\xff\xff") {
-            $mapped = inet_ntop(substr($packed, 12));
+        // An IPv6 address that carries an IPv4 one is judged as the IPv4
+        // address it reaches: mapped ::ffff:a.b.c.d, compatible ::a.b.c.d,
+        // NAT64 64:ff9b::a.b.c.d, and 6to4 2002:AABB:CCDD::.
+        $embedded = match (true) {
+            substr($packed, 0, 12) === "\0\0\0\0\0\0\0\0\0\0\xff\xff",
+            substr($packed, 0, 12) === "\0\0\0\0\0\0\0\0\0\0\0\0",
+            substr($packed, 0, 12) === "\0\x64\xff\x9b\0\0\0\0\0\0\0\0" => substr($packed, 12),
+            substr($packed, 0, 2) === "\x20\x02" => substr($packed, 2, 4),
+            default => null,
+        };
+
+        if ($embedded !== null) {
+            $mapped = inet_ntop($embedded);
 
             return $mapped === false || $this->isPrivateAddress($mapped);
         }

@@ -55,6 +55,7 @@ return [
     'log_drain_url_credentials' => 'O endereço não pode conter credenciais (use os campos secretos).',
     'log_drain_url_unresolved' => 'O nome do anfitrião não se resolve num endereço IP.',
     'log_drain_url_forbidden' => 'Este endereço (link-local ou metadados da nuvem) é sempre recusado.',
+    'platform_settings_reserved' => 'Esta definição pertence à plataforma: não pode ser alterada a partir de um projeto.',
     'platform_settings_secret_again' => 'O endereço muda: introduza novamente a palavra-passe, que nunca é enviada para um endereço para o qual não foi introduzida.',
     'log_drain_url_private' => 'Este endereço está numa rede privada: STUDIO_LOG_DRAINS_ALLOW_PRIVATE está desativado.',
     'feature_not_switchable' => 'Este módulo não se define aqui: um módulo de base está sempre ativo, o início de sessão por SMS, chave de acesso e SSO define-se em Autenticação.',

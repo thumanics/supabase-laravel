@@ -451,6 +451,8 @@ class AiAssistantTest extends AuthTestCase
 
     public function test_an_address_inside_the_network_is_refused(): void
     {
+        // The installation allows private networks here (STUDIO_LOG_DRAINS_ALLOW_PRIVATE, off by default).
+        config(['studio.log_drains.allow_private_networks' => true]);
         Http::fake(fn () => Http::response(['message' => ['content' => 'select 1']]));
         config(['studio.ai.driver' => 'ollama', 'studio.ai.model' => 'llama3.1']);
 

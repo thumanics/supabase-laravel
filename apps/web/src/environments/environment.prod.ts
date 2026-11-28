@@ -16,8 +16,10 @@ export const environment = {
   // Configuration Pusher
   pusher_app_key: runtimeEnv['pusherKey'] || 'RWlMWEpEMmFPYUxHdnh4YjZzRnRpRTlKdHJKMmY4aVJpVG42RUljT2NuaHhqaG95M21FRnN0ajdhdHBjOFgwVw==',
   // 'pusher' (Soketi) or 'phoenix' (Supabase Realtime); the API must broadcast
-  // on the same server (BROADCAST_CONNECTION).
-  realtime_driver: 'pusher',
+  // on the same server (BROADCAST_CONNECTION). Container variable
+  // APP_REALTIME_DRIVER (validated by 40-app-runtime-env.sh); anything else
+  // than 'phoenix', or no variable, is 'pusher'.
+  realtime_driver: runtimeEnv['realtimeDriver'] === 'phoenix' ? 'phoenix' : 'pusher',
   // APP_REALTIME=off: the deployment has no realtime server, the front opens
   // no connection at all (neither Echo/Pusher nor Phoenix). Anything else: on.
   realtime: runtimeEnv['realtime'] === 'off' ? 'off' : 'on',

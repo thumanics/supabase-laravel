@@ -406,6 +406,8 @@ class PlatformSettingsTest extends AuthTestCase
 
     public function test_the_sms_gateway_address_is_guarded_and_a_new_one_needs_the_password_again(): void
     {
+        // The installation allows private networks here (STUDIO_LOG_DRAINS_ALLOW_PRIVATE, off by default).
+        config(['studio.log_drains.allow_private_networks' => true]);
         $this->actAs('admin');
         config([
             'supabase-auth.sms.android_gateway.url' => 'http://192.168.1.13:3080',
@@ -429,6 +431,8 @@ class PlatformSettingsTest extends AuthTestCase
 
     public function test_the_env_password_of_the_sms_gateway_never_comes_back_for_another_address(): void
     {
+        // The installation allows private networks here (STUDIO_LOG_DRAINS_ALLOW_PRIVATE, off by default).
+        config(['studio.log_drains.allow_private_networks' => true]);
         $this->actAs('admin');
         config([
             'supabase-auth.sms.android_gateway.url' => 'http://192.168.1.13:3080',

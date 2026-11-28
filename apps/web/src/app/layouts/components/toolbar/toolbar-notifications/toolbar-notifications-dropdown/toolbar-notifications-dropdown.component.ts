@@ -84,9 +84,7 @@ export class ToolbarNotificationsDropdownComponent implements OnInit {
         }
       });
     } else {
-      console.log(
-        "Pas de message ou d'action spécifique lié à cette notification."
-      );
+      // Pas de message ni d'action propre à ce type de notification.
       this.notificationDisplayService.clearNotificationDetails(); // Optionnel: cacher la carte si autre type
       this.closeDropdown();
     }

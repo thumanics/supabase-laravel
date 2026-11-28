@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Log;
 
 class UserNotificationsController extends Controller
 {
+    /** Largest page GET /api/notifications serves. */
+    private const MAX_PER_PAGE = 100;
+
     /**
      * Query scoped to the notifications that belong to the authenticated user only.
      */
@@ -37,8 +40,12 @@ class UserNotificationsController extends Controller
             $query->whereNull('read_at');
         }
 
+        // Bounded: the size comes from the query string.
+        $perPage = $request->query('per_page', 10);
+        $perPage = is_numeric($perPage) ? min(self::MAX_PER_PAGE, max(1, (int) $perPage)) : 10;
+
         $notifications = $query->orderBy('created_at', 'desc')
-            ->paginate($request->input('per_page', 10)); // Utiliser input()
+            ->paginate($perPage);
 
         // Avec une Resource Collection (recommandé pour structurer les réponses API)
         return (new NotificationCollection($notifications))

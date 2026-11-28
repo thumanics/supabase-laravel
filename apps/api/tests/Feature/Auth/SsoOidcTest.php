@@ -92,7 +92,7 @@ class SsoOidcTest extends SsoTestCase
             ->assertJsonPath('user.id', $user->id)
             ->assertJsonPath('aal', 'aal1')
             ->assertJsonMissingPath('access_token');
-        $this->send($browser, 'GET', '/auth/v1/user')->assertOk()->assertJsonPath('user.id', $user->id);
+        $this->send($browser, 'GET', '/auth/v1/user')->assertOk()->assertJsonPath('id', $user->id);
 
         $this->assertDatabaseHas('auth_identities', ['provider_id' => $this->provider->id, 'subject' => 'subject-1', 'user_id' => $user->id]);
         $this->assertDatabaseHas('auth_audit_log', ['event' => 'sso_signed_in', 'user_id' => $user->id]);

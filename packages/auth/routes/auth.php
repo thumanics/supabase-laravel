@@ -14,28 +14,43 @@ use SupabaseLaravel\Auth\Http\Controllers\JwksController;
 use SupabaseLaravel\Auth\Http\Controllers\MagicLinkController;
 use SupabaseLaravel\Auth\Http\Controllers\PasskeyController;
 use SupabaseLaravel\Auth\Http\Controllers\PhoneOtpController;
+use SupabaseLaravel\Auth\Http\Controllers\PublicSettingsController;
 use SupabaseLaravel\Auth\Http\Controllers\ReauthenticateController;
 use SupabaseLaravel\Auth\Http\Controllers\RecoveryCodeController;
+use SupabaseLaravel\Auth\Http\Controllers\RecoveryController;
 use SupabaseLaravel\Auth\Http\Controllers\SessionController;
+use SupabaseLaravel\Auth\Http\Controllers\SignupController;
 use SupabaseLaravel\Auth\Http\Controllers\SsoController;
 use SupabaseLaravel\Auth\Http\Controllers\TokenController;
 use SupabaseLaravel\Auth\Http\Controllers\UserController;
+use SupabaseLaravel\Auth\Http\Middleware\GoTrueErrors;
 
 Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
-    ->middleware(config('supabase-auth.routes.middleware', ['api']))
+    // First: every error of the group (its limiters and guards included) also
+    // carries the fields the GoTrue clients read.
+    ->middleware(array_merge([GoTrueErrors::class], (array) config('supabase-auth.routes.middleware', ['api'])))
     ->name('supabase-auth.')
     ->group(function () {
         // ---- Public -----------------------------------------------------------
         Route::get('/.well-known/jwks.json', JwksController::class)->name('jwks');
         // Public forms: `auth.captcha` asks for a CAPTCHA token once an administrator
         // turned it on (the refresh of a session never needs one).
+        // What a GoTrue client reads before anybody signs in.
+        Route::get('/settings', [PublicSettingsController::class, 'settings'])->middleware('throttle:supabase-auth.public')->name('settings');
+        Route::get('/health', [PublicSettingsController::class, 'health'])->middleware('throttle:supabase-auth.public')->name('health');
+        // supabase-js signUp / resetPasswordForEmail / resend: the accounts, the
+        // e-mails and the limits are those of the application (AccountFlows).
+        Route::post('/signup', SignupController::class)->middleware(['auth.signup', 'throttle:supabase-auth.signup', 'auth.captcha'])->name('signup');
+        Route::post('/recover', [RecoveryController::class, 'recover'])->middleware(['throttle:supabase-auth.recover', 'auth.captcha'])->name('recover');
+        Route::post('/resend', [RecoveryController::class, 'resend'])->middleware(['throttle:supabase-auth.recover', 'auth.captcha'])->name('resend');
         Route::get('/captcha/challenge', [CaptchaController::class, 'challenge'])->middleware('throttle:supabase-auth.captcha')->name('captcha.challenge');
         Route::post('/token', TokenController::class)->middleware(['throttle:supabase-auth.token', 'auth.captcha:password-grant'])->name('token');
         Route::post('/magiclink', [MagicLinkController::class, 'send'])->middleware(['throttle:supabase-auth.magiclink', 'auth.captcha'])->name('magiclink');
         Route::post('/verify', [MagicLinkController::class, 'verify'])->middleware('throttle:supabase-auth.token')->name('verify');
         Route::get('/authorize', [ExternalProviderController::class, 'authorize'])->name('authorize');
         Route::get('/callback/{provider}', [ExternalProviderController::class, 'callback'])->name('callback');
-        Route::post('/otp', [PhoneOtpController::class, 'send'])->middleware(['throttle:supabase-auth.sms', 'auth.captcha'])->name('otp');
+        // `{phone}`: a code by text message; `{email}`: a magic link.
+        Route::post('/otp', [MagicLinkController::class, 'otp'])->middleware(['throttle:supabase-auth.otp', 'auth.captcha'])->name('otp');
         Route::post('/otp/verify', [PhoneOtpController::class, 'verify'])->middleware('throttle:supabase-auth.sms-verify')->name('otp.verify');
         Route::post('/passkeys/sign-in/options', [PasskeyController::class, 'signInOptions'])->middleware('throttle:supabase-auth.passkey')->name('passkeys.sign-in.options');
         Route::post('/passkeys/sign-in', [PasskeyController::class, 'signIn'])->middleware('throttle:supabase-auth.passkey')->name('passkeys.sign-in');
@@ -58,12 +73,16 @@ Route::prefix(config('supabase-auth.routes.prefix', 'auth/v1'))
         // ---- Authenticated (cookie session or Bearer JWT), aal1 allowed --------
         Route::middleware(config('supabase-auth.routes.auth_middleware', ['auth:sanctum']))->group(function () {
             Route::get('/user', UserController::class)->name('user');
+            Route::put('/user', [UserController::class, 'update'])->middleware('throttle:supabase-auth.mfa')->name('user.update');
 
             Route::get('/sessions', [SessionController::class, 'index'])->name('sessions.index');
             Route::delete('/sessions/{id}', [SessionController::class, 'destroy'])->name('sessions.destroy');
             Route::post('/logout', [SessionController::class, 'logout'])->name('logout');
             Route::post('/phone/challenge', [PhoneOtpController::class, 'challenge'])->middleware('throttle:supabase-auth.sms')->name('phone.challenge');
-            Route::post('/phone/verify', [PhoneOtpController::class, 'confirm'])->middleware('throttle:supabase-auth.mfa')->name('phone.verify');
+            // A verified number opens the account by a text message: proving
+            // one needs a recent authentication, like adding a passkey. The
+            // refusal comes before the code is read: it is not spent.
+            Route::post('/phone/verify', [PhoneOtpController::class, 'confirm'])->middleware(['throttle:supabase-auth.mfa', 'auth.reauth'])->name('phone.verify');
 
             // A passkey opens the account by itself: adding or removing one
             // needs a recent authentication, like the recovery codes.

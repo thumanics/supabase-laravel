@@ -92,7 +92,7 @@ final class DestinationGuard
             }
         }
 
-        if (config('studio.log_drains.allow_private_networks', true)) {
+        if (config('studio.log_drains.allow_private_networks', false)) {
             return;
         }
 

@@ -181,9 +181,55 @@ export interface DeviceSession {
   current: boolean;
 }
 
-/** GET /auth/v1/user */
+/**
+ * The user as every /auth/v1 endpoint answers it: the GoTrue user object
+ * supabase-js reads, plus the keys of this project (`uuid`, `first_name`,
+ * `last_name`, `email_verified_at`, `roles` as names). `id` is the primary
+ * key of the account (a number here, where GoTrue has a UUID).
+ */
+export interface GoTrueUser {
+  id: number | string;
+  aud: string;
+  role: string;
+  email: string | null;
+  email_confirmed_at: string | null;
+  phone: string;
+  phone_confirmed_at: string | null;
+  confirmed_at: string | null;
+  last_sign_in_at: string | null;
+  /** Computed by the server (roles, providers): the only metadata an authorization may read. */
+  app_metadata: { provider: string; providers: string[]; roles?: string[]; [key: string]: unknown };
+  /** Written by the person (signUp / updateUser `data`): never an authorization. */
+  user_metadata: Record<string, unknown>;
+  identities: ReadonlyArray<Record<string, unknown>>;
+  is_anonymous: boolean;
+  created_at: string | null;
+  updated_at: string | null;
+  uuid?: string;
+  first_name?: string;
+  last_name?: string;
+  email_verified_at?: string;
+  roles?: string[];
+  /** A change of address waiting for its confirmation (PUT /auth/v1/user). */
+  new_email?: string | null;
+  email_change_sent_at?: string | null;
+  [key: string]: unknown;
+}
+
+/**
+ * GET /auth/v1/user as the server answers it: the user at the top level
+ * (what supabase-js `getUser()` expects), with the state of the session.
+ */
+export interface GoTrueUserPayload extends GoTrueUser {
+  session_id: string | null;
+  aal: AuthenticatorAssuranceLevel | null;
+  mfa_required: boolean;
+  factors: Factor[];
+}
+
+/** `AuthClient.getUser()`: the user apart from the state of its session. */
 export interface AuthUserResponse {
-  user: AuthUser;
+  user: GoTrueUser;
   session_id: string | null;
   aal: AuthenticatorAssuranceLevel | null;
   mfa_required: boolean;

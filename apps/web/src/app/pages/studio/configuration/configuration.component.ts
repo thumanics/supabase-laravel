@@ -187,7 +187,8 @@ export class ConfigurationComponent implements OnInit {
     }
     for (const group of state.groups) {
       for (const item of group.items) {
-        const control: SettingControl = new FormControl<SettingValue>(controlValue(item));
+        // Reserved to the platform (hosted project): shown, never sent.
+        const control: SettingControl = new FormControl<SettingValue>({ value: controlValue(item), disabled: item.locked === true });
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
           if (control.dirty) {
             this.without(this.resets, item.key);

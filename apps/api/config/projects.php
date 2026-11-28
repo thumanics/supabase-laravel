@@ -89,6 +89,10 @@ return [
     | reference and is run inside it. A job without one runs in the context
     | of the installation, unless this is true: it is then failed (the jobs of
     | the platform itself, App\Projects\Queue\PlatformJob, are never refused).
+    | Recommended in production, yet false by default: the marker is read on
+    | the job class, so a notification, mailable, listener or broadcast queued
+    | by a command run outside any project cannot carry it and would be
+    | dropped (see docs/deploiement.md).
     */
     'queue' => [
         'require_ref' => (bool) env('PROJECTS_QUEUE_REQUIRE_REF', false),

@@ -166,7 +166,7 @@ class AuthHooksTest extends AuthTestCase
 
         // The token still opens the API, and the role of the connection is back.
         $device = $this->tokenDevice($login['token']);
-        $this->send($device, 'GET', '/auth/v1/user')->assertOk()->assertJsonPath('user.id', $user->id);
+        $this->send($device, 'GET', '/auth/v1/user')->assertOk()->assertJsonPath('id', $user->id);
         $this->assertSame(DB::selectOne('select session_user as role')->role, DB::selectOne('select current_user as role')->role);
 
         // A refreshed token goes through the hook as well.
@@ -210,8 +210,14 @@ class AuthHooksTest extends AuthTestCase
         $this->assertSame('gold', $claims['plan']);
         // Replaced: never. The address stays the one of the account.
         $this->assertSame($user->email, $claims['email']);
+        // Replaced: never. The GoTrue claims keep what the server computed.
+        $this->assertSame(['user'], $claims['app_metadata']['roles']);
+        $this->assertArrayNotHasKey('permissions', $claims['app_metadata']);
+        $this->assertSame([], $claims['user_metadata']);
+        $this->assertFalse($claims['is_anonymous']);
+        $this->assertSame(['password'], array_column($claims['amr'], 'method'));
         // Added: never. The server did not put them in the token, the hook cannot.
-        foreach (['app_metadata', 'user_metadata', 'is_anonymous', 'topics', 'amr', 'scope'] as $name) {
+        foreach (['topics', 'scope'] as $name) {
             $this->assertArrayNotHasKey($name, $claims, $name);
         }
     }

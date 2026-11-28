@@ -67,7 +67,7 @@ class SsoSamlTest extends SsoTestCase
         $this->send($browser, 'POST', '/auth/v1/sso/exchange', ['code' => $landing['code']])
             ->assertOk()
             ->assertJsonPath('user.id', $user->id);
-        $this->send($browser, 'GET', '/auth/v1/user')->assertOk()->assertJsonPath('user.id', $user->id);
+        $this->send($browser, 'GET', '/auth/v1/user')->assertOk()->assertJsonPath('id', $user->id);
 
         $this->assertDatabaseHas('auth_identities', ['provider_id' => $this->provider->id, 'subject' => 'ada@corp.example', 'user_id' => $user->id]);
         $this->assertDatabaseHas('auth_audit_log', ['event' => 'sso_signed_in', 'user_id' => $user->id]);

@@ -114,4 +114,46 @@ describe('MaintenanceBannerComponent', () => {
 
     fixture.destroy();
   }));
+
+  it('does not read them while the tab is hidden, and reads them when it is shown again', fakeAsync(() => {
+    let hidden = false;
+    spyOnProperty(document, 'hidden', 'get').and.callFake(() => hidden);
+    create();
+    flushMicrotasks();
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    hidden = true;
+    tick(3 * MAINTENANCE_POLL_SECONDS * 1000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    hidden = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+    tick();
+    expect(refresh).toHaveBeenCalledTimes(2);
+
+    fixture.destroy();
+  }));
+
+  it('reads them less often while the settings cannot be reached', fakeAsync(() => {
+    const service = TestBed.inject(MaintenanceService) as unknown as { refreshFailed: boolean };
+    create();
+    flushMicrotasks();
+    service.refreshFailed = true;
+
+    tick(MAINTENANCE_POLL_SECONDS * 1000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+
+    // One failed look: the next one waits two minutes, not one.
+    tick(MAINTENANCE_POLL_SECONDS * 1000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    service.refreshFailed = false;
+    tick(MAINTENANCE_POLL_SECONDS * 1000);
+    expect(refresh).toHaveBeenCalledTimes(3);
+
+    // Reached again: back to one minute.
+    tick(MAINTENANCE_POLL_SECONDS * 1000);
+    expect(refresh).toHaveBeenCalledTimes(4);
+
+    fixture.destroy();
+  }));
 });

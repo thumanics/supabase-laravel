@@ -571,7 +571,11 @@ class AccessTokenTest extends AuthTestCase
             'nested embed outside the list' => [['users', 'roles'], '*,roles(name,permissions(*))', false],
             'nested embed inside the list' => [['users', 'roles', 'permissions'], '*,roles(name,permissions(*))', true],
             'unknown relation' => [['users'], '*,secrets(*)', false],
-            'hint' => [['users', 'roles'], '*,roles!fk(*)', false],
+            // A hint names the relation really followed: an unknown one is refused,
+            // a real one is judged by the table it leads to.
+            'hint to an unknown relation' => [['users', 'roles'], '*,roles!fk(*)', false],
+            'hint to an allowed relation' => [['users', 'roles'], '*,roles!roles(*)', true],
+            'hint to a table outside the token' => [['users'], '*,roles!roles(*)', false],
             'broken select' => [['users', 'roles'], '*,roles(', false],
         ];
     }
@@ -590,6 +594,61 @@ class AccessTokenTest extends AuthTestCase
 
         $write = $this->viaToken($token, 'PATCH', 'rest/v1/users?id=eq.0&select='.rawurlencode($select), []);
         $this->assertSame($allowed, $this->errorOf($write) !== 'insufficient_scope', 'PATCH '.$select);
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function methodEmbedProvider(): array
+    {
+        return [
+            'save' => ['save(id)'],
+            'touch' => ['touch(id)'],
+            'push' => ['push(id)'],
+            'a method as the hint' => ['roles!save(*)'],
+            'a method under a relation' => ['roles(name,touch(id))'],
+        ];
+    }
+
+    /**
+     * `select=save(id)`: the name of an embed is a relation the model
+     * declares, never any method it has. This check runs before the Data
+     * API opens its transaction: a row written here would stay.
+     */
+    #[DataProvider('methodEmbedProvider')]
+    public function test_an_embed_of_a_token_restricted_to_tables_never_calls_a_method_of_the_model(string $select): void
+    {
+        $user = $this->makeUser('user');
+        $token = $this->issue($user, ['rest:read', 'rest:write'], ['tables' => ['users', 'roles']])['plain'];
+        $users = User::query()->count();
+        $roles = Role::query()->count();
+        $stamps = User::query()->orderBy('id')->pluck('updated_at', 'id')->map(fn ($value): string => (string) $value)->all();
+
+        $calls = [];
+        foreach ([User::class, Role::class] as $model) {
+            foreach (['saving', 'deleting'] as $event) {
+                $model::{$event}(function ($instance) use (&$calls, $event): void {
+                    if (! $instance->exists) {
+                        $calls[] = $instance::class.' '.$event;
+                    }
+                });
+            }
+        }
+
+        try {
+            foreach (['GET' => 'rest/v1/users?select=', 'PATCH' => 'rest/v1/users?id=eq.0&select='] as $method => $uri) {
+                $response = $this->viaToken($token, $method, $uri.rawurlencode($select), []);
+                $this->assertContains($response->status(), [400, 403], $method.' '.$select);
+            }
+        } finally {
+            User::flushEventListeners();
+            Role::flushEventListeners();
+        }
+
+        $this->assertSame([], $calls, 'no method of the model ran');
+        $this->assertSame($users, User::query()->count());
+        $this->assertSame($roles, Role::query()->count());
+        $this->assertSame($stamps, User::query()->orderBy('id')->pluck('updated_at', 'id')->map(fn ($value): string => (string) $value)->all());
     }
 
     public function test_the_rpc_is_mapped_to_its_table_and_graphql_is_refused_to_a_token_restricted_to_tables(): void

@@ -3,9 +3,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslateModule } from '@ngx-translate/core';
 import { interval } from 'rxjs';
+import { quietPoll } from 'src/app/core/polling/quiet-poll';
 import { ImpersonationService } from 'src/app/pages/studio/impersonation/impersonation.service';
 
-/** Seconds between two looks at `/api/authenticate` while the application is open. */
+/**
+ * Seconds between two looks at `/api/authenticate` while the application is open and shown: nothing is
+ * asked while the tab is hidden or the browser has no network, and the pace slows down while the calls
+ * fail (see `quietPoll`).
+ */
 export const IMPERSONATION_POLL_SECONDS = 30;
 
 /** "12:05" for 725 seconds; never negative. */
@@ -74,9 +79,10 @@ export class ImpersonationBannerComponent {
           void this.expire();
         }
       });
-    interval(IMPERSONATION_POLL_SECONDS * 1000)
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => void this.service.refresh());
+    quietPoll(async () => {
+      await this.service.refresh();
+      return this.service.refreshFailed !== true;
+    }, IMPERSONATION_POLL_SECONDS * 1000);
   }
 
   protected async end(): Promise<void> {

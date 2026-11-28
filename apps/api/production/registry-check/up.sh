@@ -115,6 +115,7 @@ MAIL_MAILER=log
 FILESYSTEM_DISK=local
 REALTIME_ENABLED=true
 SESSION_DOMAIN=.localhost
+SESSION_SECURE_COOKIE=false
 SANCTUM_STATEFUL_DOMAINS=app.localhost:$WEB_PORT,a.localhost:$((WEB_PORT + 1))
 CORS_ALLOWED_ORIGINS=http://app.localhost:$WEB_PORT,http://a.localhost:$((WEB_PORT + 1))
 BACKUP_SETTINGS_KEY=$BACKUP_SETTINGS_KEY
@@ -157,8 +158,8 @@ echo "API up on 127.0.0.1:$API_PORT (mode $MODE)"
 if docker image inspect sl-reg-web:test >/dev/null 2>&1; then
     docker rm -f sl-reg-web sl-reg-web-a >/dev/null 2>&1 || true
     docker run -d --name sl-reg-web --network "$NET" -p "127.0.0.1:$WEB_PORT:80" \
-        -e APP_API_URL="http://p1.localhost:$API_PORT/api" sl-reg-web:test >/dev/null
+        -e APP_API_URL="http://p1.localhost:$API_PORT/api" -e APP_REALTIME=off sl-reg-web:test >/dev/null
     docker run -d --name sl-reg-web-a --network "$NET" -p "127.0.0.1:$((WEB_PORT + 1)):80" \
-        -e APP_API_URL="http://a.localhost:$API_PORT/api" sl-reg-web:test >/dev/null
+        -e APP_API_URL="http://a.localhost:$API_PORT/api" -e APP_REALTIME=off sl-reg-web:test >/dev/null
     echo "front up on 127.0.0.1:$WEB_PORT (installation) and 127.0.0.1:$((WEB_PORT + 1)) (project A)"
 fi

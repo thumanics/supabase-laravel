@@ -58,8 +58,30 @@ class PlatformSettingsRequest extends FormRequest
                 $validator->errors()->add('settings', 'Nothing to change.');
             }
 
+            $this->checkReserved($validator);
             $this->checkDestinations($validator);
         });
+    }
+
+    /**
+     * A hosted project does not change the settings reserved to the
+     * installation (PlatformSettings::RESERVED), nor resets or clears them.
+     */
+    private function checkReserved(Validator $validator): void
+    {
+        $settings = (array) $this->input('settings', []);
+
+        foreach (app(PlatformSettings::class)->reservedKeys() as $key) {
+            if (array_key_exists($key, $settings)) {
+                $validator->errors()->add('settings.'.$key, __('studio.platform_settings_reserved'));
+            }
+
+            foreach (['reset', 'clear'] as $list) {
+                if (in_array($key, (array) $this->input($list, []), true)) {
+                    $validator->errors()->add($list, __('studio.platform_settings_reserved'));
+                }
+            }
+        }
     }
 
     /**

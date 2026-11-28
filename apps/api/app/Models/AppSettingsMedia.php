@@ -31,9 +31,9 @@ class AppSettingsMedia extends Model implements HasMedia
 
         $this->addMediaCollection('logos')
             ->useDisk($defaultDisk)
-            ->acceptsMimeTypes(['image/png', 'image/jpeg', 'image/gif'])
-            ->useDirectory('uploads/logos')
-            ->withVisibility('public');
+            ->acceptsMimeTypes(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
+            // One logo: a new upload replaces the former file.
+            ->singleFile();
     }
 
     public static function getMediaForSetting(string $settingKey): ?Media

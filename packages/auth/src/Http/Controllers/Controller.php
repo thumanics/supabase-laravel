@@ -6,12 +6,17 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller as BaseController;
 use SupabaseLaravel\Auth\Support\AccountBan;
+use SupabaseLaravel\Auth\Support\UserRepresentation;
 
 abstract class Controller extends BaseController
 {
-    protected function error(string $message, string $code, int $status = 400): JsonResponse
+    /**
+     * `code` is the code of this project; `errorCode` the GoTrue one, when
+     * the table of GoTrueErrors does not already translate `code`.
+     */
+    protected function error(string $message, string $code, int $status = 400, ?string $errorCode = null): JsonResponse
     {
-        return response()->json(['message' => $message, 'code' => $code], $status);
+        return response()->json(['message' => $message, 'code' => $code] + ($errorCode === null ? [] : ['error_code' => $errorCode]), $status);
     }
 
     /**
@@ -24,26 +29,13 @@ abstract class Controller extends BaseController
     }
 
     /**
-     * Public view of the authenticated user for token clients.
+     * The user as every endpoint answers it: the GoTrue user object plus the
+     * keys this project always gave (UserRepresentation).
      *
      * @return array<string, mixed>
      */
     protected function userPayload(Authenticatable $user): array
     {
-        $payload = ['id' => $user->getAuthIdentifier()];
-
-        foreach (['uuid', 'email', 'first_name', 'last_name', 'email_verified_at'] as $attribute) {
-            if (isset($user->{$attribute})) {
-                $payload[$attribute] = $user->{$attribute} instanceof \DateTimeInterface
-                    ? $user->{$attribute}->format(DATE_ATOM)
-                    : $user->{$attribute};
-            }
-        }
-
-        if (method_exists($user, 'getRoleNames')) {
-            $payload['roles'] = $user->getRoleNames()->values()->all();
-        }
-
-        return $payload;
+        return UserRepresentation::of($user);
     }
 }

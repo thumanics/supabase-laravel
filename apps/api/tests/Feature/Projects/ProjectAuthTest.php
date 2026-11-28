@@ -139,7 +139,7 @@ class ProjectAuthTest extends ProjectsTestCase
         $this->assertSame('a.projects.test', parse_url((string) $claims['iss'], PHP_URL_HOST));
 
         $bearer = ['Authorization' => 'Bearer '.$token];
-        $this->call2(self::HOST_A, 'GET', '/auth/v1/user', [], $bearer)->assertOk()->assertJsonPath('user.email', $user->email);
+        $this->call2(self::HOST_A, 'GET', '/auth/v1/user', [], $bearer)->assertOk()->assertJsonPath('email', $user->email);
         $this->call2(self::HOST_B, 'GET', '/auth/v1/user', [], $bearer)->assertUnauthorized();
     }
 

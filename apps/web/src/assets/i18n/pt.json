@@ -41,6 +41,7 @@
     "en-cours": "Operação em curso…"
   },
   "global": {
+    "server_error": "Ocorreu um erro interno. Tente novamente dentro de momentos; se persistir, avise um administrador.",
     "preview_unavailable": "Sem pré-visualização para este tipo de ficheiro: transfira-o para o abrir.",
     "save": "Guardar",
     "plus": "Mais",
@@ -1042,6 +1043,8 @@
     "processing": "A processar...",
     "multipleUploads": "{{jobCount}} envios ({{totalFiles}} ficheiros)",
     "completed": "Envio concluído. Ficheiros: {{count}}",
+    "completed_plain": "Envio concluído.",
+    "failed_notice": "O envio falhou. Tente novamente; se persistir, avise um administrador.",
     "files": "ficheiros",
     "globalProgress": "Progresso global",
     "estimatedTime": "Tempo restante estimado",
@@ -2279,6 +2282,10 @@
       "alerts": "Alertas ativos",
       "alerts_note": "{{pending}} a aguardar confirmação",
       "traffic": "Tráfego da API",
+      "traffic_requests": "pedidos",
+      "traffic_errors": "erros 5xx",
+      "traffic_p95": "tempo de resposta p95",
+      "traffic_empty": "Nenhum pedido no período: a curva aparece com o tráfego.",
       "traffic_note": "pedidos · 5xx: {{rate}} · p95: {{p95}} ms",
       "traffic_covers": "Medido em 7 dias no máximo.",
       "payments": "Pagamentos recebidos",
@@ -2306,6 +2313,7 @@
     },
     "bricks": {
       "title": "Módulos da plataforma",
+      "manage": "Gerir módulos",
       "state": {
         "all": "Ativo",
         "admins": "Só administradores",
@@ -2323,7 +2331,8 @@
       "metrics": "Relatórios",
       "payments": "Pagamentos",
       "accounting": "Contabilidade",
-      "alerts": "Alertas"
+      "alerts": "Alertas",
+      "ai_assistant": "Assistente de IA"
     },
     "member": {
       "chat": "Mensagens não lidas",
@@ -3077,6 +3086,7 @@
     "invalid": "Alguns valores foram recusados: verifique os campos assinalados.",
     "reset": "Voltar ao valor predefinido",
     "reset_pending": "volta ao valor predefinido ao guardar",
+    "locked": "definido pela plataforma, não editável a partir de um projeto",
     "captcha_link": "Ativação e fornecedor do captcha: Autenticação",
     "enum": {
       "test": "Teste (sandbox)",

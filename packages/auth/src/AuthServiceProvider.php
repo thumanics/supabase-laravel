@@ -45,6 +45,7 @@ use SupabaseLaravel\Auth\Services\AuditLogger;
 use SupabaseLaravel\Auth\Services\BanService;
 use SupabaseLaravel\Auth\Services\Captcha\CaptchaManager;
 use SupabaseLaravel\Auth\Services\Captcha\PowCaptcha;
+use SupabaseLaravel\Auth\Services\EmailChangeService;
 use SupabaseLaravel\Auth\Services\EncryptedSecretStore;
 use SupabaseLaravel\Auth\Services\Hibp;
 use SupabaseLaravel\Auth\Services\InvitationService;
@@ -86,6 +87,7 @@ class AuthServiceProvider extends ServiceProvider
         $this->app->singleton(InvitationService::class);
         $this->app->singleton(AuthSettings::class);
         $this->app->singleton(PhoneOtpService::class);
+        $this->app->singleton(EmailChangeService::class);
         $this->app->bindIf(SmsSender::class, function ($app): SmsSender {
             $driver = (string) config('supabase-auth.sms.driver', 'log');
 
@@ -210,13 +212,27 @@ class AuthServiceProvider extends ServiceProvider
     private function registerRateLimiters(): void
     {
         $byEmailAndIp = fn (Request $request): string => Str::lower((string) $request->input('email')).'|'.$request->ip();
+        // Each of these requests may send an e-mail to an address the caller
+        // chose: the limits per address and e-mail do not stop one client
+        // walking through a list of addresses, this one does.
+        $mailsPerIp = fn (Request $request, string $bucket): Limit => Limit::perHour(max(1, (int) config('supabase-auth.rate_limits.mails_per_ip_per_hour', 20)))
+            ->by($bucket.'|'.$request->ip());
 
         // The pair, then the account alone whatever the IP (distributed
         // guessing): this endpoint checks passwords too.
-        RateLimiter::for('supabase-auth.token', fn (Request $request) => [
-            Limit::perMinute(10)->by('sb-token|'.$byEmailAndIp($request)),
-            Limit::perMinute(30)->by('sb-token-email|'.strtolower(trim((string) $request->input('email')))),
-        ]);
+        // A request without an e-mail (refresh grant, /verify with the token
+        // alone) is counted by its address only: keyed by an empty e-mail,
+        // the second limit would be one bucket for every client.
+        RateLimiter::for('supabase-auth.token', function (Request $request) use ($byEmailAndIp): array {
+            $email = strtolower(trim((string) $request->input('email')));
+            $limits = [Limit::perMinute($email === '' ? 30 : 10)->by('sb-token|'.$byEmailAndIp($request))];
+
+            if ($email !== '') {
+                $limits[] = Limit::perMinute(30)->by('sb-token-email|'.$email);
+            }
+
+            return $limits;
+        });
         RateLimiter::for('supabase-auth.mfa', fn (Request $request) => Limit::perMinute(10)->by('sb-mfa|'.($request->user()?->getAuthIdentifier() ?: 'guest|'.$request->ip())));
         // A code costs money to send and is short: few per number and per address.
         RateLimiter::for('supabase-auth.sms', fn (Request $request) => [
@@ -243,7 +259,34 @@ class AuthServiceProvider extends ServiceProvider
         RateLimiter::for('supabase-auth.sso-providers', fn (Request $request) => Limit::perMinute(300)->by('sb-sso-providers|'.$request->ip()));
         // A challenge costs the server a hash and nothing to ask for.
         RateLimiter::for('supabase-auth.captcha', fn (Request $request) => Limit::perMinute(60)->by('sb-captcha|'.$request->ip()));
-        RateLimiter::for('supabase-auth.magiclink', fn (Request $request) => Limit::perMinute(3)->by('sb-magic|'.$byEmailAndIp($request)));
+        // POST /auth/v1/otp: the limits of the text message for `{phone}`,
+        // those of the magic link for `{email}`.
+        RateLimiter::for('supabase-auth.otp', fn (Request $request) => $request->filled('phone') || ! $request->filled('email')
+            ? [
+                Limit::perMinute(3)->by('sb-sms|'.preg_replace('/\D+/', '', (string) $request->input('phone')).'|'.$request->ip()),
+                Limit::perHour(10)->by('sb-sms-number|'.(preg_replace('/\D+/', '', (string) $request->input('phone')) ?: 'none|'.$request->ip())),
+            ]
+            : [Limit::perMinute(3)->by('sb-magic|'.$byEmailAndIp($request)), $mailsPerIp($request, 'sb-magic-ip')]);
+        // Sign-up: per address and e-mail, then per address alone (one
+        // address creating accounts in a loop).
+        RateLimiter::for('supabase-auth.signup', fn (Request $request) => [
+            Limit::perMinute(5)->by('sb-signup|'.$byEmailAndIp($request)),
+            Limit::perHour(30)->by('sb-signup-ip|'.$request->ip()),
+        ]);
+        // Each request may send an e-mail: few per address, and per e-mail
+        // whatever the address (a mailbox must not be flooded from many),
+        // then per address whatever the e-mail (/recover and /resend together).
+        RateLimiter::for('supabase-auth.recover', fn (Request $request) => [
+            Limit::perMinute(3)->by('sb-recover|'.$byEmailAndIp($request)),
+            Limit::perHour(10)->by('sb-recover-email|'.(Str::lower(trim((string) $request->input('email'))) ?: 'none|'.$request->ip())),
+            $mailsPerIp($request, 'sb-recover-ip'),
+        ]);
+        // Public, read at the start of a client: nothing to guess.
+        RateLimiter::for('supabase-auth.public', fn (Request $request) => Limit::perMinute(120)->by('sb-public|'.$request->ip()));
+        RateLimiter::for('supabase-auth.magiclink', fn (Request $request) => [
+            Limit::perMinute(3)->by('sb-magic|'.$byEmailAndIp($request)),
+            $mailsPerIp($request, 'sb-magic-ip'),
+        ]);
     }
 
     /**

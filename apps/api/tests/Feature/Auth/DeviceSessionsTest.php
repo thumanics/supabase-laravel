@@ -38,7 +38,7 @@ class DeviceSessionsTest extends AuthTestCase
             ->assertOk()
             ->assertJsonPath('session_id', $session->id)
             ->assertJsonPath('aal', 'aal1')
-            ->assertJsonPath('user.email', $user->email);
+            ->assertJsonPath('email', $user->email);
 
         $this->assertDatabaseHas('auth_audit_log', ['user_id' => $user->id, 'event' => 'login', 'session_id' => $session->id]);
     }

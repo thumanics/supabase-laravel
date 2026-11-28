@@ -17,6 +17,7 @@ use SupabaseLaravel\Rest\Query\QueryStringParser;
 use SupabaseLaravel\Rest\Query\RestQuery;
 use SupabaseLaravel\Rest\Registry\ResourceDefinition;
 use SupabaseLaravel\Rest\Replica\ReadReplica;
+use SupabaseLaravel\Rest\Support\StatementTimeout;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -101,7 +102,13 @@ class TablePipeline
 
         $this->replica->ranOn($request, 'primary');
 
-        return $gateway->model()->getConnection()->transaction(fn (): Response => $operation($gateway));
+        $connection = $gateway->model()->getConnection();
+
+        return $connection->transaction(function () use ($connection, $operation, $gateway): Response {
+            StatementTimeout::apply($connection);
+
+            return $operation($gateway);
+        });
     }
 
     /**

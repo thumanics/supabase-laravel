@@ -48,6 +48,10 @@ class EnsureCaptcha
         if (! is_string($token) || trim($token) === '') {
             $token = $request->input(self::FIELD);
         }
+        // Where supabase-js puts it: `gotrue_meta_security: { captcha_token }`.
+        if (! is_string($token) || trim($token) === '') {
+            $token = $request->input('gotrue_meta_security.'.self::FIELD);
+        }
         if (! is_string($token) || trim($token) === '') {
             return $this->refuse($request, 'captcha_required', 422);
         }

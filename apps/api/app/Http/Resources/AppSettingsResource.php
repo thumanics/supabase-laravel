@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Helpers\MediaUrl;
+use App\Models\AppSettingsMedia;
 use App\Services\Studio\MaintenanceMode;
 use App\Services\Studio\PlatformFeatures;
 use Illuminate\Http\Request;
@@ -27,7 +29,7 @@ class AppSettingsResource extends JsonResource
             'site_description' => __('app_settings.site_description'),
             'site_informations' => __('app_settings.site_information'),
             'site_subtitle' => $this->site_subtitle,
-            'site_logo' => $this->site_logo ? asset(Storage::disk($disk)->url($this->site_logo)) : null,
+            'site_logo' => $this->logoUrl($disk),
             'site_active' => $this->site_active,
             'site_web' => $this->site_web,
             'accept_terms' => $this->accept_terms,
@@ -63,5 +65,30 @@ class AppSettingsResource extends JsonResource
                 ],
             ],
         ];
+    }
+
+    /**
+     * The URL of the site logo. An uploaded logo lives in the media library
+     * (AppSettingsMedia, collection `logos`, default disk): its URL is made
+     * now, signed where the disk is private. A full URL typed in the settings
+     * is kept as is; an older value is a path of the `apps` disk.
+     */
+    private function logoUrl(string $disk): ?string
+    {
+        if (! is_string($this->site_logo) || $this->site_logo === '') {
+            return null;
+        }
+
+        $media = AppSettingsMedia::query()->where('setting_key', 'site_logo')->first()?->getFirstMedia('logos');
+
+        if ($media !== null) {
+            return MediaUrl::of($media);
+        }
+
+        if (preg_match('#^https?://#i', $this->site_logo) === 1) {
+            return $this->site_logo;
+        }
+
+        return asset(Storage::disk($disk)->url($this->site_logo));
     }
 }

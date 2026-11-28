@@ -7,12 +7,16 @@ use App\Http\Controllers\Actions\SendUserOtp;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\SecondFactorSession;
+use App\Services\SessionLogin;
 use BenBjurstrom\Otpz\Enums\OtpStatus;
 use BenBjurstrom\Otpz\Exceptions\OtpThrottleException;
 use BenBjurstrom\Otpz\Models\Otp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Laravel\Sanctum\PersonalAccessToken;
+use SupabaseLaravel\Auth\Facades\AuthSessions;
 use SupabaseLaravel\Auth\Models\MfaFactor;
 use SupabaseLaravel\Auth\Services\MfaService;
 use SupabaseLaravel\Auth\Settings\AuthSettings;
@@ -22,10 +26,25 @@ use SupabaseLaravel\Auth\Settings\AuthSettings;
  * only be (re)sent to, or verified for, the account that owns the session.
  * Before 2026-09-04 any `otp_id` was accepted, which let one user reset another
  * user's attempt counter and brute-force their code (security audit, VULN-007).
+ *
+ * A code allows MAX_ATTEMPTS guesses, and the wrong guesses of an account are
+ * also counted ACROSS its codes: MAX_FAILURES of them within FAILURE_WINDOW
+ * seconds close the second factor of the account for LOCK_SECONDS (no code
+ * is verified nor sent), burn its pending codes and end the session or token
+ * that was guessing. Without that count, whoever holds the password could ask
+ * for a new code and guess again for ever.
  */
 class OtpController extends Controller
 {
     private const MAX_ATTEMPTS = SecondFactorSession::MAX_ATTEMPTS;
+
+    /** Wrong guesses an account may make, whatever the code, per FAILURE_WINDOW. */
+    public const MAX_FAILURES = 10;
+
+    public const FAILURE_WINDOW = 3600;
+
+    /** Seconds the second factor of the account stays closed after MAX_FAILURES. */
+    public const LOCK_SECONDS = 3600;
 
     /**
      * Send a fresh code to the authenticated user. The `otp_id` the front still
@@ -38,6 +57,10 @@ class OtpController extends Controller
 
         if (! self::emailFactorEnabled($user)) {
             return ResponseServer::emailOtpNotEnabled();
+        }
+
+        if (self::locked($user)) {
+            return ResponseServer::TooManyOtpAttempts();
         }
 
         try {
@@ -68,6 +91,11 @@ class OtpController extends Controller
             return ResponseServer::emailOtpNotEnabled();
         }
 
+        // Before any comparison: a locked account learns nothing about a code.
+        if (self::locked($user)) {
+            return ResponseServer::TooManyOtpAttempts();
+        }
+
         /** @var Otp|null $otp */
         $otp = Otp::query()
             ->where('id', (string) $request->input('otp_id'))
@@ -96,10 +124,17 @@ class OtpController extends Controller
                 $otp->forceFill(['status' => OtpStatus::ATTEMPTED])->save();
             }
 
+            if (self::recordFailure($user)) {
+                $this->lock($request, $user);
+
+                return ResponseServer::TooManyOtpAttempts();
+            }
+
             return ResponseServer::InvalidOtp(max(0, self::MAX_ATTEMPTS - $otp->attempts));
         }
 
         $otp->forceFill(['status' => OtpStatus::USED])->save();
+        RateLimiter::clear(self::failuresKey($user));
 
         if ($request->hasSession()) {
             $request->session()->regenerate();
@@ -138,6 +173,62 @@ class OtpController extends Controller
 
             return ResponseServer::errorOTP(__('auth.error'), 500);
         }
+    }
+
+    /** Counter of the wrong guesses of the account (cache of the project). */
+    public static function failuresKey(User $user): string
+    {
+        return 'otp-failures:'.$user->getKey();
+    }
+
+    public static function lockKey(User $user): string
+    {
+        return 'otp-locked:'.$user->getKey();
+    }
+
+    private static function locked(User $user): bool
+    {
+        return RateLimiter::tooManyAttempts(self::lockKey($user), 1);
+    }
+
+    /**
+     * Counts one wrong guess; true when the account reached MAX_FAILURES.
+     */
+    private static function recordFailure(User $user): bool
+    {
+        return RateLimiter::hit(self::failuresKey($user), self::FAILURE_WINDOW) >= self::MAX_FAILURES;
+    }
+
+    /**
+     * Closes the second factor of the account for LOCK_SECONDS: its pending
+     * codes are burnt and the credential that was guessing (a session whose
+     * second factor is pending, or a token) is ended, so the password has to
+     * be given again once the lock is over.
+     */
+    private function lock(Request $request, User $user): void
+    {
+        RateLimiter::hit(self::lockKey($user), self::LOCK_SECONDS);
+        RateLimiter::clear(self::failuresKey($user));
+
+        $user->otps()->where('status', OtpStatus::ACTIVE)->update(['status' => OtpStatus::ATTEMPTED]);
+
+        // The device session of packages/auth (its JWT and refresh token), if any.
+        AuthSessions::end($request, 'otp_locked');
+
+        $bearer = (string) $request->bearerToken();
+        $token = $bearer !== '' ? PersonalAccessToken::findToken($bearer) : null;
+
+        if ($token !== null && $token->tokenable()->is($user)) {
+            $token->delete();
+        }
+
+        if ($request->hasSession()) {
+            SessionLogin::endOnThisDevice();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        Log::warning('OTP: too many wrong codes, second factor locked', ['user_id' => $user->getKey(), 'ip' => $request->ip()]);
     }
 
     /**

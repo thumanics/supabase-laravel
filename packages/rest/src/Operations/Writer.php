@@ -13,6 +13,7 @@ use SupabaseLaravel\Rest\Http\Preferences;
 use SupabaseLaravel\Rest\Orion\OrionGateway;
 use SupabaseLaravel\Rest\Orion\OrionRequestFactory;
 use SupabaseLaravel\Rest\Orion\PendingKey;
+use SupabaseLaravel\Rest\Query\Condition;
 use SupabaseLaravel\Rest\Query\OrionTranslator;
 use SupabaseLaravel\Rest\Query\RestQuery;
 use Symfony\Component\HttpFoundation\Response;
@@ -100,6 +101,52 @@ class Writer
         foreach ($targets as $target) {
             $this->push($entities, $this->updateEntity($base, $gateway, $target, $values));
         }
+
+        return $entities;
+    }
+
+    /**
+     * PUT, PostgREST's single row upsert: the filters are exactly
+     * `key=eq.value`, the body carries the same key. The row is updated
+     * when the caller can see it (Orion `update`: validation, policy,
+     * hooks), inserted with that key otherwise (Orion `store`). A row that
+     * exists but that the caller may not see is never overwritten: the
+     * insert fails on the key (409, 23505).
+     *
+     * Unlike PostgREST, a column missing from the body keeps its value on
+     * an existing row: the write goes through the same Form Request as PATCH.
+     *
+     * @param  array<int|string, mixed>  $values
+     * @return Collection<int, Model>
+     */
+    public function put(Request $base, OrionGateway $gateway, RestQuery $query, array $values): Collection
+    {
+        if ($query->limit !== null || $query->offset !== null) {
+            throw RestException::putRange();
+        }
+
+        $keyName = $gateway->model()->getKeyName();
+        $filters = $query->filters->children;
+        $filter = $filters[0] ?? null;
+        if (count($filters) !== 1 || $query->embedded !== []
+            || ! $filter instanceof Condition || $filter->column !== $keyName
+            || $filter->operator !== 'eq' || $filter->negated || ! is_string($filter->value)) {
+            throw RestException::putFilters($keyName);
+        }
+
+        $sent = $values[$keyName] ?? null;
+        if (! (is_int($sent) || is_string($sent)) || (string) $sent !== $filter->value) {
+            throw RestException::putKeyMismatch();
+        }
+        $key = $sent;
+        unset($values[$keyName]);
+        /** @var array<string, mixed> $values */
+        $entities = new Collection;
+
+        $existing = $this->reader->targets($base, $gateway, $query)->first();
+        $this->push($entities, $existing !== null
+            ? $this->updateEntity($base, $gateway, $existing, $values)
+            : $this->insertWithKey($base, $gateway, $values, $key));
 
         return $entities;
     }

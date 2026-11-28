@@ -20,9 +20,11 @@ use App\Http\Middleware\UseStudioBranch;
 use App\Http\Middleware\VerifyProjectApiKey;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Middleware\HandleCors;
 use Illuminate\Http\Request;
 use Orion\Exceptions\MaxPaginationLimitExceededException;
@@ -130,6 +132,16 @@ return Application::configure(basePath: dirname(__DIR__))
         // There is no server-side login page (no `login` route): always answer
         // 401 JSON instead of redirecting to the undefined route, which turned
         // into a 500 for non-JSON requests.
+        // A database failure never reaches a client as it is, debug or not:
+        // its text carries the SQL, the values, the host and the port of the
+        // database. It is still reported with all of that (logs); the client
+        // gets a generic message. The Data API and GraphQL keep their own
+        // PostgREST-shaped answer: their middleware rebuilds it from the
+        // exception attached to the response, with the driver message only.
+        $exceptions->render(function (QueryException|PDOException $e, Request $request) {
+            return new JsonResponse(['message' => __('errors.server')], 500);
+        });
+
         $exceptions->render(function (AuthenticationException $e, Request $request) {
             return ResponseServer::unauthorization();
         });

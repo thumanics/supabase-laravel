@@ -16,6 +16,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use PDOException;
 use Psr\Log\LoggerInterface;
+use SupabaseLaravel\Rest\Support\StatementTimeout;
 use SupabaseLaravel\Rls\RlsManager;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -138,8 +139,13 @@ class ReadReplica
     public function run(Connection $replica, Closure $callback): mixed
     {
         $rls = $this->rls();
+        $limited = static function () use ($replica, $callback): mixed {
+            StatementTimeout::apply($replica);
 
-        return $rls !== null ? $rls->mirror($replica, $callback) : $replica->transaction($callback);
+            return $callback();
+        };
+
+        return $rls !== null ? $rls->mirror($replica, $limited) : $replica->transaction($limited);
     }
 
     /**

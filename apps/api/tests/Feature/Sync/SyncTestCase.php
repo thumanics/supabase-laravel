@@ -7,6 +7,7 @@ namespace Tests\Feature\Sync;
 use App\Models\Category;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -47,6 +48,9 @@ abstract class SyncTestCase extends TestCase
 
     /** @var list<int> */
     private array $userIds = [];
+
+    /** @var array<string, int> highest `id` of every integer keyed table when the test started */
+    private array $keysBefore = [];
 
     public function createApplication(): Application
     {
@@ -93,6 +97,8 @@ abstract class SyncTestCase extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->keysBefore = $this->highestKeys();
 
         foreach (['admin', 'user'] as $name) {
             Role::findOrCreate($name, 'api');
@@ -157,14 +163,99 @@ abstract class SyncTestCase extends TestCase
         Schema::dropIfExists(self::NOTES);
         Schema::dropIfExists(self::LOCKED);
         Schema::dropIfExists(self::ITEMS);
-        Category::query()->where('name', 'like', 'sync-test-%')->delete();
         if ($this->userIds !== []) {
-            DB::table('model_has_roles')->whereIn('model_id', $this->userIds)->delete();
-            User::query()->whereIn('id', $this->userIds)->delete();
+            DB::table('model_has_roles')->where('model_type', (new User)->getMorphClass())->whereIn('model_id', $this->userIds)->delete();
         }
+        $this->removeCommittedRows();
         $this->resetJournal();
 
         parent::tearDown();
+    }
+
+    /**
+     * The tables with an integer `id` key, schema qualified and quoted.
+     * Read again each time: the tests create and drop tables.
+     *
+     * @return list<string>
+     */
+    private function integerKeyedTables(): array
+    {
+        return array_map(fn (object $row): string => (string) $row->name, DB::select(<<<'SQL'
+            select format('%I.%I', n.nspname, c.relname) as name
+            from pg_class c
+            join pg_namespace n on n.oid = c.relnamespace
+            join pg_attribute a on a.attrelid = c.oid and a.attname = 'id' and not a.attisdropped
+            where c.relkind in ('r', 'p') and not c.relispartition
+              and n.nspname not in ('pg_catalog', 'information_schema') and n.nspname not like 'pg\_%'
+              and a.atttypid in ('int2'::regtype, 'int4'::regtype, 'int8'::regtype)
+              and c.relname <> 'migrations'
+            order by 1
+            SQL));
+    }
+
+    /**
+     * The highest `id` of every integer keyed table (0 for an empty one).
+     *
+     * @return array<string, int>
+     */
+    private function highestKeys(): array
+    {
+        $tables = $this->integerKeyedTables();
+        if ($tables === []) {
+            return [];
+        }
+
+        $columns = array_map(fn (string $table, int $i): string => "(select coalesce(max(id), 0) from {$table}) as k{$i}", $tables, array_keys($tables));
+        $row = array_values((array) DB::selectOne('select '.implode(', ', $columns)));
+
+        return array_combine($tables, array_map('intval', $row));
+    }
+
+    /**
+     * Deletes every row inserted since setUp(), whatever inserted it: the test, a
+     * controller, an observer, a listener (the menu and the fallback category
+     * a module creates, an activity log entry, a token, a job status...).
+     *
+     * The tests commit, so nothing else removes them, and a row left here shows up
+     * in the next test of the run (a REST listing counting the categories, for one).
+     * Raw deletes: an Eloquent delete would fire observers that write new rows.
+     * A row that still references one being deleted is retried on the next pass.
+     */
+    private function removeCommittedRows(): void
+    {
+        $pending = [];
+        foreach ($this->highestKeys() as $table => $highest) {
+            $before = $this->keysBefore[$table] ?? 0;
+            if ($highest > $before) {
+                $pending[$table] = $before;
+            }
+        }
+
+        for ($pass = 0; $pending !== []; $pass++) {
+            $blocked = [];
+            $last = null;
+            foreach ($pending as $table => $before) {
+                try {
+                    DB::delete("delete from {$table} where id > ?", [$before]);
+                } catch (QueryException $e) {
+                    if ($e->getCode() !== '23503' || $pass >= 10) {
+                        throw $e;
+                    }
+                    $blocked[$table] = $before;
+                    $last = $e;
+                }
+            }
+            if ($last !== null && count($blocked) === count($pending)) {
+                throw $last;
+            }
+            $pending = $blocked;
+        }
+
+        // Keyed by uuid: the notifications of the users just removed.
+        DB::table('notifications')
+            ->where('notifiable_type', (new User)->getMorphClass())
+            ->whereNotIn('notifiable_id', DB::table('users')->select('id'))
+            ->delete();
     }
 
     /** Empties the journal and forgets any prune mark. */

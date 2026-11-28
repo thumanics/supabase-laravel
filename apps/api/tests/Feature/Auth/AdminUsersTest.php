@@ -117,7 +117,7 @@ class AdminUsersTest extends AuthTestCase
             ->assertJsonPath('user.email', 'guest@example.com');
         $this->assertNotNull($guest->fresh()->email_verified_at);
         $this->assertTrue($guest->fresh()->hasRole('admin'));
-        $this->send($visitor, 'GET', '/auth/v1/user')->assertOk()->assertJsonPath('user.email', 'guest@example.com');
+        $this->send($visitor, 'GET', '/auth/v1/user')->assertOk()->assertJsonPath('email', 'guest@example.com');
         $this->assertDatabaseHas('auth_audit_log', ['user_id' => $guest->id, 'event' => 'invite_accepted']);
 
         // Spent: the same link opens nothing any more, and the address

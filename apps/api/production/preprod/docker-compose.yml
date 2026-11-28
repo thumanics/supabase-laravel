@@ -60,6 +60,9 @@ services:
       additional_contexts:
         packages: ../../../../packages
     restart: unless-stopped
+    # Docker waits this long before SIGKILL (10 s by default): s6 stops its
+    # services first and waits for Horizon to end the job in progress.
+    stop_grace_period: 120s
     # Secrets only come from the generated file (make-env.sh): APP_KEY,
     # ADMIN_PASSWORD, DB_PASSWORD, REDIS_PASSWORD, BACKUP_SETTINGS_KEY,
     # PLATFORM_DB_PASSWORD, PLATFORM_ADMIN_DB_PASSWORD, PROJECTS_BACKUP_KEY.
@@ -115,6 +118,11 @@ services:
       PLATFORM_ADMIN_DB_USERNAME: '${PLATFORM_ADMIN_DB_USERNAME:-sl_admin}'
       PROJECTS_DB_TEMPLATE: '${PROJECTS_DB_TEMPLATE:-sl_template}'
       PROJECTS_BACKUP_ROOT: '${PROJECTS_BACKUP_ROOT:-/var/backups/projects}'
+      # The start fails when the registry or a project could not be migrated
+      # (scripts/projects-migrate.sh); 0 logs the error and starts anyway.
+      PROJECTS_MIGRATE_STRICT: '${PROJECTS_MIGRATE_STRICT:-1}'
+      # --- Stop: once the services are down, time (ms) left to the remaining processes before SIGKILL ---
+      S6_KILL_GRACETIME: '${S6_KILL_GRACETIME:-15000}'
     depends_on:
       sl-preprod-pg:
         condition: service_healthy
@@ -145,6 +153,11 @@ services:
       APP_CONSOLE_HOST: 'slp-console.${SL_PREPROD_DOMAIN:?requise}'
       # No Soketi in this stack: the front opens no realtime connection.
       APP_REALTIME: 'off'
+      # Traefik reaches this container from a private Docker network: nginx
+      # reads the visitor's address in X-Forwarded-For when the request comes
+      # from one of these ranges, so its rate limits count per visitor and not
+      # one bucket for everybody (see web/nginx/40-app-runtime-env.sh).
+      APP_REAL_IP_FROM: '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'
     expose:
       - '80'
 

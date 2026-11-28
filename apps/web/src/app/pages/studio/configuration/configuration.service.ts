@@ -33,6 +33,8 @@ export interface PlatformSettingItem {
   /** Secrets: a value is set (from the studio or the .env). */
   configured?: boolean;
   default_configured?: boolean;
+  /** Reserved to the platform: shown, not editable in a hosted project. */
+  locked?: boolean;
 }
 
 export interface PlatformSettingGroup {

@@ -62,6 +62,8 @@ class LogDrainsTest extends AuthTestCase
 
     public function test_the_list_starts_empty_and_describes_the_options(): void
     {
+        // The installation allows private networks here (STUDIO_LOG_DRAINS_ALLOW_PRIVATE, off by default).
+        config(['studio.log_drains.allow_private_networks' => true]);
         $this->actAs('admin');
 
         $this->send($this->device, 'GET', self::URL)->assertOk()
@@ -165,6 +167,8 @@ class LogDrainsTest extends AuthTestCase
 
     public function test_the_fields_of_each_type_are_validated(): void
     {
+        // The installation allows private networks here (STUDIO_LOG_DRAINS_ALLOW_PRIVATE, off by default).
+        config(['studio.log_drains.allow_private_networks' => true]);
         $this->actAs('admin');
 
         $this->send($this->device, 'POST', self::URL, ['name' => 'x', 'type' => 'carrier-pigeon', 'sources' => ['application'], 'min_level' => 'info'])
@@ -223,8 +227,10 @@ class LogDrainsTest extends AuthTestCase
         $this->send($this->device, 'POST', self::URL, $this->http(['settings' => ['url' => 'https://collector.example.com/x']]))->assertCreated();
     }
 
-    public function test_private_networks_are_allowed_by_default_but_not_other_schemes_nor_unknown_hosts(): void
+    public function test_private_networks_are_allowed_when_switched_on_but_not_other_schemes_nor_unknown_hosts(): void
     {
+        // The installation allows private networks here (STUDIO_LOG_DRAINS_ALLOW_PRIVATE, off by default).
+        config(['studio.log_drains.allow_private_networks' => true]);
         $this->actAs('admin');
 
         $this->send($this->device, 'POST', self::URL, $this->http(['name' => 'lan', 'settings' => ['url' => 'http://10.1.2.3:8080/in']]))->assertCreated();

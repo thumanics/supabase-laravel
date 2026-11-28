@@ -7,8 +7,10 @@ use SupabaseLaravel\Rest\Exceptions\RestException;
 
 /**
  * The `Prefer` request header (RFC 7240) as PostgREST reads it:
- * `return=minimal|representation`, `count=exact|planned|estimated`,
- * `resolution=merge-duplicates|ignore-duplicates`, `max-affected=N`.
+ * `return=minimal|headers-only|representation`,
+ * `count=exact|planned|estimated`,
+ * `resolution=merge-duplicates|ignore-duplicates`, `max-affected=N`,
+ * `params=single-object` (RPC).
  */
 final class Preferences
 {
@@ -37,9 +39,36 @@ final class Preferences
         return ($this->values['return'] ?? 'minimal') === 'representation';
     }
 
+    /**
+     * `return=headers-only`: no body, and the `Location` of an inserted row.
+     */
+    public function wantsHeadersOnly(): bool
+    {
+        return ($this->values['return'] ?? 'minimal') === 'headers-only';
+    }
+
     public function wantsCount(): bool
     {
-        return in_array($this->values['count'] ?? null, ['exact', 'planned', 'estimated'], true);
+        return $this->count() !== null;
+    }
+
+    /**
+     * @return 'exact'|'planned'|'estimated'|null
+     */
+    public function count(): ?string
+    {
+        $count = $this->values['count'] ?? null;
+
+        return in_array($count, ['exact', 'planned', 'estimated'], true) ? $count : null;
+    }
+
+    /**
+     * `params=single-object`: the whole JSON body is the one argument of
+     * the function.
+     */
+    public function wantsSingleObjectParams(): bool
+    {
+        return ($this->values['params'] ?? null) === 'single-object';
     }
 
     /**

@@ -20,7 +20,7 @@ class AppSettingsRequest extends FormRequest
             'site_description' => ['nullable', 'string'],
             'site_information' => ['nullable', 'string'],
             'site_subtitle' => ['nullable', 'string'],
-            'site_logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif'],
+            'site_logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp'],
             'site_active' => ['required'],
             'site_web' => ['required', 'string', 'max:20'],
             'site_theme' => ['sometimes', 'string', Rule::in(AppSettings::THEMES)],

@@ -86,9 +86,16 @@ class Representation
 
     private function embed(Model $entity, SelectField $field, Request $request): mixed
     {
-        $related = $entity->relationLoaded($field->name)
-            ? $entity->getRelation($field->name)
-            : $entity->{$field->name};
+        // A property read would call any method of that name (Eloquent's
+        // relation lookup): only a declared relation is followed.
+        if ($entity->relationLoaded($field->relation())) {
+            $related = $entity->getRelation($field->relation());
+        } else {
+            $relation = RelationResolver::resolve($entity, $field->relation())
+                ?? throw RestException::relationshipNotFound($entity->getTable(), $field->relation());
+            $related = $relation->getResults();
+            $entity->setRelation($field->relation(), $related);
+        }
 
         if ($related === null) {
             return null;

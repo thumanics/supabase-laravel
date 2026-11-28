@@ -55,6 +55,7 @@ return [
     'log_drain_url_credentials' => 'L\'adresse ne doit pas contenir d\'identifiants (utilisez les champs secrets).',
     'log_drain_url_unresolved' => 'Le nom d\'hôte ne se résout pas en adresse IP.',
     'log_drain_url_forbidden' => 'Cette adresse (lien local ou métadonnées du cloud) est toujours refusée.',
+    'platform_settings_reserved' => 'Ce réglage appartient à la plateforme : il ne se modifie pas depuis un projet.',
     'platform_settings_secret_again' => 'L\'adresse change : saisissez de nouveau le mot de passe, il n\'est jamais envoyé à une adresse pour laquelle il n\'a pas été saisi.',
     'log_drain_url_private' => 'Cette adresse est sur un réseau privé : STUDIO_LOG_DRAINS_ALLOW_PRIVATE est désactivé.',
     'feature_not_switchable' => 'Ce module ne se règle pas ici : un module du socle est toujours actif, les connexions SMS, par clé d\'accès et SSO se règlent dans Authentification.',

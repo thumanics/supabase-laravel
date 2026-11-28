@@ -98,11 +98,21 @@ export class JobProgressMonitorComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * What the person reads when a job ends: a failure says so (never "done"),
+   * and the number of files only when the job announced one (a profile
+   * photo does not: "Files: 0" read as a failure).
+   */
   private showJobCompletionMessage(job: JobStatus): void {
-    const fileCount = job.input?.file_count || 0;
-    const message = this.translate.instant('jobMonitor.completed', {
-      count: fileCount
-    });
+    if (job.is_failed || job.status === 'failed') {
+      this.showMessage(this.translate.instant('jobMonitor.failed_notice'));
+      return;
+    }
+    const fileCount = job.input?.file_count ?? 0;
+    const message =
+      fileCount > 0
+        ? this.translate.instant('jobMonitor.completed', { count: fileCount })
+        : this.translate.instant('jobMonitor.completed_plain');
     this.showMessage(message);
   }
 

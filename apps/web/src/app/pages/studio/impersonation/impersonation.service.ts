@@ -58,9 +58,13 @@ export class ImpersonationService {
 
   readonly state = signal<ImpersonationState>(NO_IMPERSONATION);
 
+  /** Did the last `refresh()` fail? The banner slows its pace down on it. */
+  refreshFailed = false;
+
   /** Reads the state again; returns it. A failed read leaves the last known state. */
   async refresh(): Promise<ImpersonationState> {
     const { data } = await runOps(this.http.get<{ impersonation?: Partial<ImpersonationState> | null }>(`${this.api}/authenticate`, { context: new HttpContext().set(SILENT_REQUEST, true) }));
+    this.refreshFailed = !data;
     if (data) {
       const next = data.impersonation?.active ? { ...NO_IMPERSONATION, ...data.impersonation } : NO_IMPERSONATION;
       this.state.set(next);

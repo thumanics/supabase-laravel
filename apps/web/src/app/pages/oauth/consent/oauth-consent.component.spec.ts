@@ -140,12 +140,24 @@ describe('OAuthConsentComponent', () => {
 });
 
 describe('isSafeRedirect', () => {
-  it('accepts http(s) addresses only', () => {
+  it('accepts https addresses, and nothing that is not an http(s) address', () => {
     expect(isSafeRedirect('https://client.test/cb?code=1')).toBe(true);
-    expect(isSafeRedirect('http://127.0.0.1:5000/cb')).toBe(true);
     expect(isSafeRedirect('javascript:alert(1)')).toBe(false);
     expect(isSafeRedirect('data:text/html,x')).toBe(false);
     expect(isSafeRedirect('/relative')).toBe(false);
+  });
+
+  it('accepts plain http only towards the machine itself', () => {
+    expect(isSafeRedirect('http://127.0.0.1:5000/cb')).toBe(true);
+    expect(isSafeRedirect('http://localhost:8765/callback?code=1')).toBe(true);
+    expect(isSafeRedirect('http://LOCALHOST/cb')).toBe(true);
+    expect(isSafeRedirect('http://[::1]:5000/cb')).toBe(true);
+
+    expect(isSafeRedirect('http://client.test/cb?code=1')).toBe(false);
+    expect(isSafeRedirect('http://192.168.1.13/cb')).toBe(false);
+    expect(isSafeRedirect('http://localhost.evil.test/cb')).toBe(false);
+    expect(isSafeRedirect('http://127.0.0.1.evil.test/cb')).toBe(false);
+    expect(isSafeRedirect('http://localhost@evil.test/cb')).toBe(false);
   });
 });
 

@@ -1,16 +1,20 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { interval } from 'rxjs';
+import { quietPoll } from 'src/app/core/polling/quiet-poll';
 import { Authority } from 'src/static-data/authority.constants';
 import { AuthService } from 'src/app/services/auth-service';
 import { MaintenanceService } from './maintenance.service';
 
-/** Seconds between two looks at the settings while the application is open. */
+/**
+ * Seconds between two looks at the settings while the application is open and shown: nothing is asked
+ * while the tab is hidden or the browser has no network, and the pace slows down while the calls fail
+ * (see `quietPoll`).
+ */
 export const MAINTENANCE_POLL_SECONDS = 60;
 
 const DISMISSED_KEY = 'maintenance_notice_dismissed';
@@ -65,9 +69,10 @@ export class MaintenanceBannerComponent {
 
   constructor() {
     void this.maintenance.refresh();
-    interval(MAINTENANCE_POLL_SECONDS * 1000)
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => void this.maintenance.refresh());
+    quietPoll(async () => {
+      await this.maintenance.refresh();
+      return this.maintenance.refreshFailed !== true;
+    }, MAINTENANCE_POLL_SECONDS * 1000);
   }
 
   dismiss(): void {

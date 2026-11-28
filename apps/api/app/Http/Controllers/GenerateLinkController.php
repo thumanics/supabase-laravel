@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Notifications\sendEmailNotification;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Config;
@@ -47,14 +48,16 @@ class GenerateLinkController
      * @param  string  $email  L'email de l'utilisateur.
      * @return string L'URL frontend.
      */
-    public static function generateEmailVerificationFrontendUrl(int $id, string $hash, $uuid, Carbon $expires): string
+    public static function generateEmailVerificationFrontendUrl(int $id, string $hash, $nonce, Carbon $expires): string
     {
         $backendUrl = self::generateBackendUrl(
             'email.verify',
             [
                 'id' => $id,
                 'hash' => $hash,
-                'uuid' => $uuid,
+                // The route parameter kept its name; the value is the nonce
+                // of the link (users.email_verification_nonce), not the uuid.
+                'uuid' => $nonce,
             ],
             $expires
         );
@@ -93,14 +96,32 @@ class GenerateLinkController
      */
     public static function sendEmailVerify($user, string $lang, ?string $password = null): void
     {
-        $id = time().'_'.uniqid();
-        $hash = sha1($id);
-        $uuid = (string) Str::uuid();
-        $expires = Carbon::now()->addMinutes(Config::get('auth.verification.expire', 180));
-
-        $verificationUrl = self::generateEmailVerificationFrontendUrl($user->id, $hash, $uuid, $expires);
+        $verificationUrl = self::emailVerificationUrl($user);
         $type = 'verify_email';
         $user->notify(new sendEmailNotification($type, $user, $verificationUrl, $lang));
+    }
+
+    /**
+     * The verification link of an account, for the address it has now: `hash`
+     * is the sha1 of that address and the last segment the nonce stored on
+     * the account (`email_verification_nonce`), both checked by
+     * EmailVerifyController. The nonce is replaced when the link is used and
+     * when the address of the account changes, so a link never verifies
+     * another address and never works twice. The uuid of the account is not
+     * part of it: it never changes.
+     */
+    public static function emailVerificationUrl(User $user): string
+    {
+        if (! is_string($user->email_verification_nonce) || $user->email_verification_nonce === '') {
+            $user->forceFill(['email_verification_nonce' => Str::random(40)])->saveQuietly();
+        }
+
+        return self::generateEmailVerificationFrontendUrl(
+            (int) $user->getKey(),
+            sha1($user->getEmailForVerification()),
+            $user->email_verification_nonce,
+            Carbon::now()->addMinutes((int) Config::get('auth.verification.expire', 180)),
+        );
     }
 
     /**

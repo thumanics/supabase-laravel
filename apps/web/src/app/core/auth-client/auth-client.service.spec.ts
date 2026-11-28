@@ -241,6 +241,80 @@ describe('AuthClient', () => {
     expect((await removal).error?.code).toBe('aal2_required');
   });
 
+  it('keeps its machine codes when the API adds the GoTrue error fields', async () => {
+    const gotrue = (code: string, message: string) => ({ error_code: code, msg: message, error_description: message });
+
+    const verify = auth.mfa.verify({ factorId: 'f-1', code: '000000' });
+    await Promise.resolve();
+    http
+      .expectOne(`${authUrl}/factors/f-1/verify`)
+      .flush(
+        { message: 'Invalid code.', code: 'invalid_code', error: 'invalid_code', ...gotrue('mfa_verification_failed', 'Invalid code.') },
+        { status: 401, statusText: 'Unauthorized' }
+      );
+    expect((await verify).error?.code).toBe('invalid_code');
+
+    const removal = auth.mfa.unenroll({ factorId: 'f-1' });
+    await Promise.resolve();
+    http
+      .expectOne(`${authUrl}/factors/f-1`)
+      .flush(
+        { message: 'OTP required', otp_required: true, aal_required: 'aal2', error: 'insufficient_aal', ...gotrue('insufficient_aal', 'OTP required') },
+        { status: 403, statusText: 'Forbidden' }
+      );
+    expect((await removal).error?.code).toBe('aal2_required');
+
+    const reauth = auth.mfa.unenroll({ factorId: 'f-2' });
+    await Promise.resolve();
+    http
+      .expectOne(`${authUrl}/factors/f-2`)
+      .flush(
+        { message: 'Unauthorized', reauthentication_required: true, error: 'reauthentication_needed', ...gotrue('reauthentication_needed', 'Unauthorized') },
+        { status: 403, statusText: 'Forbidden' }
+      );
+    expect((await reauth).error?.code).toBe('reauthentication_required');
+  });
+
+  it('reads the GoTrue user GET /auth/v1/user answers at the top level', async () => {
+    const pending = auth.getUser();
+    await Promise.resolve();
+    http.expectOne(`${authUrl}/user`).flush({
+      id: 7,
+      aud: 'authenticated',
+      role: 'authenticated',
+      email: 'ada@example.com',
+      email_confirmed_at: '2026-01-01T00:00:00+00:00',
+      phone: '',
+      phone_confirmed_at: null,
+      confirmed_at: '2026-01-01T00:00:00+00:00',
+      last_sign_in_at: null,
+      app_metadata: { provider: 'email', providers: ['email'], roles: ['user'] },
+      user_metadata: { plan: 'free' },
+      identities: [],
+      is_anonymous: false,
+      created_at: null,
+      updated_at: null,
+      first_name: 'Ada',
+      roles: ['user'],
+      factors: [{ id: 'f-1', type: 'totp', status: 'verified', friendly_name: null, last_used_at: null, created_at: null }],
+      session_id: 's-1',
+      aal: 'aal2',
+      mfa_required: true
+    });
+
+    const { data, error } = await pending;
+    expect(error).toBeNull();
+    expect(data?.user.id).toBe(7);
+    expect(data?.user.email).toBe('ada@example.com');
+    expect(data?.user.app_metadata.roles).toEqual(['user']);
+    expect(data?.user.user_metadata).toEqual({ plan: 'free' });
+    expect(data?.user['session_id']).toBeUndefined();
+    expect(data?.session_id).toBe('s-1');
+    expect(data?.aal).toBe('aal2');
+    expect(data?.mfa_required).toBeTrue();
+    expect(data?.factors.map((factor) => factor.id)).toEqual(['f-1']);
+  });
+
   it('maps /api/authenticate and the state transitions to supabase-js events', () => {
     expect(toSession(SIGNED_OUT)).toBeNull();
     const pending = toSession(PENDING) as AuthSession;

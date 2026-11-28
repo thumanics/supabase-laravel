@@ -106,6 +106,15 @@ RUN echo "alias ll='ls -al'" > /etc/profile.d/aliases.sh && \
 COPY production/etc/php/conf.d/zzz-custom-php.ini /usr/local/etc/php/conf.d/zzz-custom-php.ini
 ENV PHP_OPCACHE_ENABLE=1
 
+# A one-shot of s6 that fails (db-migration: a failed migration, or
+# migrations still pending after the wait of scripts/db-migrate.sh) stops the
+# container instead of leaving it up without its services. The base image
+# sets the same value today; it is written here because the start-up relies
+# on it. No time limit on the one-shots (0): db-migrate.sh bounds its own
+# wait, and a long migration must not be cut by s6.
+ENV S6_BEHAVIOUR_IF_STAGE2_FAILS=2
+ENV S6_CMD_WAIT_FOR_SERVICES_MAXTIME=0
+
 # Copy Composer dependencies from Stage 1
 COPY --from=base --chown=www-data:www-data /var/www/html/vendor ./vendor
 # The monorepo packages are autoloaded from ../../packages (composer.json

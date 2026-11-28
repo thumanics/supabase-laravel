@@ -184,7 +184,9 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE', false),
+    // Secure by default in production; SESSION_SECURE_COOKIE=false keeps a
+    // production stack served over plain HTTP (LAN, acceptance) working.
+    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV', 'production') === 'production'),
 
     /*
     |--------------------------------------------------------------------------

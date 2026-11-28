@@ -159,6 +159,23 @@ describe('ConfigurationComponent', () => {
     expect(component.pending()).toBe(0);
   });
 
+  it('shows a setting reserved to the platform without letting a project change it', async () => {
+    api.load.and.resolveTo({
+      data: state({
+        groups: [{ group: 'sql', items: [item({ key: 'sql_max_rows', value: 25 }), item({ key: 'sql_timeout_ms', value: 5000, locked: true })] }]
+      }),
+      error: null
+    });
+    await create();
+    show('misc');
+
+    expect(component.form.controls['sql_timeout_ms'].disabled).toBeTrue();
+    expect(component.form.controls['sql_max_rows'].disabled).toBeFalse();
+    expect(element('locked-sql_timeout_ms')?.textContent).toContain('studio_configuration.locked');
+    expect(element('locked-sql_max_rows')).toBeNull();
+    expect((element('field-sql_timeout_ms') as HTMLInputElement).disabled).toBeTrue();
+  });
+
   it('has one tab per group, the small ones under Divers, the environment last, and keeps the tab in the URL', async () => {
     await create();
     const router = TestBed.inject(Router);

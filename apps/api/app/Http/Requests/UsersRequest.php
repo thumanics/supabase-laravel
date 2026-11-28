@@ -114,8 +114,8 @@ class UsersRequest extends Request
             'nullable',
             Rule::when(
                 ObjectRef::looksLike($this->input('photo')),
-                [StorageObjectRef::make()->mimeTypes(['image/jpeg', 'image/png'])->maxSize($this->maxFileSize * 1024)],
-                ['file', 'mimes:jpg,jpeg,png', 'max:'.$this->maxFileSize],
+                [StorageObjectRef::make()->mimeTypes(['image/jpeg', 'image/png', 'image/gif', 'image/webp'])->maxSize($this->maxFileSize * 1024)],
+                ['file', 'mimes:jpg,jpeg,png,gif,webp', 'max:'.$this->maxFileSize],
             ),
         ];
     }

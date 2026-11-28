@@ -16,6 +16,7 @@ final class ResourceDefinition
      * @param  class-string  $controller
      * @param  list<string>  $middleware
      * @param  array<string, mixed>  $options  options of a model+policy entry
+     * @param  string|null  $schema  the schema `Accept-Profile` / `Content-Profile` must name to reach the table (one of `rest.schemas`); null: the default one
      */
     public function __construct(
         public readonly string $table,
@@ -24,6 +25,7 @@ final class ResourceDefinition
         public readonly string $routeParameter = '',
         public readonly array $middleware = [],
         public readonly array $options = [],
+        public readonly ?string $schema = null,
     ) {}
 
     /**
@@ -50,6 +52,7 @@ final class ResourceDefinition
             routeParameter: $entry['parameter'] ?? Str::singular(str_replace('-', '_', $table)),
             middleware: array_values($entry['middleware'] ?? []),
             options: $entry,
+            schema: isset($entry['schema']) ? (string) $entry['schema'] : null,
         );
     }
 

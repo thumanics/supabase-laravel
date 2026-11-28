@@ -53,6 +53,7 @@
     "logout": "Sign out"
   },
   "global": {
+    "server_error": "An internal error occurred. Try again in a moment; if it persists, tell an administrator.",
     "preview_unavailable": "No preview for this type of file: download it to open it.",
     "save": "Save",
     "update": "Update",
@@ -1055,6 +1056,8 @@
     "processing": "Processing...",
     "multipleUploads": "{{jobCount}} uploads ({{totalFiles}} files)",
     "completed": "Upload completed. Files: {{count}}",
+    "completed_plain": "Upload complete.",
+    "failed_notice": "The upload failed. Try again; if it persists, tell an administrator.",
     "files": "files",
     "globalProgress": "Overall progress",
     "estimatedTime": "Estimated time remaining",
@@ -2280,6 +2283,10 @@
       "alerts": "Alerts firing",
       "alerts_note": "{{pending}} waiting for confirmation",
       "traffic": "API traffic",
+      "traffic_requests": "requests",
+      "traffic_errors": "5xx errors",
+      "traffic_p95": "p95 response time",
+      "traffic_empty": "No request in the period: the curve appears with the traffic.",
       "traffic_note": "requests · 5xx: {{rate}} · p95: {{p95}} ms",
       "traffic_covers": "Measured over 7 days at most.",
       "payments": "Payments collected",
@@ -2307,6 +2314,7 @@
     },
     "bricks": {
       "title": "Platform modules",
+      "manage": "Manage modules",
       "state": {
         "all": "On",
         "admins": "Admins only",
@@ -2324,7 +2332,8 @@
       "metrics": "Reports",
       "payments": "Payments",
       "accounting": "Accounting",
-      "alerts": "Alerts"
+      "alerts": "Alerts",
+      "ai_assistant": "AI assistant"
     },
     "member": {
       "chat": "Unread messages",
@@ -3078,6 +3087,7 @@
     "invalid": "Some values are refused: check the highlighted fields.",
     "reset": "Back to default",
     "reset_pending": "back to default on save",
+    "locked": "set by the platform, not editable from a project",
     "captcha_link": "Captcha switch and provider: Authentication",
     "enum": {
       "test": "Test (sandbox)",
